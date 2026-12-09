@@ -77,26 +77,6 @@ These views cover session preferences, saved sessions, application autostart, an
 
 Read the [session milestone report](reports/hexface-session-milestones.html) and [desktop behavior matrix](reports/xfce-rust-behavior-matrix.html) for the current scope. Download/open the HTML reports locally to use their filters.
 
-## Validation and references
-
-The tests include private X11 displays, private D-Bus services, and independent protocol clients. Native integration suites require their documented system tools and fixture dependencies. Focused model checks can be run with:
-
-```sh
-cargo test --offline --test session_capabilities --test session_installation
-```
-
-Upstream reference archives are pinned by hashes and kept outside the build. To restore that optional reference material and regenerate the reports:
-
-```sh
-python3 tools/fetch_references.py
-python3 tools/xfce_behavior_matrix.py --render
-python3 tools/xfce_behavior_matrix.py \
-  --data reports/hexface-session-milestones.json \
-  --output reports/hexface-session-milestones.html --render
-```
-
-Review snapshots under `reference/sdk-review/` preserve audit context. Cargo continues to resolve HexTk from the installed SDK. The [repository validation record](reports/hexface-repository-validation.json) describes the checked build and acceptance scope.
-
 ## License
 
 Hexface uses the GNU Library General Public License, version 2 or later. See [LICENSE](LICENSE). Source and reference files retain their provenance and attribution notices.

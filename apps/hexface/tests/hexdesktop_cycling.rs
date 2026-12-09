@@ -514,3 +514,36 @@ fn catalog_candidate_limits_fail_the_whole_scan_instead_of_truncating_source_ord
     );
     assert!(cycle_catalog::scan(&explicit, || false).is_err());
 }
+
+#[test]
+fn catalog_and_configuration_generations_never_alias_committed_receipts() {
+    let mut spec = Spec {
+        key: "/workspace0".into(),
+        outputs: vec!["screen".into()],
+        current: Some(item(0).path),
+        enabled: true,
+        period: Period::Minutes,
+        timer: 10,
+        random: false,
+        source: Source::Explicit((0..3).map(|n| item(n).path).collect()),
+    };
+    let mut model = Model::default();
+    model.sync(vec![spec.clone()], now(0, 0));
+    model.catalog(&spec.key, Ok((0..3).map(item).collect()));
+    let first = model.plan(&spec.key, false, now(1, 0)).unwrap();
+    spec.current = Some(first.selected.path.clone());
+    assert!(model.commit(first));
+    model.sync(vec![spec.clone()], now(2, 0));
+    let stale = model.plan(&spec.key, false, now(3, 0)).unwrap();
+    spec.random = true;
+    model.sync(vec![spec.clone()], now(4, 0));
+    assert!(!model.current(&stale));
+    assert!(!model.commit(stale));
+    let late = model.plan(&spec.key, false, now(5, 0)).unwrap();
+    model.catalog(&spec.key, Ok(vec![item(0), item(1)]));
+    assert!(!model.current(&late));
+    model.sync(vec![], now(6, 0));
+    model.sync(vec![spec.clone()], now(7, 0));
+    model.catalog(&spec.key, Ok((0..3).map(item).collect()));
+    assert!(!model.commit(late));
+}

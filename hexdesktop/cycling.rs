@@ -382,13 +382,15 @@ impl Model {
             match result {
                 Ok(items) => {
                     if e.choices.items != items {
-                        e.generation = e.generation.wrapping_add(1);
+                        self.generation = self.generation.wrapping_add(1);
+                        e.generation = self.generation;
                         e.choices.reconcile(items, e.spec.random);
                     }
                     e.error = None;
                 }
                 Err(error) => {
-                    e.generation = e.generation.wrapping_add(1);
+                    self.generation = self.generation.wrapping_add(1);
+                    e.generation = self.generation;
                     e.error = Some(error);
                 }
             }
@@ -439,7 +441,8 @@ impl Model {
         e.spec.current = Some(p.selected.path);
         e.choices = p.after;
         e.rng = p.rng;
-        e.generation = e.generation.wrapping_add(1);
+        self.generation = self.generation.wrapping_add(1);
+        e.generation = self.generation;
         true
     }
     pub fn status(&self) -> serde_json::Value {

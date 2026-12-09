@@ -67,6 +67,8 @@ pub(super) struct Actions {
     workspace_generation: u64,
     session_exit: std::sync::Arc<std::sync::atomic::AtomicBool>,
     renderer: super::backdrop_resources::Renderer,
+    backdrop_outputs: Vec<super::monitors::Monitor>,
+    span_controller: super::spanning::Controller,
 }
 impl Actions {
     pub(super) fn new(
@@ -95,6 +97,8 @@ impl Actions {
             workspace_generation: 0,
             session_exit,
             renderer: super::backdrop_resources::Renderer::new(),
+            backdrop_outputs: vec![],
+            span_controller: Default::default(),
         }
     }
     fn current(&self) -> Result<()> {
@@ -116,10 +120,14 @@ impl Actions {
             .workspace_generation
             .checked_add(1)
             .ok_or("Desktop workspace generation exhausted")?;
+        self.renderer.invalidate();
         self.workspaces = group;
         Ok(true)
     }
     pub(super) fn apply_settings(&mut self, settings: super::settings::Snapshot) -> Result<()> {
+        // Retire the old receipt before admitting replacement settings, including a
+        // replacement whose geometry/color validation will refuse publication.
+        self.renderer.invalidate();
         self.close();
         self.settings = Some(settings);
         self.refresh_icons(false)
@@ -146,7 +154,7 @@ impl Actions {
                 Some(crate::xfconf::XfconfValue::I32(0 | 1))
             )
     }
-    fn backdrop_prefix(&self, output: &str) -> Option<String> {
+    fn local_backdrop_prefix(&self, output: &str) -> Option<String> {
         let number = match self
             .settings
             .as_ref()
@@ -163,13 +171,49 @@ impl Actions {
             .selected(self.flag("/backdrop/single-workspace-mode", true), number)?;
         super::workspaces::backdrop_key(self.screen, output, workspace).ok()
     }
+    pub(super) fn observe_backdrop_outputs(
+        &mut self,
+        outputs: &[super::monitors::Monitor],
+    ) -> Result<()> {
+        self.span_controller.update(outputs)?;
+        if self.backdrop_outputs != outputs {
+            self.renderer.invalidate();
+        }
+        self.backdrop_outputs = outputs.to_vec();
+        Ok(())
+    }
+    fn span_prefix(&self) -> Option<String> {
+        let owner = self.span_controller.output(&self.backdrop_outputs)?;
+        let prefix = self.local_backdrop_prefix(owner)?;
+        matches!(
+            self.configured(&format!("{prefix}/image-style")),
+            Some(crate::xfconf::XfconfValue::I32(6))
+        )
+        .then_some(prefix)
+    }
+    fn backdrop_prefix(&self, output: &str) -> Option<String> {
+        self.span_prefix()
+            .or_else(|| self.local_backdrop_prefix(output))
+    }
     fn effective_policy(&self, mut policy: Policy) -> Result<Policy> {
         use crate::xfconf::XfconfValue as V;
         if self.workspaces.workspaces.is_empty() {
             policy.backdrops.clear();
             return Ok(policy);
         }
+        let shared = self
+            .span_prefix()
+            .and_then(|_| self.span_controller.output(&self.backdrop_outputs))
+            .and_then(|owner| policy.backdrop(owner))
+            .cloned();
         for view in &self.views {
+            if self.span_prefix().is_some() {
+                if let Some(shared) = &shared {
+                    policy.backdrops.insert(view.output.clone(), shared.clone());
+                } else {
+                    policy.backdrops.remove(&view.output);
+                }
+            }
             let Some(prefix) = self.backdrop_prefix(&view.output) else {
                 continue;
             };
@@ -242,6 +286,7 @@ impl Actions {
     }
     pub(super) fn reload(&mut self, directory: Option<PathBuf>) -> Result<()> {
         self.close();
+        self.renderer.invalidate();
         self.directory = directory.unwrap_or_else(policy::desktop_directory);
         self.policy = Policy::load(&self.path)?;
         self.refresh_icons(false)
@@ -502,6 +547,9 @@ impl Actions {
                         .backdrop(output)
                         .and_then(|b| b.current.as_ref())
                         .ok_or("Next wallpaper disappeared")?;
+                    if edits.iter().any(|(_, path, _, _)| path == &property) {
+                        continue;
+                    }
                     edits.push((
                         snapshot.owner.clone(),
                         property,
@@ -558,18 +606,38 @@ impl Actions {
             }
             native.save(&self.path)?;
         }
+        self.renderer.invalidate();
         self.policy = native;
         Ok(())
     }
     fn validate_images(&self, policy: &Policy, outputs: &[String]) -> Result<()> {
         let files = outputs
             .iter()
-            .filter_map(|o| policy.backdrop(o).and_then(|b| b.current.as_ref()))
+            .filter_map(|o| policy.backdrop(o).and_then(|b| b.current.clone()))
             .collect::<BTreeSet<_>>();
-        for file in files {
-            self.renderer.validate(file)?;
+        let ticket = self.renderer.probe(files.into_iter().collect())?;
+        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        loop {
+            self.current()?;
+            match ticket.result.try_recv() {
+                Ok(result) => return result.map_err(|e| e.to_string().into()),
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                    return Err("Wallpaper validation worker disconnected".into());
+                }
+                Err(std::sync::mpsc::TryRecvError::Empty) => (),
+            }
+            if std::time::Instant::now() >= deadline {
+                return Err("Wallpaper validation timed out".into());
+            }
+            self.runtime.main_loop().main_iteration_do(false)?;
+            std::thread::sleep(Duration::from_millis(2));
         }
-        Ok(())
+    }
+    pub(super) fn cancel_wallpaper(&self) {
+        self.renderer.invalidate();
+    }
+    pub(super) fn finished_wallpaper(&self) -> Result<Option<super::backdrop_resources::Prepared>> {
+        self.renderer.poll()
     }
     pub(super) fn render_error(&self) -> Option<String> {
         self.renderer.take_error()
@@ -580,14 +648,18 @@ impl Actions {
     pub(super) fn wallpaper_style(
         &self,
         fallback: &str,
-    ) -> Result<super::backdrop_resources::Prepared> {
+    ) -> Result<Option<super::backdrop_resources::Prepared>> {
         use super::backdrop::{Color, ColorStyle, ImageStyle};
         use crate::xfconf::XfconfValue as V;
         let parsed = crate::color::GdkRgba::parse(fallback)?;
         let fallback = Color::new([parsed.red, parsed.green, parsed.blue, parsed.alpha])?;
         let white = Color::new([1.0; 4])?;
-        let effective = self.effective_policy(self.policy.clone())?;
         let mut inputs = vec![];
+        let span_canvas = if self.span_prefix().is_some() {
+            super::spanning::Canvas::from_outputs(&self.backdrop_outputs)?
+        } else {
+            None
+        };
         for (index, view) in self.views.iter().enumerate() {
             let mut color_style = ColorStyle::Solid;
             let mut colors = [fallback; 2];
@@ -621,13 +693,38 @@ impl Actions {
                 };
                 image_style = ImageStyle::try_from(mode)?;
                 if image_style != ImageStyle::None {
-                    image = effective
-                        .backdrop(&view.output)
-                        .and_then(|b| b.current.clone());
+                    image = match self.configured(&format!("{prefix}/last-image")) {
+                        Some(V::String(path)) if path.is_empty() => None,
+                        Some(V::String(path)) => {
+                            let path = PathBuf::from(path);
+                            if !path.is_absolute() {
+                                return Err("Xfconf wallpaper path must be absolute".into());
+                            }
+                            Some(path)
+                        }
+                        _ => {
+                            let owner = if self.span_prefix().is_some() {
+                                self.span_controller
+                                    .output(&self.backdrop_outputs)
+                                    .unwrap_or(&view.output)
+                            } else {
+                                &view.output
+                            };
+                            self.policy.backdrop(owner).and_then(|b| b.current.clone())
+                        }
+                    };
                 }
             }
             inputs.push(super::backdrop_resources::Input {
                 key: view.key.clone(),
+                selection: self.backdrop_prefix(&view.output),
+                canvas: span_canvas.map_or([view.bounds.width(), view.bounds.height()], |c| {
+                    [c.bounds.width(), c.bounds.height()]
+                }),
+                crop: span_canvas
+                    .map(|c| c.crop(view.bounds))
+                    .transpose()?
+                    .unwrap_or([0, 0]),
                 index,
                 size: [view.bounds.width(), view.bounds.height()],
                 scale: view.scale,
@@ -637,15 +734,15 @@ impl Actions {
                 image,
             });
         }
-        let mut prepared = self.renderer.prepare(&inputs)?;
+        let mut extra = String::new();
         if self.flag("/desktop-icons/use-custom-font-size", false) {
             if let Some(V::Double(size)) = self.configured("/desktop-icons/font-size") {
-                prepared.css.push_str(&format!(
+                extra.push_str(&format!(
                     "#hexdesktop-surface label {{ font-size: {size}pt; }}"
                 ));
             }
         }
-        Ok(prepared)
+        self.renderer.request(inputs, extra)
     }
     pub(super) fn publish_style(
         &self,
@@ -940,7 +1037,7 @@ impl Actions {
         commands
     }
     pub(super) fn status(&self) -> Value {
-        json!({"profile":self.path,"workspace_generation":self.workspace_generation,"workspaces":{"numbers":self.workspaces.workspaces,"active":self.workspaces.active,"fallback":self.workspaces.fallback},"backdrop_keys":self.views.iter().map(|v|json!({"output":v.output,"prefix":self.backdrop_prefix(&v.output)})).collect::<Vec<_>>(),"backdrops":self.policy.value()["backdrops"],"menu":{"primary":self.kind,"open":self.menus.first().is_some_and(|m|m.widget().get_mapped()),"window":self.menus.first().and_then(|m|m.widget().get_window()).map(|w|w.native_window().id()),"items":self.items},"icons":self.views.iter().map(|v|json!({"output":v.output,"items":v.icons.iter().map(|(name,w)|{let a=w.allocation();let (x,y)=w.translate_coordinates(&v.root.widget(),0,0).ok().flatten().unwrap_or((a.x,a.y));json!({"name":name,"bounds":[x,y,a.width,a.height]})}).collect::<Vec<_>>()})).collect::<Vec<_>>(),"error":self.error})
+        json!({"wallpaper":self.renderer.status(),"spanning":{"controller":self.span_controller.key(),"prefix":self.span_prefix()},"profile":self.path,"workspace_generation":self.workspace_generation,"workspaces":{"numbers":self.workspaces.workspaces,"active":self.workspaces.active,"fallback":self.workspaces.fallback},"backdrop_keys":self.views.iter().map(|v|json!({"output":v.output,"prefix":self.backdrop_prefix(&v.output)})).collect::<Vec<_>>(),"backdrops":self.policy.value()["backdrops"],"menu":{"primary":self.kind,"open":self.menus.first().is_some_and(|m|m.widget().get_mapped()),"window":self.menus.first().and_then(|m|m.widget().get_window()).map(|w|w.native_window().id()),"items":self.items},"icons":self.views.iter().map(|v|json!({"output":v.output,"items":v.icons.iter().map(|(name,w)|{let a=w.allocation();let (x,y)=w.translate_coordinates(&v.root.widget(),0,0).ok().flatten().unwrap_or((a.x,a.y));json!({"name":name,"bounds":[x,y,a.width,a.height]})}).collect::<Vec<_>>()})).collect::<Vec<_>>(),"error":self.error})
     }
     pub(super) fn retire_views(&mut self) {
         self.close();

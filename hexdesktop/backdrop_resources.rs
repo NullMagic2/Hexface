@@ -10,17 +10,14 @@ use super::{
 };
 use crate::image::{ImageResourceNamespace, ImageResourceProvider};
 use crate::{ScaleFactor, css::CssProvider};
-use std::os::unix::fs::MetadataExt;
 use std::{
     cell::RefCell,
     collections::{BTreeMap, VecDeque},
     io::{self, Cursor, Read},
-    path::{Path, PathBuf},
+    path::PathBuf,
     rc::Rc,
     sync::Arc,
-    time::SystemTime,
 };
-const MAX_BYTES: usize = crate::png::MAX_PNG_BYTES;
 const MAX_ACTIVE: usize = 256 * 1024 * 1024;
 const MAX_CACHE: usize = 128 * 1024 * 1024;
 const MAX_ENTRIES: usize = 128;
@@ -39,27 +36,7 @@ impl ImageResourceProvider for Provider {
     }
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
-struct Stamp {
-    device: u64,
-    inode: u64,
-    len: u64,
-    modified: SystemTime,
-}
-fn stamp(path: &Path) -> Result<Stamp> {
-    let metadata = std::fs::metadata(path)?;
-    if !metadata.is_file() || metadata.len() > MAX_BYTES as u64 {
-        return Err("Desktop image is not a bounded regular file".into());
-    }
-    Ok(Stamp {
-        device: metadata.dev(),
-        inode: metadata.ino(),
-        len: metadata.len(),
-        modified: metadata.modified()?,
-    })
-}
-#[derive(Clone, Debug, PartialEq, Eq)]
 enum Key {
-    File(PathBuf, Stamp),
     Gradient(ColorStyle, [u64; 4], [u64; 4], u32),
 }
 #[derive(Clone)]
@@ -67,20 +44,18 @@ struct Entry {
     key: Key,
     path: String,
     bytes: Arc<[u8]>,
-    size: [u32; 2],
-    pixels: Option<Arc<crate::image::ImagePixels>>,
 }
 impl Entry {
     fn cost(&self) -> usize {
         self.bytes.len()
-            + self
-                .pixels
-                .as_ref()
-                .map_or(0, |p| p.surface().pixels().len() * 4)
     }
 }
+#[derive(Clone, PartialEq)]
 pub(super) struct Input {
     pub key: String,
+    pub selection: Option<String>,
+    pub canvas: [u32; 2],
+    pub crop: [u32; 2],
     pub index: usize,
     pub size: [u32; 2],
     pub scale: ScaleFactor,
@@ -91,6 +66,8 @@ pub(super) struct Input {
 }
 pub(super) struct Prepared {
     pub css: String,
+    pub generation: u64,
+    pub diagnostics: Vec<serde_json::Value>,
     resources: Resources,
     layers: Vec<(String, [i32; 2], Vec<crate::drawing_area::DrawingArea>)>,
 }
@@ -100,6 +77,10 @@ pub(super) struct Renderer {
     cache: RefCell<VecDeque<Entry>>,
     sequence: RefCell<u64>,
     layers: RefCell<BTreeMap<String, crate::fixed::WeakFixed>>,
+    worker: super::backdrop_loader::Worker,
+    requested: RefCell<Option<(Vec<Input>, String)>>,
+    published: std::cell::Cell<u64>,
+    diagnostics: RefCell<Vec<serde_json::Value>>,
 }
 impl Renderer {
     pub fn new() -> Self {
@@ -111,6 +92,10 @@ impl Renderer {
             cache: RefCell::new(VecDeque::new()),
             sequence: RefCell::new(0),
             layers: RefCell::new(BTreeMap::new()),
+            worker: super::backdrop_loader::Worker::new(),
+            requested: RefCell::new(None),
+            published: std::cell::Cell::new(0),
+            diagnostics: RefCell::new(vec![]),
         }
     }
     pub fn namespace(&self) -> ImageResourceNamespace {
@@ -123,13 +108,7 @@ impl Renderer {
         cache.push_back(entry.clone());
         Some(entry)
     }
-    fn insert(
-        &self,
-        key: Key,
-        bytes: Vec<u8>,
-        size: [u32; 2],
-        pixels: Option<Arc<crate::image::ImagePixels>>,
-    ) -> Result<Entry> {
+    fn insert(&self, key: Key, bytes: Vec<u8>) -> Result<Entry> {
         if bytes.len() > MAX_CACHE {
             return Err("Desktop working image exceeds its resource budget".into());
         }
@@ -141,8 +120,6 @@ impl Renderer {
             key,
             path: format!("/hexdesktop/working-{}.png", *sequence),
             bytes: bytes.into(),
-            size,
-            pixels,
         };
         let mut cache = self.cache.borrow_mut();
         while cache.len() >= MAX_ENTRIES
@@ -152,58 +129,6 @@ impl Renderer {
         }
         cache.push_back(entry.clone());
         Ok(entry)
-    }
-    fn image(&self, path: &Path) -> Result<Entry> {
-        let before = stamp(path)?;
-        let key = Key::File(path.into(), before.clone());
-        if let Some(entry) = self.cached(&key) {
-            return Ok(entry);
-        }
-        let bytes = crate::panel_applications::read_bounded(path, MAX_BYTES)?;
-        // The installed decoder already bounds PNG/JPEG/GIF/pixdata. Preflight SVG's
-        // intrinsic dimensions before its public renderer allocates the source raster.
-        if std::str::from_utf8(&bytes).is_ok_and(|s| s.trim_start().starts_with('<')) {
-            let document = crate::svg::SvgDocument::parse(&bytes)?;
-            let (w, h) = document.intrinsic_size();
-            if !w.is_finite() || !h.is_finite() || w <= 0.0 || h <= 0.0 {
-                return Err("Invalid SVG wallpaper dimensions".into());
-            }
-            backdrop::dimensions(w.round().max(1.0) as u32, h.round().max(1.0) as u32)?;
-        }
-        let pixels = crate::image::decode_image_bytes(
-            &bytes,
-            crate::png::PngDecodeOptions {
-                max_bytes: MAX_BYTES,
-                max_decoded_bytes: MAX_BYTES,
-                ..Default::default()
-            },
-        )?
-        .first_frame();
-        backdrop::dimensions(pixels.dimensions().width(), pixels.dimensions().height())?;
-        let orientation = backdrop::orientation(&bytes)?;
-        let pixels = if orientation == 1 {
-            pixels
-        } else {
-            Arc::new(backdrop::oriented(&pixels, orientation)?)
-        };
-        let size = [pixels.dimensions().width(), pixels.dimensions().height()];
-        let encoded = if orientation == 1 && pixels.profile() == crate::color::RgbProfile::Srgb {
-            bytes // Keep the already-qualified source encoding; no needless PNG expansion.
-        } else {
-            crate::png::encode_png_rgba(
-                pixels.dimensions(),
-                pixels.surface().pixels(),
-                pixels.profile(),
-                crate::png::PngEncodeOptions {
-                    max_bytes: MAX_BYTES,
-                },
-            )?
-            .into_bytes()
-        };
-        if stamp(path)? != before {
-            return Err("Desktop image changed while being decoded".into());
-        }
-        self.insert(key, encoded, size, Some(pixels))
     }
     pub fn layer(&self, key: &str) -> Result<crate::fixed::Fixed> {
         let layer = crate::fixed::Fixed::new();
@@ -217,7 +142,7 @@ impl Renderer {
     fn image_layers(
         &self,
         input: &Input,
-        source: &Entry,
+        pixels: &Arc<crate::image::ImagePixels>,
     ) -> Result<Vec<crate::drawing_area::DrawingArea>> {
         use crate::drawing_area::{DrawingArea, DrawingAreaDrawControl, DrawingAreaWindowPolicy};
         use crate::geometry::PixelRect;
@@ -229,33 +154,32 @@ impl Renderer {
             VectorImagePaint, VectorPaint, VectorPaintFill,
         };
         use crate::vector_transform::VectorTransform;
-        let place = Placement::solve(input.image_style, source.size, input.size)?
+        let source_size = [pixels.dimensions().width(), pixels.dimensions().height()];
+        let mut place = Placement::solve(input.image_style, source_size, input.canvas)?
             .ok_or("Desktop placement missing")?;
-        let pixels = source
-            .pixels
-            .as_ref()
-            .ok_or("Desktop source pixels retired")?;
+        place.x -= i64::from(input.crop[0]);
+        place.y -= i64::from(input.crop[1]);
         let nearest = matches!(input.image_style, ImageStyle::Centered | ImageStyle::Tiled);
         let repeat = place.tiled
-            && u64::from(source.size[0]) * u64::from(source.size[1])
+            && u64::from(source_size[0]) * u64::from(source_size[1])
                 <= crate::vector_render::MAX_VECTOR_IMAGE_TEXELS as u64;
         let ratio = input.scale.denominator() as f64 / input.scale.numerator() as f64;
-        let fx = place.width as f64 / source.size[0] as f64;
-        let fy = place.height as f64 / source.size[1] as f64;
+        let fx = place.width as f64 / source_size[0] as f64;
+        let fy = place.height as f64 / source_size[1] as f64;
         let mut layers = vec![];
         let mut ty = place.y;
         loop {
             let mut tx = place.x;
             loop {
                 let step = if repeat {
-                    source.size[0].max(source.size[1]) as usize
+                    source_size[0].max(source_size[1]) as usize
                 } else {
                     512
                 };
-                for sy in (0..source.size[1]).step_by(step) {
-                    for sx in (0..source.size[0]).step_by(step) {
-                        let w = (source.size[0] - sx).min(step as u32);
-                        let h = (source.size[1] - sy).min(step as u32);
+                for sy in (0..source_size[1]).step_by(step) {
+                    for sx in (0..source_size[0]).step_by(step) {
+                        let w = (source_size[0] - sx).min(step as u32);
+                        let h = (source_size[1] - sy).min(step as u32);
                         let bounds = if repeat {
                             [0.0, 0.0, input.size[0] as f64, input.size[1] as f64]
                         } else {
@@ -286,8 +210,8 @@ impl Renderer {
                         let guard = u32::from(!nearest);
                         let cx = sx.saturating_sub(guard);
                         let cy = sy.saturating_sub(guard);
-                        let cr = (sx + w + guard).min(source.size[0]);
-                        let cb = (sy + h + guard).min(source.size[1]);
+                        let cr = (sx + w + guard).min(source_size[0]);
+                        let cb = (sy + h + guard).min(source_size[1]);
                         let crop = PixelRect::new(cx as i64, cy as i64, cr - cx, cb - cy)?;
                         let transform = VectorTransform::new(
                             fx * ratio,
@@ -356,16 +280,75 @@ impl Renderer {
         }
         Ok(layers)
     }
-    pub fn validate(&self, path: &Path) -> Result<()> {
-        self.image(path).map(|_| ())
+    pub fn probe(&self, paths: Vec<PathBuf>) -> Result<super::backdrop_loader::ProbeTicket> {
+        self.worker.probe(paths)
     }
-    pub fn prepare(&self, inputs: &[Input]) -> Result<Prepared> {
+    pub fn invalidate(&self) {
+        self.worker.cancel();
+        self.requested.borrow_mut().take();
+    }
+    pub fn request(&self, inputs: Vec<Input>, extra: String) -> Result<Option<Prepared>> {
+        let mut requested = self.requested.borrow_mut();
+        if requested.as_ref() != Some(&(inputs.clone(), extra.clone())) {
+            let paths = inputs
+                .iter()
+                .filter(|i| i.image_style != ImageStyle::None)
+                .filter_map(|i| i.image.clone())
+                .collect();
+            self.worker.submit(paths)?;
+            *requested = Some((inputs, extra));
+        }
+        drop(requested);
+        self.poll()
+    }
+    pub fn poll(&self) -> Result<Option<Prepared>> {
+        let Some(completion) = self.worker.poll() else {
+            return Ok(None);
+        };
+        let requested = self.requested.borrow();
+        let Some((inputs, extra)) = requested.as_ref() else {
+            return Ok(None);
+        };
+        let mut prepared = match self.prepare(inputs, &completion) {
+            Ok(prepared) => prepared,
+            Err(error) => {
+                let fallback = super::backdrop_loader::Completion {
+                    generation: completion.generation,
+                    images: completion
+                        .images
+                        .iter()
+                        .map(|image| super::backdrop_loader::ImageResult {
+                            path: image.path.clone(),
+                            revision: image.revision.clone(),
+                            result: Err(super::backdrop_loader::Failure {
+                                kind: super::backdrop_loader::FailureKind::Bounds,
+                                message: format!("Wallpaper preparation refused: {error}"),
+                            }),
+                        })
+                        .collect(),
+                };
+                self.prepare(inputs, &fallback)?
+            }
+        };
+        prepared.css.push_str(extra);
+        Ok(Some(prepared))
+    }
+    pub fn status(&self) -> serde_json::Value {
+        let [generation, requested, completed, cancelled, invalidated] = self.worker.status();
+        serde_json::json!({"generation":generation,"published_generation":self.published.get(),"pending":self.requested.borrow().is_some() && generation!=self.published.get(),"requested":requested,"completed":completed,"cancelled":cancelled,"file_invalidations":invalidated,"images":*self.diagnostics.borrow(),"codecs":super::backdrop_loader::CODECS,"unsupported_codecs":["WebP","BMP","TIFF","HEIF"],"animated_images":"first frame","cancellation":"cooperative between bounded reads and codec calls"})
+    }
+    pub fn prepare(
+        &self,
+        inputs: &[Input],
+        completion: &super::backdrop_loader::Completion,
+    ) -> Result<Prepared> {
         if inputs.len() > 64 {
             return Err("Desktop output resource count exceeds its budget".into());
         }
         let mut resources = Resources::new();
         let mut css = String::new();
         let mut layers = vec![];
+        let mut diagnostics = vec![];
         let active_bytes = std::cell::Cell::new(0usize);
         let mut active_images = std::collections::BTreeSet::new();
         let mut add = |entry: &Entry| -> Result<String> {
@@ -384,6 +367,7 @@ impl Renderer {
         };
         for input in inputs {
             backdrop::dimensions(input.size[0], input.size[1])?;
+            backdrop::dimensions(input.canvas[0], input.canvas[1])?;
             let mut images = vec![];
             let mut positions: Vec<String> = vec![];
             let mut sizes = vec![];
@@ -391,18 +375,33 @@ impl Renderer {
             let drawing = if input.image_style != ImageStyle::None {
                 match &input.image {
                     Some(path) => {
-                        let entry = self.image(path)?;
-                        if active_images.insert(entry.path.clone()) {
-                            let total = active_bytes
-                                .get()
-                                .checked_add(entry.cost())
-                                .ok_or("Desktop image byte overflow")?;
-                            if total > MAX_ACTIVE {
-                                return Err("Active desktop images exceed their byte budget".into());
+                        let result = completion
+                            .images
+                            .iter()
+                            .find(|i| &i.path == path)
+                            .ok_or("Wallpaper completion lacks requested image")?;
+                        match &result.result {
+                            Ok(pixels) => {
+                                if active_images.insert(path.clone()) {
+                                    let total = active_bytes
+                                        .get()
+                                        .checked_add(pixels.surface().pixels().len() * 4)
+                                        .ok_or("Desktop image byte overflow")?;
+                                    if total > MAX_ACTIVE {
+                                        return Err(
+                                            "Active desktop images exceed their byte budget".into(),
+                                        );
+                                    }
+                                    active_bytes.set(total);
+                                }
+                                diagnostics.push(serde_json::json!({"output":input.key,"selection":input.selection,"path":path,"state":"loaded","error":null,"revision":format!("{:?}",result.revision),"canvas":input.canvas,"crop":input.crop}));
+                                self.image_layers(input, pixels)?
                             }
-                            active_bytes.set(total);
+                            Err(error) => {
+                                diagnostics.push(serde_json::json!({"output":input.key,"selection":input.selection,"path":path,"state":"color-canvas","kind":format!("{:?}",error.kind),"error":error.to_string(),"revision":format!("{:?}",result.revision),"canvas":input.canvas,"crop":input.crop}));
+                                vec![]
+                            }
                         }
-                        self.image_layers(input, &entry)?
                     }
                     None => vec![],
                 }
@@ -421,9 +420,9 @@ impl Renderer {
                 ColorStyle::Horizontal | ColorStyle::Vertical
             ) {
                 let length = if input.color_style == ColorStyle::Horizontal {
-                    input.size[0]
+                    input.canvas[0]
                 } else {
-                    input.size[1]
+                    input.canvas[1]
                 };
                 let key = Key::Gradient(
                     input.color_style,
@@ -438,29 +437,29 @@ impl Renderer {
                             input.color_style,
                             input.colors[0],
                             input.colors[1],
-                            input.size[0],
-                            input.size[1],
+                            input.canvas[0],
+                            input.canvas[1],
                         )?;
-                        self.insert(
-                            key,
-                            bytes,
-                            if input.color_style == ColorStyle::Horizontal {
-                                [length, 1]
-                            } else {
-                                [1, length]
-                            },
-                            None,
-                        )?
+                        self.insert(key, bytes)?
                     }
                 };
                 images.push(add(&entry)?);
-                positions.push("0px 0px".into());
+                positions.push(
+                    Placement {
+                        x: -i64::from(input.crop[0]),
+                        y: -i64::from(input.crop[1]),
+                        width: input.canvas[0],
+                        height: input.canvas[1],
+                        tiled: false,
+                    }
+                    .position_css(input.scale),
+                );
                 sizes.push(
                     Placement {
                         x: 0,
                         y: 0,
-                        width: input.size[0],
-                        height: input.size[1],
+                        width: input.canvas[0],
+                        height: input.canvas[1],
                         tiled: false,
                     }
                     .size_css(input.scale),
@@ -481,11 +480,20 @@ impl Renderer {
         }
         Ok(Prepared {
             css,
+            generation: completion.generation,
+            diagnostics,
             resources,
             layers,
         })
     }
     pub fn publish(&self, style: &CssProvider, source: &str, prepared: Prepared) -> Result<()> {
+        self.worker
+            .publish_if_current(prepared.generation, || {
+                self.publish_current(style, source, prepared)
+            })
+            .map(drop)
+    }
+    fn publish_current(&self, style: &CssProvider, source: &str, prepared: Prepared) -> Result<()> {
         let old = self.provider.0.replace(prepared.resources);
         if let Err(error) = style.load_from_data(source, 600) {
             self.provider.0.replace(old);
@@ -507,6 +515,15 @@ impl Renderer {
                 layer.widget().queue_draw()?;
             }
         }
+        self.published.set(prepared.generation);
+        for error in prepared
+            .diagnostics
+            .iter()
+            .filter_map(|d| d["error"].as_str())
+        {
+            eprintln!("hexdesktop wallpaper: {error}");
+        }
+        *self.diagnostics.borrow_mut() = prepared.diagnostics;
         Ok(())
     }
     pub fn take_error(&self) -> Option<String> {
@@ -518,6 +535,8 @@ impl Renderer {
             .map(|e| e.to_string())
     }
     pub fn retire(&self) {
+        let _ = self.worker.shutdown();
+        self.requested.borrow_mut().take();
         self.provider.0.borrow_mut().clear();
         self.cache.borrow_mut().clear();
         self.layers.borrow_mut().clear();

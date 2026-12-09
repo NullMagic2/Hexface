@@ -8,6 +8,8 @@
 
 mod actions;
 pub mod backdrop;
+pub mod backdrop_loader;
+pub mod spanning;
 mod backdrop_resources;
 pub mod monitors;
 mod native;

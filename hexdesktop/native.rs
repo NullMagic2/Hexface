@@ -68,6 +68,7 @@ impl Host {
         self.normal_exit = normal;
         self.session.cancel(normal);
         self.settings_worker.cancel();
+        self.actions.cancel_wallpaper();
         self.actions.close();
         self.runtime.main_loop().main_quit();
     }
@@ -91,6 +92,7 @@ impl Host {
     }
     fn reload(&mut self) -> Result<()> {
         self.current()?;
+        self.actions.cancel_wallpaper();
         self.actions.close();
         self.settings_worker.shutdown()?;
         self.current()?;
@@ -134,9 +136,13 @@ impl Host {
     }
     fn apply_appearance(&self, color: &str) -> Result<()> {
         self.current()?;
-        let prepared = self.actions.wallpaper_style(color)?;
+        if let Some(prepared)=self.actions.wallpaper_style(color)? {self.install_appearance(prepared)?;}
+        Ok(())
+    }
+    fn install_appearance(&self,prepared:super::backdrop_resources::Prepared)->Result<()> {
+        self.current()?;
         let source = format!(
-            "#hexdesktop-surface {{ background-color: {color}; color: #ffffff; background-image: none; }} {} {}",
+            "#hexdesktop-surface {{ background-color: #253b53; color: #ffffff; background-image: none; }} {} {}",
             super::actions::STYLE,
             prepared.css
         );
@@ -274,6 +280,7 @@ impl Host {
                 next.push(window);
             }
             self.current()?;
+            self.actions.observe_backdrop_outputs(&canonical)?;
             self.actions.reconcile_views(&chosen)?;
             let primary = chosen.iter().position(|m| m.snapshot.primary).unwrap_or(0);
             let identity = next
@@ -532,6 +539,7 @@ impl Host {
             self.stop_reason = Some("runtime-exit".into());
         }
         self.settings_worker.cancel();
+        self.actions.cancel_wallpaper();
         self.actions.close();
         if let Err(error) = self.settings_worker.shutdown() {
             self.warning = Some(error.to_string());
@@ -736,6 +744,7 @@ pub(super) fn run(options: Options, service: Service) -> Result<()> {
             if let Some(owner) = host.ownership.as_mut() { owner.check()?; }
             if host.active&&!host.quitting { host.refresh_surfaces(false)?; host.refresh_workspaces(false)?; }
             host.poll_settings();
+            if !host.quitting {if let Some(prepared)=host.actions.finished_wallpaper()?{host.install_appearance(prepared)?;}}
             if let Some(error)=host.actions.render_error(){host.settings_apply_error=Some(error);}
             let state=host.state().to_string();service.poll(|action|host.execute(action),&state)?;
             if host.active&&!host.quitting {

@@ -140,6 +140,7 @@ pub enum ImageStyle {
     Stretched,
     Scaled,
     Zoomed,
+    Spanning,
 }
 impl TryFrom<i32> for ImageStyle {
     type Error = Box<dyn std::error::Error>;
@@ -151,7 +152,7 @@ impl TryFrom<i32> for ImageStyle {
             3 => Ok(Self::Stretched),
             4 => Ok(Self::Scaled),
             5 => Ok(Self::Zoomed),
-            6 => Err("Spanning desktop images require XD10".into()),
+            6 => Ok(Self::Spanning),
             _ => Err("Invalid desktop image style".into()),
         }
     }
@@ -195,7 +196,7 @@ impl Placement {
                 height: target[1],
                 tiled: false,
             },
-            ImageStyle::Scaled | ImageStyle::Zoomed => {
+            ImageStyle::Scaled | ImageStyle::Zoomed | ImageStyle::Spanning => {
                 // Choose the ratio using exact cross products; source loader truncates
                 // its requested scaled raster to integral dimensions before centering.
                 let width_ratio = w * ih <= h * iw;

@@ -2712,3 +2712,318 @@ fn native_large_wallpaper_sources_render_across_bounded_crop_seams() {
     good(scene.run(&["--quit"]));
     assert!(scene.wait_exit(1).success());
 }
+
+fn wallpaper_channel(scene: &Scene, entries: &[(&str, u32, &std::path::Path, i32, i32)]) {
+    let channel = scene.root.join("config/xfce4/xfconf/xfce-perchannel-xml");
+    std::fs::create_dir_all(&channel).unwrap();
+    let mut xml = String::from(
+        r#"<?xml version="1.0"?><channel name="xfce4-desktop" version="1.0"><property name="last-settings-migration-version" type="uint" value="1"/><property name="backdrop" type="empty"><property name="single-workspace-mode" type="bool" value="false"/><property name="screen0" type="empty">"#,
+    );
+    let mut grouped =
+        std::collections::BTreeMap::<&str, Vec<(u32, &std::path::Path, i32, i32)>>::new();
+    for &(monitor, workspace, image, mode, color) in entries {
+        grouped
+            .entry(monitor)
+            .or_default()
+            .push((workspace, image, mode, color));
+    }
+    for (monitor, workspaces) in grouped {
+        xml.push_str(&format!(
+            r#"<property name="monitor{monitor}" type="empty">"#
+        ));
+        for (workspace, image, mode, color) in workspaces {
+            xml.push_str(&format!(r#"<property name="workspace{workspace}" type="empty"><property name="last-image" type="string" value="{}"/><property name="image-style" type="int" value="{mode}"/><property name="color-style" type="int" value="{color}"/><property name="rgba1" type="array"><value type="double" value="0"/><value type="double" value="0"/><value type="double" value="0"/><value type="double" value="1"/></property><property name="rgba2" type="array"><value type="double" value="1"/><value type="double" value="1"/><value type="double" value="1"/><value type="double" value="1"/></property></property>"#,image.display()));
+        }
+        xml.push_str("</property>");
+    }
+    xml.push_str("</property></property></channel>");
+    std::fs::write(channel.join("xfce4-desktop.xml"), xml).unwrap();
+}
+fn output_window(scene: &Scene, label: &str, name: &str) -> Option<u64> {
+    let s = scene.state(label)?;
+    let i = s["outputs"]
+        .as_array()?
+        .iter()
+        .position(|o| o["name"] == name)?;
+    s["surfaces"][i]["id"].as_u64()
+}
+#[test]
+fn native_spanning_uses_one_source_canvas_across_staggered_mixed_dpi_and_controller_removal() {
+    let mut scene = Scene::new();
+    let server = fakes::FakeXorg::start_with_root(
+        &[
+            fakes::FakeXorgDevice::Keyboard,
+            fakes::FakeXorgDevice::Mouse,
+        ],
+        &scene.root.join("span-xorg"),
+    );
+    scene.display = server.name();
+    server.tool_ok(
+        "xrandr",
+        &[
+            "--newmode",
+            "fake640x400",
+            "25.175",
+            "640",
+            "656",
+            "752",
+            "800",
+            "400",
+            "412",
+            "414",
+            "449",
+            "-hsync",
+            "+vsync",
+        ],
+    );
+    server.tool_ok("xrandr", &["--addmode", "DUMMY1", "fake640x400"]);
+    server.tool_ok(
+        "xrandr",
+        &[
+            "--output",
+            "DUMMY0",
+            "--mode",
+            "640x480",
+            "--pos",
+            "0x0",
+            "--primary",
+            "--output",
+            "DUMMY1",
+            "--mode",
+            "fake640x400",
+            "--pos",
+            "640x120",
+            "--fb",
+            "1280x520",
+        ],
+    );
+    let image = scene.root.join("span.png");
+    let other = scene.root.join("other.png");
+    let green = [20, 170, 40];
+    png(&other, green);
+    let colors = [[220, 30, 40], [30, 40, 220], [220, 180, 30], [180, 30, 180]];
+    let pixels = (0..4)
+        .flat_map(|y| {
+            (0..8).map(move |x| {
+                let c = colors[(y / 2 * 2 + x / 4) as usize];
+                hexface::surface::RgbaPixel::new(c[0], c[1], c[2], 255)
+            })
+        })
+        .collect::<Vec<_>>();
+    std::fs::write(
+        &image,
+        hexface::png::encode_png_rgba(
+            hexface::geometry::PixelDimensions::new(8, 4).unwrap(),
+            &pixels,
+            hexface::color::RgbProfile::Srgb,
+            Default::default(),
+        )
+        .unwrap()
+        .bytes(),
+    )
+    .unwrap();
+    wallpaper_channel(
+        &scene,
+        &[("DUMMY0", 0, &image, 6, 1), ("DUMMY1", 0, &other, 5, 0)],
+    );
+    start_xfconf(&mut scene);
+    scene.start("spanning", true);
+    let portions = || {
+        let Some(left) = output_window(&scene, "spanning", "DUMMY0") else {
+            return false;
+        };
+        let Some(right) = output_window(&scene, "spanning", "DUMMY1") else {
+            return false;
+        };
+        scene.samples(left, &[(320, 100), (320, 400)]) == Some(vec![colors[0], colors[2]])
+            && scene.samples(right, &[(320, 20), (320, 300)]) == Some(vec![colors[1], colors[3]])
+    };
+    scene.until(
+        "Spanning paints distinct crops of the first monitor image",
+        portions,
+    );
+    let original = scene.state("spanning").unwrap()["surfaces"].clone();
+    let survivor = output_window(&scene, "spanning", "DUMMY1").unwrap();
+    let mut wire = observe(&scene);
+    let outputs = wire.discover_outputs(&Default::default()).unwrap().outputs;
+    for o in outputs {
+        let scale = if o.name == "DUMMY0" {
+            hexface::ScaleFactor::new(5, 4).unwrap()
+        } else {
+            hexface::ScaleFactor::new(7, 4).unwrap()
+        };
+        wire.set_output_scale(o.id, scale).unwrap();
+    }
+    wire.synchronize().unwrap();
+    scene.until(
+        "Mixed DPI preserves the same physical spanning portions",
+        || {
+            portions()
+                && scene.state("spanning").is_some_and(|v| {
+                    v["surfaces"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .any(|s| s["scale"]["denominator"] == 4)
+                })
+        },
+    );
+    server.tool_ok("xrandr", &["--output", "DUMMY1", "--primary"]);
+    scene.until(
+        "Primary/enumeration changes keep the qualified source controller",
+        || {
+            portions()
+                && scene.state("spanning").is_some_and(|v| {
+                    v["desktop_actions"]["spanning"]["prefix"]
+                        == "/backdrop/screen0/monitorDUMMY0/workspace0"
+                })
+        },
+    );
+    server.tool_ok("xrandr", &["--output", "DUMMY1", "--pos", "0x0"]);
+    scene.until(
+        "A hidden mirror controller still owns one shared physical canvas",
+        || {
+            let Some(window) = output_window(&scene, "spanning", "DUMMY1") else {
+                return false;
+            };
+            scene.state("spanning").is_some_and(|v| {
+                v["surfaces"].as_array().unwrap().len() == 1
+                    && v["desktop_actions"]["spanning"]["prefix"]
+                        == "/backdrop/screen0/monitorDUMMY0/workspace0"
+                    && v["desktop_actions"]["wallpaper"]["images"][0]["canvas"]
+                        == serde_json::json!([640, 480])
+            }) && window == survivor
+                && scene.samples(window, &[(100, 20), (540, 300)])
+                    == Some(vec![colors[0], colors[3]])
+        },
+    );
+    server.tool_ok("xrandr", &["--output", "DUMMY1", "--pos", "640x120"]);
+    scene.until("Unmirroring restores each spanning crop", portions);
+    // Invalid source content returns one shared gradient canvas, with independently scaled crops.
+    let replacement = scene.root.join("bad.png");
+    std::fs::write(&replacement, b"\x89PNG\r\n\x1a\nbad").unwrap();
+    std::fs::rename(replacement, &image).unwrap();
+    scene.until(
+        "A failed spanning decode paints shared color-canvas portions",
+        || {
+            let Some(left) = output_window(&scene, "spanning", "DUMMY0") else {
+                return false;
+            };
+            let Some(right) = output_window(&scene, "spanning", "DUMMY1") else {
+                return false;
+            };
+            let good = |pixel: Option<Vec<[u8; 3]>>, expected: u8| {
+                pixel.is_some_and(|p| p[0].iter().all(|c| c.abs_diff(expected) <= 1))
+            };
+            good(scene.samples(left, &[(320, 100)]), 137)
+                && good(scene.samples(right, &[(320, 100)]), 225)
+                && scene.state("spanning").is_some_and(|v| {
+                    v["desktop_actions"]["wallpaper"]["images"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .all(|i| i["state"] == "color-canvas")
+                })
+        },
+    );
+    server.tool_ok("xrandr", &["--output", "DUMMY0", "--off"]);
+    scene.until(
+        "Removing the controller elects the survivor and retires stale spanning crops",
+        || {
+            output_window(&scene, "spanning", "DUMMY1") == Some(survivor)
+                && scene.try_center_pixel(survivor) == Some(green)
+                && scene.state("spanning").is_some_and(|v| {
+                    v["surfaces"].as_array().unwrap().len() == 1
+                        && v["desktop_actions"]["spanning"]["prefix"].is_null()
+                })
+        },
+    );
+    assert_eq!(original.as_array().unwrap().len(), 2);
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+#[test]
+fn native_image_failures_keep_the_color_canvas_and_recover_on_disk_without_reload() {
+    let mut scene = Scene::new();
+    let image = scene.root.join("changing.png");
+    wallpaper_channel(&scene, &[("screen", 0, &image, 5, 1)]);
+    start_xfconf(&mut scene);
+    scene.start("failures", true);
+    let failed = |kind: &str| {
+        scene.state("failures").is_some_and(|v| {
+            v["desktop_actions"]["wallpaper"]["images"]
+                .as_array()
+                .is_some_and(|images| {
+                    images.len() == 1
+                        && images[0]["state"] == "color-canvas"
+                        && images[0]["kind"] == kind
+                })
+        })
+    };
+    scene.until(
+        "A missing initial image still presents the configured gradient",
+        || failed("Missing"),
+    );
+    let id = scene.state("failures").unwrap()["surfaces"][0]["id"]
+        .as_u64()
+        .unwrap();
+    let points = [(200, 100), (400, 100), (600, 100)];
+    let expected = [[137u8; 3], [188; 3], [225; 3]];
+    scene.until("Failure canvas has actual gradient pixels", || {
+        scene.samples(id, &points).is_some_and(|v| {
+            v.iter()
+                .zip(expected)
+                .all(|(a, b)| a.iter().zip(b).all(|(a, b)| a.abs_diff(b) <= 1))
+        })
+    });
+    let green = [30, 170, 60];
+    png(&image, green);
+    scene.until("Creation is observed without a settings reload", || {
+        scene.center_pixel(id) == green
+            && scene.state("failures").is_some_and(|v| {
+                v["desktop_actions"]["wallpaper"]["images"][0]["state"] == "loaded"
+            })
+    });
+    let temporary = scene.root.join("replacement.png");
+    std::fs::write(&temporary, b"\x89PNG\r\n\x1a\ntruncated").unwrap();
+    std::fs::rename(&temporary, &image).unwrap();
+    scene.until(
+        "Malformed replacement clears only the wallpaper to its color canvas",
+        || failed("Malformed") && scene.center_pixel(id) == [188, 188, 188],
+    );
+    std::fs::write(&temporary, b"RIFFxxxxxxxxWEBP").unwrap();
+    std::fs::rename(&temporary, &image).unwrap();
+    scene.until(
+        "Unsupported codecs are a visible capability diagnostic",
+        || failed("Unsupported"),
+    );
+    std::fs::remove_file(&image).unwrap();
+    scene.until("Deletion has a distinct missing-image result", || {
+        failed("Missing")
+    });
+    let blue = [40, 60, 190];
+    png(&temporary, blue);
+    std::fs::rename(&temporary, &image).unwrap();
+    scene.until(
+        "A later valid revision replaces the failure canvas on the same window",
+        || {
+            scene.center_pixel(id) == blue
+                && scene.state("failures").is_some_and(|v| {
+                    v["surfaces"][0]["id"] == id
+                        && v["desktop_actions"]["wallpaper"]["images"][0]["error"].is_null()
+                        && v["desktop_actions"]["wallpaper"]["file_invalidations"]
+                            .as_u64()
+                            .unwrap()
+                            >= 5
+                })
+        },
+    );
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+    let stopped = std::fs::read(scene.root.join("failures.json")).unwrap();
+    std::thread::sleep(Duration::from_millis(150));
+    assert_eq!(
+        std::fs::read(scene.root.join("failures.json")).unwrap(),
+        stopped
+    );
+}

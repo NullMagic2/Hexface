@@ -44,12 +44,7 @@ fn colors_modes_alpha_and_large_geometry_remain_admitted_and_bounded() {
     assert!(bytes.len() < 300_000);
     assert!(dimensions(16384, 16384).is_err());
     assert!(dimensions(0, 1).is_err());
-    assert!(
-        ImageStyle::try_from(6)
-            .unwrap_err()
-            .to_string()
-            .contains("XD10")
-    );
+    assert_eq!(ImageStyle::try_from(6).unwrap(), ImageStyle::Spanning);
 }
 #[test]
 fn checked_placement_matches_fixed_source_rounding_for_all_six_modes() {

@@ -31,3 +31,7 @@ path = "src/preferences_main.rs"
 
 [lints.rust]
 unsafe_code = "deny"
+
+[[bin]]
+name = "hexdesktop"
+path = "src/hexdesktop_main.rs"

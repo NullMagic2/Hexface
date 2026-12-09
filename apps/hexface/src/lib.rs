@@ -101,3 +101,6 @@ pub mod desktop_ui;
 pub mod settings_access;
 
 pub mod color_policy;
+
+#[path = "../../../hexdesktop/mod.rs"]
+pub mod hexdesktop;

@@ -3,7 +3,7 @@
   "review_date": "2026-12-09",
   "hextk_version": "0.5.0",
   "hextk_git_head": "88cb20b4e681acba2504e4c7022d7960468b95c7",
-  "scope": "Hexface Rust desktop against installed libhextk-dev 0.5.0-1+hexface2 and frozen panel/settings/window-manager/session/xfdesktop sources. The original 96-contract denominator is retained. U01 is implemented through the complete 46-contract Linux/X11 session inventory. U02 source discovery is complete and expanded into the 64-contract hexdesktop plan, including intended native Wayland work; XD01–XD03 process, command and X11 ownership contracts are implemented (4.7% in the detailed inventory), while the full component remains partial. U03–U08 still need their own baselines. Current runnable code is X11-based; native Wayland requires explicit SDK/compositor/platform implementation. Percentages record code scope, not source acquisition, testing or certified full upstream/platform parity.",
+  "scope": "Hexface Rust desktop against installed libhextk-dev 0.5.0-1+hexface2 and frozen panel/settings/window-manager/session/xfdesktop sources. The original 96-contract denominator is retained. U01 is implemented through the complete 46-contract Linux/X11 session inventory. U02 source discovery is complete and expanded into the 64-contract hexdesktop plan, including intended native Wayland work; XD01–XD05 process, command and X11 ownership contracts are implemented (7.8% in the detailed inventory), while the full component remains partial. U03–U08 still need their own baselines. Current runnable code is X11-based; native Wayland requires explicit SDK/compositor/platform implementation. Percentages record code scope, not source acquisition, testing or certified full upstream/platform parity.",
   "baseline": [
     {
       "id": "panel",
@@ -7627,7 +7627,7 @@
     },
     "reports/hexdesktop-source-baseline.json": {
       "path": "reports/hexdesktop-source-baseline.json",
-      "sha256": "00b79b2f58e4dbc139692c4d1a8cbb27aaa55a4285944c4709279a407b934feb",
+      "sha256": "f3686e23587d0e876c578b15805d5eb42853e77ae581ef02442e5b334da65f4a",
       "anchors": [
         {
           "text": "\"archive_sha256\":",
@@ -7637,7 +7637,7 @@
     },
     "reports/hexdesktop-milestones.json": {
       "path": "reports/hexdesktop-milestones.json",
-      "sha256": "38236fb83e8c1df94615b079b4b77a0476256a8a8d929f3e25b321cfba0aa356",
+      "sha256": "3e9cc4276991b0a902d7ec19113f325a8f1014e8655a45c1ed21646ed5562f05",
       "anchors": [
         {
           "text": "\"scope\":",
@@ -16220,7 +16220,7 @@
       "edge_cases": "Native Wayland remains unimplemented (XD57–XD64). Unique ownership/remote commands do not imply wallpaper, icon, file-manager or menu parity; delegated library qualification remains pending.",
       "status": "partial",
       "priority": "P1",
-      "rust_plan": "hexdesktop has an independent installed-SDK desktop-only binary (XD01), complete current-owner CLI/GApplication command execution with native wallpaper/menu/window-list/arrange effects (XD02), and X11 desktop selection/root identity lifecycle (XD03). Detailed inventory: 3 implemented, 0 partial, 61 gaps; 4.7%. Full wallpaper/settings/icon/menu policy and native Wayland remain separate contracts. The overview retains a coarse partial weight of 50%, not 50% full xfdesktop parity.",
+      "rust_plan": "hexdesktop implements the installed-SDK desktop-only process (XD01), native current-owner commands (XD02), X11 desktop ownership/root identity (XD03), live monitor/mirror/zero-output lifetime (XD04), and typed Xfconf settings/migrations/live locks (XD05). Detailed inventory: 5 implemented, 0 partial, 59 gaps; 7.8%. Full consuming feature policy and native Wayland remain separate contracts. The overview retains its coarse partial weight of 50%, not 50% full xfdesktop parity.",
       "rust_refs": [
         {
           "file": "apps/xfce_session/shell.rs",
@@ -16447,7 +16447,7 @@
       "C09 completes application-owned CPU/GPU cache lifetime policy and observable final-stage generation/counts, intent, execution, pre-scanout capture boundary and numerical acceptance tolerance. Independent fixed Little CMS data qualifies digital RGB8 output; a three-code bound accounts for the installed CSS-D50 versus reference ICC-D50 conventions at gamut boundaries, while alpha is exact. Test execution earns no implementation credit. Optical calibration, arbitrary external source inference, hardware-GPU/display certification and crash guardians remain outside the digital contract.",
       "Installed HexTk menu integration is corrected: native captions and tooltips paint through the SDK, with private pixel/lifecycle regression checks. No U component is required for the requested presentation changes. Fresh panels default to the bottom with larger logical controls; explicit saved preferences are preserved. Fractional percentages are explicit in display scaling. See reports/hexface-menu-rendering-assessment.json. Source acquisition and tests add no implementation credit.",
       "Installed HexTk menu integration is corrected: native captions and tooltips paint through the SDK, with private pixel/lifecycle regression checks. No U component is required for the requested presentation changes. Fresh panels default to the bottom with larger logical controls; explicit saved preferences are preserved. Fractional percentages are explicit in display scaling. See reports/hexface-menu-rendering-assessment.json. Source acquisition and tests add no implementation credit.",
-      "U01 is implemented against its 46-contract Linux/X11 session inventory. U02 desktop source discovery is now complete: xfdesktop 4.20.3, 337 regular-file hashes and five bundled D-Bus interfaces are pinned in reports/hexdesktop-source-baseline.json. reports/hexdesktop-milestones.html maps XD01–XD64 across nine milestones (initially 0%; now 4.7% after XD01–XD03 code), including native Wayland platform dependencies. Six U03–U08 components remain unbaselined. Source acquisition adds no runtime credit; current runnable code remains X11-based."
+      "U01 is implemented against its 46-contract Linux/X11 session inventory. U02 desktop source discovery is now complete: xfdesktop 4.20.3, 337 regular-file hashes and five bundled D-Bus interfaces are pinned in reports/hexdesktop-source-baseline.json. reports/hexdesktop-milestones.html maps XD01–XD64 across nine milestones (initially 0%; now 7.8% after XD01–XD05 code), including native Wayland platform dependencies. Six U03–U08 components remain unbaselined. Source acquisition adds no runtime credit; current runnable code remains X11-based."
     ]
   },
   "generator": "tools/xfce_behavior_matrix.py",
@@ -16566,7 +16566,7 @@
       "SM01–SM44 native session settings/UI are implemented with 340 unique scoped session/regression checks; linked report 96.7%, M06 81.2%; tests add no root-matrix credit and retained managed default remains.",
       "SM01–SM44 native session settings/UI are implemented with 342 unique scoped session/regression checks; linked report 96.7%, M06 81.2%; tests add no root-matrix credit and retained managed default remains.",
       "U01 completed: frozen session source port SM01–SM46 at 100%; managed selection and typed capabilities accepted. 354 unique scoped checks; tests add no credit. Seven discovery components remain pending.",
-      "U02 discovery complete: xfdesktop 4.20.3, 337 source files, five bundled protocol interfaces and XD01–XD64 planned contracts including native Wayland. XD01–XD03 are implemented (detailed inventory 4.7%); six discovery components remain unbaselined; testing/source acquisition excluded."
+      "U02 discovery complete: xfdesktop 4.20.3, 337 source files, five bundled protocol interfaces and XD01–XD64 planned contracts including native Wayland. XD01–XD05 are implemented (detailed inventory 7.8%); six discovery components remain unbaselined; testing/source acquisition excluded."
     ],
     "scope": "Latest session acceptance: 313 unique checks across 22 suites (21 complete plus selected legacy native panel action test), including 258 session/native UI/WM cases. Keyboard editing, real CLI picker/Escape, flags, passive autostarts, live drafts/stale selections and owned-only termination passed on private endpoints. Four SDK-based binaries; no host action, upstream differential or rollout/security release certification. Tests add no implementation credit; SDK/default unchanged."
   },
@@ -16582,6 +16582,6 @@
     }
   ],
   "presentation": {
-    "scoring_note": "Recorded code status only; source acquisition and testing add no credit. U01 is implemented; U02 now has XD01–XD03 implemented, while its detailed inventory is 4.7%. Overview rows retain fixed weights: partial=50%, so the coarse U02 contribution does not claim half of xfdesktop is ported. U03–U08 remain unbaselined."
+    "scoring_note": "Recorded code status only; source acquisition and testing add no credit. U01 is implemented; U02 now has XD01–XD05 implemented, while its detailed inventory is 7.8%. Overview rows retain fixed weights: partial=50%, so the coarse U02 contribution does not claim half of xfdesktop is ported. U03–U08 remain unbaselined."
   }
 }

@@ -1317,11 +1317,11 @@ fn arrange_reorders_actual_desktop_cells_and_persists_the_sorted_layout() {
             items.iter().all(|i| i["bounds"][2].as_i64().unwrap() > 0)
                 && items.windows(2).all(|p| {
                     (
-                        p[0]["bounds"][1].as_i64().unwrap(),
-                        p[0]["bounds"][0].as_i64().unwrap(),
+                        p[0]["cell"][1].as_u64().unwrap(),
+                        p[0]["cell"][0].as_u64().unwrap(),
                     ) < (
-                        p[1]["bounds"][1].as_i64().unwrap(),
-                        p[1]["bounds"][0].as_i64().unwrap(),
+                        p[1]["cell"][1].as_u64().unwrap(),
+                        p[1]["cell"][0].as_u64().unwrap(),
                     )
                 })
         })
@@ -4458,7 +4458,7 @@ fn native_metadata_icons_labels_emblems_custom_pixels_and_live_themes_keep_liter
         let x = item["bounds"][0].as_i64().unwrap().max(0) as u32;
         let y = item["bounds"][1].as_i64().unwrap().max(0) as u32;
         let points = (0..5)
-            .flat_map(|dy| (0..5).map(move |dx| (x + 8 + dx * 8, y + 8 + dy * 8)))
+            .flat_map(|dy| (0..5).map(move |dx| (x + dx * 8, y + dy * 8)))
             .collect::<Vec<_>>();
         scene
             .samples(window, &points)
@@ -4510,4 +4510,412 @@ fn native_metadata_icons_labels_emblems_custom_pixels_and_live_themes_keep_liter
     );
     good(scene.run(&["--quit"]));
     assert!(scene.wait_exit(0).success());
+}
+
+#[test]
+fn icon_grid_observes_live_workareas_gravity_fractional_density_and_restart_positions() {
+    use hexface::hexdesktop::icon_grid::Cell;
+    use hexface::hexdesktop::icon_positions::{Config, Document, Monitor, Position};
+    let mut scene = Scene::new();
+    let desktop = scene.root.join("Desktop");
+    std::fs::create_dir(&desktop).unwrap();
+    for n in 0..8 {
+        std::fs::write(desktop.join(format!("file{n}.txt")), b"data").unwrap();
+    }
+    let uri = hexface::hexdesktop::policy::file_uri(&desktop.join("file0.txt")).unwrap();
+    let directory = scene.root.join("config/xfce4/desktop");
+    std::fs::create_dir_all(&directory).unwrap();
+    let layout = Document {
+        configs: vec![Config {
+            level: 0,
+            monitors: std::collections::BTreeMap::from([(
+                "screen".into(),
+                Monitor {
+                    id: "screen".into(),
+                    display_name: "screen".into(),
+                    geometry: [0, 0, 800, 600],
+                },
+            )]),
+            icons: std::collections::BTreeMap::from([(
+                uri.clone(),
+                Position {
+                    cell: Cell { row: 2, col: 3 },
+                    last_seen: 123,
+                },
+            )]),
+        }],
+    };
+    std::fs::write(
+        directory.join("icons.screen0.yaml"),
+        layout.encode().unwrap(),
+    )
+    .unwrap();
+    let mut wire = observe(&scene);
+    let wm = peer(&mut wire);
+    let check = atom(&mut wire, "_NET_SUPPORTING_WM_CHECK");
+    let kind = atom(&mut wire, "WINDOW");
+    wire.change_peer_property(
+        wire.peer_window(wm.id()).unwrap(),
+        check,
+        kind,
+        &X11PropertyData::from_words(vec![wm.id()]).unwrap(),
+    )
+    .unwrap();
+    root_set(
+        &mut wire,
+        "_NET_SUPPORTING_WM_CHECK",
+        "WINDOW",
+        X11PropertyData::from_words(vec![wm.id()]).unwrap(),
+    );
+    let workarea_atom = atom(&mut wire, "_NET_WORKAREA");
+    root_set(
+        &mut wire,
+        "_NET_SUPPORTED",
+        "ATOM",
+        X11PropertyData::from_words(vec![workarea_atom.id()]).unwrap(),
+    );
+    root_set(
+        &mut wire,
+        "_NET_CURRENT_DESKTOP",
+        "CARDINAL",
+        X11PropertyData::from_words(vec![0]).unwrap(),
+    );
+    root_set(
+        &mut wire,
+        "_NET_WORKAREA",
+        "CARDINAL",
+        X11PropertyData::from_words(vec![31, 47, 700, 500]).unwrap(),
+    );
+    start_xfconf(&mut scene);
+    scene.start("grid", true);
+    scene.until(
+        "Saved source YAML cell and reserved workarea are observed",
+        || {
+            visible_files(&scene, "grid").iter().any(|(_, i)| {
+                i["uri"] == uri
+                    && i["cell"] == serde_json::json!([2, 3])
+                    && i["bounds"][0].as_i64().unwrap() >= 31
+                    && i["bounds"][1].as_i64().unwrap() >= 47
+            })
+        },
+    );
+    root_set(
+        &mut wire,
+        "_NET_WORKAREA",
+        "CARDINAL",
+        X11PropertyData::from_words(vec![60, 80, 300, 240]).unwrap(),
+    );
+    scene.until(
+        "Panels on every edge change actual icon-grid bounds",
+        || {
+            scene.state("grid").is_some_and(|s| {
+                s["desktop_actions"]["icons"][0]["grid"]["workarea"]
+                    == serde_json::json!([60, 80, 300, 240])
+            })
+        },
+    );
+    good(xfconf_query(
+        &scene,
+        &["-p", "/desktop-icons/gravity", "-n", "-t", "int", "-s", "7"],
+    ));
+    good(scene.run(&["--arrange"]));
+    scene.until("Bottom-right horizontal gravity is applied", || {
+        scene
+            .state("grid")
+            .is_some_and(|s| s["desktop_actions"]["icons"][0]["grid"]["gravity"] == 7)
+    });
+    let output = wire.discover_outputs(&Default::default()).unwrap().outputs[0].id;
+    wire.set_output_scale(output, hexface::ScaleFactor::new(5, 4).unwrap())
+        .unwrap();
+    wire.synchronize().unwrap();
+    scene.until(
+        "Fractional DPI updates logical grid geometry and retains current indices",
+        || {
+            scene
+                .state("grid")
+                .is_some_and(|s| s["surfaces"][0]["scale"]["numerator"] == 5)
+                && visible_files(&scene, "grid")
+                    .iter()
+                    .all(|(_, i)| i["cell"][0].as_u64().is_some())
+        },
+    );
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+    let saved =
+        Document::parse(&std::fs::read(directory.join("icons.screen0.yaml")).unwrap()).unwrap();
+    assert!(saved.configs[0].icons.contains_key(&uri));
+    scene.start("grid-restart", true);
+    scene.until(
+        "Native restart reloads saved source-format positions",
+        || {
+            scene.state("grid-restart").is_some_and(|s| {
+                s["desktop_actions"]["positions"]["loaded"] == true
+                    && s["desktop_actions"]["positions"]["error"].is_null()
+            }) && visible_files(&scene, "grid-restart").len() == 8
+        },
+    );
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(2).success());
+}
+#[test]
+fn tiny_icon_workareas_keep_overflow_scrollable_and_malformed_layout_files_are_not_overwritten() {
+    let mut scene = Scene::new();
+    let desktop = scene.root.join("Desktop");
+    std::fs::create_dir(&desktop).unwrap();
+    for n in 0..80 {
+        std::fs::write(desktop.join(format!("item{n}")), b"x").unwrap();
+    }
+    let directory = scene.root.join("config/xfce4/desktop");
+    std::fs::create_dir_all(&directory).unwrap();
+    let file = directory.join("icons.screen0.yaml");
+    std::fs::write(&file, b"configs: *unsupported-alias").unwrap();
+    scene.start("overflow", true);
+    scene.until(
+        "Overflow is retained in distinct scroll pages despite refused saved input",
+        || {
+            visible_files(&scene, "overflow").len() == 80
+                && visible_files(&scene, "overflow")
+                    .iter()
+                    .any(|(_, i)| i["page"].as_u64().unwrap() > 0)
+                && scene
+                    .state("overflow")
+                    .is_some_and(|s| s["desktop_actions"]["positions"]["read_only"] == true)
+        },
+    );
+    let window = scene.state("overflow").unwrap()["surfaces"][0]["id"]
+        .as_u64()
+        .unwrap();
+    good(
+        scene
+            .command("xdotool")
+            .args(["mousemove", "--window", &window.to_string(), "400", "400"])
+            .output()
+            .unwrap(),
+    );
+    good(
+        scene
+            .command("xdotool")
+            .args(["click", "--repeat", "12", "--delay", "15", "5"])
+            .output()
+            .unwrap(),
+    );
+    scene.until("Native wheel scrolling reaches overflow icons", || {
+        scene.state("overflow").is_some_and(|s| {
+            s["desktop_actions"]["icons"][0]["scroll_y"]
+                .as_f64()
+                .unwrap_or(0.0)
+                > 0.0
+        }) && visible_files(&scene, "overflow")
+            .iter()
+            .any(|(_, i)| i["page"].as_u64().unwrap() > 0 && i["bounds"][1].as_i64().unwrap() < 600)
+    });
+    good(scene.run(&["--arrange"]));
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(0).success());
+    assert_eq!(
+        std::fs::read(&file).unwrap(),
+        b"configs: *unsupported-alias"
+    );
+}
+
+struct NativeThumbnailPeer {
+    state: std::sync::Arc<std::sync::Mutex<Value>>,
+    stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    thread: Option<std::thread::JoinHandle<()>>,
+}
+impl NativeThumbnailPeer {
+    fn start(scene: &Scene) -> Self {
+        use hexface::desktop_bus::{BusMessageKind as K, BusValue as B, DesktopBusConnection};
+        use hexface::hexdesktop::thumbnails::{PATH, SERVICE};
+        let mut bus = DesktopBusConnection::connect_address(&scene.address).unwrap();
+        assert_eq!(bus.request_name(SERVICE, 4).unwrap(), 1);
+        assert_eq!(
+            bus.request_name("org.freedesktop.thumbnails.Cache1", 4)
+                .unwrap(),
+            1
+        );
+        let state = std::sync::Arc::new(std::sync::Mutex::new(
+            serde_json::json!({"queues":0,"deleted":[]}),
+        ));
+        let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let (snapshot, ending, root) = (state.clone(), stop.clone(), scene.root.clone());
+        let thread = std::thread::spawn(move || {
+            let array = |v: Vec<String>| B::Array {
+                element_signature: "s".into(),
+                values: v.into_iter().map(B::String).collect(),
+            };
+            let mut handle = 0;
+            while !ending.load(Ordering::SeqCst) {
+                let Some(m) = bus.receive(Duration::from_millis(10)).unwrap() else {
+                    continue;
+                };
+                if m.kind != K::MethodCall {
+                    continue;
+                }
+                let mut ready = None;
+                let result = match m.member.as_deref() {
+                    Some("GetSupported") => vec![
+                        array(vec!["file".into(); 3]),
+                        array(vec![
+                            "image/png".into(),
+                            "application/octet-stream".into(),
+                            "text/plain".into(),
+                        ]),
+                    ],
+                    Some("GetFlavors") => vec![array(vec!["large".into()])],
+                    Some("GetSchedulers") => vec![array(vec!["default".into()])],
+                    Some("Queue") => {
+                        let [
+                            B::Array { values, .. },
+                            B::Array { .. },
+                            B::String(flavor),
+                            B::String(_),
+                            B::U32(_),
+                        ] = m.body.as_slice()
+                        else {
+                            panic!("Queue signature")
+                        };
+                        assert_eq!(flavor, "large");
+                        handle += 1;
+                        let mut uris = vec![];
+                        for value in values {
+                            let B::String(uri) = value else {
+                                panic!("Queue URI")
+                            };
+                            let path = root.join("cache/thumbnails/large").join(format!(
+                                "{}.png",
+                                hexface::hexdesktop::thumbnails::md5(uri.as_bytes())
+                            ));
+                            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+                            png(&path, [20, 40, 180]);
+                            uris.push(uri.clone());
+                        }
+                        ready = Some(uris);
+                        let mut s = snapshot.lock().unwrap();
+                        s["queues"] = serde_json::json!(s["queues"].as_u64().unwrap() + 1);
+                        vec![B::U32(handle)]
+                    }
+                    Some("Dequeue") => vec![],
+                    Some("Delete") => {
+                        let [B::Array { values, .. }] = m.body.as_slice() else {
+                            panic!("Delete signature")
+                        };
+                        for v in values {
+                            let B::String(uri) = v else {
+                                panic!("Delete URI")
+                            };
+                            snapshot.lock().unwrap()["deleted"]
+                                .as_array_mut()
+                                .unwrap()
+                                .push(serde_json::json!(uri));
+                        }
+                        vec![]
+                    }
+                    _ => panic!("Unexpected thumbnail method"),
+                };
+                bus.reply(&m, result).unwrap();
+                if let Some(uris) = ready {
+                    bus.signal(PATH, SERVICE, "Ready", vec![B::U32(handle), array(uris)])
+                        .unwrap();
+                    bus.signal(PATH, SERVICE, "Finished", vec![B::U32(handle)])
+                        .unwrap();
+                }
+            }
+        });
+        Self {
+            state,
+            stop,
+            thread: Some(thread),
+        }
+    }
+}
+impl Drop for NativeThumbnailPeer {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::SeqCst);
+        if let Some(t) = self.thread.take() {
+            t.join().unwrap();
+        }
+    }
+}
+#[test]
+fn native_thumbnail_ready_pixels_preview_toggle_and_deleted_cache_requests_are_real() {
+    let mut scene = Scene::new();
+    let desktop = scene.root.join("Desktop");
+    std::fs::create_dir(&desktop).unwrap();
+    let file = desktop.join("picture.png");
+    png(&file, [180, 20, 40]);
+    let uri = hexface::hexdesktop::policy::file_uri(&file).unwrap();
+    let service = NativeThumbnailPeer::start(&scene);
+    start_xfconf(&mut scene);
+    scene.start("previews", true);
+    scene.until("Qualified service thumbnails reach the native icon", || {
+        visible_files(&scene, "previews")
+            .iter()
+            .any(|(_, i)| i["uri"] == uri && i["resolved_icon"] == "file-content")
+    });
+    scene.until("Actual cached blue pixels are visible", || {
+        let Some(state) = scene.state("previews") else {
+            return false;
+        };
+        let Some(window) = state["surfaces"][0]["id"].as_u64() else {
+            return false;
+        };
+        let Some((_, i)) = visible_files(&scene, "previews")
+            .into_iter()
+            .find(|(_, i)| i["uri"] == uri)
+        else {
+            return false;
+        };
+        let x = i["bounds"][0].as_i64().unwrap().max(0) as u32;
+        let y = i["bounds"][1].as_i64().unwrap().max(0) as u32;
+        let points = (0..5)
+            .flat_map(|dy| (0..5).map(move |dx| (x + dx * 8, y + dy * 8)))
+            .collect::<Vec<_>>();
+        scene
+            .samples(window, &points)
+            .is_some_and(|p| p.contains(&[20, 40, 180]))
+    });
+    good(xfconf_query(
+        &scene,
+        &[
+            "-p",
+            "/desktop-icons/show-thumbnails",
+            "-n",
+            "-t",
+            "bool",
+            "-s",
+            "false",
+        ],
+    ));
+    scene.until("Disabling previews returns the ordinary icon", || {
+        visible_files(&scene, "previews")
+            .iter()
+            .any(|(_, i)| i["uri"] == uri && i["custom_icon"] == false)
+    });
+    good(xfconf_query(
+        &scene,
+        &["-p", "/desktop-icons/show-thumbnails", "-s", "true"],
+    ));
+    scene.until(
+        "Reenabling previews qualifies a fresh service request",
+        || {
+            visible_files(&scene, "previews")
+                .iter()
+                .any(|(_, i)| i["uri"] == uri && i["custom_icon"] == true)
+        },
+    );
+    std::fs::remove_file(file).unwrap();
+    scene.until(
+        "Deleted native files dequeue work and ask Cache1 to remove stale entries",
+        || {
+            visible_files(&scene, "previews").is_empty()
+                && service.state.lock().unwrap()["deleted"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|u| u == &uri)
+        },
+    );
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
 }

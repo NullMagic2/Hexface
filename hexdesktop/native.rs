@@ -447,7 +447,7 @@ impl Host {
             .widget()
             .get_style_context()?
             .add_class(&format!("hexdesktop-output-{index}"))?;
-        let root = self.actions.view(key, monitor, primary)?;
+        let root = self.actions.view(key, monitor, primary, &window)?;
         window.set_child(Some(&OwnedWidget::new(root)))?;
         window.widget().realize()?;
         let result = (|| -> Result<()> {

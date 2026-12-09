@@ -53,9 +53,11 @@ wallpaper selections and saved icon order. For example:
 
 `hexdesktop --next` advances enabled galleries; disabled or empty galleries remain
 unchanged. `--arrange` sorts the admitted desktop file icons using the SDK's locale
-collation and saves their order. Application menus reuse the XDG catalog; window
-menus use current EWMH clients. The detailed milestones track the remaining
-wallpaper scheduling and full icon/window-menu policy separately. Live monitor reconciliation and the typed Xfconf channel/migration layer are documented in [hexdesktop](hexdesktop/README.md).
+collation and saves their source-format grid positions. Thumbnail previews use the standard
+optional thumbnail service; icons follow native workareas and exact display scaling, with
+scrollable overflow. Application menus reuse the XDG catalog; window menus use current EWMH
+clients. The detailed milestones track layout migration and full file/device/window-menu policy
+separately. Live monitor reconciliation and the typed Xfconf channel/migration layer are documented in [hexdesktop](hexdesktop/README.md).
 
 ## Session selection
 

@@ -272,7 +272,7 @@ impl Item {
         serde_json::json!({"id":self.id,"uri":self.uri,"name":self.name,"label":self.label,"kind":format!("{:?}",self.kind),"directory":self.directory,"available":self.available,"mime":self.mime,"icon_names":self.icons,"emblems":self.emblems,"tooltip":self.tooltip,"assigned_monitor":self.assigned,"custom_icon":self.custom.is_some(),"link_target":self.link.as_ref().map(|p|p.to_string_lossy()),"error":self.error})
     }
 }
-fn custom_icon(path: &Path) -> io::Result<Arc<ImagePixels>> {
+pub(super) fn custom_icon(path: &Path) -> io::Result<Arc<ImagePixels>> {
     let bytes = read(path, MAX_ICON_BYTES)?;
     if crate::svg::is_svg(&bytes) {
         let document = crate::svg::SvgDocument::parse(&bytes).map_err(|e| bad(&e.to_string()))?;

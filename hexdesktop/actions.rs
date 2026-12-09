@@ -11,7 +11,7 @@ use crate::gdk_desktop::{GdkMonitorSnapshot, GdkNativeDisplay};
 use crate::menu::{Menu, MenuEnvironment, MenuItem};
 use crate::panel_applications::{self, ApplicationEntry, ApplicationsSettings, MenuInventory};
 use crate::uri_launcher::DesktopDirectories;
-use crate::{FlowBox, Image, Label, OwnedWidget, Window};
+use crate::{Image, Label, OwnedWidget, Window};
 use serde_json::{Value, json};
 use std::cell::RefCell;
 use std::collections::VecDeque;
@@ -27,14 +27,20 @@ struct IconCell {
     size: i32,
     theme: u64,
     tooltip: bool,
+    placement: super::icon_grid::Placement,
+    label: Label,
 }
 struct View {
     key: String,
     output: String,
     bounds: crate::geometry::PixelRect,
     scale: crate::ScaleFactor,
-    root: crate::widget_box::WidgetBox,
-    files: FlowBox,
+    root: crate::fixed::Fixed,
+    files: crate::fixed::Fixed,
+    scroll: super::icon_viewport::Viewport,
+    workarea: crate::gdk_desktop::GdkMonitorGeometry,
+    geometry: crate::gdk_desktop::GdkMonitorGeometry,
+    grid: Option<super::icon_grid::Grid>,
     icons: Vec<IconCell>,
     primary: bool,
 }
@@ -63,6 +69,12 @@ pub(super) struct Actions {
     file_diagnostics: Vec<String>,
     file_events: Vec<super::file_model::Event>,
     file_generation: u64,
+    position_worker: super::icon_positions::Worker,
+    positions: Option<super::icon_positions::Document>,
+    position_error: Option<String>,
+    position_warning: Option<String>,
+    position_read_only: bool,
+    layout_error: Option<String>,
     icon_theme_revision: u64,
     icon_theme_poll: Instant,
     policy: Policy,
@@ -103,6 +115,23 @@ impl Actions {
             file_diagnostics: vec![],
             file_events: vec![],
             file_generation: 0,
+            position_worker: super::icon_positions::Worker::new({
+                let roots = crate::uri_launcher::DesktopDirectories::from_environment();
+                roots
+                    .config
+                    .first()
+                    .cloned()
+                    .unwrap_or_else(|| std::path::PathBuf::from("/invalid-config"))
+                    .join(format!(
+                        "xfce4/desktop/icons.screen{}.yaml",
+                        display.get_default_screen().get_number()
+                    ))
+            }),
+            positions: None,
+            position_error: None,
+            position_warning: None,
+            position_read_only: false,
+            layout_error: None,
             icon_theme_revision: runtime.window_environment().icon_theme().revision(),
             icon_theme_poll: Instant::now(),
             policy: Policy::default(),
@@ -223,6 +252,10 @@ impl Actions {
         self.close();
         self.renderer.invalidate();
         self.directory_override = directory;
+        if self.positions.is_some() {
+            self.position_worker.reload();
+            self.positions = None;
+        }
         self.policy = Policy::load(&self.path)?;
         self.watch_files()?;
         self.refresh_icons(false)
@@ -232,41 +265,28 @@ impl Actions {
         key: &str,
         monitor: &GdkMonitorSnapshot,
         primary: bool,
+        window: &Window,
     ) -> Result<crate::fixed::Fixed> {
-        let root =
-            crate::widget_box::WidgetBox::new(crate::box_layout::BoxOrientation::Vertical, 0);
-        root.widget()
-            .set_margins(crate::widget_layout::WidgetMargins {
-                left: 8,
-                right: 8,
-                top: 8,
-                bottom: 8,
-            })?;
-        root.widget().set_size_request(
-            super::backdrop::logical(monitor.native_bounds.width() as f64, monitor.scale).ceil()
-                as i32,
-            super::backdrop::logical(monitor.native_bounds.height() as f64, monitor.scale).ceil()
-                as i32,
-        )?;
-        let files = FlowBox::new();
-        files.set_min_children_per_line(1)?;
-        files.set_max_children_per_line(((monitor.workarea.width / 112.0) as u32).clamp(1, 64))?;
-        files.set_column_spacing(8)?;
-        files.set_row_spacing(8)?;
-        root.pack_start(OwnedWidget::new(files.clone()), false, true, 0)?;
+        let outer = crate::fixed::Fixed::new();
+        let scroll = super::icon_viewport::Viewport::new()?;
+        scroll.bind(&window.widget())?;
+        let files = scroll.files.clone();
+        outer.put(&OwnedWidget::new(self.renderer.layer(key)?), 0, 0)?;
+        outer.put(&OwnedWidget::new(files.clone()), 0, 0)?;
         self.views.push(View {
             key: key.into(),
             output: monitor.plug_name.clone(),
             bounds: monitor.native_bounds,
             scale: monitor.scale,
-            root: root.clone(),
+            root: outer.clone(),
             files,
+            scroll,
+            workarea: monitor.workarea,
+            geometry: monitor.geometry,
+            grid: None,
             icons: vec![],
             primary,
         });
-        let outer = crate::fixed::Fixed::new();
-        outer.put(&OwnedWidget::new(self.renderer.layer(key)?), 0, 0)?;
-        outer.put(&OwnedWidget::new(root), 0, 0)?;
         Ok(outer)
     }
     pub(super) fn reconcile_views(&mut self, monitors: &[super::monitors::Monitor]) -> Result<()> {
@@ -277,14 +297,9 @@ impl Actions {
             if let Some(view) = self.views.iter_mut().find(|v| v.key == monitor.key) {
                 view.bounds = monitor.snapshot.native_bounds;
                 view.scale = monitor.snapshot.scale;
-                view.root.widget().set_size_request(
-                    super::backdrop::logical(view.bounds.width() as f64, view.scale).ceil() as i32,
-                    super::backdrop::logical(view.bounds.height() as f64, view.scale).ceil() as i32,
-                )?;
+                view.workarea = monitor.snapshot.workarea;
+                view.geometry = monitor.snapshot.geometry;
                 view.primary = monitor.snapshot.primary;
-                view.files.set_max_children_per_line(
-                    ((monitor.snapshot.geometry.width / 112.0) as u32).clamp(1, 64),
-                )?;
             }
         }
         self.views.sort_by_key(|v| {
@@ -330,6 +345,15 @@ impl Actions {
     pub(super) fn poll_files(&mut self) -> Result<()> {
         self.current()?;
         let mut changed = false;
+        if let Some(update) = self.position_worker.poll() {
+            self.position_error = update.error;
+            self.position_warning = update.warning;
+            self.position_read_only = update.read_only;
+            if self.positions.is_none() {
+                self.positions = Some(update.document);
+                changed = true;
+            }
+        }
         if let Some(snapshot) = self.file_worker.poll() {
             self.directory = snapshot.directory.unwrap_or_default();
             self.file_items = snapshot.items;
@@ -342,6 +366,7 @@ impl Actions {
         if self.icon_theme_poll.elapsed() >= Duration::from_secs(1) {
             theme.rescan_if_needed()?;
             self.icon_theme_poll = Instant::now();
+            changed = true;
         }
         if theme.revision() != self.icon_theme_revision {
             self.icon_theme_revision = theme.revision();
@@ -435,40 +460,181 @@ impl Actions {
         let show_tooltips = self.flag("/desktop-icons/show-tooltips", true);
         let theme = self.runtime.window_environment().icon_theme();
         let revision = theme.revision();
+        let mut positions = self.positions.clone();
+        let before = positions.clone();
+        let font_px = match self.configured("/desktop-icons/font-size") {
+            Some(crate::xfconf::XfconfValue::Double(n))
+                if self.flag("/desktop-icons/use-custom-font-size", false) =>
+            {
+                (*n * 96.0 / 72.0).ceil() as u32
+            }
+            _ => 14,
+        };
+        let gravity = match self.configured("/desktop-icons/gravity") {
+            Some(crate::xfconf::XfconfValue::I32(n)) => *n as u8,
+            _ => 0,
+        };
+        self.layout_error = None;
         for view in &mut self.views {
             let desired = items
                 .iter()
                 .filter(|i| {
-                    visibility.owner(i.assigned.as_deref(), primary.as_deref(), &outputs)
-                        == Some(view.output.as_str())
+                    visibility.owner(
+                        i.assigned
+                            .as_deref()
+                            .or_else(|| positions.as_ref().and_then(|p| p.owner(&i.uri, &outputs))),
+                        primary.as_deref(),
+                        &outputs,
+                    ) == Some(view.output.as_str())
                 })
                 .collect::<Vec<_>>();
-            if view.icons.len() == desired.len()
+            let start_x = view.workarea.x.max(view.geometry.x);
+            let start_y = view.workarea.y.max(view.geometry.y);
+            let left = (start_x - view.geometry.x)
+                .max(0.0)
+                .min(view.geometry.width)
+                .ceil() as i32;
+            let top = (start_y - view.geometry.y)
+                .max(0.0)
+                .min(view.geometry.height)
+                .ceil() as i32;
+            let width = ((view.workarea.x + view.workarea.width)
+                .min(view.geometry.x + view.geometry.width)
+                - start_x)
+                .max(0.0)
+                .floor() as u32;
+            let height = ((view.workarea.y + view.workarea.height)
+                .min(view.geometry.y + view.geometry.height)
+                - start_y)
+                .max(0.0)
+                .floor() as u32;
+            let area = super::icon_grid::Area {
+                x: left,
+                y: top,
+                width,
+                height,
+            };
+            let mut metrics = super::icon_grid::Metrics::source(icon_size as u32, font_px)?;
+            for cell in &view.icons {
+                if let Ok(size) = cell
+                    .label
+                    .widget()
+                    .get_preferred_height_for_width(metrics.label_width as i32)
+                {
+                    metrics.label_height = metrics.label_height.max(size.natural.max(0) as u32);
+                }
+            }
+            let grid = match super::icon_grid::Grid::new(area, metrics, gravity) {
+                Ok(grid) => grid,
+                Err(error) => {
+                    self.layout_error = Some(error.to_string());
+                    None
+                }
+            };
+            if let Some(id) = view.root.child_id(&OwnedWidget::new(view.files.clone())) {
+                view.root.move_child(id, left, top)?;
+            }
+            let ids = desired.iter().map(|i| i.uri.clone()).collect::<Vec<_>>();
+            let config = if let Some(doc) = positions.as_mut() {
+                let monitor = super::icon_positions::Monitor {
+                    id: view.output.clone(),
+                    display_name: view.output.clone(),
+                    geometry: [
+                        view.geometry.x.round() as i32,
+                        view.geometry.y.round() as i32,
+                        view.geometry.width.round() as i32,
+                        view.geometry.height.round() as i32,
+                    ],
+                };
+                match doc.ensure(monitor, view.primary) {
+                    Ok(i) => Some(i),
+                    Err(e) => {
+                        self.layout_error = Some(e.to_string());
+                        None
+                    }
+                }
+            } else {
+                None
+            };
+            let saved = config
+                .and_then(|i| {
+                    positions.as_ref().map(|d| {
+                        d.configs[i]
+                            .icons
+                            .iter()
+                            .map(|(id, p)| (id.clone(), p.cell))
+                            .collect()
+                    })
+                })
+                .unwrap_or_default();
+            let planned = grid
+                .as_ref()
+                .map(|g| g.place(&ids, &saved))
+                .transpose()?
+                .unwrap_or_default();
+            if let (Some(doc), Some(index)) = (positions.as_mut(), config) {
+                for (id, p) in &planned {
+                    if p.page == 0 && !doc.configs[index].icons.contains_key(id) {
+                        // A transient fallback from an absent/overridden monitor must not steal its saved owner.
+                        let has_saved_owner = doc.configs.iter().any(|c| c.icons.contains_key(id));
+                        if !has_saved_owner {
+                            doc.configs[index].icons.insert(
+                                id.clone(),
+                                super::icon_positions::Position {
+                                    cell: p.cell,
+                                    last_seen: 0,
+                                },
+                            );
+                        }
+                    }
+                }
+            }
+            let pages = planned
+                .values()
+                .map(|p| u32::from(p.page) + 1)
+                .max()
+                .unwrap_or(1);
+            let content_width = grid.as_ref().map_or(width, |g| width.max(g.slot[0]));
+            let page_height = grid.as_ref().map_or(height, |g| height.max(g.slot[1]));
+            view.scroll.configure(
+                [width, height],
+                [content_width, page_height.saturating_mul(pages)],
+            )?;
+            if view.grid == grid
+                && view.icons.len() == desired.len()
                 && view.icons.iter().zip(&desired).all(|(old, item)| {
                     old.item.id == item.id
                         && old.item.same(item)
                         && old.size == icon_size
                         && old.theme == revision
                         && old.tooltip == show_tooltips
+                        && planned.get(&item.uri) == Some(&old.placement)
                 })
             {
                 continue;
             }
+            view.grid = grid;
+            view.scroll.begin();
             for child in view.files.children() {
-                child.set_child(None)?;
-                view.files.remove(&child)?;
-                child.widget().destroy();
+                if let Some(id) = view.files.child_id(&child) {
+                    view.files.remove(id)?;
+                }
             }
             let mut old = std::mem::take(&mut view.icons);
             for item in desired {
+                let Some(placement) = planned.get(&item.uri).cloned() else {
+                    continue;
+                };
                 let reusable = old.iter().position(|o| {
                     o.item.id == item.id
                         && o.item.same(item)
                         && o.size == icon_size
                         && o.theme == revision
                         && o.tooltip == show_tooltips
+                        && o.placement.bounds.width == placement.bounds.width
+                        && o.placement.bounds.height == placement.bounds.height
                 });
-                let cell = if let Some(index) = reusable {
+                let mut cell = if let Some(index) = reusable {
                     old.remove(index)
                 } else {
                     let cell = crate::widget_box::WidgetBox::new(
@@ -477,8 +643,10 @@ impl Actions {
                     );
                     cell.widget()
                         .set_name(Some(&format!("hexdesktop-icon-{}", item.id)))?;
-                    cell.widget()
-                        .set_size_request((icon_size + 32).max(96), (icon_size + 44).max(76))?;
+                    cell.widget().set_size_request(
+                        placement.bounds.width as i32,
+                        placement.bounds.height as i32,
+                    )?;
                     let chosen = item
                         .icons
                         .iter()
@@ -522,8 +690,10 @@ impl Actions {
                     let label = Label::new(&item.label);
                     label.set_line_wrap(true)?;
                     label.set_max_width_chars(12)?;
+                    label.set_lines(2)?;
+                    label.set_ellipsize(crate::text_layout::TextEllipsizeMode::End)?;
                     cell.pack_start(OwnedWidget::new(art), false, true, 0)?;
-                    cell.pack_start(OwnedWidget::new(label), false, true, 0)?;
+                    cell.pack_start(OwnedWidget::new(label.clone()), false, true, 0)?;
                     cell.widget().set_tooltip_text(if show_tooltips {
                         Some(&item.tooltip)
                     } else {
@@ -540,14 +710,32 @@ impl Actions {
                         size: icon_size,
                         theme: revision,
                         tooltip: show_tooltips,
+                        placement: placement.clone(),
+                        label,
                     }
                 };
                 cell.cell.widget().show_all()?;
-                view.files.insert(OwnedWidget::new(cell.cell.clone()), -1)?;
+                view.scroll.add(
+                    &OwnedWidget::new(cell.cell.clone()),
+                    placement.bounds.x,
+                    placement.bounds.y,
+                )?;
+                cell.placement = placement;
                 view.icons.push(cell);
             }
             for cell in old {
                 cell.cell.widget().destroy();
+            }
+        }
+        if positions != before {
+            self.positions = positions.clone();
+            if !self.position_read_only {
+                if let Some(doc) = positions {
+                    if let Err(error) = self.position_worker.submit(doc) {
+                        self.position_error = Some(error.to_string());
+                        self.position_read_only = true;
+                    }
+                }
             }
         }
         Ok(())
@@ -587,6 +775,21 @@ impl Actions {
         }
         next.save(&self.path)?;
         self.policy = next;
+        if let Some(doc) = self.positions.as_mut() {
+            let visible = self
+                .file_items
+                .iter()
+                .filter(|i| {
+                    self.views
+                        .iter()
+                        .any(|v| v.icons.iter().any(|c| c.item.uri == i.uri))
+                })
+                .map(|i| i.uri.clone())
+                .collect::<std::collections::BTreeSet<_>>();
+            for config in &mut doc.configs {
+                config.icons.retain(|id, _| !visible.contains(id));
+            }
+        }
         self.refresh_icons(true)
     }
     fn cycle_specs(&self) -> Result<Vec<super::cycling::Spec>> {
@@ -1336,12 +1539,13 @@ impl Actions {
         commands
     }
     pub(super) fn status(&self) -> Value {
-        json!({"cycling":self.cycles.borrow().status(),"wallpaper":self.renderer.status(),"spanning":{"controller":self.span_controller.key(),"prefix":self.span_prefix()},"profile":self.path,"workspace_generation":self.workspace_generation,"workspaces":{"numbers":self.workspaces.workspaces,"active":self.workspaces.active,"fallback":self.workspaces.fallback},"backdrop_keys":self.views.iter().map(|v|json!({"output":v.output,"prefix":self.backdrop_prefix(&v.output)})).collect::<Vec<_>>(),"backdrops":self.policy.value()["backdrops"],"menu":{"primary":self.kind,"open":self.menus.first().is_some_and(|m|m.widget().get_mapped()),"window":self.menus.first().and_then(|m|m.widget().get_window()).map(|w|w.native_window().id()),"items":self.items},"file_model":{"directory":self.directory,"generation":self.file_generation,"records":self.file_items.iter().map(|i|i.status()).collect::<Vec<_>>(),"error":self.file_error,"diagnostics":self.file_diagnostics,"events":self.file_events.iter().map(|e|json!({"kind":e.kind,"id":e.id,"old_uri":e.old_uri,"uri":e.uri})).collect::<Vec<_>>()},"icons":self.views.iter().map(|v|json!({"output":v.output,"items":v.icons.iter().map(|c|{let w=c.cell.widget();let a=w.allocation();let (x,y)=w.translate_coordinates(&v.root.widget(),0,0).ok().flatten().unwrap_or((a.x,a.y));let mut item=c.item.status();item["regular"]=json!(matches!(c.item.kind,super::icon_policy::Kind::File{..}));item["resolved_icon"]=json!(c.icon);item["tooltip_enabled"]=json!(c.tooltip);item["theme_revision"]=json!(c.theme);item["bounds"]=json!([x,y,a.width,a.height]);item}).collect::<Vec<_>>()})).collect::<Vec<_>>(),"error":self.error})
+        json!({"cycling":self.cycles.borrow().status(),"wallpaper":self.renderer.status(),"spanning":{"controller":self.span_controller.key(),"prefix":self.span_prefix()},"profile":self.path,"workspace_generation":self.workspace_generation,"workspaces":{"numbers":self.workspaces.workspaces,"active":self.workspaces.active,"fallback":self.workspaces.fallback},"backdrop_keys":self.views.iter().map(|v|json!({"output":v.output,"prefix":self.backdrop_prefix(&v.output)})).collect::<Vec<_>>(),"backdrops":self.policy.value()["backdrops"],"menu":{"primary":self.kind,"open":self.menus.first().is_some_and(|m|m.widget().get_mapped()),"window":self.menus.first().and_then(|m|m.widget().get_window()).map(|w|w.native_window().id()),"items":self.items},"positions":{"loaded":self.positions.is_some(),"read_only":self.position_read_only,"error":self.position_error,"warning":self.position_warning,"layout_error":self.layout_error,"configs":self.positions.as_ref().map(|p|p.configs.len())},"file_model":{"directory":self.directory,"generation":self.file_generation,"records":self.file_items.iter().map(|i|i.status()).collect::<Vec<_>>(),"error":self.file_error,"diagnostics":self.file_diagnostics,"events":self.file_events.iter().map(|e|json!({"kind":e.kind,"id":e.id,"old_uri":e.old_uri,"uri":e.uri})).collect::<Vec<_>>()},"icons":self.views.iter().map(|v|json!({"output":v.output,"grid":v.grid.as_ref().map(|g|json!({"workarea":[g.area.x,g.area.y,g.area.width,g.area.height],"rows":g.rows,"cols":g.cols,"slot":g.slot,"gravity":g.gravity})),"scroll_y":v.scroll.status()["offset"][1],"scroll":v.scroll.status(),"items":v.icons.iter().map(|c|{let w=c.cell.widget();let a=w.allocation();let (x,y)=w.translate_coordinates(&v.root.widget(),0,0).ok().flatten().unwrap_or((a.x,a.y));let mut item=c.item.status();item["regular"]=json!(matches!(c.item.kind,super::icon_policy::Kind::File{..}));item["resolved_icon"]=json!(c.icon);item["tooltip_enabled"]=json!(c.tooltip);item["theme_revision"]=json!(c.theme);item["bounds"]=json!([x,y,a.width,a.height]);item["cell"]=json!([c.placement.cell.row,c.placement.cell.col]);item["page"]=json!(c.placement.page);item}).collect::<Vec<_>>()})).collect::<Vec<_>>(),"error":self.error})
     }
     pub(super) fn retire_views(&mut self) {
         self.close();
         self.views.clear();
         self.file_worker.shutdown();
+        self.position_worker.shutdown();
         self.cycles.borrow_mut().shutdown();
         self.renderer.retire();
     }

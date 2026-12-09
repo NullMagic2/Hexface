@@ -227,6 +227,7 @@ pub struct Cache {
     mime_stamp: Vec<(PathBuf, Option<Stamp>)>,
     places: Vec<Item>,
     places_at: Option<Instant>,
+    thumbnailer: Option<super::thumbnails::Client>,
 }
 pub struct Scan {
     pub directory: PathBuf,
@@ -403,6 +404,41 @@ impl Cache {
                 self.places_at = Some(Instant::now());
             }
             items.extend(self.places.clone());
+        }
+        if source.thumbnails && source.places {
+            let cache_root = std::env::var_os("XDG_CACHE_HOME")
+                .map(PathBuf::from)
+                .filter(|p| p.is_absolute())
+                .unwrap_or_else(|| source.home.join(".cache"));
+            let client = self.thumbnailer.get_or_insert_with(|| {
+                super::thumbnails::Client::new(source.home.clone(), cache_root)
+            });
+            let requested = items
+                .iter()
+                .filter_map(super::thumbnails::Input::from_item)
+                .collect();
+            if let Err(e) = client.update(requested, || check().is_ok()) {
+                diagnostics.push(format!("Optional thumbnails: {e}"));
+            }
+            let mut art = 0usize;
+            for item in &mut items {
+                let base = item.clone();
+                client.apply(item);
+                let cost = item
+                    .custom
+                    .as_ref()
+                    .map_or(0, |p| p.surface().pixels().len() * 4);
+                if art + cost > MAX_ART {
+                    *item = base;
+                }
+                art += item
+                    .custom
+                    .as_ref()
+                    .map_or(0, |p| p.surface().pixels().len() * 4);
+            }
+            if let Some(error) = &client.error {
+                diagnostics.push(format!("Optional thumbnails: {error}"));
+            }
         }
         Ok(Scan {
             directory,

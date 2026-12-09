@@ -61,7 +61,7 @@ leave a completed prefix of a migration or multi-output wallpaper update.
 
 Explicit channel values currently drive native menu visibility, file-icon visibility/size,
 tooltips/custom font size, and the current wallpaper/manual-next command. Wallpaper writes
-check the observed owner, current value and live lock, then require readback. The live file model, metadata and visibility policy now use XD17–XD19. Saved grid/layout migration,
+check the observed owner, current value and live lock, then require readback. The live file model, metadata, thumbnails, visibility, grid and saved positions now use XD17–XD22. Layout assignment/migration,
 file/device actions and menu-tree parity remain their own milestone contracts. These settings are stored and validated without
 claiming their future consuming feature is implemented.
 
@@ -291,8 +291,8 @@ Unassigned icons belong to the primary desktop; URI-keyed connector hints may as
 admitted monitor. Primary-only mode overrides that placement without erasing the hint. Missing
 connectors temporarily fall back to the current primary, and reconnect restores the retained
 assignment. Hidden records remain in the model and arranging visible files preserves hidden
-ordering hints. Source grid coordinates, position-file import and layout migration remain
-XD21–XD23. Surviving unchanged cells are reused when the UI reconciles a batch.
+ordering hints. Source grid coordinates and position-file import are described below; ambiguous layout
+assignment, legacy migration and the chooser remain XD23. Surviving unchanged cells are reused when the UI reconciles a batch.
 
 Metadata presentation uses installed SDK MIME, image codecs, locale sorting and icon/theme
 services. Localized `.desktop` Name/Comment text, type icons, bounded absolute custom icons,
@@ -314,6 +314,66 @@ The 256 KiB schema permits 1024 URI records, eight emblem names per record and b
 names. Bad replacements retain the previous complete hints and report a diagnostic; removing
 an entry removes its decorations. This is Hexface's native hint format. Importing GVfs binary
 metadata trees/journals is not implemented, and the GVfs metadata D-Bus writer interface is
-not presented as a read API. Thumbnail service negotiation/delivery remains XD20. Native
+not presented as a read API. Native
 model and visible-icon diagnostics expose record IDs, URIs, labels, emblems, resolved icon
 names, current tooltip policy, monitor assignments and observation errors independently.
+
+
+## Thumbnail previews
+
+XD20 negotiates the standard `org.freedesktop.thumbnails.Thumbnailer1` service on the file
+worker, including supported URI/MIME pairs, actual advertised flavors and schedulers.
+Requests debounce for 300 ms and batch at most 32 files. Every delivery must match the
+current unique service owner, exact interface/path, an active unreused handle, a requested
+URI and the current file/link-target revision. Owner replacement, revision changes and
+removed requests retire receipts and dequeue work. Zero/reused handles disable that owner
+until replacement; missing services and malformed results keep the ordinary themed icon.
+
+Ready images use the standard MD5-of-URI filename in the current thumbnail cache, with the
+source legacy `$HOME/.thumbnails` fallback when the modern entry is absent. PNG dimensions,
+encoded/decoded budgets, optional URI/mtime metadata and cache/link-target revisions are
+checked before publication. Removed files use bounded `Cache1.Delete` requests; Hexdesktop
+never directly unlinks another producer's cache entries. Preview changes retire the old
+client, and shutdown dequeues owned pending work. Each bus call has a 400 ms deadline;
+issued native connection/codec/filesystem calls have cooperative cancellation boundaries.
+This service produces previews only, without granting file execution or device authority.
+
+## Icon grid and saved positions
+
+XD21 uses logical workareas reported by the native WM, intersected with each output.
+Checked icon/font metrics, measured label height and source gravity bits determine the
+row/column grid, distributed spacing and cell traversal. All eight gravity values are
+supported. Saved valid cells have precedence; collisions and new files use deterministic
+free cells. Out-of-range saved preferences survive temporary small workareas. Live scale,
+font, workarea and output changes recompute placement without moving the desktop surface.
+
+When a workarea cannot hold the inventory, additional scroll pages retain every admitted
+item. The icon layer clips drawing to the workarea in the desktop window so wallpaper
+updates remain visible. Wheel/smooth scrolling reaches the overflow; Shift-wheel scrolls
+horizontally when even one full cell exceeds the workarea width. These runtime overflow
+pages extend the source grid and do not invent out-of-range persistent source coordinates.
+The layout admits 1024 unique records, workareas up to 32768 logical units per edge and
+bounded 4096-unit cells. A zero-area output has no displayed grid until usable space returns.
+
+XD22 reads and writes `$XDG_CONFIG_HOME/xfce4/desktop/icons.screenN.yaml`. Its bounded Rust
+schema supports the source-emitted block YAML, flow collections, quoted identities, monitor
+geometry, row/column positions and optional unsigned `last_seen` values. Duplicate keys,
+invalid coordinates, unknown fields, aliases/tags and unsupported YAML constructs are
+refused explicitly. This is a schema parser, not a general YAML library. The frozen upstream
+parsing/saving programs are harnesses accepting input paths; independent fixtures exercise
+the recorded source schema rather than claiming upstream supplied fixture files.
+
+A joined worker coalesces changes for one second and flushes its latest queued layout on
+shutdown. Saves use pinned no-follow parent handles, an exclusive cooperative writer lease,
+a private file, exact preimage checks, file sync and atomic rename. Returned precommit errors
+preserve the prior file. Rename is the commit point: later directory-sync or receipt-metadata
+failures report a committed result with a warning, never a false rollback. The lease and
+preimage checks cannot exclude an uncooperative writer in the final check-to-rename gap.
+Malformed, redirected, held or concurrently changed targets become read-only diagnostics;
+explicit reload retries after the user corrects the target. Foreign leases are never removed.
+
+Exact unique monitor identities restore their source configuration. Ambiguous configurations
+remain unresolved for XD23; geometry-based assignment, legacy migration and the chooser are
+separate. Arrange/restart and the persistence model are implemented here; pointer selection,
+interactive movement and drag-and-drop remain their later milestone rows. Testing contributes
+no implementation percentage.

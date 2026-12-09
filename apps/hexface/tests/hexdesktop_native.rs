@@ -201,7 +201,7 @@ impl Scene {
                     .filter_map(|p|std::fs::read(p.path()).ok().and_then(|b|serde_json::from_slice::<Value>(&b).ok()))
                     .map(|v|{
                         let pixels=v["surfaces"][0]["id"].as_u64().and_then(|w|self.samples(w,&[(0,70),(200,70),(400,70),(600,70),(799,70)]));
-                        serde_json::json!({"active":v["active"],"warning":v["warning"],"settings_error":v["settings_error"],"apply_error":v["settings_apply_error"],"publication":v["wallpaper_publication"],"properties":v["settings"]["properties"],"samples":pixels}).to_string()
+                        serde_json::json!({"active":v["active"],"warning":v["warning"],"settings_error":v["settings_error"],"apply_error":v["settings_apply_error"],"publication":v["wallpaper_publication"],"layouts":v["desktop_actions"]["layouts"],"positions":v["desktop_actions"]["positions"],"actions_error":v["desktop_actions"]["error"],"properties":v["settings"]["properties"],"samples":pixels}).to_string()
                     }).collect::<Vec<_>>().join("\n")
             );
             std::thread::sleep(Duration::from_millis(20));
@@ -4643,7 +4643,11 @@ fn icon_grid_observes_live_workareas_gravity_fractional_density_and_restart_posi
     assert!(scene.wait_exit(1).success());
     let saved =
         Document::parse(&std::fs::read(directory.join("icons.screen0.yaml")).unwrap()).unwrap();
-    assert!(saved.configs[0].icons.contains_key(&uri));
+    assert!(
+        saved.configs[0]
+            .icons
+            .contains_key(desktop.join("file0.txt").to_str().unwrap())
+    );
     scene.start("grid-restart", true);
     scene.until(
         "Native restart reloads saved source-format positions",
@@ -4682,6 +4686,12 @@ fn tiny_icon_workareas_keep_overflow_scrollable_and_malformed_layout_files_are_n
                     .is_some_and(|s| s["desktop_actions"]["positions"]["read_only"] == true)
         },
     );
+    scene.until("Invalid source has a recovery backup", || {
+        scene
+            .state("overflow")
+            .is_some_and(|s| s["desktop_actions"]["layouts"]["backup"].as_str().is_some())
+    });
+    click_layout_response(&scene, "overflow", -6);
     let window = scene.state("overflow").unwrap()["surfaces"][0]["id"]
         .as_u64()
         .unwrap();
@@ -4916,6 +4926,670 @@ fn native_thumbnail_ready_pixels_preview_toggle_and_deleted_cache_requests_are_r
                     .any(|u| u == &uri)
         },
     );
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+
+fn click_layout_response(scene: &Scene, label: &str, response: i32) {
+    scene.until("Layout chooser is mapped", || {
+        scene.state(label).is_some_and(|s| {
+            s["desktop_actions"]["layouts"]["chooser"]["window"]
+                .as_u64()
+                .is_some()
+                && s["desktop_actions"]["layouts"]["chooser"]["buttons"]
+                    .as_array()
+                    .is_some_and(|buttons| {
+                        buttons.iter().all(|b| {
+                            b["bounds"][2].as_i64().unwrap_or(0) > 20
+                                && b["bounds"][3].as_i64().unwrap_or(0) > 10
+                        })
+                    })
+        })
+    });
+    let state = scene.state(label).unwrap();
+    let chooser = &state["desktop_actions"]["layouts"]["chooser"];
+    let button = chooser["buttons"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|b| b["response"] == response)
+        .unwrap();
+    let b = &button["bounds"];
+    let x = b[0].as_i64().unwrap() + b[2].as_i64().unwrap() / 2;
+    let y = b[1].as_i64().unwrap() + b[3].as_i64().unwrap() / 2;
+    good(
+        scene
+            .command("xdotool")
+            .args([
+                "mousemove",
+                "--sync",
+                "--window",
+                &chooser["window"].as_u64().unwrap().to_string(),
+                &x.to_string(),
+                &y.to_string(),
+            ])
+            .output()
+            .unwrap(),
+    );
+    good(
+        scene
+            .command("xdotool")
+            .args(["click", "1"])
+            .output()
+            .unwrap(),
+    );
+    scene.until("Layout response retired its dialog", || {
+        scene
+            .state(label)
+            .is_some_and(|s| s["desktop_actions"]["layouts"]["chooser"].is_null())
+    });
+}
+fn icon_items(scene: &Scene, label: &str) -> Vec<Value> {
+    scene
+        .state(label)
+        .map(|s| {
+            s["desktop_actions"]["icons"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .flat_map(|v| v["items"].as_array().unwrap().clone())
+                .collect()
+        })
+        .unwrap_or_default()
+}
+fn pointer(scene: &Scene, label: &str, x: i64, y: i64) {
+    let id = scene.state(label).unwrap()["surfaces"][0]["id"]
+        .as_u64()
+        .unwrap();
+    good(
+        scene
+            .command("xdotool")
+            .args([
+                "mousemove",
+                "--sync",
+                "--window",
+                &id.to_string(),
+                &x.to_string(),
+                &y.to_string(),
+            ])
+            .output()
+            .unwrap(),
+    );
+}
+fn click_icon(scene: &Scene, label: &str, item: &Value, modifiers: Option<&str>) {
+    let b = &item["bounds"];
+    pointer(
+        scene,
+        label,
+        b[0].as_i64().unwrap() + b[2].as_i64().unwrap() / 2,
+        b[1].as_i64().unwrap() + b[3].as_i64().unwrap() / 2,
+    );
+    if let Some(m) = modifiers {
+        good(
+            scene
+                .command("xdotool")
+                .args(["keydown", m])
+                .output()
+                .unwrap(),
+        );
+    }
+    good(
+        scene
+            .command("xdotool")
+            .args(["click", "1"])
+            .output()
+            .unwrap(),
+    );
+    if let Some(m) = modifiers {
+        good(
+            scene
+                .command("xdotool")
+                .args(["keyup", m])
+                .output()
+                .unwrap(),
+        );
+    }
+}
+fn selected(scene: &Scene, label: &str) -> Vec<String> {
+    scene
+        .state(label)
+        .and_then(|s| {
+            s["desktop_actions"]["icons"][0]["scroll"]["selection"]["selected"]
+                .as_array()
+                .cloned()
+        })
+        .unwrap_or_default()
+        .iter()
+        .map(|v| v.as_str().unwrap().to_owned())
+        .collect()
+}
+fn peer_property(
+    c: &mut X11Connection,
+    window: X11Window,
+    name: &str,
+    kind: &str,
+    words: Vec<u32>,
+) {
+    let property = atom(c, name);
+    let kind = atom(c, kind);
+    c.change_peer_property(
+        c.peer_window(window.id()).unwrap(),
+        property,
+        kind,
+        &X11PropertyData::from_words(words).unwrap(),
+    )
+    .unwrap();
+    c.synchronize().unwrap();
+}
+#[test]
+fn native_layout_chooser_cancel_preserves_candidates_and_selected_layout_survives_restart() {
+    use hexface::hexdesktop::{
+        icon_grid::Cell,
+        icon_positions::{Config, Document, Monitor, Position},
+    };
+    use std::collections::BTreeMap;
+    let mut scene = Scene::new();
+    let desktop = scene.root.join("Desktop");
+    std::fs::create_dir(&desktop).unwrap();
+    let file = desktop.join("choice.txt");
+    std::fs::write(&file, b"x").unwrap();
+    let directory = scene.root.join("config/xfce4/desktop");
+    std::fs::create_dir_all(&directory).unwrap();
+    let path = directory.join("icons.screen0.yaml");
+    let config = |id: &str, row| Config {
+        level: 0,
+        monitors: BTreeMap::from([(
+            id.into(),
+            Monitor {
+                id: id.into(),
+                display_name: id.into(),
+                geometry: [0, 0, 800, 600],
+            },
+        )]),
+        icons: BTreeMap::from([(
+            file.to_str().unwrap().into(),
+            Position {
+                cell: Cell { row, col: 2 },
+                last_seen: 7,
+            },
+        )]),
+    };
+    let before = Document {
+        configs: vec![
+            config("first old display", 1),
+            config("second old display", 3),
+        ],
+    }
+    .encode()
+    .unwrap();
+    std::fs::write(&path, &before).unwrap();
+    scene.start("chooser", true);
+    click_layout_response(&scene, "chooser", -6);
+    assert_eq!(std::fs::read(&path).unwrap(), before);
+    scene.until("Cancelled assignment is explicitly deferred", || {
+        scene.state("chooser").is_some_and(|s| {
+            s["desktop_actions"]["layouts"]["deferred"]
+                .as_array()
+                .is_some_and(|a| a.iter().any(|v| v == "screen"))
+        })
+    });
+    good(scene.run(&["--arrange"]));
+    assert_eq!(std::fs::read(&path).unwrap(), before);
+    good(scene.run(&["--reload"]));
+    click_layout_response(&scene, "chooser", 1001);
+    scene.until("Chosen source path cell is actually restored", || {
+        visible_files(&scene, "chooser")
+            .iter()
+            .any(|(_, i)| i["name"] == "choice.txt" && i["cell"] == serde_json::json!([3, 2]))
+    });
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(0).success());
+    let saved = Document::parse(&std::fs::read(&path).unwrap()).unwrap();
+    assert!(saved.configs[1].monitors.contains_key("screen"));
+    assert!(saved.configs[0].monitors.contains_key("first old display"));
+    scene.start("chosen-restart", true);
+    scene.until("Exact chosen identity restarts without a chooser", || {
+        visible_files(&scene, "chosen-restart")
+            .iter()
+            .any(|(_, i)| i["cell"] == serde_json::json!([3, 2]))
+            && scene
+                .state("chosen-restart")
+                .is_some_and(|s| s["desktop_actions"]["layouts"]["chooser"].is_null())
+    });
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+#[test]
+fn native_invalid_position_recovery_preserves_backup_and_resets_only_after_explicit_response() {
+    let mut scene = Scene::new();
+    let directory = scene.root.join("config/xfce4/desktop");
+    std::fs::create_dir_all(&directory).unwrap();
+    let path = directory.join("icons.screen0.yaml");
+    let invalid = b"configs: *not-a-layout";
+    std::fs::write(&path, invalid).unwrap();
+    scene.start("recovery", true);
+    click_layout_response(&scene, "recovery", -6);
+    assert_eq!(std::fs::read(&path).unwrap(), invalid);
+    let backup = PathBuf::from(
+        scene.state("recovery").unwrap()["desktop_actions"]["layouts"]["backup"]
+            .as_str()
+            .unwrap(),
+    );
+    assert_eq!(std::fs::read(&backup).unwrap(), invalid);
+    good(scene.run(&["--reload"]));
+    click_layout_response(&scene, "recovery", -10);
+    scene.until("Explicit reset admits a writable new source layout", || {
+        scene.state("recovery").is_some_and(|s| {
+            s["desktop_actions"]["positions"]["read_only"] == false
+                && s["desktop_actions"]["positions"]["loaded"] == true
+        })
+    });
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(0).success());
+    assert!(
+        hexface::hexdesktop::icon_positions::Document::parse(&std::fs::read(path).unwrap()).is_ok()
+    );
+    assert_eq!(std::fs::read(backup).unwrap(), invalid);
+}
+#[test]
+fn native_legacy_path_positions_migrate_without_rewriting_the_rc_and_restore_after_restart() {
+    let mut scene = Scene::new();
+    let desktop = scene.root.join("Desktop");
+    std::fs::create_dir(&desktop).unwrap();
+    let file = desktop.join("legacy name.txt");
+    std::fs::write(&file, b"data").unwrap();
+    let directory = scene.root.join("config/xfce4/desktop");
+    std::fs::create_dir_all(&directory).unwrap();
+    let rc = directory.join("icons.screen0-784x584.rc");
+    let original = format!("[{}]\nrow=2\ncol=3\n", file.display());
+    std::fs::write(&rc, &original).unwrap();
+    scene.start("legacy", true);
+    scene.until(
+        "Legacy path identifier maps onto real native icon cells",
+        || {
+            visible_files(&scene, "legacy").iter().any(|(_, i)| {
+                i["name"] == "legacy name.txt" && i["cell"] == serde_json::json!([2, 3])
+            })
+        },
+    );
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(0).success());
+    assert_eq!(std::fs::read_to_string(&rc).unwrap(), original);
+    let saved = hexface::hexdesktop::icon_positions::Document::parse(
+        &std::fs::read(directory.join("icons.screen0.yaml")).unwrap(),
+    )
+    .unwrap();
+    assert!(saved.configs[0].icons.contains_key(file.to_str().unwrap()));
+    scene.start("legacy-restart", true);
+    scene.until("Migrated positions restore from modern YAML", || {
+        visible_files(&scene, "legacy-restart")
+            .iter()
+            .any(|(_, i)| i["cell"] == serde_json::json!([2, 3]))
+    });
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+    assert_eq!(std::fs::read_to_string(rc).unwrap(), original);
+}
+#[test]
+fn native_pointer_selection_ctrl_shift_rubber_band_removal_and_menu_cancel_are_identity_based() {
+    use hexface::hexdesktop::{
+        icon_grid::Cell,
+        icon_positions::{Config, Document, Monitor, Position},
+    };
+    use std::collections::BTreeMap;
+    let mut scene = Scene::new();
+    let desktop = scene.root.join("Desktop");
+    std::fs::create_dir(&desktop).unwrap();
+    let mut icons = BTreeMap::new();
+    for (name, row, col) in [("a", 0, 0), ("b", 0, 1), ("c", 1, 0), ("d", 1, 1)] {
+        let path = desktop.join(name);
+        std::fs::write(&path, b"x").unwrap();
+        icons.insert(
+            path.to_str().unwrap().to_string(),
+            Position {
+                cell: Cell { row, col },
+                last_seen: 0,
+            },
+        );
+    }
+    let directory = scene.root.join("config/xfce4/desktop");
+    std::fs::create_dir_all(&directory).unwrap();
+    std::fs::write(
+        directory.join("icons.screen0.yaml"),
+        Document {
+            configs: vec![Config {
+                level: 0,
+                monitors: BTreeMap::from([(
+                    "screen".into(),
+                    Monitor {
+                        id: "screen".into(),
+                        display_name: "screen".into(),
+                        geometry: [0, 0, 800, 600],
+                    },
+                )]),
+                icons,
+            }],
+        }
+        .encode()
+        .unwrap(),
+    )
+    .unwrap();
+    scene.start("pointer", true);
+    scene.until("Native pointer fixtures render", || {
+        visible_files(&scene, "pointer").len() == 4
+    });
+    let named = |name: &str| {
+        visible_files(&scene, "pointer")
+            .into_iter()
+            .find(|(_, i)| i["name"] == name)
+            .unwrap()
+            .1
+    };
+    let a = named("a");
+    let b = named("b");
+    let c = named("c");
+    let id = |v: &Value| v["id"].as_u64().unwrap().to_string();
+    click_icon(&scene, "pointer", &a, None);
+    scene.until("Single selected ID", || {
+        selected(&scene, "pointer") == vec![id(&a)]
+    });
+    click_icon(&scene, "pointer", &b, Some("ctrl"));
+    scene.until("Ctrl adds by stable ID", || {
+        selected(&scene, "pointer").contains(&id(&a))
+            && selected(&scene, "pointer").contains(&id(&b))
+    });
+    click_icon(&scene, "pointer", &a, Some("ctrl"));
+    scene.until("Ctrl release toggles selected ID", || {
+        !selected(&scene, "pointer").contains(&id(&a))
+            && selected(&scene, "pointer").contains(&id(&b))
+    });
+    click_icon(&scene, "pointer", &a, None);
+    click_icon(&scene, "pointer", &c, Some("shift"));
+    scene.until("Source row-major range selects intervening cells", || {
+        [&a, &b, &c]
+            .iter()
+            .all(|i| selected(&scene, "pointer").contains(&id(i)))
+    });
+    pointer(&scene, "pointer", 750, 550);
+    good(
+        scene
+            .command("xdotool")
+            .args(["mousedown", "1"])
+            .output()
+            .unwrap(),
+    );
+    pointer(&scene, "pointer", 0, 0);
+    scene.until("Real native rubber band includes file IDs", || {
+        visible_files(&scene, "pointer")
+            .iter()
+            .all(|(_, i)| selected(&scene, "pointer").contains(&id(i)))
+    });
+    good(
+        scene
+            .command("xdotool")
+            .args(["mouseup", "1"])
+            .output()
+            .unwrap(),
+    );
+    click_icon(&scene, "pointer", &a, None);
+    let bounds = &a["bounds"];
+    pointer(
+        &scene,
+        "pointer",
+        bounds[0].as_i64().unwrap() + 5,
+        bounds[1].as_i64().unwrap() + 5,
+    );
+    good(
+        scene
+            .command("xdotool")
+            .args(["mousedown", "1"])
+            .output()
+            .unwrap(),
+    );
+    std::fs::remove_file(desktop.join("a")).unwrap();
+    scene.until("Removed pressed identity retires selection", || {
+        !selected(&scene, "pointer").contains(&id(&a))
+            && visible_files(&scene, "pointer").len() == 3
+    });
+    good(
+        scene
+            .command("xdotool")
+            .args(["mouseup", "1"])
+            .output()
+            .unwrap(),
+    );
+    good(scene.run(&["--menu"]));
+    menu_ready(&scene, "pointer");
+    key(&scene, &["Escape"]);
+    scene.until("Menu cancels pending gesture", || {
+        scene.state("pointer").is_some_and(|s| {
+            s["desktop_actions"]["icons"][0]["scroll"]["selection"]["gesture"].is_null()
+        })
+    });
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(0).success());
+}
+#[test]
+fn native_minimized_window_modes_filter_live_states_and_dispatch_restore_and_close_requests() {
+    let mut scene = Scene::new();
+    start_xfconf(&mut scene);
+    good(xfconf_query(
+        &scene,
+        &["-p", "/desktop-icons/style", "-n", "-t", "int", "-s", "1"],
+    ));
+    let mut wire = observe(&scene);
+    let app = wire
+        .create_window(
+            X11WindowGeometry {
+                x: 30,
+                y: 30,
+                width: 120,
+                height: 90,
+            },
+            X11EventMask::from_bits(0).unwrap(),
+        )
+        .unwrap()
+        .0;
+    wire.set_title(
+        app,
+        &X11WindowTitle::new("Window icon fixture".into()).unwrap(),
+    )
+    .unwrap();
+    let hidden = atom(&mut wire, "_NET_WM_STATE_HIDDEN").id();
+    let skip = atom(&mut wire, "_NET_WM_STATE_SKIP_TASKBAR").id();
+    peer_property(&mut wire, app, "_NET_WM_STATE", "ATOM", vec![hidden]);
+    peer_property(&mut wire, app, "_NET_WM_DESKTOP", "CARDINAL", vec![0]);
+    peer_property(
+        &mut wire,
+        app,
+        "_NET_WM_ICON",
+        "CARDINAL",
+        vec![1, 1, 0xff197dd7],
+    );
+    root_set(
+        &mut wire,
+        "_NET_CLIENT_LIST",
+        "WINDOW",
+        X11PropertyData::from_words(vec![app.id()]).unwrap(),
+    );
+    root_set(
+        &mut wire,
+        "_NET_NUMBER_OF_DESKTOPS",
+        "CARDINAL",
+        X11PropertyData::from_words(vec![2]).unwrap(),
+    );
+    root_set(
+        &mut wire,
+        "_NET_CURRENT_DESKTOP",
+        "CARDINAL",
+        X11PropertyData::from_words(vec![0]).unwrap(),
+    );
+    let root = wire.peer_window(wire.screen().root).unwrap();
+    wire.set_peer_event_mask(root, X11EventMask::SUBSTRUCTURE)
+        .unwrap();
+    wire.synchronize().unwrap();
+    scene.start("window-icons", true);
+    let windows = || {
+        icon_items(&scene, "window-icons")
+            .into_iter()
+            .filter(|i| {
+                i["uri"]
+                    .as_str()
+                    .is_some_and(|s| s.starts_with("window://"))
+            })
+            .collect::<Vec<_>>()
+    };
+    scene.until("Minimized window presents a real native icon", || {
+        windows().len() == 1
+            && windows()[0]["bounds"][0].as_i64().unwrap_or(-1) >= 0
+            && windows()[0]["bounds"][2].as_i64().unwrap_or(0) > 20
+    });
+    assert!(visible_files(&scene, "window-icons").is_empty());
+    let first = windows()[0].clone();
+    assert_eq!(
+        first["custom_icon"], true,
+        "Real EWMH icon pages decode on the window worker"
+    );
+    click_icon(&scene, "window-icons", &first, None);
+    scene.until("Window manager uses single selection", || {
+        selected(&scene, "window-icons") == vec![first["id"].as_u64().unwrap().to_string()]
+    });
+    root_set(
+        &mut wire,
+        "_NET_CURRENT_DESKTOP",
+        "CARDINAL",
+        X11PropertyData::from_words(vec![1]).unwrap(),
+    );
+    scene.until("Other workspace retires window icon selection", || {
+        windows().is_empty() && selected(&scene, "window-icons").is_empty()
+    });
+    peer_property(
+        &mut wire,
+        app,
+        "_NET_WM_DESKTOP",
+        "CARDINAL",
+        vec![u32::MAX],
+    );
+    scene.until("Pinned minimized icon follows active workspace", || {
+        windows().len() == 1
+    });
+    peer_property(&mut wire, app, "_NET_WM_STATE", "ATOM", vec![hidden, skip]);
+    scene.until("Skip-tasklist removes window icon", || windows().is_empty());
+    peer_property(&mut wire, app, "_NET_WM_STATE", "ATOM", vec![hidden]);
+    scene.until("Cleared skip-tasklist restores icon", || {
+        windows().len() == 1
+    });
+    scene.until(
+        "Restored window icon receives its native allocation",
+        || {
+            windows().len() == 1
+                && windows()[0]["bounds"][0].as_i64().unwrap_or(-1) >= 0
+                && windows()[0]["bounds"][2].as_i64().unwrap_or(0) > 20
+        },
+    );
+    let item = windows()[0].clone();
+    let b = &item["bounds"];
+    pointer(
+        &scene,
+        "window-icons",
+        b[0].as_i64().unwrap() + 10,
+        b[1].as_i64().unwrap() + 10,
+    );
+    good(
+        scene
+            .command("xdotool")
+            .args(["click", "--repeat", "2", "--delay", "80", "1"])
+            .output()
+            .unwrap(),
+    );
+    let active = atom(&mut wire, "_NET_ACTIVE_WINDOW").id();
+    let deadline = Instant::now() + DEADLINE;
+    loop {
+        assert!(
+            Instant::now() < deadline,
+            "Window icon restore did not reach WM: {}",
+            scene.state("window-icons").unwrap()["desktop_actions"]
+        );
+        if let Some(X11ServerMessage::Event(e)) =
+            wire.poll_message(Duration::from_millis(20)).unwrap()
+        {
+            if let X11EventKind::ClientMessage {
+                window,
+                message_type,
+                ..
+            } = e.kind
+            {
+                if window == app.id() && message_type == active {
+                    break;
+                }
+            }
+        }
+    }
+    good(
+        scene
+            .command("xdotool")
+            .args(["click", "3"])
+            .output()
+            .unwrap(),
+    );
+    menu_ready(&scene, "window-icons");
+    key(&scene, &["End", "Return"]);
+    let close = atom(&mut wire, "_NET_CLOSE_WINDOW").id();
+    let deadline = Instant::now() + DEADLINE;
+    loop {
+        assert!(
+            Instant::now() < deadline,
+            "Window icon close did not reach WM"
+        );
+        if let Some(X11ServerMessage::Event(e)) =
+            wire.poll_message(Duration::from_millis(20)).unwrap()
+        {
+            if let X11EventKind::ClientMessage {
+                window,
+                message_type,
+                ..
+            } = e.kind
+            {
+                if window == app.id() && message_type == close {
+                    break;
+                }
+            }
+        }
+    }
+    peer_property(&mut wire, app, "_NET_WM_STATE", "ATOM", vec![]);
+    scene.until("Unminimize retires icon", || windows().is_empty());
+    good(xfconf_query(
+        &scene,
+        &["-p", "/desktop-icons/style", "-s", "0"],
+    ));
+    scene.until("None mode clears the manager", || {
+        icon_items(&scene, "window-icons").is_empty()
+    });
+    good(xfconf_query(
+        &scene,
+        &["-p", "/desktop-icons/style", "-s", "2"],
+    ));
+    scene.until("Files mode resumes file discovery", || {
+        scene.root.join("Desktop").is_dir() && !icon_items(&scene, "window-icons").is_empty()
+    });
+    good(xfconf_query(
+        &scene,
+        &["-p", "/desktop-icons/style", "-s", "1"],
+    ));
+    peer_property(&mut wire, app, "_NET_WM_STATE", "ATOM", vec![hidden]);
+    scene.until("Window mode replaces file cells", || {
+        windows().len() == 1 && visible_files(&scene, "window-icons").is_empty()
+    });
+    wire.destroy_window(app).unwrap();
+    root_set(
+        &mut wire,
+        "_NET_CLIENT_LIST",
+        "WINDOW",
+        X11PropertyData::from_words(vec![]).unwrap(),
+    );
+    scene.until("Destroyed window loses its record and selection", || {
+        windows().is_empty() && selected(&scene, "window-icons").is_empty()
+    });
     good(scene.run(&["--quit"]));
     assert!(scene.wait_exit(1).success());
 }

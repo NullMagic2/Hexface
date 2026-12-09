@@ -241,8 +241,19 @@ pub struct Item {
     pub error: Option<String>,
 }
 impl Item {
+    pub fn position_key(&self) -> &str {
+        self.path
+            .as_deref()
+            .and_then(|p| p.to_str())
+            .unwrap_or(&self.uri)
+    }
     pub fn same(&self, b: &Self) -> bool {
         self.uri == b.uri
+            && match (&self.custom, &b.custom) {
+                (Some(a), Some(b)) => Arc::ptr_eq(a, b),
+                (None, None) => true,
+                _ => false,
+            }
             && self.name == b.name
             && self.label == b.label
             && self.kind == b.kind

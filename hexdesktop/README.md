@@ -61,8 +61,7 @@ leave a completed prefix of a migration or multi-output wallpaper update.
 
 Explicit channel values currently drive native menu visibility, file-icon visibility/size,
 tooltips/custom font size, and the current wallpaper/manual-next command. Wallpaper writes
-check the observed owner, current value and live lock, then require readback. The live file model, metadata, thumbnails, visibility, grid and saved positions now use XD17–XD22. Layout assignment/migration,
-file/device actions and menu-tree parity remain their own milestone contracts. These settings are stored and validated without
+check the observed owner, current value and live lock, then require readback. The live file model, metadata, thumbnails, visibility, grid and saved positions now use XD17–XD25. Full file/device actions and menu-tree parity remain their own milestone contracts. These settings are stored and validated without
 claiming their future consuming feature is implemented.
 
 ## Workspace backgrounds
@@ -291,8 +290,7 @@ Unassigned icons belong to the primary desktop; URI-keyed connector hints may as
 admitted monitor. Primary-only mode overrides that placement without erasing the hint. Missing
 connectors temporarily fall back to the current primary, and reconnect restores the retained
 assignment. Hidden records remain in the model and arranging visible files preserves hidden
-ordering hints. Source grid coordinates and position-file import are described below; ambiguous layout
-assignment, legacy migration and the chooser remain XD23. Surviving unchanged cells are reused when the UI reconciles a batch.
+ordering hints. Source grids, position import, monitor matching and legacy migration are described below. Surviving unchanged cells are reused when the UI reconciles a batch.
 
 Metadata presentation uses installed SDK MIME, image codecs, locale sorting and icon/theme
 services. Localized `.desktop` Name/Comment text, type icons, bounded absolute custom icons,
@@ -372,8 +370,71 @@ preimage checks cannot exclude an uncooperative writer in the final check-to-ren
 Malformed, redirected, held or concurrently changed targets become read-only diagnostics;
 explicit reload retries after the user corrects the target. Foreign leases are never removed.
 
-Exact unique monitor identities restore their source configuration. Ambiguous configurations
-remain unresolved for XD23; geometry-based assignment, legacy migration and the chooser are
-separate. Arrange/restart and the persistence model are implemented here; pointer selection,
-interactive movement and drag-and-drop remain their later milestone rows. Testing contributes
-no implementation percentage.
+Monitor assignment and migration use XD23 below. Arrange/restart and pointer selection are
+implemented; configurable activation, keyboard actions and interactive drag placement remain
+XD26–XD32. Testing contributes no implementation percentage.
+
+
+## Layout assignment, legacy import and recovery
+
+XD23 gives every live output at most one saved layout and reserves exact live monitor
+identities before considering geometry candidates. A unique identity wins; otherwise a unique
+width/height match, then a unique full geometry match, can be adopted. Ambiguous candidates
+are ordered by source level and stable document order. The native chooser shows their monitor
+names and saved-position counts. It can select an existing layout or create a new one. Cancel
+keeps a temporary layout without changing any candidate; topology change or explicit reload
+can ask again. This intentionally replaces upstream's silent auto-assignment on cancellation.
+The explicit `always-auto-assign-layouts` preference still admits deterministic auto-assignment.
+Chooser responses recheck the monitor, candidate contents and exclusive assignment before saving.
+
+Legacy rc files are imported on a joined worker only when no modern candidate matches.
+Normal dimensional filenames and the 4.18 sixteen-unit margin variant compete by modification
+time; the old screen filename and bounded same-directory `latest` alias are fallbacks. The
+selected X screen is used instead of the source migration's hard-coded screen zero. Source
+floating-point slot metrics partition the union of workareas into monitor-local cells. Negative
+origins are normalized before that mapping. Unknown/out-of-monitor cells are retained in the
+untouched original, rather than written into another monitor's layout. Malformed or foreign/
+redirected files are diagnosed and defer migration. Only owned user configuration is admitted;
+system/foreign resource directories are not imported. A saved modern monitor identity makes
+migration restart-safe without rewriting the separate legacy Xfconf marker list.
+
+Source local paths are the canonical position keys. Nonlocal identities retain their URIs;
+Hexface's earlier URI keys remain readable as aliases. Display names never select a file target.
+Malformed owned YAML gets a private synced `icons.screenN.invalid-….yaml` backup. The original
+stays intact and read-only until the user chooses Reset. Reset compares the original preimage
+again and refuses a concurrent replacement. Cancel and failed recovery preserve the input and
+backup. Position writes retain the cooperative transaction and durability limits described above.
+
+## Icon modes and pointer selection
+
+XD24 separates none, file and minimized-window managers. Window observation runs on its own
+joined worker with bounded X11 calls and 250 ms complete snapshots. It filters skip-tasklist,
+non-minimized, inactive-workspace and off-output clients; pinned windows follow the active
+workspace. A source-style monitor override supersedes geometry while its output exists and
+retires on output loss. Overrides and window cells are runtime state, separate from file YAML.
+Destroyed/reused client identities and mode replacement retire selection and queued requests.
+The public model admits monitor overrides for later cross-output drag placement; that drag
+interaction remains XD29.
+
+Titles, class hints, geometry and bounded ARGB window icons come from the current client.
+Window icon properties are read in SDK-sized chunks; malformed/over-budget art keeps a generic
+icon. Pixel conversion runs off the UI thread, and decoded images remain working-color assets.
+Restore and Close go through current WM authority, with mode/output/receipt and fresh task
+checks before dispatch. Restore uses the installed SDK multi-press controller; a narrow window
+context menu supplies Restore/Close. Configured single-click activation and complete file/window
+context-menu policy remain their later contracts. An issued WM request is not a claim that the
+application accepted it; unrelated window IDs cannot be made atomic with X11 request delivery.
+
+XD25 maintains selection by stable model IDs, with source row-major Shift ranges independent
+of gravity traversal. Ctrl adds a new item and toggles a selected item on release. Background
+rubber bands support additive selection and shrinking; an icon drag is recognized separately
+without moving or activating it. Logical cell hit regions and the workarea clip qualify input.
+The native windowless overlay displays the band and selected backgrounds at the current exact
+scale. Selection changes expose one newest immutable notification and a serial, rather than an
+unbounded event history. Window mode uses single selection and file mode uses multiple selection.
+
+Removed items, changed layout geometry, menu opening, focus/grab loss, release outside the usable
+area, scroll and mode replacement cancel stale gestures. This selection layer performs no file
+operation. Exact source icon/text ink-region differential qualification, accessibility selection,
+keyboard navigation and drag-and-drop remain separate UI/release work; complete cell hit regions
+are the declared native interaction policy.

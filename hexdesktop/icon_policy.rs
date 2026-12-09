@@ -6,6 +6,7 @@
 use std::collections::BTreeSet;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Kind {
+    Window,
     File {
         hidden: bool,
     },
@@ -59,6 +60,7 @@ impl Visibility {
             return false;
         }
         match kind {
+            Kind::Window => false,
             Kind::File { hidden } => self.hidden || !hidden,
             Kind::Home => self.home,
             Kind::Filesystem => self.filesystem,

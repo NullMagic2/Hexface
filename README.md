@@ -56,8 +56,9 @@ unchanged. `--arrange` sorts the admitted desktop file icons using the SDK's loc
 collation and saves their source-format grid positions. Thumbnail previews use the standard
 optional thumbnail service; icons follow native workareas and exact display scaling, with
 scrollable overflow. Application menus reuse the XDG catalog; window menus use current EWMH
-clients. The detailed milestones track layout migration and full file/device/window-menu policy
-separately. Live monitor reconciliation and the typed Xfconf channel/migration layer are documented in [hexdesktop](hexdesktop/README.md).
+clients. Desktop icons support saved-layout matching and legacy import, minimized-window mode,
+and pointer selection. The detailed milestones track configured activation, keyboard navigation,
+file/device policy and drag-and-drop separately. Live monitor reconciliation and the typed Xfconf channel/migration layer are documented in [hexdesktop](hexdesktop/README.md).
 
 ## Session selection
 

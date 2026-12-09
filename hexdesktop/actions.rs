@@ -19,7 +19,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 const WAIT: Duration = Duration::from_secs(10);
-pub(super) const STYLE: &str = "#hexdesktop-surface box, #hexdesktop-surface flowbox, #hexdesktop-surface flowboxchild, #hexdesktop-surface fixed, #hexdesktop-surface image, #hexdesktop-surface label { background-color: transparent; } #hexdesktop-surface label { color: white; font-size: 14px; } menu, tooltip { background-color: #f9fafb; color: #17202e; font-size: 14px; border: 1px solid #c9d1dc; padding: 4px; } menuitem { color: #17202e; min-height: 24px; padding: 6px 10px; } menuitem:hover { background-color: #dce8f7; }";
+pub(super) const STYLE: &str = "#hexdesktop-surface box, #hexdesktop-surface flowbox, #hexdesktop-surface flowboxchild, #hexdesktop-surface fixed, #hexdesktop-surface image, #hexdesktop-surface label { background-color: transparent; } #hexdesktop-surface label { color: white; font-size: 14px; } #hexdesktop-surface .desktop-selected { background-color: rgba(55,123,220,0.45); } menu, tooltip { background-color: #f9fafb; color: #17202e; font-size: 14px; border: 1px solid #c9d1dc; padding: 4px; } menuitem { color: #17202e; min-height: 24px; padding: 6px 10px; } menuitem:hover { background-color: #dce8f7; }";
 struct IconCell {
     item: super::icon_metadata::Item,
     cell: crate::widget_box::WidgetBox,
@@ -36,6 +36,7 @@ struct View {
     bounds: crate::geometry::PixelRect,
     scale: crate::ScaleFactor,
     root: crate::fixed::Fixed,
+    window: Window,
     files: crate::fixed::Fixed,
     scroll: super::icon_viewport::Viewport,
     workarea: crate::gdk_desktop::GdkMonitorGeometry,
@@ -44,15 +45,30 @@ struct View {
     icons: Vec<IconCell>,
     primary: bool,
 }
+#[derive(Clone)]
+struct LayoutChoice {
+    monitor: Option<super::icon_positions::Monitor>,
+    candidates: Vec<(usize, super::icon_positions::Config)>,
+    backup: Option<PathBuf>,
+}
+struct LayoutDialog {
+    dialog: crate::dialog::DialogWindow,
+    choice: LayoutChoice,
+    buttons: Vec<(i32, crate::widget::Button)>,
+}
 enum Request {
     Command(u64, Action),
     Application(u64, ApplicationEntry),
     Window(u64, DesktopTask),
+    WindowIcon(u64, super::window_icons::Receipt, String, DesktopTaskAction),
 }
 impl Request {
     fn generation(&self) -> u64 {
         match self {
-            Self::Command(g, _) | Self::Application(g, _) | Self::Window(g, _) => *g,
+            Self::Command(g, _)
+            | Self::Application(g, _)
+            | Self::Window(g, _)
+            | Self::WindowIcon(g, _, _, _) => *g,
         }
     }
 }
@@ -64,6 +80,14 @@ pub(super) struct Actions {
     directory: PathBuf,
     directory_override: Option<PathBuf>,
     file_worker: super::file_model::Worker,
+    window_worker: super::window_icons::Worker,
+    window_model: super::window_icons::Model,
+    window_error: Option<String>,
+    window_positions: std::collections::BTreeMap<
+        String,
+        std::collections::BTreeMap<String, super::icon_grid::Cell>,
+    >,
+    current_mode: u8,
     file_items: Vec<super::icon_metadata::Item>,
     file_error: Option<String>,
     file_diagnostics: Vec<String>,
@@ -75,6 +99,15 @@ pub(super) struct Actions {
     position_warning: Option<String>,
     position_read_only: bool,
     layout_error: Option<String>,
+    assignments: super::layout_assignment::Assignments,
+    layout_loader: super::layout_migration::Worker,
+    layout_request: Option<super::layout_migration::Request>,
+    layout_epoch: u64,
+    layout_loaded: Option<super::layout_migration::Update>,
+    layout_dialog: Option<LayoutDialog>,
+    layout_answers: Rc<RefCell<VecDeque<(LayoutChoice, i32)>>>,
+    position_backup: Option<PathBuf>,
+    recovery_dismissed: Option<PathBuf>,
     icon_theme_revision: u64,
     icon_theme_poll: Instant,
     policy: Policy,
@@ -110,6 +143,11 @@ impl Actions {
             directory: PathBuf::new(),
             directory_override: None,
             file_worker: super::file_model::Worker::new(),
+            window_worker: super::window_icons::Worker::new(display.get_name().into()),
+            window_model: Default::default(),
+            window_error: None,
+            window_positions: Default::default(),
+            current_mode: 0,
             file_items: vec![],
             file_error: None,
             file_diagnostics: vec![],
@@ -132,6 +170,15 @@ impl Actions {
             position_warning: None,
             position_read_only: false,
             layout_error: None,
+            assignments: Default::default(),
+            layout_loader: super::layout_migration::Worker::new(),
+            layout_request: None,
+            layout_epoch: 0,
+            layout_loaded: None,
+            layout_dialog: None,
+            layout_answers: Rc::new(RefCell::new(VecDeque::new())),
+            position_backup: None,
+            recovery_dismissed: None,
             icon_theme_revision: runtime.window_environment().icon_theme().revision(),
             icon_theme_poll: Instant::now(),
             policy: Policy::default(),
@@ -200,12 +247,17 @@ impl Actions {
             _ => 32,
         }
     }
+    fn icon_mode(&self) -> u8 {
+        if !self.policy.icons {
+            return 0;
+        }
+        match self.configured("/desktop-icons/style") {
+            Some(crate::xfconf::XfconfValue::I32(n)) => *n as u8,
+            _ => 2,
+        }
+    }
     fn icons_enabled(&self) -> bool {
-        self.policy.icons
-            && !matches!(
-                self.configured("/desktop-icons/style"),
-                Some(crate::xfconf::XfconfValue::I32(0 | 1))
-            )
+        self.icon_mode() == 2
     }
     fn local_backdrop_prefix(&self, output: &str) -> Option<String> {
         let number = match self
@@ -252,10 +304,17 @@ impl Actions {
         self.close();
         self.renderer.invalidate();
         self.directory_override = directory;
-        if self.positions.is_some() {
-            self.position_worker.reload();
-            self.positions = None;
-        }
+        self.dismiss_layout();
+        self.layout_epoch = self.layout_epoch.wrapping_add(1);
+        self.assignments = Default::default();
+        self.layout_request = None;
+        self.layout_loaded = None;
+        self.recovery_dismissed = None;
+        self.position_backup = None;
+        self.position_read_only = false;
+        self.position_error = None;
+        self.position_worker.reload();
+        self.positions = None;
         self.policy = Policy::load(&self.path)?;
         self.watch_files()?;
         self.refresh_icons(false)
@@ -273,12 +332,14 @@ impl Actions {
         let files = scroll.files.clone();
         outer.put(&OwnedWidget::new(self.renderer.layer(key)?), 0, 0)?;
         outer.put(&OwnedWidget::new(files.clone()), 0, 0)?;
+        outer.put(&OwnedWidget::new(scroll.band.clone()), 0, 0)?;
         self.views.push(View {
             key: key.into(),
             output: monitor.plug_name.clone(),
             bounds: monitor.native_bounds,
             scale: monitor.scale,
             root: outer.clone(),
+            window: window.clone(),
             files,
             scroll,
             workarea: monitor.workarea,
@@ -291,6 +352,9 @@ impl Actions {
     }
     pub(super) fn reconcile_views(&mut self, monitors: &[super::monitors::Monitor]) -> Result<()> {
         self.close();
+        self.dismiss_layout();
+        self.layout_epoch = self.layout_epoch.wrapping_add(1);
+        self.assignments.deferred.clear();
         self.views
             .retain(|view| monitors.iter().any(|m| m.key == view.key));
         for monitor in monitors {
@@ -317,6 +381,7 @@ impl Actions {
         self.refresh_icons(false)
     }
     pub(super) fn cancel_files(&self) {
+        self.window_worker.enable(false);
         self.file_worker.pause();
     }
     fn watch_files(&mut self) -> Result<()> {
@@ -345,7 +410,17 @@ impl Actions {
     pub(super) fn poll_files(&mut self) -> Result<()> {
         self.current()?;
         let mut changed = false;
+        self.window_worker.enable(self.icon_mode() == 1);
+        if let Some(update) = self.window_worker.poll() {
+            self.window_error = update.error;
+            self.window_model.set_images(update.images);
+            if let Err(e) = self.window_model.reconcile(update.windows) {
+                self.window_error = Some(e.to_string());
+            }
+            changed = true;
+        }
         if let Some(update) = self.position_worker.poll() {
+            self.position_backup = update.backup;
             self.position_error = update.error;
             self.position_warning = update.warning;
             self.position_read_only = update.read_only;
@@ -353,6 +428,15 @@ impl Actions {
                 self.positions = Some(update.document);
                 changed = true;
             }
+        }
+        if let Some(update) = self.layout_loader.poll() {
+            if self.layout_request.as_ref() == Some(&update.request) {
+                self.layout_loaded = Some(update);
+                changed = true;
+            }
+        }
+        if self.layout_responses()? {
+            changed = true;
         }
         if let Some(snapshot) = self.file_worker.poll() {
             self.directory = snapshot.directory.unwrap_or_default();
@@ -443,8 +527,359 @@ impl Actions {
         });
         Ok(items)
     }
+    fn position_path(&self) -> PathBuf {
+        crate::uri_launcher::DesktopDirectories::from_environment()
+            .config
+            .first()
+            .cloned()
+            .unwrap_or_else(|| PathBuf::from("/invalid-config"))
+            .join(format!("xfce4/desktop/icons.screen{}.yaml", self.screen))
+    }
+    fn position_monitor(view: &View) -> super::icon_positions::Monitor {
+        super::icon_positions::Monitor {
+            id: view.output.clone(),
+            display_name: view.output.clone(),
+            geometry: [
+                view.geometry.x.round() as i32,
+                view.geometry.y.round() as i32,
+                view.geometry.width.round() as i32,
+                view.geometry.height.round() as i32,
+            ],
+        }
+    }
+    fn absolute_workarea(view: &View) -> super::icon_grid::Area {
+        super::icon_grid::Area {
+            x: view.workarea.x.round() as i32,
+            y: view.workarea.y.round() as i32,
+            width: view.workarea.width.max(0.0).floor() as u32,
+            height: view.workarea.height.max(0.0).floor() as u32,
+        }
+    }
+    fn resolve_layouts(&mut self, doc: &mut super::icon_positions::Document) -> Result<()> {
+        use super::layout_assignment::Match;
+        let outputs = self.views.iter().map(|v| v.output.clone()).collect();
+        self.assignments.retain(&outputs, doc);
+        let request = super::layout_migration::Request {
+            generation: self.layout_epoch,
+            directory: self.position_path().parent().unwrap().into(),
+            screen: self.screen,
+            areas: self.views.iter().map(Self::absolute_workarea).collect(),
+        };
+        if self.layout_request.as_ref() != Some(&request) {
+            self.layout_loader.submit(request.clone());
+            self.layout_request = Some(request);
+            self.layout_loaded = None;
+        }
+        let monitors = self
+            .views
+            .iter()
+            .map(|v| {
+                (
+                    Self::position_monitor(v),
+                    u8::from(!v.primary),
+                    Self::absolute_workarea(v),
+                )
+            })
+            .collect::<Vec<_>>();
+        // Reserve exact identities first so a same-sized newly connected output cannot steal one.
+        for (monitor, level, _) in &monitors {
+            if doc
+                .configs
+                .iter()
+                .any(|c| c.monitors.contains_key(&monitor.id))
+            {
+                if let Match::Assigned(i) = self.assignments.find(doc, monitor, *level) {
+                    self.assignments
+                        .assign(doc, monitor.clone(), i)
+                        .map_err(std::io::Error::other)?;
+                }
+            }
+        }
+        for (monitor, level, area) in monitors {
+            match self.assignments.find(doc, &monitor, level) {
+                Match::Assigned(i) => self
+                    .assignments
+                    .assign(doc, monitor, i)
+                    .map_err(std::io::Error::other)?,
+                Match::Choose(candidates) => {
+                    if self.flag("/desktop-icons/always-auto-assign-layouts", false) {
+                        self.assignments
+                            .assign(doc, monitor, candidates[0])
+                            .map_err(std::io::Error::other)?;
+                    } else if self.layout_dialog.is_none() {
+                        self.open_layout(LayoutChoice {
+                            monitor: Some(monitor),
+                            candidates: candidates
+                                .iter()
+                                .map(|i| (*i, doc.configs[*i].clone()))
+                                .collect(),
+                            backup: None,
+                        })?;
+                    }
+                }
+                Match::Deferred => (),
+                Match::Missing => {
+                    let Some(loaded) = self.layout_loaded.as_ref() else {
+                        continue;
+                    };
+                    if let Some(error) = &loaded.error {
+                        self.layout_error = Some(error.clone());
+                        self.assignments.deferred.insert(monitor.id);
+                        continue;
+                    }
+                    if doc.configs.len() >= 64 {
+                        self.layout_error = Some("Position config capacity".into());
+                        continue;
+                    }
+                    let mut config = super::icon_positions::Config {
+                        level,
+                        monitors: Default::default(),
+                        icons: Default::default(),
+                    };
+                    if !loaded.positions.is_empty() {
+                        match super::layout_migration::union(&loaded.request.areas).and_then(
+                            |total| {
+                                super::layout_migration::range(total, area, self.icon_size() as u32)
+                            },
+                        ) {
+                            Ok(range) => {
+                                config = super::layout_migration::import(
+                                    &loaded.positions,
+                                    range,
+                                    monitor.clone(),
+                                    level,
+                                )
+                            }
+                            Err(error) => {
+                                self.layout_error = Some(error.to_string());
+                                self.assignments.deferred.insert(monitor.id);
+                                continue;
+                            }
+                        }
+                    }
+                    let index = doc.configs.len();
+                    doc.configs.push(config);
+                    self.assignments
+                        .assign(doc, monitor, index)
+                        .map_err(std::io::Error::other)?;
+                }
+            }
+        }
+        Ok(())
+    }
+    fn open_layout(&mut self, choice: LayoutChoice) -> Result<()> {
+        use crate::dialog::{DialogWindow, ResponseId};
+        let dialog = DialogWindow::with_environment(
+            Some(if choice.monitor.is_some() {
+                "Choose desktop icon layout"
+            } else {
+                "Recover desktop icon positions"
+            }),
+            false,
+            &self.runtime.window_environment(),
+        )?;
+        dialog.window().set_default_size(520, 360)?;
+        if let Some(view) = self
+            .views
+            .iter()
+            .find(|v| choice.monitor.as_ref().is_some_and(|m| m.id == v.output))
+            .or_else(|| self.views.first())
+        {
+            dialog.window().set_transient_for(Some(&view.window))?;
+        }
+        dialog.window().set_modal(true)?;
+        let label = Label::new(&if let Some(m) = &choice.monitor {
+            format!(
+                "Several saved layouts match {}. Choose a layout, create a new one, or keep a temporary layout.",
+                m.display_name
+            )
+        } else {
+            format!(
+                "The invalid position file is preserved. A private backup is saved at {}. Reset only if you want a new layout.",
+                choice.backup.as_ref().unwrap().display()
+            )
+        });
+        label.set_line_wrap(true)?;
+        label.set_max_width_chars(52)?;
+        dialog
+            .get_content_area()
+            .pack_start(OwnedWidget::new(label), false, true, 8)?;
+        let list =
+            crate::widget_box::WidgetBox::new(crate::box_layout::BoxOrientation::Vertical, 6);
+        let mut buttons = vec![];
+        for (index, config) in &choice.candidates {
+            let names = config
+                .monitors
+                .values()
+                .map(|m| m.display_name.as_str())
+                .collect::<Vec<_>>()
+                .join(", ");
+            let button = crate::widget::Button::new_with_label(format!(
+                "{} — {} saved positions",
+                names,
+                config.icons.len()
+            ));
+            let response = 1000 + *index as i32;
+            let d = dialog.downgrade();
+            button.connect_clicked(move |_| {
+                if let Some(d) = d.upgrade() {
+                    let _ = d.response(ResponseId::new(response));
+                }
+            })?;
+            list.pack_start(OwnedWidget::new(button.clone()), false, true, 0)?;
+            buttons.push((response, button));
+        }
+        if !choice.candidates.is_empty() {
+            let scroller = crate::scrolled_window::ScrolledWindow::new()?;
+            scroller.widget().set_size_request(480, 180)?;
+            scroller.set_child(Some(OwnedWidget::new(list)))?;
+            dialog
+                .get_content_area()
+                .pack_start(OwnedWidget::new(scroller), true, true, 0)?;
+        }
+        let accept = dialog.add_button(
+            if choice.monitor.is_some() {
+                "Create new layout"
+            } else {
+                "Reset positions"
+            },
+            ResponseId::APPLY,
+        )?;
+        buttons.push((ResponseId::APPLY.value(), accept));
+        let cancel = dialog.add_button("Keep temporary layout", ResponseId::CANCEL)?;
+        buttons.push((ResponseId::CANCEL.value(), cancel));
+        let answers = self.layout_answers.clone();
+        let captured = choice.clone();
+        dialog.connect_response(move |(dialog, response)| {
+            if answers.borrow().len() < 16 {
+                answers
+                    .borrow_mut()
+                    .push_back((captured.clone(), response.value()));
+            }
+            dialog.window().widget().destroy();
+        });
+        dialog.window().widget().show_all()?;
+        self.layout_dialog = Some(LayoutDialog {
+            dialog,
+            choice,
+            buttons,
+        });
+        Ok(())
+    }
+    fn dismiss_layout(&mut self) {
+        if let Some(dialog) = self.layout_dialog.take() {
+            dialog.dialog.window().widget().destroy();
+        }
+        self.layout_answers.borrow_mut().clear();
+    }
+    fn layout_responses(&mut self) -> Result<bool> {
+        let answers = self
+            .layout_answers
+            .borrow_mut()
+            .drain(..)
+            .collect::<Vec<_>>();
+        let mut changed = false;
+        for (choice, response) in answers {
+            self.layout_dialog = None;
+            if let Some(monitor) = choice.monitor {
+                if !self
+                    .views
+                    .iter()
+                    .any(|v| Self::position_monitor(v) == monitor)
+                    || self.icon_mode() != 2
+                {
+                    continue;
+                }
+                let Some(doc) = self.positions.as_mut() else {
+                    continue;
+                };
+                if choice
+                    .candidates
+                    .iter()
+                    .any(|(i, c)| doc.configs.get(*i) != Some(c))
+                {
+                    self.layout_error = Some("Saved layouts changed; choose again".into());
+                    changed = true;
+                    continue;
+                }
+                let index = if response >= 1000 {
+                    let i = (response - 1000) as usize;
+                    if !choice.candidates.iter().any(|(n, _)| *n == i) {
+                        continue;
+                    }
+                    i
+                } else if response == crate::dialog::ResponseId::APPLY.value() {
+                    if doc.configs.len() >= 64 {
+                        self.layout_error = Some("Position config capacity".into());
+                        continue;
+                    }
+                    let level = self
+                        .views
+                        .iter()
+                        .find(|v| v.output == monitor.id)
+                        .map_or(1, |v| u8::from(!v.primary));
+                    doc.configs.push(super::icon_positions::Config {
+                        level,
+                        monitors: Default::default(),
+                        icons: Default::default(),
+                    });
+                    doc.configs.len() - 1
+                } else {
+                    self.assignments.deferred.insert(monitor.id);
+                    changed = true;
+                    continue;
+                };
+                if let Err(error) = self.assignments.assign(doc, monitor, index) {
+                    self.layout_error = Some(error);
+                } else {
+                    self.position_worker.submit(doc.clone())?;
+                }
+                changed = true;
+            } else if choice.backup == self.position_backup && self.position_read_only {
+                if response == crate::dialog::ResponseId::APPLY.value() {
+                    self.positions = None;
+                    self.recovery_dismissed = choice.backup.clone();
+                    self.assignments = Default::default();
+                    self.layout_request = None;
+                    self.layout_loaded = None;
+                    self.position_worker.recover();
+                } else {
+                    self.recovery_dismissed = choice.backup;
+                }
+                changed = true;
+            }
+        }
+        Ok(changed)
+    }
+    fn layout_status(&self) -> Value {
+        json!({"assigned":self.assignments.live,"deferred":self.assignments.deferred,"legacy_source":self.layout_loaded.as_ref().and_then(|l|l.source.as_ref()),"legacy_error":self.layout_loaded.as_ref().and_then(|l|l.error.as_ref()),"backup":self.position_backup,"chooser":self.layout_dialog.as_ref().map(|d|json!({"monitor":d.choice.monitor.as_ref().map(|m|&m.id),"window":d.dialog.window().widget().get_window().map(|w|w.native_window().id()),"buttons":d.buttons.iter().map(|(id,b)|{let a=b.widget().allocation();let (x,y)=b.widget().translate_coordinates(&d.dialog.window().widget(),0,0).ok().flatten().unwrap_or((a.x,a.y));json!({"response":id,"bounds":[x,y,a.width,a.height]})}).collect::<Vec<_>>()}))})
+    }
     fn refresh_icons(&mut self, sorted: bool) -> Result<()> {
-        let items = self.files(sorted)?;
+        let mode = self.icon_mode();
+        if self.current_mode != mode {
+            self.close();
+            self.window_positions.clear();
+            self.window_model = Default::default();
+            for view in &self.views {
+                view.scroll
+                    .selection(super::selection::Mode::None, vec![])?;
+            }
+            self.current_mode = mode;
+        }
+        let mut items = if mode == 1 {
+            self.window_model
+                .records
+                .values()
+                .map(|r| self.window_model.item(r))
+                .collect()
+        } else if mode == 2 {
+            self.files(sorted)?
+        } else {
+            vec![]
+        };
+        if mode == 1 && sorted {
+            items.sort_by_key(|i| (i.name.to_lowercase(), i.id));
+        }
         let visibility = self.visibility();
         let outputs = self
             .views
@@ -475,14 +910,54 @@ impl Actions {
             _ => 0,
         };
         self.layout_error = None;
+        if mode == 2 {
+            if let Some(doc) = positions.as_mut().filter(|_| !self.position_read_only) {
+                self.resolve_layouts(doc)?;
+            }
+            if self.position_read_only
+                && self.position_backup.is_some()
+                && self.recovery_dismissed != self.position_backup
+                && self.layout_dialog.is_none()
+            {
+                self.open_layout(LayoutChoice {
+                    monitor: None,
+                    candidates: vec![],
+                    backup: self.position_backup.clone(),
+                })?;
+            }
+        } else {
+            self.dismiss_layout();
+        }
+        self.window_model.outputs_changed(&outputs);
         for view in &mut self.views {
             let desired = items
                 .iter()
                 .filter(|i| {
+                    if mode == 1 {
+                        return self
+                            .window_model
+                            .records
+                            .values()
+                            .find(|r| r.identity == i.id)
+                            .is_some_and(|r| {
+                                self.window_model.visible(
+                                    r,
+                                    &view.output,
+                                    view.bounds,
+                                    self.workspaces.active,
+                                )
+                            });
+                    }
                     visibility.owner(
-                        i.assigned
-                            .as_deref()
-                            .or_else(|| positions.as_ref().and_then(|p| p.owner(&i.uri, &outputs))),
+                        i.assigned.as_deref().or_else(|| {
+                            positions.as_ref().and_then(|p| {
+                                self.assignments
+                                    .owner(p, i.position_key())
+                                    .or_else(|| self.assignments.owner(p, &i.uri))
+                                    .or_else(|| p.owner(i.position_key(), &outputs))
+                                    .or_else(|| p.owner(&i.uri, &outputs))
+                            })
+                        }),
                         primary.as_deref(),
                         &outputs,
                     ) == Some(view.output.as_str())
@@ -534,52 +1009,77 @@ impl Actions {
             if let Some(id) = view.root.child_id(&OwnedWidget::new(view.files.clone())) {
                 view.root.move_child(id, left, top)?;
             }
+            if let Some(id) = view
+                .root
+                .child_id(&OwnedWidget::new(view.scroll.band.clone()))
+            {
+                view.root.move_child(id, left, top)?;
+            }
             let ids = desired.iter().map(|i| i.uri.clone()).collect::<Vec<_>>();
-            let config = if let Some(doc) = positions.as_mut() {
-                let monitor = super::icon_positions::Monitor {
-                    id: view.output.clone(),
-                    display_name: view.output.clone(),
-                    geometry: [
-                        view.geometry.x.round() as i32,
-                        view.geometry.y.round() as i32,
-                        view.geometry.width.round() as i32,
-                        view.geometry.height.round() as i32,
-                    ],
-                };
-                match doc.ensure(monitor, view.primary) {
-                    Ok(i) => Some(i),
-                    Err(e) => {
-                        self.layout_error = Some(e.to_string());
-                        None
-                    }
-                }
+            let config = if mode == 2 {
+                self.assignments.live.get(&view.output).copied()
             } else {
                 None
             };
-            let saved = config
-                .and_then(|i| {
-                    positions.as_ref().map(|d| {
-                        d.configs[i]
-                            .icons
+            let mut saved = config
+                .and_then(|index| {
+                    positions.as_ref().map(|doc| {
+                        desired
                             .iter()
-                            .map(|(id, p)| (id.clone(), p.cell))
+                            .filter_map(|item| {
+                                doc.configs[index]
+                                    .icons
+                                    .get(item.position_key())
+                                    .or_else(|| doc.configs[index].icons.get(&item.uri))
+                                    .map(|p| (item.uri.clone(), p.cell))
+                            })
                             .collect()
                     })
                 })
                 .unwrap_or_default();
+            if mode == 1 {
+                saved = self
+                    .window_positions
+                    .get(&view.output)
+                    .cloned()
+                    .unwrap_or_default();
+            }
             let planned = grid
                 .as_ref()
                 .map(|g| g.place(&ids, &saved))
                 .transpose()?
                 .unwrap_or_default();
+            if mode == 1 {
+                let live = self
+                    .window_positions
+                    .entry(view.output.clone())
+                    .or_default();
+                live.retain(|id, _| items.iter().any(|i| &i.uri == id));
+                for (id, p) in &planned {
+                    if p.page == 0 {
+                        live.insert(id.clone(), p.cell);
+                    }
+                }
+            }
             if let (Some(doc), Some(index)) = (positions.as_mut(), config) {
                 for (id, p) in &planned {
-                    if p.page == 0 && !doc.configs[index].icons.contains_key(id) {
+                    let key = items
+                        .iter()
+                        .find(|item| &item.uri == id)
+                        .map(|i| i.position_key())
+                        .unwrap_or(id);
+                    if p.page == 0
+                        && !doc.configs[index].icons.contains_key(key)
+                        && !doc.configs[index].icons.contains_key(id)
+                    {
                         // A transient fallback from an absent/overridden monitor must not steal its saved owner.
-                        let has_saved_owner = doc.configs.iter().any(|c| c.icons.contains_key(id));
+                        let has_saved_owner = doc
+                            .configs
+                            .iter()
+                            .any(|c| c.icons.contains_key(key) || c.icons.contains_key(id));
                         if !has_saved_owner {
                             doc.configs[index].icons.insert(
-                                id.clone(),
+                                key.to_string(),
                                 super::icon_positions::Position {
                                     cell: p.cell,
                                     last_seen: 0,
@@ -726,6 +1226,37 @@ impl Actions {
             for cell in old {
                 cell.cell.widget().destroy();
             }
+            view.scroll.selection(
+                if mode == 1 {
+                    super::selection::Mode::Single
+                } else if mode == 2 {
+                    super::selection::Mode::Multiple
+                } else {
+                    super::selection::Mode::None
+                },
+                view.icons
+                    .iter()
+                    .map(|c| {
+                        (
+                            super::selection::Item {
+                                id: c.item.id.to_string(),
+                                bounds: super::selection::Rect {
+                                    x: f64::from(c.placement.bounds.x),
+                                    y: f64::from(c.placement.bounds.y),
+                                    width: f64::from(c.placement.bounds.width),
+                                    height: f64::from(c.placement.bounds.height),
+                                },
+                                order: (
+                                    c.placement.page,
+                                    c.placement.cell.row,
+                                    c.placement.cell.col,
+                                ),
+                            },
+                            c.cell.widget(),
+                        )
+                    })
+                    .collect(),
+            )?;
         }
         if positions != before {
             self.positions = positions.clone();
@@ -746,6 +1277,10 @@ impl Actions {
             return Ok(());
         }
         self.policy = Policy::load(&self.path)?;
+        if self.icon_mode() == 1 {
+            self.window_positions.clear();
+            return self.refresh_icons(true);
+        }
         if !self.icons_enabled() {
             return Ok(());
         }
@@ -784,9 +1319,12 @@ impl Actions {
                         .iter()
                         .any(|v| v.icons.iter().any(|c| c.item.uri == i.uri))
                 })
-                .map(|i| i.uri.clone())
+                .flat_map(|i| [i.uri.clone(), i.position_key().to_string()])
                 .collect::<std::collections::BTreeSet<_>>();
-            for config in &mut doc.configs {
+            for (index, config) in doc.configs.iter_mut().enumerate() {
+                if !self.assignments.live.values().any(|i| *i == index) {
+                    continue;
+                }
                 config.icons.retain(|id, _| !visible.contains(id));
             }
         }
@@ -1477,7 +2015,100 @@ impl Actions {
         }
         build
     }
+    fn window_icon_inputs(&mut self) -> Result<()> {
+        let inputs = self
+            .views
+            .iter()
+            .flat_map(|v| {
+                v.scroll
+                    .take_actions()
+                    .into_iter()
+                    .map(|(id, button)| (v.output.clone(), id, button))
+            })
+            .collect::<Vec<_>>();
+        for (output, id, button) in inputs {
+            if self.icon_mode() != 1 {
+                continue;
+            }
+            let Some(expected) = self
+                .window_model
+                .records
+                .values()
+                .find(|r| r.identity.to_string() == id)
+                .cloned()
+            else {
+                continue;
+            };
+            if button == 1 {
+                Self::queue(
+                    &self.pending,
+                    Request::WindowIcon(
+                        self.generation,
+                        expected,
+                        output,
+                        DesktopTaskAction::Activate,
+                    ),
+                );
+            } else if button == 3 {
+                self.close();
+                let menu = self.menu()?;
+                for (caption, action) in [
+                    ("Restore window", DesktopTaskAction::Activate),
+                    ("Close window", DesktopTaskAction::Close),
+                ] {
+                    let item = MenuItem::new_with_label(caption)?;
+                    let q = self.pending.clone();
+                    let r = expected.clone();
+                    let out = output.clone();
+                    let g = self.generation;
+                    item.connect_activate(move |_| {
+                        Self::queue(&q, Request::WindowIcon(g, r.clone(), out.clone(), action))
+                    });
+                    menu.shell().append(&item)?;
+                    self.items
+                        .push(json!({"caption":caption,"window":expected.window.id}));
+                }
+                menu.widget().show_all()?;
+                if let Some(view) = self.views.iter().find(|v| v.output == output) {
+                    menu.attach_to_widget(&view.root.widget(), None)?;
+                    let window = view
+                        .root
+                        .widget()
+                        .get_window()
+                        .ok_or("Window icon surface retired")?;
+                    let point = if let Some(pointer) = self
+                        .display
+                        .get_default_seat()
+                        .and_then(|s| s.get_pointer())
+                    {
+                        let point = self
+                            .runtime
+                            .context()
+                            .wait_future(window.get_device_position(&pointer), WAIT)??;
+                        (point.x, point.y)
+                    } else {
+                        (0, 0)
+                    };
+                    menu.popup_at_rect(crate::menu::MenuNativePopupAnchor {
+                        rect: crate::geometry::GdkRectangle {
+                            x: point.0,
+                            y: point.1,
+                            width: 1,
+                            height: 1,
+                        },
+                        rect_anchor: crate::gdk_window::GdkGravity::SouthWest,
+                        menu_anchor: crate::gdk_window::GdkGravity::NorthWest,
+                    })?;
+                }
+                self.menus.push(menu);
+            }
+        }
+        Ok(())
+    }
     pub(super) fn callbacks(&mut self) -> Vec<Action> {
+        if let Err(e) = self.window_icon_inputs() {
+            self.error = Some(e.to_string());
+        }
         let mut requests = vec![];
         for _ in 0..16 {
             if let Some(r) = self.pending.borrow_mut().pop_front() {
@@ -1517,6 +2148,40 @@ impl Actions {
                         )?;
                         Ok(())
                     }
+                    Request::WindowIcon(_, expected, output, action) => {
+                        let view = self
+                            .views
+                            .iter()
+                            .find(|v| v.output == output)
+                            .ok_or("Window icon output retired")?;
+                        if self.icon_mode() != 1
+                            || !self.window_model.qualify(
+                                &expected,
+                                &output,
+                                view.bounds,
+                                self.workspaces.active,
+                            )
+                        {
+                            return Err("Window icon receipt retired".into());
+                        }
+                        let scene = self
+                            .runtime
+                            .context()
+                            .wait_future(self.backend.snapshot(), WAIT)??;
+                        if !scene.tasks.iter().any(|t| {
+                            t.window == expected.window.id
+                                && t.minimized
+                                && t.title == expected.window.title
+                                && t.workspace.is_none_or(|w| w == scene.workspace)
+                        }) {
+                            return Err("Window changed before icon action".into());
+                        }
+                        self.runtime.context().wait_future(
+                            self.backend.task_action(expected.window.id, action),
+                            WAIT,
+                        )??;
+                        Ok(())
+                    }
                     Request::Window(_, expected) => {
                         let scene = self
                             .runtime
@@ -1539,17 +2204,23 @@ impl Actions {
         commands
     }
     pub(super) fn status(&self) -> Value {
-        json!({"cycling":self.cycles.borrow().status(),"wallpaper":self.renderer.status(),"spanning":{"controller":self.span_controller.key(),"prefix":self.span_prefix()},"profile":self.path,"workspace_generation":self.workspace_generation,"workspaces":{"numbers":self.workspaces.workspaces,"active":self.workspaces.active,"fallback":self.workspaces.fallback},"backdrop_keys":self.views.iter().map(|v|json!({"output":v.output,"prefix":self.backdrop_prefix(&v.output)})).collect::<Vec<_>>(),"backdrops":self.policy.value()["backdrops"],"menu":{"primary":self.kind,"open":self.menus.first().is_some_and(|m|m.widget().get_mapped()),"window":self.menus.first().and_then(|m|m.widget().get_window()).map(|w|w.native_window().id()),"items":self.items},"positions":{"loaded":self.positions.is_some(),"read_only":self.position_read_only,"error":self.position_error,"warning":self.position_warning,"layout_error":self.layout_error,"configs":self.positions.as_ref().map(|p|p.configs.len())},"file_model":{"directory":self.directory,"generation":self.file_generation,"records":self.file_items.iter().map(|i|i.status()).collect::<Vec<_>>(),"error":self.file_error,"diagnostics":self.file_diagnostics,"events":self.file_events.iter().map(|e|json!({"kind":e.kind,"id":e.id,"old_uri":e.old_uri,"uri":e.uri})).collect::<Vec<_>>()},"icons":self.views.iter().map(|v|json!({"output":v.output,"grid":v.grid.as_ref().map(|g|json!({"workarea":[g.area.x,g.area.y,g.area.width,g.area.height],"rows":g.rows,"cols":g.cols,"slot":g.slot,"gravity":g.gravity})),"scroll_y":v.scroll.status()["offset"][1],"scroll":v.scroll.status(),"items":v.icons.iter().map(|c|{let w=c.cell.widget();let a=w.allocation();let (x,y)=w.translate_coordinates(&v.root.widget(),0,0).ok().flatten().unwrap_or((a.x,a.y));let mut item=c.item.status();item["regular"]=json!(matches!(c.item.kind,super::icon_policy::Kind::File{..}));item["resolved_icon"]=json!(c.icon);item["tooltip_enabled"]=json!(c.tooltip);item["theme_revision"]=json!(c.theme);item["bounds"]=json!([x,y,a.width,a.height]);item["cell"]=json!([c.placement.cell.row,c.placement.cell.col]);item["page"]=json!(c.placement.page);item}).collect::<Vec<_>>()})).collect::<Vec<_>>(),"error":self.error})
+        json!({"layouts":self.layout_status(),"icon_mode":self.icon_mode(),"window_icons":{"error":self.window_error,"records":self.window_model.records.values().map(|r|json!({"id":r.identity,"window":r.window.id,"title":r.window.title,"workspace":r.window.workspace,"minimized":r.window.minimized,"skip":r.window.skip})).collect::<Vec<_>>()},"cycling":self.cycles.borrow().status(),"wallpaper":self.renderer.status(),"spanning":{"controller":self.span_controller.key(),"prefix":self.span_prefix()},"profile":self.path,"workspace_generation":self.workspace_generation,"workspaces":{"numbers":self.workspaces.workspaces,"active":self.workspaces.active,"fallback":self.workspaces.fallback},"backdrop_keys":self.views.iter().map(|v|json!({"output":v.output,"prefix":self.backdrop_prefix(&v.output)})).collect::<Vec<_>>(),"backdrops":self.policy.value()["backdrops"],"menu":{"primary":self.kind,"open":self.menus.first().is_some_and(|m|m.widget().get_mapped()),"window":self.menus.first().and_then(|m|m.widget().get_window()).map(|w|w.native_window().id()),"items":self.items},"positions":{"loaded":self.positions.is_some(),"read_only":self.position_read_only,"error":self.position_error,"warning":self.position_warning,"layout_error":self.layout_error,"configs":self.positions.as_ref().map(|p|p.configs.len())},"file_model":{"directory":self.directory,"generation":self.file_generation,"records":self.file_items.iter().map(|i|i.status()).collect::<Vec<_>>(),"error":self.file_error,"diagnostics":self.file_diagnostics,"events":self.file_events.iter().map(|e|json!({"kind":e.kind,"id":e.id,"old_uri":e.old_uri,"uri":e.uri})).collect::<Vec<_>>()},"icons":self.views.iter().map(|v|json!({"output":v.output,"grid":v.grid.as_ref().map(|g|json!({"workarea":[g.area.x,g.area.y,g.area.width,g.area.height],"rows":g.rows,"cols":g.cols,"slot":g.slot,"gravity":g.gravity})),"scroll_y":v.scroll.status()["offset"][1],"scroll":v.scroll.status(),"items":v.icons.iter().map(|c|{let w=c.cell.widget();let a=w.allocation();let (x,y)=w.translate_coordinates(&v.root.widget(),0,0).ok().flatten().unwrap_or((a.x,a.y));let mut item=c.item.status();item["regular"]=json!(matches!(c.item.kind,super::icon_policy::Kind::File{..}));item["resolved_icon"]=json!(c.icon);item["tooltip_enabled"]=json!(c.tooltip);item["theme_revision"]=json!(c.theme);item["bounds"]=json!([x,y,a.width,a.height]);item["cell"]=json!([c.placement.cell.row,c.placement.cell.col]);item["page"]=json!(c.placement.page);item}).collect::<Vec<_>>()})).collect::<Vec<_>>(),"error":self.error})
     }
     pub(super) fn retire_views(&mut self) {
         self.close();
         self.views.clear();
         self.file_worker.shutdown();
+        self.window_worker.shutdown();
         self.position_worker.shutdown();
+        self.layout_loader.shutdown();
+        self.dismiss_layout();
         self.cycles.borrow_mut().shutdown();
         self.renderer.retire();
     }
     pub(super) fn close(&mut self) {
+        for view in &self.views {
+            view.scroll.cancel();
+        }
         self.generation = self.generation.wrapping_add(1);
         self.pending.borrow_mut().clear();
         for menu in self.menus.drain(..) {

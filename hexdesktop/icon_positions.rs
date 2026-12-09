@@ -367,6 +367,19 @@ pub struct Store {
     path: PathBuf,
     pub version: Option<Version>,
 }
+/// Read the bounded owned file without interpreting its schema (legacy import/recovery only).
+pub fn owned_bytes(path: &Path) -> io::Result<Option<Vec<u8>>> {
+    let parent = path.parent().ok_or_else(|| bad("Position parent"))?;
+    match directory(parent, false) {
+        Ok(d) => Ok(read(
+            &d,
+            path.file_name().ok_or_else(|| bad("Position filename"))?,
+        )?
+        .map(|v| v.bytes)),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e),
+    }
+}
 impl Store {
     pub fn open(path: PathBuf) -> io::Result<(Self, Document)> {
         let parent = path.parent().ok_or_else(|| bad("Position parent"))?;
@@ -382,6 +395,60 @@ impl Store {
             .transpose()?
             .unwrap_or_default();
         Ok((Self { path, version }, doc))
+    }
+    /// Preserve invalid bytes in a private, synced source-style backup. The original remains
+    /// untouched and read-only until a native recovery action explicitly replaces this preimage.
+    pub fn backup_invalid(path: PathBuf) -> io::Result<(Self, PathBuf)> {
+        let parent = path.parent().ok_or_else(|| bad("Position parent"))?;
+        let dir = directory(parent, false)?;
+        let name = path.file_name().ok_or_else(|| bad("Position filename"))?;
+        let version = read(&dir, name)?.ok_or_else(|| bad("Invalid position file vanished"))?;
+        if Document::parse(&version.bytes).is_ok() {
+            return Err(bad("Position input is valid; reload required"));
+        }
+        let stem = Path::new(name)
+            .file_stem()
+            .and_then(|v| v.to_str())
+            .ok_or_else(|| bad("Position recovery filename"))?;
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_err(bad)?
+            .as_nanos();
+        let backup_name = format!(
+            "{stem}.invalid-{now}-{}.yaml",
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        );
+        let anchored_backup = anchored(&dir, &backup_name);
+        let mut out = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .custom_flags(NOFOLLOW)
+            .open(&anchored_backup)?;
+        let result = (|| -> io::Result<()> {
+            out.write_all(&version.bytes)?;
+            out.sync_all()?;
+            let current = directory(parent, false)?;
+            if current.metadata()?.dev() != dir.metadata()?.dev()
+                || current.metadata()?.ino() != dir.metadata()?.ino()
+                || read(&dir, name)?.as_ref() != Some(&version)
+            {
+                return Err(bad("Invalid position preimage changed during backup"));
+            }
+            dir.sync_all()?;
+            Ok(())
+        })();
+        if let Err(e) = result {
+            let _ = std::fs::remove_file(anchored_backup);
+            return Err(e);
+        }
+        Ok((
+            Self {
+                path: path.clone(),
+                version: Some(version),
+            },
+            parent.join(backup_name),
+        ))
     }
     pub fn save(&mut self, doc: &Document, fault: Fault) -> io::Result<Outcome> {
         let bytes = doc.encode()?;
@@ -507,11 +574,13 @@ pub struct Update {
     pub warning: Option<String>,
     pub saved: bool,
     pub read_only: bool,
+    pub backup: Option<PathBuf>,
 }
 struct State {
     pending: Option<Document>,
     update: Option<Update>,
     reload: bool,
+    recover: bool,
 }
 struct Shared {
     state: Mutex<State>,
@@ -529,6 +598,7 @@ impl Worker {
                 pending: None,
                 update: None,
                 reload: true,
+                recover: false,
             }),
             wake: Condvar::new(),
             stop: AtomicBool::new(false),
@@ -551,6 +621,12 @@ impl Worker {
         self.shared.state.lock().map_err(bad)?.pending = Some(doc);
         self.shared.wake.notify_one();
         Ok(())
+    }
+    pub fn recover(&self) {
+        let mut s = self.shared.state.lock().unwrap();
+        s.pending = None;
+        s.recover = true;
+        self.shared.wake.notify_one();
     }
     pub fn reload(&self) {
         let mut s = self.shared.state.lock().unwrap();
@@ -579,12 +655,16 @@ fn run(path: PathBuf, shared: Arc<Shared>) {
     let mut document = Document::default();
     let mut due = None;
     let mut dirty = None;
+    let mut recovery: Option<Store> = None;
+    let mut backup = None;
     loop {
         let mut state = shared.state.lock().unwrap();
         if state.reload {
             state.reload = false;
             dirty = None;
             due = None;
+            recovery = None;
+            backup = None;
             match Store::open(path.clone()) {
                 Ok((s, d)) => {
                     store = Some(s);
@@ -595,19 +675,63 @@ fn run(path: PathBuf, shared: Arc<Shared>) {
                         warning: None,
                         saved: false,
                         read_only: false,
+                        backup: backup.clone(),
                     });
                 }
                 Err(e) => {
                     store = None;
+                    if let Ok((raw, copy)) = Store::backup_invalid(path.clone()) {
+                        recovery = Some(raw);
+                        backup = Some(copy);
+                    }
                     state.update = Some(Update {
                         document: document.clone(),
                         error: Some(e.to_string()),
                         warning: None,
                         saved: false,
                         read_only: true,
+                        backup: backup.clone(),
                     });
                 }
             }
+        }
+        if state.recover {
+            state.recover = false;
+            state.pending = None;
+            dirty = None;
+            due = None;
+            drop(state);
+            let result = recovery
+                .as_mut()
+                .ok_or_else(|| bad("No unchanged invalid-file recovery receipt"))
+                .and_then(|raw| raw.save(&Document::default(), Fault::None));
+            let mut state = shared.state.lock().unwrap();
+            match result {
+                Ok(out) => {
+                    store = recovery.take();
+                    document = Document::default();
+                    state.update = Some(Update {
+                        document: document.clone(),
+                        error: None,
+                        warning: out.warning,
+                        saved: true,
+                        read_only: false,
+                        backup: backup.clone(),
+                    });
+                }
+                Err(e) => {
+                    state.update = Some(Update {
+                        document: document.clone(),
+                        error: Some(e.to_string()),
+                        warning: None,
+                        saved: false,
+                        read_only: true,
+                        backup: backup.clone(),
+                    })
+                }
+            }
+            drop(state);
+            continue;
         }
         if let Some(d) = state.pending.take() {
             dirty = Some(d);
@@ -634,6 +758,7 @@ fn run(path: PathBuf, shared: Arc<Shared>) {
                         warning: out.warning,
                         saved: true,
                         read_only: false,
+                        backup: backup.clone(),
                     });
                 }
                 Err(e) => {
@@ -643,6 +768,7 @@ fn run(path: PathBuf, shared: Arc<Shared>) {
                         warning: None,
                         saved: false,
                         read_only: true,
+                        backup: backup.clone(),
                     })
                 }
             }

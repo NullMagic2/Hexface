@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-09",
+  "repository": "https://github.com/NullMagic2/Hexface",
+  "workspace": "Root Cargo workspace; one application package at apps/hexface",
+  "session_component": "hexface-session/",
+  "sdk": {
+    "manifest": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/Cargo.toml",
+    "manifest_sha256": "29f6589695e57e9e25b0b3d12b023a2ff1b11326953d471c88f1f90c85aaec38",
+    "unchanged_source_files_verified": 300,
+    "dependencies": "All Cargo dependency sources resolve within the installed /usr/share/hextk/rust-vendor directory; no toolkit workspace substitution or new dependency"
+  },
+  "build": {
+    "command": "PATH=/usr/bin:/bin python3 tools/build_hexface.py",
+    "cargo_lock_sha256": "7763e3f3346a97becdd83c4f2209349130eb790a5aaf149037ddbab1a3f1f8a0",
+    "binaries": {
+      "hextk-desktop-session": "d8e15e338e2f81992de17ca40dcdf1f64c3a59e6b2b26926aa0e50b8bce9d3c2",
+      "hextk-display-scaling": "88a8df02db741d9768b953f1d58d9067f35ff3cad75af492cbee80d7a92beab3",
+      "hexface-session-logout": "5e41e41b8a325b6012b71fdd4a780990d99570db8ec26500384f3bc6f6175c08",
+      "hexface-session-settings": "e5914ed2ee261752818cb3d8f781c4090491b44f165841f66e7e3224117824a6"
+    },
+    "all_targets_check": "cargo check --offline --locked --all-targets passed",
+    "format": "cargo fmt --all -- --check passed"
+  },
+  "validation": {
+    "development_acceptance_unique_passes": 354,
+    "development_suite_coverages": 28,
+    "relocated_repository_selected_passes": 22,
+    "relocation_scope": [
+      "session_capabilities: 3",
+      "session_installation: 6",
+      "session_manager: 10",
+      "Independent live capability manifests: 2",
+      "Managed manager alias lifetime/lease: 1"
+    ],
+    "compatibility_launcher": "Direct rustc build of the root forwarding launcher selected the root target directory and returned a valid offline 21-feature manifest without display or bus",
+    "reports": "Both JSON/HTML pairs validated exact source/archive hashes, anchors, completeness, freshness, links and executed filters; completed goals are visible by default",
+    "reference_restore": "Fresh official HTTPS downloads, mirror redirects, exact hash checks and data extraction passed for all five frozen archives",
+    "testing_counts_as_implementation": false
+  },
+  "implementation": {
+    "session_contracts_implemented": 46,
+    "session_contracts_total": 46,
+    "session_percent": 100,
+    "overview_contracts_implemented": 89,
+    "overview_contracts_total": 96,
+    "overview_percent": 92.7,
+    "source_discovery_completed": [
+      "U01"
+    ],
+    "source_discovery_pending": [
+      "U02",
+      "U03",
+      "U04",
+      "U05",
+      "U06",
+      "U07",
+      "U08"
+    ],
+    "source_discovery_percent": 12.5
+  },
+  "limits": [
+    "Linux/X11 implementation target; unsupported platform paths are explicit in the capability manifest",
+    "Full upstream differential, physical hardware and release/deployment qualification remain separate",
+    "Managed ownership/returned-failure rollback is cooperative and not crash atomic",
+    "No host login, power action or managed-default selection was performed"
+  ]
+}

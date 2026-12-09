@@ -1,0 +1,267 @@
+//! Module: hexface.tests.session_installation
+//! Purpose: Qualify native login selection, owned rollback and active-session exclusion.
+//! Created: 2026-12-09
+//! Architecture: Only temporary prefixes/configuration roots are installed; independent file
+//! reads and real alias help commands qualify effects without changing the host login.
+use hexface::desktop_installation::DesktopComponentInstallation;
+use hexface::session_manager::*;
+use std::{
+    fs,
+    os::unix::fs::symlink,
+    path::{Path, PathBuf},
+    sync::atomic::{AtomicUsize, Ordering},
+};
+const PROGRAM: &str = env!("CARGO_BIN_EXE_hextk-desktop-session");
+static NEXT: AtomicUsize = AtomicUsize::new(0);
+struct Fixture {
+    root: PathBuf,
+    installation: ManagedSessionInstallation,
+}
+impl Fixture {
+    fn new() -> Self {
+        let root = std::env::temp_dir().join(format!(
+            "hexface-session-install-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        fs::create_dir(&root).unwrap();
+        let base = DesktopComponentInstallation::new(
+            &root.join("prefix space"),
+            &root.join("config"),
+            &root.join("data"),
+            &root.join("config/scales.json"),
+        )
+        .unwrap();
+        Self {
+            root,
+            installation: ManagedSessionInstallation::new(base),
+        }
+    }
+    fn install(&self) {
+        self.installation.install(Path::new(PROGRAM), None).unwrap();
+    }
+    fn file(&self, path: &str) -> PathBuf {
+        self.root.join(path)
+    }
+}
+impl Drop for Fixture {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.root);
+    }
+}
+#[test]
+fn native_entries_aliases_selection_upgrade_and_removal_preserve_user_configuration() {
+    let f = Fixture::new();
+    f.install();
+    assert_eq!(
+        f.installation.selected_backend().unwrap(),
+        SessionBackend::Retained
+    );
+    for mode in ["native", "retained"] {
+        let text =
+            fs::read_to_string(f.file(&format!("data/xsessions/hexface-{mode}.desktop"))).unwrap();
+        assert!(text.contains(&format!("--session-backend {mode}")));
+    }
+    for command in [
+        "hexface-session-manager",
+        "hexface-session-settings",
+        "hexface-session-logout",
+        "xfce4-session-settings",
+    ] {
+        let result = std::process::Command::new(f.file(&format!("prefix space/bin/{command}")))
+            .arg("--help")
+            .env_remove("DISPLAY")
+            .env_remove("DBUS_SESSION_BUS_ADDRESS")
+            .output()
+            .unwrap();
+        assert!(
+            result.status.success(),
+            "{command}: {}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        assert!(String::from_utf8_lossy(&result.stdout).contains("Hexface"));
+    }
+    let xml = f.installation.desktop().session_configuration();
+    let user = fs::read_to_string(&xml).unwrap().replace(
+        "</channel>",
+        "<property name=\"UserPreference\" type=\"bool\" value=\"true\"/></channel>",
+    );
+    fs::write(&xml, &user).unwrap();
+    fs::write(f.file("config/scales.json"), b"user scale preferences").unwrap();
+    fs::write(f.file("config/foreign-session"), b"foreign").unwrap();
+    f.installation
+        .select_backend(SessionBackend::Native)
+        .unwrap();
+    assert!(
+        fs::read_to_string(f.file("data/xsessions/hextk-xfce.desktop"))
+            .unwrap()
+            .contains("--session-backend native")
+    );
+    f.install();
+    assert_eq!(
+        f.installation.selected_backend().unwrap(),
+        SessionBackend::Native
+    );
+    f.installation
+        .select_backend(SessionBackend::Retained)
+        .unwrap();
+    assert_eq!(fs::read_to_string(&xml).unwrap(), user);
+    f.installation.uninstall().unwrap();
+    assert!(!f.installation.desktop().executable().exists());
+    assert!(!f.file("data/xsessions/hexface-native.desktop").exists());
+    assert_eq!(fs::read_to_string(xml).unwrap(), user);
+    assert_eq!(
+        fs::read(f.file("config/scales.json")).unwrap(),
+        b"user scale preferences"
+    );
+    assert_eq!(
+        fs::read(f.file("config/foreign-session")).unwrap(),
+        b"foreign"
+    );
+}
+#[test]
+fn active_managed_session_blocks_install_selection_and_uninstall() {
+    let f = Fixture::new();
+    f.install();
+    let before = fs::read(f.file("data/xsessions/hextk-xfce.desktop")).unwrap();
+    let guard = f.installation.acquire_session().unwrap();
+    assert!(
+        f.installation
+            .select_backend(SessionBackend::Native)
+            .is_err()
+    );
+    assert!(f.installation.install(Path::new(PROGRAM), None).is_err());
+    assert!(f.installation.uninstall().is_err());
+    assert_eq!(
+        fs::read(f.file("data/xsessions/hextk-xfce.desktop")).unwrap(),
+        before
+    );
+    drop(guard);
+    f.installation
+        .select_backend(SessionBackend::Native)
+        .unwrap();
+}
+#[test]
+fn foreign_files_images_helpers_and_redirected_parents_are_preserved() {
+    let f = Fixture::new();
+    fs::create_dir_all(f.file("data/xsessions")).unwrap();
+    fs::write(f.file("data/xsessions/hexface-native.desktop"), b"foreign").unwrap();
+    assert!(f.installation.install(Path::new(PROGRAM), None).is_err());
+    assert_eq!(
+        fs::read(f.file("data/xsessions/hexface-native.desktop")).unwrap(),
+        b"foreign"
+    );
+    assert!(!f.installation.desktop().executable().exists());
+    let f = Fixture::new();
+    f.install();
+    let replaced = f.file("replacement");
+    fs::copy(PROGRAM, &replaced).unwrap();
+    fs::rename(replaced, f.installation.desktop().executable()).unwrap();
+    let bytes = fs::read(f.installation.desktop().executable()).unwrap();
+    assert!(f.installation.uninstall().is_err());
+    assert_eq!(
+        fs::read(f.installation.desktop().executable()).unwrap(),
+        bytes
+    );
+    let f = Fixture::new();
+    f.install();
+    let helper = f.file("prefix space/bin/hexface-session-settings");
+    fs::remove_file(&helper).unwrap();
+    fs::write(&helper, b"foreign helper").unwrap();
+    assert!(f.installation.uninstall().is_err());
+    assert_eq!(fs::read(helper).unwrap(), b"foreign helper");
+    let f = Fixture::new();
+    let elsewhere = f.file("elsewhere");
+    fs::create_dir(&elsewhere).unwrap();
+    symlink(&elsewhere, f.file("data")).unwrap();
+    assert!(f.installation.install(Path::new(PROGRAM), None).is_err());
+    assert_eq!(fs::read_dir(elsewhere).unwrap().count(), 0);
+}
+#[test]
+fn returned_late_failure_rolls_back_desktop_image_aliases_receipts_and_selection() {
+    let f = Fixture::new();
+    f.install();
+    f.installation
+        .select_backend(SessionBackend::Native)
+        .unwrap();
+    let receipt = f.file("prefix space/share/hextk/session-install.json");
+    let before = fs::read(&receipt).unwrap();
+    let entry = fs::read(f.file("data/xsessions/hextk-xfce.desktop")).unwrap();
+    let temp = f
+        .file("prefix space/bin/hexface-session-settings")
+        .with_extension(format!("hexface-session-install-{}", std::process::id()));
+    fs::write(&temp, b"foreign temporary file").unwrap();
+    assert!(f.installation.install(Path::new(PROGRAM), None).is_err());
+    assert_eq!(fs::read(receipt).unwrap(), before);
+    assert_eq!(
+        fs::read(f.file("data/xsessions/hextk-xfce.desktop")).unwrap(),
+        entry
+    );
+    assert_eq!(fs::read(&temp).unwrap(), b"foreign temporary file");
+    fs::remove_file(temp).unwrap();
+    f.installation.preflight().unwrap();
+}
+#[test]
+fn managed_profile_is_complete_exclusive_and_never_replaces_user_data() {
+    let f = Fixture::new();
+    f.install();
+    let path = SessionConfig::path_for(f.installation.desktop().preferences_path());
+    let profile = initialize_managed_profile(&path).unwrap();
+    assert!(
+        profile.startup.enabled
+            && profile.features.xsmp
+            && profile.features.legacy_save
+            && profile.features.autostart
+            && profile.features.restore
+            && profile.features.system_actions
+    );
+    assert!(!profile.features.command_lifecycle);
+    let mut user = profile;
+    user.features.autostart = false;
+    fs::write(&path, serde_json::to_vec(&user.value()).unwrap()).unwrap();
+    let before = fs::read(&path).unwrap();
+    assert_eq!(initialize_managed_profile(&path).unwrap(), user);
+    assert_eq!(fs::read(&path).unwrap(), before);
+    f.installation.uninstall().unwrap();
+    assert_eq!(fs::read(&path).unwrap(), before);
+    let f = Fixture::new();
+    f.install();
+    let path = SessionConfig::path_for(f.installation.desktop().preferences_path());
+    let target = f.file("foreign-profile");
+    fs::write(&target, b"foreign").unwrap();
+    symlink(&target, &path).unwrap();
+    assert!(initialize_managed_profile(&path).is_err());
+    assert_eq!(fs::read(target).unwrap(), b"foreign");
+}
+
+#[test]
+fn backend_selection_cli_is_headless_and_rejects_unknown_or_ambiguous_actions() {
+    let f = Fixture::new();
+    f.install();
+    let run = |mode: &str, install: bool| {
+        let mut c = std::process::Command::new(PROGRAM);
+        c.args(["--select-session-backend", mode, "--prefix"])
+            .arg(f.file("prefix space"))
+            .arg("--config")
+            .arg(f.installation.desktop().preferences_path())
+            .env_remove("DISPLAY")
+            .env_remove("DBUS_SESSION_BUS_ADDRESS");
+        if install {
+            c.arg("--install");
+        }
+        c.output().unwrap()
+    };
+    assert!(run("native", false).status.success());
+    assert_eq!(
+        f.installation.selected_backend().unwrap(),
+        SessionBackend::Native
+    );
+    let before = fs::read(f.file("prefix space/share/hextk/session-install.json")).unwrap();
+    assert!(!run("wayland", false).status.success());
+    assert!(!run("retained", true).status.success());
+    assert_eq!(
+        fs::read(f.file("prefix space/share/hextk/session-install.json")).unwrap(),
+        before
+    );
+    assert!(run("retained", false).status.success());
+}

@@ -1,0 +1,33 @@
+# Module: hexface.package
+# Purpose: Build the Hexface desktop against the installed HexTk development SDK.
+# Created: 2026-12-06
+# Architecture: Application-owned desktop services use the SDK's public Rust APIs.
+[package]
+name = "hexface"
+version = "0.5.0"
+edition = "2024"
+rust-version = "1.85"
+license = "LGPL-2.0-or-later"
+
+[dependencies]
+hextk = { package = "hex-toolkit", version = "=0.5.0" }
+serde_json = "1.0"
+
+[[bin]]
+name = "hextk-desktop-session"
+path = "src/main.rs"
+
+[[bin]]
+name = "hextk-display-scaling"
+path = "src/scaling.rs"
+
+[[bin]]
+name = "hexface-session-logout"
+path = "src/logout_main.rs"
+
+[[bin]]
+name = "hexface-session-settings"
+path = "src/preferences_main.rs"
+
+[lints.rust]
+unsafe_code = "deny"

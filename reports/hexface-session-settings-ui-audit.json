@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-09",
+  "package": "libhextk-dev",
+  "package_version": "0.5.0-1",
+  "installed_sources_changed": false,
+  "new_cargo_dependencies": [],
+  "implemented_contracts": [
+    "SM42",
+    "SM43",
+    "SM44"
+  ],
+  "application_sources": [
+    "hexface-session/settings_editor.rs",
+    "hexface-session/settings_preferences.rs",
+    "hexface-session/ui.rs",
+    "hexface-session/store.rs",
+    "hexface-session/native.rs",
+    "hexface-session/policy.rs",
+    "hexface-session/client_editor.rs",
+    "hexface-session/preferences.rs",
+    "hexface-session/chooser.rs",
+    "hexface-session/logout.rs",
+    "hexface-session/end_session_prompt.rs",
+    "apps/hexface/src/desktop_ui.rs",
+    "apps/xfce_session/settings_access.rs",
+    "apps/xfce_session/settings_dashboard.rs",
+    "apps/hexface/src/settings_catalog.rs",
+    "apps/hexface/src/lib.rs",
+    "hexface-session/mod.rs"
+  ],
+  "source_reference": "reports/hexface-session-source-baseline.json",
+  "saved_editor": {
+    "entry_points": [
+      "Settings dashboard: Saved Sessions",
+      "hexface-session-settings --saved",
+      "hextk-desktop-session --session-preferences --saved"
+    ],
+    "authority": "Pinned unique manager owner and current same-user credentials. Immutable, bounded catalog observation and expiring receipt; fresh save kiosk policy and idle state qualify removal. Changing owners requires reopen.",
+    "save": "Named/current checkpoint generation is progress only until last_checkpoint reports success and persisted; failures and superseded/unknown completion are visible.",
+    "selection": "A cooperative store lease and exact full-catalog comparison fence typed SessionName publication with fresh policy revision and Xfconf lock/readback. Current applications remain running.",
+    "removal": "Selected/all displayed names require an explicit armed list and separate confirmed button. Selection/reload/cancel clears intent. One locked full-catalog comparison, one revision and one atomic fsynced manifest replacement implement the batch.",
+    "foreign_data": "No cache-directory enumeration or broad unlink. Original imported files, unrelated cache data and lifecycle receipt files remain intact. Editor removal never executes stored DiscardCommand. Symlinked paths, stale observations and held writer leases reject."
+  },
+  "general_settings": {
+    "entry_points": [
+      "Settings dashboard: Session and Startup",
+      "hexface-session-settings --general",
+      "hextk-desktop-session --session-preferences --general"
+    ],
+    "supported": [
+      "/general/SaveOnExit",
+      "/chooser/AlwaysDisplay",
+      "/compat/LaunchGNOME",
+      "/compat/LaunchKDE",
+      "/general/StartAssistiveTechnologies",
+      "/shutdown/LockScreen"
+    ],
+    "unavailable": [
+      "/security/EnableTcp: authenticated local Unix transport only",
+      "/general/PromptOnLogout: use the native confirmed logout dialog",
+      "Unknown properties: rejected before a write"
+    ],
+    "publication": "Typed booleans and single-property reset use the manager policy channel; every mutation refreshes policy/locks, compares revision and reads back. Kiosk denies SaveOnExit writes. A live policy/settings change disables apply/reset until reload, including after selection changes, without overwriting the draft.",
+    "capabilities": "Next-login preference intent is distinguished from current restore/system opt-ins, unavailable GNOME/KDE services and accessibility startup readiness. Unsupported controls are visible and disabled."
+  },
+  "session_ui": {
+    "forms": [
+      "chooser",
+      "logout picker",
+      "end-session confirmation",
+      "autostart",
+      "running applications",
+      "saved sessions",
+      "general settings"
+    ],
+    "shared_adapter": "One settings_access implementation provides bounded async DialogFollower jobs, focus traversal/reveal (including viewport/scale changes) and visible-context accessible labels. Outer scrollers keep controls reachable on small workareas; closing a form removes its sources and cancels in-flight fitting jobs.",
+    "geometry": "Native binding/output/scale and a Configure/Reparent epoch fence in-flight fitting; superseded geometry queries cannot undo newer movement. SDK owns backing scale, event coordinates and stale frame retirement.",
+    "color": "PNG color metadata decodes once to sRGB working pixels; scaled-pixel images preserve a bounded logical thumbnail and the full source raster for native density rendering. Session forms retain no output-converted preview cache. The existing compositor owns the sole output ICC encode; profile/owner changes preserve the original working drawable and preview observation.",
+    "acceptance": "All seven forms run at 100/125/150/175/200 percent, keyboard focus has accessible names, and offscreen forms fit a 320x240 private workarea. New forms move between actual 125/200 percent Xorg outputs, recover after output removal and survive assigned ICC profile replacement. Native preview working pixels are observed across color-owner replacement; existing compositor final-encode cases qualify single-stage rendering."
+  },
+  "build": {
+    "binaries": [
+      "hextk-desktop-session",
+      "hextk-display-scaling",
+      "hexface-session-logout",
+      "hexface-session-settings"
+    ],
+    "dependency_source": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/Cargo.toml",
+    "rollout": "Canonical four-binary SDK build only; no package installation or native default-login selection."
+  },
+  "validation": {
+    "status": "scoped-passed",
+    "logs": [
+      "apps/hexface/target/sm42-sm44-focused.log",
+      "apps/hexface/target/sm42-sm44-ui-recheck.log",
+      "apps/hexface/target/sm43-final-keyboard.log",
+      "apps/hexface/target/sm44-focus.log",
+      "apps/hexface/target/sm42-sm44-focused-models.log",
+      "apps/hexface/target/sm42-sm44-regressions.log",
+      "apps/hexface/target/sm44-dialog-recheck.log",
+      "apps/hexface/target/sm44-mixed-final.log",
+      "apps/hexface/target/sm42-sm44-color.log",
+      "apps/hexface/target/sm42-sm44-panel.log"
+    ],
+    "commands": [
+      "cd apps/hexface && env -u DBUS_SESSION_BUS_ADDRESS -u DISPLAY /usr/bin/cargo test --offline --test session_manager_native session_forms_follow_five_native -- --test-threads=1",
+      "cd apps/hexface && env -u DBUS_SESSION_BUS_ADDRESS -u DISPLAY /usr/bin/cargo test --offline --test session_manager_native native_session_viewport_resize -- --test-threads=1",
+      "cd apps/hexface && env -u DBUS_SESSION_BUS_ADDRESS -u DISPLAY /usr/bin/cargo test --offline --test session_store --test session_preferences_native --test session_preferences --test settings_catalog -- --test-threads=1",
+      "cd apps/hexface && env -u DBUS_SESSION_BUS_ADDRESS -u DISPLAY /usr/bin/cargo test --offline --test session_manager_native --test session_store --test session_preferences_native --test session_preferences --test settings_catalog -- --test-threads=1",
+      "cd apps/hexface && env -u DBUS_SESSION_BUS_ADDRESS -u DISPLAY /usr/bin/cargo test --offline --no-fail-fast --test session_shutdown --test session_system --test session_end_session --test session_end_session_native --test session_legacy --test session_ice --test session_saving --test session_clients --test session_startup --test session_manager --test desktop_settings --test panel_session_menus --test wm_session_protocols --test wm_session_protocols_native --test desktop_installation --test panel_applications --test desktop_ui --test desktop_ui_native --test settings_display_native -- --test-threads=1",
+      "cd apps/hexface && env -u DBUS_SESSION_BUS_ADDRESS -u DISPLAY /usr/bin/cargo test --offline --test color_render_native final_ -- --test-threads=1",
+      "cd apps/hexface && env -u DBUS_SESSION_BUS_ADDRESS -u DISPLAY /usr/bin/cargo test --offline --test panel_customization_native native_session_actions_gate_capabilities_require_confirmation_and_report_rejection -- --test-threads=1",
+      "PATH=/usr/bin:/bin python3 tools/build_hexface.py --check",
+      "PATH=/usr/bin:/bin python3 tools/build_hexface.py",
+      "cd apps/hexface && /usr/bin/cargo fmt --all -- --check",
+      "python3 tools/xfce_behavior_matrix.py --data reports/hexface-session-milestones.json --output reports/hexface-session-milestones.html --check",
+      "python3 tools/xfce_behavior_matrix.py --check"
+    ],
+    "suites": {
+      "session_manager_native": 125,
+      "session_preferences": 9,
+      "session_preferences_native": 2,
+      "session_store": 19,
+      "settings_catalog": 6,
+      "desktop_installation": 7,
+      "desktop_settings": 6,
+      "desktop_ui": 6,
+      "desktop_ui_native": 5,
+      "panel_applications": 14,
+      "panel_session_menus": 12,
+      "session_clients": 11,
+      "session_end_session": 14,
+      "session_end_session_native": 1,
+      "session_ice": 8,
+      "session_legacy": 2,
+      "session_manager": 10,
+      "session_saving": 22,
+      "session_shutdown": 5,
+      "session_startup": 16,
+      "session_system": 10,
+      "settings_display_native": 3,
+      "wm_session_protocols": 10,
+      "wm_session_protocols_native": 13,
+      "panel_customization_native (selected session actions)": 1,
+      "color_render_native (selected final encode/cache cases)": 5
+    },
+    "passed": 342,
+    "failed": 0,
+    "tests_add_implementation_credit": false,
+    "upstream_differential_acceptance": "not-run",
+    "corrected_failure": "The complete native run passed 123 checks and exposed one remapped small-workarea focus case. Targeted seven-form and focused live-resize rechecks passed after viewport-extent tracking and settled native presentation. The broad desktop run exposed one return-to-100-percent sizing drift; its dialog-role recheck passed after transactional fitting intent and duplicate-notification filtering. Latest per-test outcomes are deduplicated across the preserved raw logs.",
+    "ignored_harnesses": "Three ignored subprocess-only helpers are exercised through their passing parents and never counted twice. Direct native UI scenarios self-isolate in child processes to contain Mesa driver descriptor lifetime; each parent counts once."
+  },
+  "limits": [
+    "Xfconf has no kernel compare-and-swap across external writers. Final publication races can require reload after a write applied; errors do not promise rollback.",
+    "The owned-store writer lease coordinates cooperating writers; crashed leases require explicit recovery. A competing editor refresh expires an old catalog receipt and requires reload.",
+    "Optional startup and physical lock/power services are observed or reported unavailable; saving a preference is not a claim that a missing backend ran.",
+    "Private display/service fixtures do not certify upstream differential parity, physical hardware, release security review or native default-login rollout. SM45 remains partial and SM46 remains unimplemented.",
+    "Mesa retains process-wide DMA descriptors after native rendering; UI acceptance fixtures isolate that driver lifetime from unrelated manager-owned descriptor checks. Installed SDK/driver descriptor behavior is unchanged."
+  ],
+  "completion_followup": "reports/hexface-session-deployment-capabilities-audit.json"
+}

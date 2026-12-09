@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-08",
+  "package": "libhextk-dev",
+  "package_version": "0.5.0-1",
+  "installed_sources_changed": false,
+  "sdk_evidence": [
+    {
+      "sdk_source": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/x11.rs",
+      "sha256": "0578da74163b4f27b49e227fd78bf5fc70c2aca8eccd4eee8c2b59b40d250cea",
+      "anchors": [
+        {
+          "text": "pub fn change_peer_property(",
+          "line": 4228
+        },
+        {
+          "text": "XineramaScreens {",
+          "line": 7108
+        },
+        {
+          "text": "fn native_xinerama_screens(",
+          "line": 7668
+        }
+      ]
+    },
+    {
+      "sdk_source": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/x11/outputs.rs",
+      "sha256": "2a5200aff77d0ac5338acd7947b74158d9c0a0582c39529bb965500c07733e8d",
+      "anchors": [
+        {
+          "text": "fn output_icc_property(",
+          "line": 1343
+        },
+        {
+          "text": "X11OutputIccState::UnsupportedProperty",
+          "line": 669
+        },
+        {
+          "text": "X11OutputIccState::Rejected(",
+          "line": 670
+        }
+      ]
+    },
+    {
+      "sdk_source": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/combo_box.rs",
+      "sha256": "ab0f23275de23d5d3b03ff53a07325f6e8d3d12c2ca80f656372547bf55731fe",
+      "anchors": [
+        {
+          "text": "impl ComboBoxText",
+          "line": 509
+        },
+        {
+          "text": "pub fn connect_changed(",
+          "line": 413
+        }
+      ]
+    },
+    {
+      "sdk_source": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/color.rs",
+      "sha256": "d71125da7a0cdf2c93e863e47118e42605346db5d82d85af3cc549e8637fadeb",
+      "anchors": [
+        {
+          "text": "pub fn to_xyz_d50(",
+          "line": 488
+        }
+      ]
+    }
+  ],
+  "protocol_header": {
+    "path": "/usr/include/X11/extensions/randrproto.h",
+    "sha256": "1958398c76e9c6a52e6c039749921c36388deb6c3ccd9e9e6f0aa6fc451469f5",
+    "anchors": [
+      {
+        "text": "xRRChangeOutputPropertyReq",
+        "line": 362
+      },
+      {
+        "text": "xRRDeleteOutputPropertyReq",
+        "line": 371
+      },
+      {
+        "text": "xRRGetOutputPropertyReq",
+        "line": 390
+      }
+    ]
+  },
+  "external_specification": {
+    "title": "ICC Profiles in X Specification 0.4",
+    "url": "https://github.com/oyranos-cms/oyranos-cms.github.io/wiki/ICC-Profiles-in-X-Specification-0.4",
+    "authors": "Ross Burton; Kai-Uwe Behrmann",
+    "profile": "CARDINAL/8 literal target-space ICC bytes",
+    "root_indexing": "Xinerama order; no _ICC_PROFILE_0",
+    "version": "STRING/8 ASCII 4"
+  },
+  "application_ownership": [
+    "Native accessible color settings and background/stale-checked editor, dashboard module and installer entry/alias",
+    "Version-three private catalog/snapshot metadata with conservative saved v1/v2 migration",
+    "Generated supported sRGB working target; private device ICC remains in one final compositor stage",
+    "Explicitly enabled exclusive and conditionally owned root/RandR metadata publication, no-op/readback and foreign handoff",
+    "Accurate capability separation: saved catalog, observed policy, native final-stage receipt, policy observers and unknown external application awareness"
+  ],
+  "limits": {
+    "default_publication": false,
+    "property_read_bytes": 16384,
+    "observer_scan": 128,
+    "profile_target": "working sRGB, never double device encoding",
+    "unsupported_present_data": "preserved and explicitly rejected/unqualified, not absent fallback",
+    "root_mapping": "no guessed multi-output root index when Xinerama is unavailable",
+    "external_application_awareness": "unknown unless independently verified; no title/process heuristics",
+    "colord_or_measurement_tooling": "not used or claimed",
+    "crash_recovery": "live-lease conditional cleanup; no out-of-process property guardian"
+  },
+  "validation": {
+    "pure": 4,
+    "native": 9,
+    "keyboard_flow": "real double-density native controls, failure correction, import/default/restart/remove/confirmed deletion",
+    "metadata_flow": "independent root/RandR reads, exact data formats and indices, foreign values and selection, invalid native profile, owned withdrawal/no-op",
+    "pixels": "aware/unaware source normalization diverges under one verified native final stage",
+    "testing_earns_implementation_credit": false
+  },
+  "working_profile_interoperability": {
+    "profile_sha256": "bfb579266c6957eee98adf31911daa2094607b0d44895fc22bbff94ebdc0591c",
+    "external_cmm": "installed liblcms2, validation only; no application dependency",
+    "relative_rgb8_samples": 6,
+    "maximum_identity_delta": 0
+  },
+  "correctness_extension": "reports/hexface-color-correctness-audit.json"
+}

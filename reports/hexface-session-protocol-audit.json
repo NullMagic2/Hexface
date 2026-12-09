@@ -1,0 +1,241 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-08",
+  "package": "libhextk-dev",
+  "package_version": "0.5.0-1",
+  "installed_sources_changed": false,
+  "new_cargo_dependencies": [],
+  "implemented_contracts": [
+    "SM18",
+    "SM19",
+    "SM20"
+  ],
+  "partial_foundations": [
+    "SM22",
+    "SM23"
+  ],
+  "application_sources": [
+    "hexface-session/ice.rs",
+    "hexface-session/saving.rs",
+    "hexface-session/native.rs",
+    "hexface-session/clients.rs",
+    "hexface-session/mod.rs",
+    "hexface-session/runtime.rs"
+  ],
+  "protocol_references": [
+    {
+      "path": "reference/protocols/ice-xsmp-1.0/ice.html",
+      "url": "https://xorg.freedesktop.org/releases/X11R7.7/doc/libICE/ice.html",
+      "sha256": "21ebb07b058d8c1320e6af0b2a966a3f1a6bcb0e652d4bfe8c39c225782d8428"
+    },
+    {
+      "path": "reference/protocols/ice-xsmp-1.0/xsmp.html",
+      "url": "https://xorg.freedesktop.org/archive/X11R7.7/doc/libSM/xsmp.html",
+      "sha256": "a8cccaf8a437f6a9f80c5edd3d88cbb3069f3c83d44f2148dd4ff32f1e540c73"
+    },
+    {
+      "path": "reference/protocols/ice-xsmp-1.0/ICElib.html",
+      "url": "https://xorg.freedesktop.org/releases/X11R7.7/doc/libICE/ICElib.html",
+      "sha256": "e4cf0931cd5e1a9ebe9a4e1604e2c3de916ee5ef9a1302b30b18676a5d77cb33"
+    },
+    {
+      "path": "reference/protocols/ice-xsmp-1.0/ICE-ICE.h",
+      "installed_source": "/usr/include/X11/ICE/ICE.h",
+      "sha256": "02c40f49cc04745ad83619036d8f8356f5933975c54c7a38d090bc21343d39fb"
+    },
+    {
+      "path": "reference/protocols/ice-xsmp-1.0/ICE-ICEproto.h",
+      "installed_source": "/usr/include/X11/ICE/ICEproto.h",
+      "sha256": "62ac0703108f067f3160f875fea16e7f231f3c52de69b569a2b0d1f888840be7"
+    },
+    {
+      "path": "reference/protocols/ice-xsmp-1.0/ICE-ICEutil.h",
+      "installed_source": "/usr/include/X11/ICE/ICEutil.h",
+      "sha256": "71fff2ccd589187c37a4b81a9c4aec4ee9242b5d57a3ec86355cb42ea9d5a9fb"
+    },
+    {
+      "path": "reference/protocols/ice-xsmp-1.0/SM-SM.h",
+      "installed_source": "/usr/include/X11/SM/SM.h",
+      "sha256": "3580529fdcd97370008a713ff8c4e9e22d7ce179b04d1eabad9ab21085cb3373"
+    },
+    {
+      "path": "reference/protocols/ice-xsmp-1.0/SM-SMproto.h",
+      "installed_source": "/usr/include/X11/SM/SMproto.h",
+      "sha256": "39194dff4b0e535141fee600fd96558e58b1ef2ecc98a2f7cc40fcd6953d1048"
+    },
+    {
+      "path": "reference/protocols/ice-xsmp-1.0/libICE-1.1.1.tar.xz",
+      "url": "https://xorg.freedesktop.org/archive/individual/lib/libICE-1.1.1.tar.xz",
+      "sha256": "03e77afaf72942c7ac02ccebb19034e6e20f456dcf8dddadfeb572aa5ad3e451",
+      "use": "Source-only interoperability audit; not compiled or linked into Hexface."
+    },
+    {
+      "path": "reference/protocols/ice-xsmp-1.0/libSM-1.2.6.tar.xz",
+      "url": "https://xorg.freedesktop.org/archive/individual/lib/libSM-1.2.6.tar.xz",
+      "sha256": "be7c0abdb15cbfd29ac62573c1c82e877f9d4047ad15321e7ea97d1e43d835be",
+      "use": "Source-only interoperability audit; not compiled or linked into Hexface."
+    },
+    {
+      "path": "reference/protocols/ice-xsmp-1.0/getauth.c",
+      "source_archive": "reference/protocols/ice-xsmp-1.0/libICE-1.1.1.tar.xz",
+      "sha256": "e804fb17eb71380c9b785064154c1879420f0953a23a96ca3f6508ca45fa3458"
+    },
+    {
+      "path": "reference/protocols/ice-xsmp-1.0/iceauth.c",
+      "source_archive": "reference/protocols/ice-xsmp-1.0/libICE-1.1.1.tar.xz",
+      "sha256": "6606e8628dfdd8d1297e60f97b196e81255d2e4079c24fbbb2eb22160c354fa1"
+    },
+    {
+      "path": "reference/protocols/ice-xsmp-1.0/process.c",
+      "source_archive": "reference/protocols/ice-xsmp-1.0/libICE-1.1.1.tar.xz",
+      "sha256": "d6255c3ff8ec728735bfed7acfac8f31e3b9fd34170211af3aea572bf73af9ae"
+    },
+    {
+      "path": "reference/protocols/ice-xsmp-1.0/setauth.c",
+      "source_archive": "reference/protocols/ice-xsmp-1.0/libICE-1.1.1.tar.xz",
+      "sha256": "1ea96fda5fb9cedbfbb59d98c100460343ad347024b8cd75dd8e509b21598584"
+    },
+    {
+      "path": "reference/protocols/ice-xsmp-1.0/sm_auth.c",
+      "source_archive": "reference/protocols/ice-xsmp-1.0/libSM-1.2.6.tar.xz",
+      "sha256": "90d8c7589038f612d97c7d9bd384f6456207ab19d4b7f72d91cb15e99dee5f4c"
+    },
+    {
+      "path": "reference/protocols/ice-xsmp-1.0/sm_client.c",
+      "source_archive": "reference/protocols/ice-xsmp-1.0/libSM-1.2.6.tar.xz",
+      "sha256": "8326b0cf26db2933028ed0f7a6cb3942968193e6e732a19a719ef21bc4e5428a"
+    },
+    {
+      "path": "reference/protocols/ice-xsmp-1.0/sm_process.c",
+      "source_archive": "reference/protocols/ice-xsmp-1.0/libSM-1.2.6.tar.xz",
+      "sha256": "746a30b95680a9ebac51922f2ef250cf19a6fd91da830d14b22d26ebbdea318b"
+    }
+  ],
+  "source_reference": [
+    {
+      "path": "reference/upstream/xfce4-session-4.20.4/xfce4-session/ice-layer.c",
+      "sha256": "e6b6c140ce759514ff1092504616b479a3abe75d63c35dd2617edca564d802df"
+    },
+    {
+      "path": "reference/upstream/xfce4-session-4.20.4/xfce4-session/sm-layer.c",
+      "sha256": "0807b57efff6c785fa555e6d6a55e43e9b0b13f8766ac3f30cc8403e6bd2310d"
+    },
+    {
+      "path": "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-manager.c",
+      "sha256": "1157e50b6c4a421680df6ec90d5910aa2d8c1c1ee671c4cc03eb7388de92e499"
+    },
+    {
+      "path": "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-client.c",
+      "sha256": "bbbe41d2986421102d6acb4a18db4181ecff00643e1cd357557c8f081af9c614"
+    },
+    {
+      "path": "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-properties.c",
+      "sha256": "ff0da6e1e6ce58240aca6e2dc772332aebb7aac099409f7daf1b449a475a5687"
+    },
+    {
+      "path": "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-client-dbus.xml",
+      "sha256": "ad1e9b23ba9bef7f878ff86cd69a8e25674df4e72f0de76fa61aa0c9f73ff0cf"
+    }
+  ],
+  "dependency_boundary": "Pure Rust application server using std Unix sockets/files/process receipts plus installed SDK D-Bus/X11. No C/GTK/GObject/libICE/libSM bindings or implementation dependencies. System libSM/libICE are independent test clients only through tests/support/xsmp_client.py ctypes.",
+  "transport": {
+    "feature": "features.xsmp=false by default for every configuration version; existing schema four retained. Explicit selected X11 environment only.",
+    "listener": "Random private directory with mode 0700 and filesystem Unix socket; endpoint unix/hostname:/absolute/socket. No TCP/abstract/remote/anonymous/host-based admission. Startup EnableTcp=true is explicitly Unsupported.",
+    "authority": "Exclusive private authority file mode 0600, standard five-field big-endian length records for ICE and XSMP. No existing authority is changed. Random 128-bit lease cookie and independent random directory nonce from kernel RNG. Device/inode-qualified resource receipts protect normal and partial cleanup, including successor files.",
+    "authentication_compatibility": "Pinned libSM 1.2.6 sm_client.c registers _IcePoMagicCookie1Proc, and pinned libICE 1.1.1 iceauth.c looks up the ICE authority entry. Both private ICE/XSMP records therefore use the same lease cookie. Connection and subprotocol negotiation both require it; no fallback accepts a wrong cookie.",
+    "publication": "SESSION_MANAGER and ICEAUTHORITY reach selected children and explicit D-Bus/user-manager activation allowlist; parent environment remains unchanged. CLI enters Idle when XSMP is enabled without a startup cohort. Failed service preparation drops its uncommitted private listener.",
+    "framing": "ICE 1.0 and XSMP 1.0; independent incoming little/big order, server little-order replies, negotiated dynamic major opcode, version/auth negotiation, sequence-qualified errors, Ping and Close handling.",
+    "bounds": {
+      "connections_max": 1024,
+      "input_body_bytes": 65536,
+      "queued_output_bytes": 131072,
+      "setup_seconds": 5,
+      "partial_frame_seconds": 5,
+      "per_peer_messages_per_tick_max": 16,
+      "accepts_per_tick_max": 16,
+      "property_count": 256,
+      "list_count": 256
+    },
+    "failure": "Malformed, broken, unsupported, over-budget and timed-out peers close independently. Input/output and peer batches are bounded; redacted status never contains cookie bytes."
+  },
+  "registration_properties": {
+    "registry": "Same ManagerCore registry and exported D-Bus objects. New identities perform initial local SaveYourself. Restore resolves the known pending ID to its exact coordinator generation and verifies the current launched Child before releasing its startup barrier. Cookie possession authenticates the XSMP session role, not a kernel PID.",
+    "unknown_previous_id": "BadValue with the offending incoming sequence allows independent libSM to retry with an empty previous ID and receive a fresh identity; it never claims restore provenance. Duplicate/unknown cross-transport claims remain bounded and isolated.",
+    "property_exchange": "Set/Get/Delete/Close use shared atomic string/list/byte properties and source callbacks; types, cardinalities, names and aggregate bounds validate before commit. XSMP ProcessID is a validated descriptive string and is never authority for signals, cleanup or restore identity. D-Bus credential-owned ProcessID remains read-only.",
+    "cleanup": "Connection loss removes only its registered generation; owned startup restart remains handle-qualified SM11 work. Client state signals use the actual previous state when disconnecting."
+  },
+  "save_callbacks": {
+    "owner": "One shared SaveCoordinator for D-Bus and XSMP, not a second state machine inside the wire adapter. Monotonic operation generations, immutable typed transport/membership receipts, parameters, client states, serialized interaction and phase-two barriers.",
+    "callbacks": [
+      "SaveYourselfRequest",
+      "InteractRequest",
+      "InteractDone",
+      "SaveYourselfPhase2Request",
+      "SaveYourselfDone"
+    ],
+    "local": "Independent initial/local saves coexist; global saves exclude overlap. Local shutdown bit is ignored as in source. Local state is SavingLocal; global state is Saving.",
+    "global": "Fresh Checkpoint/Logout kiosk admission. D-Bus checkpoints use existing property snapshots because the public D-Bus API has no checkpoint signal. Shutdown save preparation sends QueryEndSession, validates current-owner EndSessionResponse, and shares its membership/barrier with XSMP.",
+    "completion": "Non-shutdown completion sends SaveComplete and returns clients/manager to Idle. Successful shutdown saving stays Prepared until a later commit coordinator or explicit cancellation, with no durable-write, EndSession, Die or OS-action claim.",
+    "cancellation": "ShutdownCancelled is sent without killing cooperative clients. Unresolved receipts drain before those clients can join a newer save; Done receives SaveComplete. Deadline expiration retires only unresolved registrations/transports. Queued expired interactions are not granted.",
+    "fences": "Illegal state, duplicate callback, stale internal operation token, disconnected/replaced transport and old cancellation receipts cannot advance another operation. Intrinsic untagged wire responses cannot cryptographically prove a historical generation; cooperative protocol order and drain fencing are explicit.",
+    "deadline_seconds": 30
+  },
+  "partial_work": {
+    "SM22": "QueryEndSession, owned query response and CancelEndSession are implemented through the shared coordinator; final EndSession/Stop phases and complete installed-Application-session acceptance remain pending.",
+    "SM23": "Shared operation/membership admission and callbacks work; public named/current-session Checkpoint API, named intent and durable orchestration remain pending. These rows receive partial source-status credit, separate from completed SM18–SM20."
+  },
+  "declared_divergences": [
+    "Local filesystem transport only; requesting TCP fails explicitly.",
+    "Private ICEAUTHORITY is published instead of editing a shared user authority file with iceauth.",
+    "Strict bounded UTF-8 typed properties and atomic edits retain SM17 hardening.",
+    "Both private cookie records share the lease cookie to match exact installed libSM/libICE authentication lookup.",
+    "Unresolved cancelled callbacks drain before new operations and have absolute bounded deadlines.",
+    "No source xterm-name skip heuristic; all admitted clients use the same bounded callback policy.",
+    "Protocol preparation is available before durable checkpoint, final end-session and OS-action coordinators."
+  ],
+  "validation": {
+    "suites": {
+      "desktop_installation": 7,
+      "desktop_settings": 6,
+      "panel_applications": 14,
+      "panel_session_menus": 12,
+      "session_clients": 11,
+      "session_ice": 8,
+      "session_manager": 10,
+      "session_manager_native": 57,
+      "session_saving": 8,
+      "session_startup": 16,
+      "wm_session_protocols": 10
+    },
+    "passed": 159,
+    "failed": 0,
+    "tests_add_implementation_credit": false,
+    "commands": [
+      "cd apps/hexface && env -u DBUS_SESSION_BUS_ADDRESS -u DISPLAY /usr/bin/cargo test --offline --no-fail-fast --test session_ice --test session_saving --test session_clients --test session_startup --test session_manager --test session_manager_native --test desktop_settings --test panel_session_menus --test wm_session_protocols --test desktop_installation --test panel_applications -- --test-threads=1",
+      "python3 tools/build_hexface.py --check",
+      "python3 tools/build_hexface.py",
+      "cd apps/hexface && /usr/bin/cargo fmt --all -- --check",
+      "python3 tools/xfce_behavior_matrix.py --data reports/hexface-session-milestones.json --output reports/hexface-session-milestones.html --check",
+      "python3 tools/xfce_behavior_matrix.py --check"
+    ],
+    "scope": "Private Xvfb, buses and Unix sockets, temporary homes/authorities, actual independent installed libSM/libICE client processes, raw little/big peers and mixed D-Bus clients. Host login/authority/session/power untouched.",
+    "observations": [
+      "Both byte orders and dynamic protocol opcode; bad cookie at either negotiation layer; malformed/oversized frames and CARD8; unsupported minor; healthy peer survives malformed connection.",
+      "Unauthenticated connection quota, setup deadline, private authority modes, successor-file preservation and cleanup after failed endpoint creation.",
+      "Actual libSM registration, source initial save, s/as/y properties, get/delete/close and current D-Bus client export; unknown previous-ID BadValue/fresh retry and owned prior-ID startup barrier release.",
+      "Serialized interaction, phase-two membership barrier, global D-Bus checkpoint snapshot, mixed shutdown query ownership and Prepared state without termination.",
+      "Real cancellation drains Done/Complete then allows another checkpoint without disconnecting the client; stale/duplicate/invalid internal receipts and timeout behavior.",
+      "Actual CLI child endpoint/authority publication and lease removal; existing startup/services/menu/launcher/settings/installer/WM regressions."
+    ],
+    "upstream_differential_acceptance": "not-run"
+  },
+  "limits": [
+    "No TCP/abstract/remote transport, general ICE multiplexing, X rendezvous or unrelated ICE subprotocol implementation.",
+    "No pidfd or Unix peer-PID attestation; XSMP cookie/previous-ID claims never grant arbitrary process signalling.",
+    "No durable/named checkpoint API, legacy X11R5 saving, full final D-Bus EndSession/Stop/XSMP Die, relaunch or power operation.",
+    "Borrowed activation environment cannot be transactionally restored after lease teardown; no live/default manager selection is changed.",
+    "Full upstream differential acceptance and platform parity remain separate from scoped independent-client tests."
+  ],
+  "legacy_end_extension": "reports/hexface-session-legacy-end-audit.json",
+  "extension_note": "SM21/SM22 complete legacy capture and explicit D-Bus end-session phases. Earlier partial-work/limits fields describe the SM18–SM20 stage; named/durable checkpoint and final process/manager/OS termination remain separate."
+}

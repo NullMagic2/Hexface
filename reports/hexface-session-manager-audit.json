@@ -1,0 +1,152 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-08",
+  "package": "libhextk-dev",
+  "package_version": "0.5.0-1",
+  "installed_sources_changed": false,
+  "implemented_contracts": [
+    "SM01",
+    "SM02",
+    "SM03"
+  ],
+  "application_module": "hexface-session/mod.rs",
+  "native_adapter": "hexface-session/native.rs",
+  "sdk_evidence": [
+    {
+      "path": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/desktop_bus.rs",
+      "sha256": "d6916bffd473352b16c3a07e464e462faf0e34937bf2f0da8c156e69beac2f5d",
+      "anchors": [
+        {
+          "text": "pub fn call_timeout(",
+          "line": 1419
+        },
+        {
+          "text": "pub fn request_name(",
+          "line": 1593
+        },
+        {
+          "text": "pub fn signal(",
+          "line": 1577
+        },
+        {
+          "text": "pub fn receive(",
+          "line": 1515
+        }
+      ]
+    },
+    {
+      "path": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/x11.rs",
+      "sha256": "0578da74163b4f27b49e227fd78bf5fc70c2aca8eccd4eee8c2b59b40d250cea",
+      "anchors": [
+        {
+          "text": "pub fn connect(",
+          "line": 2428
+        }
+      ]
+    },
+    {
+      "path": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/toolkit_init.rs",
+      "sha256": "b9d67e820ff170e81382d251542afd99647dcdda93d852cd9f37b7a968a99ab7",
+      "anchors": [
+        {
+          "text": "pub fn xauthority_cookie(",
+          "line": 211
+        }
+      ]
+    }
+  ],
+  "reference": "reports/hexface-session-source-baseline.json",
+  "application_ownership": [
+    "Strict bounded version-one session configuration, supported Linux/X11 backend and feature admission before manager authority",
+    "Read-only stable selected Xfconf settings/lock observations over the application typed client and installed SDK transport",
+    "Exclusive nonqueued/nonreplaceable org.xfce.SessionManager authority tied to the bus connection unique identity; conditional retirement without reconnect or shared-file cleanup",
+    "Manager state machine, bounded ordered provider-membership announcements, checked exact 22-method introspection/dispatch, three source signals and native bootstrap diagnostics",
+    "Explicit opt-in --session-manager and read-only --session-manager-status, separate configuration namespace and bounded development lifetime"
+  ],
+  "protocol": {
+    "service": "org.xfce.SessionManager",
+    "path": "/org/xfce/SessionManager",
+    "interface": "org.xfce.Session.Manager",
+    "native_diagnostics_interface": "org.hexface.Session.Manager",
+    "source_manager_methods": 22,
+    "source_manager_signals": 3,
+    "active_read_methods": [
+      "GetInfo",
+      "GetState",
+      "ListClients"
+    ],
+    "unavailable_capability_queries": "CanShutdown/CanRestart/CanSuspend/CanHibernate/CanHybridSleep return false",
+    "later_methods": "Correct signatures return org.freedesktop.DBus.Error.NotSupported; bad signatures return InvalidArgs, without changing state or performing actions.",
+    "implemented_annotations": true,
+    "state_values": {
+      "startup": 0,
+      "idle": 1,
+      "checkpoint": 2,
+      "shutdown": 3,
+      "shutdown_phase_two": 4
+    },
+    "cancellation_signal_order": [
+      "StateChanged(Shutdown,Checkpoint)",
+      "ShutdownCancelled"
+    ],
+    "client_membership": "Coordinator/provider API only. Real client objects must be exported before announcement; registration/property/end-session client APIs remain SM15–SM25."
+  },
+  "configuration": {
+    "file": "adjacent scales.session-manager.json, or explicit --session-manager-config PATH",
+    "version": 2,
+    "bytes": 16384,
+    "backend": "x11",
+    "default_channel": "xfce4-session",
+    "default_session": "Default",
+    "maximum_clients": 1024,
+    "maximum_admitted_request_bytes": 65536,
+    "maximum_messages_per_dispatch": 16,
+    "default_poll_ms": 25,
+    "maximum_poll_ms": 1000,
+    "requested_features": {
+      "xsmp": false,
+      "autostart": false,
+      "restore": false,
+      "system_actions": false
+    },
+    "writes_settings_or_creates_default_files": false,
+    "admission": "Bounded no-follow/nonblocking regular-file read, checked selected X11 connection and selected-value/lock snapshot through Xfconf. Unknown schema/fields/types, unsupported backends/features, inaccessible/changing/malformed settings and failed lock observations prevent acquisition.",
+    "settings_activation": "The existing Xfconf client may activate its external server through the selected session bus; no session applications are spawned.",
+    "migration": "Version one supported with no children; live policy/environment/supervision now described by runtime_extension."
+  },
+  "ownership": {
+    "request_name_flags": 4,
+    "allow_replacement": false,
+    "queue_if_busy": false,
+    "owner_checks": "Current unique bus owner is checked before dispatch and publication; daemon NameOwnerChanged signals also retire lost authority.",
+    "cleanup": "Close only the current connection; never release a foreign name, delete shared authority files or edit inherited environment.",
+    "inherited_ice": "A nonempty SESSION_MANAGER always blocks takeover. Missing absolute local filesystem endpoints are classified stale; abstract/remote/existing/unknown endpoints remain unverified. No ICE authentication/probing or stale-environment override is implemented. Non-Unicode inherited values are rejected.",
+    "loss": "No reconnect, requeue or implicit reacquisition loop."
+  },
+  "limits": [
+    "CLI remains Startup until later startup/scheduler milestones complete; no false idle/startup/save completion.",
+    "The installed SDK session client is not a server implementation; ICE/XSMP and D-Bus client-object protocols remain later work.",
+    "SDK framing still admits bounded decoding up to its own 4 MiB frame limit before the application enforces its 64 KiB admitted-request budget; its bounded pending queue remains unchanged.",
+    "OS connection setup inherits the installed SDK transport behavior; the bounded request/dispatch policies do not change its native connect syscall.",
+    "Explicit bootstrap children are now supervised by SM06; restored/autostart applications and full client/save/system protocols remain pending."
+  ],
+  "validation": {
+    "new_pure_scenarios": 7,
+    "new_native_scenarios": 7,
+    "scoped_suites": {
+      "session_manager": 7,
+      "session_manager_native": 7,
+      "desktop_settings": 6,
+      "panel_session_menus": 12,
+      "wm_session_protocols": 10
+    },
+    "passed": 42,
+    "failed": 0,
+    "environment": "Private Xvfb, private D-Bus and temporary XDG roots. Independent fake Xfconf endpoint and actual SDK/CLI bus clients; existing Xfconf regressions also use real private xfconfd.",
+    "coverage": "Locked/default admission; malformed/denied/changing/missing settings authority; exact signatures/all methods; unavailable actions; no-reply and oversized requests; nonqueued/nonreplaceable ownership; successor preservation; bus loss; stale/unverified/non-Unicode inherited authority; every legal manager state, cancellation/provider event ordering and concurrent readers; real CLI config/status/duration; existing settings/action/WM checkpoint contracts.",
+    "upstream_differential_session_acceptance": "not-run",
+    "testing_earns_implementation_credit": false
+  },
+  "runtime_extension": "reports/hexface-session-runtime-audit.json",
+  "startup_extension": "reports/hexface-session-startup-audit.json"
+}

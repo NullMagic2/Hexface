@@ -1,0 +1,164 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-08",
+  "package": "libhextk-dev",
+  "package_version": "0.5.0-1",
+  "installed_sources_changed": false,
+  "new_cargo_dependencies": [],
+  "implemented_contracts": [
+    "SM13",
+    "SM14"
+  ],
+  "application_sources": [
+    "hexface-session/agents.rs",
+    "hexface-session/compatibility.rs",
+    "hexface-session/runtime.rs",
+    "hexface-session/native.rs",
+    "hexface-session/policy.rs",
+    "hexface-session/mod.rs"
+  ],
+  "source_reference": [
+    {
+      "path": "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-startup.c",
+      "sha256": "2054f1db0564529a03bd5df87bed5b5246f653a3b9496cbc6a13c9ad6ece71d5"
+    },
+    {
+      "path": "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-compat-gnome.c",
+      "sha256": "33bf93bfbe299c51255e238bd2daa2eca64353fe8c8517c394cad8b66509655a"
+    },
+    {
+      "path": "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-compat-kde.c",
+      "sha256": "fcbd6398aa7b7d71dda3b60e30e79f390a1b8821fc02d748aa81071ce4db798d"
+    },
+    {
+      "path": "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-manager.c",
+      "sha256": "1157e50b6c4a421680df6ec90d5910aa2d8c1c1ee671c4cc03eb7388de92e499"
+    },
+    {
+      "path": "reference/upstream/xfce4-session-4.20.4/xfce4-session/main.c",
+      "sha256": "b15d3357c9719e83af15960d650a349531bbedc124a325179727316b617f047b"
+    }
+  ],
+  "protocol_references": [
+    {
+      "url": "https://man.openbsd.org/ssh-agent.1",
+      "reviewed": "Foreground -D does not fork, -a selects socket. Inherited socket is probed; a reported PID is never cleanup authority."
+    },
+    {
+      "url": "https://www.gnupg.org/documentation/manuals/gnupg/Agent-Options.html",
+      "reviewed": "Current GPG standard sockets, obsolete shell-environment assumptions and no-detach semantics. Real 2.4.8 isolated test showed daemon/no-detach still forks; that mode is excluded."
+    },
+    {
+      "url": "https://www.freedesktop.org/software/systemd/man/latest/systemd-socket-activate.html",
+      "reviewed": "--now and named descriptors exec the selected supervised daemon. Explicit --setenv forwards selected values without shell evaluation."
+    },
+    {
+      "url": "https://wiki.gnome.org/Projects/GnomeKeyring/RunningDaemon",
+      "reviewed": "Foreground/control-directory/components, and distinction between existing/PAM daemon and an owned launch."
+    },
+    {
+      "url": "https://api.kde.org/legacy/4.12-api/kdelibs-apidocs/kdecore/html/classOrgKdeKLauncherInterface.html",
+      "reviewed": "KDE4 setLaunchEnv and source-audited KLauncher shutdown boundary. No KDE5/6 compatibility substitution claimed."
+    }
+  ],
+  "configuration": {
+    "version": 4,
+    "new_feature": "features.agents=false by default; true requires startup.enabled.",
+    "migration": "Versions one/two keep startup disabled; version three preserves startup/autostart, and every older version migrates with agents=false.",
+    "agent_preferences": [
+      "/startup/ssh-agent/enabled",
+      "/startup/gpg-agent/enabled",
+      "/startup/ssh-agent/type"
+    ],
+    "defaults": "Inside the explicit feature, enabled defaults true and SSH type defaults ssh-agent. Canonical locked /startup/ values override custom channel values.",
+    "compatibility": "Existing LaunchGNOME/LaunchKDE opt-in settings, both default false.",
+    "preparation": "One selected display/environment per manager; mismatch rejected before helper effects. Idempotent prepared environment reaches explicit bootstrap children, compatibility, assistive/normal clients and hooks before startup completion."
+  },
+  "agents": {
+    "parser": "Bounded allowlisted literal assignments only. Unknown keys, duplicate/malformed PID/path values, command substitution and arbitrary exports rejected. Data is never evaluated or used to select cleanup PIDs.",
+    "ssh": "Bounded identities request to inherited Unix socket. Compatible agent borrowed regardless of inherited PID data; otherwise checked foreground -D/-a starts owned helper on private socket. Owned actual Child ID/known socket populate environment; helper stdout cannot redirect cleanup.",
+    "gpg": "Valid legacy Assuan endpoint or gpgconf-discovered modern standard socket is probed with GETINFO pid. Existing compatible agent borrowed, never stopped. Unverified existing socket preserved.",
+    "owned_gpg": "Capability-checked systemd-socket-activate --now with named std/ssh sockets execs gpg-agent --supervised. PID reply must equal retained Child ID; selected GNUPGHOME preserved. No daemon-mode detached child adopted from printed output.",
+    "gpg_ssh": "Explicit gpg-agent type requires enabled GPG and a validated agent-ssh-socket. No silent replacement of an inherited GPG server lacking SSH support.",
+    "activation": "Additional explicit SSH_AUTH_SOCK/GNUPGHOME/GNOME_KEYRING_CONTROL allowlist only when optional service features are selected. Standard publication otherwise unchanged. Per-extra value bound 4096 bytes, plus original bounded standard activation map. Parent environment never mutated.",
+    "cleanup": "Direct owned unreaped Child handles only; short TERM grace then forced kill/reap. Lost wait ownership fails closed. Owned GPG sockets conditionally removed by recorded socket device/inode after process retirement; borrowed sockets and key data preserved.",
+    "excluded": [
+      "Global gpgconf --kill",
+      "Adopting cleanup PID from SSH_AGENT_PID/GPG_AGENT_INFO/helper stdout",
+      "Shell evaluation",
+      "Blind replacement of inherited agent state",
+      "Arbitrary descendant reclamation or manager-crash guardian"
+    ]
+  },
+  "compatibility": {
+    "ordering": [
+      "agent preparation",
+      "KDE compatibility",
+      "GNOME compatibility",
+      "assistive startup",
+      "ordinary startup",
+      "login hooks"
+    ],
+    "gnome": {
+      "proxy": "SDK-authenticated NativeWire marker window. Short server grabs atomically claim only absent root GNOME_SM_PROXY and remove only matching owned marker; successor marker preserved.",
+      "keyring": "Existing secrets/keyring bus/control owner is borrowed-preserved, not reported as successful new launch. Otherwise checked foreground pkcs11/secrets helper with private control directory. Current daemon-reported owner PID must be owned Child or kernel-verified descendant.",
+      "output": "Only matching known control path/actual PID admitted. Partial malformed output reaps owned helper and preserves reported foreign PID.",
+      "ssh": "No assumption that modern GNOME keyring implements SSH/GPG; no PAM password or lifetime FD injection."
+    },
+    "kde": {
+      "abi": "Exact downloaded KDE4 adapter only. kdeinit4 --no-fork capability required. No KDE5/6 guessed substitutes.",
+      "helper_environment": "SESSION_MANAGER empty, LD_BIND_NOW=true, DYLD_FORCE_FLAT_NAMESPACE empty on that helper only.",
+      "launcher_environment": "Pinned org.kde.klauncher at /KLauncher, org.kde.KLauncher.setLaunchEnv sends original SESSION_MANAGER and KDE_MULTIHEAD for multiple X screens.",
+      "ownership": "Existing foreign launcher preserved. New owner must belong to direct helper or verified kernel descendants and remain current across typed calls.",
+      "shutdown": "terminate_kdeinit sent only to pinned still-owned unique launcher, then direct Child cleanup. No unqualified global kdeinit4_shutdown command.",
+      "local_capability": "KDE4 helpers absent on this PC; selecting the unsupported capability reports unavailable. Owned ABI verified with independent private service fixtures."
+    }
+  },
+  "bounds": {
+    "helper_output_bytes": 65536,
+    "helper_deadline_seconds": 2,
+    "socket_operation_ms": 100,
+    "bus_operation_ms": 200,
+    "termination_grace_ms": 250,
+    "environment_parser_bytes": 16384,
+    "ssh_identity_frame_bytes": 65536,
+    "max_identities": 1024,
+    "max_assuan_lines": 16,
+    "max_process_ancestry_depth": 32
+  },
+  "validation": {
+    "suites": {
+      "session_manager": 10,
+      "session_startup": 16,
+      "session_manager_native": 41,
+      "panel_applications": 14,
+      "desktop_settings": 6,
+      "panel_session_menus": 12,
+      "wm_session_protocols": 10,
+      "desktop_installation": 7
+    },
+    "passed": 116,
+    "failed": 0,
+    "tests_add_implementation_credit": false,
+    "scope": "Private Xvfb and buses, independent Xfconf/GNOME/KDE endpoints, temporary SSH/GPG homes, real isolated SSH and supervised GPG sockets, fake capability/invalid-output wrappers and harmless foreign processes. Host agents/keyrings/session/power untouched.",
+    "observations": [
+      "Typed options/parser/path decoding and version-four migration.",
+      "Real SSH and supervised GPG/GPG-as-SSH readiness, borrowed survival and owned cleanup.",
+      "Foreign helper-reported PIDs and shell fragments did not become cleanup or evaluation authority.",
+      "Actual CLI child/activation environment, locked agent settings and idempotent preparation.",
+      "Foreign and successor service/marker preservation, atomic proxy cleanup, optional missing helpers and source ordering.",
+      "Owned KDE typed environment/conditional stop, GNOME foreground owner/output verification and partial failures.",
+      "Startup plan failure after agent readiness released agent/socket/manager authority."
+    ],
+    "upstream_differential_acceptance": "not-run"
+  },
+  "limits": [
+    "Platform helpers are external service boundaries, not ports of their implementations.",
+    "Only explicit optional helpers with supported foreground/supervision capabilities launch.",
+    "No generic descendant cleanup or abrupt process-loss guardian.",
+    "Borrowed activation environment changes are not transactionally restored."
+  ],
+  "client_protocol_extension": "reports/hexface-session-clients-audit.json",
+  "live_actions_extension": "reports/hexface-session-live-actions-audit.json",
+  "live_actions_extension_note": "SM36–SM38 add native Lock/SwitchUser, prepared-update captions/queueing, accepted action hooks and retained-authority Idle recovery. Earlier limits describe the prior audited stage; system actions/autostart remain explicit opt-ins. See current extension validation and declared differences."
+}

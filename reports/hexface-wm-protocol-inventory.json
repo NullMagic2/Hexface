@@ -1,0 +1,512 @@
+{
+  "schema_version": 1,
+  "generator": "tools/hexface_wm_protocols.py",
+  "upstream_source": "reference/upstream/xfwm4-4.20.0/src/hints.c",
+  "upstream_sha256": "b24bd697417d4b68275ff0e59ed3752e75d30dbf1599918afe566e8bccb4c4f9",
+  "native_source": "apps/hexface/src/desktop_wm/manager.rs",
+  "scope": "Explicit inventory of upstream advertised atoms and the native declaration. Unavailable protocols are not advertised. The inventory includes native Xinerama-order fullscreen monitor selection and the opt-in Rust Composite/Damage/Render compositor with native Present or explicit copy fallback. Window session checkpoints and identity restore, ping deadlines and generation-fenced resize-counter pacing are included. Sync hints are advertised only when native SYNC negotiation succeeds. GLX, unified output ICC, startup-notification metadata and full Xfwm parity are not claimed.",
+  "standards": [
+    "https://specifications.freedesktop.org/wm/latest/ar01s03.html",
+    "https://specifications.freedesktop.org/wm/latest/ar01s05.html",
+    "https://xorg.freedesktop.org/archive/X11R7.6/doc/xorg-docs/specs/ICCCM/icccm.html"
+  ],
+  "atoms": [
+    {
+      "atom": "_NET_ACTIVE_WINDOW",
+      "upstream_identifier": "NET_ACTIVE_WINDOW",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_CLIENT_LIST",
+      "upstream_identifier": "NET_CLIENT_LIST",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_CLIENT_LIST_STACKING",
+      "upstream_identifier": "NET_CLIENT_LIST_STACKING",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_CLOSE_WINDOW",
+      "upstream_identifier": "NET_CLOSE_WINDOW",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_CURRENT_DESKTOP",
+      "upstream_identifier": "NET_CURRENT_DESKTOP",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_DESKTOP_GEOMETRY",
+      "upstream_identifier": "NET_DESKTOP_GEOMETRY",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_DESKTOP_LAYOUT",
+      "upstream_identifier": "NET_DESKTOP_LAYOUT",
+      "advertised": false,
+      "handling": "Workspace service publishes layout; WM does not advertise the pager-owned hint"
+    },
+    {
+      "atom": "_NET_DESKTOP_NAMES",
+      "upstream_identifier": "NET_DESKTOP_NAMES",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_DESKTOP_VIEWPORT",
+      "upstream_identifier": "NET_DESKTOP_VIEWPORT",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_FRAME_EXTENTS",
+      "upstream_identifier": "NET_FRAME_EXTENTS",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_MOVERESIZE_WINDOW",
+      "upstream_identifier": "NET_MOVERESIZE_WINDOW",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_NUMBER_OF_DESKTOPS",
+      "upstream_identifier": "NET_NUMBER_OF_DESKTOPS",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_REQUEST_FRAME_EXTENTS",
+      "upstream_identifier": "NET_REQUEST_FRAME_EXTENTS",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_SHOWING_DESKTOP",
+      "upstream_identifier": "NET_SHOWING_DESKTOP",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_SUPPORTED",
+      "upstream_identifier": "NET_SUPPORTED",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_SUPPORTING_WM_CHECK",
+      "upstream_identifier": "NET_SUPPORTING_WM_CHECK",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_ACTION_ABOVE",
+      "upstream_identifier": "NET_WM_ACTION_ABOVE",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_ACTION_BELOW",
+      "upstream_identifier": "NET_WM_ACTION_BELOW",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_ACTION_CHANGE_DESKTOP",
+      "upstream_identifier": "NET_WM_ACTION_CHANGE_DESKTOP",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_ACTION_CLOSE",
+      "upstream_identifier": "NET_WM_ACTION_CLOSE",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_ACTION_FULLSCREEN",
+      "upstream_identifier": "NET_WM_ACTION_FULLSCREEN",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_ACTION_MAXIMIZE_HORZ",
+      "upstream_identifier": "NET_WM_ACTION_MAXIMIZE_HORZ",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_ACTION_MAXIMIZE_VERT",
+      "upstream_identifier": "NET_WM_ACTION_MAXIMIZE_VERT",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_ACTION_MINIMIZE",
+      "upstream_identifier": "NET_WM_ACTION_MINIMIZE",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_ACTION_MOVE",
+      "upstream_identifier": "NET_WM_ACTION_MOVE",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_ACTION_RESIZE",
+      "upstream_identifier": "NET_WM_ACTION_RESIZE",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_ACTION_SHADE",
+      "upstream_identifier": "NET_WM_ACTION_SHADE",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_ACTION_STICK",
+      "upstream_identifier": "NET_WM_ACTION_STICK",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_ALLOWED_ACTIONS",
+      "upstream_identifier": "NET_WM_ALLOWED_ACTIONS",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_BYPASS_COMPOSITOR",
+      "upstream_identifier": "NET_WM_BYPASS_COMPOSITOR",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_CONTEXT_HELP",
+      "upstream_identifier": "NET_WM_CONTEXT_HELP",
+      "advertised": false,
+      "handling": "Not advertised by WM; other desktop components may consume this metadata"
+    },
+    {
+      "atom": "_NET_WM_DESKTOP",
+      "upstream_identifier": "NET_WM_DESKTOP",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_FULLSCREEN_MONITORS",
+      "upstream_identifier": "NET_WM_FULLSCREEN_MONITORS",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_ICON",
+      "upstream_identifier": "NET_WM_ICON",
+      "advertised": false,
+      "handling": "Not advertised by WM; other desktop components may consume this metadata"
+    },
+    {
+      "atom": "_NET_WM_ICON_GEOMETRY",
+      "upstream_identifier": "NET_WM_ICON_GEOMETRY",
+      "advertised": false,
+      "handling": "Not advertised by WM; other desktop components may consume this metadata"
+    },
+    {
+      "atom": "_NET_WM_ICON_NAME",
+      "upstream_identifier": "NET_WM_ICON_NAME",
+      "advertised": false,
+      "handling": "Not advertised by WM; other desktop components may consume this metadata"
+    },
+    {
+      "atom": "_NET_WM_MOVERESIZE",
+      "upstream_identifier": "NET_WM_MOVERESIZE",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_NAME",
+      "upstream_identifier": "NET_WM_NAME",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_OPAQUE_REGION",
+      "upstream_identifier": "NET_WM_OPAQUE_REGION",
+      "advertised": false,
+      "handling": "Conservative full-scene compositor repaint does not require opaque-region hints"
+    },
+    {
+      "atom": "_NET_WM_PID",
+      "upstream_identifier": "NET_WM_PID",
+      "advertised": false,
+      "handling": "Not advertised by WM; other desktop components may consume this metadata"
+    },
+    {
+      "atom": "_NET_WM_PING",
+      "upstream_identifier": "NET_WM_PING",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_STATE",
+      "upstream_identifier": "NET_WM_STATE",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_STATE_ABOVE",
+      "upstream_identifier": "NET_WM_STATE_ABOVE",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_STATE_BELOW",
+      "upstream_identifier": "NET_WM_STATE_BELOW",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_STATE_DEMANDS_ATTENTION",
+      "upstream_identifier": "NET_WM_STATE_DEMANDS_ATTENTION",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_STATE_FOCUSED",
+      "upstream_identifier": "NET_WM_STATE_FOCUSED",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_STATE_FULLSCREEN",
+      "upstream_identifier": "NET_WM_STATE_FULLSCREEN",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_STATE_HIDDEN",
+      "upstream_identifier": "NET_WM_STATE_HIDDEN",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_STATE_MAXIMIZED_HORZ",
+      "upstream_identifier": "NET_WM_STATE_MAXIMIZED_HORZ",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_STATE_MAXIMIZED_VERT",
+      "upstream_identifier": "NET_WM_STATE_MAXIMIZED_VERT",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_STATE_MODAL",
+      "upstream_identifier": "NET_WM_STATE_MODAL",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_STATE_SHADED",
+      "upstream_identifier": "NET_WM_STATE_SHADED",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_STATE_SKIP_PAGER",
+      "upstream_identifier": "NET_WM_STATE_SKIP_PAGER",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_STATE_SKIP_TASKBAR",
+      "upstream_identifier": "NET_WM_STATE_SKIP_TASKBAR",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_STATE_STICKY",
+      "upstream_identifier": "NET_WM_STATE_STICKY",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_STRUT",
+      "upstream_identifier": "NET_WM_STRUT",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_STRUT_PARTIAL",
+      "upstream_identifier": "NET_WM_STRUT_PARTIAL",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_SYNC_REQUEST",
+      "upstream_identifier": "NET_WM_SYNC_REQUEST",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_SYNC_REQUEST_COUNTER",
+      "upstream_identifier": "NET_WM_SYNC_REQUEST_COUNTER",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_USER_TIME",
+      "upstream_identifier": "NET_WM_USER_TIME",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_USER_TIME_WINDOW",
+      "upstream_identifier": "NET_WM_USER_TIME_WINDOW",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_WINDOW_OPACITY",
+      "upstream_identifier": "NET_WM_WINDOW_OPACITY",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_WINDOW_OPACITY_LOCKED",
+      "upstream_identifier": "NET_WM_WINDOW_OPACITY_LOCKED",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_WINDOW_TYPE",
+      "upstream_identifier": "NET_WM_WINDOW_TYPE",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_WINDOW_TYPE_DESKTOP",
+      "upstream_identifier": "NET_WM_WINDOW_TYPE_DESKTOP",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_WINDOW_TYPE_DIALOG",
+      "upstream_identifier": "NET_WM_WINDOW_TYPE_DIALOG",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_WINDOW_TYPE_DOCK",
+      "upstream_identifier": "NET_WM_WINDOW_TYPE_DOCK",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_WINDOW_TYPE_MENU",
+      "upstream_identifier": "NET_WM_WINDOW_TYPE_MENU",
+      "advertised": false,
+      "handling": "Not advertised by the scoped native manager"
+    },
+    {
+      "atom": "_NET_WM_WINDOW_TYPE_NORMAL",
+      "upstream_identifier": "NET_WM_WINDOW_TYPE_NORMAL",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_NET_WM_WINDOW_TYPE_SPLASH",
+      "upstream_identifier": "NET_WM_WINDOW_TYPE_SPLASH",
+      "advertised": false,
+      "handling": "Not advertised by the scoped native manager"
+    },
+    {
+      "atom": "_NET_WM_WINDOW_TYPE_TOOLBAR",
+      "upstream_identifier": "NET_WM_WINDOW_TYPE_TOOLBAR",
+      "advertised": false,
+      "handling": "Not advertised by the scoped native manager"
+    },
+    {
+      "atom": "_NET_WM_WINDOW_TYPE_UTILITY",
+      "upstream_identifier": "NET_WM_WINDOW_TYPE_UTILITY",
+      "advertised": false,
+      "handling": "Not advertised by the scoped native manager"
+    },
+    {
+      "atom": "_NET_WORKAREA",
+      "upstream_identifier": "NET_WORKAREA",
+      "advertised": true,
+      "handling": "Native root/client property or supported request/state handling"
+    },
+    {
+      "atom": "_GTK_FRAME_EXTENTS",
+      "upstream_identifier": "GTK_FRAME_EXTENTS",
+      "advertised": false,
+      "handling": "GTK client-side shadow extents are not advertised"
+    },
+    {
+      "atom": "_GTK_HIDE_TITLEBAR_WHEN_MAXIMIZED",
+      "upstream_identifier": "GTK_HIDE_TITLEBAR_WHEN_MAXIMIZED",
+      "advertised": false,
+      "handling": "GTK-specific titlebar hint is not advertised"
+    },
+    {
+      "atom": "_GTK_SHOW_WINDOW_MENU",
+      "upstream_identifier": "GTK_SHOW_WINDOW_MENU",
+      "advertised": false,
+      "handling": "GTK menu client request is not advertised"
+    },
+    {
+      "atom": "_NET_STARTUP_ID",
+      "upstream_identifier": "NET_STARTUP_ID",
+      "advertised": false,
+      "handling": "Separate startup-notification contract"
+    }
+  ],
+  "additional_native_atoms": [
+    "_HEXFACE_COMPOSITOR",
+    "_HEXFACE_PANEL_RESERVATION_VERSION",
+    "_HEXFACE_WM_HUNG_DIALOG",
+    "_HEXFACE_WM_INTERACTION",
+    "_HEXFACE_WM_MENU",
+    "_HEXFACE_WM_PROTOCOL_STATUS",
+    "_HEXFACE_WM_SESSION",
+    "_HEXFACE_WM_SESSION_RECEIPT",
+    "_HEXFACE_WM_SHORTCUTS",
+    "_HEXFACE_WM_SWITCHER",
+    "_HEXFACE_WORKSPACE_EDIT",
+    "_HEXTK_OUTPUT_WORKAREAS",
+    "_HEXTK_WM_SNAP",
+    "_HEXTK_WM_SNAP_KEYS",
+    "_HEXTK_WM_SNAP_LAYOUTS",
+    "_HEXTK_WM_SNAP_PICKER",
+    "_HEXTK_WM_SNAP_PREVIEW",
+    "_HEXTK_WM_SNAP_STATE",
+    "_NET_RESTACK_WINDOW"
+  ],
+  "conditional_advertisements": {
+    "_NET_WM_SYNC_REQUEST": "Native SYNC extension negotiated",
+    "_NET_WM_SYNC_REQUEST_COUNTER": "Native SYNC extension negotiated"
+  },
+  "icccm_manager_selection_targets": [
+    "VERSION",
+    "TARGETS",
+    "TIMESTAMP"
+  ],
+  "native_scope_notes": [
+    "Pointer and keyboard moveresize, modifier drags and cancellation share owned SDK drag leases and the legal-size controller.",
+    "Explicit ICCCM gravities 1 through 10, base/increment/aspect constraints and synthetic configure notifications are implemented; absent legacy gravity preserves native content origin. Advertised resize synchronization uses real counters, bounded pacing and ordinary fallback.",
+    "Selection replacement is cooperative relinquishment on selection loss; a second redirect owner is refused."
+  ]
+}

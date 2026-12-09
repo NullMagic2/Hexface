@@ -1,0 +1,198 @@
+<!--
+Module: comet.documentation.style_guide
+Purpose: Define reusable modules and data types, readable code and module comments.
+Created: 2026-10-05
+Architecture: Contributors apply these rules to Comet's compiler drivers,
+target backends, runtime, tests and reports. ARCHITECTURE.md defines their
+boundaries; this guide describes how their implementation should be written.
+-->
+
+# Comet style guide
+
+Comet's modules, data types and constants must be reusable and easy for a human
+to read. Prefer clear contracts and cohesive code over clever shortcuts. Apply
+these rules to handwritten source, scripts, configuration, tests and documentation.
+
+## Reusable modules and clear boundaries
+
+Give each module one coherent responsibility and a small, clearly named public
+interface. Separate argument parsing, target descriptions, code generation,
+linking, DOS/BIOS services, memory management and progress reporting. Keep reusable
+logic independent of command-line presentation and report formatting.
+
+Reuse a shared implementation when behavior and contracts are the same. Avoid
+copying helper functions, target rules or serialization logic between callers.
+Extract a module when it has a clear responsibility and useful callers; avoid
+generic frameworks that make a simple operation harder to understand.
+
+Make dependencies explicit. Pass the target, configuration and required services
+to a function rather than hiding them in mutable globals. Keep compatibility
+entry points thin: they should delegate to the same compiler implementation.
+Keep import-time behavior free of compilation, file mutation and subprocesses.
+
+Remove unused code, imports and private definitions rather than suppressing dead-code
+warnings. Do not add allow(dead_code) or widen visibility merely to silence a
+warning. Keep public reusable APIs in their owning library, and import only the
+fixtures or modules a binary actually needs.
+
+Share target-independent behavior between the native compiler and cross-compiler
+where practical. Keep 16-bit and 32-bit ABI responsibilities explicit; shared
+code must not hide differences in pointer width, segmentation or calling convention.
+
+## Reusable, human-readable data types
+
+Define shared data types once in the module that owns their contract. Reuse those
+definitions in compiler stages, runtime interfaces and tests instead of creating
+slightly different copies. At language or process boundaries, use a documented
+schema and validate inputs before constructing internal types.
+
+Use descriptive names for types, fields, variants and functions. Prefer named
+fields to positional tuples when their meaning is not obvious. In Rust, use
+structs and enums to express distinct states and concepts. In Python, use named
+records, dataclasses or documented mappings where they clarify a shared contract.
+Use strings at external interfaces when appropriate, then validate or convert
+them into the representation used internally.
+
+Make units, ranges, ownership and lifetime constraints visible. Distinguish byte
+counts from offsets, segments from linear addresses, and near references from
+far-memory handles. Do not treat incompatible representations as interchangeable
+integers. Represent invalid or unsupported states explicitly and return clear
+errors instead of silently substituting another target or encoding.
+
+Document public data types and the invariants their constructors establish.
+Explain who owns a buffer, which layer may modify it and how long a reference
+remains valid. For unsafe interfaces, describe pointer validity, alignment,
+aliasing, segment limits and the caller's obligations. Avoid exposing internal
+representation details unless callers need them.
+
+Keep hardware addresses, ABI values, target limits and other reusable constants
+in shared definitions with meaningful names and units. Keep Rust, assembly and
+host-tool representations consistent; generate them from a common definition
+when practical. Do not repeat unexplained numeric literals at call sites.
+
+Magic numbers are prohibited. Every numeric value that encodes a hardware
+address, protocol field, ABI offset, selector, service, status, capacity,
+alignment, timeout or policy must have a descriptive named constant. Constants
+must be usable and shareable: define each contract in its owning module, export
+it to legitimate callers and reuse it throughout the project. Generate
+language-specific constants from one shared definition when Rust, assembly and
+host tools need the same value. Do not introduce duplicate local constants just
+to replace duplicate literals.
+
+Keep units in names and types, and derive related values from their shared
+contract. Use named fields, enums or layout definitions for serialized offsets.
+Ordinary zero/one identities, loop initialization and boolean comparisons are
+not magic numbers when their meaning is self-evident. Deliberate test data must
+be described by a named fixture or scenario. Numeric literals belong in those
+constant/data definitions, not scattered through implementation code.
+
+Apply this rule to all handwritten files and the generators of generated files.
+Declarative target descriptions and constant schemas are definitions themselves;
+do not corrupt their required format to simulate symbolic expressions. Generated
+artifacts must be regenerated from those definitions. Preserve copied upstream
+source and license notices; their provenance must remain identifiable.
+
+## Human-readable files and formatting
+
+Use clear names, consistent indentation, spaces around operators and after
+commas, and blank lines between functions and logical steps. Split long statements
+and lists across lines. Avoid minified code, crowded one-line functions and
+multiple unrelated actions on one line. Prefer straightforward control flow,
+small functions and explicit failure paths.
+
+Use four spaces per indentation level in Rust, Python and new C code. Use the
+language's formatter where available. Preserve required syntax such as Makefile
+recipe tabs. Generated files and vendored code retain their upstream format;
+identify generated outputs and their source rather than reformatting them by hand.
+
+## Module comments and file headers
+
+Every handwritten module or file must begin with a module-level comment stating
+its module name, purpose, creation day and relationship to the rest of Comet.
+Keep a required shebang or encoding declaration first. Use the language's normal
+comment syntax: Rust //! documentation, a Python module docstring, a C block
+comment or shell/configuration # comments. For documents, use a short introductory
+note or HTML comment as appropriate.
+
+Strict data formats such as JSON must remain valid: do not insert comments into
+them. Document their purpose, schema and owning module in existing architecture
+documentation, or use a metadata field only when the schema permits it. Generated
+reports should identify their generator and sources.
+
+Use a single module-name line at the opening of the header; do not repeat the
+name in a closing comment. The architecture comment must explain the module's
+boundary rather than repeat its filename. Name its important callers, lower-level
+services and decisions it owns. State where responsibility passes to another
+layer. Keep the header and the architecture directory map current when moving or
+splitting a module.
+
+For example, a future segmented-memory runtime module would begin with:
+
+```rust
+//! Module: comet_runtime::memory
+//! Purpose: Allocate checked memory regions and validate segmented handles.
+//! Created: YYYY-MM-DD
+//! Architecture: The DOS runtime and allocation layer call this module.
+//! It owns region bounds and handle validity; the DOS service layer owns
+//! allocation system calls, and the target backend owns pointer representation.
+```
+
+The creation day is the day the file was first created, written as YYYY-MM-DD;
+it is not the last-edit date. Preserve it when editing the file. If it was not
+recorded, consult reliable history and the filesystem creation (birth) timestamp,
+for example `stat -c '%w' path`. Prefer evidence for the original file.
+Modification time (mtime) and metadata-change time (ctime) are not creation dates.
+
+For copied or extracted source with no recorded date, the available file's birth
+date may be used as a fallback. Record that provenance in existing validation
+notes so it is not presented as verified original authorship. If neither a
+recorded date nor a creation timestamp is available, write Created: unknown.
+
+## Function comments and API documentation
+
+Comment important, non-obvious functions and commands. Explain the reason,
+invariant or consequence: target selection, compiler-internal build flags,
+allocation checks, segment boundaries, calling conventions, DOS mode transitions
+and fallback behavior. Avoid comments that merely restate the syntax.
+
+Document reusable APIs with their inputs, outputs, failure behavior and safety
+contracts. Distinguish implementation work from planned behavior. A comment must
+not claim a safeguard or target feature that the code does not implement.
+
+Indent standalone comments with the code they describe, using the same spaces
+as the surrounding block. Leave one space between code and an inline comment,
+and one space after a line-comment marker (//, # or //!). Preserve block delimiters
+and required language syntax. Never run a comment into the preceding statement.
+Keep comments next to the decisions they explain and update them with the code.
+
+Short Python explanations use # comments rather than triple-quoted strings.
+Indent them inside the function and leave a blank line between the explanation
+and the statements it describes. Use docstrings for actual module or API
+documentation rather than incidental implementation comments. For example:
+
+```python
+def application_environment(parent_environment):
+    # Compiler-internal features are enabled only for the library bootstrap.
+
+    environment = parent_environment.copy()
+    environment.pop("RUSTC_BOOTSTRAP", None)
+    return environment
+```
+
+## Plain comment text
+
+Do not use backticks in code comments or docstrings, including module headers.
+Write identifiers, paths and commands as plain text. Markdown prose outside code
+comments may use its normal formatting.
+
+## Creating documentation files
+
+Ask the user before creating an additional Markdown (.md) file. An explicit
+request to create a named Markdown file, or adapt a supplied guide into the
+project, supplies that approval for the requested file. Prefer updating existing
+documentation when a new file has not been requested. Do not create extra
+Markdown reports or notes without asking first.
+
+Keep implementation and verification reports in the existing static HTML report.
+Calculate implementation percentages from the shared behavior milestones and
+show their numerator and denominator. Keep them separate from test pass rates.

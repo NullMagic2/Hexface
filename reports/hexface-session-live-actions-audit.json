@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-09",
+  "package": "libhextk-dev",
+  "package_version": "0.5.0-1",
+  "installed_sources_changed": false,
+  "new_cargo_dependencies": [],
+  "implemented_contracts": [
+    "SM36",
+    "SM37",
+    "SM38"
+  ],
+  "application_sources": [
+    "hexface-session/mod.rs",
+    "hexface-session/native.rs",
+    "hexface-session/system.rs",
+    "hexface-session/runtime.rs",
+    "hexface-session/end_session.rs",
+    "hexface-session/end_session_prompt.rs",
+    "hexface-session/autostart.rs",
+    "apps/hexface/src/session_actions.rs",
+    "apps/xfce_session/appearance.rs"
+  ],
+  "source_reference": {
+    "baseline": "reports/hexface-session-source-baseline.json",
+    "version": "xfce4-session 4.20.4",
+    "files": [
+      "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-manager.c",
+      "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-shutdown.c",
+      "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-packagekit.c",
+      "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-logout-dialog.c",
+      "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-global.c"
+    ],
+    "installed_packagekit_xml": "/usr/share/dbus-1/interfaces/org.freedesktop.PackageKit.xml",
+    "frozen_packagekit_xml": "reference/protocols/packagekit-offline-installed/org.freedesktop.PackageKit.xml",
+    "packagekit_xml_sha256": "67a73b47579ef84b090785c4af035493fefe6b7ac91fbc53e20e174bcb2e7915",
+    "external_protocols": {
+      "display_manager": "https://raw.githubusercontent.com/ubuntu/lightdm/main/src/display-manager-service.c",
+      "offline_updates": "https://freedesktop.org/software/PackageKit/doc/offline-updates.html",
+      "current_renamed_namespace_reference": "https://freedesktop.org/software/PackageKit/doc/dbus-org.freedesktop.packagekit1.Offline.html"
+    },
+    "namespace_scope": "Installed and frozen XFCE namespace org.freedesktop.PackageKit.Offline. Newer renamed org.freedesktop.packagekit1 endpoint is explicitly unsupported; no implicit destination fallback."
+  },
+  "configuration": {
+    "schema": 7,
+    "flags": "system_actions with enabled startup admits native live/power operations. autostart separately opts into owned desktop-file hooks. Defaults and migrated older configurations remain disabled. No new configuration keys or default login selection."
+  },
+  "manual_actions": {
+    "lock": "Frozen Lock()->bool uses pinned org.freedesktop.ScreenSaver Lock and GetActive=true. Failed, inactive, missing or replaced owner returns false and a retained diagnostic. Actual secure locking remains external U06. Explicit idle inhibition does not block manual locking.",
+    "switch_user": "Frozen SwitchUser()->void reads selected session XDG_SEAT_PATH. Validate standard display-manager object prefix/path components, pin org.freedesktop.DisplayManager unique owner, inspect Seat.CanSwitch, recheck policy/inhibitors and owner before SwitchToGreeter. Empty exact-owner reply qualifies acknowledgement; denial, missing seat/service, replacement or backend/VT failure remains failure. Session/client registry stays live.",
+    "native_capabilities": "Additional org.hexface.Session.Manager.GetActionCapabilities()->s supplies bounded typed availability/labels. Frozen upstream signatures unchanged. Missing native capabilities return unavailable; no direct-lock or VT/helper bypass. Bus service ownership is protocol identity, not cryptographic proof of a secure locker.",
+    "frontend": "Existing panel/session controls consume native captions and lock/switch availability, route native locking through the manager and require Bool(true). Legacy endpoints with explicit UnknownMethod/UnknownInterface keep their prior discovery. Native failure/timeout cannot silently select a direct helper. Caption changes invalidate pending confirmation and final dispatch. Accessible update captions use the installed SDK UI."
+  },
+  "offline_updates": {
+    "observation": "Pin PackageKit owner, Properties.Get(org.freedesktop.PackageKit.Offline,UpdatePrepared)->variant(bool), recheck owner. Missing service is explicit ordinary-power capability; malformed/denied observation cannot advertise queued updates.",
+    "intent": "Freeze prepared state/owner and caption with typed end request; revalidate before confirmed save, friendly client termination and final dispatch. State/owner change requires a new choice.",
+    "sequences": {
+      "Restart and update": [
+        "Trigger(reboot)",
+        "authorized logind Reboot(true)"
+      ],
+      "Update and shut down": [
+        "Trigger(power-off)",
+        "authorized logind Reboot(true)",
+        "external offline updater powers off after update"
+      ]
+    },
+    "authorization": "Prepared shutdown requires reboot capability, while kiosk/inhibitors continue to qualify the original Shutdown operation. Actual PackageKit trigger and logind methods retain their own authorization.",
+    "failure": "Queue attempt is marked before dispatch. Trigger error or uncertain/malformed/lost acknowledgement prevents any power fallback and does not claim queue success. Successful trigger followed by denied reboot retains queued-awaiting-reboot separately from failed final action. No automatic retry/cancel or ordinary PowerOff fallback.",
+    "limits": "Prepared offline updates only; no package download, upgrade transaction, renamed modern endpoint, privileged helper or physical update/power proof."
+  },
+  "hooks_recovery": {
+    "point": "After accepted fresh policy/capability and confirmation, allocate the next shared AutostartRunner generation and commit/spawn the selected source RunHook before save queries or live system operation. Sleep hooks precede configured lock as in source.",
+    "mapping": [
+      "Logout",
+      "Shutdown",
+      "Restart",
+      "Suspend",
+      "Hibernate",
+      "HybridSleep",
+      "SwitchUser"
+    ],
+    "ownership": "Existing literal argv/cwd, selected environment, launch notification and owned Child supervision remain authoritative. Save generation binds end-hook receipt; failed/cancelled preparation marks it cancelled without undo/replay. Active owned hooks receive the same bounded shutdown drain.",
+    "divergence": "Known denied/inhibited/unavailable requests reject before hooks; source can launch prior to later backend denial. Accepted attempts may still fail after hook launch. New explicit request means a fresh operation; no automated replay is admitted.",
+    "continuing_session": "Sleep/switch failures and resume retain Idle/registered clients. Capability polling has separate diagnostics and cannot overwrite the last action result.",
+    "irreversible_end_failure": "After Stop/Die and owned cleanup, final power/update failure closes the save/end receipt, records failed-or-uncertain and recovers through Checkpoint to Idle without releasing manager authority. CLI clears reaped bootstrap handles so old required-child exit does not abort recovery. Already stopped applications are not restored. A new explicit action is permitted; finalization never retries itself."
+  },
+  "bounds": {
+    "display_manager_switch_timeout_seconds": 5,
+    "frontend_native_live_action_timeout_seconds": 6,
+    "native_capability_payload_bytes": 8192,
+    "prepared_property_timeout_ms": 500,
+    "update_trigger_timeout_seconds": 30,
+    "client_owned_hook_drain_seconds": 7
+  },
+  "validation": {
+    "status": "scoped-passed",
+    "combined_log": "apps/hexface/target/sm36-sm38-acceptance.log",
+    "commands": [
+      "cd apps/hexface && env -u DBUS_SESSION_BUS_ADDRESS -u DISPLAY /usr/bin/cargo test --offline --no-fail-fast --test session_shutdown --test session_system --test session_store --test session_end_session --test session_end_session_native --test session_legacy --test session_ice --test session_saving --test session_clients --test session_startup --test session_manager --test session_manager_native --test desktop_settings --test panel_session_menus --test wm_session_protocols --test wm_session_protocols_native --test desktop_installation --test panel_applications -- --test-threads=1",
+      "python3 tools/build_hexface.py --check",
+      "python3 tools/build_hexface.py",
+      "cd apps/hexface && /usr/bin/cargo fmt --all -- --check",
+      "python3 tools/xfce_behavior_matrix.py --data reports/hexface-session-milestones.json --output reports/hexface-session-milestones.html --check",
+      "python3 tools/xfce_behavior_matrix.py --check"
+    ],
+    "suites": {
+      "desktop_installation": 7,
+      "desktop_settings": 6,
+      "panel_applications": 14,
+      "panel_session_menus": 12,
+      "session_clients": 11,
+      "session_end_session": 14,
+      "session_end_session_native": 1,
+      "session_ice": 8,
+      "session_legacy": 2,
+      "session_manager": 10,
+      "session_manager_native": 106,
+      "session_saving": 22,
+      "session_shutdown": 5,
+      "session_startup": 16,
+      "session_store": 18,
+      "session_system": 10,
+      "wm_session_protocols": 10,
+      "wm_session_protocols_native": 13
+    },
+    "passed": 285,
+    "failed": 0,
+    "tests_add_implementation_credit": false,
+    "scope": "Private displays/buses and fake locker/display-manager/PackageKit/logind endpoints only. Real CLI process, harmless owned/foreign children, logging hooks, independent clients and installed-SDK accessible captions. No host lock/switch/update queue/sleep/reboot/shutdown. Three ignored subprocess harness entries are executed by passing parents without double counting.",
+    "upstream_differential_acceptance": "not-run"
+  },
+  "limits": [
+    "Secure locker, display manager, PackageKit and logind remain external authorities; service acknowledgements do not prove physical locking, seat change or power.",
+    "Final failure cannot resurrect applications already stopped in the accepted irreversible end phase.",
+    "A successful update trigger may remain queued if reboot subsequently fails; there is no automatic cancellation or retry.",
+    "Initial Linux/X11 and installed legacy PackageKit namespace only; optional modern namespace/upgrade/ConsoleKit/BSD/helper branches unsupported.",
+    "Retained xfce4-session remains managed default; upstream differential, real hardware/update, secure-locker and full release qualification are separate gates."
+  ],
+  "native_preferences_extension": "reports/hexface-session-preferences-audit.json",
+  "native_preferences_extension_note": "SM39–SM41 extend prior stage with manager-owned native action picker/compatible logout options, user autostart overrides and current-client preferences/confirmed owned-only termination. Historical limits describe that stage; source-status credit excludes tests. See extension for current acceptance and concurrency/rollout limits."
+}

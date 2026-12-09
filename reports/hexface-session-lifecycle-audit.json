@@ -1,0 +1,156 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-08",
+  "package": "libhextk-dev",
+  "package_version": "0.5.0-1",
+  "installed_sources_changed": false,
+  "new_cargo_dependencies": [],
+  "implemented_contracts": [
+    "SM10",
+    "SM11",
+    "SM12"
+  ],
+  "application_sources": [
+    "hexface-session/autostart.rs",
+    "hexface-session/restart.rs",
+    "hexface-session/accessibility.rs",
+    "hexface-session/startup.rs",
+    "hexface-session/native.rs",
+    "apps/hexface/src/panel_applications.rs",
+    "apps/hexface/src/native_wire.rs"
+  ],
+  "source_reference": [
+    {
+      "path": "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-global.c",
+      "sha256": "f7f9e3b859da5280238efc2701b00ffa36375728538a0a300189557077143dce"
+    },
+    {
+      "path": "reference/upstream/xfce4-session-4.20.4/settings/xfae-model.h",
+      "sha256": "d170c871638d18bf6537cd923a8a6e35e80a87b219ff7232e4a0e2028d2ab52e"
+    },
+    {
+      "path": "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-manager.c",
+      "sha256": "1157e50b6c4a421680df6ec90d5910aa2d8c1c1ee671c4cc03eb7388de92e499"
+    },
+    {
+      "path": "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-manager.h",
+      "sha256": "ed4242652b8ce6fc2e431fa1c2c25f5b1893d569a5eac4be1037b653c30ec1ce"
+    },
+    {
+      "path": "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-properties.h",
+      "sha256": "0ce00149c000e628987ecf599d08be69b0be4b27ae0d723cebe342f0c5a7816c"
+    },
+    {
+      "path": "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-startup.c",
+      "sha256": "2054f1db0564529a03bd5df87bed5b5246f653a3b9496cbc6a13c9ad6ece71d5"
+    }
+  ],
+  "sdk_reference": [
+    {
+      "path": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/x11.rs",
+      "sha256": "0578da74163b4f27b49e227fd78bf5fc70c2aca8eccd4eee8c2b59b40d250cea"
+    },
+    {
+      "path": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/desktop_bus.rs",
+      "sha256": "d6916bffd473352b16c3a07e464e462faf0e34937bf2f0da8c156e69beac2f5d"
+    },
+    {
+      "path": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/application.rs",
+      "sha256": "125d9e82c17238a6cd00d1529a10ee7f9007b0ad1f3285c1ebb9609c8f6cb6fb"
+    }
+  ],
+  "protocol_references": [
+    {
+      "url": "https://specifications.freedesktop.org/startup-notification/0.2/",
+      "reviewed": "Format-eight chunked new/remove messages, ID/NAME/SCREEN/BIN and _TIME identifiers."
+    },
+    {
+      "url": "https://github.com/GNOME/at-spi2-core/blob/main/bus/README.md",
+      "reviewed": "org.a11y.Bus GetAddress at /org/a11y/bus yields separate accessibility bus address; launcher supports session startup."
+    },
+    {
+      "url": "https://github.com/GNOME/at-spi2-core/blob/main/atspi/atspi-constants.h",
+      "reviewed": "Registry service identity org.a11y.atspi.Registry. Thin protocol reference only; no library linked or full source port claimed."
+    }
+  ],
+  "autostart": {
+    "configuration": "features.autostart=true requires startup.enabled=true. Default/migrated false preserve ordinary inventory-only behavior. Existing StartAssistiveTechnologies setting separately controls assistive pre-start.",
+    "arguments": "Shared panel launch_plan and terminal_argv: checked literal argv, supported desktop fields, Path, selected PATH resolver, explicit per-entry errors. No shell.",
+    "startup_notification": "Unique fresh DESKTOP_STARTUP_ID; actual chunked format-eight startup new/remove broadcasts via application-owned NativeWire. Independent SDK observer verified new and removal. On child exit/spawn failure/30s deadline cleanup removes context. No SDK mutation.",
+    "hooks": "Eight source RunHook values. Monotonic generation per accepted operation; one committed receipt per pass, older/mismatched/replayed effects refused. Login has assistive and ordinary passes. Cancel records effects without undo/replay.",
+    "action_boundary": "Manager internal run_action_hooks rechecks live policy and Idle/feature admission. Public unimplemented actions stay NotSupported, without hook side effects; OS power/save/client shutdown remains later work.",
+    "bounds": {
+      "owned_children": 512,
+      "retained_receipts": 128,
+      "arguments": 64,
+      "command_bytes": 8192,
+      "notification_timeout_seconds": 30
+    },
+    "cleanup": "Owned direct child handles and own notification sender only; external bus/services are not killed. No arbitrary descendant or crash guardian guarantee."
+  },
+  "restart": {
+    "styles": {
+      "0": "IfRunning: save if running, discard on death",
+      "1": "Anyway: retain for next session, no immediate relaunch",
+      "2": "Immediately: bounded replacement attempts",
+      "3": "Never: no retain/restart"
+    },
+    "max_replacement_attempts": 5,
+    "registered_stable_reset_seconds": 300,
+    "replacement_spawn_failure": "Retain instead of repeated immediate spawn failures.",
+    "retry_delays_ms": [
+      100,
+      200,
+      400,
+      800,
+      1600
+    ],
+    "retry_delay_cap_ms": 2000,
+    "generation": "New per-client generation and current owned PID for every replacement. Old registration/property/termination events rejected; reused record slots bound memory. Initial priority groups use their own original generations.",
+    "shutdown": "Quiescing cancels pending retries and suppresses failure retries. Explicit termination permanently suppresses restart.",
+    "save_boundary": "Expose running/retained save eligibility only; SM17 wire property admission and durable SM25–SM28 serialization remain separate.",
+    "divergences": [
+      "Bounded exponential delay extends source immediate retry behavior.",
+      "Timed-out owned process is reaped before replacement to prevent overlapping generations.",
+      "Discard commands/full client wire registration/save protocol are not fabricated."
+    ]
+  },
+  "accessibility": {
+    "ordering": "Assistive Login pass before ordinary startup clients; ordinary login never duplicates at-spi entries.",
+    "gate_seconds": 2,
+    "probe_interval_ms": 100,
+    "endpoint_call_timeout_ms": 100,
+    "readiness": [
+      "Legacy AT_SPI_IOR root marker via installed SDK X11",
+      "Pinned current org.a11y.Bus GetAddress plus accessibility registry owner on returned local bus; registry activation requested when missing"
+    ],
+    "address": "Bounded single local unix: address, no alternate/remote transport accepted.",
+    "failure": "Missing or invalid providers leave visible status/diagnostics. Bounded timeout is soft failure and ordinary startup continues. SDK transport connect bounds can extend a single probe beyond gate deadline.",
+    "native_ui_boundary": "Native UI accessibility remains SDK-owned. No legacy GTK_MODULES gail/atk-bridge injection; existing borrowed environment preserved. External at-spi services are not themselves ported/linked."
+  },
+  "validation": {
+    "suites": {
+      "desktop_installation": 7,
+      "desktop_settings": 6,
+      "panel_applications": 14,
+      "panel_session_menus": 12,
+      "session_manager": 10,
+      "session_manager_native": 28,
+      "session_startup": 13,
+      "wm_session_protocols": 10
+    },
+    "passed": 100,
+    "failed": 0,
+    "tests_add_implementation_credit": false,
+    "scope": "Private Xvfb/display roots, private session/accessibility buses, independent settings/a11y endpoints, harmless hook helpers, fake terminal and independent X11 notification observer. Actual CLI opt-in login and related existing launcher/settings/menu/WM/installer regressions. No host power/sleep/logout or live session changes.",
+    "upstream_differential_acceptance": "not-run",
+    "scenarios": [
+      "Eight hook values, literal arguments/cwd, cancellation and replay rejection, malformed Exec/missing program/terminal errors.",
+      "Real terminal wrapping and independent format-eight startup new/remove messages with matching child ID.",
+      "All restart styles, five-attempt crash loop, failed replacement spawn, registered stable reset, stale generation/PID properties/termination and quiescing.",
+      "Assistive ordering, one launch, modern registry and legacy marker readiness, visible missing-provider timeout.",
+      "Fresh kiosk denial before action hooks and actual explicitly enabled CLI login once."
+    ]
+  },
+  "services_extension": "reports/hexface-session-services-audit.json"
+}

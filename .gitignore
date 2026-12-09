@@ -1,0 +1,7 @@
+/target/
+/reference/downloads/
+/reference/upstream/
+__pycache__/
+*.pyc
+.env
+.env.*

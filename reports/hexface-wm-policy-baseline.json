@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "package": "libhextk-dev",
+  "package_version": "0.5.0-1",
+  "license": "LGPL-2.0-or-later",
+  "scope": "Application-owned Rust WM policy adapted from installed SDK, extended for reservations, lifecycle, explicit protocols, decorations, focus, transient/group layers, keyboard/modifier geometry, explicit gravity, configured placement, native fullscreen monitor spans, indexed workspace edits/navigation, native cycling, urgency/menu capabilities, configurable WM action grabs, optional native compositor/effects/presentation, magnetic frame edges, identity-matched durable window checkpoints, ping deadlines, native hung-client choices and generation-fenced real-counter resize synchronization. Public platform, snapping, rendering, image and text primitives resolve the installed SDK. Original source hashes remain the adaptation baseline; installed SDK files and legacy implementations are not modified or compiled.",
+  "sources": [
+    {
+      "sdk_source": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/desktop_wm.rs",
+      "sha256": "84110e9daec18ddc1e92f77b2609472c4793f3e0ac37e98f8080724c5ac90274",
+      "application_source": "apps/hexface/src/desktop_wm/manager.rs"
+    },
+    {
+      "sdk_source": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/desktop_wm/keyboard.rs",
+      "sha256": "bdf50fb76623d2504e76b62845b5de3f10f2748cff973af7cb01634a6f4d7f6d",
+      "application_source": "apps/hexface/src/desktop_wm/manager/keyboard.rs"
+    },
+    {
+      "sdk_source": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/desktop_wm/picker.rs",
+      "sha256": "563f8243e59ab6a33ae669908796017300f79367533b2b72c96b82c41cc49af1",
+      "application_source": "apps/hexface/src/desktop_wm/manager/picker.rs"
+    },
+    {
+      "sdk_source": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/desktop_wm/preview.rs",
+      "sha256": "11cd64975a9a7a6b74c94b5c6b34d094d0dfe0a856bac5447fae21bc21c8d0a6",
+      "application_source": "apps/hexface/src/desktop_wm/manager/preview.rs"
+    }
+  ],
+  "protocol_inventory": "reports/hexface-wm-protocol-inventory.json"
+}

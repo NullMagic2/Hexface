@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-09",
+  "package": "libhextk-dev",
+  "package_version": "0.5.0-1",
+  "installed_sources_changed": false,
+  "new_cargo_dependencies": [],
+  "implemented_contracts": [
+    "SM45",
+    "SM46"
+  ],
+  "application_sources": [
+    "hexface-session/installation.rs",
+    "hexface-session/capabilities.rs",
+    "hexface-session/native.rs",
+    "hexface-session/runtime.rs",
+    "hexface-session/settings_editor.rs",
+    "hexface-session/settings_preferences.rs",
+    "hexface-session/mod.rs",
+    "apps/hexface/src/main.rs",
+    "apps/xfce_session/installation.rs",
+    "apps/xfce_session/mod.rs",
+    "src/desktop_installation.rs",
+    "apps/hexface/src/desktop_ui.rs"
+  ],
+  "source_reference": "reports/hexface-session-source-baseline.json",
+  "managed_installation": {
+    "ownership": "Exact file records, stable executable/alias filesystem identity, normalized roots and nonredirected parents qualify existing ownership. Cooperative same-user provenance, not a cryptographic adversarial-user boundary.",
+    "selection": "Native/retained entries and manager/settings/logout aliases; explicit persisted next-login selection; retained initial default. Native startup initializes only a missing private profile.",
+    "transaction": "One outer owned-file snapshot covers desktop, optional scaling controller and session overlay; returned failures restore the prior files/identities/mode/receipt. Existing foreign targets and changed images/aliases reject.",
+    "running_guard": "Manager-owned cooperative lease blocks install, selection and uninstall. Information-only capability requests do not take the lease.",
+    "preservation": "Modified retained-session XML, preferences, native profiles, stores and unrelated files survive uninstall.",
+    "limits": "Returned-failure rollback is not crash atomic. An interrupted transaction can leave backup/temporary files requiring explicit recovery. Host display-manager discovery and real-login deployment are separate."
+  },
+  "capabilities": {
+    "inventory": "One typed 21-feature Linux/X11 manifest separates implemented support, configured enablement and observed availability; unobserved runtime state is null. All 128 configuration flag combinations are checked.",
+    "consumers": [
+      "Configuration parser/startup dependency validation",
+      "Offline --session-capabilities",
+      "Pinned-owner --session-manager-capabilities",
+      "Native GetCapabilities",
+      "Native GetSessionPreferences and General Settings"
+    ],
+    "live_authority": "Optional services and policy refresh read-only. Public action calls still recheck their authorities; capability observations dispatch no action. Unknown helpers never imply availability.",
+    "unsupported": [
+      "Wayland startup",
+      "BSD privileged power fallback",
+      "TCP ICE",
+      "GTK modules"
+    ]
+  },
+  "validation": {
+    "passed_scenarios": 354,
+    "failed_scenarios": 0,
+    "suites": {
+      "desktop_installation": 7,
+      "desktop_settings": 6,
+      "desktop_ui": 6,
+      "desktop_ui_native": 5,
+      "panel_applications": 14,
+      "panel_session_menus": 12,
+      "session_capabilities": 3,
+      "session_clients": 11,
+      "session_end_session": 14,
+      "session_end_session_native": 1,
+      "session_ice": 8,
+      "session_installation": 6,
+      "session_legacy": 2,
+      "session_manager": 10,
+      "session_manager_native": 128,
+      "session_preferences": 9,
+      "session_preferences_native": 2,
+      "session_saving": 22,
+      "session_shutdown": 5,
+      "session_startup": 16,
+      "session_store": 19,
+      "session_system": 10,
+      "settings_catalog": 6,
+      "settings_display_native": 3,
+      "wm_session_protocols": 10,
+      "wm_session_protocols_native": 13,
+      "color_render_native": 5,
+      "panel_customization_native": 1
+    },
+    "commands": [
+      "cd apps/hexface && env -u DISPLAY -u DBUS_SESSION_BUS_ADDRESS cargo test --offline --no-fail-fast --test desktop_installation --test desktop_settings --test desktop_ui --test desktop_ui_native --test panel_applications --test panel_session_menus --test session_capabilities --test session_clients --test session_end_session --test session_end_session_native --test session_ice --test session_installation --test session_legacy --test session_manager --test session_manager_native --test session_preferences --test session_preferences_native --test session_saving --test session_shutdown --test session_startup --test session_store --test session_system --test settings_catalog --test settings_display_native --test wm_session_protocols --test wm_session_protocols_native -- --test-threads=1",
+      "cd apps/hexface && env -u DISPLAY -u DBUS_SESSION_BUS_ADDRESS cargo test --offline --test color_render_native final_ -- --test-threads=1",
+      "cd apps/hexface && env -u DISPLAY -u DBUS_SESSION_BUS_ADDRESS cargo test --offline --test panel_customization_native native_session_actions_gate_capabilities_require_confirmation_and_report_rejection -- --test-threads=1",
+      "PATH=/usr/bin:/bin python3 tools/build_hexface.py --check",
+      "PATH=/usr/bin:/bin python3 tools/build_hexface.py",
+      "cd apps/hexface && cargo fmt --all -- --check",
+      "python3 tools/xfce_behavior_matrix.py --data reports/hexface-session-milestones.json --output reports/hexface-session-milestones.html --check",
+      "python3 tools/xfce_behavior_matrix.py --check"
+    ],
+    "testing_counts": false,
+    "initial_failures": "The initial combined run had a transient panel update-label failure and an incoherent tiny-workarea fit. Both passed isolated reruns. A second geometry/origin observation now rejects mixed native snapshots. A subsequent all-dialog run exposed delayed scale acknowledgements being mistaken for user size changes; fitting now observes every native scale-change generation (including transitions that return to the same scale between polls), brackets root scale and geometry, and retains requested intent until the matching size settles. The affected full native suites and selected regressions were rerun.",
+    "logs": [
+      "sm45-sm46-acceptance.log",
+      "sm45-sm46-native-final.log",
+      "sm45-sm46-all-dialogs.log",
+      "sm45-sm46-density-final.log",
+      "sm45-sm46-session-ui-final.log",
+      "sm45-sm46-color.log",
+      "sm45-sm46-panel.log"
+    ]
+  },
+  "release_limits": [
+    "No complete upstream/Rust differential qualification",
+    "Physical power/sleep/lock/update and monitor hardware qualification remain external gates",
+    "No host login or managed-default selection performed",
+    "Four binaries use unchanged installed SDK sources"
+  ]
+}

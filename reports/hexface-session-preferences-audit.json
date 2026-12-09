@@ -1,0 +1,158 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-09",
+  "package": "libhextk-dev",
+  "package_version": "0.5.0-1",
+  "installed_sources_changed": false,
+  "new_cargo_dependencies": [],
+  "implemented_contracts": [
+    "SM39",
+    "SM40",
+    "SM41"
+  ],
+  "application_sources": [
+    "hexface-session/mod.rs",
+    "hexface-session/native.rs",
+    "hexface-session/logout.rs",
+    "hexface-session/autostart_editor.rs",
+    "hexface-session/client_editor.rs",
+    "hexface-session/preferences.rs",
+    "hexface-session/startup.rs",
+    "apps/hexface/src/session_actions.rs",
+    "apps/hexface/src/main.rs",
+    "apps/hexface/src/logout_main.rs",
+    "apps/hexface/src/preferences_main.rs",
+    "apps/xfce_session/appearance.rs",
+    "apps/xfce_session/settings_dashboard.rs",
+    "apps/hexface/src/settings_catalog.rs",
+    "apps/xfce_session/mod.rs",
+    "apps/hexface/compat.rs"
+  ],
+  "source_reference": {
+    "baseline": "reports/hexface-session-source-baseline.json",
+    "version": "xfce4-session 4.20.4",
+    "files": [
+      "reference/upstream/xfce4-session-4.20.4/xfce4-session-logout/main.c",
+      "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-logout-dialog.c",
+      "reference/upstream/xfce4-session-4.20.4/settings/xfae-model.c",
+      "reference/upstream/xfce4-session-4.20.4/settings/session-editor.c",
+      "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-client-dbus.xml"
+    ]
+  },
+  "logout": {
+    "dialog": "Manager owns one serialized native action picker for show_dialog=true. Refresh current policy/inhibitors/capabilities/update captions; revalidate request ID, displayed caption and action at selection. Cancel/Escape/destruction and stale selection cannot start save/live effects. Power retarget uses a new checked intent and cannot upgrade original allow_save=false.",
+    "ui": "Installed SDK controls, accessible captions, output fitting and a scrolled viewport. Explicit keyboard selection; no action on focus loss. Native panel hands off on its existing bounded worker and reuses its local handoff window. Retained external managers keep existing frontend discovery.",
+    "cli": {
+      "built_program": "hexface-session-logout",
+      "desktop_dispatch": "hextk-desktop-session --session-logout [flags]",
+      "invocation_alias": "Existing selected-session xfce4-session-logout image links use compatible option parsing. No host link or login selection is installed in this task.",
+      "actions": [
+        "--logout/-l",
+        "--halt/-h",
+        "--reboot/-r",
+        "--suspend/-s",
+        "--hibernate/-i",
+        "--hybrid-sleep/-b",
+        "--switch-user/-u"
+      ],
+      "other_flags": [
+        "--fast/-f",
+        "--version/-V",
+        "--help/--help-all/-?"
+      ],
+      "semantics": "Default asks for manager dialog. Fast means allow_save=false only, as in source. Long/short/combined forms are checked before connecting; info needs no display/bus. Pin manager destination/reply and report accepted request rather than completed OS power.",
+      "divergence": "Conflicting, duplicate, unknown and information/action mixtures reject, instead of source silent action precedence. GTK display options are unsupported; the manager owns its admitted display."
+    }
+  },
+  "autostart_editor": {
+    "entrypoints": [
+      "Settings dashboard: Application Autostart",
+      "hexface-session-settings --autostart",
+      "hextk-desktop-session --session-preferences --autostart"
+    ],
+    "observation": "SM09 user/system precedence, effective source and immutable complete same-basename source/override identities and bytes. All eight RunHook choices; enabled/eligible/reason are distinct.",
+    "edits": "Add/edit/toggle/remove write only user autostart directory. System entries copy to local override, removal masks lower source with Hidden=true. Preserve unknown/localized keys, comments and unrelated groups. Enabling foreign OnlyShowIn adds override; removing only current-desktop NotShowIn leaves other desktops intact.",
+    "validation": "Bounded single desktop basename, fields and literal command validation. Save/edit never launches metadata. Missing/invalid executable or unsupported file representation fails visibly.",
+    "write_authority": "Pinned directory/file handles, no-follow/nonblocking bounded regular-file reads, single hard-link constraint; owner UID and owner-only write authority for user directory. Exact stale/removed/replaced/new-shadow checks, cooperative lease, unique 0600 temporary, sync and atomic replacement, post-publication comparison. System bytes unchanged.",
+    "limits": "Strict simple ASCII .desktop names; unsupported symlink/hardlink/nonregular/malformed records are diagnosed, not rewritten. A cooperative lock is not kernel CAS against uncooperative writers; a final external race can be reported after publication. A crashed writer lease requires explicit recovery."
+  },
+  "running_client_editor": {
+    "entrypoints": [
+      "Settings dashboard: Running Applications",
+      "hexface-session-settings --clients",
+      "hextk-desktop-session --session-preferences --clients"
+    ],
+    "transport": "Additional bounded native GetRunningClients, SetClientPreferences and TerminateClient RPCs. Manager/client identity uses unique manager owner, nonce-qualified path/ID, exact transport generation and observed priority/restart style. Unrelated metadata is preserved.",
+    "authorization": "Current same-UID process credentials and manager authority, available Idle state, fresh save-policy permission for preference writes and logout policy for termination. Ordinary client setters remain unique-owner-only. Standard client Terminate is now implemented for its own current owner under system_actions.",
+    "live_ui": "Poll current observations every 500 ms. Preserve typed form data only while the selected observation is unchanged. Changed/disappeared selection clears confirmation; manager replacement fails closed without rebinding. Keyboard, accessible controls and scroll-to-focus use installed SDK.",
+    "termination": "Separate confirmed friendly Stop/Die and explicit owned-only force. Suppress retry of exact owned launch ticket without silently changing RestartStyleHint. Seven-second deadline reaps actual owned Child handles or retires borrowed protocol peer; borrowed/saved/reported PID never creates kill authority. Completion/failure diagnostics remain visible.",
+    "divergence": "Source editor resets restart style during termination; this editor keeps policy edits explicit and separate. Native editor API permits limited same-user settings operations without weakening ordinary client property ownership."
+  },
+  "build": {
+    "binaries": [
+      "hextk-desktop-session",
+      "hextk-display-scaling",
+      "hexface-session-logout",
+      "hexface-session-settings"
+    ],
+    "dependency_source": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/Cargo.toml",
+    "rollout": "Four SDK-based build outputs; stable installed desktop image already contains dispatcher/editor code. This task does not install binaries, switch default login or complete remaining deployment milestones."
+  },
+  "validation": {
+    "status": "scoped-passed",
+    "combined_log": "apps/hexface/target/sm39-sm41-acceptance.log",
+    "viewport_recheck_log": "apps/hexface/target/sm39-viewport-recheck.log",
+    "commands": [
+      "cd apps/hexface && env -u DBUS_SESSION_BUS_ADDRESS -u DISPLAY /usr/bin/cargo test --offline --no-fail-fast --test session_preferences --test session_preferences_native --test settings_catalog --test session_shutdown --test session_system --test session_store --test session_end_session --test session_end_session_native --test session_legacy --test session_ice --test session_saving --test session_clients --test session_startup --test session_manager --test session_manager_native --test desktop_settings --test panel_session_menus --test wm_session_protocols --test wm_session_protocols_native --test desktop_installation --test panel_applications -- --test-threads=1",
+      "cd apps/hexface && env -u DBUS_SESSION_BUS_ADDRESS -u DISPLAY /usr/bin/cargo test --offline --test panel_customization_native native_session_actions_gate_capabilities_require_confirmation_and_report_rejection -- --test-threads=1",
+      "cd apps/hexface && env -u DBUS_SESSION_BUS_ADDRESS -u DISPLAY /usr/bin/cargo test --offline --test session_manager_native workspace_logout_alias_preserves_invocation_name_when_forwarding_to_the_installed_sdk_build -- --test-threads=1",
+      "cd apps/hexface && env -u DBUS_SESSION_BUS_ADDRESS -u DISPLAY /usr/bin/cargo test --offline --test session_preferences_native -- --test-threads=1",
+      "cd apps/hexface && env -u DBUS_SESSION_BUS_ADDRESS -u DISPLAY /usr/bin/cargo test --offline --test session_manager_native real_cli_manager_opens_one_native_logout_picker_and_escape_keeps_the_private_session_idle -- --test-threads=1",
+      "PATH=/usr/bin:/bin python3 tools/build_hexface.py --check",
+      "PATH=/usr/bin:/bin python3 tools/build_hexface.py",
+      "cd apps/hexface && /usr/bin/cargo fmt --all -- --check",
+      "python3 tools/xfce_behavior_matrix.py --data reports/hexface-session-milestones.json --output reports/hexface-session-milestones.html --check",
+      "python3 tools/xfce_behavior_matrix.py --check"
+    ],
+    "suites": {
+      "desktop_installation": 7,
+      "desktop_settings": 6,
+      "panel_applications": 14,
+      "panel_session_menus": 12,
+      "session_clients": 11,
+      "session_end_session": 14,
+      "session_end_session_native": 1,
+      "session_ice": 8,
+      "session_legacy": 2,
+      "session_manager": 10,
+      "session_manager_native": 116,
+      "session_preferences": 9,
+      "session_preferences_native": 2,
+      "session_saving": 22,
+      "session_shutdown": 5,
+      "session_startup": 16,
+      "session_store": 18,
+      "session_system": 10,
+      "settings_catalog": 6,
+      "wm_session_protocols": 10,
+      "wm_session_protocols_native": 13,
+      "panel_customization_native (selected session actions)": 1
+    },
+    "passed": 313,
+    "failed": 0,
+    "suite_scope": "Twenty-one complete suite coverages including one separately added workspace-alias case, and one selected existing panel session-action regression. Three viewport/real-picker rechecks are not counted again.",
+    "tests_add_implementation_credit": false,
+    "acceptance": "Private Xvfb/Xorg, session/system buses and temporary XDG/installation roots. Actual native keyboard controls and real CLI alias/default picker/Escape, every admitted long/short option, current update captions, passive launcher metadata, stale file/client/owner checks, live additions preserving draft, independent D-Bus clients, restored libSM force handle and foreign-process survival.",
+    "ignored_harnesses": "Three subprocess-only ignored entries are executed by passing parents without duplicate counting.",
+    "upstream_differential_acceptance": "not-run"
+  },
+  "limits": [
+    "No host logout/lock/switch/power action, installation or native login selection.",
+    "Secure locker and system services remain external authorities; no hardware/security certification.",
+    "Autostart overrides have cooperative concurrency protection with explicit last-race/crash-lease limits.",
+    "User confirms irreversible client termination; stopped applications are not restored by this editor.",
+    "Remaining SM42–SM46 preference/accessibility/rollout/capability contracts retain their own status; SM45 remains partial."
+  ],
+  "saved_general_ui_extension": "reports/hexface-session-settings-ui-audit.json",
+  "saved_general_ui_extension_note": "SM42–SM44 extend this stage with owned saved-session editing, typed general settings, shared native session accessibility/display adoption and bounded logical thumbnails. Historical acceptance counts describe this earlier stage."
+}

@@ -1,0 +1,185 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-09",
+  "package": "libhextk-dev",
+  "package_version": "0.5.0-1",
+  "installed_sources_changed": false,
+  "new_cargo_dependencies": [],
+  "implemented_contracts": [
+    "SM31",
+    "SM32"
+  ],
+  "application_sources": [
+    "hexface-session/end_session.rs",
+    "hexface-session/end_session_prompt.rs",
+    "hexface-session/native.rs",
+    "hexface-session/saving.rs",
+    "hexface-session/mod.rs"
+  ],
+  "source_reference": {
+    "baseline": "reports/hexface-session-source-baseline.json",
+    "version": "xfce4-session 4.20.4",
+    "files": [
+      "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-manager-dbus.xml",
+      "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-manager.c",
+      "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-inhibitor.c",
+      "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-inhibition.h"
+    ],
+    "public_methods": [
+      {
+        "name": "Logout",
+        "in": "bb",
+        "out": ""
+      },
+      {
+        "name": "Shutdown",
+        "in": "b",
+        "out": ""
+      },
+      {
+        "name": "Restart",
+        "in": "b",
+        "out": ""
+      },
+      {
+        "name": "Inhibit",
+        "in": "susu",
+        "out": "u"
+      },
+      {
+        "name": "Uninhibit",
+        "in": "u",
+        "out": ""
+      },
+      {
+        "name": "IsInhibited",
+        "in": "u",
+        "out": "b"
+      }
+    ],
+    "behavior": "Any matching inhibition bit restricts the corresponding operation; source flags are logout=1, switch=2, suspend=4 and idle=8. Logout bb selects direct or ASK confirmation; Restart/Shutdown each retain their b allow_save signature."
+  },
+  "inhibitors": {
+    "owner": "One server-owned bounded registry. Inhibit authenticates current unique caller/process through existing daemon credential checks; cookies bind to that unique owner, retain app/reason/toplevel/flag metadata and do not confer PID/window execution authority.",
+    "cookies": "Randomized initial u32 followed by checked monotonic allocation. Zero is not issued and a cookie is never reused during the manager incarnation. Restart creates a new cookie namespace; no historical lease survives manager loss.",
+    "limits": {
+      "leases": 256,
+      "leases_per_owner": 64,
+      "app_id_bytes": 255,
+      "reason_bytes": 4096,
+      "known_flags": 15
+    },
+    "flags": "Creation requires at least one known bit; query flags=0 returns false and unknown bits reject. Query semantics are any matching bit. Logout restrictions cover Logout/Restart/Shutdown, switch covers SwitchUser, suspend covers suspend/hibernate/hybrid sleep; checkpoint and explicit manual Lock are independent. Idle inhibition remains observable for later automatic-idle policy.",
+    "release": "Uninhibit requires the creating unique caller. Unknown/stale cookie returns InvalidArgs; foreign release returns AccessDenied. Authentic daemon NameOwnerChanged removes only that dead unique owner's leases.",
+    "lifetime": "End-session requests become manager-owned after admission and do not vanish merely because an acknowledging panel connection closes. Inhibition leases, in contrast, expire with their creating unique bus caller.",
+    "restrictions": "Fresh native authorize checks registry restrictions for admitted operations. New inhibitors are rechecked before confirmation, shared-save startup and friendly protocol commit."
+  },
+  "end_session": {
+    "intent": "EndSessionCoordinator allocates monotonic request IDs and stores typed Logout/Restart/Shutdown action, authenticated requester, original allow_save, effective save choice, fresh policy revision, session name, phase and shared save generation. Only one request is active.",
+    "phases": [
+      "AwaitingDialog",
+      "Ready",
+      "Saving",
+      "Prepared",
+      "Committed"
+    ],
+    "admission": "Public exact-signature methods require Idle, an available shared save coordinator, fresh action-specific administrative policy and no applicable inhibition. Repeats cannot overwrite another action. Direct requests start preparation; show_dialog requests reserve intent without starting save callbacks. Pending dialog prevents another global/local save from stealing the slot.",
+    "save_intent": "Original allow_save=false cannot later become true. Confirmation may disable requested saving; fresh SaveOnExit/kiosk observations qualify effective durable intent. Save startup re-observes the selected policy, snapshots current session name and binds the request before callback publication, including an empty-client synchronous completion. Non-saving shutdown still queries clients for unfinished work; it does not write restore records.",
+    "completion": "Shared SaveCoordinator completion updates only the matching generation. Refusal/cancellation clears intent and restores existing main-manager state. Late callbacks/dialog results cannot consume a newer request. Prepared and failed friendly-end phases can recover without recommitting an old request.",
+    "durability": "A public end action requiring durable save cannot commit when its generation has no successful persistence receipt. Failed required persistence cancels the prepared protocol operation and preserves live session authority, allowing explicit retry.",
+    "commit": "Explicit commit_client_end_session uses the selected action and requested save allowance for fresh authorization, rechecks inhibition and legacy admission, and commits a cloned matching prepared intent once before friendly End/Stop publication. SM29 ShutdownCommand hooks stay behind this explicit commit and their separate opt-in execution policy.",
+    "scope": "Preparation/client-protocol commitment does not implement XSMP Die, forced process cleanup, manager exit or OS power dispatch. CanRestart/CanShutdown remain false while final OS execution is unavailable; direct method admission describes typed preparation only. Status explicitly labels final_action_pending and os_action_completed=false.",
+    "query": "Native Authorize supplies a decision and does not execute an operation; legacy operation_implemented=false preserves that query meaning. Admission implementation and actual OS completion are reported separately."
+  },
+  "prompt": {
+    "view": "Installed-SDK native Window, named confirmation/cancel controls and save-session checkbox. The prompt is a local UI value and never becomes a non-Send field of ManagerService.",
+    "choice": "The public Logout(show_dialog=true) view confirms the requested Logout action instead of exposing extra unavailable power choices. It returns only request_id/confirmed/allow_save. Original no-save cannot be upgraded by a checked widget.",
+    "freshness": "The manager rechecks action policy and inhibitors on confirmation. Cancellation works without new authorization; stale confirmation IDs reject. Escape, close and Cancel produce cancellation intent.",
+    "runtime": "CLI processes the prompt while continuing manager UI/authority/policy polling. Five-minute confirmation ceiling and explicit CLI duration bound waiting. UI failure/closure/cancellation cannot start a second save. The view destroys its native window on exit.",
+    "accessibility": "SDK owns text/button/check accessibility, default button behavior, focus, keyboard and display-scale rendering. No host-input grab or UI-driven OS action is introduced."
+  },
+  "declared_divergences": [
+    "Caller ownership, caller-death cleanup and explicit unknown/foreign cookie errors improve the permissive global upstream cookie store.",
+    "Creation rejects zero/unknown flags and bounded metadata/quota violations instead of accepting arbitrary flag words.",
+    "Randomized initial monotonic cookies replace permissive reusable/global cookie behavior within one manager incarnation.",
+    "The native confirmation view confirms the requested action; source ASK may offer additional actions. Final OS capabilities remain false until a supported executor exists.",
+    "Five-minute prompt waiting ceiling and explicit CLI duration preserve bounded recovery.",
+    "Accepted requests prepare a typed save/end intent and require explicit friendly protocol commit; they do not implicitly terminate the manager or issue OS actions."
+  ],
+  "validation": {
+    "status": "scoped-passed",
+    "pure_model_log": "apps/hexface/target/sm31-sm32-model.log",
+    "pure_model_passed": 14,
+    "pure_model_failed": 0,
+    "tests_add_implementation_credit": false,
+    "native_result": "All five SM31/SM32 native manager scenarios and the unchanged installed-SDK prompt acceptance passed in the root combined run.",
+    "commands": [
+      "cd apps/hexface && env -u DBUS_SESSION_BUS_ADDRESS -u DISPLAY /usr/bin/cargo test --offline --no-fail-fast --test session_store --test session_end_session --test session_end_session_native --test session_legacy --test session_ice --test session_saving --test session_clients --test session_startup --test session_manager --test session_manager_native --test desktop_settings --test panel_session_menus --test wm_session_protocols --test wm_session_protocols_native --test desktop_installation --test panel_applications -- --test-threads=1",
+      "python3 tools/build_hexface.py --check",
+      "python3 tools/build_hexface.py",
+      "cd apps/hexface && /usr/bin/cargo fmt --all -- --check",
+      "python3 tools/xfce_behavior_matrix.py --data reports/hexface-session-milestones.json --output reports/hexface-session-milestones.html --check",
+      "python3 tools/xfce_behavior_matrix.py --check"
+    ],
+    "pure_cases": [
+      "all_inhibitor_flag_combinations_preserve_metadata_and_use_any_matching_bit",
+      "foreign_unknown_and_invalid_inhibitor_requests_are_atomic",
+      "owner_death_releases_only_its_leases_and_cookies_are_not_reused",
+      "per_owner_and_global_inhibitor_budgets_do_not_damage_existing_leases",
+      "action_restrictions_do_not_confuse_checkpoint_manual_lock_and_automatic_idle",
+      "all_end_actions_freeze_requested_save_without_turning_policy_into_os_execution",
+      "overlapping_end_requests_cannot_replace_an_admitted_action",
+      "prompt_confirmation_reobserves_save_policy_and_current_session_name",
+      "cancelling_or_expiring_a_dialog_never_consumes_a_future_request",
+      "late_inhibitors_block_confirmation_start_and_commit_without_mutating_intent",
+      "preparation_and_commit_are_generation_qualified_and_one_shot",
+      "save_refusal_clears_current_intent_and_late_failure_cannot_cancel_the_next_generation",
+      "user_disabling_save_and_original_allow_save_false_cannot_be_upgraded_by_later_policy",
+      "failed_friendly_end_phase_allows_a_new_request_without_recommitting_old_intent"
+    ],
+    "native_cases": [
+      "manager_inhibitors_are_caller_owned_cover_all_flags_and_cleanup_on_unique_owner_death",
+      "public_end_actions_serialize_exact_signatures_and_preserve_allow_save_without_claiming_os_execution",
+      "end_dialog_cancel_stale_confirmation_and_changed_save_policy_cannot_start_another_operation",
+      "end_action_checks_new_inhibitors_before_friendly_commit_and_commits_only_once",
+      "inhibited_and_refused_end_requests_leave_existing_clients_alive_and_allow_fresh_retry",
+      "installed_sdk_prompt_confirm_cancel_escape_and_save_checkbox_return_generation_qualified_intent_only"
+    ],
+    "scope": "Private Xvfb, D-Bus, temporary homes and installed SDK widget events. No live desktop/logout/power action is an acceptance target. Full upstream differential remains not-run.",
+    "combined_log": "apps/hexface/target/sm29-sm32-acceptance.log",
+    "combined_suites": {
+      "desktop_installation": 7,
+      "desktop_settings": 6,
+      "panel_applications": 14,
+      "panel_session_menus": 12,
+      "session_clients": 11,
+      "session_end_session": 14,
+      "session_end_session_native": 1,
+      "session_ice": 8,
+      "session_legacy": 2,
+      "session_manager": 10,
+      "session_manager_native": 88,
+      "session_saving": 22,
+      "session_startup": 16,
+      "session_store": 18,
+      "wm_session_protocols": 10,
+      "wm_session_protocols_native": 13
+    },
+    "combined_passed": 252,
+    "combined_failed": 0
+  },
+  "limits": [
+    "SM33 friendly/forced termination and manager-exit completion remain separate; SM34 and subsequent OS capabilities/actions remain separate.",
+    "Idle restriction metadata is queryable; automatic idle policy remains a later contract. Explicit manual Lock is not suppressed by an idle-only inhibitor.",
+    "No arbitrary client metadata or toplevel_xid becomes a process-termination or OS authority.",
+    "Confirmation is for the requested action; no unavailable extra power choices or final OS execution is claimed.",
+    "A client may exit after accepting friendly EndSession; cancellation cannot resurrect an already-exited application.",
+    "Full upstream differential/release qualification is separate from scoped source-status implementation and tests."
+  ],
+  "system_actions_extension": "reports/hexface-session-system-actions-audit.json",
+  "system_actions_extension_note": "SM33–SM35 add explicitly enabled bounded client/owned-child cleanup, final manager exit, pinned logind power and ordered lock/sleep. Earlier limits are historical to the audited stage; default/older configurations remain disabled. See the extension for current scope and acceptance.",
+  "live_actions_extension": "reports/hexface-session-live-actions-audit.json",
+  "live_actions_extension_note": "SM36–SM38 add native Lock/SwitchUser, prepared-update captions/queueing, accepted action hooks and retained-authority Idle recovery. Earlier limits describe the prior audited stage; system actions/autostart remain explicit opt-ins. See current extension validation and declared differences.",
+  "native_preferences_extension": "reports/hexface-session-preferences-audit.json",
+  "native_preferences_extension_note": "SM39–SM41 extend prior stage with manager-owned native action picker/compatible logout options, user autostart overrides and current-client preferences/confirmed owned-only termination. Historical limits describe that stage; source-status credit excludes tests. See extension for current acceptance and concurrency/rollout limits."
+}

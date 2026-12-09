@@ -1,0 +1,149 @@
+//! Module: hexface.bin.desktop
+//! Purpose: Run Hexface using the installed HexTk development SDK.
+//! Created: 2026-12-06
+//! Architecture: The desktop application imports the application facade and installed SDK.
+
+extern crate hexface as hex_toolkit;
+
+#[path = "../../xfce_session/mod.rs"]
+mod desktop;
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let mut session_arguments = std::env::args().skip(1).collect::<Vec<_>>();
+    let alias = std::env::args().next().and_then(|p| {
+        std::path::Path::new(&p)
+            .file_name()
+            .map(|s| s.to_string_lossy().into_owned())
+    });
+    if matches!(
+        alias.as_deref(),
+        Some("hexface-session-settings" | "xfce4-session-settings")
+    ) {
+        return hexface::session_manager::preferences_command(session_arguments);
+    }
+    if alias.as_deref() == Some("hexface-session-manager") {
+        if session_arguments.as_slice() == ["--help"] {
+            println!(
+                "HexTk Hexface native session manager: --config PATH, --session-manager-config PATH, --display DISPLAY, --duration SECONDS"
+            );
+            return Ok(());
+        }
+        let current = std::env::current_exe()?;
+        let prefix = current
+            .parent()
+            .and_then(|p| p.parent())
+            .ok_or("missing managed prefix")?;
+        let managed = hexface::session_manager::ManagedSessionInstallation::from_prefix(prefix)?
+            .ok_or("manager alias needs a managed installation")?;
+        if !session_arguments.iter().any(|s| {
+            matches!(
+                s.as_str(),
+                "--session-capabilities"
+                    | "--session-manager-capabilities"
+                    | "--session-manager-status"
+                    | "--session-manager-list-sessions"
+                    | "--session-manager"
+            )
+        }) {
+            session_arguments.insert(0, "--session-manager".into());
+        }
+        if session_arguments.iter().any(|s| s == "--session-manager") {
+            if !session_arguments.iter().any(|s| s == "--config") {
+                session_arguments.extend([
+                    "--config".into(),
+                    managed
+                        .desktop()
+                        .preferences_path()
+                        .to_string_lossy()
+                        .into_owned(),
+                ]);
+            }
+            session_arguments.extend([
+                "--managed-prefix".into(),
+                prefix.to_string_lossy().into_owned(),
+            ]);
+        }
+        return hexface::session_manager::command(session_arguments.into_iter());
+    }
+    if matches!(
+        alias.as_deref(),
+        Some("xfce4-session-logout" | "hexface-session-logout")
+    ) {
+        return hexface::session_manager::logout_command(session_arguments);
+    }
+    if session_arguments
+        .first()
+        .is_some_and(|s| s == "--session-logout")
+    {
+        session_arguments.remove(0);
+        return hexface::session_manager::logout_command(session_arguments);
+    }
+    if session_arguments
+        .first()
+        .is_some_and(|s| s == "--session-preferences")
+    {
+        session_arguments.remove(0);
+        return hexface::session_manager::preferences_command(session_arguments);
+    }
+    if session_arguments.iter().any(|arg| {
+        matches!(
+            arg.as_str(),
+            "--session-manager"
+                | "--session-manager-status"
+                | "--session-manager-list-sessions"
+                | "--session-capabilities"
+                | "--session-manager-capabilities"
+        )
+    }) {
+        let result = hexface::session_manager::command(session_arguments.into_iter());
+        if let Err(error) = &result {
+            if let Some(status) = error.downcast_ref::<hexface::session_manager::SessionExit>() {
+                std::process::exit(status.0);
+            }
+        }
+        return result;
+    }
+    let mut arguments = std::env::args().skip(1);
+    let mode = arguments.next();
+    if mode.as_deref() == Some("--pointer-typing-worker") {
+        let display = arguments.next().ok_or("missing typing-worker display")?;
+        if arguments.next().is_some() {
+            return Err("unexpected typing-worker argument".into());
+        }
+        return hexface::pointer_policy::typing::run(&display).map_err(Into::into);
+    }
+    if mode.as_deref() == Some("--native-plugin") {
+        let kind = arguments.next().ok_or("missing native plugin kind")?;
+        if arguments.next().is_some() {
+            return Err("unexpected native plugin argument".into());
+        }
+        return hexface::native_plugins::run_child(&kind).map_err(Into::into);
+    }
+    let color_arguments = std::env::args().skip(1).collect::<Vec<_>>();
+    if color_arguments.iter().any(|arg| {
+        matches!(
+            arg.as_str(),
+            "--color-policy"
+                | "--color-status"
+                | "--color-import"
+                | "--color-validate"
+                | "--color-assign"
+                | "--color-default"
+                | "--color-remove"
+                | "--color-reset"
+                | "--color-enable"
+                | "--color-renderer"
+                | "--color-calibration"
+                | "--color-publication"
+        )
+    }) {
+        return hexface::color_policy::command(color_arguments.into_iter());
+    }
+    let result = desktop::run();
+    if let Err(error) = &result {
+        if let Some(status) = error.downcast_ref::<hexface::session_manager::SessionExit>() {
+            std::process::exit(status.0);
+        }
+    }
+    result
+}

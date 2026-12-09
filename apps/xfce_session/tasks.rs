@@ -1,0 +1,1374 @@
+//! Module: hexface.apps.tasks
+//! Purpose: Render filtered/grouped tasks with overflow, cycling and fenced drag activation.
+//! Created: 2026-12-06
+//! Architecture: Per-surface native adapters consume pure panel_tasks policy and installed-SDK
+//! X11/widget/menu APIs. Preferences live in the profile-aware composition record.
+
+use super::*;
+use hex_toolkit::panel_customization::PanelCustomizationStore;
+use hex_toolkit::panel_tasks::*;
+use hex_toolkit::widget::{WidgetEventKind, WidgetState};
+use hex_toolkit::x11::{X11AtomName, X11DesktopOperation as O, X11DesktopResult as R};
+use std::time::{Duration, Instant};
+
+const MAX_METADATA_BYTES: usize = 1024;
+const MAX_FRAME_DEPTH: usize = 8;
+const URGENCY_HINT: u32 = 1 << 8;
+const LEFT_BUTTON_MASK: u16 = 1 << 8;
+const CONTROL_MASK: u32 = 1 << 2;
+const META_CARDINAL: u32 = 6;
+const META_ATOM: u32 = 4;
+const LEFT_BUTTON: u32 = 1;
+const MIN_CAPTION_CHARS: usize = 4;
+const APPROX_CHARACTER_WIDTH: u32 = 8;
+struct TaskProperty {
+    format: u8,
+    kind: u32,
+    bytes: Vec<u8>,
+}
+
+const OVERFLOW_CAPTION: &str = "▾";
+
+#[derive(Clone, Default)]
+pub(super) struct InputState {
+    model: TaskModel,
+    ids: Vec<u32>,
+    menus: Vec<Menu>,
+    generation: u64,
+    pressed: Option<u32>,
+    manual_drag: Option<(u32, u64, Vec<u32>)>,
+    manual_grip: Option<hex_toolkit::widget::WeakWidgetState>,
+    xdnd: Option<(u32, hex_toolkit::gdk_drag::WeakGdkDropContext)>,
+    xdnd_seen: bool,
+    hits: Vec<(u32, hex_toolkit::geometry::PixelRect)>,
+    wheels: std::collections::VecDeque<bool>,
+    cycling: bool,
+}
+
+pub(super) struct TaskView {
+    pub(super) input: Rc<RefCell<InputState>>,
+    groups: Vec<TaskGroup>,
+    settings: TaskSettings,
+    metadata: BTreeMap<u32, TaskMetadata>,
+    rows: Vec<WidgetBox>,
+    group_buttons: BTreeMap<String, MenuButton>,
+    menu_items: Vec<(u32, MenuItem)>,
+    last_bounds: Option<hex_toolkit::geometry::PixelRect>,
+    overflow: Option<MenuButton>,
+    overflow_menu: Option<Menu>,
+    visible_count: usize,
+    control_length: u32,
+    row_lengths: Vec<u32>,
+    horizontal: bool,
+    viewport_minimum: Option<(bool, i32)>,
+    dwell: DragDwell,
+    started: Instant,
+}
+
+impl Default for TaskView {
+    fn default() -> Self {
+        Self {
+            input: Rc::new(RefCell::new(InputState::default())),
+            groups: Vec::new(),
+            settings: TaskSettings::default(),
+            metadata: BTreeMap::new(),
+            rows: Vec::new(),
+            group_buttons: BTreeMap::new(),
+            menu_items: Vec::new(),
+            last_bounds: None,
+            overflow: None,
+            overflow_menu: None,
+            visible_count: 0,
+            control_length: 1,
+            row_lengths: Vec::new(),
+            horizontal: true,
+            viewport_minimum: None,
+            dwell: DragDwell::default(),
+            started: Instant::now(),
+        }
+    }
+}
+
+impl TaskView {
+    pub(super) fn status(&self, panel: Option<&Window>) -> serde_json::Value {
+        let bounds = |w: WidgetState| {
+            let b = w.allocation();
+            let (x, y) = panel
+                .and_then(|p| w.translate_coordinates(&p.widget(), 0, 0).ok().flatten())
+                .unwrap_or((b.x, b.y));
+            vec![x, y, b.width, b.height]
+        };
+        let groups=self.groups.iter().map(|g|serde_json::json!({"key":g.key,"application":g.application,"windows":g.windows,"urgent":g.urgent,"bounds":self.group_buttons.get(&g.key).map(|b|bounds(b.widget()))})).collect::<Vec<_>>();
+        let overflow = self.overflow.as_ref().map(
+            |b| serde_json::json!({"visible":b.widget().is_visible(),"bounds":bounds(b.widget()),"open":self.overflow_menu.as_ref().is_some_and(|m|m.widget().get_mapped()),"selected":self.overflow_menu.as_ref().and_then(|m|m.shell().get_selected_item()).and_then(|i|i.get_label().ok().flatten())}),
+        );
+        serde_json::json!({"settings":self.settings.value(),"generation":self.input.borrow().generation,"visible_groups":self.visible_count,"groups":groups,"overflow":overflow})
+    }
+}
+
+impl App {
+    pub(super) fn observe_task_metadata(
+        &self,
+        snapshot: &DesktopSnapshot,
+        monitors: &[GdkMonitorSnapshot],
+    ) -> BTreeMap<u32, TaskMetadata> {
+        if snapshot.tasks.is_empty() {
+            return BTreeMap::new();
+        }
+        let read = |id: u32, name: &[u8]| -> Result<Option<TaskProperty>> {
+            match self.panel_x11(O::ReadProperty {
+                window: Some(match self.panel_x11(O::PeerWindow { id })? {
+                    R::PeerWindow(p) => p,
+                    _ => return Err("task peer".into()),
+                }),
+                name: X11AtomName::new(name.to_vec())?,
+            })? {
+                R::Property(p) => Ok(p.and_then(|p| {
+                    let data = p.data?;
+                    let bytes = data.encoded();
+                    if p.bytes_after != 0 || bytes.len() > MAX_METADATA_BYTES {
+                        return None;
+                    }
+                    Some(TaskProperty {
+                        format: p.format,
+                        kind: p.property_type.map(|a| a.id()).unwrap_or(0),
+                        bytes: bytes.to_vec(),
+                    })
+                })),
+                _ => Err("task property".into()),
+            }
+        };
+        let attention = self.task_atom_id(b"_NET_WM_STATE_DEMANDS_ATTENTION").ok();
+        let hint_type = self.task_atom_id(b"WM_HINTS").unwrap_or(META_CARDINAL);
+        let outputs: Vec<_> = monitors
+            .iter()
+            .map(|m| (m.plug_name.clone(), m.native_bounds))
+            .collect();
+        snapshot
+            .tasks
+            .iter()
+            .map(|task| {
+                let class = read(task.window, b"WM_CLASS")
+                    .ok()
+                    .flatten()
+                    .filter(|p| p.format == 8)
+                    .map(|p| p.bytes[..p.bytes.len().min(MAX_METADATA_BYTES)].to_vec())
+                    .and_then(|b| {
+                        let mut fields = b.split(|c| *c == 0);
+                        let instance = fields.next().unwrap_or_default();
+                        let class = fields.next().filter(|s| !s.is_empty()).unwrap_or(instance);
+                        std::str::from_utf8(class)
+                            .ok()
+                            .map(str::trim)
+                            .filter(|s| !s.is_empty() && !s.chars().any(char::is_control))
+                            .map(str::to_owned)
+                    });
+                let words = |name: &[u8], kind: u32| -> Vec<u32> {
+                    read(task.window, name)
+                        .ok()
+                        .flatten()
+                        .filter(|p| p.format == 32 && p.kind == kind)
+                        .map(|p| {
+                            p.bytes
+                                .chunks_exact(4)
+                                .take(MAX_METADATA_BYTES / 4)
+                                .map(|b| u32::from_le_bytes(b.try_into().unwrap()))
+                                .collect()
+                        })
+                        .unwrap_or_default()
+                };
+                let hints = words(b"WM_HINTS", hint_type);
+                let urgent = hints.first().is_some_and(|h| h & URGENCY_HINT != 0)
+                    || attention.is_some_and(|a| words(b"_NET_WM_STATE", META_ATOM).contains(&a));
+                let output = self
+                    .task_bounds(task.window)
+                    .ok()
+                    .and_then(|bounds| output_for_bounds(bounds, &outputs));
+                (
+                    task.window,
+                    TaskMetadata {
+                        application: class,
+                        output,
+                        urgent,
+                    },
+                )
+            })
+            .collect()
+    }
+
+    pub(super) fn task_bounds(&self, id: u32) -> Result<hex_toolkit::geometry::PixelRect> {
+        let root = self.display.get_default_screen().get_root_window();
+        let mut peer = match self.panel_x11(O::PeerWindow { id })? {
+            R::PeerWindow(p) => p,
+            _ => return Err("task peer".into()),
+        };
+        for _ in 0..MAX_FRAME_DEPTH {
+            let tree = match self.panel_x11(O::PeerTree { window: peer })? {
+                R::Tree(t) => t,
+                _ => return Err("task tree".into()),
+            };
+            match tree.parent {
+                Some(parent) if parent != root => peer = parent,
+                _ => break,
+            }
+        }
+        match self.panel_x11(O::PeerGeometry { window: peer })? {
+            R::Geometry(g) => Ok(hex_toolkit::geometry::PixelRect::new(
+                i64::from(g.geometry.x),
+                i64::from(g.geometry.y),
+                u32::from(g.geometry.width),
+                u32::from(g.geometry.height),
+            )?),
+            _ => Err("task geometry".into()),
+        }
+    }
+
+    pub(super) fn task_atom_id(&self, name: &[u8]) -> Result<u32> {
+        self.task_atom(name).map(|atom| atom.id())
+    }
+
+    pub(super) fn task_atom(&self, name: &[u8]) -> Result<hex_toolkit::x11::X11Atom> {
+        use hex_toolkit::x11_worker::{X11Operation, X11OperationResult};
+        let reply = self.runtime.context().wait_future(
+            self.display
+                .worker()
+                .submit(X11Operation::InternAtom {
+                    name: X11AtomName::new(name.to_vec())?,
+                    only_if_exists: false,
+                })
+                .map_err(|e| e.error)?,
+            NATIVE_TIMEOUT,
+        )??;
+        match reply {
+            X11OperationResult::AtomInterned(Some(atom)) => Ok(atom),
+            _ => Err("task atom".into()),
+        }
+    }
+
+    fn task_settings(&self, home: &str) -> Result<TaskSettings> {
+        Ok(
+            PanelCustomizationStore::load(&PanelCustomizationStore::path_for(&self.config))?
+                .panels
+                .get(home)
+                .map(|p| p.tasks.clone())
+                .unwrap_or_default(),
+        )
+    }
+
+    fn task_output(&self, home: &str) -> String {
+        self.panel_items
+            .borrow()
+            .panels
+            .get(home)
+            .and_then(|p| p.layout.output.clone())
+            .unwrap_or_else(|| home.into())
+    }
+
+    pub(in super::super) fn task_scene(
+        &self,
+    ) -> Result<(DesktopSnapshot, BTreeMap<u32, TaskMetadata>)> {
+        let snapshot = self
+            .runtime
+            .context()
+            .wait_future(self.backend.snapshot(), NATIVE_TIMEOUT)??;
+        let monitors = (0..self.display.get_n_monitors())
+            .filter_map(|i| self.display.get_monitor(i).map(|m| m.snapshot()))
+            .collect::<Vec<_>>();
+        let metadata = self.observe_task_metadata(&snapshot, &monitors);
+        Ok((snapshot, metadata))
+    }
+
+    fn perform_task_for(&self, home: &str, id: u32, intent: TaskIntent) -> Result<()> {
+        let settings = self.task_settings(home)?;
+        let (snapshot, metadata) = self.task_scene()?;
+        let Some(task) = snapshot.tasks.iter().find(|t| t.window == id) else {
+            return Ok(());
+        };
+        if !eligible(
+            task,
+            metadata.get(&id).unwrap_or(&TaskMetadata::default()),
+            &settings,
+            snapshot.workspace,
+            &self.task_output(home),
+        ) {
+            return Ok(());
+        }
+        let action = match intent {
+            TaskIntent::Primary
+                if snapshot.active == Some(id) && !task.minimized && !snapshot.showing_desktop =>
+            {
+                DesktopTaskAction::Minimize
+            }
+            TaskIntent::Primary => DesktopTaskAction::Activate,
+            TaskIntent::Explicit(a) => a,
+        };
+        if let Err(error) = self
+            .runtime
+            .context()
+            .wait_future(self.backend.task_action(id, action), NATIVE_TIMEOUT)?
+        {
+            if self
+                .runtime
+                .context()
+                .wait_future(self.backend.snapshot(), NATIVE_TIMEOUT)??
+                .tasks
+                .iter()
+                .any(|t| t.window == id)
+            {
+                return Err(error);
+            }
+        }
+        Ok(())
+    }
+}
+
+fn caption(
+    task: &hex_toolkit::desktop_shell::DesktopTask,
+    snapshot: &DesktopSnapshot,
+    urgent: bool,
+    length: u32,
+) -> String {
+    let chars = (length / APPROX_CHARACTER_WIDTH)
+        .max(MIN_CAPTION_CHARS as u32)
+        .min(TASK_TITLE_CHARACTERS as u32) as usize;
+    let title = task.title.chars().take(chars).collect::<String>();
+    let title = if task.minimized {
+        format!("[{title}]")
+    } else {
+        title
+    };
+    if snapshot.active == Some(task.window) && !task.minimized && !snapshot.showing_desktop {
+        format!("● {title}")
+    } else if urgent {
+        format!("! {title}")
+    } else {
+        title
+    }
+}
+
+fn task_menu_item(
+    app: &Rc<App>,
+    home: &str,
+    id: u32,
+    title: &str,
+    view: &mut TaskView,
+) -> Result<MenuItem> {
+    let item = MenuItem::new_with_label(title)?;
+    let weak = Rc::downgrade(app);
+    let home = home.to_owned();
+    item.connect_activate(move |_| {
+        if let Some(app) = weak.upgrade() {
+            app.report(app.perform_task_for(
+                &home,
+                id,
+                TaskIntent::Explicit(DesktopTaskAction::Activate),
+            ));
+        }
+    });
+    view.menu_items.push((id, item.clone()));
+    Ok(item)
+}
+
+fn connect_task_target(
+    app: &Rc<App>,
+    widget: &WidgetState,
+    home: &str,
+    id: u32,
+    input: &Rc<RefCell<InputState>>,
+) -> Result<()> {
+    connect_task_events(app, widget, home, input.clone())?;
+    let state = input.clone();
+    let weak = Rc::downgrade(app);
+    let home_press = home.to_owned();
+    let home_release = home.to_owned();
+    let grip = widget.clone();
+    widget.connect_specific_event(WidgetEventKind::ButtonPress, move |event| {
+        if event.event.get_button() != Some(LEFT_BUTTON) {
+            return false;
+        }
+        state.borrow_mut().pressed = Some(id);
+        let Some(app) = weak.upgrade() else {
+            return false;
+        };
+        if event
+            .event
+            .get_state()
+            .is_some_and(|s| s & CONTROL_MASK != 0)
+            && app
+                .task_settings(&home_press)
+                .is_ok_and(|s| s.sort == TaskSort::Manual)
+        {
+            let mut state = state.borrow_mut();
+            let generation = state.generation;
+            let ids = state.ids.clone();
+            if grip.grab_add().unwrap_or(false) {
+                state.manual_drag = Some((id, generation, ids));
+                state.manual_grip = Some(grip.downgrade());
+                return true;
+            }
+        }
+        false
+    })?;
+    let state = input.clone();
+    let weak = Rc::downgrade(app);
+    let home_owned = home_release;
+    let grip = widget.clone();
+    widget.connect_specific_event(WidgetEventKind::ButtonRelease, move |event| {
+        if event.event.get_button() != Some(LEFT_BUTTON) {
+            return false;
+        }
+        let drag = {
+            let mut s = state.borrow_mut();
+            s.pressed = None;
+            s.manual_grip = None;
+            s.manual_drag.take()
+        };
+        let Some((id, generation, ids)) = drag else {
+            return false;
+        };
+        let _ = grip.grab_remove();
+        if let Some(app) = weak.upgrade() {
+            if state.borrow().generation == generation {
+                app.report(app.finish_task_reorder(&home_owned, id, &ids, &state));
+            }
+        }
+        true
+    })?;
+    use hex_toolkit::widget::WidgetDragDefaults;
+    widget.drag_dest_set(
+        WidgetDragDefaults::new(0)?,
+        None,
+        hex_toolkit::gdk_drag::GdkDragActions::new([]),
+    )?;
+    widget.drag_dest_set_track_motion(true)?;
+    let state = input.clone();
+    widget.connect_drag_motion(false, move |event| {
+        if event.context.source_widget().is_none() {
+            if let hex_toolkit::widget::WidgetDragDataContext::Destination(context) = &event.context
+            {
+                let mut state = state.borrow_mut();
+                state.xdnd = Some((id, context.downgrade()));
+                state.xdnd_seen = true;
+                return true;
+            }
+            false
+        } else {
+            false
+        }
+    })?;
+    let state = input.clone();
+    widget.connect_drag_leave(false, move |_| {
+        state.borrow_mut().xdnd = None;
+    })?;
+    Ok(())
+}
+
+pub(super) fn connect_task_events(
+    app: &Rc<App>,
+    widget: &WidgetState,
+    home: &str,
+    input: Rc<RefCell<InputState>>,
+) -> Result<()> {
+    use hex_toolkit::gdk_event::{GdkEventMask, GdkScrollDirection};
+    widget.set_events(
+        widget
+            .get_events()
+            .union(GdkEventMask::SCROLL)
+            .union(GdkEventMask::SMOOTH_SCROLL),
+    )?;
+    let weak = Rc::downgrade(app);
+    let home_owned = home.to_owned();
+    let state = input.clone();
+    widget.connect_specific_event(WidgetEventKind::Scroll, move |event| {
+        let Some(app) = weak.upgrade() else {
+            return false;
+        };
+        if state.borrow().menus.iter().any(|m| m.widget().get_mapped()) {
+            return true;
+        }
+        let forward = match event.event.get_scroll_direction() {
+            Some(GdkScrollDirection::Up) => Some(false),
+            Some(GdkScrollDirection::Down) => Some(true),
+            Some(_) => None,
+            None => event
+                .event
+                .get_scroll_deltas()
+                .and_then(|d| (d.y != 0.0).then_some(d.y > 0.0)),
+        };
+        if let Some(forward) = forward {
+            app.report(app.queue_task_cycle(&home_owned, &state, &event.widget, forward));
+        }
+        true
+    })?;
+    let weak = Rc::downgrade(app);
+    let state = input;
+    widget.connect_specific_event(WidgetEventKind::KeyPress, move |event| {
+        const KEY_DOWN: u32 = 0xff54;
+        if event.event.get_keyval() != Some(KEY_DOWN)
+            || !event
+                .event
+                .get_state()
+                .is_some_and(|s| s & CONTROL_MASK != 0)
+        {
+            return false;
+        }
+        if let Some(app) = weak.upgrade() {
+            let menus = state.borrow().menus.clone();
+            if let Some(menu) = menus.last() {
+                app.report(
+                    menu.popup(None, None, None, 0, event.event.get_time())
+                        .map_err(Into::into),
+                );
+            }
+        }
+        true
+    })?;
+    Ok(())
+}
+
+impl OutputSurfaces {
+    pub(super) fn refresh_tasks(
+        &mut self,
+        app: &Rc<App>,
+        snapshot: &DesktopSnapshot,
+        metadata: &BTreeMap<u32, TaskMetadata>,
+    ) -> Result<()> {
+        if self.panel.is_none() {
+            return Ok(());
+        }
+        self.refresh_plugins(app)?;
+        let settings = app.task_settings(&self.panel_key)?;
+        let output = self
+            .placement
+            .as_ref()
+            .map(|p| p.output.as_str())
+            .unwrap_or(&self.panel_key);
+        let groups = self
+            .task_view
+            .input
+            .borrow_mut()
+            .model
+            .build(snapshot, metadata, &settings, output);
+        let ids = groups
+            .iter()
+            .flat_map(|g| g.windows.iter().copied())
+            .collect::<Vec<_>>();
+        let shape = |groups: &[TaskGroup]| {
+            groups
+                .iter()
+                .map(|g| (g.key.clone(), g.windows.clone()))
+                .collect::<Vec<_>>()
+        };
+        let geometry = self.placement.as_ref().map(|p| p.bounds);
+        let horizontal = self.layout.as_ref().is_none_or(|l| l.mode.horizontal());
+        let rebuild = self.tasks.is_none()
+            || horizontal != self.task_view.horizontal
+            || shape(&groups) != shape(&self.task_view.groups)
+            || settings != self.task_view.settings
+            || self.tasks.as_ref().is_some_and(|old| {
+                old.workspace != snapshot.workspace
+                    || old.workspace_names != snapshot.workspace_names
+            });
+        if rebuild || self.task_view.metadata != *metadata || geometry != self.task_view.last_bounds
+        {
+            let mut input = self.task_view.input.borrow_mut();
+            input.generation = input.generation.wrapping_add(1);
+            input.xdnd = None;
+        }
+        self.task_view.input.borrow_mut().ids = ids;
+        let menu_open = self.menus.iter().any(|m| m.widget().get_mapped())
+            || self.application_menu.widget().get_mapped()
+            || self.applications_view.menu_open()
+            || self.tray_view.menu_open()
+            || app
+                .plugin_menus
+                .borrow()
+                .iter()
+                .any(|m| m.widget().get_mapped());
+        if menu_open {
+            self.task_view.dwell.observe(
+                self.task_view.started.elapsed(),
+                None,
+                0,
+                Duration::ZERO,
+                false,
+            );
+            return Ok(());
+        }
+        if rebuild {
+            self.menus.clear();
+            clear(&self.task_box)?;
+            self.task_buttons.clear();
+            self.task_view.rows.clear();
+            self.task_view.row_lengths.clear();
+            self.task_view.group_buttons.clear();
+            self.task_view.menu_items.clear();
+            let overflow_menu = Menu::new(&app.menus)?;
+            let overflow = MenuButton::new();
+            overflow.set_caption(OVERFLOW_CAPTION)?;
+            overflow.widget().set_name(Some("task-overflow"))?;
+            overflow
+                .widget()
+                .set_tooltip_text(Some("All tasks (Ctrl+Down)"))?;
+            overflow.set_popup(Some(&overflow_menu))?;
+            connect_task_events(
+                app,
+                &overflow.widget(),
+                &self.panel_key,
+                self.task_view.input.clone(),
+            )?;
+            add(&self.task_box, OwnedWidget::new(overflow.clone()), false)?;
+            for group in &groups {
+                let row = WidgetBox::new(BoxOrientation::Horizontal, 0);
+                if group.windows.len() > 1 {
+                    let menu = Menu::new(&app.menus)?;
+                    for id in &group.windows {
+                        if let Some(task) = snapshot.tasks.iter().find(|t| t.window == *id) {
+                            menu.shell().append(&task_menu_item(
+                                app,
+                                &self.panel_key,
+                                *id,
+                                &task.title,
+                                &mut self.task_view,
+                            )?)?;
+                        }
+                    }
+                    menu.widget().show_all()?;
+                    let button = MenuButton::new();
+                    button
+                        .widget()
+                        .set_name(Some(&format!("task-group-{}", group.windows[0])))?;
+                    button.set_popup(Some(&menu))?;
+                    button.set_caption(&format!(
+                        "{} ({})",
+                        group.application.as_deref().unwrap_or("Application"),
+                        group.windows.len()
+                    ))?;
+                    connect_task_target(
+                        app,
+                        &button.widget(),
+                        &self.panel_key,
+                        group.windows[0],
+                        &self.task_view.input,
+                    )?;
+                    self.task_view
+                        .group_buttons
+                        .insert(group.key.clone(), button.clone());
+                    add(&row, OwnedWidget::new(button), false)?;
+                    self.menus.push(menu);
+                } else {
+                    let id = group.windows[0];
+                    let button = Button::new("");
+                    button.widget().set_name(Some(&format!("task-{id}")))?;
+                    connect_task_target(
+                        app,
+                        &button.widget(),
+                        &self.panel_key,
+                        id,
+                        &self.task_view.input,
+                    )?;
+                    let weak = Rc::downgrade(app);
+                    let home = self.panel_key.clone();
+                    button.connect_clicked(move |_| {
+                        if let Some(app) = weak.upgrade() {
+                            app.report(app.perform_task_for(&home, id, TaskIntent::Primary));
+                        }
+                    })?;
+                    self.task_buttons.insert(id, button.clone());
+                    add(&row, OwnedWidget::new(button), false)?;
+                    let menu = Menu::new(&app.menus)?;
+                    for (label, action) in [
+                        ("Activate", DesktopTaskAction::Activate),
+                        ("Minimize", DesktopTaskAction::Minimize),
+                        ("Maximize / restore", DesktopTaskAction::ToggleMaximized),
+                        ("Close", DesktopTaskAction::Close),
+                    ] {
+                        let item = MenuItem::new_with_label(label)?;
+                        let weak = Rc::downgrade(app);
+                        let home = self.panel_key.clone();
+                        item.connect_activate(move |_| {
+                            if let Some(app) = weak.upgrade() {
+                                app.report(app.perform_task_for(
+                                    &home,
+                                    id,
+                                    TaskIntent::Explicit(action),
+                                ));
+                            }
+                        });
+                        menu.shell().append(&item)?;
+                    }
+                    if settings.sort == TaskSort::Manual {
+                        for (label, delta) in [("Move earlier", -1), ("Move later", 1)] {
+                            let item = MenuItem::new_with_label(label)?;
+                            let weak = Rc::downgrade(app);
+                            let home = self.panel_key.clone();
+                            let input = self.task_view.input.clone();
+                            item.connect_activate(move |_| {
+                                if let Some(app) = weak.upgrade() {
+                                    app.report(app.move_task_by(&home, &input, id, delta));
+                                }
+                            });
+                            menu.shell().append(&item)?;
+                        }
+                    }
+                    menu.widget().show_all()?;
+                    let actions = MenuButton::new();
+                    actions.set_caption("▾")?;
+                    actions
+                        .widget()
+                        .set_name(Some(&format!("task-actions-{id}")))?;
+                    actions.set_popup(Some(&menu))?;
+                    add(&row, OwnedWidget::new(actions), false)?;
+                    self.menus.push(menu);
+                }
+                let horizontal = self.layout.as_ref().is_none_or(|l| l.mode.horizontal());
+                row.widget().set_size_request(
+                    if horizontal {
+                        settings.button_length as i32
+                    } else {
+                        -1
+                    },
+                    if horizontal {
+                        -1
+                    } else {
+                        self.panel_height.max(1)
+                    },
+                )?;
+                add(&self.task_box, OwnedWidget::new(row.clone()), false)?;
+                self.task_view.rows.push(row);
+            }
+            for group in &groups {
+                for id in &group.windows {
+                    if let Some(task) = snapshot.tasks.iter().find(|t| t.window == *id) {
+                        overflow_menu.shell().append(&task_menu_item(
+                            app,
+                            &self.panel_key,
+                            *id,
+                            &task.title,
+                            &mut self.task_view,
+                        )?)?;
+                    }
+                }
+            }
+            overflow_menu.widget().show_all()?;
+            overflow_menu.widget().hide()?;
+            self.menus.push(overflow_menu.clone());
+            self.task_view.overflow = Some(overflow);
+            self.task_view.overflow_menu = Some(overflow_menu);
+            let mut menus = vec![self.application_menu.clone()];
+            menus.extend(self.menus.iter().cloned());
+            menus.extend(self.applications_view.menus());
+            menus.extend(self.tray_view.menus());
+            menus.extend(app.plugin_menus.borrow().iter().cloned());
+            self.task_view.input.borrow_mut().menus = menus;
+        }
+        for task in &snapshot.tasks {
+            let urgent = metadata.get(&task.window).is_some_and(|m| m.urgent);
+            if let Some(button) = self.task_buttons.get(&task.window) {
+                button.set_label(caption(task, snapshot, urgent, settings.button_length))?;
+                button.widget().set_tooltip_text(Some(&task.title))?;
+                let style = button.widget().get_style_context()?;
+                if task_active(task, snapshot) {
+                    style.add_class("hextk-task-active")?;
+                } else {
+                    style.remove_class("hextk-task-active");
+                }
+                if urgent {
+                    style.add_class("hextk-task-urgent")?;
+                } else {
+                    style.remove_class("hextk-task-urgent");
+                }
+            }
+        }
+        for group in &groups {
+            if let Some(button) = self.task_view.group_buttons.get(&group.key) {
+                let active = snapshot
+                    .active
+                    .is_some_and(|id| group.windows.contains(&id));
+                button.set_caption(&format!(
+                    "{}{} ({})",
+                    if active {
+                        "● "
+                    } else if group.urgent {
+                        "! "
+                    } else {
+                        ""
+                    },
+                    group.application.as_deref().unwrap_or("Application"),
+                    group.windows.len()
+                ))?;
+            }
+        }
+        for (id, item) in &self.task_view.menu_items {
+            if let Some(task) = snapshot.tasks.iter().find(|t| t.window == *id) {
+                item.set_label(&caption(
+                    task,
+                    snapshot,
+                    metadata.get(id).is_some_and(|m| m.urgent),
+                    MAX_TASK_BUTTON_LENGTH,
+                ))?;
+            }
+        }
+        let horizontal = self.layout.as_ref().is_none_or(|l| l.mode.horizontal());
+        let axis = if horizontal {
+            hex_toolkit::WidgetLayoutAxis::Horizontal
+        } else {
+            hex_toolkit::WidgetLayoutAxis::Vertical
+        };
+        // Hidden widget measurement is zero in the SDK. Retain each row's measured extent so
+        // hiding overflow cannot make it appear to fit on the next refresh.
+        let mut lengths = Vec::new();
+        for (index, row) in self.task_view.rows.iter().enumerate() {
+            let length = if row.widget().is_visible() {
+                row.widget().preferred_axis(axis, -1)?.natural.max(1) as u32
+            } else {
+                self.task_view
+                    .row_lengths
+                    .get(index)
+                    .copied()
+                    .unwrap_or(settings.button_length)
+            };
+            lengths.push(length);
+        }
+        self.task_view.row_lengths = lengths.clone();
+        let allocation = self.task_viewport.widget().allocation();
+        let available = if horizontal {
+            allocation.width
+        } else {
+            allocation.height
+        }
+        .max(1) as u32;
+        let control = self
+            .task_view
+            .overflow
+            .as_ref()
+            .unwrap()
+            .widget()
+            .preferred_axis(axis, -1)?
+            .natural
+            .max(1) as u32;
+        if control > 1 {
+            self.task_view.control_length = control;
+        }
+        let minimum = if groups.is_empty() {
+            1
+        } else {
+            self.task_view.control_length as i32
+        };
+        if self.task_view.viewport_minimum != Some((horizontal, minimum)) {
+            self.task_viewport
+                .set_min_content_width(if horizontal { minimum } else { 1 })?;
+            self.task_viewport
+                .set_min_content_height(if horizontal { 1 } else { minimum })?;
+            self.task_view.viewport_minimum = Some((horizontal, minimum));
+        }
+        let count = overflow_visible(
+            &lengths,
+            available,
+            self.task_view.control_length,
+            SPACING as u32,
+        );
+        if count != self.task_view.visible_count {
+            let mut input = self.task_view.input.borrow_mut();
+            input.generation = input.generation.wrapping_add(1);
+        }
+        for (index, row) in self.task_view.rows.iter().enumerate() {
+            if index < count {
+                row.widget().show_all()?;
+            } else {
+                row.widget().hide()?;
+            }
+        }
+        if count < groups.len() {
+            self.task_view
+                .overflow
+                .as_ref()
+                .unwrap()
+                .widget()
+                .show_all()?;
+        } else {
+            self.task_view.overflow.as_ref().unwrap().widget().hide()?;
+        }
+        self.task_view.visible_count = count;
+        self.task_view.groups = groups;
+        self.task_view.horizontal = horizontal;
+        self.task_view.settings = settings;
+        self.task_view.metadata = metadata.clone();
+        self.task_view.last_bounds = geometry;
+        self.tasks = Some(snapshot.clone());
+        self.refresh_task_dwell(app, snapshot)?;
+        Ok(())
+    }
+}
+
+impl App {
+    fn queue_task_cycle(
+        self: &Rc<Self>,
+        home: &str,
+        input: &Rc<RefCell<InputState>>,
+        widget: &WidgetState,
+        forward: bool,
+    ) -> Result<()> {
+        const MAX_QUEUED_WHEELS: usize = 16;
+        const CYCLE_INTERVAL_MS: u64 = 30;
+        {
+            let mut state = input.borrow_mut();
+            if state.wheels.len() < MAX_QUEUED_WHEELS {
+                state.wheels.push_back(forward);
+            }
+            if state.cycling {
+                return Ok(());
+            }
+            state.cycling = true;
+        }
+        let state = input.clone();
+        let widget = widget.downgrade();
+        let weak = Rc::downgrade(self);
+        let home = home.to_owned();
+        self.session_application
+            .main_loop()
+            .timeout_add(CYCLE_INTERVAL_MS, move || {
+                let app = weak.upgrade();
+                let widget = widget.upgrade();
+                if app.is_none()
+                    || widget.is_none_or(|w| w.is_destroyed() || !w.get_mapped())
+                    || state.borrow().menus.iter().any(|m| m.widget().get_mapped())
+                {
+                    let mut state = state.borrow_mut();
+                    state.wheels.clear();
+                    state.cycling = false;
+                    return false;
+                }
+                let step = state.borrow_mut().wheels.pop_front();
+                if let Some(step) = step {
+                    let app = app.as_ref().unwrap();
+                    app.report(app.cycle_tasks(&home, &state, step));
+                }
+                let more = !state.borrow().wheels.is_empty();
+                if !more {
+                    state.borrow_mut().cycling = false;
+                }
+                more
+            })?;
+        Ok(())
+    }
+
+    fn cycle_tasks(
+        &self,
+        home: &str,
+        input: &Rc<RefCell<InputState>>,
+        forward: bool,
+    ) -> Result<()> {
+        let settings = self.task_settings(home)?;
+        if !settings.wheel_cycle {
+            return Ok(());
+        }
+        let (snapshot, metadata) = self.task_scene()?;
+        let groups = input.borrow_mut().model.build(
+            &snapshot,
+            &metadata,
+            &settings,
+            &self.task_output(home),
+        );
+        let ids = groups
+            .iter()
+            .flat_map(|g| g.windows.iter().copied())
+            .collect::<Vec<_>>();
+        if let Some(id) = cycle_target(&ids, snapshot.active, forward, settings.wrap_cycle) {
+            self.perform_task_for(home, id, TaskIntent::Explicit(DesktopTaskAction::Activate))?;
+        }
+        Ok(())
+    }
+
+    fn save_task_order(&self, home: &str, ids: Vec<u32>) -> Result<()> {
+        let path = PanelCustomizationStore::path_for(&self.config);
+        let mut store = PanelCustomizationStore::load(&path)?;
+        let panel = store.panels.get_mut(home).ok_or("panel disappeared")?;
+        if panel.tasks.sort != TaskSort::Manual || panel.locked {
+            return Ok(());
+        }
+        panel.tasks.manual_order = ids;
+        store.save(&path)?;
+        Ok(())
+    }
+
+    fn move_task_by(
+        &self,
+        home: &str,
+        input: &Rc<RefCell<InputState>>,
+        id: u32,
+        delta: i32,
+    ) -> Result<()> {
+        let settings = self.task_settings(home)?;
+        let (snapshot, metadata) = self.task_scene()?;
+        let groups = input.borrow_mut().model.build(
+            &snapshot,
+            &metadata,
+            &settings,
+            &self.task_output(home),
+        );
+        let mut ids = groups
+            .iter()
+            .flat_map(|g| g.windows.iter().copied())
+            .collect::<Vec<_>>();
+        if let Some(index) = ids.iter().position(|item| *item == id) {
+            let target = index as i64 + i64::from(delta);
+            if target >= 0 && target < (ids.len() as i64) {
+                ids.swap(index, target as usize);
+                self.save_task_order(home, ids)?;
+            }
+        }
+        Ok(())
+    }
+
+    fn finish_task_reorder(
+        &self,
+        home: &str,
+        id: u32,
+        expected: &[u32],
+        input: &Rc<RefCell<InputState>>,
+    ) -> Result<()> {
+        let settings = self.task_settings(home)?;
+        if settings.sort != TaskSort::Manual {
+            return Ok(());
+        }
+        let (snapshot, metadata) = self.task_scene()?;
+        let mut model = input.borrow().model.clone();
+        let groups = model.build(&snapshot, &metadata, &settings, &self.task_output(home));
+        let mut current = groups
+            .iter()
+            .flat_map(|g| g.windows.iter().copied())
+            .collect::<Vec<_>>();
+        if current != expected {
+            return Ok(());
+        }
+        let pointer = match self.panel_observation(&snapshot).pointer {
+            Some((x, y, _)) => (x, y),
+            None => return Ok(()),
+        };
+        let target = input
+            .borrow()
+            .hits
+            .iter()
+            .find(|(_, b)| {
+                pointer.0 >= b.x()
+                    && pointer.0 < b.right()
+                    && pointer.1 >= b.y()
+                    && pointer.1 < b.bottom()
+            })
+            .map(|(id, _)| *id);
+        let Some(moving) = groups
+            .iter()
+            .find(|g| g.windows.contains(&id))
+            .map(|g| &g.windows)
+        else {
+            return Ok(());
+        };
+        if target.is_none_or(|target| moving.contains(&target)) {
+            return Ok(());
+        }
+        current.retain(|item| !moving.contains(item));
+        let index = target
+            .and_then(|target| current.iter().position(|item| *item == target))
+            .unwrap_or(current.len());
+        current.splice(index..index, moving.iter().copied());
+        self.save_task_order(home, current)
+    }
+
+    pub(in super::super) fn task_controls(
+        self: &Rc<Self>,
+        root: &WidgetBox,
+        home: &str,
+    ) -> Result<()> {
+        let button = Button::new("Task grouping, filters and interactions");
+        button
+            .widget()
+            .set_name(Some("panel-task-preferences-open"))?;
+        let home = home.to_owned();
+        let weak = Rc::downgrade(self);
+        button.connect_clicked(move |_| {
+            if let Some(app) = weak.upgrade() {
+                app.report(app.task_preferences(&home));
+            }
+        })?;
+        add(root, OwnedWidget::new(button), false)
+    }
+
+    fn task_preferences(self: &Rc<Self>, home: &str) -> Result<()> {
+        let settings = self.task_settings(home)?;
+        let baseline = Rc::new(RefCell::new(settings.clone()));
+        let root = column();
+        add(
+            &root,
+            OwnedWidget::new(Label::new(
+                "Task-list settings apply to this panel.\nCtrl-drag tasks in manual order; middle-drag moves the whole panel item.",
+            )),
+            false,
+        )?;
+        for (label, key, value) in [
+            (
+                "Group windows by application",
+                "grouping",
+                settings.grouping,
+            ),
+            (
+                "Include all workspaces",
+                "all_workspaces",
+                settings.all_workspaces,
+            ),
+            (
+                "Include all monitors",
+                "all_monitors",
+                settings.all_monitors,
+            ),
+            (
+                "Include urgent windows from other workspaces",
+                "include_urgent",
+                settings.include_urgent,
+            ),
+            (
+                "Only minimized windows",
+                "only_minimized",
+                settings.only_minimized,
+            ),
+            (
+                "Wheel cycles through tasks",
+                "wheel_cycle",
+                settings.wheel_cycle,
+            ),
+            (
+                "Wrap cycling at the ends",
+                "wrap_cycle",
+                settings.wrap_cycle,
+            ),
+            (
+                "Activate when dragging over a task",
+                "drag_activate",
+                settings.drag_activate,
+            ),
+        ] {
+            let button = hex_toolkit::CheckButton::new(label);
+            button.set_active(value)?;
+            button
+                .widget()
+                .set_name(Some(&format!("task-setting-{key}")))?;
+            let weak = Rc::downgrade(self);
+            let home = home.to_owned();
+            let expected = baseline.clone();
+            button.connect_toggled(move |change| {
+                if let Some(app) = weak.upgrade() {
+                    app.report(app.edit_task_settings(&home, &expected, |s| match key {
+                        "grouping" => s.grouping = change.current,
+                        "all_workspaces" => s.all_workspaces = change.current,
+                        "all_monitors" => s.all_monitors = change.current,
+                        "include_urgent" => s.include_urgent = change.current,
+                        "only_minimized" => s.only_minimized = change.current,
+                        "wheel_cycle" => s.wheel_cycle = change.current,
+                        "wrap_cycle" => s.wrap_cycle = change.current,
+                        "drag_activate" => s.drag_activate = change.current,
+                        _ => (),
+                    }));
+                }
+            })?;
+            add(&root, OwnedWidget::new(button), false)?;
+        }
+        add(&root, OwnedWidget::new(Label::new("Sort order:")), false)?;
+        for sort in TaskSort::ALL {
+            let button = Button::new(sort.key());
+            let weak = Rc::downgrade(self);
+            let home = home.to_owned();
+            let expected = baseline.clone();
+            button.connect_clicked(move |_| {
+                if let Some(app) = weak.upgrade() {
+                    app.report(app.edit_task_settings(&home, &expected, |s| s.sort = sort));
+                }
+            })?;
+            add(&root, OwnedWidget::new(button), false)?;
+        }
+        for (label, dwell, value, max) in [
+            (
+                "Drag dwell (milliseconds)",
+                true,
+                settings.dwell_ms,
+                MAX_DWELL_MS,
+            ),
+            (
+                "Preferred task length (logical pixels)",
+                false,
+                settings.button_length,
+                MAX_TASK_BUTTON_LENGTH,
+            ),
+        ] {
+            add(&root, OwnedWidget::new(Label::new(label)), false)?;
+            let spin = hex_toolkit::SpinButton::with_range(
+                if dwell { 0.0 } else { 1.0 },
+                f64::from(max),
+                1.0,
+            )?;
+            spin.set_value(f64::from(value))?;
+            let save = Button::new("Save value");
+            let weak = Rc::downgrade(self);
+            let home = home.to_owned();
+            let expected = baseline.clone();
+            let field = spin.clone();
+            save.connect_clicked(move |_| {
+                if let Some(app) = weak.upgrade() {
+                    app.report((|| -> Result<()> {
+                        let value = field.value_as_int()? as u32;
+                        app.edit_task_settings(&home, &expected, |s| {
+                            if dwell {
+                                s.dwell_ms = value
+                            } else {
+                                s.button_length = value
+                            }
+                        })
+                    })());
+                }
+            })?;
+            add(&root, OwnedWidget::new(spin), false)?;
+            add(&root, OwnedWidget::new(save), false)?;
+        }
+        self.dialog("Task list preferences — Hexface", &root)?;
+        Ok(())
+    }
+
+    fn edit_task_settings(
+        &self,
+        home: &str,
+        expected: &Rc<RefCell<TaskSettings>>,
+        edit: impl FnOnce(&mut TaskSettings),
+    ) -> Result<()> {
+        let path = PanelCustomizationStore::path_for(&self.config);
+        let mut store = PanelCustomizationStore::load(&path)?;
+        let panel = store.panels.get_mut(home).ok_or("panel disappeared")?;
+        if panel.tasks != *expected.borrow() {
+            return Err("Task preferences changed elsewhere; reopen this dialog.".into());
+        }
+        edit(&mut panel.tasks);
+        panel.tasks.validate()?;
+        let next = panel.tasks.clone();
+        store.save(&path)?;
+        expected.replace(next);
+        Ok(())
+    }
+}
+
+impl OutputSurfaces {
+    fn refresh_task_dwell(&mut self, app: &Rc<App>, snapshot: &DesktopSnapshot) -> Result<()> {
+        let observation = app.panel_observation(snapshot);
+        let Some((px, py, mask)) = observation.pointer else {
+            self.task_view.dwell.observe(
+                self.task_view.started.elapsed(),
+                None,
+                0,
+                Duration::ZERO,
+                false,
+            );
+            return Ok(());
+        };
+        let Some(placement) = &self.placement else {
+            return Ok(());
+        };
+        let panel = self.panel.as_ref().unwrap();
+        let input = self.task_view.input.clone();
+        if mask & LEFT_BUTTON_MASK == 0 {
+            let (drag, grip) = {
+                let mut s = input.borrow_mut();
+                s.pressed = None;
+                s.xdnd_seen = false;
+                (s.manual_drag.take(), s.manual_grip.take())
+            };
+            if let Some(grip) = grip.and_then(|w| w.upgrade()) {
+                let _ = grip.grab_remove();
+            }
+            // Polling can observe the release before the widget dispatches it. Resolve the same
+            // checked edit here; taking the gesture makes both paths mutually exclusive.
+            if let Some((id, generation, ids)) = drag {
+                if input.borrow().generation == generation {
+                    app.finish_task_reorder(&self.panel_key, id, &ids, &input)?;
+                }
+            }
+        }
+        let hits = self
+            .task_view
+            .groups
+            .iter()
+            .zip(self.task_view.rows.iter())
+            .take(self.task_view.visible_count)
+            .filter_map(|(g, row)| {
+                let w = row.widget();
+                let b = w.allocation();
+                let (x, y) = w
+                    .translate_coordinates(&panel.widget(), 0, 0)
+                    .ok()
+                    .flatten()?;
+                Some((
+                    g.windows[0],
+                    hex_toolkit::geometry::PixelRect::new(
+                        placement.bounds.x() + placement.scale.snap_edge(i64::from(x)).ok()?,
+                        placement.bounds.y() + placement.scale.snap_edge(i64::from(y)).ok()?,
+                        u32::try_from(placement.scale.snap_edge(i64::from(b.width)).ok()?).ok()?,
+                        u32::try_from(placement.scale.snap_edge(i64::from(b.height)).ok()?).ok()?,
+                    )
+                    .ok()?,
+                ))
+            })
+            .collect();
+        input.borrow_mut().hits = hits;
+        let own = input.borrow().pressed.is_some()
+            || app.customization.borrow().drag_active()
+            || panel.get_group().get_current_grab().is_some_and(|grab| {
+                grab.widget_state().get_toplevel().is_ok_and(|root| {
+                    hex_toolkit::widget::WidgetParentCapture::capture(&panel.widget())
+                        .check(&root)
+                        .is_ok()
+                })
+            });
+        let menu = input.borrow().menus.iter().any(|m| m.widget().get_mapped());
+        use hex_toolkit::gdk_drag::GdkDropPhase;
+        let foreign = input.borrow().xdnd.as_ref().and_then(|(id, weak)| {
+            weak.upgrade()
+                .filter(|c| {
+                    matches!(
+                        c.observation().phase,
+                        GdkDropPhase::Entered | GdkDropPhase::Positioned
+                    )
+                })
+                .map(|c| (*id, c.get_source_window()))
+        });
+        let foreign_alive = foreign.as_ref().is_some_and(|(_, source)| {
+            app.panel_x11(O::PeerAttributes { window: *source }).is_ok()
+        });
+        let target = input
+            .borrow()
+            .hits
+            .iter()
+            .find(|(_, b)| px >= b.x() && px < b.right() && py >= b.y() && py < b.bottom())
+            .map(|(id, _)| *id);
+        let source_allowed = !input.borrow().xdnd_seen
+            || foreign_alive && foreign.as_ref().is_some_and(|(id, _)| Some(*id) == target);
+        let allowed = self.task_view.settings.drag_activate
+            && mask & LEFT_BUTTON_MASK != 0
+            && !own
+            && source_allowed
+            && !menu
+            && panel.widget().is_visible();
+        let id = self.task_view.dwell.observe(
+            self.task_view.started.elapsed(),
+            target,
+            input.borrow().generation,
+            Duration::from_millis(u64::from(self.task_view.settings.dwell_ms)),
+            allowed,
+        );
+        if let Some(id) = id {
+            if snapshot.active != Some(id) {
+                app.perform_task_for(
+                    &self.panel_key,
+                    id,
+                    TaskIntent::Explicit(DesktopTaskAction::Activate),
+                )?;
+            }
+        }
+        Ok(())
+    }
+}

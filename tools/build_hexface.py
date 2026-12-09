@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+# Module: hexface.tools.build
+# Purpose: Build all desktop application code against the installed development package offline.
+# Created: 2026-12-06
+# Architecture: Cargo directory-source metadata verifies SDK/dependency provenance before building.
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+
+ROOT = Path(__file__).resolve().parent.parent
+APPLICATION = ROOT / "apps/hexface"
+VENDOR = Path("/usr/share/hextk/rust-vendor").resolve()
+SDK_MANIFEST = VENDOR / "hex-toolkit-0.5.0/Cargo.toml"
+BINARIES = ("hextk-desktop-session", "hextk-display-scaling", "hexface-session-logout", "hexface-session-settings")
+
+
+def metadata():
+    result = subprocess.run(["cargo", "metadata", "--offline", "--locked", "--format-version", "1"],
+                            cwd=APPLICATION, check=True, capture_output=True, text=True)
+    data = json.loads(result.stdout)
+    sdk = [package for package in data["packages"] if package["name"] == "hex-toolkit"]
+    if len(sdk) != 1 or Path(sdk[0]["manifest_path"]).resolve() != SDK_MANIFEST:
+        raise SystemExit("Hexface must resolve hex-toolkit from the installed libhextk-dev package")
+    for package in data["packages"]:
+        path = Path(package["manifest_path"]).resolve()
+        if package["name"] != "hexface" and not path.is_relative_to(VENDOR):
+            raise SystemExit(f"dependency outside installed development package: {path}")
+    return data
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--release", action="store_true")
+    parser.add_argument("--check", action="store_true")
+    args = parser.parse_args()
+    data = metadata()
+    command = ["cargo", "check" if args.check else "build", "--offline", "--locked", "--lib", "--bins"]
+    if args.release:
+        command.append("--release")
+    subprocess.run(command, cwd=APPLICATION, check=True)
+    if not args.check:
+        directory = Path(data["target_directory"]) / ("release" if args.release else "debug")
+        receipt = {"version": 1, "sdk_manifest": str(SDK_MANIFEST),
+                   "sdk_manifest_sha256": hashlib.sha256(SDK_MANIFEST.read_bytes()).hexdigest(),
+                   "cargo_lock_sha256": hashlib.sha256((ROOT / "Cargo.lock").read_bytes()).hexdigest(),
+                   "binaries": {name: hashlib.sha256((directory / name).read_bytes()).hexdigest() for name in BINARIES}}
+        (directory / "hexface-build.json").write_text(json.dumps(receipt, indent=2) + "\n")
+    print(f"Hexface SDK: {SDK_MANIFEST}")
+
+
+if __name__ == "__main__":
+    main()

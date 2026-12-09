@@ -1,0 +1,56 @@
+# Hexface architecture
+
+Hexface composes desktop behavior in Rust over the installed HexTk development
+SDK. The root Cargo workspace builds the `apps/hexface` package; its directory
+source configuration resolves HexTk and all Cargo dependencies under
+`/usr/share/hextk/rust-vendor`. Toolkit source is maintained in the separate
+HexTk project.
+
+## Component boundaries
+
+`hexface-session/` is the package's session-manager module. It owns session
+admission, authenticated local ICE/XSMP and D-Bus client coordination, startup
+supervision, save/end-session state machines, durable session records, optional
+service policy, session settings, capability reporting and managed deployment.
+It shares application policy with the desktop through the package facade.
+
+`apps/hexface/src/` owns window-management and compositor policy, panel services,
+device/settings policies and executable entry points. `apps/xfce_session/`
+composes native desktop and settings interfaces; `apps/display_scaling/` hosts
+the scaling controller. Shared installation, panel, settings and Xfconf
+integration lives under `src/`.
+
+HexTk supplies widgets, accessibility, text, rendering, display/input primitives,
+D-Bus and X11 transport APIs. Application policy uses those installed APIs.
+Xfconf, the session bus, logind, a secure locker, display-manager switching,
+PackageKit and supported optional agents remain independent external services.
+Their capability observations do not authorize later actions: each operation
+rechecks its current authority and policy.
+
+## Display and color
+
+HexTk owns native backing scale and input transforms. Hexface owns output policy,
+workarea limits and desktop/dialog placement. Dialog followers observe native
+scale generations and coherent geometry before fitting a window, preserving
+logical size intent across density changes.
+
+Working-color assets remain separate from device encoding. The compositor owns
+the final output-profile conversion; preview and UI resources do not retain an
+extra display-converted copy. Profile/output revisions retire obsolete final
+transforms and resources.
+
+## Installation and evidence
+
+Managed deployment records exact owned files and executable identities. Native
+and retained session selection is explicit and takes effect at the next login.
+A cooperative manager lease blocks installation changes while it runs; returned
+failures roll back owned changes. This does not provide crash-atomic filesystem
+snapshots. User profiles, stores and unrelated files remain outside installer
+ownership.
+
+The behavior matrices record implementation scope and separate acceptance
+results. Source acquisition and testing do not add implementation credit. Full
+upstream differential, physical-system and release/deployment qualification are
+separate gates. Downloaded upstream references are ignored data. Rust snapshots
+under `reference/sdk-review/` preserve cited review context and are not workspace
+modules or build dependencies.

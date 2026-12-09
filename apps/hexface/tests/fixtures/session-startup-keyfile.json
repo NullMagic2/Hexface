@@ -1,0 +1,13 @@
+{
+  "generator": "Installed GLib 2.88.0 KeyFile; delimiter pre-escape and set_string_list as frozen xfsm_properties_store",
+  "source": "xfce4-session-4.20.4/xfce4-session/xfsm-properties.c",
+  "cache": "[Session: Chosen]\nCount=1\nClient0_ClientId=golden\nClient0_Hostname=fixture\nClient0_Program=echo\nClient0_CurrentDirectory=/private/one\\\\two \nClient0_RestartCommand=/bin/echo,hello\\\\\\,world,,a\\\\b,one\\nline,\nClient0_Priority=12\n",
+  "expected_command": [
+    "/bin/echo",
+    "hello,world",
+    "",
+    "a\\b",
+    "one\nline"
+  ],
+  "expected_directory": "/private/one\\two "
+}

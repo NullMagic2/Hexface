@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-09",
+  "package": "libhextk-dev",
+  "package_version": "0.5.0-1",
+  "installed_sources_changed": false,
+  "new_cargo_dependencies": [],
+  "implemented_contracts": [
+    "SM29",
+    "SM30"
+  ],
+  "application_sources": [
+    "hexface-session/mod.rs",
+    "hexface-session/native.rs",
+    "hexface-session/lifecycle.rs",
+    "hexface-session/store.rs",
+    "apps/hexface/src/wm_session.rs",
+    "apps/hexface/src/desktop_wm/manager/session.rs",
+    "apps/hexface/src/desktop_wm/manager.rs",
+    "apps/xfce_session/mod.rs",
+    "hexface-session/saving.rs",
+    "hexface-session/clients.rs"
+  ],
+  "source_reference": {
+    "baseline": "reports/hexface-session-source-baseline.json",
+    "version": "xfce4-session 4.20.4",
+    "protocol": "reference/protocols/ice-xsmp-1.0/xsmp.txt"
+  },
+  "command_lifecycle": {
+    "admission": "Strict schema six adds features.command_lifecycle=false; all schemas one through five migrate disabled. Literal bounded argv/absolute cwd use fresh selected environment. Import/parse/status/Drop never execute metadata.",
+    "semantics": {
+      "RestartCommand": "SM28 admitted selected-session scheduler, prior IDs, owned handles and bounded recovery.",
+      "DiscardCommand": "Old successfully replaced metadata or nonretained exit; successful durable saved-session replacement/retirement releases data only after the last named/live reference disappears. Active-save edits stage cleanup; cancelled saves discard that staged work.",
+      "ResignCommand": "Explicit trusted idle resign for exited RestartAnyway state; saved references must first be retired. Successful admission marks retained metadata RestartNever.",
+      "ShutdownCommand": "Exited RestartAnyway state at the one-shot freshly authorized friendly end-session commit, not cancelled preparation.",
+      "CloneCommand": "Stored only; no clone action/UI is claimed.",
+      "Environment/ProcessID": "Stored descriptive data never replaces current environment or creates process-termination authority."
+    },
+    "delivery": "Private bounded effects.json is claimed durably before spawning. Discard receipt identity is the literal resource vector/cwd; resign/shutdown add explicit event/client generation. At-most-once attempt means uncertain completion does not retry automatically.",
+    "bounds": {
+      "active_children": 16,
+      "timeout_seconds": 5,
+      "durable_receipts": 1024,
+      "receipt_key_bytes": 16384,
+      "receipt_file_bytes": 4194304
+    },
+    "recovery": "Spawn/failure/timeout observations remain visible; only owned Child handles can be killed/reaped. Queued work resumes on freed slots, optional poll failures remain nonfatal. A failed metadata edit/retirement never starts cleanup; atomic store replacement and live/named reference checks precede retirement cleanup."
+  },
+  "layout_bridge": {
+    "capture": "After shared client/legacy completion, capture a data-only SessionBook from the current native WM before the same named session manifest commits. Filter to admitted SM IDs or legacy argv/class/instance; unrelated applications never become named layout entries.",
+    "store": "Schema two adds optional wm_layout to each named session. Schema one reads with no layout. Invalid, excessive or foreign-identity layouts reject. Application data may persist without layout on capture failure, with explicit bridge diagnostics.",
+    "transport": "Current root/supporting-window self-reference and native capability/name are pinned; a dedicated requestor window carries generation plus fresh nonce. Fixed descriptor-last chunks respect installed SDK 16 KiB property limits; envelope bounded at 128 KiB. Receipt checks version/nonce/current WM/count and full generation before accepting data. No filename or executable intent crosses this bridge.",
+    "restore": "Arm the exact selected committed book before any application launches. Refusal/missing required acknowledgement aborts admission; absent capability is explicit application-only recovery. HEXFACE_SESSION_MANAGED suppresses unrelated legacy-file restoration in native bootstrap. Existing windows consume matching slots without rearrangement; new windows use one-use roles/IDs, duplicate rejection, current output/DPI/workarea/capability/size constraints. Repeated generation-qualified receipts do not reset consumed matches.",
+    "limits": {
+      "envelope_bytes": 131072,
+      "property_chunk_bytes": 16384,
+      "retained_receipts": 1024,
+      "handoff_timeout_seconds": 3
+    },
+    "acceptance": "Two independent D-Bus/X11 fixture application processes checkpoint, close, relaunch through owned tickets, re-register prior IDs and recover scaled named geometry in a fresh WM. Additional real WM cases cover changed monitors, duplicate/late identity, no capability, no acknowledgement, invalid envelope and multi-chunk payload."
+  },
+  "declared_divergences": [
+    "Cleanup is explicit opt-in; no implicit shell or saved environment authority.",
+    "Durable at-most-once attempt rather than a promise of exactly-once execution across process crashes.",
+    "Discard vectors/cwd identify resources persistently; recreated discarded state needs a distinct command/resource token. No silent ledger reset or automatic uncertain retry.",
+    "Shared named/live references delay discard instead of deleting data still used by another session.",
+    "Resign is an explicit trusted retained-state operation, extending the source path that only stores its property.",
+    "WM handoff is a Hexface data-only extension with bounded acknowledgements. Missing snapshot can preserve applications without layout; absent capability never falls back to unrelated legacy geometry."
+  ],
+  "validation": {
+    "commands": [
+      "cd apps/hexface && env -u DBUS_SESSION_BUS_ADDRESS -u DISPLAY /usr/bin/cargo test --offline --no-fail-fast --test session_store --test session_end_session --test session_end_session_native --test session_legacy --test session_ice --test session_saving --test session_clients --test session_startup --test session_manager --test session_manager_native --test desktop_settings --test panel_session_menus --test wm_session_protocols --test wm_session_protocols_native --test desktop_installation --test panel_applications -- --test-threads=1",
+      "python3 tools/build_hexface.py --check",
+      "python3 tools/build_hexface.py",
+      "cd apps/hexface && /usr/bin/cargo fmt --all -- --check",
+      "python3 tools/xfce_behavior_matrix.py --data reports/hexface-session-milestones.json --output reports/hexface-session-milestones.html --check",
+      "python3 tools/xfce_behavior_matrix.py --check"
+    ],
+    "suites": {
+      "desktop_installation": 7,
+      "desktop_settings": 6,
+      "panel_applications": 14,
+      "panel_session_menus": 12,
+      "session_clients": 11,
+      "session_end_session": 14,
+      "session_end_session_native": 1,
+      "session_ice": 8,
+      "session_legacy": 2,
+      "session_manager": 10,
+      "session_manager_native": 88,
+      "session_saving": 22,
+      "session_startup": 16,
+      "session_store": 18,
+      "wm_session_protocols": 10,
+      "wm_session_protocols_native": 13
+    },
+    "passed": 252,
+    "failed": 0,
+    "tests_add_implementation_credit": false,
+    "scope": "Private Xorg/Xvfb, buses, temporary homes, logging commands and independent application processes. No live desktop/default-session selection or OS power execution. Three subprocess-only ignored harness entries are explicitly exercised by their passing parents and not counted twice.",
+    "upstream_differential_acceptance": "not-run"
+  },
+  "limits": [
+    "Receipts are bounded and fail closed when full; uncertain attempts need explicit operator/application recovery.",
+    "Current XSMP/X11 identity/nonce qualification is not cryptographic process proof absent from those protocols.",
+    "Final client/process termination, manager exit and OS power execution remain later milestones.",
+    "No full upstream differential, kernel/power-loss fault injection or release qualification is claimed."
+  ],
+  "system_actions_extension": "reports/hexface-session-system-actions-audit.json",
+  "system_actions_extension_note": "SM33–SM35 add explicitly enabled bounded client/owned-child cleanup, final manager exit, pinned logind power and ordered lock/sleep. Earlier limits are historical to the audited stage; default/older configurations remain disabled. See the extension for current scope and acceptance."
+}

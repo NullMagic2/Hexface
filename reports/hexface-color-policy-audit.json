@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-08",
+  "sdk_package": "libhextk-dev",
+  "package_version": "0.5.0-1",
+  "installed_sources_changed": false,
+  "sdk_files_verified": 300,
+  "sdk_evidence": [
+    {
+      "sdk_source": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/icc.rs",
+      "sha256": "f6f2647a82404b20644f79dc6a14856c0a9c70c0e95d712830aac846da9ac8af",
+      "anchors": [
+        {
+          "text": "pub const MAX_ICC_PROFILE_BYTES",
+          "line": 16
+        },
+        {
+          "text": "pub const MAX_ICC_TAGS",
+          "line": 18
+        },
+        {
+          "text": "pub const MAX_ICC_CURVE_SAMPLES",
+          "line": 20
+        },
+        {
+          "text": "pub fn admit_inverse_work(",
+          "line": 234
+        },
+        {
+          "text": "pub fn parse(bytes:",
+          "line": 263
+        }
+      ]
+    },
+    {
+      "sdk_source": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/x11/outputs.rs",
+      "sha256": "2a5200aff77d0ac5338acd7947b74158d9c0a0582c39529bb965500c07733e8d",
+      "anchors": [
+        {
+          "text": "pub struct X11OutputOptions",
+          "line": 209
+        },
+        {
+          "text": "pub struct X11OutputSnapshot",
+          "line": 470
+        },
+        {
+          "text": "pub fn discover_outputs(",
+          "line": 799
+        }
+      ]
+    },
+    {
+      "sdk_source": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/managed_renderer.rs",
+      "sha256": "a1892930123c134bc3ba21e13cdeadc6e9f9d0528a3babf77330df4310f74e6c",
+      "anchors": [
+        {
+          "text": "pub fn render_vector_with_icc_final(",
+          "line": 178
+        }
+      ]
+    },
+    {
+      "sdk_source": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/color.rs",
+      "sha256": "d71125da7a0cdf2c93e863e47118e42605346db5d82d85af3cc549e8637fadeb",
+      "anchors": [
+        {
+          "text": "pub struct ProfiledColor",
+          "line": 182
+        }
+      ]
+    },
+    {
+      "sdk_source": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/x11.rs",
+      "sha256": "0578da74163b4f27b49e227fd78bf5fc70c2aca8eccd4eee8c2b59b40d250cea",
+      "anchors": [
+        {
+          "text": "pub const MAX_X11_PROPERTY_BYTES",
+          "line": 65
+        },
+        {
+          "text": "pub fn change_peer_property(",
+          "line": 4228
+        },
+        {
+          "text": "PropertyChange {",
+          "line": 7122
+        }
+      ]
+    }
+  ],
+  "application_ownership": [
+    "ICC admission and explicit relative-intent capabilities",
+    "bounded private imported copies and strict locked atomic catalog",
+    "full EDID/connector ambiguity and assignment/default reconciliation",
+    "atomic exclusive per-screen selection and immutable chunked native snapshots",
+    "generation-fenced subscriber profile reuse and native role redraw invalidation"
+  ],
+  "wire_boundary": "Existing authenticated bounded Rust NativeWire performs only short atomic X server selection/pointer commits. ICC transport and parsing use installed SDK public APIs. No new dependencies.",
+  "supported_subset": {
+    "icc_major": [
+      2,
+      4
+    ],
+    "class": "RGB display matrix/TRC D50 XYZ",
+    "intent": "media-relative colorimetric",
+    "profile_bytes": 16777216,
+    "tags": 256,
+    "curve_samples": 4096,
+    "snapshot_bytes": 33554432,
+    "outputs": 32,
+    "lut": false,
+    "hdr": false,
+    "calibration_applied": false
+  },
+  "remaining_boundaries": [],
+  "validation": "Eleven application pure cases, seven private Xorg/D-Bus cases and five selected installed-SDK ICC decoder/CPU cases; no physical monitor or GPU color certification.",
+  "rendering_extension": "reports/hexface-color-rendering-audit.json",
+  "native_calibration": {
+    "requires_explicit_device_intent": true,
+    "stage": "separate guarded CRTC owner; see rendering_extension"
+  },
+  "settings_publication_extension": "reports/hexface-color-settings-audit.json",
+  "correctness_extension": "reports/hexface-color-correctness-audit.json"
+}

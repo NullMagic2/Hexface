@@ -1,0 +1,162 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-08",
+  "package": "libhextk-dev",
+  "package_version": "0.5.0-1",
+  "installed_sources_changed": false,
+  "sdk_evidence": [
+    {
+      "path": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/managed_renderer.rs",
+      "sha256": "a1892930123c134bc3ba21e13cdeadc6e9f9d0528a3babf77330df4310f74e6c",
+      "anchors": [
+        {
+          "text": "pub struct ManagedVectorFinalCache",
+          "line": 34
+        },
+        {
+          "text": "pub fn clear(",
+          "line": 61
+        },
+        {
+          "text": "pub fn render_vector_with_icc_final_cached(",
+          "line": 188
+        }
+      ]
+    },
+    {
+      "path": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/color.rs",
+      "sha256": "d71125da7a0cdf2c93e863e47118e42605346db5d82d85af3cc549e8637fadeb",
+      "anchors": [
+        {
+          "text": "const D65_TO_D50: Matrix",
+          "line": 82
+        },
+        {
+          "text": "pub fn to_xyz_d50(",
+          "line": 488
+        }
+      ]
+    },
+    {
+      "path": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/icc.rs",
+      "sha256": "f6f2647a82404b20644f79dc6a14856c0a9c70c0e95d712830aac846da9ac8af",
+      "anchors": [
+        {
+          "text": "pub fn from_color(",
+          "line": 432
+        },
+        {
+          "text": "pub fn to_color(",
+          "line": 438
+        }
+      ]
+    }
+  ],
+  "application_ownership": [
+    "CPU RGB and SDK packed GPU transform cache epochs keyed by policy owner/snapshot/revision and requested backend",
+    "Bounded per-output exact geometry/scale/profile-allocation observations; weak profile keys cannot retain obsolete assets",
+    "Unconditional obsolete-cache retirement on owner absence/rejection, stale final work, profile/topology/backend changes and compositor release",
+    "Observable final-stage cache generation/counts, fixed numeric acceptance tolerance, relative intent and explicit pre-scanout capture stage"
+  ],
+  "numeric_contract": {
+    "intent": "relative-colorimetric",
+    "rgb8_absolute_per_channel_tolerance": 3,
+    "alpha_tolerance": 0,
+    "sources": [
+      "sRGB",
+      "Display P3"
+    ],
+    "targets": [
+      "linear matrix/TRC",
+      "gamma-2 matrix/TRC",
+      "gamma-1 matrix/TRC"
+    ],
+    "unique_reference_samples": 2280,
+    "samples_per_source_target": 380,
+    "straight_alpha_cases": [
+      0,
+      1,
+      128,
+      255
+    ],
+    "oracle_version": 2170,
+    "tolerance_reason": "Installed SDK CSS D50 adaptation versus reference CMM ICC D50 conventions contributes a small source-matrix difference. Maximum observed absolute code delta was 3 near a zero channel in gamma-2, with exact alpha. No change to installed transform math.",
+    "unsupported_intents": "perceptual/saturation/absolute and unsupported LUT/HDR transforms remain explicitly rejected, not simulated"
+  },
+  "reference": {
+    "generator": "tools/hexface_color_reference.py",
+    "corpus": "apps/hexface/tests/fixtures/color-reference.json",
+    "corpus_sha256": "9f33ea41c249a24a762789908d291c2634adeef1f89ab131f89f35a2497bc84f",
+    "external_cmm": "installed liblcms2.so.2, validation-only through Python ctypes; Rust tests consume fixed golden data",
+    "flags": [
+      "relative colorimetric",
+      "RGB double input/output",
+      "no optimization",
+      "no one-pixel cache",
+      "clamp to [0,1] then round to RGB8"
+    ],
+    "source_definition": "External CMM standard sRGB profile and independently constructed D65 Display-P3 chromaticities with standard sRGB TRC",
+    "profile_bytes_and_hashes_recorded": true,
+    "library_header": {
+      "path": "/usr/include/lcms2.h",
+      "sha256": "ae3cc9d406fe7a8bb95ee32d2da75155f1c7dadb5ae4b2e9879a387e8a0018e7",
+      "anchors": [
+        {
+          "text": "#define TYPE_RGB_DBL",
+          "line": 956
+        },
+        {
+          "text": "#define cmsFLAGS_NOOPTIMIZE",
+          "line": 1723
+        },
+        {
+          "text": "cmsCreateTransform(cmsHPROFILE Input,",
+          "line": 1768
+        }
+      ]
+    },
+    "primary_references": [
+      "https://github.com/mm2/Little-CMS/blob/lcms2.17/include/lcms2.h",
+      "https://www.w3.org/TR/css-color-4/#color-conversion-code"
+    ],
+    "no_added_application_dependency": true
+  },
+  "capture_boundary": {
+    "stage": "compositor-output-before-scanout-gamma",
+    "native_role_strips": [
+      "desktop",
+      "dock/panel",
+      "normal window",
+      "dialog",
+      "notification",
+      "menu",
+      "tooltip"
+    ],
+    "real_native_scene": [
+      "panel",
+      "desktop",
+      "notification",
+      "appearance settings",
+      "WM frames"
+    ],
+    "real_scene_stability": "Wait for real UI painting to settle, then SIGSTOP only the test-owned application processes during whole-scene baseline/final comparison; live subscriber revision acceptance remains independently tested.",
+    "not_optical_calibration": true
+  },
+  "limits": {
+    "cpu_rgb_cache_entries": 65536,
+    "observed_outputs": 32,
+    "gpu_packing_bound": "unchanged installed SDK MAX_MANAGED_ICC_PROFILE_CACHE",
+    "external_source_encoding": "unknown without explicit normalization",
+    "hardware_gpu_monitor_and_optical_certification": "not established by software Vulkan/private Xorg pixel readback",
+    "crash_guardian": "no out-of-process recovery promise"
+  },
+  "validation": {
+    "new_correctness_scenarios": 3,
+    "new_native_render_scenarios": 3,
+    "latest_native_render_suite": 10,
+    "scoped_suites": 12,
+    "scoped_scenarios": 98,
+    "testing_earns_implementation_credit": false,
+    "fixture_correction": "Initial whole-scene regression caught asynchronous native painting after the baseline. The corrected test waits for a settled raster and freezes its own fixture processes; the native suite is rechecked after this correction."
+  }
+}

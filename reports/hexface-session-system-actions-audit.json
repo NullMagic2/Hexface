@@ -1,0 +1,153 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-09",
+  "package": "libhextk-dev",
+  "package_version": "0.5.0-1",
+  "installed_sources_changed": false,
+  "new_cargo_dependencies": [],
+  "implemented_contracts": [
+    "SM33",
+    "SM34",
+    "SM35"
+  ],
+  "application_sources": [
+    "hexface-session/mod.rs",
+    "hexface-session/native.rs",
+    "hexface-session/system.rs",
+    "hexface-session/shutdown.rs",
+    "hexface-session/runtime.rs",
+    "hexface-session/startup.rs",
+    "hexface-session/saving.rs",
+    "hexface-session/end_session.rs",
+    "hexface-session/policy.rs",
+    "hexface-session/ice.rs"
+  ],
+  "source_reference": {
+    "baseline": "reports/hexface-session-source-baseline.json",
+    "version": "xfce4-session 4.20.4",
+    "files": [
+      "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-manager.c",
+      "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-manager.h",
+      "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-shutdown.c",
+      "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-shutdown-fallback.c"
+    ],
+    "xsmp": "reference/protocols/ice-xsmp-1.0/xsmp.txt",
+    "logind_contract": "https://www.freedesktop.org/software/systemd/man/latest/org.freedesktop.login1.html",
+    "source_die_timeout_ms": 7000,
+    "delegated_backend_contract": "Archive calls XfceSystemd/XfceConsolekit supplied by external libxfce4util; Rust logind adapter follows the official service contract independently. No missing library source is claimed as frozen archive evidence."
+  },
+  "configuration": {
+    "schema": 7,
+    "flag": "features.system_actions",
+    "default": false,
+    "requires": "startup.enabled",
+    "migration": "Schemas one through six validate their original input but migrate system_actions=false, including formerly unsupported true. Existing command_lifecycle/legacy_save/restore flags retain their independent gates.",
+    "intent": "Opt-in advances typed public Logout/Restart/Shutdown and global XSMP shutdown. XSMP uses Logout and preserves requested save parameters; local saves cannot acquire final shutdown authority."
+  },
+  "client_termination": {
+    "order": [
+      "accepted query/save and required durable checkpoint",
+      "fresh policy/inhibitor/backend preflight",
+      "friendly EndSession acknowledgements",
+      "D-Bus Stop and XSMP Die opcode 9",
+      "bounded seven-second drain including owned startup/bootstrap children",
+      "retire unresolved original protocol transports",
+      "force/reap only actual owned Child handles",
+      "host bootstrap cleanup",
+      "fresh final action authorization and optional pinned logind dispatch",
+      "drop owned protocol/service resources and release manager authority"
+    ],
+    "identity": "Frozen save generation plus exact path/transport receipt; replaced or departed clients cannot retire a replacement. No external ProcessID, saved PID, PID reuse observation or arbitrary user input creates kill authority.",
+    "force_policy": "Borrowed peers lose their protocol registration/connection only. Owned startup and bootstrap Child handles are killed/reaped after grace.",
+    "failure": "Query/end refusal, failed required save, late inhibitor or backend change before friendly commit cancels without Stop/Die/force. Final failures are visible failed-or-uncertain, cannot claim exit_requested, and do not automatically retry. Irreversible friendly shutdown is not rolled back.",
+    "hosting": "CLI reports bootstrap liveness, completes owned cleanup and finalizes automatically. Embedded library hosts explicitly call finalize_end_session after their own bootstrap cleanup."
+  },
+  "power_backend": {
+    "target": "Linux logind using installed SDK D-Bus",
+    "service": "org.freedesktop.login1",
+    "path": "/org/freedesktop/login1",
+    "interface": "org.freedesktop.login1.Manager",
+    "methods": {
+      "Restart": "CanReboot / Reboot(true)",
+      "Shutdown": "CanPowerOff / PowerOff(true)"
+    },
+    "capabilities": {
+      "yes": "available hint",
+      "challenge": "backend may require interactive authorization",
+      "no": "denied",
+      "na": "unavailable"
+    },
+    "authorization": "Fresh kiosk and current manager inhibitors at admission, confirmation, friendly commit and finalization; capability and original unique backend owner reobserved at final dispatch. interactive=true delegates actual authorization/challenge to logind. No privileged helper or shell execution.",
+    "optional_platform_branches": {
+      "ConsoleKit": "unsupported; no fallback",
+      "BSD": "unsupported; no fallback",
+      "privileged_shutdown_helper": "unsupported; no fallback"
+    },
+    "failures": "No missing/changed owner, malformed signature, denied action or transport error redirects to another service/command. A final attempt is claimed before dispatch and never automatically retried. A method acknowledgement is not physical power confirmation."
+  },
+  "sleep": {
+    "methods": [
+      "Suspend",
+      "Hibernate",
+      "HybridSleep"
+    ],
+    "policy": "Fresh kiosk/inhibitors before and after configured locking; active saves/end intents/sleep exclude overlap. Manager/client lifecycle remains live.",
+    "locking": "When LockScreen requires it, pin external org.freedesktop.ScreenSaver owner, require empty Lock reply and GetActive=true with same owner before invoking logind. Failed/inactive/missing/replaced locker rejects. A newly required lock after policy reread rejects and asks for a fresh request.",
+    "resume": "Only original unique logind owner, exact path/interface and bool PrepareForSleep signals count. true followed by false marks resumed; false alone/foreign sender cannot. Owner loss or observation timeout records an explicit result while keeping clients live.",
+    "external_authority": "Secure locker remains U06; no optical/security certification is claimed."
+  },
+  "bounds": {
+    "client_grace_seconds": 7,
+    "capability_timeout_ms": 500,
+    "action_reply_timeout_seconds": 30,
+    "locker_active_deadline_seconds": 2,
+    "resume_observation_timeout_seconds": 300,
+    "signals_per_poll": 16
+  },
+  "validation": {
+    "status": "scoped-passed",
+    "combined_log": "apps/hexface/target/sm33-sm35-acceptance.log",
+    "commands": [
+      "cd apps/hexface && env -u DBUS_SESSION_BUS_ADDRESS -u DISPLAY /usr/bin/cargo test --offline --no-fail-fast --test session_shutdown --test session_system --test session_store --test session_end_session --test session_end_session_native --test session_legacy --test session_ice --test session_saving --test session_clients --test session_startup --test session_manager --test session_manager_native --test desktop_settings --test panel_session_menus --test wm_session_protocols --test wm_session_protocols_native --test desktop_installation --test panel_applications -- --test-threads=1",
+      "python3 tools/build_hexface.py --check",
+      "python3 tools/build_hexface.py",
+      "cd apps/hexface && /usr/bin/cargo fmt --all -- --check",
+      "python3 tools/xfce_behavior_matrix.py --data reports/hexface-session-milestones.json --output reports/hexface-session-milestones.html --check",
+      "python3 tools/xfce_behavior_matrix.py --check"
+    ],
+    "suites": {
+      "desktop_installation": 7,
+      "desktop_settings": 6,
+      "panel_applications": 14,
+      "panel_session_menus": 12,
+      "session_clients": 11,
+      "session_end_session": 14,
+      "session_end_session_native": 1,
+      "session_ice": 8,
+      "session_legacy": 2,
+      "session_manager": 10,
+      "session_manager_native": 97,
+      "session_saving": 22,
+      "session_shutdown": 5,
+      "session_startup": 16,
+      "session_store": 18,
+      "session_system": 7,
+      "wm_session_protocols": 10,
+      "wm_session_protocols_native": 13
+    },
+    "passed": 273,
+    "failed": 0,
+    "tests_add_implementation_credit": false,
+    "scope": "Private Xvfb/Xorg, explicit private buses, fake logind/locker endpoints, temporary homes, independent libSM client and harmless child processes. No host logout/reboot/shutdown/sleep. Three ignored subprocess-only harness entries are exercised by passing parents and not double counted.",
+    "upstream_differential_acceptance": "not-run"
+  },
+  "limits": [
+    "Initial OS target is Linux logind; optional ConsoleKit/BSD/helper branches are explicitly unsupported.",
+    "Only owned Child handles can be force-reaped; borrowed applications remain external process authority even if unresponsive.",
+    "Backend acknowledgement and matching resume observation do not prove physical power or secure locking.",
+    "No host action, upstream differential, hardware sleep/resume, lock-security or full release qualification is claimed.",
+    "Managed default remains retained xfce4-session; this change does not select native login."
+  ],
+  "live_actions_extension": "reports/hexface-session-live-actions-audit.json",
+  "live_actions_extension_note": "SM36–SM38 add native Lock/SwitchUser, prepared-update captions/queueing, accepted action hooks and retained-authority Idle recovery. Earlier limits describe the prior audited stage; system actions/autostart remain explicit opt-ins. See current extension validation and declared differences."
+}

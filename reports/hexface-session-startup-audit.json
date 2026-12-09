@@ -1,0 +1,156 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-08",
+  "package": "libhextk-dev",
+  "package_version": "0.5.0-1",
+  "installed_sources_changed": false,
+  "new_cargo_dependencies": [],
+  "implemented_contracts": [
+    "SM07",
+    "SM08",
+    "SM09"
+  ],
+  "application_sources": [
+    "hexface-session/startup.rs",
+    "hexface-session/autostart.rs",
+    "hexface-session/policy.rs",
+    "hexface-session/native.rs"
+  ],
+  "reference_files": [
+    {
+      "path": "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-manager.c",
+      "sha256": "1157e50b6c4a421680df6ec90d5910aa2d8c1c1ee671c4cc03eb7388de92e499"
+    },
+    {
+      "path": "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-startup.c",
+      "sha256": "2054f1db0564529a03bd5df87bed5b5246f653a3b9496cbc6a13c9ad6ece71d5"
+    },
+    {
+      "path": "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-properties.c",
+      "sha256": "ff0da6e1e6ce58240aca6e2dc772332aebb7aac099409f7daf1b449a475a5687"
+    },
+    {
+      "path": "reference/upstream/xfce4-session-4.20.4/libxfsm/xfsm-util.c",
+      "sha256": "a654135d72d661dabb37191fa4d97687031b86e86e134339339396383cc18e63"
+    },
+    {
+      "path": "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-global.c",
+      "sha256": "f7f9e3b859da5280238efc2701b00ffa36375728538a0a300189557077143dce"
+    },
+    {
+      "path": "reference/upstream/xfce4-session-4.20.4/settings/xfce4-session.xml",
+      "sha256": "d04548443b10867ebc318a07382f7b39959516034f5b21baa8360cee56fc4924"
+    },
+    {
+      "path": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-resource.c",
+      "sha256": "9474f5f66d46b3ccf74eae68e17163262b22c273a14e9205fc1367ead9258ec1"
+    },
+    {
+      "path": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-rc.c",
+      "sha256": "8d3c49cb22b72e419ea78e71eb982018d1efdc235acf2cef10237e55e0443a9f"
+    }
+  ],
+  "configuration": {
+    "version": 3,
+    "migration": "Version one has no children; versions one/two have startup disabled. Version three requires the explicit startup object. Existing full-protocol feature flags stay unavailable.",
+    "startup": {
+      "enabled": false,
+      "cache_file": null,
+      "timeout_ms": 8000
+    },
+    "timeout_range_ms": [
+      1,
+      60000
+    ],
+    "clients": 128,
+    "screens": 16,
+    "command_arguments": 64,
+    "command_bytes": 8192,
+    "cache_bytes": 1048576
+  },
+  "selection": {
+    "saved": "Named Session: NAME from explicit absolute cache path or XDG cache sessions/xfce4-session-HOST:DISPLAY. Strip screen suffix. Read only, no-follow/nonblocking regular files, byte and changing metadata checks.",
+    "records": "ClientId/Hostname/Program/RestartCommand required. Priority and restart hint bounded; current directory absolute. Reverse saved index order retained among equal priorities. Invalid records diagnosed/skipped; no usable record selects failsafe.",
+    "failsafe": "Fresh pinned Xfconf session/failsafe settings and IsFailsafe/Count/ClientN string-array commands/Priority/PerScreen. Canonical locked startup leaves override an alternate channel; value/lock races reject selection. Invalid/empty failsafe returns recoverable error before plan launches.",
+    "native_roles": "Legacy xfwm4, xfsettingsd, xfce4-panel and xfdesktop translate to native WM/settings/panel/desktop roles with shared config. Singleton roles deduplicated against bootstrap/native records across screens. No legacy or recursive manager/combined host fallback.",
+    "arguments": "Selected PATH executable lookup, scalar/list key-file decoding including extra upstream comma escape, literal argv and current directory. $NAME/${NAME}/leading ~/ expand per argument, no shell evaluation.",
+    "restart_hint": "Retained metadata only; restart execution policy remains SM11.",
+    "writer_fixture": {
+      "path": "apps/hexface/tests/fixtures/session-startup-keyfile.json",
+      "sha256": "f52c4831a9f23c029763b9a5abd5c731e8ff3ea8388e77772f3fba31d94176a2",
+      "method": "Installed GLib KeyFile generated one immutable fixture using frozen xfsm_properties_store delimiter preprocessing. Test consumes only frozen JSON; no runtime GLib/GI bindings/dependency added."
+    }
+  },
+  "scheduler": {
+    "ownership": "Rust Child handles supervise direct children only. Launch each minimum-priority group together. Retain live timed-out/registered children until manager retirement; cleanup precedes bus release.",
+    "barriers": "Each member must register, exit, fail spawning or reach monotonic deadline. Current out-of-order registration accepted; wrong generation/index/PID, duplicates and late registration rejected. Provider must authenticate its event and executor checks current live child.",
+    "generation": "One startup generation per manager lifetime, no restart/replacement implementation. Scheduler API takes an explicit nonzero generation; future SM11 providers must allocate a new generation for replacement.",
+    "completion": "Consumed once; effective inventory captured then public Startup-to-Idle emitted once. Later polls cannot relaunch groups or repeat completion.",
+    "wire_boundary": "Public D-Bus/XSMP client registration remains SM15–SM22. Registration hook is coordinator/provider plumbing, not invented public clients. Ordinary current CLI children therefore advance by exit/deadline until providers exist.",
+    "errors": "Missing executable/spawn failure are recorded and release barrier. Policy/authority loss aborts and reaps owned startup children. Invalid selection can be corrected and retried without deleting cache."
+  },
+  "autostart": {
+    "roots": "XDG_CONFIG_HOME followed by ordered absolute XDG_CONFIG_DIRS, default /etc/xdg. First basename masks all later roots, including Hidden/malformed/unreadable masks. Results/diagnostics sorted.",
+    "gates": [
+      "Hidden",
+      "Type",
+      "TryExec",
+      "OnlyShowIn",
+      "NotShowIn",
+      "X-XFCE-Autostart-Override",
+      "RunHook",
+      "at-spi accessibility pass"
+    ],
+    "semantics": "Hexface and XFCE case-insensitive desktop identity. Override bypasses OnlyShowIn only. Hidden/hook/type/TryExec preserved for accessibility pass; source at-spi desktop visibility exception retained. Missing Type and relative TryExec first-word compatibility preserved.",
+    "intent": "Exec/Terminal/StartupNotify/RunHook recorded, no execution/field-code expansion or action hooks claimed; SM10 remains gap. Accessibility infrastructure launch remains SM12.",
+    "limits": {
+      "roots": 16,
+      "files": 512,
+      "directory_entries": 4096,
+      "entry_bytes": 65536,
+      "total_bytes": 8388608
+    },
+    "divergences": [
+      "Duplicate/malformed keys and malformed booleans fail closed; symlink files rejected instead of followed.",
+      "Only selected XDG roots are searched; extra build-time SYSCONFDIR fallback is not appended to custom XDG_CONFIG_DIRS.",
+      "Hexface added alongside XFCE. Explicit PerScreen policy is honored with native singleton deduplication although pinned startup source does not consume that legacy XML key.",
+      "No interactive saved-session chooser is introduced; selection uses configured SessionName."
+    ]
+  },
+  "rollout": {
+    "native_selection": "Explicit --start-session --session-backend native; startup further requires startup.enabled=true.",
+    "managed_default": "retained xfce4-session",
+    "live_session_changed": false
+  },
+  "validation": {
+    "suites": {
+      "session_manager": 10,
+      "session_startup": 9,
+      "session_manager_native": 19,
+      "desktop_settings": 6,
+      "panel_session_menus": 12,
+      "wm_session_protocols": 10,
+      "desktop_installation": 7
+    },
+    "passed": 73,
+    "failed": 0,
+    "tests_add_implementation_credit": false,
+    "scope": "Private Xvfb/buses/settings endpoints, temporary roots, harmless direct children, current CLI and independent observer. Full upstream differential session acceptance not run.",
+    "observations": [
+      "Named/corrupt/missing/empty caches, exact escaped writer fixture, multi-priority per-screen failsafe and native-role deduplication.",
+      "Prompt/out-of-order/never/late registration, PID/generation fences, spawn failure, early exit and monotonic timeout, exactly one completion.",
+      "Actual selected child argv/cwd/environment, independent Idle query/signal and effective inventory without executing it.",
+      "Canonical locked startup override, racing startup snapshot rejection, recoverable invalid failsafe and bus-loss cleanup preserving foreign process.",
+      "Existing authority/policy/environment/activation/starter/settings/menu/WM/installer regressions."
+    ]
+  },
+  "development_demo": {
+    "launcher": "tools/run_hexface_demo.py",
+    "commands": [
+      "/usr/bin/python3 tools/run_hexface_demo.py --build",
+      "/usr/bin/python3 tools/run_hexface_demo.py --headless --duration 2"
+    ],
+    "scope": "Private virtual display/bus/XDG component smoke run; Rust WM and desktop shell exited zero. WM window-lifecycle diagnostics were observed at teardown; no full visual/user acceptance claimed. This adds no implementation credit."
+  },
+  "lifecycle_extension": "reports/hexface-session-lifecycle-audit.json"
+}

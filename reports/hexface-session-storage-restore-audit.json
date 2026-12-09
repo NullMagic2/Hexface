@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-08",
+  "package": "libhextk-dev",
+  "package_version": "0.5.0-1",
+  "installed_sources_changed": false,
+  "new_cargo_dependencies": [],
+  "implemented_contracts": [
+    "SM26",
+    "SM27",
+    "SM28"
+  ],
+  "application_sources": [
+    "hexface-session/store.rs",
+    "hexface-session/chooser.rs",
+    "hexface-session/native.rs",
+    "hexface-session/startup.rs",
+    "hexface-session/mod.rs",
+    "hexface-session/clients.rs",
+    "hexface-session/saving.rs",
+    "apps/hexface/src/main.rs"
+  ],
+  "source_reference": {
+    "baseline": "reports/hexface-session-source-baseline.json",
+    "version": "xfce4-session 4.20.4",
+    "files": [
+      "xfce4-session/xfsm-manager.c",
+      "xfce4-session/xfsm-properties.c",
+      "xfce4-session/xfsm-chooser.c",
+      "xfce4-session/xfsm-startup.c",
+      "libxfsm/xfsm-util.c"
+    ]
+  },
+  "storage": {
+    "location": "Absolute manager configuration path with extension .sessions; fixed sessions.json inside private per-configuration directory. Session names never become filenames.",
+    "schema": "Strict version-one manifest with monotonic catalog/session revisions, bounded named records, typed client properties, legacy commands, screen workspaces, LastAccess and optional embedded PNG preview.",
+    "limits": {
+      "sessions": 64,
+      "manifest_bytes": 4194304,
+      "clients_plus_legacy_per_session": 128,
+      "screens": 16,
+      "preview_bytes": 131072,
+      "decoded_preview_pixels": 262144
+    },
+    "identity": "Every directory component is opened no-follow through the preceding open descriptor. The leaf is owned/private; anchored IO survives renaming without following a replacement path. Private regular single-link manifest files reject unsafe ownership/modes.",
+    "commit": "Validate whole candidate; exclusive create-new writer lock; create-new mode-0600 temporary file; write and sync; atomic rename; directory sync. Other named sessions survive replacement. Failed or malformed observations cannot overwrite them.",
+    "snapshots": "Successful Checkpoint and policy-permitted save-on-exit data commit before completion publication. Invalid/nonrestartable and RestartNever clients are omitted; retained RestartAnyway/Immediate metadata is included. Historic ProcessID is removed. Fresh authenticated X11 roots supply workspace indices. Protocol success and persisted/error diagnostics are separate.",
+    "import": "Explicit bounded pinned key-file import copies exact source bytes to a private import-REVISION.keyfile before committing; existing same-name native records remain. Literal argv/discard/resign/shutdown/vendor types, access, workspaces and legacy commands are data. Optional image import rejects traversal and corrupt/oversized PNG. Existing matching preserved backup may be reused after failed commit.",
+    "interruption": "Incomplete temporary files are ignored; last complete manifest remains readable. An abandoned writer.lock deliberately blocks further writes until explicitly removed with the writer stopped. No PID-based stale-lock guess or automatic unsafe lock takeover."
+  },
+  "chooser": {
+    "view": "Native installed-SDK SessionChooser uses list rows, labels, optional PNG Image, Restore/Start fresh/Cancel controls, focus, accessibility and native scale/color rendering. Newest LastAccess first; deterministic name tie-break.",
+    "input": "Up/Down/Home/End select; Enter, row activation or Restore returns the exact observed record; focused buttons keep native key handling; Escape/close cancels. View returns intent only.",
+    "previews": "128 KiB encoded input and 512x512 RGBA decode budget; missing/corrupt previews show a text fallback. Embedded color metadata stays with the SDK decoder. Previews never authorize execution.",
+    "selection": "Immutable whole-record/revision equality is rechecked under the store writer lock before access-time update and launch. Replaced/deleted/name-reused entries cannot select another record. A rejected choice remains an error, allowing another explicit choice or fresh session.",
+    "runtime": "Enabled restore startup honors /chooser/AlwaysDisplay. Main manager authority/policy continues polling while the UI runs; chooser native window is destroyed on success, cancellation or error. Fresh canonical SessionName locks are rechecked at selection and before launch."
+  },
+  "restoration": {
+    "admission": "features.restore and startup.enabled are both required; defaults remain off. Explicit --saved-session NAME binds an exact observed record. Otherwise chooser/configured current-session selection or admitted failsafe applies.",
+    "execution": "Existing StartupExecutor owns literal argv/cwd, native role mapping, priority barriers, bounded registration windows, retry generations and owned process handles. Native-store argv is not variable-expanded or shell-evaluated. Current selected session environment replaces stale saved environment authority. Remote host records are skipped with diagnostics; legacy saved screen must exist.",
+    "matching": "Shared registry reserves prior IDs with current launch tickets. XSMP requires authenticated local ICE and a live admitted pending launch; wrong/unknown previous IDs cannot claim that record. D-Bus adds daemon PID/UID/start-time ownership checks. Imported IDs do not become arbitrary PID/termination authority. Typed saved properties seed reserved client records.",
+    "recovery": "Missing executable/directory, failed child, missing/wrong registration, changed canonical lock and replaced selection recover through explicit errors and existing monotonic startup deadlines. Selection is revalidated before executing any saved command.",
+    "interfaces": [
+      "--session-manager-list-sessions: read-only sorted JSON; no access-time change or launches",
+      "--session-manager --import-session-file PATH: explicit import before ordinary configured startup; --duration 0 provides a nonlaunching import invocation with startup disabled",
+      "--session-manager --saved-session NAME: explicit restore intent, requiring enabled restore/startup configuration"
+    ]
+  },
+  "declared_divergences": [
+    "Private versioned JSON per manager configuration replaces in-place XFCE cache rewriting; import is explicit and preserves original key-file bytes.",
+    "Native-store command arguments remain literal, without the variable expansion retained by the older failsafe/key-file startup path.",
+    "Local-host restoration only; remote restart metadata is retained but not launched.",
+    "Preview loading has strict encoded/decoded bounds and missing/corrupt fallback; no new screenshot capture is implied.",
+    "Writer crash recovery preserves reads and fails closed for further writes until the abandoned lock is explicitly removed.",
+    "Equal LastAccess ties use deterministic name order."
+  ],
+  "validation": {
+    "commands": [
+      "cd apps/hexface && env -u DBUS_SESSION_BUS_ADDRESS -u DISPLAY /usr/bin/cargo test --offline --no-fail-fast --test session_store --test session_legacy --test session_ice --test session_saving --test session_clients --test session_startup --test session_manager --test session_manager_native --test desktop_settings --test panel_session_menus --test wm_session_protocols --test desktop_installation --test panel_applications -- --test-threads=1",
+      "python3 tools/build_hexface.py --check",
+      "python3 tools/build_hexface.py",
+      "cd apps/hexface && /usr/bin/cargo fmt --all -- --check",
+      "python3 tools/xfce_behavior_matrix.py --data reports/hexface-session-milestones.json --output reports/hexface-session-milestones.html --check",
+      "python3 tools/xfce_behavior_matrix.py --check"
+    ],
+    "suites": {
+      "desktop_installation": 7,
+      "desktop_settings": 6,
+      "panel_applications": 14,
+      "panel_session_menus": 12,
+      "session_clients": 11,
+      "session_ice": 8,
+      "session_legacy": 2,
+      "session_manager": 10,
+      "session_manager_native": 79,
+      "session_saving": 22,
+      "session_startup": 16,
+      "session_store": 13,
+      "wm_session_protocols": 10
+    },
+    "passed": 210,
+    "failed": 0,
+    "native_runtime_cases": 161,
+    "tests_add_implementation_credit": false,
+    "ignored_entry": "One ignored SDK subprocess harness is explicitly invoked by its passing parent and not counted twice.",
+    "scope": "Private stores/homes, Xvfb, D-Bus and local authenticated ICE; actual installed SDK chooser widgets and independent libSM clients. Host login/default session unchanged.",
+    "observations": [
+      "13 store/model cases: durable private roundtrip, malformed/version/size/identity rejection, interrupted temp/held lock, symlink/hardlink/mode/path guards, descriptor anchoring after directory replacement, selection revision/access ordering, keyboard/corrupt previews, source-preserving import, literal restore policy and valid PNG import.",
+      "79 native manager cases include durable checkpoint/workspace/metadata persistence, storage failure isolation, retained restart-anyway records, canonical name-lock rechecks, real libSM prior-ID restoration, literal cwd/argv/fresh environment, missing commands/directories/registration, changed selections/wrong IDs, installed SDK chooser keyboard selection and passive CLI import/listing.",
+      "Existing 22 save coordinator, 16 startup, 11 clients, 8 ICE, 2 legacy, 10 manager and desktop/settings/menu/WM/installer/launcher regressions passed."
+    ],
+    "upstream_differential_acceptance": "not-run"
+  },
+  "limits": [
+    "SM29 discard/resign/shutdown command side effects remain separate; stored command metadata is not executed during checkpoint/import/listing.",
+    "Full SM30 native WM geometry/output bridge remains partial; these contracts persist workspace indices and reuse admitted startup, not claim complete geometry restoration.",
+    "No public Logout/Shutdown action admission, XSMP Die, forced cleanup, manager exit or OS power actions are added.",
+    "Atomic recovery tests simulate interrupted files and held locks; no kernel/power-loss fault injection or full upstream differential qualification is claimed.",
+    "An abandoned writer.lock requires explicit removal with no active writer; store read recovery remains available.",
+    "Wire previous-ID matching remains XSMP cookie/pending-ticket qualified, not a cryptographic process proof unavailable from that wire."
+  ],
+  "lifecycle_layout_extension": "reports/hexface-session-lifecycle-bridge-audit.json",
+  "extension_note": "SM29/SM30 now add opt-in command lifecycle execution and named WM layout handoff. Historical SM26–SM28 limits describe that stage; SM31/SM32 intent/inhibition is audited separately, while final process/manager/OS execution remains later work.",
+  "system_actions_extension": "reports/hexface-session-system-actions-audit.json",
+  "system_actions_extension_note": "SM33–SM35 add explicitly enabled bounded client/owned-child cleanup, final manager exit, pinned logind power and ordered lock/sleep. Earlier limits are historical to the audited stage; default/older configurations remain disabled. See the extension for current scope and acceptance."
+}

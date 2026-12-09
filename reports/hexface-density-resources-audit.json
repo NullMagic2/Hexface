@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-08",
+  "sdk_package": "libhextk-dev",
+  "sdk_version": "0.5.0-1",
+  "installed_sources_changed": false,
+  "sdk_evidence": [
+    {
+      "sdk_source": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/gdk_window.rs",
+      "sha256": "909c87f0cae1bcbb0672a137ff928fcfefc45854dd688ec6f44e0c82b660b587",
+      "anchors": [
+        {
+          "text": "fn invalidate_raster_backing(",
+          "line": 6228
+        },
+        {
+          "text": "fn check_upload_backing(",
+          "line": 6401
+        },
+        {
+          "text": "async fn upload_frame(",
+          "line": 6411
+        },
+        {
+          "text": "impl Drop for GdkFrameUpload",
+          "line": 5905
+        },
+        {
+          "text": "pub fn set_scale_factor(",
+          "line": 1209
+        },
+        {
+          "text": "pub async fn reparent(",
+          "line": 2503
+        }
+      ]
+    },
+    {
+      "sdk_source": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/image.rs",
+      "sha256": "cacf2a6c5fa937599b6595b711985da0d6b05d9903797ea1b8cb1b96f4577111",
+      "anchors": [
+        {
+          "text": "pub fn load_guard(",
+          "line": 1199
+        },
+        {
+          "text": "fn prepare_snapshot_for_scale(",
+          "line": 1405
+        },
+        {
+          "text": "pub fn is_current_snapshot(",
+          "line": 1193
+        }
+      ]
+    },
+    {
+      "sdk_source": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/gdk_drag.rs",
+      "sha256": "5f32a0918f28d7ae02a673c66e80c3976c23a08fd783483883bbad2dd1c4bab6",
+      "anchors": [
+        {
+          "text": "async fn position_icon(",
+          "line": 897
+        }
+      ]
+    },
+    {
+      "sdk_source": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/managed_renderer.rs",
+      "sha256": "a1892930123c134bc3ba21e13cdeadc6e9f9d0528a3babf77330df4310f74e6c",
+      "anchors": [
+        {
+          "text": "pub enum ManagedVectorFinalPolicy",
+          "line": 84
+        },
+        {
+          "text": "pub struct ManagedVectorFinalCache",
+          "line": 34
+        }
+      ]
+    }
+  ],
+  "application_ownership": [
+    "ResourceEpoch binds current native window, parent, physical bounds and exact scale; retirement and rebinding revoke old application tickets.",
+    "Panel/desktop/notification targets request a current redraw and retire dependent cached views after binding changes.",
+    "Panel drop markers validate an epoch after asynchronous physical placement and cursor refresh, and cannot publish after cancellation/output retirement. Stationary drags re-resolve current physical targets.",
+    "Notifier raster variants are selected for outward-rounded physical detail, with scale-only replacement, retained logical dimensions, aspect fitting and managed-alpha overlays. Replaced widgets are explicitly retired.",
+    "File notification SVGs are rasterized at the selected output density; bitmap sources retain original pixels and source profiles for SDK resampling. Missing refreshed assets retain the last good image.",
+    "Panel drop lines remain two logical pixels and refresh their native scale/cursor authority on current target changes."
+  ],
+  "boundary": "Installed SDK owns actual window backing epochs, per-paint authority, async CPU upload checks, cancellation damage, image-load guards, themed icons/cursors and native drag-icon refresh. WM rendering is synchronous on its serialized X11 owner; compositor lifecycle and Present buffer retirement are covered by W14/W15. No new application Vulkan frame submission path or physical GPU failure certification is claimed. CPU allocation/transport failures remain explicit SDK results, and failed/cancelled uploads leave damage for a fresh frame. Testing contributes no implementation credit.",
+  "validation": {
+    "pure_test": "apps/hexface/tests/density_resources.rs",
+    "native_backing_test": "apps/hexface/tests/density_resources_native.rs",
+    "native_application_tests": [
+      "apps/hexface/tests/panel_customization_native.rs::native_notifier_selects_physical_variants_at_fractional_density_and_keeps_logical_allocation",
+      "apps/hexface/tests/panel_customization_native.rs::native_stationary_item_drag_rebinds_marker_density_and_output_removal_retires_it"
+    ],
+    "cursor_validation": "apps/hexface/tests/hidpi_bridge.rs retains the installed-SDK fractional/integer cursor, hotspot and stationary policy-change scenarios."
+  }
+}

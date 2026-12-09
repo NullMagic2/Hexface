@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-08",
+  "package": "libhextk-dev",
+  "package_version": "0.5.0-1",
+  "installed_sources_changed": false,
+  "new_cargo_dependencies": [],
+  "implemented_contracts": [
+    "SM21",
+    "SM22"
+  ],
+  "application_sources": [
+    "hexface-session/legacy.rs",
+    "hexface-session/saving.rs",
+    "hexface-session/native.rs",
+    "hexface-session/mod.rs"
+  ],
+  "source_reference": [
+    {
+      "path": "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-legacy.c",
+      "sha256": "3cdb0e9a877d79d5bd0b839aabed0a9b68f79e8d325d69b944088c9c0edaaeb4"
+    },
+    {
+      "path": "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-manager.c",
+      "sha256": "1157e50b6c4a421680df6ec90d5910aa2d8c1c1ee671c4cc03eb7388de92e499"
+    },
+    {
+      "path": "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-client.c",
+      "sha256": "bbbe41d2986421102d6acb4a18db4181ecff00643e1cd357557c8f081af9c614"
+    },
+    {
+      "path": "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-client-dbus.xml",
+      "sha256": "ad1e9b23ba9bef7f878ff86cd69a8e25674df4e72f0de76fa61aa0c9f73ff0cf"
+    },
+    {
+      "path": "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-error.c",
+      "sha256": "97444e4e7b849d3d92630c6b42e68df7779e42f2ca1dba37d6c5e0bd171f21ca"
+    }
+  ],
+  "protocol_references": [
+    {
+      "url": "https://xorg.freedesktop.org/releases/X11R7.7/doc/xorg-docs/icccm/icccm.html",
+      "path": "reference/protocols/legacy-icccm/icccm.html",
+      "sha256": "24d80b93c02208bd613aad0da3b04b5cee58fd13716ed3a055ebc4e233d8bfc3"
+    }
+  ],
+  "sdk_references": [
+    {
+      "path": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/x11.rs",
+      "sha256": "0578da74163b4f27b49e227fd78bf5fc70c2aca8eccd4eee8c2b59b40d250cea"
+    },
+    {
+      "path": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/application.rs",
+      "sha256": "125d9e82c17238a6cd00d1529a10ee7f9007b0ad1f3285c1ebb9609c8f6cb6fb"
+    }
+  ],
+  "configuration": {
+    "version": 5,
+    "feature": "features.legacy_save=false by default. Versions one through four migrate with it disabled, preserving their previously admitted agent/startup/XSMP choices. Unknown fields and malformed types reject.",
+    "default_session": "Retained xfce4-session remains default; no live session or installed SDK mutation."
+  },
+  "legacy": {
+    "ownership": "Dedicated installed-SDK X11 connection, no input grabs, no XKillClient or process launch. Records are data only; connection disposal releases this observer’s event interests.",
+    "discovery": "All setup screens, bounded _NET_CLIENT_LIST observations or bounded tree fallback, normal/iconic mapped application candidates, one record per validated WM_CLIENT_LEADER with actual leader screen.",
+    "deduplication": "Any observed group window or leader with SM_CLIENT_ID is excluded. A current registry ProcessIdentity matching _NET_WM_PID is also conservatively excluded; untrusted PID properties never authorize signalling. Capture and pre-commit revalidation cover late SM registration. Different leaders with identical argv remain independent; contradictory command records in one group reject.",
+    "save": "One WM_PROTOCOLS/WM_SAVE_YOURSELF message to each participating leader, real PropertyNotify acknowledgement even for unchanged WM_COMMAND. The installed SDK expands input serials only; raw property low16 is qualified against the observer’s strictly shorter-than-one-wrap subscribed-to-issued span. Synthetic events reject and Destroy invalidates identity.",
+    "barrier": "Enabled global operations hold a common external save barrier. Incomplete/invalid legacy data cannot prepare shutdown. Failed optional legacy X11 transport cancels saving while preserving manager D-Bus authority and unrelated clients.",
+    "records": "Bounded literal UTF-8 NUL-separated argv, screen, leader, machine and class/instance. No shell evaluation, durable serialization or relaunch.",
+    "limits": {
+      "absolute_wait_seconds": 4,
+      "socket_io_milliseconds": 100,
+      "tree_depth": 8,
+      "tree_nodes": 4096,
+      "groups_max": 1024,
+      "discovery_nodes_per_tick": 16,
+      "events_per_batch": 256,
+      "property_bytes": 16384,
+      "argv_count": 64
+    },
+    "excluded_records": [
+      "Timed-out WM_SAVE_YOURSELF without acknowledgement",
+      "Missing/malformed/contradictory command",
+      "Vanished or replaced leader/group",
+      "Client becoming SM-managed",
+      "Unsupported non-UTF8 data or remote machine name"
+    ]
+  },
+  "end_session": {
+    "owner": "Same SaveCoordinator owns query, Prepared, AwaitingReplies and StopSent; immutable path/transport receipts and current sender/process identity checks remain authoritative.",
+    "sequence": [
+      "QueryEndSession(1)",
+      "Current-owner positive EndSessionResponse",
+      "Prepared state only; no automatic commit",
+      "Explicit commit_client_end_session(generation) after fresh policy and legacy revalidation",
+      "EndSession(1) in ShutdownPhase2",
+      "Every remaining current D-Bus participant positively acknowledges",
+      "Stop once per remaining D-Bus participant"
+    ],
+    "refusal": "False query or end response retains bounded reason and cancels promptly, without Stop. Query refusal cannot advance to EndSession. Cancellation cannot resurrect an application which already exited after EndSession commit.",
+    "missing": "Absolute bounded response deadline; cancellation and only unresolved protocol-registration retirement. No process/PID-based kill.",
+    "normal_unregister": "Positive end response followed by installed-SDK UnregisterClient is completion; it does not cancel other participants.",
+    "errors": "Foreign callers AccessDenied; malformed signature/reason InvalidArgs; stale/duplicate/out-of-phase EndSessionResponse returns pinned org.xfce.SessionManager.Error.Failed bad-state error. Unknown old object is UnknownObject. EndSessionResponse introspection is implemented.",
+    "cancellation_fence": "Outstanding cancelled callbacks drain before reuse; internal generations and transport receipts reject old events. Positive fanout actions recheck current coordinator state after peer failure. StopSent cannot be cancelled. Wire responses themselves carry no generation ID.",
+    "boundaries": "No public Logout/Shutdown action admission, durable commit, XSMP Die, forced cleanup, manager exit or OS action. These remain SM23/SM28/SM32/SM33 and subsequent work."
+  },
+  "declared_divergences": [
+    "No source keyboard/pointer grab during legacy saving.",
+    "Unacknowledged save clients do not contribute stale WM_COMMAND fallback records after timeout.",
+    "Strict UTF-8/argv/property limits; ambiguous group commands and remote-machine restart data reject.",
+    "D-Bus end-session protocol commit is explicit and policy-qualified; no automatic irreversible transition merely because query responses succeeded.",
+    "Stop waits for all current D-Bus end acknowledgements; no unsaved refusal/missing response becomes process-termination authority."
+  ],
+  "validation": {
+    "commands": [
+      "cd apps/hexface && env -u DBUS_SESSION_BUS_ADDRESS -u DISPLAY /usr/bin/cargo test --offline --no-fail-fast --test session_legacy --test session_ice --test session_saving --test session_clients --test session_startup --test session_manager --test session_manager_native --test desktop_settings --test panel_session_menus --test wm_session_protocols --test desktop_installation --test panel_applications -- --test-threads=1",
+      "python3 tools/build_hexface.py --check",
+      "python3 tools/build_hexface.py",
+      "cd apps/hexface && /usr/bin/cargo fmt --all -- --check",
+      "python3 tools/xfce_behavior_matrix.py --data reports/hexface-session-milestones.json --output reports/hexface-session-milestones.html --check",
+      "python3 tools/xfce_behavior_matrix.py --check"
+    ],
+    "suites": {
+      "desktop_installation": 7,
+      "desktop_settings": 6,
+      "panel_applications": 14,
+      "panel_session_menus": 12,
+      "session_clients": 11,
+      "session_ice": 8,
+      "session_legacy": 2,
+      "session_manager": 10,
+      "session_manager_native": 66,
+      "session_saving": 14,
+      "session_startup": 16,
+      "wm_session_protocols": 10
+    },
+    "passed": 176,
+    "failed": 0,
+    "tests_add_implementation_credit": false,
+    "ignored_entry": "One ignored test-harness entry is a subprocess fixture. The SDK parent test explicitly invokes it with --ignored on a private bus; it is not counted as an extra passing scenario.",
+    "scope": "Private one/two-screen Xvfb, buses, independent windows/clients, SDK Application child process and real missing-response deadline. Host login, settings, input grabs, authority and power untouched.",
+    "observations": [
+      "Schema-five strictness and conservative older migrations; bounded literal legacy argv.",
+      "Real multi-screen leader deduplication, unchanged-command property acknowledgement, command-only capture and enabled/disabled native barrier.",
+      "Timeout, disappearance, missing command, late XSMP marker and late registered D-Bus PID exclude invalid/duplicate records.",
+      "Legacy X11 connection failure cancels save while preserving D-Bus clients and manager authority.",
+      "Explicit Prepared commit, ordered Query/End/Stop, positive acknowledgement barrier, false/foreign/duplicate/late responses and real deadline without End/Stop.",
+      "Actual installed SDK Application in its own application main loop: one query callback, accepted end response, unregister and normal quit.",
+      "Pure shared coordinator external barriers, end refusal/deadline, SDK-style unregister and irreversible Stop fence; existing runtime/protocol/settings/launcher/menu/installer/WM regressions."
+    ],
+    "upstream_differential_acceptance": "not-run",
+    "nonfatal_fixture_diagnostics": "The final run included Mesa amdgpu initialization diagnostics; all suites passed with exit status zero."
+  },
+  "limits": [
+    "Legacy records are not yet persisted or relaunched; future storage/restore admission must retain fresh identity checks.",
+    "No full X11R5 session shutdown/XKillClient, CDE marker publication or general remote legacy policy.",
+    "D-Bus EndSession is a friendly commit point and may cause the accepting application to exit; cancellation cannot reverse completed application exit.",
+    "No full end-session action admission, durable checkpoint write, XSMP termination, hung-client force policy, manager termination or OS actions.",
+    "Property low-sequence acknowledgement deliberately rejects an ambiguous full-wrap subscription span.",
+    "Full upstream differential and release qualification remain separate from scoped implementation/test evidence."
+  ],
+  "checkpoint_extension": "reports/hexface-session-checkpoint-audit.json",
+  "extension_note": "SM23–SM25 now implement public named/current checkpoint coordination, interaction recovery and per-client phase-two deadlines. Historical SM21/SM22 limits describe that stage; durable session storage remains SM26."
+}

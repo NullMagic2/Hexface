@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "documents": {
+    "STYLE_GUIDE.md": {
+      "source": "Rust-PC98/STYLE_GUIDE.md",
+      "sha256": "e189b6ac569b7df7e1e8bba5042d07daa7402ec23d857d3ced2eb54952772b0b"
+    }
+  },
+  "policy": "No upstream C implementation is included in the deliverable."
+}

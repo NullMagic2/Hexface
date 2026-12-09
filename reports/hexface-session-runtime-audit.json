@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-08",
+  "package": "libhextk-dev",
+  "package_version": "0.5.0-1",
+  "installed_sources_changed": false,
+  "implemented_contracts": [
+    "SM04",
+    "SM05",
+    "SM06"
+  ],
+  "application_sources": [
+    "hexface-session/policy.rs",
+    "hexface-session/runtime.rs",
+    "hexface-session/native.rs",
+    "apps/xfce_session/installation.rs"
+  ],
+  "dependency_reference": {
+    "id": "session-util",
+    "version": "4.20.1",
+    "directory": "libxfce4util-4.20.1",
+    "root": "reference/upstream/libxfce4util-4.20.1",
+    "archive": "reference/downloads/libxfce4util-4.20.1.tar.bz2",
+    "archive_sha256": "84bfc4daab9e466193540c3665eee42b2cf4d24e3f38fc3e8d1e0a2bebe3b8f1",
+    "url": "https://archive.xfce.org/src/xfce/libxfce4util/4.20/libxfce4util-4.20.1.tar.bz2",
+    "purpose": "Kiosk format/precedence and OS identity behavior only; no library linked, compiled or installed. This narrow reference does not complete U05.",
+    "files": [
+      {
+        "path": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-kiosk.c",
+        "sha256": "7d0942bfd65d9463c188b17b15dbfe34a3d2808019983a1e2aee09d32047bac5"
+      },
+      {
+        "path": "reference/upstream/libxfce4util-4.20.1/libxfce4util/Makefile.am",
+        "sha256": "3399934414cf72f0b00e8381169ca20f0dfe0718a247b07c2d59a41be1ae6b85"
+      },
+      {
+        "path": "reference/upstream/libxfce4util-4.20.1/COPYING",
+        "sha256": "681e386e44a19d7d0674b4320272c90e66b6610b741e7e6305f8219c42e85366"
+      }
+    ],
+    "license": "xfce-kiosk.c retains GNU Library General Public License version 2 or later notices by Benedikt Meurer; original reference remains unmodified. Rust implementation is application-owned.",
+    "signature_verified": false
+  },
+  "policy": {
+    "source_directory": "/etc/xdg/xfce4/kiosk",
+    "precedence": [
+      "xfce4-session.kioskrc root capability",
+      "kioskrc xfce4-session capability",
+      "kioskrc General/Default",
+      "ALL"
+    ],
+    "permissions": [
+      "Shutdown",
+      "SaveSession"
+    ],
+    "identity": "OS /usr/bin/id username plus actual Linux /proc/self/status supplementary GIDs resolved with /usr/bin/getent; USER/LOGNAME are not authorities.",
+    "live_observations": "Typed Xfconf selected values and locks are read twice; locked canonical xfce4-session values override alternate channels. Kiosk files are reread and compared.",
+    "operation_admission": "Current policy is reread before native Authorize and public session-operation admission. Stale revision, denial, unavailable/invalid policy fail explicitly. GetPolicy is a hint, not backend authorization.",
+    "save_policy": "Checkpoint requires kiosk SaveSession; exit saving requires caller allow_save AND SaveOnExit AND kiosk SaveSession. Lock-before-sleep intent is separate.",
+    "divergences": [
+      "Malformed/duplicate/redirected/unreadable policy files fail closed.",
+      "Exact ALL/NONE tokens exclude unsafe broad-prefix quirks in the upstream reader.",
+      "Xfconf/file observations are fresh bounded reads, not a cross-service atomic transaction."
+    ],
+    "bytes_per_policy_file": 65536,
+    "max_entries": 512
+  },
+  "environment": {
+    "identity": {
+      "DESKTOP_SESSION": "Hexface",
+      "XDG_CURRENT_DESKTOP": "Hexface:XFCE",
+      "XDG_SESSION_DESKTOP": "Hexface",
+      "XDG_SESSION_TYPE": "x11"
+    },
+    "planning": "Immutable literal environment/argv plan; standard HOME XDG defaults, or explicit config-relative defaults when HOME is absent. Inherited agent state preserved without agent ownership.",
+    "activation": "Bounded allowlisted atomic UpdateActivationEnvironment call on selected bus, followed by SetEnvironment on an already-running current unique user-manager owner. No service-manager activation or agent credentials import.",
+    "absent_bus": "Standard /usr/bin/dbus-run-session owns a fresh bus and reexecutes exact args. Nonempty inherited SESSION_MANAGER still blocks nesting.",
+    "borrowed_bus": "Never killed. Published activation values are not rolled back because D-Bus has no prior-environment read/restore transaction.",
+    "environment_bytes": 16384
+  },
+  "supervision": {
+    "configuration_version": 2,
+    "legacy_migration": "Version one migrates with zero children.",
+    "children": 16,
+    "arguments_per_child": 64,
+    "command_bytes": 8192,
+    "commands": "Absolute programs, literal argv, no manager recursion; inherited manager descriptors are close-on-exec, and child standard streams are null.",
+    "ownership": "Retained Rust Child handles only. Required child exit ends the manager with its exit code; optional exits are observed without restart. Partial spawn errors, normal returns/deadlines, unavailable policy and bus loss kill/reap still-owned direct children.",
+    "selection": "--start-session --session-backend native explicitly chooses supervised bootstrap from a managed receipt. Default and explicit retained keep xfce4-session. No installation defaults or live login changed.",
+    "limits": [
+      "No arbitrary descendant or unrelated-PID reclamation.",
+      "Abrupt SIGKILL/process-loss guardian is not implemented.",
+      "No XDG autostart, saved application relaunch, ICE/XSMP/client registration or completed startup scheduler is credited here.",
+      "CLI stays Startup until later scheduler work completes; explicit configured bootstrap children are real launched processes."
+    ]
+  },
+  "validation": {
+    "pure": 10,
+    "native": 14,
+    "scoped_suites": 6,
+    "passed": 59,
+    "failed": 0,
+    "tests_add_implementation_credit": false,
+    "environment": "Private Xvfb, buses, XDG roots, fake policy/user-manager endpoints, harmless child helpers and temporary managed installations. No host power/lock/logout or live environment change.",
+    "observations": [
+      "Fresh permissions/locks/canonical overrides and stale-ticket rejection; malformed policy recovery.",
+      "Inherited agent/literal args and child descriptor isolation.",
+      "Owned absent-bus cleanup and borrowed-bus survival.",
+      "Actual bus-activated child environment readback and independent user-manager import.",
+      "Required exit code propagation, partial-spawn and bus-loss cleanup with surviving foreign process.",
+      "Native/retained managed starter selection and original session/settings/installer/WM regressions."
+    ],
+    "upstream_differential_acceptance": "not-run"
+  },
+  "startup_extension": "reports/hexface-session-startup-audit.json"
+}

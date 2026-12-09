@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-08",
+  "package": "libhextk-dev",
+  "package_version": "0.5.0-1",
+  "installed_sources_changed": false,
+  "new_cargo_dependencies": [],
+  "implemented_contracts": [
+    "SM23",
+    "SM24",
+    "SM25"
+  ],
+  "application_sources": [
+    "hexface-session/saving.rs",
+    "hexface-session/native.rs",
+    "hexface-session/mod.rs"
+  ],
+  "source_reference": {
+    "baseline": "reports/hexface-session-source-baseline.json",
+    "version": "xfce4-session 4.20.4",
+    "files": [
+      "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-manager.c",
+      "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-manager.h"
+    ],
+    "protocol_manifest": "reference/protocols/ice-xsmp-1.0/manifest.json"
+  },
+  "checkpoint": {
+    "admission": "Public Checkpoint(s) is implemented and signature-checked. Fresh kiosk/settings policy, bounded name, idle state and the same SaveCoordinator global/local/draining exclusion all precede publication. Empty name freezes current policy session name; nonempty freezes explicit name. Busy/invalid state returns pinned org.xfce.SessionManager.Error.Failed, invalid name InvalidArgs, denied policy AccessDenied.",
+    "ownership": "One monotonic operation generation freezes selected target/policy revision and participant path/transport receipts. Rejected requests cannot overwrite an admitted checkpoint. No configured current-session rename occurs.",
+    "snapshots": "D-Bus property snapshots complete at admission because that protocol has no checkpoint notification. XSMP properties freeze on successful SaveYourselfDone. Native publication retains matching current receipts, immutable successful snapshots and completed optional legacy records. One typed CheckpointResult is retained for the future store, including failed partial operations.",
+    "completion": "One global Checkpoint-to-Idle completion sequence; empty participant sets complete normally. Late clients cannot join the frozen set. Stale/internal callbacks and duplicate requests cannot consume a newer operation.",
+    "storage_boundary": "Protocol completion hands off typed data. No session file is written; status explicitly exposes persisted=false. Durable persistence is SM26, relaunch SM28 and command side effects SM29."
+  },
+  "interaction": {
+    "queue": "One owner and FIFO request queue, respecting error/normal/none style, fast mode, duplicate/invalid callback predicates and shutdown-only cancellation. Waiting/interacting client response timers are suspended; resumption gets a fresh window.",
+    "cancellation": "Shutdown cancellation fans out once across D-Bus and XSMP, clears grants/queue, restores main state and drains unacknowledged receipts before reuse. Late cancellation cannot affect another generation. A vanished checkpoint interactor is removed and grants the next waiter while successful peers remain.",
+    "publication": "Positive signal and protocol-state fanout is revalidated against current coordinator state after a nested transport failure. UI is outside the coordinator; no host input grab."
+  },
+  "phase_two": {
+    "barrier": "Only remaining Done/WaitingPhaseTwo participants allow phase-two release. Each released member receives a fresh response window; completed members have no response timer. Duplicate/out-of-phase SaveDone and expired receipts reject.",
+    "failure": "Checkpoint timeout/disconnect removes only failed participants, preserves successful snapshots/registrations and releases eligible phase-two peers. Completion records failure once after remaining members finish. Shutdown failures conservatively cancel and never authorize End/Stop.",
+    "source_timeout_seconds": 60,
+    "response_timeout_seconds": 30,
+    "absolute_save_recovery_seconds": 300,
+    "timer_policy": "Monotonic client deadlines suspend for interaction and phase-two waits, restart at resumed Saving/PhaseTwo, and clear at Done. A five-minute absolute save-stage ceiling bounds dialogs/waiters. Cancellation drain uses remaining client window or 30 seconds, capped by the operation ceiling. Prepared/end phases retain distinct 30-second bounds. Only unresolved registration/transport is retired, with no process kill."
+  },
+  "declared_divergences": [
+    "30-second response windows instead of upstream 60 seconds.",
+    "A five-minute absolute save recovery ceiling bounds interaction, which upstream can leave indefinitely suspended.",
+    "Checkpoint failures preserve unaffected successful and phase-two participants; shutdown remains conservative cancellation.",
+    "Public Checkpoint starts the bounded coordinator during dispatch rather than a GLib idle callback. The method acknowledges admission, and protocol completion is separate from SM26 persistence."
+  ],
+  "validation": {
+    "commands": [
+      "cd apps/hexface && env -u DBUS_SESSION_BUS_ADDRESS -u DISPLAY /usr/bin/cargo test --offline --no-fail-fast --test session_legacy --test session_ice --test session_saving --test session_clients --test session_startup --test session_manager --test session_manager_native --test desktop_settings --test panel_session_menus --test wm_session_protocols --test desktop_installation --test panel_applications -- --test-threads=1",
+      "python3 tools/build_hexface.py --check",
+      "python3 tools/build_hexface.py",
+      "cd apps/hexface && /usr/bin/cargo fmt --all -- --check",
+      "python3 tools/xfce_behavior_matrix.py --data reports/hexface-session-milestones.json --output reports/hexface-session-milestones.html --check",
+      "python3 tools/xfce_behavior_matrix.py --check"
+    ],
+    "suites": {
+      "desktop_installation": 7,
+      "desktop_settings": 6,
+      "panel_applications": 14,
+      "panel_session_menus": 12,
+      "session_clients": 11,
+      "session_ice": 8,
+      "session_legacy": 2,
+      "session_manager": 10,
+      "session_manager_native": 70,
+      "session_saving": 22,
+      "session_startup": 16,
+      "wm_session_protocols": 10
+    },
+    "passed": 188,
+    "failed": 0,
+    "native_runtime_cases": 139,
+    "tests_add_implementation_credit": false,
+    "ignored_entry": "One subprocess-only SDK harness is ignored in direct enumeration and explicitly invoked by its passing parent; it is not counted twice.",
+    "observations": [
+      "Public named/current checkpoint, overlapping requests, exact state sequence, empty clients, immutable participant set and old result retention.",
+      "Invalid startup/shutdown/phase-two state, malformed/oversized name, denied/recovered kiosk policy without false admission.",
+      "Two independent installed-libSM clients request interaction in reverse order, cancel a mixed D-Bus/XSMP shutdown once, drain and successfully checkpoint again.",
+      "Real phase-two checkpoint survives another peer disconnect and preserves successful restart metadata.",
+      "Pure successful/phase-two/hung/disconnected combinations, fresh phase-two windows, suspended/resumed interaction timers, hard recovery ceiling, duplicate/expired callback rejection.",
+      "All prior legacy/ICE/XSMP/client/startup/manager and SDK Application handshakes plus desktop/settings/menu/WM/installer/launcher regressions."
+    ],
+    "upstream_differential_acceptance": "not-run",
+    "scope": "Private Xvfb, buses, temporary settings and local ICE sockets. Installed SDK, Cargo.lock, live session and default retained selection unchanged."
+  },
+  "limits": [
+    "SM26 durable serialization, SM27 chooser, SM28 relaunch, SM29 command side effects and full SM30 WM bridge remain separate.",
+    "No public Logout/Shutdown, XSMP Die, forced process cleanup, manager exit or OS power action is implemented by these contracts.",
+    "Wire callbacks carry no operation IDs; internal generation receipts and drain-before-reuse fence honest peers but do not cryptographically attribute dishonest historical replies.",
+    "Full upstream differential and release qualification remain separate from scoped implementation evidence."
+  ],
+  "storage_restore_extension": "reports/hexface-session-storage-restore-audit.json",
+  "extension_note": "SM26–SM28 now commit durable checkpoint results, present native saved-session choices and restore admitted records. Earlier storage-boundary/limits fields describe SM23–SM25 before this extension; SM29 side effects and the full SM30 WM bridge remain separate."
+}

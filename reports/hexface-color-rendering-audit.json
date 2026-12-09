@@ -1,0 +1,139 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-08",
+  "package": "libhextk-dev",
+  "package_version": "0.5.0-1",
+  "installed_sources_changed": false,
+  "sdk_evidence": [
+    {
+      "sdk_source": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/icc.rs",
+      "sha256": "f6f2647a82404b20644f79dc6a14856c0a9c70c0e95d712830aac846da9ac8af",
+      "anchors": [
+        {
+          "text": "pub fn to_color(",
+          "line": 438
+        },
+        {
+          "text": "pub fn from_color(",
+          "line": 432
+        },
+        {
+          "text": "pub fn admit_inverse_work(",
+          "line": 234
+        }
+      ]
+    },
+    {
+      "sdk_source": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/managed_renderer.rs",
+      "sha256": "a1892930123c134bc3ba21e13cdeadc6e9f9d0528a3babf77330df4310f74e6c",
+      "anchors": [
+        {
+          "text": "pub enum ManagedVectorFinalPolicy",
+          "line": 84
+        },
+        {
+          "text": "pub fn render_vector_with_icc_final_cached(",
+          "line": 188
+        }
+      ]
+    },
+    {
+      "sdk_source": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/x11_pixel.rs",
+      "sha256": "0316a257eb343b8165b8be9e457ab8c08e8386a943a0dac1683939a0532f7682",
+      "anchors": [
+        {
+          "text": "pub const fn visual(self)",
+          "line": 191
+        }
+      ]
+    },
+    {
+      "sdk_source": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/vector_render.rs",
+      "sha256": "c9cc640d0b10ee28698818c0f8a9c40c3c00945c066a50ca3c57cb1a6bd015a0",
+      "anchors": [
+        {
+          "text": "pub enum VectorImageInterpolation",
+          "line": 713
+        },
+        {
+          "text": "pub fn prepare_paints(",
+          "line": 1041
+        }
+      ]
+    }
+  ],
+  "protocol_headers": [
+    {
+      "path": "/usr/include/X11/extensions/randrproto.h",
+      "sha256": "1958398c76e9c6a52e6c039749921c36388deb6c3ccd9e9e6f0aa6fc451469f5",
+      "anchors": [
+        {
+          "text": "xRRGetCrtcGammaSizeReq",
+          "line": 517
+        },
+        {
+          "text": "xRRGetCrtcGammaReq",
+          "line": 540
+        },
+        {
+          "text": "xRRSetCrtcGammaReq",
+          "line": 565
+        }
+      ]
+    },
+    {
+      "path": "/usr/include/X11/extensions/randr.h",
+      "sha256": "cf25cc300807b0728ac1880f221f57a6f94c2757cf890eacf5e8c59bac729bf8",
+      "anchors": [
+        {
+          "text": "#define X_RRGetCrtcGammaSize",
+          "line": 77
+        },
+        {
+          "text": "#define X_RRSetCrtcGamma",
+          "line": 79
+        }
+      ]
+    }
+  ],
+  "format_reference": {
+    "url": "https://github.com/mm2/Little-CMS/blob/lcms2.16/src/cmstypes.c",
+    "section": "Type_vcgt_Read, table element layout and gamma/min/max formula",
+    "author": "Marti Maria Saguer",
+    "license": "MIT",
+    "usage": "Format verification only; no copied C implementation, linked CMM or added dependency. Rust parsing/resampling is application-owned. No Adobe malformed-table compatibility quirk is inferred."
+  },
+  "application_ownership": [
+    "One final compositor ICC stage for all working desktop drawables, with CPU/Auto/required Vulkan policy and actual-execution receipt",
+    "Typed straight-alpha working input, explicit ICC image normalization and installed SDK vector final-pass adapter",
+    "Per-output physical composition with full EDID/name/ID/bounds/scale/token fencing and incompatible-clone refusal",
+    "Bounded core pixmap readback/upload adapter because installed SDK public image API accepts windows, not owned compositor pixmaps",
+    "Independent explicitly opted-in absolute CRTC calibration, cooperative selection, guarded readback, external-change handoff and conditional baseline restoration",
+    "Color-required composition and synchronous bypass fencing without rewriting disabled effects preferences"
+  ],
+  "color_contract": {
+    "source": "working sRGB; explicit P3/ICC producers normalize before composition",
+    "intent": "media-relative colorimetry",
+    "desktop_compositing": "existing XRender encoded premultiplied semantics, quantized working RGB8; one ICC encode after composition and zoom",
+    "vector_compositing": "installed SDK quantized-layer/linear-sample final pass",
+    "alpha": "straight in typed CPU buffers; final desktop framebuffer opaque",
+    "straddling": "per physical output region; identical clone regions deduplicated",
+    "native_transport": "TrueColor masks/endian/depth/pad validated by installed SDK; bounded 128x64 pixel core tiles",
+    "calibration": "vcgt hardware ramp is separate from ICC TRCs; absolute writes, no compounding",
+    "failure": "explicit working-sRGB warning for unavailable/ambiguous profiles; stale/incompatible/unsupported required rendering defers a frame; foreign compositor is unqualified",
+    "cpu_work": "whole-frame installed inverse-work bound; Auto CPU fallback cannot evade the limit by tiling"
+  },
+  "remaining_boundaries": [
+    "arbitrary independently encoded external client pixels need explicit normalization",
+    "physical monitor/GPU scanout and calibration accuracy certification",
+    "abrupt process/server loss has no out-of-process gamma rollback guardian"
+  ],
+  "validation": {
+    "pure": "11 independent application color/calibration/transition cases",
+    "native": "7 private Xorg/D-Bus final-pixel, cross-output, calibration/foreign-loader, effects and scanout cases",
+    "sdk_icc": "all 8 existing parser/CPU/GPU/packing/installed-profile cases using software Vulkan",
+    "testing_earns_implementation_credit": false
+  },
+  "settings_publication_extension": "reports/hexface-color-settings-audit.json",
+  "correctness_extension": "reports/hexface-color-correctness-audit.json"
+}

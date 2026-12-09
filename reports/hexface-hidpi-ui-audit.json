@@ -1,0 +1,208 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-08",
+  "sdk_package": "libhextk-dev",
+  "package_version": "0.5.0-1",
+  "installed_sources_changed": false,
+  "sdk_evidence": [
+    {
+      "sdk_source": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/gdk_desktop.rs",
+      "sha256": "baf2f6e7b92a29fe292fb943a6935e60221e14cc1cb94e29d903c28a5444579d",
+      "anchors": [
+        {
+          "text": "pub struct GdkMonitorSnapshot",
+          "line": 3247
+        },
+        {
+          "text": "pub async fn refresh_outputs(",
+          "line": 4773
+        },
+        {
+          "text": "pub async fn desktop_scale_policy(",
+          "line": 4921
+        }
+      ]
+    },
+    {
+      "sdk_source": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/gdk_window.rs",
+      "sha256": "909c87f0cae1bcbb0672a137ff928fcfefc45854dd688ec6f44e0c82b660b587",
+      "anchors": [
+        {
+          "text": "pub fn get_root_scale_factor(",
+          "line": 1169
+        },
+        {
+          "text": "pub async fn get_origin(",
+          "line": 2342
+        },
+        {
+          "text": "pub async fn get_frame_extents(",
+          "line": 4205
+        }
+      ]
+    },
+    {
+      "sdk_source": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/window.rs",
+      "sha256": "5abf8ecb4c85d5f15f3a63658c647d69075db82c2f0271842cb8e57858f84780",
+      "anchors": [
+        {
+          "text": "async fn reconcile_placement(",
+          "line": 6571
+        },
+        {
+          "text": "pub async fn set_physical_bounds(",
+          "line": 6071
+        },
+        {
+          "text": "pub async fn resize(",
+          "line": 6181
+        }
+      ]
+    },
+    {
+      "sdk_source": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/menu.rs",
+      "sha256": "a6eae5afd3d5c58b257fa733bdadbe0d1457ef3653a6a22cf3d208881507f1c1",
+      "anchors": [
+        {
+          "text": "fn watch_anchor(",
+          "line": 6619
+        },
+        {
+          "text": "async fn place_legacy(",
+          "line": 6987
+        },
+        {
+          "text": "fn reposition_now(",
+          "line": 7132
+        }
+      ]
+    },
+    {
+      "sdk_source": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/tooltip.rs",
+      "sha256": "4c32c6c5e026c1909ec84bea94a325390f323da5d5d1f5ae3c6fca0b22d578f9",
+      "anchors": [
+        {
+          "text": "//! Purpose:",
+          "line": 2
+        }
+      ]
+    },
+    {
+      "sdk_source": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/entry.rs",
+      "sha256": "3aa8ab56b98f553a0e39d419c0fa74486ed9904b70353a891175b8af0f343ddd",
+      "anchors": [
+        {
+          "text": "fn recompute(&self)",
+          "line": 4685
+        }
+      ]
+    },
+    {
+      "sdk_source": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/text_view.rs",
+      "sha256": "18138733958ba28fc8fac81781ee7fc3d4c15eb8a57ced59c27536ff791775d2",
+      "anchors": [
+        {
+          "text": "fn update_im_cursor_location(",
+          "line": 3458
+        }
+      ]
+    },
+    {
+      "sdk_source": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/im_context.rs",
+      "sha256": "d3df4984ba6b5b39c73ec97a0869d59cbbfd3d16b808816ad5e88fdcceea43e5",
+      "anchors": [
+        {
+          "text": "pub async fn native_cursor_location(",
+          "line": 331
+        }
+      ]
+    },
+    {
+      "sdk_source": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/x11/scale_policy.rs",
+      "sha256": "a6e2ba3288703860d841eb448a8ff7ad8e33af4098bec33519187454b030bdc8",
+      "anchors": [
+        {
+          "text": "pub const POLICY_SELECTION",
+          "line": 18
+        },
+        {
+          "text": "pub enum ScalePolicyCommand",
+          "line": 28
+        },
+        {
+          "text": "shared appearance reconciled at existing GTK scale",
+          "line": 556
+        }
+      ]
+    },
+    {
+      "sdk_source": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/desktop_scale_bridge.rs",
+      "sha256": "664a50655ec371b760fdf67e4c447ae6111c88697e1a987c9cedbf775a4a938b",
+      "anchors": [
+        {
+          "text": "pub fn plan(",
+          "line": 175
+        },
+        {
+          "text": "pub fn publish(",
+          "line": 385
+        },
+        {
+          "text": "pub fn publish_appearance(",
+          "line": 429
+        }
+      ]
+    }
+  ],
+  "application_ownership": [
+    "Physical output workarea reconstruction, decoration-aware dialog limits and stable logical intent across density/output changes; ordinary dialog backing scale remains SDK-owned.",
+    "Shared settings navigation reveals focused controls through nested viewports; native popup/caret/input/cursor transforms are the unchanged installed SDK services.",
+    "Notification stack placement uses current physical usable rectangles rather than an assumed panel offset; hidden/removed/full targets retire application resource tickets.",
+    "Read-only CompatibilityReport is shared by the scaling UI and --bridge-status/--bridge-status-json; capability availability never claims observed external publication.",
+    "Typed external integer-scale mapping rejects booleans and nonpositive/string factors before an XSETTINGS candidate can change.",
+    "One installed SDK scale-policy selection and configuration remain the only continuously reconciled writer; all roles observe exact output metadata."
+  ],
+  "external_client_boundary": "Global font DPI remains logical; cursor size is physical at the retained or explicitly selected global integer factor. Uniform identical explicit integer preferences on a single X screen permit global window-scale publication. Mixed/fractional outputs retain that factor and may share appearance. Disabled, unmanaged, no-output, multi-screen and out-of-range plans do not select a new global factor. No external per-output fractional rendering or automatic publisher takeover is promised. XSETTINGS per-screen ownership and unchanged-value suppression remain explicit.",
+  "validation_grid": {
+    "logical_densities_percent": [
+      100,
+      125,
+      150,
+      175,
+      200
+    ],
+    "return_to_percent": 100,
+    "dialog_roles": [
+      "applications",
+      "appearance",
+      "settings",
+      "settings-manager",
+      "appearance-themes",
+      "display-settings",
+      "configuration-editor",
+      "input-devices",
+      "accessibility-settings",
+      "default-applications",
+      "workspace-preferences",
+      "panel-preferences",
+      "panel-profile",
+      "desktop-preferences",
+      "logout-dialog"
+    ],
+    "dialog_samples": 90,
+    "other_components": [
+      "panel",
+      "clock",
+      "separator",
+      "tray",
+      "directory menu",
+      "window menu",
+      "desktop",
+      "notification",
+      "WM frame"
+    ],
+    "native_test": "apps/hexface/tests/desktop_ui_native.rs",
+    "sdk_widget_test": "apps/hexface/tests/hidpi_widgets_native.rs",
+    "boundary": "The role loop samples real pixels, frame bounds, exact scale, owner identity, close behavior and return-to-100 size. Other native cases exercise pointer hits and retained input after movement, output removal, notification workareas and no-op foreign-publisher observations. SDK suites independently cover menu cascades, scroll/submenu motion, tooltips, IM caret/native anchors and cursor/drag identity. Tests count only as verification, never implementation credit."
+  }
+}

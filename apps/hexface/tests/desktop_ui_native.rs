@@ -1,0 +1,764 @@
+//! Module: hexface.tests.desktop_ui_native
+//! Purpose: Exercise every native dialog role, desktop surfaces and compatibility observation.
+//! Created: 2026-12-08
+//! Architecture: A private Xorg/Xfconf bus runs the real installed-SDK binaries. One explicit
+//! test policy owner supplies five exact scales; independent clients inspect actual bounds/pixels.
+extern crate hexface as hex_toolkit;
+mod wm_contracts_support;
+use hexface::desktop_scale_bridge::DesktopScaleBridgeProfile;
+use hexface::display_scaling::OutputScaleConfig;
+use hexface::x11::*;
+use hexface::{PixelRect, ScaleFactor};
+use serde_json::Value;
+use std::path::Path;
+use std::process::{Command, Stdio};
+use wm_contracts_support::{Fixture, Process, atom};
+const SCALES: [(u32, u32); 6] = [(1, 1), (5, 4), (3, 2), (7, 4), (2, 1), (1, 1)];
+const CONTROLLER: &str = env!("CARGO_BIN_EXE_hextk-display-scaling");
+fn read(path: &Path) -> Option<Value> {
+    serde_json::from_slice(&std::fs::read(path).ok()?).ok()
+}
+fn spawn(f: &Fixture, role: &str, path: &Path) -> Process {
+    let log = std::fs::File::create(path.with_extension("log")).unwrap();
+    Process(
+        f.application(role)
+            .args(["--duration", "180", "--status-file"])
+            .arg(path)
+            .stdout(Stdio::null())
+            .stderr(log)
+            .spawn()
+            .unwrap(),
+    )
+}
+fn policy(f: &Fixture, native: &wm_contracts_support::fakes::FakeSession, n: u32, d: u32) -> u32 {
+    let path = f.directory.join("scales.json");
+    let mut config = OutputScaleConfig::load(&path).unwrap();
+    config
+        .set("DUMMY0", Some(ScaleFactor::new(n, d).unwrap()))
+        .unwrap();
+    config.save(&path).unwrap();
+    native
+        .run(native.display.desktop_scale_policy(
+            hexface::x11::scale_policy::ScalePolicyCommand::Reconcile { path, claim: true },
+        ))
+        .unwrap()
+        .owner
+        .unwrap()
+}
+fn scale(value: &Value, n: u32, d: u32) -> bool {
+    value["scale"]["numerator"] == n && value["scale"]["denominator"] == d
+}
+fn frame(f: &mut Fixture, id: u32) -> PixelRect {
+    let p = f.x.peer_window(id).unwrap();
+    let parent = f.x.query_window_tree(p).unwrap().parent.unwrap();
+    let g = f.x.query_window_geometry(parent).unwrap().geometry;
+    PixelRect::new(g.x.into(), g.y.into(), g.width.into(), g.height.into()).unwrap()
+}
+fn controller(f: &Fixture) -> Command {
+    let source = f.application("--desktop");
+    let mut c = Command::new(CONTROLLER);
+    for (k, v) in source.get_envs() {
+        if let Some(v) = v {
+            c.env(k, v);
+        } else {
+            c.env_remove(k);
+        }
+    }
+    c.args(["--display", &f.server.name(), "--config"])
+        .arg(f.directory.join("scales.json"));
+    c
+}
+#[test]
+fn all_fifteen_dialog_roles_follow_one_policy_at_five_densities_with_reachable_frames_and_pixels() {
+    let mut f = Fixture::new();
+    f.start(180);
+    let native = wm_contracts_support::fakes::FakeSession::open_name(&f.server.name());
+    let owner = policy(&f, &native, 1, 1);
+    let selection = atom(&mut f.x, hexface::x11::scale_policy::POLICY_SELECTION);
+    let roles = [
+        "--applications",
+        "--appearance",
+        "--settings",
+        "--settings-manager",
+        "--appearance-themes",
+        "--display-settings",
+        "--configuration-editor",
+        "--input-devices",
+        "--accessibility-settings",
+        "--default-applications",
+        "--workspace-preferences",
+        "--panel-preferences",
+        "--panel-profile",
+        "--desktop-preferences",
+        "--logout-dialog",
+    ];
+    let mut coverage = Vec::new();
+    for (index, role) in roles.into_iter().enumerate() {
+        policy(&f, &native, 1, 1);
+        let path = f.directory.join(format!("role-{index}.json"));
+        let mut app = spawn(&f, role, &path);
+        let mut original = None;
+        for (n, d) in SCALES {
+            assert_eq!(policy(&f, &native, n, d), owner);
+            f.until(&format!("{role}: {n}/{d} current dialog"), |f| {
+                assert!(
+                    app.0.try_wait().unwrap().is_none(),
+                    "{role}: {}",
+                    std::fs::read_to_string(path.with_extension("log")).unwrap_or_default()
+                );
+                let Some(record) = read(&path) else {
+                    return false;
+                };
+                let Some(dialog) = record["dialogs"].as_array().and_then(|a| a.first()) else {
+                    return false;
+                };
+                if !scale(dialog, n, d) {
+                    return false;
+                }
+                let Some(id) = dialog["id"].as_u64() else {
+                    return false;
+                };
+                let p = f.x.peer_window(id as u32).unwrap();
+                let g = f.x.query_window_geometry(p).unwrap().geometry;
+                if n == 1 && original.is_some_and(|before| before != (g.width, g.height)) {
+                    eprintln!(
+                        "{role} expected {original:?}; observed {}x{}",
+                        g.width, g.height
+                    );
+                    return false;
+                }
+                let b = frame(f, id as u32);
+                b.x() >= 0 && b.y() >= 0 && b.right() <= 1280 && b.bottom() <= 800
+            });
+            let record = read(&path).unwrap();
+            let dialog = &record["dialogs"][0];
+            let id = dialog["id"].as_u64().unwrap() as u32;
+            let p = f.x.peer_window(id).unwrap();
+            let g = f.x.query_window_geometry(p).unwrap().geometry;
+            let pixels =
+                f.x.read_image(
+                    p,
+                    X11WindowGeometry {
+                        x: 0,
+                        y: 0,
+                        width: g.width.min(16),
+                        height: g.height.min(16),
+                    },
+                )
+                .unwrap();
+            assert!(pixels.dimensions().width() > 0);
+            if n == 1 {
+                let size = (g.width, g.height);
+                if let Some(before) = original {
+                    assert_eq!(size, before, "{role} accumulated density drift");
+                } else {
+                    original = Some(size);
+                }
+            }
+            assert_eq!(
+                f.x.get_selection_owner(selection)
+                    .unwrap()
+                    .window
+                    .unwrap()
+                    .id(),
+                owner
+            );
+            coverage.push(serde_json::json!({"role":role,"scale":[n,d],"frame":[frame(&mut f,id).x(),frame(&mut f,id).y(),frame(&mut f,id).width(),frame(&mut f,id).height()]}));
+        }
+        f.server.tool_ok(
+            "xdotool",
+            &[
+                "windowfocus",
+                &read(&path).unwrap()["dialogs"][0]["id"]
+                    .as_u64()
+                    .unwrap()
+                    .to_string(),
+                "key",
+                "Escape",
+            ],
+        );
+        f.until("dialog escape releases its process", |_| {
+            app.0.try_wait().unwrap().is_some()
+        });
+    }
+    assert_eq!(coverage.len(), 90);
+    std::fs::write(
+        f.directory.join("coverage.json"),
+        serde_json::to_vec(&coverage).unwrap(),
+    )
+    .unwrap();
+}
+#[test]
+fn bridge_json_is_read_only_with_a_foreign_publisher_and_mixed_native_outputs() {
+    let mut f = Fixture::new();
+    let path = f.directory.join("scales.json");
+    f.server
+        .tool_ok("xrandr", &["--addmode", "DUMMY1", "640x480"]);
+    f.server.tool_ok(
+        "xrandr",
+        &[
+            "--output", "DUMMY0", "--mode", "640x480", "--pos", "0x0", "--output", "DUMMY1",
+            "--mode", "640x480", "--pos", "640x0", "--fb", "1280x480",
+        ],
+    );
+    let mut config = OutputScaleConfig::default();
+    config
+        .set("DUMMY0", Some(ScaleFactor::new(5, 4).unwrap()))
+        .unwrap();
+    config
+        .set("DUMMY1", Some(ScaleFactor::new(2, 1).unwrap()))
+        .unwrap();
+    config.save(&path).unwrap();
+    DesktopScaleBridgeProfile {
+        enabled: true,
+        ..Default::default()
+    }
+    .save(&DesktopScaleBridgeProfile::path_for(&path))
+    .unwrap();
+    let mut publisher =
+        hexface::settings_publication::SettingsPublisher::connect(&f.server.name()).unwrap();
+    let values = std::collections::BTreeMap::from([
+        (
+            "Gdk/WindowScalingFactor".into(),
+            hexface::x11::xsettings::X11SettingValue::Integer(2),
+        ),
+        (
+            "Xft/DPI".into(),
+            hexface::x11::xsettings::X11SettingValue::Integer(96 * 1024),
+        ),
+    ]);
+    publisher.publish(&values).unwrap();
+    let before = f.x.desktop_settings(0);
+    let file = std::fs::read(&path).unwrap();
+    let result = controller(&f).arg("--bridge-status-json").output().unwrap();
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    let report: Value = serde_json::from_slice(&result.stdout).unwrap();
+    assert_eq!(report["mode"], "restricted");
+    assert_eq!(report["external_per_output_fractional"], false);
+    assert_eq!(report["shared_appearance_available"], true);
+    let after = f.x.desktop_settings(0);
+    assert_eq!(after.manager, before.manager);
+    assert_eq!(after.serial, before.serial);
+    assert_eq!(std::fs::read(&path).unwrap(), file);
+    assert!(!publisher.publish(&values).unwrap());
+    assert_eq!(
+        f.x.discover_outputs(&Default::default())
+            .unwrap()
+            .outputs
+            .len(),
+        2
+    );
+}
+
+fn visible(f: &Fixture, title: &str) -> Option<u32> {
+    let result = Command::new("xdotool")
+        .env("DISPLAY", f.server.name())
+        .args(["search", "--onlyvisible", "--name", title])
+        .output()
+        .unwrap();
+    result
+        .status
+        .success()
+        .then(|| {
+            String::from_utf8_lossy(&result.stdout)
+                .lines()
+                .next()
+                .and_then(|s| s.parse().ok())
+        })
+        .flatten()
+}
+#[test]
+fn panel_plugins_desktop_notifications_and_wm_frames_share_five_exact_scales_and_real_workareas() {
+    use hexface::desktop_bus::BusValue as V;
+    use hexface::panel_plugins::PanelPluginRegistry;
+    let mut f = Fixture::new();
+    f.start(180);
+    let native = wm_contracts_support::fakes::FakeSession::open_name(&f.server.name());
+    let owner = policy(&f, &native, 1, 1);
+    let path = f.directory.join("scales.json");
+    let mut registry = PanelPluginRegistry::default();
+    for kind in [
+        "clock",
+        "separator",
+        "systray",
+        "directorymenu",
+        "windowmenu",
+    ] {
+        registry.add("DUMMY0", kind).unwrap();
+    }
+    registry
+        .save(&PanelPluginRegistry::path_for(&path))
+        .unwrap();
+    let status = f.directory.join("session.json");
+    let _host = spawn(&f, "--session", &status);
+    let panel = status.with_extension("panel-status.json");
+    let client = f.window(200, 180, false);
+    f.map(client);
+    f.until("notification service", |f| {
+        f.bus()
+            .get_name_owner("org.freedesktop.Notifications")
+            .is_ok()
+    });
+    let mut bus = f.bus();
+    let reply = bus
+        .call(
+            "org.freedesktop.Notifications",
+            "/org/freedesktop/Notifications",
+            "org.freedesktop.Notifications",
+            "Notify",
+            vec![
+                V::String("Density fixture".into()),
+                V::U32(0),
+                V::String(String::new()),
+                V::String("Live density".into()),
+                V::String("Pixels and current usable output".into()),
+                V::Array {
+                    element_signature: "s".into(),
+                    values: vec![],
+                },
+                V::Array {
+                    element_signature: "{sv}".into(),
+                    values: vec![],
+                },
+                V::I32(0),
+            ],
+        )
+        .unwrap();
+    let [V::U32(id)] = reply.body.as_slice() else {
+        panic!("{reply:?}")
+    };
+    let title = format!("Notification {id} — Hexface");
+    for (n, d) in SCALES {
+        assert_eq!(policy(&f, &native, n, d), owner);
+        f.until("panel, desktop and plugins follow scale", |_| {
+            let Some(session) = read(&status) else {
+                return false;
+            };
+            let Some(panel) = read(&panel) else {
+                return false;
+            };
+            let desktop = &session["components"][0]["desktop"];
+            let panel = &panel["components"][0];
+            scale(desktop, n, d)
+                && scale(&panel["panel"], n, d)
+                && panel["plugins"].as_array().is_some_and(|p| p.len() >= 5)
+        });
+        let mut last_diagnostic = None;
+        f.until("notification stays within actual usable area", |f| {
+            let Some(id) = visible(f, &title) else {
+                return false;
+            };
+            let p = f.x.peer_window(id).unwrap();
+            let g = f.x.query_window_geometry(p).unwrap().geometry;
+            let root = f.root();
+            let origin = f.x.translate_window_coordinates(p, root, 0, 0).unwrap();
+            let bounds = PixelRect::new(
+                origin.x.into(),
+                origin.y.into(),
+                g.width.into(),
+                g.height.into(),
+            )
+            .unwrap();
+            let work = hexface::desktop_wm::published_workarea(
+                &f.root_words(hexface::desktop_wm::OUTPUT_WORKAREAS_PROPERTY),
+                PixelRect::new(0, 0, 1280, 800).unwrap(),
+            );
+            let factor = ScaleFactor::new(n, d).unwrap();
+            let expected = factor.snap_edge(340).unwrap() as u32;
+            if last_diagnostic != Some((bounds, work)) {
+                eprintln!(
+                    "notification {n}/{d}: {bounds:?}, workarea {work:?}, expected width {expected}"
+                );
+                last_diagnostic = Some((bounds, work));
+            }
+            work.is_some_and(|area| area.intersection(bounds) == Some(bounds))
+                && u32::from(g.width) == expected
+        });
+        let id = visible(&f, &title).unwrap();
+        let pixel = f.pixel(id, 2, 2);
+        assert_ne!(pixel, [0, 0, 0]);
+        let extents = f.words(client, b"_NET_FRAME_EXTENTS");
+        assert!(extents.len() == 4 && extents[2] > 0);
+        let geometry = f.x.query_window_geometry(f.peer(client)).unwrap().geometry;
+        assert!(geometry.width > 0 && geometry.height > 0);
+    }
+    let before = f.root_words(hexface::desktop_wm::OUTPUT_WORKAREAS_PROPERTY);
+    assert_eq!(before.len(), 9);
+}
+
+#[test]
+fn moved_scrolled_launcher_keeps_input_and_reaches_surviving_workarea_after_output_removal() {
+    let mut f = Fixture::new();
+    f.server
+        .tool_ok("xrandr", &["--addmode", "DUMMY1", "640x480"]);
+    f.server.tool_ok(
+        "xrandr",
+        &[
+            "--output", "DUMMY1", "--mode", "640x480", "--pos", "1280x0", "--fb", "1920x800",
+        ],
+    );
+    f.start(90);
+    let native = wm_contracts_support::fakes::FakeSession::open_name(&f.server.name());
+    let path = f.directory.join("scales.json");
+    let mut config = OutputScaleConfig::default();
+    config
+        .set("DUMMY0", Some(ScaleFactor::new(5, 4).unwrap()))
+        .unwrap();
+    config
+        .set("DUMMY1", Some(ScaleFactor::new(2, 1).unwrap()))
+        .unwrap();
+    config.save(&path).unwrap();
+    policy(&f, &native, 5, 4);
+    let state = f.directory.join("launcher.json");
+    let _app = spawn(&f, "--applications", &state);
+    f.until("launcher at 125 percent", |_| {
+        read(&state).is_some_and(|v| scale(&v["dialogs"][0], 5, 4))
+    });
+    let id = read(&state).unwrap()["dialogs"][0]["id"].as_u64().unwrap() as u32;
+    f.server
+        .tool_ok("xdotool", &["windowfocus", "--sync", &id.to_string()]);
+    let v = read(&state).unwrap();
+    let entry = v["dialogs"][0]["widgets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|w| w["name"] == "application-search")
+        .unwrap();
+    let peer = f.x.peer_window(id).unwrap();
+    let root = f.root();
+    let origin = f.x.translate_window_coordinates(peer, root, 0, 0).unwrap();
+    let factor = ScaleFactor::new(5, 4).unwrap();
+    let x = i64::from(origin.x)
+        + factor
+            .snap_edge(
+                entry["bounds"][0].as_i64().unwrap() + entry["bounds"][2].as_i64().unwrap() / 2,
+            )
+            .unwrap();
+    let y = i64::from(origin.y)
+        + factor
+            .snap_edge(
+                entry["bounds"][1].as_i64().unwrap() + entry["bounds"][3].as_i64().unwrap() / 2,
+            )
+            .unwrap();
+    f.server.tool_ok(
+        "xdotool",
+        &["mousemove", &x.to_string(), &y.to_string(), "click", "1"],
+    );
+    f.until("launcher search focus", |_| {
+        read(&state).is_some_and(|v| v["dialogs"][0]["focus_owner"] == "application-search")
+    });
+    f.server
+        .tool_ok("xdotool", &["type", "--clearmodifiers", "before-move"]);
+    let entered = |v: &Value, text: &str| {
+        v["dialogs"][0]["widgets"].as_array().is_some_and(|a| {
+            a.iter()
+                .any(|w| w["name"] == "application-search" && w["text"] == text)
+        })
+    };
+    let mut last_query = None;
+    f.until("typed query before movement", |_| {
+        let v = read(&state).unwrap();
+        let query = v["dialogs"][0]["widgets"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|w| w["name"] == "application-search")
+            .cloned()
+            .collect::<Vec<_>>();
+        if last_query.as_ref() != Some(&query) {
+            eprintln!(
+                "Query observation {query:?}, focus {}",
+                v["dialogs"][0]["focus_owner"]
+            );
+            last_query = Some(query);
+        }
+        entered(&v, "before-move")
+    });
+    f.server
+        .tool_ok("xdotool", &["windowmove", &id.to_string(), "1380", "100"]);
+    f.until("scaled small output fitting", |f| {
+        let Some(v) = read(&state) else { return false };
+        if !scale(&v["dialogs"][0], 2, 1) {
+            return false;
+        }
+        let b = frame(f, id);
+        b.x() >= 1280 && b.y() >= 0 && b.right() <= 1920 && b.bottom() <= 480
+    });
+    f.server
+        .tool_ok("xdotool", &["type", "--clearmodifiers", "--", "-after"]);
+    f.until("entry retained focus across movement", |_| {
+        read(&state).is_some_and(|v| entered(&v, "before-move-after"))
+    });
+    f.server.tool_ok(
+        "xrandr",
+        &["--output", "DUMMY1", "--off", "--fb", "1280x800"],
+    );
+    policy(&f, &native, 5, 4);
+    f.until("removed output restores reachable scaled input", |f| {
+        let Some(v) = read(&state) else { return false };
+        let b = frame(f, id);
+        scale(&v["dialogs"][0], 5, 4)
+            && entered(&v, "before-move-after")
+            && b.x() >= 0
+            && b.right() <= 1280
+            && b.y() >= 0
+            && b.bottom() <= 800
+    });
+    let p = f.x.peer_window(id).unwrap();
+    let root = f.root();
+    let property = atom(&mut f.x, b"_NET_WM_STATE");
+    let full = atom(&mut f.x, b"_NET_WM_STATE_FULLSCREEN");
+    let send = |f: &mut Fixture, enable| {
+        f.x.desktop_operation(X11DesktopOperation::SelectedClientMessage {
+            destination: root,
+            window: p,
+            message_type: property,
+            payload: [enable, full.id(), 0, 1, 0],
+            event_mask: X11EventMask::from_bits(
+                X11EventMask::SUBSTRUCTURE.bits() | X11EventMask::SUBSTRUCTURE_REDIRECT.bits(),
+            )
+            .unwrap(),
+        })
+        .unwrap();
+        f.x.synchronize().unwrap();
+    };
+    send(&mut f, 1);
+    let began = std::time::Instant::now();
+    f.until(
+        "fullscreen remains WM owned across dialog fitting ticks",
+        |f| {
+            frame(f, id) == PixelRect::new(0, 0, 1280, 800).unwrap()
+                && began.elapsed() >= std::time::Duration::from_millis(600)
+        },
+    );
+    send(&mut f, 0);
+    f.until("fullscreen exit returns to reachable input", |f| {
+        let Some(v) = read(&state) else { return false };
+        let b = frame(f, id);
+        entered(&v, "before-move-after")
+            && b.x() >= 0
+            && b.right() <= 1280
+            && b.y() >= 0
+            && b.bottom() <= 800
+            && b.height() < 800
+    });
+}
+
+#[test]
+fn session_saved_and_general_forms_follow_mixed_outputs_removal_and_profile_replacement() {
+    use hexface::application::ApplicationRuntime;
+    use hexface::session_manager::*;
+    use hexface::toolkit_init::GtkInitialization;
+    use std::sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    };
+    use std::time::{Duration, Instant};
+    struct Manager {
+        stop: Arc<AtomicBool>,
+        thread: Option<std::thread::JoinHandle<()>>,
+    }
+    impl Drop for Manager {
+        fn drop(&mut self) {
+            self.stop.store(true, Ordering::Relaxed);
+            self.thread.take().unwrap().join().unwrap();
+        }
+    }
+    let mut f = Fixture::new();
+    f.server
+        .tool_ok("xrandr", &["--addmode", "DUMMY1", "640x480"]);
+    f.server.tool_ok(
+        "xrandr",
+        &[
+            "--output", "DUMMY1", "--mode", "640x480", "--pos", "1280x0", "--fb", "1920x800",
+        ],
+    );
+    f.start(120);
+    let native = wm_contracts_support::fakes::FakeSession::open_name(&f.server.name());
+    let path = f.directory.join("scales.json");
+    let mut scales = OutputScaleConfig::load(&path).unwrap();
+    scales
+        .set("DUMMY1", Some(ScaleFactor::new(2, 1).unwrap()))
+        .unwrap();
+    scales.save(&path).unwrap();
+    policy(&f, &native, 5, 4);
+    let source = f.application("--panel");
+    let address = source
+        .get_envs()
+        .find(|(k, _)| *k == std::ffi::OsStr::new("DBUS_SESSION_BUS_ADDRESS"))
+        .unwrap()
+        .1
+        .unwrap()
+        .to_str()
+        .unwrap();
+    let config = f.directory.join("scales.session-manager.json");
+    std::fs::write(
+        &config,
+        serde_json::to_vec(&SessionConfig::default().value()).unwrap(),
+    )
+    .unwrap();
+    let admission = SessionAdmission::load_with_kiosk(
+        &config,
+        &f.server.name(),
+        address,
+        KioskSource::new(
+            f.directory.join("kiosk"),
+            PolicyIdentity {
+                user: "fixture".into(),
+                groups: Default::default(),
+            },
+        ),
+    )
+    .unwrap();
+    let mut service = ManagerService::acquire(admission, f.bus(), None).unwrap();
+    service.transition(ManagerState::Idle).unwrap();
+    let store = service.session_store().unwrap();
+    store
+        .save(SavedSession {
+            name: "Mixed display session".into(),
+            revision: 0,
+            last_access: 1,
+            workspaces: vec![0],
+            clients: vec![],
+            legacy: vec![],
+            preview: None,
+            wm_layout: None,
+        })
+        .unwrap();
+    let stop = Arc::new(AtomicBool::new(false));
+    let stopping = stop.clone();
+    let _manager = Manager {
+        stop,
+        thread: Some(std::thread::spawn(move || {
+            while !stopping.load(Ordering::Relaxed) {
+                service.poll().unwrap();
+            }
+        })),
+    };
+    let runtime = ApplicationRuntime::default();
+    let mut args = vec![
+        "session-mixed-test".into(),
+        "--display".into(),
+        f.server.name(),
+    ];
+    assert!(
+        runtime
+            .context()
+            .wait_future(
+                GtkInitialization::new(&runtime).init_check(&mut args),
+                wm_contracts_support::WAIT
+            )
+            .unwrap()
+    );
+    let saved =
+        SavedPreferences::new(&runtime, SessionSettingsEditor::new(f.bus()).unwrap()).unwrap();
+    let general =
+        GeneralPreferences::new(&runtime, SessionSettingsEditor::new(f.bus()).unwrap()).unwrap();
+    let wait = |window: &hexface::Window, n: u32, d: u32, left: i32, right: i32, bottom: i32| {
+        let end = Instant::now() + wm_contracts_support::WAIT;
+        loop {
+            runtime.main_loop().main_iteration_do(false).unwrap();
+            if let Some(w) = window.widget().get_window() {
+                let origin = runtime
+                    .context()
+                    .wait_future(w.get_origin(), wm_contracts_support::WAIT)
+                    .unwrap()
+                    .unwrap();
+                let b = runtime
+                    .context()
+                    .wait_future(w.get_geometry(), wm_contracts_support::WAIT)
+                    .unwrap()
+                    .unwrap()
+                    .native
+                    .geometry;
+                if w.get_scale_factor() == ScaleFactor::new(n, d).unwrap()
+                    && i32::from(origin.native_x) >= left
+                    && i32::from(origin.native_x) + i32::from(b.width) <= right
+                    && origin.native_y >= 0
+                    && i32::from(origin.native_y) + i32::from(b.height) <= bottom
+                {
+                    break;
+                }
+            }
+            assert!(
+                Instant::now() < end,
+                "session form failed to follow output {n}/{d}: {:?}",
+                window.widget().get_window().map(|w| (
+                    w.get_scale_factor(),
+                    runtime
+                        .context()
+                        .wait_future(w.get_origin(), wm_contracts_support::WAIT),
+                    runtime
+                        .context()
+                        .wait_future(w.get_geometry(), wm_contracts_support::WAIT)
+                ))
+            );
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    };
+    for window in [&saved.window, &general.window] {
+        window.widget().show_all().unwrap();
+        wait(window, 5, 4, 0, 1280, 800);
+        let settle = Instant::now() + Duration::from_millis(650);
+        while Instant::now() < settle {
+            runtime.main_loop().main_iteration_do(false).unwrap();
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        let id = window.widget().get_window().unwrap().native_window().id();
+        f.server
+            .tool_ok("xdotool", &["windowmove", &id.to_string(), "1380", "80"]);
+        wait(window, 2, 1, 1280, 1920, 480);
+        f.server.tool_ok(
+            "xrandr",
+            &["--output", "DUMMY1", "--off", "--fb", "1280x800"],
+        );
+        policy(&f, &native, 5, 4);
+        wait(window, 5, 4, 0, 1280, 800);
+        assert!(window.take_native_error().is_none());
+        window.widget().hide().unwrap();
+        f.server.tool_ok(
+            "xrandr",
+            &[
+                "--output", "DUMMY1", "--mode", "640x480", "--pos", "1280x0", "--fb", "1920x800",
+            ],
+        );
+        policy(&f, &native, 5, 4);
+    }
+    let mut publisher =
+        hexface::color_policy::ColorPublisher::connect(&f.server.name(), &path).unwrap();
+    publisher.reconcile().unwrap();
+    let initial = publisher.token.clone();
+    let outputs = publisher.outputs().unwrap();
+    let colors = hexface::color_policy::ColorStore::for_config(&path);
+    #[path = "support/color_fixture.rs"]
+    mod data;
+    let profile = f.directory.join("session-display.icc");
+    std::fs::write(&profile, data::profile(Some(0x0100), 0)).unwrap();
+    let id = colors.import(&profile, "Session display profile").unwrap();
+    colors
+        .edit(|catalog| {
+            let device = catalog.device_for_edit(&outputs, "DUMMY0")?;
+            catalog.assign(device, id, true)
+        })
+        .unwrap();
+    publisher.reconcile().unwrap();
+    assert_ne!(initial, publisher.token);
+    saved.show().unwrap();
+    wait(&saved.window, 5, 4, 0, 1280, 800);
+    assert!(
+        saved
+            .choices
+            .get_active_text()
+            .unwrap()
+            .unwrap()
+            .contains("Mixed display session")
+    );
+    general.show().unwrap();
+    wait(&general.window, 5, 4, 0, 1280, 800);
+    assert!(general.window.take_native_error().is_none());
+    assert!(saved.window.take_native_error().is_none());
+}

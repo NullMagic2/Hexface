@@ -1,0 +1,147 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-08",
+  "package": "libhextk-dev",
+  "package_version": "0.5.0-1",
+  "installed_sources_changed": false,
+  "new_cargo_dependencies": [],
+  "implemented_contracts": [
+    "SM15",
+    "SM16",
+    "SM17"
+  ],
+  "application_sources": [
+    "hexface-session/clients.rs",
+    "hexface-session/native.rs",
+    "hexface-session/startup.rs",
+    "hexface-session/mod.rs"
+  ],
+  "source_reference": [
+    {
+      "path": "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-manager.c",
+      "sha256": "1157e50b6c4a421680df6ec90d5910aa2d8c1c1ee671c4cc03eb7388de92e499"
+    },
+    {
+      "path": "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-client.c",
+      "sha256": "bbbe41d2986421102d6acb4a18db4181ecff00643e1cd357557c8f081af9c614"
+    },
+    {
+      "path": "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-properties.c",
+      "sha256": "ff0da6e1e6ce58240aca6e2dc772332aebb7aac099409f7daf1b449a475a5687"
+    },
+    {
+      "path": "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-client-dbus.xml",
+      "sha256": "ad1e9b23ba9bef7f878ff86cd69a8e25674df4e72f0de76fa61aa0c9f73ff0cf"
+    },
+    {
+      "path": "reference/upstream/xfce4-session-4.20.4/xfce4-session/xfsm-manager-dbus.xml",
+      "sha256": "95ac800ba7b4db345b1d11afd052bc02fc80b9129943e9f06e1ed98938d27d6e"
+    }
+  ],
+  "registry": {
+    "ownership": "One ClientRegistry in ManagerCore; ListClients is its running-path index. Coordinator objects, D-Bus and future authenticated XSMP providers share records.",
+    "lifecycle": [
+      "Pending",
+      "Running",
+      "Disconnected",
+      "RestartPending"
+    ],
+    "uniqueness": "128 kernel random bits from /dev/urandom per manager instance and checked monotonic u64 sequence. Exported path is never reassigned during churn or replacement; saved logical ID and source/slot/generation provenance survive.",
+    "capacity": "Configured maximum 1024 records includes every lifecycle phase. Only disconnected unowned/external records can be evicted. Retained restart/pending records cannot be displaced.",
+    "restore": "Current admitted startup slot/generation plus PID/UID/start ticks for D-Bus, then executor live Child/deadline verification. Blank D-Bus token may match an unambiguous live owned process. Known IDs cannot transfer between transports or generations. Unknown D-Bus tokens produce fresh identities. Future authenticated XSMP providers require the exact pending coordinator ticket and prior ID; unknown XSMP previous IDs are rejected.",
+    "generation_fence": "Reject stale coordinator reservations, same-generation ID/source/process changes, duplicate sender or XSMP connection registrations and stale/reused paths."
+  },
+  "dbus": {
+    "manager": [
+      "RegisterClient ss→o",
+      "UnregisterClient o→empty"
+    ],
+    "client_implemented": [
+      "GetID →s",
+      "GetState →u",
+      "GetAllSmProperties →a{sv}",
+      "GetSmProperties as→a{sv}",
+      "SetSmProperties a{sv}→empty",
+      "DeleteSmProperties as→empty"
+    ],
+    "credentials": "Daemon GetConnectionUnixProcessID/GetConnectionUnixUser, unique sender ownership recheck, bounded double kernel stat start-tick reads. Mutation repeats live sender/process verification. PID alone is never identity or cleanup authority.",
+    "owner_loss": "Authentic daemon unique NameOwnerChanged removes exactly the owner’s running objects, emits StateChanged uu (0,7), then unexports. Disconnected external processes are never signalled; owned child reaping/retry remains SM11.",
+    "publication": "Typed object dispatch admitted before ClientRegistered o. Client changes/deletes emit sv/s signals; no-reply methods still perform admitted effects.",
+    "later_methods": "All eight client methods/seven signals preserve frozen signatures. Terminate and EndSessionResponse explicitly return NotSupported until later save/termination coordination. Save-related signals are not spuriously emitted."
+  },
+  "properties": {
+    "types": {
+      "ARRAY8": "D-Bus s",
+      "LISTofARRAY8": "D-Bus as",
+      "CARD8": "D-Bus y"
+    },
+    "encoding": "UTF-8 with no embedded NUL; accept one optional trailing XSMP NUL. CARD8 is exactly one value of exactly one byte. Unsupported kinds/variants/cardinalities rejected before edits.",
+    "bounds": {
+      "properties": 256,
+      "list_entries": 256,
+      "string_bytes": 16384,
+      "aggregate_name_value_bytes": 65536,
+      "manager_request_bytes_max": 65536,
+      "dispatch_requests_per_tick_max": 16
+    },
+    "schema": "Known fields have fixed string/list/byte types. RestartStyleHint is 0–3. Bounded ASCII alphanumeric/underscore/dot/hyphen custom names preserve extension behavior using only supported values. ProcessID is read-only daemon/kernel-derived metadata.",
+    "edits": "Validate whole edit/deletion including duplicate keys, count/storage and owned launch constraints before commit. Changed values notify; unchanged/failed edits and missing deletes are silent.",
+    "defaults": "Priority=50 and RestartStyleHint=0 via effective accessors. Deletion physically removes present keys and emits SmPropertyDeleted, matching source removal/accessors despite conditional wording in XML.",
+    "owned_restart": "Current registered Child generation may change literal argv, absolute directory, priority and hint. Existing startup command bounds apply atomically. Removing RestartCommand suppresses retry; restoring command restores selected style. Property store survives replacement without carrying old path/process authority. External clients gain no manager launch authority."
+  },
+  "declared_divergences": [
+    "Opaque kernel-random identity replaces permissive app-id/startup-id concatenation. Unknown external D-Bus token is fresh, never proof of restore.",
+    "Same sender/connection cannot register twice; known restored identity requires exact pending provenance.",
+    "Unregister and edits require current owning sender/kernel process generation, unlike upstream permissive methods.",
+    "Whole edits/deletes are atomic; source XML permits partial SetSmProperties mutations.",
+    "Known SM fields have fixed types and bounded custom extensions; invalid UTF-8/NUL/CARD8 payloads reject explicitly.",
+    "D-Bus changes consistently emit property notifications; source direct D-Bus setter does not consistently use its XSMP notification path.",
+    "Credential ProcessID is read-only; properties never redirect cleanup PID."
+  ],
+  "validation": {
+    "suites": {
+      "desktop_installation": 7,
+      "desktop_settings": 6,
+      "panel_applications": 14,
+      "panel_session_menus": 12,
+      "session_clients": 11,
+      "session_manager": 10,
+      "session_manager_native": 49,
+      "session_startup": 16,
+      "wm_session_protocols": 10
+    },
+    "passed": 135,
+    "failed": 0,
+    "tests_add_implementation_credit": false,
+    "commands": [
+      "cd apps/hexface && env -u DBUS_SESSION_BUS_ADDRESS -u DISPLAY /usr/bin/cargo test --offline --no-fail-fast --test session_clients --test session_startup --test session_manager --test session_manager_native --test desktop_settings --test panel_session_menus --test wm_session_protocols --test desktop_installation --test panel_applications -- --test-threads=1",
+      "python3 tools/build_hexface.py --check",
+      "python3 tools/build_hexface.py",
+      "cd apps/hexface && /usr/bin/cargo fmt --all -- --check",
+      "python3 tools/xfce_behavior_matrix.py --data reports/hexface-session-milestones.json --output reports/hexface-session-milestones.html --check",
+      "python3 tools/xfce_behavior_matrix.py --check"
+    ],
+    "scope": "Private Xvfb, buses, temporary homes, independent actual D-Bus processes and both typed transport identities. No live login/host session/power modifications.",
+    "observations": [
+      "Exact manager and client frozen signatures and implemented annotations.",
+      "Distinct unique senders sharing PID, forged unregister/property writes, exact owner loss, StateChanged before unexport and usable object at registration observation.",
+      "Pure restored identities, stale/reused PID start ticks and generations, duplicate/unknown mixed transport claims, bounded churn and never reused paths.",
+      "s/as/y and ARRAY8/LISTofARRAY8/CARD8 round trips, cardinality/encoding/budget rejection, custom fields, atomic failures and effective default/delete semantics.",
+      "Actual owned Python client releases startup barrier, edits literal restart argv, keeps custom properties and logical ID through replacement, changes path/PID and rejects another owner’s prior ID claim.",
+      "Deleted owned RestartCommand suppresses immediate retry. Independent borrowed process survives bus disconnection and manager retirement.",
+      "Existing agent/compatibility/runtime/settings/launcher/menu/installer/WM regressions."
+    ],
+    "upstream_differential_acceptance": "not-run"
+  },
+  "limits": [
+    "No ICE listener, SM wire framing/authentication, save/phase-two/end-session/termination coordinator or persistence implementation is claimed.",
+    "XSMP typed provider admission/payload conversion are implemented; actual XSMP transport belongs to SM18–SM22.",
+    "Linux daemon PID/UID and proc start ticks bind observed process generations; kernel metadata must be readable. This is not pidfd connection attestation and does not grant arbitrary process signalling.",
+    "Bus disconnect removes registration; it does not force an otherwise-live owned child to exit. Existing owned Child exit policy decides retries.",
+    "Source fields and declared divergences are audited; a full independently run upstream differential session is still pending."
+  ],
+  "ice_xsmp_extension": "reports/hexface-session-protocol-audit.json",
+  "extension_note": "SM18–SM20 now supply the local ICE/XSMP listener and shared save callbacks. Historical limitations above describe the SM15–SM17 stage; see extension for current transport and partial SM22/SM23 scope.",
+  "native_preferences_extension": "reports/hexface-session-preferences-audit.json",
+  "native_preferences_extension_note": "SM39–SM41 extend prior stage with manager-owned native action picker/compatible logout options, user autostart overrides and current-client preferences/confirmed owned-only termination. Historical limits describe that stage; source-status credit excludes tests. See extension for current acceptance and concurrency/rollout limits."
+}

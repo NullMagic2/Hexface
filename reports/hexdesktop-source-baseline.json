@@ -2018,13 +2018,13 @@
   },
   "current_implementation": {
     "date": "2026-12-09",
-    "local_commit": "5c8ddb1",
+    "local_commit": "138af00",
     "contracts_total": 64,
-    "implemented": 12,
+    "implemented": 15,
     "partial": 0,
-    "gap": 52,
-    "implementation_percent": 18.75,
+    "gap": 49,
+    "implementation_percent": 23.4375,
     "testing_counts": false,
-    "note": "XD01–XD12 implemented against the installed SDK on the current X11/native-session target. Shared spanning, bounded decoder failure canvases, cooperative async cancellation and revision observation are implemented. Automatic cycling, external publication, full icon/file/device/menu policy and native Wayland remain separate. Testing adds no implementation credit."
+    "note": "XD01–XD15 implemented against the installed SDK on the current X11/native-session target. Directory catalogs, random rounds and all seven cycling periods are implemented; optional external publication, full icon/file/device/menu policy and native Wayland remain separate. Filename collation delegates locale text to the installed SDK; random rounds intentionally fix source defects. Testing adds no implementation credit."
   }
 }

@@ -75,7 +75,7 @@
       "source_files_verified": 337,
       "planned_contracts": 64,
       "milestones": 9,
-      "implementation_percent": 18.75,
+      "implementation_percent": 23.4375,
       "native_wayland": "Intended target; XD57–XD64 track missing backend/compositor/platform work. Current runnable backend remains X11.",
       "unbaselined_components": [
         "U03",
@@ -97,25 +97,29 @@
         "XD09",
         "XD10",
         "XD11",
-        "XD12"
+        "XD12",
+        "XD13",
+        "XD14",
+        "XD15"
       ],
       "partial_contracts": [],
-      "gap_contracts": 52,
-      "local_implementation_commit": "5c8ddb1",
+      "gap_contracts": 49,
+      "local_implementation_commit": "138af00",
       "validation": {
         "hexdesktop_options": 3,
-        "hexdesktop_native": 32,
+        "hexdesktop_native": 35,
         "hexdesktop_policy": 2,
         "hexdesktop_monitors": 1,
-        "hexdesktop_settings": 5,
+        "hexdesktop_settings": 6,
         "hexdesktop_workspaces": 2,
         "hexdesktop_backdrop": 5,
-        "hexdesktop_loader": 7,
+        "hexdesktop_loader": 8,
         "hexdesktop_spanning": 2,
-        "main_and_original_tree": "Fifty-nine scoped checks passed in both local trees against the installed SDK using private X11/session-bus/Xfconf/native-manager fixtures and deterministic delayed-codec workers. Canonical build completed.",
+        "hexdesktop_cycling": 14,
+        "main_and_original_tree": "Seventy-eight scoped checks passed in both local trees against the installed SDK using private X11/session-bus/Xfconf/native-manager fixtures, deterministic workers, virtual calendar/interval clocks and guarded publication authorities. Canonical build completed.",
         "testing_counts_as_implementation": false
       },
-      "limitations": "XD01–XD12 are implemented on the current X11/native-session target. Image cancellation is cooperative between bounded reads and installed-SDK codec calls; no mid-codec interruption is available. File revision observation polls at 100 ms. Unsupported installed codecs are explicit capabilities. The source first-monitor controller is pinned through reordering until removal. Automatic cycling, external publication, full icon/file/device/menu policy and native Wayland remain separate. Actual restart stays with the existing owned-provenance supervisor; no XSMP client transport is introduced."
+      "limitations": "XD01–XD15 implemented on the current X11/native-session target. Catalogs use bounded source-style MIME/signature qualification, followed by full decode before publication; UTF-8 names without control characters are required. Locale text collation is delegated to the installed SDK and exact random sequence/source defects are not reproduced. Resume observation is optional when the system service is unavailable. Backend guards remain cooperative; an issued call can complete during cancellation. Optional external publication, full icon/file/device/menu policy and native Wayland remain separate. Actual restart remains the owned-provenance supervisor decision; no XSMP client transport is introduced."
     },
     "menu_caption_assessment": {
       "evidence": "reports/hexface-menu-rendering-assessment.json",
@@ -162,11 +166,11 @@
       "sdk_manifest_sha256": "29f6589695e57e9e25b0b3d12b023a2ff1b11326953d471c88f1f90c85aaec38",
       "cargo_lock_sha256": "7763e3f3346a97becdd83c4f2209349130eb790a5aaf149037ddbab1a3f1f8a0",
       "binaries": {
-        "hextk-desktop-session": "cfd6f5fce3c9d08cb375a7f9371ab4ed5a36377b37b927692cf2a83e93e15a8c",
-        "hextk-display-scaling": "2ca38da39f2cd7a3afb4f45f0859e1c8f1525642335b3e5fdae6ccfbbd360615",
-        "hexface-session-logout": "3d324d8e79fe11c380443c18fc80ddae44b0bd42c625904bd64330754b8815cb",
-        "hexface-session-settings": "52d0bc8fe8283d6bddb0cad6ace8888b3c64208e61e31e1ba5951962f9cac5d1",
-        "hexdesktop": "4f672eca70beb84e9c743ab5a2d0b44de3076383e8c75f4ffc948c2cb7eb360a"
+        "hextk-desktop-session": "2a5fe3e6cb732e370c8b770d88f90b27246499de16fa195a05070d7d0d776230",
+        "hextk-display-scaling": "249d60dd668b4ee54c7c3b0a0a45dd7cc1ff82d045cec2f63afc1b591f352673",
+        "hexface-session-logout": "61395b383428b5e0c152822fae17015ca480d796d420b19f527634b4de0150a1",
+        "hexface-session-settings": "12547ffa0a2f12bb63b27487f8f62aa8e4c5053906096dba8d2d18e735b2702b",
+        "hexdesktop": "2bcaa27e93d82069de5253d31006ee5806c8f8a4386e232d846ed7331d808779"
       }
     },
     "release_size": {

@@ -67,7 +67,7 @@ These views cover session preferences, saved sessions, application autostart, an
 
 | Folder | Responsibility |
 | --- | --- |
-| `hexdesktop/` | Desktop-only native process, typed startup and unique-owner command service |
+| `hexdesktop/` | Desktop-only process, command service and X11 selection/root identity ownership |
 | `hexface-session/` | Native session authority, application protocols, startup, save/restore, system policy, settings, capabilities, and deployment |
 | `apps/hexface/` | Rust application package, desktop policies, compositor, and executable entry points |
 | `apps/xfce_session/` | Native desktop, panel, settings, and window-management interfaces |

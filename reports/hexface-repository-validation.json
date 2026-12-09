@@ -75,7 +75,7 @@
       "source_files_verified": 337,
       "planned_contracts": 64,
       "milestones": 9,
-      "implementation_percent": 2.34375,
+      "implementation_percent": 3.90625,
       "native_wayland": "Intended target; XD57–XD64 track missing backend/compositor/platform work. Current runnable backend remains X11.",
       "unbaselined_components": [
         "U03",
@@ -86,18 +86,18 @@
         "U08"
       ],
       "implemented_contracts": [
-        "XD01"
+        "XD01",
+        "XD03"
       ],
       "partial_contracts": [
         "XD02"
       ],
-      "gap_contracts": 62,
-      "local_implementation_commit": "d5ca0d5",
+      "gap_contracts": 61,
+      "local_implementation_commit": "2811830",
       "validation": {
         "hexdesktop_options": 3,
-        "hexdesktop_native": 4,
-        "integrated_private_tests": "Seven scenarios passed in the original working tree after cherry-picking into main.",
-        "main_local_type_check": "cargo check --offline --locked --bin hexdesktop passed",
+        "hexdesktop_native": 11,
+        "main_and_original_tree": "All fourteen scoped scenarios passed in both local trees; final main component type check passed.",
         "testing_counts_as_implementation": false
       },
       "limitations": "XD02 still lacks wallpaper cycling, desktop application/window menus and icon arrangement. Native Wayland remains unimplemented."
@@ -147,12 +147,18 @@
       "sdk_manifest_sha256": "29f6589695e57e9e25b0b3d12b023a2ff1b11326953d471c88f1f90c85aaec38",
       "cargo_lock_sha256": "7763e3f3346a97becdd83c4f2209349130eb790a5aaf149037ddbab1a3f1f8a0",
       "binaries": {
-        "hextk-desktop-session": "007aedfef4b34efd8e300699e30f56e9453d23c55cfaca2b1a31a1a85a170b32",
-        "hextk-display-scaling": "61cbb109490c931eb74dcbc407ff417f978eb5f4c4bed7f1165df7362f9ffbff",
-        "hexface-session-logout": "c80882bfef441b46dbe034733fd1941c8c0835f2e4945934da9dd2b743fb4a24",
-        "hexface-session-settings": "7cac82a0e0bb9bd8a379f329a4ce173ed91ce06d0781d8860b4291948263ccd6",
-        "hexdesktop": "fa925a60e8eb0ce10637a665be865a9315d7ddd422e8e610d9d7b47e0ec2668f"
+        "hextk-desktop-session": "b11b01f90eae8317d9faca4e49b0cefef3231e04ac4c839e4044da69d85051b1",
+        "hextk-display-scaling": "9fdad76ebaee74d801c6050d83ac0602d5d4967d3ef75ee2cb01d5333b5e2a7d",
+        "hexface-session-logout": "025f85cca5c56d806f6618f3da76620182378dfbcd08f7aebe41ecc471557abc",
+        "hexface-session-settings": "b3ef867127f89cad5cf1979bb01f109385ccf49e6a6ee8af803ced1d51c66cd2",
+        "hexdesktop": "c1876fef458617f2aa33bb25036872d35c1cdd78cc259c233e794da48d75c2d5"
       }
+    },
+    "release_size": {
+      "measurement": "reports/hexface-release-size.json",
+      "source_commit": "d05f93d",
+      "release_total_bytes": 121171864,
+      "note": "Read the measurement JSON for exact bytes and profile. This frozen XD01/XD02 baseline excludes XD03, shared OS libraries and RAM. Development and release executable totals are not a package-closure comparison with XFCE."
     }
   },
   "historical_validation_note": "The original build hashes, 354 development acceptance passes and 22 relocation checks below predate the native menu/UI follow-up. They were not all rerun for that follow-up; current scoped checks are recorded separately."

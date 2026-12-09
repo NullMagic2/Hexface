@@ -1,0 +1,44 @@
+{
+  "date": "2026-12-09",
+  "source_commit": "d05f93d",
+  "scope": "Five executables from the committed XD01/XD02 baseline; excludes in-progress XD03 and shared OS dependencies. Disk executable bytes, not RAM.",
+  "command": "PATH=/usr/bin:/bin CARGO_PROFILE_RELEASE_STRIP=symbols python3 tools/build_hexface.py --release",
+  "profile": "Cargo standard release optimization; symbols stripped; default unwind/LTO settings retained",
+  "build_seconds": 400,
+  "binaries": [
+    {
+      "executable": "hextk-desktop-session",
+      "release_bytes": 45045576,
+      "development_bytes": 74551616,
+      "release_sha256": "d9973f593eb9264048543df46f4f74931ea1f84e21bc0fa27a355409dc79c621"
+    },
+    {
+      "executable": "hextk-display-scaling",
+      "release_bytes": 25282304,
+      "development_bytes": 34783168,
+      "release_sha256": "832a0568b868dabb64ae9a1c65ea12345f001f737098b041e65a8553312a0c71"
+    },
+    {
+      "executable": "hexface-session-logout",
+      "release_bytes": 615264,
+      "development_bytes": 1014752,
+      "release_sha256": "52539034a43f14ac6f5727db80511388b13abca4b25927a939306342dd7bbfd2"
+    },
+    {
+      "executable": "hexface-session-settings",
+      "release_bytes": 26535672,
+      "development_bytes": 35871256,
+      "release_sha256": "48d56693602136553210fc64552354f30317033e3bfba9e3d658bf8846c304c6"
+    },
+    {
+      "executable": "hexdesktop",
+      "release_bytes": 23693048,
+      "development_bytes": 32236368,
+      "release_sha256": "a1b594d8d26347904aa643e0e4a85c622d9a11374d9c38e546924eb41265e087"
+    }
+  ],
+  "release_total_bytes": 121171864,
+  "development_total_bytes": 178457160,
+  "reduction_percent": 32.10030687477039,
+  "sdk_package": "libhextk-dev 0.5.0-1+hexface2"
+}

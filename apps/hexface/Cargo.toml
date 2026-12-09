@@ -33,5 +33,5 @@ path = "src/preferences_main.rs"
 unsafe_code = "deny"
 
 [[bin]]
-name = "hexdesktop"
-path = "src/hexdesktop_main.rs"
+name = "hex-desktop"
+path = "src/hex_desktop_main.rs"

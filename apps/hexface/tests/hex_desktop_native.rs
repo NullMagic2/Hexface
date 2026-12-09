@@ -1,0 +1,5595 @@
+//! Module: hexface.tests.hex_desktop_native
+//! Purpose: Exercise real desktop-only startup, command ownership and GApplication wire clients.
+//! Created: 2026-12-09
+//! Architecture: Private Xvfb/D-Bus and temporary XDG roots isolate effects. Independent gdbus
+//! and xprop observe service behavior and native desktop windows; no host desktop is changed.
+extern crate hexface as hex_toolkit;
+#[allow(dead_code)]
+#[path = "../../../tests/verify_gdk/fakes.rs"]
+mod fakes;
+use serde_json::Value;
+use std::io::{BufRead, BufReader};
+use std::path::PathBuf;
+use std::process::{Child, Command, Output, Stdio};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::{Duration, Instant};
+const PROGRAM: &str = env!("CARGO_BIN_EXE_hex-desktop");
+const DEADLINE: Duration = Duration::from_secs(15);
+static NEXT: AtomicUsize = AtomicUsize::new(0);
+struct Scene {
+    root: PathBuf,
+    server: Child,
+    bus: Child,
+    address: String,
+    system_address: Option<String>,
+    display: String,
+    children: Vec<Child>,
+}
+impl Scene {
+    fn new() -> Self {
+        Self::with_screens(1)
+    }
+    fn with_screens(screens: usize) -> Self {
+        let root = std::env::temp_dir().join(format!(
+            "hex-desktop-native-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        std::fs::create_dir(&root).unwrap();
+        for path in ["config", "data", "cache", "runtime", "state", "empty"] {
+            std::fs::create_dir(root.join(path)).unwrap();
+        }
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(root.join("runtime"), std::fs::Permissions::from_mode(0o700))
+            .unwrap();
+        let mut server_command = Command::new("Xvfb");
+        server_command.args(["-displayfd", "1", "-nolisten", "tcp"]);
+        for screen in 0..screens {
+            server_command.args(["-screen", &screen.to_string(), "800x600x24"]);
+        }
+        let mut server = server_command
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap();
+        let mut number = String::new();
+        BufReader::new(server.stdout.take().unwrap())
+            .read_line(&mut number)
+            .unwrap();
+        let config = root.join("bus.conf");
+        std::fs::write(&config,format!("<busconfig><type>session</type><listen>unix:tmpdir={}</listen><auth>EXTERNAL</auth><apparmor mode=\"disabled\"/><policy context=\"default\"><allow send_destination=\"*\"/><allow receive_sender=\"*\"/><allow own=\"*\"/></policy></busconfig>",root.display())).unwrap();
+        let mut bus = Command::new("dbus-daemon")
+            .args(["--nofork", "--print-address=1"])
+            .arg(format!("--config-file={}", config.display()))
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap();
+        let mut address = String::new();
+        BufReader::new(bus.stdout.take().unwrap())
+            .read_line(&mut address)
+            .unwrap();
+        Self {
+            root,
+            server,
+            bus,
+            address: address.trim().into(),
+            system_address: None,
+            display: format!(":{}", number.trim()),
+            children: vec![],
+        }
+    }
+    fn command(&self, program: &str) -> Command {
+        let mut command = Command::new(program);
+        command
+            .env_clear()
+            .env("PATH", "/usr/bin:/bin")
+            .env("HOME", &self.root)
+            .env("DISPLAY", &self.display)
+            .env("XDG_SESSION_TYPE", "x11")
+            .env("DBUS_SESSION_BUS_ADDRESS", &self.address)
+            .env(
+                "DBUS_SYSTEM_BUS_ADDRESS",
+                self.system_address
+                    .as_deref()
+                    .unwrap_or("unix:path=/nonexistent-hex-desktop-test-system-bus"),
+            )
+            .env("XDG_CONFIG_HOME", self.root.join("config"))
+            .env("XDG_CONFIG_DIRS", self.root.join("empty"))
+            .env("XDG_DATA_HOME", self.root.join("data"))
+            .env("XDG_DATA_DIRS", self.root.join("empty"))
+            .env("XDG_CACHE_HOME", self.root.join("cache"))
+            .env("XDG_STATE_HOME", self.root.join("state"))
+            .env("XDG_RUNTIME_DIR", self.root.join("runtime"))
+            .env("LP_NUM_THREADS", "2")
+            .env("LIBGL_ALWAYS_SOFTWARE", "1");
+        command
+    }
+    fn run(&self, args: &[&str]) -> Output {
+        self.command(PROGRAM).args(args).output().unwrap()
+    }
+    fn remote(&self, method: &str, args: &[&str]) -> Output {
+        self.command("gdbus")
+            .args([
+                "call",
+                "--session",
+                "--dest",
+                "org.xfce.xfdesktop",
+                "--object-path",
+                "/org/xfce/xfdesktop",
+                "--method",
+                method,
+            ])
+            .args(args)
+            .output()
+            .unwrap()
+    }
+    fn bus(&self, method: &str, args: &[&str]) -> Output {
+        self.command("gdbus")
+            .args([
+                "call",
+                "--session",
+                "--dest",
+                "org.freedesktop.DBus",
+                "--object-path",
+                "/org/freedesktop/DBus",
+                "--method",
+                method,
+            ])
+            .args(args)
+            .output()
+            .unwrap()
+    }
+    fn has_owner(&self, name: &str) -> bool {
+        let output = self.bus("org.freedesktop.DBus.NameHasOwner", &[name]);
+        assert!(output.status.success());
+        String::from_utf8(output.stdout).unwrap().contains("true")
+    }
+    fn owner(&self) -> String {
+        let output = self.bus("org.freedesktop.DBus.GetNameOwner", &["org.xfce.xfdesktop"]);
+        assert!(output.status.success());
+        String::from_utf8(output.stdout)
+            .unwrap()
+            .split('\'')
+            .nth(1)
+            .unwrap()
+            .into()
+    }
+    fn start(&mut self, label: &str, skip_wm: bool) {
+        let log = std::fs::File::create(self.root.join(format!("{label}.log"))).unwrap();
+        let mut command = self.command(PROGRAM);
+        command
+            .args(["--display", &self.display, "--config"])
+            .arg(self.root.join("scales.json"))
+            .arg("--status-file")
+            .arg(self.root.join(format!("{label}.json")))
+            .args(["--duration", "60"])
+            .stdout(log.try_clone().unwrap())
+            .stderr(log);
+        if skip_wm {
+            command.arg("-D");
+        }
+        self.children.push(command.spawn().unwrap());
+    }
+    fn wait_exit(&mut self, index: usize) -> std::process::ExitStatus {
+        let deadline = Instant::now() + DEADLINE;
+        loop {
+            if let Some(status) = self.children[index].try_wait().unwrap() {
+                return status;
+            }
+            assert!(Instant::now() < deadline, "Desktop process did not exit");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    }
+    fn state(&self, label: &str) -> Option<Value> {
+        serde_json::from_slice(&std::fs::read(self.root.join(format!("{label}.json"))).ok()?).ok()
+    }
+    fn until(&self, message: &str, mut condition: impl FnMut() -> bool) {
+        let deadline = Instant::now() + DEADLINE;
+        while !condition() {
+            assert!(
+                Instant::now() < deadline,
+                "{message}\n{}\nSnapshots: {}",
+                std::fs::read_dir(&self.root)
+                    .unwrap()
+                    .filter_map(|p| p.ok())
+                    .filter(|p| p.path().extension().is_some_and(|s| s == "log"))
+                    .map(|p| std::fs::read_to_string(p.path()).unwrap_or_default())
+                    .collect::<Vec<_>>()
+                    .join("\n"),
+                std::fs::read_dir(&self.root).unwrap().filter_map(|p|p.ok()).filter(|p|p.path().extension().is_some_and(|e|e=="json"))
+                    .filter_map(|p|std::fs::read(p.path()).ok().and_then(|b|serde_json::from_slice::<Value>(&b).ok()))
+                    .map(|v|{
+                        let pixels=v["surfaces"][0]["id"].as_u64().and_then(|w|self.samples(w,&[(0,70),(200,70),(400,70),(600,70),(799,70)]));
+                        serde_json::json!({"active":v["active"],"warning":v["warning"],"settings_error":v["settings_error"],"apply_error":v["settings_apply_error"],"publication":v["wallpaper_publication"],"layouts":v["desktop_actions"]["layouts"],"positions":v["desktop_actions"]["positions"],"actions_error":v["desktop_actions"]["error"],"properties":v["settings"]["properties"],"samples":pixels}).to_string()
+                    }).collect::<Vec<_>>().join("\n")
+            );
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    }
+    fn activate(&self, name: &str, parameter: &str) -> Output {
+        self.remote("org.gtk.Actions.Activate", &[name, parameter, "{}"])
+    }
+    fn center_pixel(&self, window: u64) -> [u8; 3] {
+        self.try_center_pixel(window)
+            .expect("Native window could not be captured")
+    }
+    fn try_center_pixel(&self, window: u64) -> Option<[u8; 3]> {
+        let capture = self
+            .command("xwd")
+            .args(["-silent", "-id", &window.to_string()])
+            .output()
+            .unwrap();
+        if !capture.status.success() {
+            return None;
+        }
+        let bytes = capture.stdout;
+        let word = |i: usize| u32::from_be_bytes(bytes[i * 4..i * 4 + 4].try_into().unwrap());
+        assert_eq!(word(11), 32);
+        let offset = word(0) as usize + word(19) as usize * 12;
+        let center = offset + word(5) as usize / 2 * word(12) as usize + word(4) as usize / 2 * 4;
+        let pixel = u32::from_le_bytes(bytes[center..center + 4].try_into().unwrap());
+        Some([14, 15, 16].map(|i| {
+            let mask = word(i);
+            ((pixel & mask) >> mask.trailing_zeros()) as u8
+        }))
+    }
+    fn last(&self, label: &str, action: &str, completed: bool) -> bool {
+        self.state(label).is_some_and(|v| {
+            v["commands"]
+                .as_array()
+                .and_then(|a| a.last())
+                .is_some_and(|a| a["action"] == action && a["completed"] == completed)
+        })
+    }
+    fn samples(&self, window: u64, points: &[(u32, u32)]) -> Option<Vec<[u8; 3]>> {
+        let output = self
+            .command("xwd")
+            .args(["-silent", "-id", &window.to_string()])
+            .output()
+            .ok()?;
+        if !output.status.success() {
+            return None;
+        }
+        let bytes = output.stdout;
+        let word = |i: usize| u32::from_be_bytes(bytes[i * 4..i * 4 + 4].try_into().unwrap());
+        if word(11) != 32 {
+            return None;
+        }
+        let offset = word(0) as usize + word(19) as usize * 12;
+        let stride = word(12) as usize;
+        points
+            .iter()
+            .map(|(x, y)| {
+                if *x >= word(4) || *y >= word(5) {
+                    return None;
+                }
+                let at = offset + *y as usize * stride + *x as usize * 4;
+                let pixel = u32::from_le_bytes(bytes.get(at..at + 4)?.try_into().ok()?);
+                Some([14, 15, 16].map(|i| {
+                    let mask = word(i);
+                    ((pixel & mask) >> mask.trailing_zeros()) as u8
+                }))
+            })
+            .collect()
+    }
+}
+impl Drop for Scene {
+    fn drop(&mut self) {
+        for child in &mut self.children {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+        let _ = self.bus.kill();
+        let _ = self.bus.wait();
+        let _ = self.server.kill();
+        let _ = self.server.wait();
+        let _ = std::fs::remove_dir_all(&self.root);
+    }
+}
+fn output_text(output: &Output) -> String {
+    format!(
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    )
+}
+fn good(output: Output) {
+    assert!(output.status.success(), "{}", output_text(&output));
+}
+#[test]
+fn startup_information_and_remote_only_failures_never_claim_a_desktop() {
+    let scene = Scene::new();
+    for flag in ["--help", "--version"] {
+        let result = scene
+            .command(PROGRAM)
+            .env_remove("DISPLAY")
+            .env(
+                "DBUS_SESSION_BUS_ADDRESS",
+                "unix:path=/nonexistent-hex-desktop-test-bus",
+            )
+            .arg(flag)
+            .output()
+            .unwrap();
+        assert!(result.status.success(), "{}", output_text(&result));
+        assert!(output_text(&result).contains("Hex-desktop"));
+    }
+    for action in ["-Q", "-R", "-N", "-M", "-W", "-A"] {
+        let result = scene.run(&[action]);
+        assert!(!result.status.success());
+        assert!(output_text(&result).contains("not running"));
+        assert!(!scene.has_owner("org.xfce.xfdesktop"));
+    }
+    let wayland = scene.run(&["--backend=wayland"]);
+    assert!(!wayland.status.success());
+    assert!(output_text(&wayland).contains("Native Wayland is not implemented"));
+    let missing = scene
+        .command(PROGRAM)
+        .env_remove("DISPLAY")
+        .output()
+        .unwrap();
+    assert!(!missing.status.success());
+    assert!(output_text(&missing).contains("No X11 display"));
+    let invalid = scene.root.join("invalid.json");
+    std::fs::write(&invalid, "{").unwrap();
+    let result = scene.run(&["--config", invalid.to_str().unwrap(), "-D"]);
+    assert!(!result.status.success());
+    assert_eq!(std::fs::read_to_string(invalid).unwrap(), "{");
+    scene.until("Failed startup releases both service names", || {
+        !scene.has_owner("org.xfce.xfdesktop") && !scene.has_owner("org.hextk.DesktopComponents")
+    });
+}
+#[test]
+fn desktop_surfaces_and_real_remote_actions_are_independent_of_panel_wm_and_session() {
+    let mut scene = Scene::new();
+    let mut native = hexface::x11::X11Connection::connect(
+        hexface::x11::X11Display::parse(&scene.display).unwrap(),
+        None,
+        DEADLINE,
+    )
+    .unwrap();
+    let output = native
+        .discover_outputs(&Default::default())
+        .unwrap()
+        .outputs[0]
+        .id;
+    native
+        .set_output_scale(output, hexface::ScaleFactor::new(5, 4).unwrap())
+        .unwrap();
+    native.synchronize().unwrap();
+    scene.start("first", true);
+    scene.until("Desktop became active", || {
+        scene.state("first").is_some_and(|v| v["active"] == true)
+    });
+    let initial = scene.state("first").unwrap();
+    assert_eq!(initial["role"], "desktop-only");
+    assert_eq!(initial["surfaces"].as_array().unwrap().len(), 1);
+    assert_eq!(initial["surfaces"][0]["scale"]["numerator"], 5);
+    assert_eq!(initial["surfaces"][0]["scale"]["denominator"], 4);
+    let id = initial["surfaces"][0]["id"].as_u64().unwrap().to_string();
+    scene.until("Native desktop background paints", || {
+        scene.center_pixel(id.parse().unwrap()) == [0x25, 0x3b, 0x53]
+    });
+    let property = scene
+        .command("xprop")
+        .args(["-id", &id, "_NET_WM_WINDOW_TYPE"])
+        .output()
+        .unwrap();
+    good(property.clone());
+    assert!(output_text(&property).contains("_NET_WM_WINDOW_TYPE_DESKTOP"));
+    for name in [
+        "org.xfce.Panel",
+        "org.xfce.SessionManager",
+        "org.freedesktop.Notifications",
+    ] {
+        assert!(!scene.has_owner(name), "Desktop must not claim {name}");
+    }
+    let owner = scene.owner();
+    let duplicate = scene.run(&["-D"]);
+    assert!(!duplicate.status.success());
+    assert!(output_text(&duplicate).contains("already running"));
+    assert_eq!(scene.owner(), owner);
+    good(scene.run(&["-e"]));
+    scene.until("Debug enabled", || {
+        scene.state("first").is_some_and(|v| v["debug"] == true)
+    });
+    let malformed = scene.activate("debug", "[<'bad'>]");
+    assert!(!malformed.status.success());
+    assert!(output_text(&malformed).contains("boolean"));
+    let descriptions = scene.remote("org.gtk.Actions.DescribeAll", &[]);
+    assert!(descriptions.status.success());
+    for action in ["reload", "next", "quit", "menu", "arrange", "debug"] {
+        assert!(output_text(&descriptions).contains(action));
+    }
+    let prefs = hexface::desktop_shell::DesktopComponentPreferences {
+        desktop_color: "#305070".into(),
+        ..Default::default()
+    };
+    prefs.save(&scene.root.join("scales.desktop.json")).unwrap();
+    good(scene.run(&["--menu", "--disable-debug", "--reload"]));
+    scene.until("Only reload ran", || scene.last("first", "reload", true));
+    scene.until("Reload applies actual desktop pixels", || {
+        scene.state("first").is_some_and(|state| {
+            scene.center_pixel(state["surfaces"][0]["id"].as_u64().unwrap()) == [0x30, 0x50, 0x70]
+        })
+    });
+    assert_eq!(scene.state("first").unwrap()["debug"], true);
+    for (action, parameter) in [
+        ("next", "[]"),
+        ("menu", "[<true>]"),
+        ("menu", "[<false>]"),
+        ("arrange", "[]"),
+    ] {
+        good(scene.activate(action, parameter));
+        scene.until("Desktop action executes", || {
+            scene.last("first", action, true)
+        });
+        if action == "menu" {
+            scene.until("Desktop menu is really mapped", || {
+                scene
+                    .state("first")
+                    .is_some_and(|v| v["desktop_actions"]["menu"]["open"] == true)
+            });
+            good(
+                scene
+                    .command("xdotool")
+                    .args(["key", "Escape"])
+                    .output()
+                    .unwrap(),
+            );
+            scene.until("Menu closes on Escape", || {
+                scene
+                    .state("first")
+                    .is_some_and(|v| v["desktop_actions"]["menu"]["open"] == false)
+            });
+        }
+    }
+    // The D-Bus reply must mean keyboard-ready, not merely widget-mapped.
+    // Send Escape immediately after each reply, without a diagnostic-state wait.
+    for primary in [true, false, true, false, true, false] {
+        let before = scene.state("first").unwrap()["commands"]
+            .as_array()
+            .unwrap()
+            .last()
+            .unwrap()["sequence"]
+            .as_u64()
+            .unwrap();
+        good(scene.activate("menu", if primary { "[<true>]" } else { "[<false>]" }));
+        good(
+            scene
+                .command("xdotool")
+                .args(["key", "Escape"])
+                .output()
+                .unwrap(),
+        );
+        scene.until("First key after the menu reply closes the popup", || {
+            scene.state("first").is_some_and(|v| {
+                v["commands"]
+                    .as_array()
+                    .and_then(|a| a.last())
+                    .is_some_and(|a| {
+                        a["sequence"].as_u64().is_some_and(|n| n > before) && a["completed"] == true
+                    })
+                    && v["desktop_actions"]["menu"]["open"] == false
+            })
+        });
+    }
+    let arguments = ["hex-desktop", "--disable-debug"]
+        .map(|s| {
+            format!(
+                "[{}]",
+                s.as_bytes()
+                    .iter()
+                    .copied()
+                    .chain([0])
+                    .map(|b| b.to_string())
+                    .collect::<Vec<_>>()
+                    .join(",")
+            )
+        })
+        .join(",");
+    let output = scene.remote(
+        "org.gtk.Application.CommandLine",
+        &["/org/hexface/Test", &format!("[{arguments}]"), "{}"],
+    );
+    assert!(output.status.success(), "{}", output_text(&output));
+    assert!(output_text(&output).contains("0"));
+    scene.until("Typed remote CommandLine disabled debug", || {
+        scene.state("first").is_some_and(|v| v["debug"] == false)
+    });
+    good(scene.run(&["--reload", "--quit"]));
+    scene.until("Quit releases authority", || {
+        !scene.has_owner("org.xfce.xfdesktop")
+    });
+    assert!(scene.wait_exit(0).success());
+    let no_owner = scene.run(&["-R"]);
+    assert!(!no_owner.status.success());
+    assert!(output_text(&no_owner).contains("not running"));
+    scene.start("replacement", true);
+    scene.until("Replacement active", || {
+        scene
+            .state("replacement")
+            .is_some_and(|v| v["active"] == true)
+    });
+    assert_ne!(scene.owner(), owner);
+    let stale = scene
+        .command("gdbus")
+        .args([
+            "call",
+            "--session",
+            "--dest",
+            &owner,
+            "--object-path",
+            "/org/xfce/xfdesktop",
+            "--method",
+            "org.gtk.Actions.Activate",
+            "debug",
+            "[<true>]",
+            "{}",
+        ])
+        .output()
+        .unwrap();
+    assert!(!stale.status.success());
+    assert_eq!(scene.state("replacement").unwrap()["debug"], false);
+    good(scene.run(&["-Q"]));
+    assert!(scene.wait_exit(1).success());
+}
+#[test]
+fn quit_cancels_wm_wait_and_simultaneous_startups_keep_one_owner() {
+    let mut scene = Scene::new();
+    scene.start("waiting", false);
+    scene.until("Waiting owner is reachable", || {
+        scene
+            .state("waiting")
+            .is_some_and(|v| v["phase"] == "waiting-for-wm")
+    });
+    assert!(
+        scene.state("waiting").unwrap()["surfaces"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
+    for action in ["--menu", "--windowlist", "--next", "--arrange"] {
+        good(scene.run(&[action]));
+    }
+    assert!(
+        !scene.root.join("scales.hex-desktop.json").exists(),
+        "Actions without an active desktop follow the source no-op path"
+    );
+    good(scene.run(&["-Q"]));
+    scene.until("Quit during WM wait", || {
+        !scene.has_owner("org.xfce.xfdesktop")
+    });
+    assert!(scene.wait_exit(0).success());
+    scene.start("race-a", true);
+    scene.start("race-b", true);
+    scene.until("One racing startup became active", || {
+        ["race-a", "race-b"]
+            .iter()
+            .any(|label| scene.state(label).is_some_and(|v| v["active"] == true))
+    });
+    let active = ["race-a", "race-b"]
+        .iter()
+        .filter(|label| scene.state(label).is_some_and(|v| v["active"] == true))
+        .count();
+    assert_eq!(active, 1);
+    good(scene.run(&["-Q"]));
+    scene.until("Racing owner released", || {
+        !scene.has_owner("org.xfce.xfdesktop")
+    });
+}
+
+#[test]
+fn bounded_duration_ends_the_component_and_releases_its_surface() {
+    let mut scene = Scene::new();
+    let log = std::fs::File::create(scene.root.join("duration.log")).unwrap();
+    let child = scene
+        .command(PROGRAM)
+        .args(["-D", "--duration=1", "--status-file"])
+        .arg(scene.root.join("duration.json"))
+        .arg("--config")
+        .arg(scene.root.join("scales.json"))
+        .stdout(log.try_clone().unwrap())
+        .stderr(log)
+        .spawn()
+        .unwrap();
+    scene.children.push(child);
+    scene.until("Bounded desktop is active", || {
+        scene.state("duration").is_some_and(|v| v["active"] == true)
+    });
+    let window = scene.state("duration").unwrap()["surfaces"][0]["id"]
+        .as_u64()
+        .unwrap()
+        .to_string();
+    assert!(scene.wait_exit(0).success());
+    scene.until("Duration releases authority", || {
+        !scene.has_owner("org.xfce.xfdesktop")
+    });
+    scene.until("Duration destroys its owned native surface", || {
+        !scene
+            .command("xwininfo")
+            .args(["-id", &window])
+            .output()
+            .unwrap()
+            .status
+            .success()
+    });
+}
+
+// These observers use the installed public X11 client, independently of the component's
+// atomic wire adapter; all effects are confined to Scene's private server and processes.
+use hexface::x11::*;
+fn observe(scene: &Scene) -> X11Connection {
+    X11Connection::connect(X11Display::parse(&scene.display).unwrap(), None, DEADLINE).unwrap()
+}
+fn atom(c: &mut X11Connection, name: &str) -> X11Atom {
+    c.intern_atom(&X11AtomName::new(name.as_bytes().to_vec()).unwrap(), false)
+        .unwrap()
+        .unwrap()
+}
+fn selection(c: &mut X11Connection, name: &str) -> Option<u32> {
+    let a = atom(c, name);
+    c.get_selection_owner(a).unwrap().window.map(|w| w.id())
+}
+fn property(c: &mut X11Connection, name: &str) -> X11PropertyReply {
+    let a = atom(c, name);
+    let root = c.peer_window(c.screen().root).unwrap();
+    c.get_property(root, a, None, 0, 16, false).unwrap()
+}
+fn root_window_property(c: &mut X11Connection, name: &str) -> Option<u32> {
+    let window = atom(c, "WINDOW");
+    let p = property(c, name);
+    if p.property_type != Some(window) || p.format != 32 || p.bytes_after != 0 {
+        return None;
+    }
+    let data = p.data?;
+    (data.units() == 1).then(|| u32::from_le_bytes(data.encoded().try_into().unwrap()))
+}
+fn root_set(c: &mut X11Connection, name: &str, kind: &str, data: X11PropertyData) {
+    let a = atom(c, name);
+    let kind = atom(c, kind);
+    let root = c.peer_window(c.screen().root).unwrap();
+    c.change_peer_property(root, a, kind, &data).unwrap();
+    c.synchronize().unwrap();
+}
+fn peer(c: &mut X11Connection) -> X11Window {
+    c.create_window(
+        X11WindowGeometry {
+            x: -20,
+            y: -20,
+            width: 1,
+            height: 1,
+        },
+        X11EventMask::from_bits(0).unwrap(),
+    )
+    .unwrap()
+    .0
+}
+fn claim(c: &mut X11Connection, name: &str, window: X11Window) {
+    let a = atom(c, name);
+    c.set_selection_owner(a, Some(window), 0).unwrap();
+    c.synchronize().unwrap();
+    assert_eq!(selection(c, name), Some(window.id()));
+}
+#[test]
+fn x11_selection_announcement_root_identity_reload_and_release_are_observable() {
+    let mut scene = Scene::new();
+    let mut c = observe(&scene);
+    let root = c.peer_window(c.screen().root).unwrap();
+    c.set_peer_event_mask(root, X11EventMask::from_bits(1 << 17).unwrap())
+        .unwrap();
+    c.synchronize().unwrap();
+    let manager_atom = atom(&mut c, "MANAGER");
+    let xfce_atom = atom(&mut c, "XFDESKTOP_SELECTION_0");
+    scene.start("identity", true);
+    scene.until("Desktop selection active", || {
+        scene.state("identity").is_some_and(|v| v["active"] == true)
+    });
+    let state = scene.state("identity").unwrap();
+    let owner = state["x11_ownership"]["selection_window"].as_u64().unwrap() as u32;
+    let desktop = state["surfaces"][0]["id"].as_u64().unwrap() as u32;
+    assert_ne!(owner, desktop);
+    for name in ["_NET_DESKTOP_MANAGER_S0", "XFDESKTOP_SELECTION_0"] {
+        assert_eq!(selection(&mut c, name), Some(owner));
+    }
+    for name in ["XFCE_DESKTOP_WINDOW", "NAUTILUS_DESKTOP_WINDOW_ID"] {
+        assert_eq!(root_window_property(&mut c, name), Some(desktop));
+    }
+    let attrs = c
+        .query_window_attributes(c.peer_window(owner).unwrap())
+        .unwrap();
+    assert!(attrs.override_redirect);
+    assert_eq!(attrs.map_state, X11WindowMapState::Unmapped);
+    let deadline = Instant::now() + DEADLINE;
+    loop {
+        assert!(Instant::now() < deadline, "Missing MANAGER announcement");
+        if let Some(X11ServerMessage::Event(event)) =
+            c.poll_message(Duration::from_millis(20)).unwrap()
+        {
+            if let X11EventKind::ClientMessage {
+                window,
+                message_type,
+                format,
+                data,
+            } = event.kind
+            {
+                if message_type == manager_atom.id() {
+                    assert_eq!(window, root.id());
+                    assert_eq!(format, 32);
+                    let values = data
+                        .chunks_exact(4)
+                        .map(|v| u32::from_le_bytes(v.try_into().unwrap()))
+                        .collect::<Vec<_>>();
+                    assert_eq!(values, [0, xfce_atom.id(), owner, 0, 0]);
+                    break;
+                }
+            }
+        }
+    }
+    let xfce_property = atom(&mut c, "XFCE_DESKTOP_WINDOW");
+    c.delete_property(root, xfce_property).unwrap();
+    c.synchronize().unwrap();
+    assert!(
+        property(&mut c, "XFCE_DESKTOP_WINDOW")
+            .property_type
+            .is_none()
+    );
+    good(scene.run(&["-R"]));
+    scene.until("Reload republishes current desktop", || {
+        root_window_property(&mut c, "XFCE_DESKTOP_WINDOW") == Some(desktop)
+    });
+    assert_eq!(
+        root_window_property(&mut c, "NAUTILUS_DESKTOP_WINDOW_ID"),
+        Some(desktop)
+    );
+    assert_eq!(selection(&mut c, "XFDESKTOP_SELECTION_0"), Some(owner));
+    good(scene.run(&["-Q"]));
+    assert!(scene.wait_exit(0).success());
+    for name in ["_NET_DESKTOP_MANAGER_S0", "XFDESKTOP_SELECTION_0"] {
+        assert_eq!(selection(&mut c, name), None);
+    }
+    for name in ["XFCE_DESKTOP_WINDOW", "NAUTILUS_DESKTOP_WINDOW_ID"] {
+        assert!(property(&mut c, name).property_type.is_none());
+    }
+}
+#[test]
+fn x11_competitors_are_refused_without_partial_claims_or_root_changes() {
+    for name in ["_NET_DESKTOP_MANAGER_S0", "XFDESKTOP_SELECTION_0"] {
+        let scene = Scene::new();
+        let mut c = observe(&scene);
+        let other = peer(&mut c);
+        claim(&mut c, name, other);
+        for property in ["XFCE_DESKTOP_WINDOW", "NAUTILUS_DESKTOP_WINDOW_ID"] {
+            root_set(
+                &mut c,
+                property,
+                "WINDOW",
+                X11PropertyData::from_words(vec![other.id()]).unwrap(),
+            );
+        }
+        let out = scene.run(&["-D"]);
+        assert!(!out.status.success());
+        assert!(
+            output_text(&out).contains("desktop manager"),
+            "{}",
+            output_text(&out)
+        );
+        for selection_name in ["_NET_DESKTOP_MANAGER_S0", "XFDESKTOP_SELECTION_0"] {
+            assert_eq!(
+                selection(&mut c, selection_name),
+                (selection_name == name).then_some(other.id())
+            );
+        }
+        for property in ["XFCE_DESKTOP_WINDOW", "NAUTILUS_DESKTOP_WINDOW_ID"] {
+            assert_eq!(root_window_property(&mut c, property), Some(other.id()));
+        }
+        assert!(!scene.has_owner("org.xfce.xfdesktop"));
+    }
+}
+#[test]
+fn x11_successor_selections_and_replaced_root_properties_survive_old_cleanup() {
+    for stolen in ["_NET_DESKTOP_MANAGER_S0", "XFDESKTOP_SELECTION_0"] {
+        let mut scene = Scene::new();
+        let mut c = observe(&scene);
+        scene.start("old", true);
+        scene.until("Old desktop active", || {
+            scene.state("old").is_some_and(|v| v["active"] == true)
+        });
+        let successor = peer(&mut c);
+        // Pause the private old process so all successor state is published before it reacts.
+        good(
+            scene
+                .command("kill")
+                .args(["-STOP", &scene.children[0].id().to_string()])
+                .output()
+                .unwrap(),
+        );
+        claim(&mut c, stolen, successor);
+        for property in ["XFCE_DESKTOP_WINDOW", "NAUTILUS_DESKTOP_WINDOW_ID"] {
+            root_set(
+                &mut c,
+                property,
+                "WINDOW",
+                X11PropertyData::from_words(vec![successor.id()]).unwrap(),
+            );
+        }
+        good(
+            scene
+                .command("kill")
+                .args(["-CONT", &scene.children[0].id().to_string()])
+                .output()
+                .unwrap(),
+        );
+        assert!(!scene.wait_exit(0).success());
+        assert_eq!(selection(&mut c, stolen), Some(successor.id()));
+        let other = if stolen == "_NET_DESKTOP_MANAGER_S0" {
+            "XFDESKTOP_SELECTION_0"
+        } else {
+            "_NET_DESKTOP_MANAGER_S0"
+        };
+        assert_eq!(selection(&mut c, other), None);
+        for property in ["XFCE_DESKTOP_WINDOW", "NAUTILUS_DESKTOP_WINDOW_ID"] {
+            assert_eq!(root_window_property(&mut c, property), Some(successor.id()));
+        }
+        assert!(!scene.has_owner("org.xfce.xfdesktop"));
+    }
+    // Each root property is individually compared, including type/format, on normal release.
+    let mut scene = Scene::new();
+    let mut c = observe(&scene);
+    scene.start("normal", true);
+    scene.until("Desktop active", || {
+        scene.state("normal").is_some_and(|v| v["active"] == true)
+    });
+    let other = peer(&mut c);
+    root_set(
+        &mut c,
+        "XFCE_DESKTOP_WINDOW",
+        "WINDOW",
+        X11PropertyData::from_words(vec![other.id()]).unwrap(),
+    );
+    root_set(
+        &mut c,
+        "NAUTILUS_DESKTOP_WINDOW_ID",
+        "STRING",
+        X11PropertyData::from_bytes(b"foreign".to_vec()).unwrap(),
+    );
+    good(scene.run(&["-Q"]));
+    assert!(scene.wait_exit(0).success());
+    assert_eq!(
+        root_window_property(&mut c, "XFCE_DESKTOP_WINDOW"),
+        Some(other.id())
+    );
+    let p = property(&mut c, "NAUTILUS_DESKTOP_WINDOW_ID");
+    assert_eq!(p.format, 8);
+    assert_eq!(p.data.unwrap().encoded(), b"foreign");
+}
+#[test]
+fn x11_wait_checks_all_screens_and_cancellation_never_claims_the_desktop() {
+    let mut scene = Scene::with_screens(2);
+    let mut c = observe(&scene);
+    let first = peer(&mut c);
+    claim(&mut c, "WM_S0", first);
+    scene.start("waiting", false);
+    scene.until("WM readiness is pending", || {
+        scene
+            .state("waiting")
+            .is_some_and(|v| v["phase"] == "waiting-for-wm")
+    });
+    std::thread::sleep(Duration::from_millis(150));
+    assert_eq!(scene.state("waiting").unwrap()["active"], false);
+    assert_eq!(selection(&mut c, "XFDESKTOP_SELECTION_0"), None);
+    let second = peer(&mut c);
+    claim(&mut c, "WM_S1", second);
+    scene.until("All-screen WM readiness starts the desktop", || {
+        scene.state("waiting").is_some_and(|v| v["active"] == true)
+    });
+    assert_eq!(selection(&mut c, "WM_S0"), Some(first.id()));
+    assert_eq!(selection(&mut c, "WM_S1"), Some(second.id()));
+    assert!(selection(&mut c, "XFDESKTOP_SELECTION_0").is_some());
+    assert_eq!(selection(&mut c, "XFDESKTOP_SELECTION_1"), None);
+    good(scene.run(&["-Q"]));
+    assert!(scene.wait_exit(0).success());
+    let mut cancelled = Scene::new();
+    let mut observer = observe(&cancelled);
+    cancelled.start("cancelled", false);
+    cancelled.until("Cancellable WM wait reachable", || {
+        cancelled
+            .state("cancelled")
+            .is_some_and(|v| v["phase"] == "waiting-for-wm")
+    });
+    good(cancelled.run(&["-Q"]));
+    assert!(cancelled.wait_exit(0).success());
+    assert_eq!(selection(&mut observer, "XFDESKTOP_SELECTION_0"), None);
+    assert!(
+        property(&mut observer, "XFCE_DESKTOP_WINDOW")
+            .property_type
+            .is_none()
+    );
+}
+#[test]
+fn x11_wm_timeout_falls_through_and_separate_buses_cannot_race_the_selections() {
+    let mut scene = Scene::new();
+    let start = Instant::now();
+    scene.start("timeout", false);
+    scene.until("Source WM timeout starts desktop", || {
+        scene.state("timeout").is_some_and(|v| v["active"] == true)
+    });
+    assert!(start.elapsed() >= Duration::from_millis(4900));
+    assert!(
+        scene.state("timeout").unwrap()["warning"]
+            .as_str()
+            .unwrap()
+            .contains("No window manager")
+    );
+    good(scene.run(&["-Q"]));
+    assert!(scene.wait_exit(0).success());
+    let mut other = Scene::new();
+    other.display = scene.display.clone();
+    scene.start("race-a", true);
+    other.start("race-b", true);
+    scene.until("Exactly one independent-bus desktop activates", || {
+        let count = usize::from(scene.state("race-a").is_some_and(|v| v["active"] == true))
+            + usize::from(other.state("race-b").is_some_and(|v| v["active"] == true));
+        count == 1
+    });
+    let first_won = scene.state("race-a").is_some_and(|v| v["active"] == true);
+    let mut c = observe(&scene);
+    let owner = selection(&mut c, "XFDESKTOP_SELECTION_0").unwrap();
+    assert_eq!(selection(&mut c, "_NET_DESKTOP_MANAGER_S0"), Some(owner));
+    if first_won {
+        assert!(!other.wait_exit(0).success());
+        good(scene.run(&["-Q"]));
+        assert!(scene.wait_exit(1).success());
+    } else {
+        assert!(!scene.wait_exit(1).success());
+        good(other.run(&["-Q"]));
+        assert!(other.wait_exit(0).success());
+    }
+    assert_eq!(selection(&mut c, "XFDESKTOP_SELECTION_0"), None);
+}
+
+#[test]
+fn x11_selected_screen_identity_does_not_mutate_another_screen_root() {
+    let mut scene = Scene::with_screens(2);
+    let mut first_screen = observe(&scene);
+    scene.display.push_str(".1");
+    let mut selected = observe(&scene);
+    scene.start("screen-one", true);
+    scene.until("Selected-screen desktop activates", || {
+        scene
+            .state("screen-one")
+            .is_some_and(|v| v["active"] == true)
+    });
+    let state = scene.state("screen-one").unwrap();
+    assert_eq!(state["x11_ownership"]["screen"], 1);
+    let desktop = state["surfaces"][0]["id"].as_u64().unwrap() as u32;
+    assert!(selection(&mut selected, "XFDESKTOP_SELECTION_1").is_some());
+    assert_eq!(
+        root_window_property(&mut selected, "XFCE_DESKTOP_WINDOW"),
+        Some(desktop)
+    );
+    assert_eq!(selection(&mut first_screen, "XFDESKTOP_SELECTION_0"), None);
+    assert!(
+        property(&mut first_screen, "XFCE_DESKTOP_WINDOW")
+            .property_type
+            .is_none()
+    );
+    good(scene.run(&["-Q"]));
+    assert!(scene.wait_exit(0).success());
+    assert!(
+        property(&mut selected, "XFCE_DESKTOP_WINDOW")
+            .property_type
+            .is_none()
+    );
+}
+#[test]
+fn x11_duration_cancellation_during_wm_wait_leaves_no_late_identity() {
+    let mut scene = Scene::new();
+    let mut c = observe(&scene);
+    let log = std::fs::File::create(scene.root.join("deadline.log")).unwrap();
+    let child = scene
+        .command(PROGRAM)
+        .args(["--duration=1", "--status-file"])
+        .arg(scene.root.join("deadline.json"))
+        .arg("--config")
+        .arg(scene.root.join("scales.json"))
+        .stdout(log.try_clone().unwrap())
+        .stderr(log)
+        .spawn()
+        .unwrap();
+    scene.children.push(child);
+    scene.until("Bounded WM wait starts", || {
+        scene
+            .state("deadline")
+            .is_some_and(|v| v["phase"] == "waiting-for-wm")
+    });
+    assert_eq!(selection(&mut c, "XFDESKTOP_SELECTION_0"), None);
+    assert!(scene.wait_exit(0).success());
+    assert!(
+        scene.state("deadline").unwrap()["surfaces"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
+    assert_eq!(selection(&mut c, "XFDESKTOP_SELECTION_0"), None);
+    assert_eq!(selection(&mut c, "_NET_DESKTOP_MANAGER_S0"), None);
+    assert!(
+        property(&mut c, "XFCE_DESKTOP_WINDOW")
+            .property_type
+            .is_none()
+    );
+}
+
+fn png(path: &std::path::Path, rgb: [u8; 3]) {
+    let pixels = vec![hexface::surface::RgbaPixel::new(rgb[0], rgb[1], rgb[2], 255); 4];
+    let encoded = hexface::png::encode_png_rgba(
+        hexface::geometry::PixelDimensions::new(2, 2).unwrap(),
+        &pixels,
+        hexface::color::RgbProfile::Srgb,
+        Default::default(),
+    )
+    .unwrap();
+    std::fs::write(path, encoded.bytes()).unwrap();
+}
+fn action_profile(scene: &Scene, value: Value) {
+    let policy = hexface::hex_desktop::policy::Policy::parse(&value).unwrap();
+    policy
+        .save(&scene.root.join("scales.hex-desktop.json"))
+        .unwrap();
+}
+fn key(scene: &Scene, sequence: &[&str]) {
+    good(
+        scene
+            .command("xdotool")
+            .arg("key")
+            .args(sequence)
+            .output()
+            .unwrap(),
+    );
+}
+fn menu_ready(scene: &Scene, label: &str) -> Value {
+    scene.until("Menu maps as a real popup", || {
+        scene
+            .state(label)
+            .is_some_and(|v| v["desktop_actions"]["menu"]["open"] == true)
+    });
+    let state = scene.state(label).unwrap();
+    let id = state["desktop_actions"]["menu"]["window"]
+        .as_u64()
+        .unwrap()
+        .to_string();
+    good(
+        scene
+            .command("xwininfo")
+            .args(["-id", &id])
+            .output()
+            .unwrap(),
+    );
+    state["desktop_actions"]["menu"].clone()
+}
+#[test]
+fn manual_next_changes_wallpaper_pixels_wraps_persists_and_rejects_bad_images() {
+    let mut scene = Scene::new();
+    let red = scene.root.join("red fixture.png");
+    let blue = scene.root.join("blue.png");
+    png(&red, [200, 30, 40]);
+    png(&blue, [20, 40, 190]);
+    action_profile(
+        &scene,
+        serde_json::json!({"version":1,"backdrops":{"*":{"enabled":true,"images":[red,blue],"current":red}}}),
+    );
+    scene.start("cycle", true);
+    scene.until("Wallpaper appears", || {
+        scene.state("cycle").is_some_and(|v| {
+            v["active"] == true
+                && scene.center_pixel(v["surfaces"][0]["id"].as_u64().unwrap()) == [200, 30, 40]
+        })
+    });
+    let desktop = scene.state("cycle").unwrap()["surfaces"][0]["id"]
+        .as_u64()
+        .unwrap();
+    good(scene.run(&["--next"]));
+    scene.until("Manual next paints next image", || {
+        scene.center_pixel(desktop) == [20, 40, 190]
+    });
+    let profile =
+        hexface::hex_desktop::policy::Policy::load(&scene.root.join("scales.hex-desktop.json"))
+            .unwrap();
+    assert_eq!(
+        profile.backdrop("screen").unwrap().current.as_ref(),
+        Some(&blue)
+    );
+    good(scene.activate("next", "[]"));
+    scene.until("Manual next wraps", || {
+        scene.center_pixel(desktop) == [200, 30, 40]
+    });
+    std::fs::write(&blue, b"invalid PNG").unwrap();
+    let before = std::fs::read(scene.root.join("scales.hex-desktop.json")).unwrap();
+    let failed = scene.run(&["--next"]);
+    assert!(!failed.status.success());
+    assert_eq!(
+        std::fs::read(scene.root.join("scales.hex-desktop.json")).unwrap(),
+        before
+    );
+    assert_eq!(scene.center_pixel(desktop), [200, 30, 40]);
+    action_profile(
+        &scene,
+        serde_json::json!({"version":1,"backdrops":{"*":{"enabled":false,"images":[red],"current":red}}}),
+    );
+    good(scene.run(&["--reload"]));
+    good(scene.run(&["--next"]));
+    assert_eq!(scene.center_pixel(desktop), [200, 30, 40]);
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(0).success());
+}
+#[test]
+fn primary_menu_launches_current_application_and_rejects_a_stale_entry() {
+    let mut scene = Scene::new();
+    std::fs::create_dir_all(scene.root.join("data/applications")).unwrap();
+    std::fs::create_dir_all(scene.root.join("config/menus")).unwrap();
+    let marker = scene.root.join("application activated");
+    let other = scene.root.join("stale target");
+    let entry = scene.root.join("data/applications/fixture.desktop");
+    let desktop_entry = |path: &std::path::Path| {
+        format!(
+            "[Desktop Entry]\nType=Application\nName=Fixture application\nExec=/usr/bin/touch \"{}\"\n",
+            path.display()
+        )
+    };
+    std::fs::write(&entry, desktop_entry(&marker)).unwrap();
+    std::fs::write(scene.root.join("config/menus/xfce-applications.menu"),"<Menu><Name>Applications</Name><Include><Filename>fixture.desktop</Filename></Include></Menu>").unwrap();
+    scene.start("apps", true);
+    scene.until("Desktop active", || {
+        scene.state("apps").is_some_and(|v| v["active"] == true)
+    });
+    good(scene.run(&["--menu"]));
+    let menu = menu_ready(&scene, "apps");
+    assert_eq!(menu["primary"], true);
+    assert!(
+        menu["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|i| i["caption"] == "Fixture application")
+    );
+    key(&scene, &["End", "Return"]);
+    scene.until("Menu entry really launches the configured argv", || {
+        marker.exists()
+    });
+    good(scene.run(&["--menu"]));
+    menu_ready(&scene, "apps");
+    std::fs::write(&entry, desktop_entry(&other)).unwrap();
+    key(&scene, &["End", "Return"]);
+    scene.until("Changed application is rejected", || {
+        scene.state("apps").is_some_and(|v| {
+            v["desktop_actions"]["error"]
+                .as_str()
+                .is_some_and(|s| s.contains("changed"))
+        })
+    });
+    assert!(!other.exists());
+    action_profile(
+        &scene,
+        serde_json::json!({"version":1,"menu":false,"windowlist":false}),
+    );
+    good(scene.run(&["--menu"]));
+    scene.until("Disabled menu does not create a popup", || {
+        scene
+            .state("apps")
+            .is_some_and(|v| v["desktop_actions"]["menu"]["open"] == false)
+    });
+    good(scene.run(&["--windowlist"]));
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(0).success());
+}
+#[test]
+fn window_list_maps_current_clients_and_activation_sends_a_real_ewmh_request() {
+    let mut scene = Scene::new();
+    let mut c = observe(&scene);
+    let app = peer(&mut c);
+    c.set_title(app, &X11WindowTitle::new("Fixture editor".into()).unwrap())
+        .unwrap();
+    c.map_window(app).unwrap();
+    root_set(
+        &mut c,
+        "_NET_CLIENT_LIST",
+        "WINDOW",
+        X11PropertyData::from_words(vec![app.id()]).unwrap(),
+    );
+    let root = c.peer_window(c.screen().root).unwrap();
+    c.set_peer_event_mask(root, X11EventMask::SUBSTRUCTURE)
+        .unwrap();
+    c.synchronize().unwrap();
+    let active = atom(&mut c, "_NET_ACTIVE_WINDOW");
+    scene.start("windows", true);
+    scene.until("Desktop active", || {
+        scene.state("windows").is_some_and(|v| v["active"] == true)
+    });
+    good(scene.run(&["--windowlist"]));
+    let menu = menu_ready(&scene, "windows");
+    assert_eq!(menu["primary"], false);
+    assert!(
+        menu["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|i| i["window"] == app.id())
+    );
+    key(&scene, &["Home", "Return"]);
+    let deadline = Instant::now() + DEADLINE;
+    loop {
+        assert!(
+            Instant::now() < deadline,
+            "Window menu did not send activation"
+        );
+        if let Some(X11ServerMessage::Event(event)) =
+            c.poll_message(Duration::from_millis(20)).unwrap()
+        {
+            if let X11EventKind::ClientMessage {
+                window,
+                message_type,
+                ..
+            } = event.kind
+            {
+                if message_type == active.id() {
+                    assert_eq!(window, app.id());
+                    break;
+                }
+            }
+        }
+    }
+    good(scene.run(&["--windowlist"]));
+    menu_ready(&scene, "windows");
+    c.set_title(app, &X11WindowTitle::new("Changed editor".into()).unwrap())
+        .unwrap();
+    c.synchronize().unwrap();
+    key(&scene, &["Home", "Return"]);
+    scene.until("Stale window callback is rejected", || {
+        scene.state("windows").is_some_and(|v| {
+            v["desktop_actions"]["error"]
+                .as_str()
+                .is_some_and(|s| s.contains("Window changed"))
+        })
+    });
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(0).success());
+}
+#[test]
+fn arrange_reorders_actual_desktop_cells_and_persists_the_sorted_layout() {
+    let mut scene = Scene::new();
+    let folder = scene.root.join("Desktop");
+    std::fs::create_dir_all(folder.join("Folder")).unwrap();
+    std::fs::write(folder.join("zeta.txt"), b"z").unwrap();
+    std::fs::write(folder.join("Alpha.txt"), b"a").unwrap();
+    std::fs::write(folder.join("Beta.txt"), b"b").unwrap();
+    std::fs::write(folder.join("alpha.txt"), b"a").unwrap();
+    action_profile(
+        &scene,
+        serde_json::json!({"version":1,"icon_order":["zeta.txt","alpha.txt","Beta.txt","Alpha.txt","Folder"]}),
+    );
+    scene.start("icons", true);
+    let order = |scene: &Scene, label: &str| {
+        scene
+            .state(label)
+            .and_then(|v| {
+                v["desktop_actions"]["icons"][0]["items"]
+                    .as_array()
+                    .cloned()
+            })
+            .map(|items| {
+                items
+                    .iter()
+                    .filter(|i| i["regular"] == true)
+                    .map(|i| i["name"].as_str().unwrap().to_owned())
+                    .collect::<Vec<_>>()
+            })
+    };
+    scene.until("Configured icon order is rendered", || {
+        order(&scene, "icons")
+            == Some(vec![
+                "zeta.txt".into(),
+                "alpha.txt".into(),
+                "Beta.txt".into(),
+                "Alpha.txt".into(),
+                "Folder".into(),
+            ])
+    });
+    good(scene.run(&["--arrange"]));
+    let expected = vec![
+        "Folder".to_owned(),
+        "Alpha.txt".to_owned(),
+        "Beta.txt".to_owned(),
+        "alpha.txt".to_owned(),
+        "zeta.txt".to_owned(),
+    ];
+    scene.until("Arrange updates the actual cells", || {
+        order(&scene, "icons") == Some(expected.clone())
+    });
+    scene.until("Arranged cells have current allocations", || {
+        scene.state("icons").is_some_and(|v| {
+            let all = v["desktop_actions"]["icons"][0]["items"]
+                .as_array()
+                .unwrap();
+            let items = all
+                .iter()
+                .filter(|i| i["regular"] == true)
+                .collect::<Vec<_>>();
+            items.iter().all(|i| i["bounds"][2].as_i64().unwrap() > 0)
+                && items.windows(2).all(|p| {
+                    (
+                        p[0]["cell"][1].as_u64().unwrap(),
+                        p[0]["cell"][0].as_u64().unwrap(),
+                    ) < (
+                        p[1]["cell"][1].as_u64().unwrap(),
+                        p[1]["cell"][0].as_u64().unwrap(),
+                    )
+                })
+        })
+    });
+    assert_eq!(
+        hexface::hex_desktop::policy::Policy::load(&scene.root.join("scales.hex-desktop.json"))
+            .unwrap()
+            .icon_order,
+        expected
+    );
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(0).success());
+    scene.start("restored-icons", true);
+    scene.until("Sorted layout survives restart", || {
+        order(&scene, "restored-icons") == Some(expected.clone())
+    });
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+
+#[test]
+fn live_output_reconciliation_preserves_survivors_groups_clones_and_resumes_after_zero_outputs() {
+    let mut scene = Scene::new();
+    let server = fakes::FakeXorg::start_with_root(
+        &[
+            fakes::FakeXorgDevice::Keyboard,
+            fakes::FakeXorgDevice::Mouse,
+        ],
+        &scene.root.join("xorg"),
+    );
+    scene.display = server.name();
+    server.tool_ok("xrandr", &["--addmode", "DUMMY1", "640x480"]);
+    server.tool_ok(
+        "xrandr",
+        &[
+            "--output",
+            "DUMMY0",
+            "--mode",
+            "640x480",
+            "--pos",
+            "0x0",
+            "--primary",
+            "--output",
+            "DUMMY1",
+            "--mode",
+            "640x480",
+            "--pos",
+            "640x0",
+            "--fb",
+            "1280x480",
+        ],
+    );
+    scene.start("hotplug", true);
+    scene.until("Two native desktops map", || {
+        scene
+            .state("hotplug")
+            .is_some_and(|v| v["surfaces"].as_array().is_some_and(|a| a.len() == 2))
+    });
+    let original = scene.state("hotplug").unwrap();
+    let identity = original["surfaces"][0]["id"].as_u64().unwrap();
+    let owner = scene.owner();
+    good(scene.run(&["--menu"]));
+    server.tool_ok("xrandr", &["--output", "DUMMY1", "--pos", "0x0"]);
+    scene.until("Clone grouping removes one desktop and its popup", || {
+        scene.state("hotplug").is_some_and(|v| {
+            v["surfaces"].as_array().is_some_and(|a| a.len() == 1)
+                && v["outputs"][0]["name"] == "DUMMY0"
+                && v["desktop_actions"]["menu"]["open"] == false
+        })
+    });
+    assert_eq!(
+        scene.state("hotplug").unwrap()["surfaces"][0]["id"],
+        identity
+    );
+    server.tool_ok("xrandr", &["--output", "DUMMY1", "--primary"]);
+    scene.until("New primary wins mirror group", || {
+        scene
+            .state("hotplug")
+            .is_some_and(|v| v["outputs"][0]["name"] == "DUMMY1")
+    });
+    server.tool_ok(
+        "xrandr",
+        &["--output", "DUMMY0", "--off", "--output", "DUMMY1", "--off"],
+    );
+    scene.until(
+        "All outputs off retains the live component with zero surfaces",
+        || {
+            scene.state("hotplug").is_some_and(|v| {
+                v["active"] == true && v["surfaces"].as_array().is_some_and(|a| a.is_empty())
+            })
+        },
+    );
+    assert_eq!(scene.owner(), owner);
+    let mut observer = observe(&scene);
+    assert!(root_window_property(&mut observer, "XFCE_DESKTOP_WINDOW").is_none());
+    assert!(selection(&mut observer, "_NET_DESKTOP_MANAGER_S0").is_some());
+    good(scene.run(&["--menu"]));
+    good(scene.run(&["--arrange"]));
+    server.tool_ok(
+        "xrandr",
+        &[
+            "--output",
+            "DUMMY1",
+            "--mode",
+            "640x480",
+            "--pos",
+            "0x0",
+            "--primary",
+        ],
+    );
+    scene.until(
+        "Reconnect maps a new desktop under the same service owner",
+        || {
+            scene.state("hotplug").is_some_and(|v| {
+                v["surfaces"].as_array().is_some_and(|a| a.len() == 1)
+                    && v["outputs"][0]["name"] == "DUMMY1"
+            })
+        },
+    );
+    assert_eq!(scene.owner(), owner);
+    assert_ne!(
+        scene.state("hotplug").unwrap()["surfaces"][0]["id"],
+        identity
+    );
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(0).success());
+}
+
+fn xfconf_query(scene: &Scene, args: &[&str]) -> Output {
+    scene
+        .command("xfconf-query")
+        .args(["-c", "xfce4-desktop"])
+        .args(args)
+        .output()
+        .unwrap()
+}
+fn start_xfconf(scene: &mut Scene) -> usize {
+    let log = std::fs::File::create(
+        scene
+            .root
+            .join(format!("xfconf-{}.log", scene.children.len())),
+    )
+    .unwrap();
+    let index = scene.children.len();
+    scene.children.push(
+        scene
+            .command("/usr/lib/x86_64-linux-gnu/xfce4/xfconf/xfconfd")
+            .stdout(log.try_clone().unwrap())
+            .stderr(log)
+            .spawn()
+            .unwrap(),
+    );
+    scene.until("Private Xfconf became available", || {
+        scene.has_owner("org.xfce.Xfconf")
+    });
+    index
+}
+#[test]
+fn real_xfconf_migrates_live_values_updates_native_views_and_reconnects_without_restarting_desktop()
+{
+    let mut scene = Scene::new();
+    std::fs::create_dir_all(scene.root.join("Desktop")).unwrap();
+    std::fs::write(scene.root.join("Desktop/visible.txt"), b"fixture").unwrap();
+    std::fs::write(scene.root.join("Desktop/.hidden.txt"), b"fixture").unwrap();
+    let wallpaper = scene.root.join("backdrop.png");
+    png(&wallpaper, [90, 30, 160]);
+    let next_wallpaper = scene.root.join("z-next.png");
+    png(&next_wallpaper, [30, 160, 90]);
+    let channel = scene.root.join("config/xfce4/xfconf/xfce-perchannel-xml");
+    std::fs::create_dir_all(&channel).unwrap();
+    std::fs::write(channel.join("xfce4-desktop.xml"),format!(r#"<?xml version="1.0"?><channel name="xfce4-desktop" version="1.0">
+      <property name="desktop-menu" type="empty"><property name="show" type="bool" value="false"/></property>
+      <property name="desktop-icons" type="empty"><property name="icon-size" type="uint" value="80"/></property>
+      <property name="unrelated" type="string" value="keep user intent"/>
+      <property name="backdrop" type="empty"><property name="screen0" type="empty"><property name="monitor0" type="empty"><property name="image-path" type="string" value="{}"/><property name="backdrop-cycle-enable" type="bool" value="true"/></property></property></property>
+      </channel>"#,wallpaper.display())).unwrap();
+    // An absent service is recoverable: the desktop starts before its configuration daemon.
+    scene.start("settings", true);
+    scene.until("Desktop remains active without Xfconf", || {
+        scene.state("settings").is_some_and(|v| v["active"] == true)
+    });
+    let desktop_owner = scene.owner();
+    let daemon = start_xfconf(&mut scene);
+    let image = "/backdrop/screen0/monitorscreen/workspace0/last-image";
+    scene.until(
+        "Legacy settings migrate and paint through the native host",
+        || {
+            scene.state("settings").is_some_and(|v| {
+                v["settings"]["properties"][image]["value"] == wallpaper.to_str().unwrap()
+                    && v["settings"]["properties"]["/last-settings-migration-version"]["value"] == 1
+                    && scene.center_pixel(v["surfaces"][0]["id"].as_u64().unwrap()) == [90, 30, 160]
+            })
+        },
+    );
+    assert!(
+        !xfconf_query(&scene, &["-p", "/backdrop/screen0/monitor0/image-path"])
+            .status
+            .success()
+    );
+    assert!(output_text(&xfconf_query(&scene, &["-p", "/unrelated"])).contains("keep user intent"));
+    good(scene.run(&["--next"]));
+    scene.until("Next publishes and paints through Xfconf readback", || {
+        scene.state("settings").is_some_and(|v| {
+            v["settings"]["properties"][image]["value"] == next_wallpaper.to_str().unwrap()
+                && scene.center_pixel(v["surfaces"][0]["id"].as_u64().unwrap()) == [30, 160, 90]
+        })
+    });
+    assert!(
+        output_text(&xfconf_query(&scene, &["-p", image]))
+            .contains(next_wallpaper.to_str().unwrap())
+    );
+    good(xfconf_query(
+        &scene,
+        &[
+            "-p",
+            "/backdrop/screen0/monitorscreen/workspace0/image-style",
+            "-n",
+            "-t",
+            "int",
+            "-s",
+            "999",
+        ],
+    ));
+    scene.until("Malformed enum is visible and does not replace the last valid value",||scene.state("settings").is_some_and(|v|v["settings"]["errors"].as_array().is_some_and(|a|!a.is_empty()) && v["settings"]["properties"]["/backdrop/screen0/monitorscreen/workspace0/image-style"]["value"]==5));
+    scene.until("Explicit icon size reaches actual cells", || {
+        scene.state("settings").is_some_and(|v| {
+            v["desktop_actions"]["icons"][0]["items"][0]["bounds"][2]
+                .as_i64()
+                .is_some_and(|n| n >= 112)
+        })
+    });
+    good(scene.run(&["--menu"]));
+    assert_eq!(
+        scene.state("settings").unwrap()["desktop_actions"]["menu"]["open"],
+        false
+    );
+    good(xfconf_query(
+        &scene,
+        &["-p", "/desktop-menu/show", "-s", "true"],
+    ));
+    scene.until("Menu setting updates without reload", || {
+        scene
+            .state("settings")
+            .is_some_and(|v| v["settings"]["properties"]["/desktop-menu/show"]["value"] == true)
+    });
+    good(scene.run(&["--menu"]));
+    menu_ready(&scene, "settings");
+    good(xfconf_query(
+        &scene,
+        &["-p", "/desktop-menu/show", "-s", "false"],
+    ));
+    scene.until("Live disable retires an open native popup", || {
+        scene.state("settings").is_some_and(|v| {
+            v["settings"]["properties"]["/desktop-menu/show"]["value"] == false
+                && v["desktop_actions"]["menu"]["open"] == false
+        })
+    });
+    good(xfconf_query(
+        &scene,
+        &[
+            "-p",
+            "/desktop-icons/show-hidden-files",
+            "-n",
+            "-t",
+            "bool",
+            "-s",
+            "true",
+        ],
+    ));
+    scene.until("Live file visibility reaches actual cells", || {
+        scene.state("settings").is_some_and(|v| {
+            v["desktop_actions"]["icons"][0]["items"]
+                .as_array()
+                .is_some_and(|a| a.iter().filter(|i| i["regular"] == true).count() == 2)
+        })
+    });
+    good(xfconf_query(&scene, &["-p", "/desktop-menu/show", "-r"]));
+    scene.until(
+        "Reset restores default without an implicit override",
+        || {
+            scene.state("settings").is_some_and(|v| {
+                v["settings"]["properties"]["/desktop-menu/show"]["default"] == true
+            })
+        },
+    );
+    let previous = scene.state("settings").unwrap()["settings"]["owner"].clone();
+    scene.children[daemon].kill().unwrap();
+    scene.children[daemon].wait().unwrap();
+    scene.until("Configuration owner disappears", || {
+        !scene.has_owner("org.xfce.Xfconf")
+    });
+    start_xfconf(&mut scene);
+    scene.until("Worker adopts a replacement Xfconf owner", || {
+        scene.state("settings").is_some_and(|v| {
+            v["settings"]["owner"].is_string()
+                && v["settings"]["owner"] != previous
+                && v["settings_error"].is_null()
+        })
+    });
+    assert_eq!(scene.owner(), desktop_owner);
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(0).success());
+}
+#[test]
+fn real_xfconf_kiosk_locks_prevent_wallpaper_publication_and_preserve_intent() {
+    let mut scene = Scene::new();
+    let red = scene.root.join("red.png");
+    let blue = scene.root.join("blue.png");
+    png(&red, [190, 20, 30]);
+    png(&blue, [20, 30, 190]);
+    action_profile(
+        &scene,
+        serde_json::json!({"version":1,"backdrops":{"*":{"enabled":true,"images":[red,blue],"current":red}}}),
+    );
+    let defaults = scene.root.join("empty/xfce4/xfconf/xfce-perchannel-xml");
+    std::fs::create_dir_all(&defaults).unwrap();
+    std::fs::write(defaults.join("xfce4-desktop.xml"),format!(r#"<?xml version="1.0"?><channel name="xfce4-desktop" version="1.0" unlocked="root"><property name="backdrop" type="empty"><property name="screen0" type="empty"><property name="monitorscreen" type="empty"><property name="workspace0" type="empty"><property name="last-image" type="string" value="{}"/><property name="backdrop-cycle-enable" type="bool" value="true"/></property></property></property></property></channel>"#,red.display())).unwrap();
+    start_xfconf(&mut scene);
+    scene.start("locked", true);
+    let image = "/backdrop/screen0/monitorscreen/workspace0/last-image";
+    scene.until("Native worker observes real kiosk locks", || {
+        scene
+            .state("locked")
+            .is_some_and(|v| v["settings"]["properties"][image]["locked"] == true)
+    });
+    let before = std::fs::read(scene.root.join("scales.hex-desktop.json")).unwrap();
+    let response = scene.run(&["--next"]);
+    assert!(!response.status.success());
+    assert!(output_text(&response).contains("locked"));
+    assert_eq!(
+        std::fs::read(scene.root.join("scales.hex-desktop.json")).unwrap(),
+        before
+    );
+    let state = scene.state("locked").unwrap();
+    assert_eq!(
+        scene.center_pixel(state["surfaces"][0]["id"].as_u64().unwrap()),
+        [190, 20, 30]
+    );
+    assert!(output_text(&xfconf_query(&scene, &["-p", image])).contains(red.to_str().unwrap()));
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+
+struct SessionPeer {
+    state: std::sync::Arc<std::sync::Mutex<Value>>,
+    commands: std::sync::mpsc::Sender<(String, Vec<hexface::desktop_bus::BusValue>, bool)>,
+    stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    thread: Option<std::thread::JoinHandle<()>>,
+}
+impl SessionPeer {
+    fn start(scene: &Scene, native: bool, reject: bool) -> Self {
+        use hexface::desktop_bus::{BusMessageKind as K, BusValue as B, DesktopBusConnection};
+        use hexface::session_manager as sm;
+        let mut bus = DesktopBusConnection::connect_address(&scene.address).unwrap();
+        assert_eq!(bus.request_name(sm::SERVICE, 4).unwrap(), 1);
+        let state = std::sync::Arc::new(std::sync::Mutex::new(
+            serde_json::json!({"owner":bus.unique_name(),"registrations":0,"unregisters":0,"properties":{},"responses":0,"history":[]}),
+        ));
+        let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let (commands, rx) = std::sync::mpsc::channel::<(String, Vec<B>, bool)>();
+        let (snapshot, ending) = (state.clone(), stop.clone());
+        let thread = std::thread::spawn(move || {
+            let mut properties = sm::SmProperties::default();
+            let mut path = String::new();
+            while !ending.load(Ordering::SeqCst) {
+                while let Ok((member, body, wrong_path)) = rx.try_recv() {
+                    let target = if wrong_path {
+                        format!("{}/retired", sm::CLIENT_PREFIX.trim_end_matches('/'))
+                    } else {
+                        path.clone()
+                    };
+                    if !target.is_empty() {
+                        bus.signal(&target, sm::CLIENT_INTERFACE, &member, body)
+                            .unwrap();
+                    }
+                }
+                let Some(request) = bus.receive(Duration::from_millis(10)).unwrap() else {
+                    continue;
+                };
+                if request.kind != K::MethodCall {
+                    continue;
+                }
+                let member = request.member.as_deref().unwrap_or("");
+                let reply = match member {
+                    "GetInfo" => vec![
+                        B::String(
+                            if native {
+                                "Hexface Session Manager"
+                            } else {
+                                "Foreign Session Manager"
+                            }
+                            .into(),
+                        ),
+                        B::String("fixture".into()),
+                        B::String(if native { "Hexface" } else { "Foreign" }.into()),
+                    ],
+                    "RegisterClient" => {
+                        if reject {
+                            bus.reply_error(
+                                &request,
+                                "org.freedesktop.DBus.Error.NotSupported",
+                                vec![B::String("Rejected fixture registration".into())],
+                            )
+                            .unwrap();
+                            continue;
+                        }
+                        let mut state = snapshot.lock().unwrap();
+                        let generation = state["registrations"].as_u64().unwrap() + 1;
+                        state["registrations"] = serde_json::json!(generation);
+                        path = format!("{}desktop_{generation}", sm::CLIENT_PREFIX);
+                        state["path"] = serde_json::json!(path);
+                        properties = sm::SmProperties::default();
+                        vec![B::ObjectPath(path.clone())]
+                    }
+                    "SetSmProperties" => {
+                        let [value] = request.body.as_slice() else {
+                            panic!("Invalid SM property call")
+                        };
+                        let changes = sm::SmProperties::from_bus(value).unwrap();
+                        properties.set(changes.clone()).unwrap();
+                        let mut state = snapshot.lock().unwrap();
+                        state["properties"] = serde_json::json!(
+                            changes
+                                .iter()
+                                .map(|(k, v)| (k.clone(), format!("{v:?}")))
+                                .collect::<std::collections::BTreeMap<_, _>>()
+                        );
+                        if let Some(sm::SmValue::Byte(style)) = properties.get("RestartStyleHint") {
+                            state["restart_style"] = serde_json::json!(*style);
+                            state["history"]
+                                .as_array_mut()
+                                .unwrap()
+                                .push(serde_json::json!(*style));
+                        }
+                        state["priority"] = serde_json::json!(properties.priority());
+                        state["role"] =
+                            serde_json::json!(format!("{:?}", properties.get("_Hexface_Role")));
+                        vec![]
+                    }
+                    "GetAllSmProperties" => vec![properties.to_bus(None)],
+                    "EndSessionResponse" => {
+                        assert!(
+                            matches!(request.body.as_slice(),[B::Bool(true),B::String(s)]if s.is_empty())
+                        );
+                        let mut state = snapshot.lock().unwrap();
+                        let count = state["responses"].as_u64().unwrap() + 1;
+                        state["responses"] = serde_json::json!(count);
+                        vec![]
+                    }
+                    "UnregisterClient" => {
+                        let mut state = snapshot.lock().unwrap();
+                        let count = state["unregisters"].as_u64().unwrap() + 1;
+                        state["unregisters"] = serde_json::json!(count);
+                        vec![]
+                    }
+                    _ => {
+                        bus.reply_error(
+                            &request,
+                            "org.freedesktop.DBus.Error.UnknownMethod",
+                            vec![],
+                        )
+                        .unwrap();
+                        continue;
+                    }
+                };
+                bus.reply(&request, reply).unwrap();
+            }
+        });
+        Self {
+            state,
+            commands,
+            stop,
+            thread: Some(thread),
+        }
+    }
+    fn state(&self) -> Value {
+        self.state.lock().unwrap().clone()
+    }
+    fn signal(&self, member: &str, body: Vec<hexface::desktop_bus::BusValue>, wrong_path: bool) {
+        self.commands
+            .send((member.into(), body, wrong_path))
+            .unwrap();
+    }
+}
+impl Drop for SessionPeer {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::SeqCst);
+        if let Some(thread) = self.thread.take() {
+            thread.join().unwrap();
+        }
+    }
+}
+#[test]
+fn native_session_registration_survives_reload_and_explicit_quit_cleans_owned_work_once() {
+    let mut scene = Scene::new();
+    let manager = SessionPeer::start(&scene, true, false);
+    scene.start("lifecycle", true);
+    scene.until("Desktop publishes its native session registration", || {
+        scene
+            .state("lifecycle")
+            .is_some_and(|v| v["session"]["registered"] == true)
+    });
+    assert_eq!(manager.state()["restart_style"], 2);
+    assert_eq!(manager.state()["priority"], 35);
+    assert!(
+        manager.state()["role"]
+            .as_str()
+            .unwrap()
+            .contains("desktop")
+    );
+    let initial = scene.state("lifecycle").unwrap();
+    let path = initial["session"]["path"].clone();
+    let desktop = initial["surfaces"][0]["id"].clone();
+    good(scene.run(&["--menu"]));
+    good(scene.run(&["--reload"]));
+    scene.until("Reload advances only the desktop work generation", || {
+        scene.state("lifecycle").is_some_and(|v| {
+            v["lifecycle"]["reload_generation"] == 1
+                && v["desktop_actions"]["menu"]["open"] == false
+        })
+    });
+    let current = scene.state("lifecycle").unwrap();
+    assert_eq!(current["session"]["path"], path);
+    assert_eq!(current["surfaces"][0]["id"], desktop);
+    assert_eq!(manager.state()["registrations"], 1);
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(0).success());
+    assert_eq!(manager.state()["restart_style"], 0);
+    assert_eq!(manager.state()["unregisters"], 1);
+    let final_state = scene.state("lifecycle").unwrap();
+    assert_eq!(final_state["lifecycle"]["cleanup_runs"], 1);
+    assert_eq!(final_state["lifecycle"]["stopped"], true);
+    assert_eq!(final_state["lifecycle"]["reason"], "explicit-quit");
+    assert_eq!(final_state["surfaces"].as_array().unwrap().len(), 0);
+    let terminal = std::fs::read(scene.root.join("lifecycle.json")).unwrap();
+    std::thread::sleep(Duration::from_millis(400));
+    assert_eq!(
+        std::fs::read(scene.root.join("lifecycle.json")).unwrap(),
+        terminal
+    );
+    let mut observer = observe(&scene);
+    assert!(root_window_property(&mut observer, "XFCE_DESKTOP_WINDOW").is_none());
+    assert!(selection(&mut observer, "_NET_DESKTOP_MANAGER_S0").is_none());
+}
+#[test]
+fn posix_quit_signals_cancel_wm_wait_with_immediate_restart_intent_retained() {
+    for signal in ["HUP", "INT", "TERM"] {
+        let mut scene = Scene::new();
+        let manager = SessionPeer::start(&scene, true, false);
+        scene.start("signal", false);
+        scene.until("Session registers during cancellable WM wait", || {
+            scene.state("signal").is_some_and(|v| {
+                v["session"]["registered"] == true && v["phase"] == "waiting-for-wm"
+            })
+        });
+        good(
+            Command::new("kill")
+                .args(["-s", signal, &scene.children[0].id().to_string()])
+                .output()
+                .unwrap(),
+        );
+        assert!(scene.wait_exit(0).success());
+        assert_eq!(manager.state()["restart_style"], 2);
+        let state = scene.state("signal").unwrap();
+        assert_eq!(state["lifecycle"]["cleanup_runs"], 1);
+        assert_eq!(state["active"], false);
+        assert!(state["surfaces"].as_array().unwrap().is_empty());
+        let mut observer = observe(&scene);
+        assert!(selection(&mut observer, "_NET_DESKTOP_MANAGER_S0").is_none());
+    }
+}
+#[test]
+fn session_signals_require_current_owner_path_and_shape_and_acknowledge_query_cancellation() {
+    use hexface::desktop_bus::{BusValue as B, DesktopBusConnection};
+    let mut scene = Scene::new();
+    let manager = SessionPeer::start(&scene, true, false);
+    scene.start("session-stop", true);
+    scene.until("Session registration is live", || {
+        scene
+            .state("session-stop")
+            .is_some_and(|v| v["session"]["registered"] == true)
+    });
+    let path = scene.state("session-stop").unwrap()["session"]["path"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let mut foreign = DesktopBusConnection::connect_address(&scene.address).unwrap();
+    foreign
+        .signal(
+            &path,
+            hexface::session_manager::CLIENT_INTERFACE,
+            "Stop",
+            vec![],
+        )
+        .unwrap();
+    manager.signal("Stop", vec![], true);
+    manager.signal("Stop", vec![B::U32(1)], false);
+    manager.signal("QueryEndSession", vec![B::U32(1)], false);
+    scene.until("Native query response received", || {
+        manager.state()["responses"] == 1
+    });
+    manager.signal("CancelEndSession", vec![], false);
+    std::thread::sleep(Duration::from_millis(120));
+    assert!(scene.children[0].try_wait().unwrap().is_none());
+    manager.signal("Stop", vec![], false);
+    assert!(scene.wait_exit(0).success());
+    let state = scene.state("session-stop").unwrap();
+    assert_eq!(state["lifecycle"]["reason"], "session-stop");
+    assert_eq!(state["lifecycle"]["cleanup_runs"], 1);
+    assert_eq!(manager.state()["restart_style"], 2);
+}
+#[test]
+fn unavailable_or_foreign_session_registration_never_claims_a_second_manager_authority() {
+    for (native, reject) in [(false, false), (true, true)] {
+        let mut scene = Scene::new();
+        let manager = SessionPeer::start(&scene, native, reject);
+        let owner = manager.state()["owner"].clone();
+        scene.start("unregistered", true);
+        scene.until(
+            "Registration failure is diagnostic while desktop remains active",
+            || {
+                scene.state("unregistered").is_some_and(|v| {
+                    v["active"] == true
+                        && v["session"]["registered"] == false
+                        && v["session"]["error"].is_string()
+                })
+            },
+        );
+        assert_eq!(manager.state()["owner"], owner);
+        assert_eq!(manager.state()["registrations"], 0);
+        good(scene.run(&["--quit"]));
+        assert!(scene.wait_exit(0).success());
+    }
+}
+#[test]
+fn an_unexpected_process_loss_does_not_rewrite_the_registered_restart_intent() {
+    let mut scene = Scene::new();
+    let manager = SessionPeer::start(&scene, true, false);
+    scene.start("unexpected", true);
+    scene.until("Session restart intent is registered", || {
+        scene
+            .state("unexpected")
+            .is_some_and(|v| v["session"]["registered"] == true)
+    });
+    scene.children[0].kill().unwrap();
+    scene.children[0].wait().unwrap();
+    assert_eq!(manager.state()["restart_style"], 2);
+    assert_eq!(manager.state()["unregisters"], 0);
+}
+
+#[test]
+fn real_native_session_manager_accepts_the_desktop_role_and_readback_contract() {
+    let mut scene = Scene::new();
+    start_xfconf(&mut scene);
+    std::fs::write(
+        scene.root.join("scales.session-manager.json"),
+        hexface::session_manager::SessionConfig::default()
+            .value()
+            .to_string(),
+    )
+    .unwrap();
+    let log = std::fs::File::create(scene.root.join("real-manager.log")).unwrap();
+    scene.children.push(
+        scene
+            .command(env!("CARGO_BIN_EXE_hextk-desktop-session"))
+            .args(["--session-manager", "--duration", "60", "--config"])
+            .arg(scene.root.join("scales.json"))
+            .stdout(log.try_clone().unwrap())
+            .stderr(log)
+            .spawn()
+            .unwrap(),
+    );
+    scene.until("Real private native manager owns its service", || {
+        scene.has_owner("org.xfce.SessionManager")
+    });
+    scene.start("real-manager-client", true);
+    scene.until("Real manager accepts properties and their readback", || {
+        scene.state("real-manager-client").is_some_and(|v| {
+            v["session"]["registered"] == true
+                && v["session"]["restart_style"] == 2
+                && v["session"]["priority"] == 35
+        })
+    });
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(2).success());
+    assert_eq!(
+        scene.state("real-manager-client").unwrap()["session"]["restart_style"],
+        0
+    );
+    assert!(scene.has_owner("org.xfce.SessionManager"));
+}
+#[test]
+fn session_owner_replacement_retires_the_old_receipt_before_registering_a_new_generation() {
+    let mut scene = Scene::new();
+    let manager = SessionPeer::start(&scene, true, false);
+    scene.start("manager-generation", true);
+    scene.until("Initial session generation registered", || {
+        scene
+            .state("manager-generation")
+            .is_some_and(|v| v["session"]["registered"] == true)
+    });
+    let old = scene.state("manager-generation").unwrap()["session"]["owner"].clone();
+    drop(manager);
+    scene.until("Old manager released its name", || {
+        !scene.has_owner("org.xfce.SessionManager")
+    });
+    let manager = SessionPeer::start(&scene, true, false);
+    scene.until(
+        "Replacement manager has a distinct qualified registration",
+        || {
+            scene.state("manager-generation").is_some_and(|v| {
+                v["session"]["registered"] == true
+                    && v["session"]["owner"] != old
+                    && v["session"]["generation"] == 2
+            })
+        },
+    );
+    assert_eq!(manager.state()["registrations"], 1);
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(0).success());
+    assert_eq!(manager.state()["restart_style"], 0);
+}
+fn output_pixels(scene: &Scene, label: &str) -> std::collections::BTreeMap<String, [u8; 3]> {
+    let Some(state) = scene.state(label) else {
+        return Default::default();
+    };
+    state["outputs"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .zip(state["surfaces"].as_array().into_iter().flatten())
+        .filter_map(|(output, window)| {
+            Some((
+                output["name"].as_str()?.to_owned(),
+                scene.try_center_pixel(window["id"].as_u64()?)?,
+            ))
+        })
+        .collect()
+}
+#[test]
+fn two_outputs_resolve_live_workspace_backgrounds_single_mode_and_removed_groups() {
+    let mut scene = Scene::new();
+    let server = fakes::FakeXorg::start_with_root(
+        &[
+            fakes::FakeXorgDevice::Keyboard,
+            fakes::FakeXorgDevice::Mouse,
+        ],
+        &scene.root.join("workspace-xorg"),
+    );
+    scene.display = server.name();
+    server.tool_ok("xrandr", &["--addmode", "DUMMY1", "640x480"]);
+    server.tool_ok(
+        "xrandr",
+        &[
+            "--output",
+            "DUMMY0",
+            "--mode",
+            "640x480",
+            "--pos",
+            "0x0",
+            "--primary",
+            "--output",
+            "DUMMY1",
+            "--mode",
+            "640x480",
+            "--pos",
+            "640x0",
+            "--fb",
+            "1280x480",
+        ],
+    );
+    let mut connection = observe(&scene);
+    root_set(
+        &mut connection,
+        "_NET_NUMBER_OF_DESKTOPS",
+        "CARDINAL",
+        X11PropertyData::from_words(vec![2]).unwrap(),
+    );
+    root_set(
+        &mut connection,
+        "_NET_CURRENT_DESKTOP",
+        "CARDINAL",
+        X11PropertyData::from_words(vec![0]).unwrap(),
+    );
+    let colors = [[190, 20, 30], [20, 30, 190], [30, 170, 40], [180, 150, 20]];
+    let paths = (0..4)
+        .map(|i| {
+            let p = scene.root.join(format!("workspace-{i}.png"));
+            png(&p, colors[i]);
+            p
+        })
+        .collect::<Vec<_>>();
+    let channel = scene.root.join("config/xfce4/xfconf/xfce-perchannel-xml");
+    std::fs::create_dir_all(&channel).unwrap();
+    let mut xml = String::from(
+        r#"<?xml version="1.0"?><channel name="xfce4-desktop" version="1.0"><property name="last-settings-migration-version" type="uint" value="1"/><property name="backdrop" type="empty"><property name="single-workspace-mode" type="bool" value="false"/><property name="single-workspace-number" type="int" value="0"/><property name="screen0" type="empty">"#,
+    );
+    for (monitor, base) in [("DUMMY0", 0), ("DUMMY1", 2)] {
+        xml.push_str(&format!(
+            r#"<property name="monitor{monitor}" type="empty">"#
+        ));
+        for workspace in 0..2 {
+            xml.push_str(&format!(r#"<property name="workspace{workspace}" type="empty"><property name="last-image" type="string" value="{}"/></property>"#,paths[base+workspace].display()));
+        }
+        xml.push_str("</property>");
+    }
+    xml.push_str("</property></property></channel>");
+    std::fs::write(channel.join("xfce4-desktop.xml"), xml).unwrap();
+    start_xfconf(&mut scene);
+    scene.start("workspaces", true);
+    let expected = |workspace: usize| {
+        std::collections::BTreeMap::from([
+            ("DUMMY0".to_owned(), colors[workspace]),
+            ("DUMMY1".to_owned(), colors[2 + workspace]),
+        ])
+    };
+    scene.until("Distinct output/workspace-zero backgrounds paint", || {
+        output_pixels(&scene, "workspaces") == expected(0)
+    });
+    let original = scene.state("workspaces").unwrap()["surfaces"].clone();
+    good(scene.run(&["--menu"]));
+    root_set(
+        &mut connection,
+        "_NET_CURRENT_DESKTOP",
+        "CARDINAL",
+        X11PropertyData::from_words(vec![1]).unwrap(),
+    );
+    scene.until(
+        "Workspace switch paints both qualified backgrounds and retires the popup",
+        || {
+            output_pixels(&scene, "workspaces") == expected(1)
+                && scene
+                    .state("workspaces")
+                    .is_some_and(|v| v["desktop_actions"]["menu"]["open"] == false)
+        },
+    );
+    good(xfconf_query(
+        &scene,
+        &["-p", "/backdrop/single-workspace-mode", "-s", "true"],
+    ));
+    scene.until(
+        "Single-workspace mode selects workspace zero on both monitors",
+        || output_pixels(&scene, "workspaces") == expected(0),
+    );
+    good(xfconf_query(
+        &scene,
+        &["-p", "/backdrop/single-workspace-number", "-s", "1"],
+    ));
+    scene.until(
+        "Configured single-workspace number changes the backdrop key",
+        || output_pixels(&scene, "workspaces") == expected(1),
+    );
+    root_set(
+        &mut connection,
+        "_NET_NUMBER_OF_DESKTOPS",
+        "CARDINAL",
+        X11PropertyData::from_words(vec![1]).unwrap(),
+    );
+    scene.until(
+        "Removed selected workspace falls back to the lowest live workspace",
+        || output_pixels(&scene, "workspaces") == expected(0),
+    );
+    assert!(
+        output_text(&xfconf_query(
+            &scene,
+            &["-p", "/backdrop/single-workspace-number"]
+        ))
+        .contains('1')
+    );
+    root_set(
+        &mut connection,
+        "_NET_NUMBER_OF_DESKTOPS",
+        "CARDINAL",
+        X11PropertyData::from_words(vec![2]).unwrap(),
+    );
+    scene.until(
+        "Recreated single workspace restores its retained intent",
+        || output_pixels(&scene, "workspaces") == expected(1),
+    );
+    root_set(
+        &mut connection,
+        "_NET_NUMBER_OF_DESKTOPS",
+        "CARDINAL",
+        X11PropertyData::from_words(vec![0]).unwrap(),
+    );
+    scene.until(
+        "An empty group clears every stale backdrop identity and image",
+        || {
+            output_pixels(&scene, "workspaces")
+                == std::collections::BTreeMap::from([
+                    ("DUMMY0".into(), [0x25, 0x3b, 0x53]),
+                    ("DUMMY1".into(), [0x25, 0x3b, 0x53]),
+                ])
+                && scene.state("workspaces").is_some_and(|v| {
+                    v["desktop_actions"]["backdrop_keys"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .all(|v| v["prefix"].is_null())
+                })
+        },
+    );
+    root_set(
+        &mut connection,
+        "_NET_NUMBER_OF_DESKTOPS",
+        "CARDINAL",
+        X11PropertyData::from_words(vec![2]).unwrap(),
+    );
+    scene.until(
+        "A returning group restores its own configured image",
+        || output_pixels(&scene, "workspaces") == expected(1),
+    );
+    assert_eq!(scene.state("workspaces").unwrap()["surfaces"], original);
+    // A new monitor identity must not inherit another connector's last decoded image.
+    server.tool_ok(
+        "xrandr",
+        &["--setmonitor", "Renamed", "640/100x480/100+640+0", "DUMMY1"],
+    );
+    scene.until(
+        "Renamed output uses its own empty settings namespace",
+        || {
+            let pixels = output_pixels(&scene, "workspaces");
+            pixels.get("DUMMY0") == Some(&colors[1])
+                && pixels.get("Renamed") == Some(&[0x25, 0x3b, 0x53])
+        },
+    );
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+
+fn backdrop_property(scene: &Scene, leaf: &str, kind: &str, value: &str) {
+    good(xfconf_query(
+        scene,
+        &[
+            "-p",
+            &format!("/backdrop/screen0/monitorscreen/workspace0/{leaf}"),
+            "-n",
+            "-t",
+            kind,
+            "-s",
+            value,
+        ],
+    ));
+}
+fn backdrop_colors_channel(scene: &Scene, image: Option<&std::path::Path>, image_style: i32) {
+    let directory = scene.root.join("config/xfce4/xfconf/xfce-perchannel-xml");
+    std::fs::create_dir_all(&directory).unwrap();
+    let image = image
+        .map(|p| {
+            format!(
+                r#"<property name="last-image" type="string" value="{}"/>"#,
+                p.display()
+            )
+        })
+        .unwrap_or_default();
+    std::fs::write(directory.join("xfce4-desktop.xml"),format!(r#"<?xml version="1.0"?><channel name="xfce4-desktop" version="1.0"><property name="last-settings-migration-version" type="uint" value="1"/><property name="backdrop" type="empty"><property name="screen0" type="empty"><property name="monitorscreen" type="empty"><property name="workspace0" type="empty"><property name="image-style" type="int" value="{image_style}"/>{image}<property name="color-style" type="int" value="1"/><property name="rgba1" type="array"><value type="double" value="0"/><value type="double" value="0"/><value type="double" value="0"/><value type="double" value="0"/></property><property name="rgba2" type="array"><value type="double" value="1"/><value type="double" value="1"/><value type="double" value="1"/><value type="double" value="0"/></property></property></property></property></property></channel>"#)).unwrap();
+}
+#[test]
+fn native_color_modes_preserve_linear_gradient_pixels_at_five_exact_scales() {
+    let mut scene = Scene::new();
+    backdrop_colors_channel(&scene, None, 0);
+    start_xfconf(&mut scene);
+    let mut profile =
+        hexface::hex_desktop::policy::Policy::load(&scene.root.join("scales.hex-desktop.json"))
+            .unwrap();
+    profile.icons = false;
+    profile
+        .save(&scene.root.join("scales.hex-desktop.json"))
+        .unwrap();
+    scene.start("colors", true);
+    let points = [(0, 70), (200, 70), (400, 70), (600, 70), (799, 70)];
+    let expected = [0, 137, 188, 225, 255].map(|v| [v; 3]).to_vec();
+    scene.until(
+        "Horizontal linear-light gradient paints with source opaque alpha",
+        || {
+            scene.state("colors").is_some_and(|s| {
+                s["surfaces"][0]["id"].as_u64().is_some_and(|w| {
+                    scene.samples(w, &points).is_some_and(|pixels| {
+                        pixels
+                            .iter()
+                            .zip(&expected)
+                            .all(|(a, b)| a.iter().zip(b).all(|(a, b)| a.abs_diff(*b) <= 1))
+                    })
+                })
+            })
+        },
+    );
+    let mut native = observe(&scene);
+    let output = native
+        .discover_outputs(&Default::default())
+        .unwrap()
+        .outputs[0]
+        .id;
+    for (n, d) in [(1, 1), (5, 4), (3, 2), (7, 4), (2, 1)] {
+        native
+            .set_output_scale(output, hexface::ScaleFactor::new(n, d).unwrap())
+            .unwrap();
+        native.synchronize().unwrap();
+        scene.until(
+            "Physical gradient positions remain exact at fractional DPI",
+            || {
+                scene.state("colors").is_some_and(|s| {
+                    s["surfaces"][0]["scale"]["numerator"] == n
+                        && s["surfaces"][0]["scale"]["denominator"] == d
+                        && scene
+                            .samples(s["surfaces"][0]["id"].as_u64().unwrap(), &points)
+                            .is_some_and(|pixels| {
+                                pixels
+                                    .iter()
+                                    .zip(&expected)
+                                    .all(|(a, b)| a.iter().zip(b).all(|(a, b)| a.abs_diff(*b) <= 1))
+                            })
+                })
+            },
+        );
+    }
+    backdrop_property(&scene, "color-style", "int", "2");
+    scene.until("Vertical gradient uses the other physical axis", || {
+        scene.state("colors").is_some_and(|s| {
+            scene
+                .samples(
+                    s["surfaces"][0]["id"].as_u64().unwrap(),
+                    &[(70, 0), (70, 150), (70, 300), (70, 450), (70, 599)],
+                )
+                .is_some_and(|pixels| {
+                    pixels
+                        .iter()
+                        .zip(&expected)
+                        .all(|(a, b)| a.iter().zip(b).all(|(a, b)| a.abs_diff(*b) <= 1))
+                })
+        })
+    });
+    backdrop_property(&scene, "color-style", "int", "0");
+    scene.until("Solid source retains the configured zero alpha", || {
+        scene.state("colors").is_some_and(|s| {
+            scene.center_pixel(s["surfaces"][0]["id"].as_u64().unwrap()) == [0, 0, 0]
+        })
+    });
+    backdrop_property(&scene, "color-style", "int", "3");
+    scene.until("Transparent mode removes the prior gradient",||scene.state("colors").is_some_and(|s|s["settings"]["properties"]["/backdrop/screen0/monitorscreen/workspace0/color-style"]["value"]==3 && scene.center_pixel(s["surfaces"][0]["id"].as_u64().unwrap())==[0,0,0]));
+    backdrop_property(&scene, "color-style", "int", "999");
+    scene.until("Malformed color enums remain diagnostic without replacing the last valid mode",||scene.state("colors").is_some_and(|s|s["settings"]["errors"].as_array().is_some_and(|a|!a.is_empty()) && s["settings"]["properties"]["/backdrop/screen0/monitorscreen/workspace0/color-style"]["value"]==3));
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+#[test]
+fn native_placement_modes_keep_physical_edges_tiles_and_embedded_orientation() {
+    use hexface::surface::RgbaPixel;
+    let mut scene = Scene::new();
+    let image = scene.root.join("odd-source.png");
+    let green = [40, 180, 90];
+    let size = hexface::geometry::PixelDimensions::new(5, 3).unwrap();
+    let pixels = vec![RgbaPixel::new(green[0], green[1], green[2], 255); 15];
+    std::fs::write(
+        &image,
+        hexface::png::encode_png_rgba(
+            size,
+            &pixels,
+            hexface::color::RgbProfile::Srgb,
+            Default::default(),
+        )
+        .unwrap()
+        .bytes(),
+    )
+    .unwrap();
+    backdrop_colors_channel(&scene, Some(&image), 1);
+    start_xfconf(&mut scene);
+    let mut profile =
+        hexface::hex_desktop::policy::Policy::load(&scene.root.join("scales.hex-desktop.json"))
+            .unwrap();
+    profile.icons = false;
+    profile
+        .save(&scene.root.join("scales.hex-desktop.json"))
+        .unwrap();
+    scene.start("placement", true);
+    backdrop_property(&scene, "color-style", "int", "0");
+    let edge_points = [(396, 298), (397, 298), (401, 300), (402, 300), (400, 301)];
+    let centered = vec![[0, 0, 0], green, green, [0, 0, 0], [0, 0, 0]];
+    scene.until(
+        "Odd-sized centered images keep integer physical crop edges",
+        || {
+            scene.state("placement").is_some_and(|s| {
+                scene.samples(s["surfaces"][0]["id"].as_u64().unwrap(), &edge_points)
+                    == Some(centered.clone())
+            })
+        },
+    );
+    let mut native = observe(&scene);
+    let output = native
+        .discover_outputs(&Default::default())
+        .unwrap()
+        .outputs[0]
+        .id;
+    for (n, d) in [(5, 4), (3, 2), (7, 4), (2, 1)] {
+        native
+            .set_output_scale(output, hexface::ScaleFactor::new(n, d).unwrap())
+            .unwrap();
+        native.synchronize().unwrap();
+        scene.until(
+            "Centered physical edges do not drift under fractional scale",
+            || {
+                scene.state("placement").is_some_and(|s| {
+                    s["surfaces"][0]["scale"]["numerator"] == n
+                        && s["surfaces"][0]["scale"]["denominator"] == d
+                        && scene.samples(s["surfaces"][0]["id"].as_u64().unwrap(), &edge_points)
+                            == Some(centered.clone())
+                })
+            },
+        );
+    }
+    for mode in [3, 5] {
+        backdrop_property(&scene, "image-style", "int", &mode.to_string());
+        scene.until("Stretch and zoom cover the full physical output", || {
+            scene.state("placement").is_some_and(|s| {
+                scene.samples(
+                    s["surfaces"][0]["id"].as_u64().unwrap(),
+                    &[(0, 0), (799, 0), (0, 599), (799, 599), (400, 300)],
+                ) == Some(vec![green; 5])
+            })
+        });
+    }
+    backdrop_property(&scene, "image-style", "int", "4");
+    scene.until(
+        "Fit keeps aspect ratio and background letterbox edges",
+        || {
+            scene.state("placement").is_some_and(|s| {
+                scene.samples(
+                    s["surfaces"][0]["id"].as_u64().unwrap(),
+                    &[(400, 59), (400, 60), (400, 539), (400, 540)],
+                ) == Some(vec![[0, 0, 0], green, green, [0, 0, 0]])
+            })
+        },
+    );
+    // A lossless dense tile pattern distinguishes repetition from stretch/zoom.
+    let tiles = (0..15)
+        .map(|i| RgbaPixel::new((i * 13) as u8, (200 - i * 7) as u8, (i * 9) as u8, 255))
+        .collect::<Vec<_>>();
+    std::fs::write(
+        &image,
+        hexface::png::encode_png_rgba(
+            size,
+            &tiles,
+            hexface::color::RgbProfile::Srgb,
+            Default::default(),
+        )
+        .unwrap()
+        .bytes(),
+    )
+    .unwrap();
+    backdrop_property(&scene, "image-style", "int", "2");
+    let tile_points = [(0, 0), (4, 2), (5, 3), (799, 599), (401, 301)];
+    let expected = tile_points
+        .map(|(x, y)| {
+            let p = tiles[(y % 3 * 5 + x % 5) as usize];
+            [p.red, p.green, p.blue]
+        })
+        .to_vec();
+    scene.until(
+        "Tiles repeat at natural physical size through the right/bottom partial tile",
+        || {
+            scene.state("placement").is_some_and(|s| {
+                scene.samples(s["surfaces"][0]["id"].as_u64().unwrap(), &tile_points)
+                    == Some(expected.clone())
+            })
+        },
+    );
+    for (n, d) in [(1, 1), (5, 4), (3, 2), (7, 4), (2, 1)] {
+        native
+            .set_output_scale(output, hexface::ScaleFactor::new(n, d).unwrap())
+            .unwrap();
+        native.synchronize().unwrap();
+        scene.until(
+            "Dense natural-size tiles remain pixel-exact at fractional DPI",
+            || {
+                scene.state("placement").is_some_and(|v| {
+                    v["surfaces"][0]["scale"]["numerator"] == n
+                        && v["surfaces"][0]["scale"]["denominator"] == d
+                        && scene.samples(v["surfaces"][0]["id"].as_u64().unwrap(), &tile_points)
+                            == Some(expected.clone())
+                })
+            },
+        );
+    }
+    backdrop_property(&scene, "image-style", "int", "0");
+    scene.until("None is observed before retiring its source file",||scene.state("placement").is_some_and(|s|s["settings"]["properties"]["/backdrop/screen0/monitorscreen/workspace0/image-style"]["value"]==0));
+    std::fs::remove_file(&image).unwrap();
+    good(scene.run(&["--reload"]));
+    scene.until("None does not read a removed source image", || {
+        scene.state("placement").is_some_and(|s| {
+            s["settings_apply_error"].is_null()
+                && scene.center_pixel(s["surfaces"][0]["id"].as_u64().unwrap()) == [0, 0, 0]
+        })
+    });
+    let oriented = scene.root.join("oriented.jpg");
+    std::fs::write(
+        &oriented,
+        include_bytes!("fixtures/hex-desktop-oriented-6.jpg"),
+    )
+    .unwrap();
+    backdrop_property(&scene, "last-image", "string", oriented.to_str().unwrap());
+    backdrop_property(&scene, "image-style", "int", "1");
+    scene.until(
+        "Embedded JPEG rotation changes both axes before centering",
+        || {
+            scene.state("placement").is_some_and(|s| {
+                let Some(pixels) = scene.samples(
+                    s["surfaces"][0]["id"].as_u64().unwrap(),
+                    &[(394, 288), (405, 288), (394, 311), (405, 311)],
+                ) else {
+                    return false;
+                };
+                pixels
+                    .iter()
+                    .zip([[240, 220, 20], [240, 20, 30], [220, 20, 220], [20, 30, 240]])
+                    .all(|(actual, expected)| {
+                        actual
+                            .iter()
+                            .zip(expected)
+                            .all(|(a, b)| i32::from(*a).abs_diff(b) <= 4)
+                    })
+            })
+        },
+    );
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+
+#[test]
+fn native_wallpaper_recomputes_physical_center_on_live_output_resize() {
+    let mut scene = Scene::new();
+    let server = fakes::FakeXorg::start_with_root(
+        &[
+            fakes::FakeXorgDevice::Keyboard,
+            fakes::FakeXorgDevice::Mouse,
+        ],
+        &scene.root.join("placement-xorg"),
+    );
+    scene.display = server.name();
+    server.tool_ok(
+        "xrandr",
+        &[
+            "--output", "DUMMY1", "--off", "--output", "DUMMY0", "--mode", "640x480", "--pos",
+            "0x0", "--fb", "640x480",
+        ],
+    );
+    let image = scene.root.join("resize.png");
+    let size = hexface::geometry::PixelDimensions::new(5, 3).unwrap();
+    let green = [40, 180, 90];
+    let pixels = vec![hexface::surface::RgbaPixel::new(40, 180, 90, 255); 15];
+    std::fs::write(
+        &image,
+        hexface::png::encode_png_rgba(
+            size,
+            &pixels,
+            hexface::color::RgbProfile::Srgb,
+            Default::default(),
+        )
+        .unwrap()
+        .bytes(),
+    )
+    .unwrap();
+    backdrop_colors_channel(&scene, Some(&image), 1);
+    let channel = scene
+        .root
+        .join("config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml");
+    let xml = std::fs::read_to_string(&channel)
+        .unwrap()
+        .replace("monitorscreen", "monitorDUMMY0")
+        .replace(
+            "name=\"color-style\" type=\"int\" value=\"1\"",
+            "name=\"color-style\" type=\"int\" value=\"0\"",
+        );
+    std::fs::write(channel, xml).unwrap();
+    start_xfconf(&mut scene);
+    let mut profile =
+        hexface::hex_desktop::policy::Policy::load(&scene.root.join("scales.hex-desktop.json"))
+            .unwrap();
+    profile.icons = false;
+    profile
+        .save(&scene.root.join("scales.hex-desktop.json"))
+        .unwrap();
+    scene.start("resize", true);
+    let expected = Some(vec![[0, 0, 0], green, green, [0, 0, 0]]);
+    scene.until(
+        "Initial centered placement uses the physical output",
+        || {
+            scene.state("resize").is_some_and(|s| {
+                scene.samples(
+                    s["surfaces"][0]["id"].as_u64().unwrap(),
+                    &[(316, 238), (317, 238), (321, 240), (322, 240)],
+                ) == expected
+            })
+        },
+    );
+    let identity = scene.state("resize").unwrap()["surfaces"][0]["id"].clone();
+    let mode = fakes::MODE_1024X768;
+    let mut args = vec!["--newmode", mode.name];
+    args.extend(mode.modeline.split_whitespace());
+    server.tool_ok("xrandr", &args);
+    server.tool_ok("xrandr", &["--addmode", "DUMMY0", mode.name]);
+    server.tool_ok(
+        "xrandr",
+        &[
+            "--output", "DUMMY0", "--mode", mode.name, "--fb", "1024x768",
+        ],
+    );
+    scene.until(
+        "Resize recalculates physical center while retaining the desktop window",
+        || {
+            scene.state("resize").is_some_and(|s| {
+                s["surfaces"][0]["id"] == identity
+                    && scene.samples(
+                        s["surfaces"][0]["id"].as_u64().unwrap(),
+                        &[(508, 382), (509, 382), (513, 384), (514, 384)],
+                    ) == expected
+            })
+        },
+    );
+    server.tool_ok(
+        "xrandr",
+        &["--output", "DUMMY0", "--mode", "640x480", "--fb", "640x480"],
+    );
+    scene.until("Returning output size restores placement", || {
+        scene.state("resize").is_some_and(|s| {
+            s["surfaces"][0]["id"] == identity
+                && scene.samples(
+                    s["surfaces"][0]["id"].as_u64().unwrap(),
+                    &[(316, 238), (317, 238), (321, 240), (322, 240)],
+                ) == expected
+        })
+    });
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+
+#[test]
+fn native_large_wallpaper_sources_render_across_bounded_crop_seams() {
+    let mut scene = Scene::new();
+    let image = scene.root.join("large.png");
+    let size = hexface::geometry::PixelDimensions::new(1537, 1025).unwrap();
+    let pixels = (0..1025)
+        .flat_map(|y| {
+            (0..1537).map(move |x| {
+                hexface::surface::RgbaPixel::new(
+                    (30 + 50 * (x / 512)) as u8,
+                    (30 + 60 * (y / 512)) as u8,
+                    90,
+                    255,
+                )
+            })
+        })
+        .collect::<Vec<_>>();
+    std::fs::write(
+        &image,
+        hexface::png::encode_png_rgba(
+            size,
+            &pixels,
+            hexface::color::RgbProfile::Srgb,
+            Default::default(),
+        )
+        .unwrap()
+        .bytes(),
+    )
+    .unwrap();
+    backdrop_colors_channel(&scene, Some(&image), 1);
+    start_xfconf(&mut scene);
+    let mut profile =
+        hexface::hex_desktop::policy::Policy::load(&scene.root.join("scales.hex-desktop.json"))
+            .unwrap();
+    profile.icons = false;
+    profile
+        .save(&scene.root.join("scales.hex-desktop.json"))
+        .unwrap();
+    scene.start("large", true);
+    backdrop_property(&scene, "color-style", "int", "0");
+    let points = [
+        (0, 0),
+        (143, 299),
+        (144, 300),
+        (655, 599),
+        (656, 599),
+        (799, 599),
+    ];
+    let center = points
+        .map(|(x, y)| {
+            [
+                30 + 50 * ((x + 368) / 512) as u8,
+                30 + 60 * ((y + 212) / 512) as u8,
+                90,
+            ]
+        })
+        .to_vec();
+    scene.until(
+        "Large centered source crosses both crop seams without losing source pixels",
+        || {
+            scene.state("large").is_some_and(|v| {
+                scene.samples(v["surfaces"][0]["id"].as_u64().unwrap(), &points)
+                    == Some(center.clone())
+            })
+        },
+    );
+    backdrop_property(&scene, "image-style", "int", "2");
+    let tile_points = [(0, 0), (511, 511), (512, 512), (799, 599)];
+    let tile = tile_points
+        .map(|(x, y)| [30 + 50 * (x / 512) as u8, 30 + 60 * (y / 512) as u8, 90])
+        .to_vec();
+    scene.until(
+        "Large tiled source uses bounded crops at the natural physical origin",
+        || {
+            scene.state("large").is_some_and(|v| {
+                scene.samples(v["surfaces"][0]["id"].as_u64().unwrap(), &tile_points)
+                    == Some(tile.clone())
+            })
+        },
+    );
+    backdrop_property(&scene, "image-style", "int", "3");
+    scene.until("Scaled crop guards leave no dark seams", || {
+        scene.state("large").is_some_and(|v| {
+            scene
+                .samples(
+                    v["surfaces"][0]["id"].as_u64().unwrap(),
+                    &[(266, 150), (267, 150), (532, 450), (533, 450)],
+                )
+                .is_some_and(|pixels| {
+                    pixels
+                        .iter()
+                        .all(|p| p[0] >= 30 && p[1] >= 30 && p[2] == 90)
+                })
+        })
+    });
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+
+fn wallpaper_channel(scene: &Scene, entries: &[(&str, u32, &std::path::Path, i32, i32)]) {
+    let channel = scene.root.join("config/xfce4/xfconf/xfce-perchannel-xml");
+    std::fs::create_dir_all(&channel).unwrap();
+    let mut xml = String::from(
+        r#"<?xml version="1.0"?><channel name="xfce4-desktop" version="1.0"><property name="last-settings-migration-version" type="uint" value="1"/><property name="backdrop" type="empty"><property name="single-workspace-mode" type="bool" value="false"/><property name="screen0" type="empty">"#,
+    );
+    let mut grouped =
+        std::collections::BTreeMap::<&str, Vec<(u32, &std::path::Path, i32, i32)>>::new();
+    for &(monitor, workspace, image, mode, color) in entries {
+        grouped
+            .entry(monitor)
+            .or_default()
+            .push((workspace, image, mode, color));
+    }
+    for (monitor, workspaces) in grouped {
+        xml.push_str(&format!(
+            r#"<property name="monitor{monitor}" type="empty">"#
+        ));
+        for (workspace, image, mode, color) in workspaces {
+            xml.push_str(&format!(r#"<property name="workspace{workspace}" type="empty"><property name="last-image" type="string" value="{}"/><property name="image-style" type="int" value="{mode}"/><property name="color-style" type="int" value="{color}"/><property name="rgba1" type="array"><value type="double" value="0"/><value type="double" value="0"/><value type="double" value="0"/><value type="double" value="1"/></property><property name="rgba2" type="array"><value type="double" value="1"/><value type="double" value="1"/><value type="double" value="1"/><value type="double" value="1"/></property></property>"#,image.display()));
+        }
+        xml.push_str("</property>");
+    }
+    xml.push_str("</property></property></channel>");
+    std::fs::write(channel.join("xfce4-desktop.xml"), xml).unwrap();
+}
+fn output_window(scene: &Scene, label: &str, name: &str) -> Option<u64> {
+    let s = scene.state(label)?;
+    let i = s["outputs"]
+        .as_array()?
+        .iter()
+        .position(|o| o["name"] == name)?;
+    s["surfaces"][i]["id"].as_u64()
+}
+#[test]
+fn native_spanning_uses_one_source_canvas_across_staggered_mixed_dpi_and_controller_removal() {
+    let mut scene = Scene::new();
+    let server = fakes::FakeXorg::start_with_root(
+        &[
+            fakes::FakeXorgDevice::Keyboard,
+            fakes::FakeXorgDevice::Mouse,
+        ],
+        &scene.root.join("span-xorg"),
+    );
+    scene.display = server.name();
+    server.tool_ok(
+        "xrandr",
+        &[
+            "--newmode",
+            "fake640x400",
+            "25.175",
+            "640",
+            "656",
+            "752",
+            "800",
+            "400",
+            "412",
+            "414",
+            "449",
+            "-hsync",
+            "+vsync",
+        ],
+    );
+    server.tool_ok("xrandr", &["--addmode", "DUMMY1", "fake640x400"]);
+    server.tool_ok(
+        "xrandr",
+        &[
+            "--output",
+            "DUMMY0",
+            "--mode",
+            "640x480",
+            "--pos",
+            "0x0",
+            "--primary",
+            "--output",
+            "DUMMY1",
+            "--mode",
+            "fake640x400",
+            "--pos",
+            "640x120",
+            "--fb",
+            "1280x520",
+        ],
+    );
+    let image = scene.root.join("span.png");
+    let other = scene.root.join("other.png");
+    let green = [20, 170, 40];
+    png(&other, green);
+    let colors = [[220, 30, 40], [30, 40, 220], [220, 180, 30], [180, 30, 180]];
+    let pixels = (0..4)
+        .flat_map(|y| {
+            (0..8).map(move |x| {
+                let c = colors[(y / 2 * 2 + x / 4) as usize];
+                hexface::surface::RgbaPixel::new(c[0], c[1], c[2], 255)
+            })
+        })
+        .collect::<Vec<_>>();
+    std::fs::write(
+        &image,
+        hexface::png::encode_png_rgba(
+            hexface::geometry::PixelDimensions::new(8, 4).unwrap(),
+            &pixels,
+            hexface::color::RgbProfile::Srgb,
+            Default::default(),
+        )
+        .unwrap()
+        .bytes(),
+    )
+    .unwrap();
+    wallpaper_channel(
+        &scene,
+        &[("DUMMY0", 0, &image, 6, 1), ("DUMMY1", 0, &other, 5, 0)],
+    );
+    start_xfconf(&mut scene);
+    let mut profile =
+        hexface::hex_desktop::policy::Policy::load(&scene.root.join("scales.hex-desktop.json"))
+            .unwrap();
+    profile.icons = false;
+    profile
+        .save(&scene.root.join("scales.hex-desktop.json"))
+        .unwrap();
+    scene.start("spanning", true);
+    let portions = || {
+        let Some(left) = output_window(&scene, "spanning", "DUMMY0") else {
+            return false;
+        };
+        let Some(right) = output_window(&scene, "spanning", "DUMMY1") else {
+            return false;
+        };
+        scene.samples(left, &[(320, 100), (320, 400)]) == Some(vec![colors[0], colors[2]])
+            && scene.samples(right, &[(320, 20), (320, 300)]) == Some(vec![colors[1], colors[3]])
+    };
+    scene.until(
+        "Spanning paints distinct crops of the first monitor image",
+        portions,
+    );
+    let original = scene.state("spanning").unwrap()["surfaces"].clone();
+    let survivor = output_window(&scene, "spanning", "DUMMY1").unwrap();
+    let mut wire = observe(&scene);
+    let outputs = wire.discover_outputs(&Default::default()).unwrap().outputs;
+    for o in outputs {
+        let scale = if o.name == "DUMMY0" {
+            hexface::ScaleFactor::new(5, 4).unwrap()
+        } else {
+            hexface::ScaleFactor::new(7, 4).unwrap()
+        };
+        wire.set_output_scale(o.id, scale).unwrap();
+    }
+    wire.synchronize().unwrap();
+    scene.until(
+        "Mixed DPI preserves the same physical spanning portions",
+        || {
+            portions()
+                && scene.state("spanning").is_some_and(|v| {
+                    v["surfaces"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .any(|s| s["scale"]["denominator"] == 4)
+                })
+        },
+    );
+    server.tool_ok("xrandr", &["--output", "DUMMY1", "--primary"]);
+    scene.until(
+        "Primary/enumeration changes keep the qualified source controller",
+        || {
+            portions()
+                && scene.state("spanning").is_some_and(|v| {
+                    v["desktop_actions"]["spanning"]["prefix"]
+                        == "/backdrop/screen0/monitorDUMMY0/workspace0"
+                })
+        },
+    );
+    server.tool_ok("xrandr", &["--output", "DUMMY1", "--pos", "0x0"]);
+    scene.until(
+        "A hidden mirror controller still owns one shared physical canvas",
+        || {
+            let Some(window) = output_window(&scene, "spanning", "DUMMY1") else {
+                return false;
+            };
+            scene.state("spanning").is_some_and(|v| {
+                v["surfaces"].as_array().unwrap().len() == 1
+                    && v["desktop_actions"]["spanning"]["prefix"]
+                        == "/backdrop/screen0/monitorDUMMY0/workspace0"
+                    && v["desktop_actions"]["wallpaper"]["images"][0]["canvas"]
+                        == serde_json::json!([640, 480])
+            }) && window == survivor
+                && scene.samples(window, &[(100, 20), (540, 300)])
+                    == Some(vec![colors[0], colors[3]])
+        },
+    );
+    server.tool_ok("xrandr", &["--output", "DUMMY1", "--pos", "640x120"]);
+    scene.until("Unmirroring restores each spanning crop", portions);
+    // Invalid source content returns one shared gradient canvas, with independently scaled crops.
+    let replacement = scene.root.join("bad.png");
+    std::fs::write(&replacement, b"\x89PNG\r\n\x1a\nbad").unwrap();
+    std::fs::rename(replacement, &image).unwrap();
+    scene.until(
+        "A failed spanning decode paints shared color-canvas portions",
+        || {
+            let Some(left) = output_window(&scene, "spanning", "DUMMY0") else {
+                return false;
+            };
+            let Some(right) = output_window(&scene, "spanning", "DUMMY1") else {
+                return false;
+            };
+            let good = |pixel: Option<Vec<[u8; 3]>>, expected: u8| {
+                pixel.is_some_and(|p| p[0].iter().all(|c| c.abs_diff(expected) <= 1))
+            };
+            good(scene.samples(left, &[(320, 100)]), 137)
+                && good(scene.samples(right, &[(320, 100)]), 225)
+                && scene.state("spanning").is_some_and(|v| {
+                    v["desktop_actions"]["wallpaper"]["images"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .all(|i| i["state"] == "color-canvas")
+                })
+        },
+    );
+    server.tool_ok("xrandr", &["--output", "DUMMY0", "--off"]);
+    scene.until(
+        "Removing the controller elects the survivor and retires stale spanning crops",
+        || {
+            output_window(&scene, "spanning", "DUMMY1") == Some(survivor)
+                && scene.try_center_pixel(survivor) == Some(green)
+                && scene.state("spanning").is_some_and(|v| {
+                    v["surfaces"].as_array().unwrap().len() == 1
+                        && v["desktop_actions"]["spanning"]["prefix"].is_null()
+                })
+        },
+    );
+    assert_eq!(original.as_array().unwrap().len(), 2);
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+#[test]
+fn native_image_failures_keep_the_color_canvas_and_recover_on_disk_without_reload() {
+    let mut scene = Scene::new();
+    let image = scene.root.join("changing.png");
+    wallpaper_channel(&scene, &[("screen", 0, &image, 5, 1)]);
+    start_xfconf(&mut scene);
+    let mut profile =
+        hexface::hex_desktop::policy::Policy::load(&scene.root.join("scales.hex-desktop.json"))
+            .unwrap();
+    profile.icons = false;
+    profile
+        .save(&scene.root.join("scales.hex-desktop.json"))
+        .unwrap();
+    scene.start("failures", true);
+    let failed = |kind: &str| {
+        scene.state("failures").is_some_and(|v| {
+            v["desktop_actions"]["wallpaper"]["images"]
+                .as_array()
+                .is_some_and(|images| {
+                    images.len() == 1
+                        && images[0]["state"] == "color-canvas"
+                        && images[0]["kind"] == kind
+                })
+        })
+    };
+    scene.until(
+        "A missing initial image still presents the configured gradient",
+        || failed("Missing"),
+    );
+    let id = scene.state("failures").unwrap()["surfaces"][0]["id"]
+        .as_u64()
+        .unwrap();
+    let points = [(200, 100), (400, 100), (600, 100)];
+    let expected = [[137u8; 3], [188; 3], [225; 3]];
+    scene.until("Failure canvas has actual gradient pixels", || {
+        scene.samples(id, &points).is_some_and(|v| {
+            v.iter()
+                .zip(expected)
+                .all(|(a, b)| a.iter().zip(b).all(|(a, b)| a.abs_diff(b) <= 1))
+        })
+    });
+    let green = [30, 170, 60];
+    png(&image, green);
+    scene.until("Creation is observed without a settings reload", || {
+        scene.center_pixel(id) == green
+            && scene.state("failures").is_some_and(|v| {
+                v["desktop_actions"]["wallpaper"]["images"][0]["state"] == "loaded"
+            })
+    });
+    let temporary = scene.root.join("replacement.png");
+    std::fs::write(&temporary, b"\x89PNG\r\n\x1a\ntruncated").unwrap();
+    std::fs::rename(&temporary, &image).unwrap();
+    scene.until(
+        "Malformed replacement clears only the wallpaper to its color canvas",
+        || failed("Malformed") && scene.center_pixel(id) == [188, 188, 188],
+    );
+    std::fs::write(&temporary, b"RIFFxxxxxxxxWEBP").unwrap();
+    std::fs::rename(&temporary, &image).unwrap();
+    scene.until(
+        "Unsupported codecs are a visible capability diagnostic",
+        || failed("Unsupported"),
+    );
+    std::fs::remove_file(&image).unwrap();
+    scene.until("Deletion has a distinct missing-image result", || {
+        failed("Missing")
+    });
+    let blue = [40, 60, 190];
+    png(&temporary, blue);
+    std::fs::rename(&temporary, &image).unwrap();
+    scene.until(
+        "A later valid revision replaces the failure canvas on the same window",
+        || {
+            scene.center_pixel(id) == blue
+                && scene.state("failures").is_some_and(|v| {
+                    v["surfaces"][0]["id"] == id
+                        && v["desktop_actions"]["wallpaper"]["images"][0]["error"].is_null()
+                        && v["desktop_actions"]["wallpaper"]["file_invalidations"]
+                            .as_u64()
+                            .unwrap()
+                            >= 5
+                })
+        },
+    );
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+    let stopped = std::fs::read(scene.root.join("failures.json")).unwrap();
+    std::thread::sleep(Duration::from_millis(150));
+    assert_eq!(
+        std::fs::read(scene.root.join("failures.json")).unwrap(),
+        stopped
+    );
+}
+
+fn cycle_options(
+    scene: &Scene,
+    monitor: &str,
+    enabled: bool,
+    period: i32,
+    timer: u32,
+    random: bool,
+) {
+    let path = scene
+        .root
+        .join("config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml");
+    let mut xml = std::fs::read_to_string(&path).unwrap();
+    let start = xml.find(&format!("name=\"monitor{monitor}\"")).unwrap();
+    let tag = "<property name=\"workspace0\" type=\"empty\">";
+    let at = start + xml[start..].find(tag).unwrap() + tag.len();
+    xml.insert_str(at,&format!(r#"<property name="backdrop-cycle-enable" type="bool" value="{enabled}"/><property name="backdrop-cycle-period" type="int" value="{period}"/><property name="backdrop-cycle-timer" type="uint" value="{timer}"/><property name="backdrop-cycle-random-order" type="bool" value="{random}"/>"#));
+    std::fs::write(path, xml).unwrap();
+}
+fn cycle_current(scene: &Scene, label: &str) -> Option<String> {
+    scene.state(label)?["desktop_actions"]["cycling"]["entries"][0]["current"]
+        .as_str()
+        .map(str::to_owned)
+}
+#[test]
+fn native_directory_cycles_follow_live_catalog_order_and_random_rounds() {
+    let mut scene = Scene::new();
+    let directory = scene.root.join("wallpapers");
+    std::fs::create_dir(&directory).unwrap();
+    let a = directory.join("image1.png");
+    let b = directory.join("image2.png");
+    let c = directory.join("image10.png");
+    let colors = [[200, 30, 40], [30, 180, 60], [30, 50, 190], [200, 180, 30]];
+    png(&a, colors[0]);
+    png(&b, colors[1]);
+    png(&c, colors[2]);
+    std::fs::write(directory.join("notes.txt"), b"not an image").unwrap();
+    wallpaper_channel(&scene, &[("screen", 0, &a, 5, 0)]);
+    cycle_options(&scene, "screen", true, 1, 0, false);
+    start_xfconf(&mut scene);
+    scene.start("catalog", true);
+    scene.until(
+        "Native catalog discovers three images in source filename order",
+        || {
+            scene.state("catalog").is_some_and(|v| {
+                v["desktop_actions"]["cycling"]["entries"][0]["candidates"]
+                    == serde_json::json!([a, b, c])
+                    && v["surfaces"][0]["id"]
+                        .as_u64()
+                        .and_then(|w| scene.try_center_pixel(w))
+                        == Some(colors[0])
+            })
+        },
+    );
+    let id = scene.state("catalog").unwrap()["surfaces"][0]["id"]
+        .as_u64()
+        .unwrap();
+    for (path, color) in [(&b, colors[1]), (&c, colors[2]), (&a, colors[0])] {
+        good(scene.run(&["--next"]));
+        scene.until(
+            "Manual next follows natural order and wraps with native pixels",
+            || {
+                cycle_current(&scene, "catalog").as_deref() == path.to_str()
+                    && scene.try_center_pixel(id) == Some(color)
+            },
+        );
+    }
+    let renamed = directory.join("image3.png");
+    let added = directory.join("image4.png");
+    std::fs::rename(&b, &renamed).unwrap();
+    std::fs::remove_file(&a).unwrap();
+    png(&added, colors[3]);
+    scene.until(
+        "Directory add/remove/rename updates the native cycling generation",
+        || {
+            scene.state("catalog").is_some_and(|v| {
+                v["desktop_actions"]["cycling"]["entries"][0]["candidates"]
+                    == serde_json::json!([renamed, added, c])
+            })
+        },
+    );
+    good(scene.run(&["--next"]));
+    scene.until(
+        "A missing current file selects the first surviving candidate",
+        || {
+            cycle_current(&scene, "catalog").as_deref() == renamed.to_str()
+                && scene.try_center_pixel(id) == Some(colors[1])
+        },
+    );
+    backdrop_property(&scene, "backdrop-cycle-random-order", "bool", "true");
+    scene.until("Random mode is admitted", || {
+        scene
+            .state("catalog")
+            .is_some_and(|v| v["desktop_actions"]["cycling"]["entries"][0]["random"] == true)
+    });
+    let mut previous = renamed.to_str().unwrap().to_owned();
+    let mut trace = vec![];
+    for _ in 0..8 {
+        good(scene.run(&["--next"]));
+        scene.until("A random cycle publishes a different admitted file", || {
+            cycle_current(&scene, "catalog").is_some_and(|p| p != previous)
+        });
+        let current = cycle_current(&scene, "catalog").unwrap();
+        assert!(
+            [&renamed, &added, &c]
+                .iter()
+                .any(|p| p.to_str() == Some(&current))
+        );
+        previous = current.clone();
+        trace.push(current);
+    }
+    assert_eq!(
+        trace[..2]
+            .iter()
+            .collect::<std::collections::BTreeSet<_>>()
+            .len(),
+        2
+    );
+    for round in trace[2..].chunks(3) {
+        assert_eq!(
+            round
+                .iter()
+                .collect::<std::collections::BTreeSet<_>>()
+                .len(),
+            3
+        );
+    }
+    backdrop_property(&scene, "backdrop-cycle-enable", "bool", "false");
+    scene.until("Disabling cycling retires its catalog and schedule", || {
+        scene
+            .state("catalog")
+            .is_some_and(|v| v["desktop_actions"]["cycling"]["entries"][0]["enabled"] == false)
+    });
+    let before = cycle_current(&scene, "catalog");
+    good(scene.run(&["--next"]));
+    assert_eq!(cycle_current(&scene, "catalog"), before);
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+#[test]
+fn native_startup_and_seconds_schedules_obey_zero_disabled_and_image_none() {
+    let mut scene = Scene::new();
+    let directory = scene.root.join("scheduled");
+    std::fs::create_dir(&directory).unwrap();
+    let a = directory.join("image1.png");
+    let b = directory.join("image2.png");
+    png(&a, [200, 30, 40]);
+    png(&b, [30, 180, 60]);
+    wallpaper_channel(&scene, &[("screen", 0, &a, 5, 0)]);
+    cycle_options(&scene, "screen", true, 3, 1, false);
+    start_xfconf(&mut scene);
+    scene.start("schedules", true);
+    scene.until("Startup cycles once after catalog readiness", || {
+        cycle_current(&scene, "schedules").as_deref() == b.to_str()
+            && scene.state("schedules").is_some_and(|v| {
+                v["surfaces"][0]["id"]
+                    .as_u64()
+                    .and_then(|w| scene.try_center_pixel(w))
+                    == Some([30, 180, 60])
+            })
+    });
+    let id = scene.state("schedules").unwrap()["surfaces"][0]["id"]
+        .as_u64()
+        .unwrap();
+    std::thread::sleep(Duration::from_millis(1200));
+    assert_eq!(cycle_current(&scene, "schedules").as_deref(), b.to_str());
+    backdrop_property(&scene, "backdrop-cycle-period", "int", "0");
+    scene.until(
+        "A real seconds schedule advances the current native image",
+        || {
+            cycle_current(&scene, "schedules").as_deref() == a.to_str()
+                && scene.try_center_pixel(id) == Some([200, 30, 40])
+        },
+    );
+    backdrop_property(&scene, "backdrop-cycle-timer", "uint", "0");
+    scene.until("Zero timer is admitted", || {
+        scene
+            .state("schedules")
+            .is_some_and(|v| v["desktop_actions"]["cycling"]["entries"][0]["timer"] == 0)
+    });
+    let before = cycle_current(&scene, "schedules");
+    std::thread::sleep(Duration::from_millis(1200));
+    assert_eq!(cycle_current(&scene, "schedules"), before);
+    good(scene.run(&["--next"]));
+    scene.until("Manual next remains enabled with a zero timer", || {
+        cycle_current(&scene, "schedules") != before
+    });
+    backdrop_property(&scene, "backdrop-cycle-timer", "uint", "1");
+    backdrop_property(&scene, "backdrop-cycle-enable", "bool", "false");
+    scene.until("Disabling cancels a newly armed schedule", || {
+        scene
+            .state("schedules")
+            .is_some_and(|v| v["desktop_actions"]["cycling"]["entries"][0]["enabled"] == false)
+    });
+    let before = cycle_current(&scene, "schedules");
+    std::thread::sleep(Duration::from_millis(1200));
+    assert_eq!(cycle_current(&scene, "schedules"), before);
+    good(scene.run(&["--next"]));
+    assert_eq!(cycle_current(&scene, "schedules"), before);
+    backdrop_property(&scene, "image-style", "int", "0");
+    backdrop_property(&scene, "backdrop-cycle-enable", "bool", "true");
+    scene.until("Image none suppresses timers and manual cycling", || {
+        scene
+            .state("schedules")
+            .is_some_and(|v| v["desktop_actions"]["cycling"]["entries"][0]["enabled"] == false)
+            && scene.try_center_pixel(id) == Some([0, 0, 0])
+    });
+    good(scene.run(&["--next"]));
+    assert_eq!(cycle_current(&scene, "schedules"), before);
+    backdrop_property(&scene, "backdrop-cycle-period", "uint", "6");
+    backdrop_property(&scene, "backdrop-cycle-random-order", "bool", "true");
+    backdrop_property(&scene, "image-style", "int", "5");
+    let wall = hexface::local_time::unix_now();
+    let zone = hexface::local_time::LocalTimeZone::local();
+    let hour = hexface::panel_clock::ClockTime::at(wall, zone.offset_at(wall), true).hour;
+    let (mapped, opposite, color) = if hour < 12 {
+        (&a, &b, [200, 30, 40])
+    } else {
+        (&b, &a, [30, 180, 60])
+    };
+    backdrop_property(&scene, "last-image", "string", opposite.to_str().unwrap());
+    scene.until(
+        "Chronological accepts the source unsigned binding and overrides random",
+        || {
+            scene.state("schedules").is_some_and(|v| {
+                v["desktop_actions"]["cycling"]["entries"][0]["period"] == "Chronological"
+                    && v["desktop_actions"]["cycling"]["entries"][0]["random"] == true
+            })
+        },
+    );
+    good(scene.run(&["--next"]));
+    scene.until(
+        "Manual chronological selection uses the current local hour",
+        || {
+            cycle_current(&scene, "schedules").as_deref() == mapped.to_str()
+                && scene.try_center_pixel(id) == Some(color)
+        },
+    );
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+    let terminal = std::fs::read(scene.root.join("schedules.json")).unwrap();
+    std::thread::sleep(Duration::from_millis(150));
+    assert_eq!(
+        std::fs::read(scene.root.join("schedules.json")).unwrap(),
+        terminal
+    );
+}
+#[test]
+fn native_spanning_cycle_commits_one_shared_source_without_rewriting_other_outputs() {
+    let mut scene = Scene::new();
+    let server = fakes::FakeXorg::start_with_root(
+        &[
+            fakes::FakeXorgDevice::Keyboard,
+            fakes::FakeXorgDevice::Mouse,
+        ],
+        &scene.root.join("cycle-xorg"),
+    );
+    scene.display = server.name();
+    server.tool_ok("xrandr", &["--addmode", "DUMMY1", "640x480"]);
+    server.tool_ok(
+        "xrandr",
+        &[
+            "--output",
+            "DUMMY0",
+            "--mode",
+            "640x480",
+            "--pos",
+            "0x0",
+            "--primary",
+            "--output",
+            "DUMMY1",
+            "--mode",
+            "640x480",
+            "--pos",
+            "640x0",
+            "--fb",
+            "1280x480",
+        ],
+    );
+    let folder = scene.root.join("shared");
+    std::fs::create_dir(&folder).unwrap();
+    let a = folder.join("image1.png");
+    let b = folder.join("image2.png");
+    let other = scene.root.join("unrelated.png");
+    png(&a, [200, 30, 40]);
+    png(&b, [30, 180, 60]);
+    png(&other, [30, 50, 190]);
+    wallpaper_channel(
+        &scene,
+        &[("DUMMY0", 0, &a, 6, 0), ("DUMMY1", 0, &other, 5, 0)],
+    );
+    cycle_options(&scene, "DUMMY0", true, 1, 0, false);
+    start_xfconf(&mut scene);
+    scene.start("shared-cycle", true);
+    scene.until(
+        "Spanning creates one cycling group for both viewports",
+        || {
+            scene.state("shared-cycle").is_some_and(|v| {
+                v["desktop_actions"]["cycling"]["entries"]
+                    .as_array()
+                    .is_some_and(|e| {
+                        e.len() == 1 && e[0]["outputs"].as_array().is_some_and(|o| o.len() == 2)
+                    })
+                    && v["desktop_actions"]["cycling"]["entries"][0]["candidates"]
+                        .as_array()
+                        .is_some_and(|a| a.len() == 2)
+            }) && output_pixels(&scene, "shared-cycle")
+                .values()
+                .copied()
+                .collect::<Vec<_>>()
+                == vec![[200, 30, 40]; 2]
+        },
+    );
+    let mut scales = observe(&scene);
+    let outputs = scales
+        .discover_outputs(&Default::default())
+        .unwrap()
+        .outputs;
+    for output in outputs {
+        let scale = if output.name == "DUMMY0" {
+            hexface::ScaleFactor::new(5, 4).unwrap()
+        } else {
+            hexface::ScaleFactor::new(7, 4).unwrap()
+        };
+        scales.set_output_scale(output.id, scale).unwrap();
+    }
+    scales.synchronize().unwrap();
+    scene.until(
+        "Spanning cycling adopts both exact fractional output scales",
+        || {
+            scene.state("shared-cycle").is_some_and(|v| {
+                v["surfaces"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .all(|s| s["scale"]["denominator"] == 4)
+            })
+        },
+    );
+    good(scene.run(&["--next"]));
+    scene.until("One source next paints both outputs exactly once", || {
+        output_pixels(&scene, "shared-cycle")
+            .values()
+            .copied()
+            .collect::<Vec<_>>()
+            == vec![[30, 180, 60]; 2]
+            && cycle_current(&scene, "shared-cycle").as_deref() == b.to_str()
+    });
+    let untouched = xfconf_query(
+        &scene,
+        &[
+            "-p",
+            "/backdrop/screen0/monitorDUMMY1/workspace0/last-image",
+        ],
+    );
+    good(untouched.clone());
+    assert!(output_text(&untouched).contains(other.to_str().unwrap()));
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+
+// Independent system-bus peer; the tested child redirects its system bus to this private bus.
+struct AccountsPeer {
+    mode: std::sync::Arc<AtomicUsize>,
+    state: std::sync::Arc<std::sync::Mutex<Value>>,
+    stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    thread: Option<std::thread::JoinHandle<()>>,
+}
+impl AccountsPeer {
+    fn start(scene: &Scene, mode: usize) -> Self {
+        use hexface::desktop_bus::{
+            BusMessage, BusMessageKind as K, BusValue as B, DesktopBusConnection,
+        };
+        let mut bus = DesktopBusConnection::connect_address(&scene.address).unwrap();
+        assert_eq!(bus.request_name("org.freedesktop.Accounts", 4).unwrap(), 1);
+        let mode = std::sync::Arc::new(AtomicUsize::new(mode));
+        let state = std::sync::Arc::new(std::sync::Mutex::new(
+            serde_json::json!({"finds":0,"sets":[],"owner":bus.unique_name()}),
+        ));
+        let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let (control, observed, ending) = (mode.clone(), state.clone(), stop.clone());
+        let thread = std::thread::spawn(move || {
+            let user = "/org/freedesktop/Accounts/User42";
+            let mut held: Vec<BusMessage> = vec![];
+            while !ending.load(Ordering::SeqCst) {
+                if control.load(Ordering::SeqCst) != 3 {
+                    for m in held.drain(..) {
+                        let _ = bus.reply(&m, vec![B::ObjectPath(user.into())]);
+                    }
+                }
+                let Some(m) = bus.receive(Duration::from_millis(10)).unwrap() else {
+                    continue;
+                };
+                if m.kind != K::MethodCall {
+                    continue;
+                }
+                match (
+                    m.path.as_deref(),
+                    m.interface.as_deref(),
+                    m.member.as_deref(),
+                ) {
+                    (
+                        Some("/org/freedesktop/Accounts"),
+                        Some("org.freedesktop.Accounts"),
+                        Some("FindUserById"),
+                    ) => {
+                        use std::os::unix::fs::MetadataExt;
+                        assert_eq!(
+                            m.body,
+                            vec![B::I64(i64::from(
+                                std::fs::metadata("/proc/self").unwrap().uid()
+                            ))]
+                        );
+                        let mut state = observed.lock().unwrap();
+                        state["finds"] = serde_json::json!(state["finds"].as_u64().unwrap() + 1);
+                        drop(state);
+                        match control.load(Ordering::SeqCst) {
+                            2 => {
+                                bus.reply(&m, vec![B::String("invalid object".into())])
+                                    .unwrap();
+                            }
+                            3 => held.push(m),
+                            _ => {
+                                bus.reply(&m, vec![B::ObjectPath(user.into())]).unwrap();
+                            }
+                        }
+                    }
+                    (Some(path), Some("org.freedesktop.DBus.Properties"), Some("Set"))
+                        if path == user =>
+                    {
+                        let [B::String(interface), B::String(property), B::Variant(value)] =
+                            m.body.as_slice()
+                        else {
+                            panic!("wrong property wire signature: {:?}", m.body)
+                        };
+                        assert_eq!(interface, "org.freedesktop.DisplayManager.AccountsService");
+                        assert_eq!(property, "BackgroundFile");
+                        let B::String(file) = value.as_ref() else {
+                            panic!("wrong BackgroundFile type")
+                        };
+                        observed.lock().unwrap()["sets"]
+                            .as_array_mut()
+                            .unwrap()
+                            .push(serde_json::json!(file));
+                        if control.load(Ordering::SeqCst) == 1 {
+                            bus.reply_error(
+                                &m,
+                                "org.freedesktop.DBus.Error.AccessDenied",
+                                vec![B::String("fixture denial".into())],
+                            )
+                            .unwrap();
+                        } else {
+                            bus.reply(&m, vec![]).unwrap();
+                        }
+                    }
+                    _ => {
+                        bus.reply_error(
+                            &m,
+                            "org.freedesktop.DBus.Error.UnknownMethod",
+                            vec![B::String("fixture method".into())],
+                        )
+                        .unwrap();
+                    }
+                }
+            }
+        });
+        Self {
+            mode,
+            state,
+            stop,
+            thread: Some(thread),
+        }
+    }
+    fn files(&self) -> Vec<String> {
+        self.state.lock().unwrap()["sets"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_str().unwrap().into())
+            .collect()
+    }
+}
+impl Drop for AccountsPeer {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::SeqCst);
+        if let Some(t) = self.thread.take() {
+            t.join().unwrap();
+        }
+    }
+}
+fn root_pixmap(c: &mut X11Connection) -> Option<u32> {
+    let pixmap = atom(c, "PIXMAP");
+    let p = property(c, "_XROOTPMAP_ID");
+    if p.property_type != Some(pixmap) || p.format != 32 || p.bytes_after != 0 {
+        return None;
+    }
+    let data = p.data?;
+    (data.units() == 1).then(|| u32::from_le_bytes(data.encoded().try_into().unwrap()))
+}
+fn root_file(c: &mut X11Connection, index: i32) -> Option<String> {
+    let string = atom(c, "STRING");
+    let p = property(c, &format!("XFDESKTOP_IMAGE_FILE_{index}"));
+    // Use a full property length (the generic helper intentionally reads only 64 bytes).
+    let a = atom(c, &format!("XFDESKTOP_IMAGE_FILE_{index}"));
+    let root = c.peer_window(c.screen().root).unwrap();
+    let p = if p.bytes_after > 0 {
+        c.get_property(root, a, None, 0, 4096, false).unwrap()
+    } else {
+        p
+    };
+    if p.property_type != Some(string) || p.format != 8 || p.bytes_after != 0 {
+        return None;
+    }
+    String::from_utf8(p.data?.encoded().strip_suffix(&[0])?.to_vec()).ok()
+}
+fn pixmap_pixel(scene: &Scene, pixmap: u32, x: u16, y: u16) -> Option<[u8; 3]> {
+    use std::io::{Read, Write};
+    let native = X11Display::parse(&scene.display).unwrap();
+    let mut stream = std::os::unix::net::UnixStream::connect(native.socket_path()).unwrap();
+    let sdk = X11Connection::from_stream(
+        stream.try_clone().unwrap(),
+        native.screen,
+        None,
+        Duration::from_secs(2),
+    )
+    .unwrap();
+    let masks = [
+        sdk.screen().visual.red_mask,
+        sdk.screen().visual.green_mask,
+        sdk.screen().visual.blue_mask,
+    ];
+    let little = sdk.setup().image_little_endian;
+    drop(sdk);
+    let mut request = vec![73, 2, 5, 0];
+    request.extend(pixmap.to_le_bytes());
+    request.extend(x.to_le_bytes());
+    request.extend(y.to_le_bytes());
+    request.extend(1u16.to_le_bytes());
+    request.extend(1u16.to_le_bytes());
+    request.extend(u32::MAX.to_le_bytes());
+    stream.write_all(&request).unwrap();
+    stream
+        .set_read_timeout(Some(Duration::from_secs(2)))
+        .unwrap();
+    let mut header = [0; 32];
+    stream.read_exact(&mut header).unwrap();
+    if header[0] != 1 {
+        return None;
+    }
+    let len = u32::from_le_bytes(header[4..8].try_into().unwrap()) as usize * 4;
+    assert!(len <= 16);
+    let mut bytes = vec![0; len];
+    stream.read_exact(&mut bytes).unwrap();
+    let mut raw = [0; 4];
+    if little {
+        raw[..len.min(4)].copy_from_slice(&bytes[..len.min(4)]);
+    } else {
+        raw[4 - len.min(4)..].copy_from_slice(&bytes[..len.min(4)]);
+    }
+    let value = if little {
+        u32::from_le_bytes(raw)
+    } else {
+        u32::from_be_bytes(raw)
+    };
+    Some(masks.map(|m| {
+        let max = m >> m.trailing_zeros();
+        ((((value & m) >> m.trailing_zeros()) as u64 * 255 + u64::from(max) / 2) / u64::from(max))
+            as u8
+    }))
+}
+#[test]
+fn primary_root_pixmap_filename_removal_and_missing_accounts_are_independently_observable() {
+    let mut scene = Scene::new();
+    let image = scene.root.join("primary.png");
+    png(&image, [185, 25, 45]);
+    backdrop_colors_channel(&scene, Some(&image), 3);
+    start_xfconf(&mut scene);
+    scene.start("publication", true);
+    let mut c = observe(&scene);
+    scene.until("Primary root pixmap and STRING filename publish", || {
+        root_file(&mut c, -1).as_deref() == image.to_str()
+            && root_pixmap(&mut c)
+                .is_some_and(|p| pixmap_pixel(&scene, p, 300, 200) == Some([185, 25, 45]))
+    });
+    scene.until("Missing AccountsService remains optional", || {
+        scene.state("publication").is_some_and(|s| {
+            s["wallpaper_publication"]["accounts"]["state"] == "unavailable" && s["active"] == true
+        })
+    });
+    assert!(root_file(&mut c, 0).is_none());
+    backdrop_property(&scene, "image-style", "int", "0");
+    scene.until(
+        "Removing the image removes filename but retains gradient pixmap",
+        || {
+            root_file(&mut c, -1).is_none()
+                && root_pixmap(&mut c)
+                    .is_some_and(|p| pixmap_pixel(&scene, p, 400, 200) == Some([188; 3]))
+        },
+    );
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+    assert!(root_pixmap(&mut c).is_none());
+    assert!(
+        property(&mut c, "_HEX_DESKTOP_ROOT_WALLPAPER")
+            .data
+            .is_none()
+    );
+}
+#[test]
+fn accounts_typed_success_denial_malformed_lookup_and_empty_background_never_block_rendering() {
+    let mut scene = Scene::new();
+    scene.system_address = Some(scene.address.clone());
+    let peer = AccountsPeer::start(&scene, 0);
+    let a = scene.root.join("red.png");
+    let b = scene.root.join("blue.png");
+    png(&a, [180, 25, 40]);
+    png(&b, [20, 40, 180]);
+    backdrop_colors_channel(&scene, Some(&a), 3);
+    start_xfconf(&mut scene);
+    scene.start("accounts", true);
+    scene.until(
+        "Successful typed BackgroundFile request acknowledged",
+        || {
+            peer.files()
+                .last()
+                .is_some_and(|s| s == a.to_str().unwrap())
+                && scene
+                    .state("accounts")
+                    .is_some_and(|s| s["wallpaper_publication"]["accounts"]["state"] == "requested")
+        },
+    );
+    peer.mode.store(1, Ordering::SeqCst);
+    backdrop_property(&scene, "last-image", "string", b.to_str().unwrap());
+    scene.until(
+        "Denied AccountsService request preserves successful blue rendering",
+        || {
+            scene.state("accounts").is_some_and(|s| {
+                s["wallpaper_publication"]["accounts"]["error"]
+                    .as_str()
+                    .is_some_and(|e| e.contains("AccessDenied"))
+                    && scene.try_center_pixel(s["surfaces"][0]["id"].as_u64().unwrap())
+                        == Some([20, 40, 180])
+            })
+        },
+    );
+    let sets = peer.files().len();
+    peer.mode.store(2, Ordering::SeqCst);
+    backdrop_property(&scene, "last-image", "string", a.to_str().unwrap());
+    scene.until("Malformed lookup is diagnostic and never writes", || {
+        scene.state("accounts").is_some_and(|s| {
+            s["wallpaper_publication"]["accounts"]["error"]
+                .as_str()
+                .is_some_and(|e| e.contains("user object reply"))
+        })
+    });
+    assert_eq!(peer.files().len(), sets);
+    peer.mode.store(0, Ordering::SeqCst);
+    backdrop_property(&scene, "image-style", "int", "0");
+    scene.until("Image removal sends empty BackgroundFile", || {
+        peer.files().last().is_some_and(String::is_empty)
+    });
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+    let terminal = std::fs::read(scene.root.join("accounts.json")).unwrap();
+    std::thread::sleep(Duration::from_millis(100));
+    assert_eq!(
+        std::fs::read(scene.root.join("accounts.json")).unwrap(),
+        terminal
+    );
+}
+#[test]
+fn stale_and_timed_out_accounts_lookups_cannot_write_a_retired_wallpaper() {
+    let mut scene = Scene::new();
+    scene.system_address = Some(scene.address.clone());
+    let peer = AccountsPeer::start(&scene, 3);
+    let a = scene.root.join("old.png");
+    let b = scene.root.join("new.png");
+    png(&a, [180, 20, 30]);
+    png(&b, [20, 30, 180]);
+    backdrop_colors_channel(&scene, Some(&a), 3);
+    start_xfconf(&mut scene);
+    scene.start("stale-accounts", true);
+    scene.until("Fake lookup is in flight", || {
+        peer.state.lock().unwrap()["finds"].as_u64().unwrap() > 0
+    });
+    backdrop_property(&scene, "last-image", "string", b.to_str().unwrap());
+    scene.until(
+        "New source is visibly installed despite blocked AccountsService",
+        || {
+            scene.state("stale-accounts").is_some_and(|s| {
+                scene.try_center_pixel(s["surfaces"][0]["id"].as_u64().unwrap())
+                    == Some([20, 30, 180])
+            })
+        },
+    );
+    peer.mode.store(0, Ordering::SeqCst);
+    scene.until("Only newest background can be requested", || {
+        peer.files() == vec![b.to_str().unwrap()]
+    });
+    // A second blocked lookup times out rather than stalling desktop commands or quit.
+    peer.mode.store(3, Ordering::SeqCst);
+    backdrop_property(&scene, "last-image", "string", a.to_str().unwrap());
+    scene.until("Bounded lookup timeout is reported", || {
+        scene.state("stale-accounts").is_some_and(|s| {
+            s["wallpaper_publication"]["accounts"]["state"] == "unavailable"
+                && s["wallpaper_publication"]["accounts"]["generation"]
+                    == s["wallpaper_publication"]["root"]["generation"]
+        })
+    });
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+    peer.mode.store(0, Ordering::SeqCst);
+    std::thread::sleep(Duration::from_millis(100));
+    assert_eq!(peer.files(), vec![b.to_str().unwrap()]);
+}
+#[test]
+fn successor_root_wallpaper_and_filename_survive_old_owner_cleanup() {
+    let mut scene = Scene::new();
+    let image = scene.root.join("old.png");
+    png(&image, [180, 20, 30]);
+    backdrop_colors_channel(&scene, Some(&image), 3);
+    start_xfconf(&mut scene);
+    scene.start("old-wallpaper", true);
+    let mut c = observe(&scene);
+    scene.until("Old root publication is ready", || {
+        root_file(&mut c, -1).as_deref() == image.to_str()
+    });
+    let old = root_pixmap(&mut c).unwrap();
+    let successor = peer(&mut c);
+    claim(&mut c, "_NET_DESKTOP_MANAGER_S0", successor);
+    claim(&mut c, "XFDESKTOP_SELECTION_0", successor);
+    root_set(
+        &mut c,
+        "_XROOTPMAP_ID",
+        "PIXMAP",
+        X11PropertyData::from_words(vec![0x12345678]).unwrap(),
+    );
+    root_set(
+        &mut c,
+        "XFDESKTOP_IMAGE_FILE_-1",
+        "STRING",
+        X11PropertyData::from_bytes(b"successor.png\0".to_vec()).unwrap(),
+    );
+    root_set(
+        &mut c,
+        "_HEX_DESKTOP_ROOT_WALLPAPER",
+        "CARDINAL",
+        X11PropertyData::from_words(vec![successor.id(), 99, 0, 0x12345678]).unwrap(),
+    );
+    assert!(!scene.wait_exit(1).success());
+    assert_eq!(root_pixmap(&mut c), Some(0x12345678));
+    assert_ne!(root_pixmap(&mut c), Some(old));
+    assert_eq!(root_file(&mut c, -1).as_deref(), Some("successor.png"));
+    assert_eq!(
+        selection(&mut c, "_NET_DESKTOP_MANAGER_S0"),
+        Some(successor.id())
+    );
+}
+#[test]
+fn only_primary_changes_publish_accounts_and_monitor_indexed_root_files() {
+    let mut scene = Scene::new();
+    scene.system_address = Some(scene.address.clone());
+    let peer = AccountsPeer::start(&scene, 0);
+    let server = fakes::FakeXorg::start_with_root(
+        &[
+            fakes::FakeXorgDevice::Keyboard,
+            fakes::FakeXorgDevice::Mouse,
+        ],
+        &scene.root.join("publication-xorg"),
+    );
+    scene.display = server.name();
+    server.tool_ok("xrandr", &["--addmode", "DUMMY1", "640x480"]);
+    server.tool_ok(
+        "xrandr",
+        &[
+            "--output",
+            "DUMMY0",
+            "--mode",
+            "640x480",
+            "--pos",
+            "0x0",
+            "--primary",
+            "--output",
+            "DUMMY1",
+            "--mode",
+            "640x480",
+            "--pos",
+            "640x0",
+            "--fb",
+            "1280x480",
+        ],
+    );
+    let a = scene.root.join("primary.png");
+    let b = scene.root.join("secondary.png");
+    let d = scene.root.join("new-secondary.png");
+    png(&a, [180, 20, 30]);
+    png(&b, [20, 180, 30]);
+    png(&d, [20, 30, 180]);
+    let directory = scene.root.join("config/xfce4/xfconf/xfce-perchannel-xml");
+    std::fs::create_dir_all(&directory).unwrap();
+    let mut xml = String::from(
+        r#"<channel name="xfce4-desktop" version="1.0"><property name="last-settings-migration-version" type="uint" value="1"/><property name="backdrop" type="empty"><property name="screen0" type="empty">"#,
+    );
+    for (name, image) in [("DUMMY0", &a), ("DUMMY1", &b)] {
+        xml.push_str(&format!(r#"<property name="monitor{name}" type="empty"><property name="workspace0" type="empty"><property name="image-style" type="int" value="3"/><property name="last-image" type="string" value="{}"/></property></property>"#,image.display()));
+    }
+    xml.push_str("</property></property></channel>");
+    std::fs::write(directory.join("xfce4-desktop.xml"), xml).unwrap();
+    start_xfconf(&mut scene);
+    scene.start("primary-only", true);
+    let mut c = observe(&scene);
+    scene.until("Only primary file is published initially", || {
+        peer.files()
+            .last()
+            .is_some_and(|s| s == a.to_str().unwrap())
+            && root_file(&mut c, -1).as_deref() == a.to_str()
+    });
+    let pixmap = root_pixmap(&mut c);
+    let initial_files = peer.files();
+    good(xfconf_query(
+        &scene,
+        &[
+            "-p",
+            "/backdrop/screen0/monitorDUMMY1/workspace0/last-image",
+            "-s",
+            d.to_str().unwrap(),
+        ],
+    ));
+    scene.until("Secondary image changes independently", || {
+        output_pixels(&scene, "primary-only").get("DUMMY1") == Some(&[20, 30, 180])
+    });
+    std::thread::sleep(Duration::from_millis(150));
+    assert_eq!(peer.files(), initial_files);
+    assert_eq!(root_pixmap(&mut c), pixmap);
+    server.tool_ok("xrandr", &["--output", "DUMMY1", "--primary"]);
+    scene.until(
+        "Primary replacement moves the indexed filename and background request",
+        || {
+            peer.files()
+                .last()
+                .is_some_and(|s| s == d.to_str().unwrap())
+                && root_file(&mut c, 0).as_deref() == d.to_str()
+                && root_file(&mut c, -1).is_none()
+        },
+    );
+    let p = root_pixmap(&mut c).unwrap();
+    assert_eq!(pixmap_pixel(&scene, p, 300, 200), Some([20, 30, 180]));
+    server.tool_ok(
+        "xrandr",
+        &[
+            "--output",
+            "DUMMY0",
+            "--noprimary",
+            "--output",
+            "DUMMY1",
+            "--noprimary",
+        ],
+    );
+    scene.until(
+        "The installed SDK uses its first-monitor primary fallback",
+        || {
+            root_file(&mut c, -1).as_deref() == a.to_str()
+                && root_file(&mut c, 0).is_none()
+                && peer
+                    .files()
+                    .last()
+                    .is_some_and(|p| p == a.to_str().unwrap())
+        },
+    );
+    server.tool_ok(
+        "xrandr",
+        &["--output", "DUMMY0", "--off", "--output", "DUMMY1", "--off"],
+    );
+    scene.until("No desktops clears owned compatibility state", || {
+        root_pixmap(&mut c).is_none() && root_file(&mut c, -1).is_none()
+    });
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+
+#[test]
+fn replacement_accounts_owner_requires_a_fresh_user_lookup() {
+    let mut scene = Scene::new();
+    scene.system_address = Some(scene.address.clone());
+    let old = AccountsPeer::start(&scene, 3);
+    let a = scene.root.join("old.png");
+    let b = scene.root.join("new.png");
+    png(&a, [180, 20, 30]);
+    png(&b, [20, 30, 180]);
+    backdrop_colors_channel(&scene, Some(&a), 3);
+    start_xfconf(&mut scene);
+    scene.start("account-owner", true);
+    scene.until("Old user lookup has started", || {
+        old.state.lock().unwrap()["finds"].as_u64().unwrap() > 0
+    });
+    let old_owner = old.state.lock().unwrap()["owner"].clone();
+    drop(old);
+    let replacement = AccountsPeer::start(&scene, 0);
+    assert_ne!(replacement.state.lock().unwrap()["owner"], old_owner);
+    backdrop_property(&scene, "last-image", "string", b.to_str().unwrap());
+    scene.until(
+        "New owner receives its own qualified lookup and filename",
+        || {
+            let snapshot = replacement.state.lock().unwrap().clone();
+            replacement
+                .files()
+                .last()
+                .is_some_and(|file| file == b.to_str().unwrap())
+                && snapshot["finds"].as_u64().unwrap() >= replacement.files().len() as u64
+                && !replacement.files().is_empty()
+                && scene.state("account-owner").is_some_and(|s| {
+                    s["wallpaper_publication"]["accounts"]["owner"] == snapshot["owner"]
+                })
+        },
+    );
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+#[test]
+fn foreign_root_properties_survive_normal_release_with_unchanged_desktop_selections() {
+    let mut scene = Scene::new();
+    scene.start("replaced-root", true);
+    let mut c = observe(&scene);
+    scene.until("Owned root image exists", || root_pixmap(&mut c).is_some());
+    root_set(
+        &mut c,
+        "_XROOTPMAP_ID",
+        "PIXMAP",
+        X11PropertyData::from_words(vec![0x12345678]).unwrap(),
+    );
+    root_set(
+        &mut c,
+        "XFDESKTOP_IMAGE_FILE_-1",
+        "STRING",
+        X11PropertyData::from_bytes(b"foreign.png\0".to_vec()).unwrap(),
+    );
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(0).success());
+    assert_eq!(root_pixmap(&mut c), Some(0x12345678));
+    assert_eq!(root_file(&mut c, -1).as_deref(), Some("foreign.png"));
+}
+#[test]
+fn root_compatibility_samples_follow_image_placement_alpha_and_fractional_output_scale() {
+    let mut scene = Scene::new();
+    let image = scene.root.join("two-pixel.png");
+    use hexface::{
+        color::RgbProfile,
+        geometry::PixelDimensions,
+        png::{PngEncodeOptions, encode_png_rgba},
+        surface::RgbaPixel,
+    };
+    std::fs::write(
+        &image,
+        encode_png_rgba(
+            PixelDimensions::new(2, 1).unwrap(),
+            &[
+                RgbaPixel::new(200, 0, 0, 128),
+                RgbaPixel::new(0, 0, 200, 255),
+            ],
+            RgbProfile::Srgb,
+            PngEncodeOptions::default(),
+        )
+        .unwrap()
+        .into_bytes(),
+    )
+    .unwrap();
+    backdrop_colors_channel(&scene, Some(&image), 1);
+    start_xfconf(&mut scene);
+    scene.start("root-placement", true);
+    backdrop_property(&scene, "color-style", "int", "3");
+    let mut c = observe(&scene);
+    scene.until(
+        "Centered alpha pixels compose on the opaque root compatibility canvas",
+        || {
+            root_pixmap(&mut c).is_some_and(|p| {
+                pixmap_pixel(&scene, p, 399, 299) == Some([100, 0, 0])
+                    && pixmap_pixel(&scene, p, 400, 299) == Some([0, 0, 200])
+                    && pixmap_pixel(&scene, p, 0, 0) == Some([0, 0, 0])
+            })
+        },
+    );
+    backdrop_property(&scene, "image-style", "int", "2");
+    scene.until("Tiled pixels repeat at native size", || {
+        root_pixmap(&mut c).is_some_and(|p| {
+            pixmap_pixel(&scene, p, 0, 70) == Some([100, 0, 0])
+                && pixmap_pixel(&scene, p, 799, 70) == Some([0, 0, 200])
+        })
+    });
+    for mode in [3, 4, 5, 6] {
+        backdrop_property(&scene, "image-style", "int", &mode.to_string());
+        scene.until(
+            "Scaled source endpoints remain correctly composited",
+            || {
+                root_pixmap(&mut c).is_some_and(|p| {
+                    pixmap_pixel(&scene, p, 0, 300) == Some([100, 0, 0])
+                        && pixmap_pixel(&scene, p, 799, 300) == Some([0, 0, 200])
+                })
+            },
+        );
+    }
+    let output = c.discover_outputs(&Default::default()).unwrap().outputs[0].id;
+    c.set_output_scale(output, hexface::ScaleFactor::new(7, 4).unwrap())
+        .unwrap();
+    c.synchronize().unwrap();
+    scene.until(
+        "Fractional scaling preserves physical root compatibility samples",
+        || {
+            scene
+                .state("root-placement")
+                .is_some_and(|s| s["surfaces"][0]["scale"]["numerator"] == 7)
+                && root_pixmap(&mut c).is_some_and(|p| {
+                    pixmap_pixel(&scene, p, 0, 300) == Some([100, 0, 0])
+                        && pixmap_pixel(&scene, p, 799, 300) == Some([0, 0, 200])
+                })
+        },
+    );
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+
+fn file_records(scene: &Scene, label: &str) -> Vec<Value> {
+    scene
+        .state(label)
+        .and_then(|v| {
+            v["desktop_actions"]["file_model"]["records"]
+                .as_array()
+                .cloned()
+        })
+        .unwrap_or_default()
+}
+fn visible_files(scene: &Scene, label: &str) -> Vec<(String, Value)> {
+    let Some(state) = scene.state(label) else {
+        return vec![];
+    };
+    state["desktop_actions"]["icons"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .flat_map(|v| {
+            v["items"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|i| i["regular"] == true)
+                .map(|i| (v["output"].as_str().unwrap().to_owned(), i.clone()))
+        })
+        .collect()
+}
+#[test]
+fn live_file_model_updates_bursts_rename_overwrite_attributes_directory_errors_and_xdg_relocation()
+{
+    use std::os::unix::fs::PermissionsExt;
+    let mut scene = Scene::new();
+    scene.start("live-files", true);
+    scene.until("Desktop directory is created asynchronously", || {
+        scene.root.join("Desktop").is_dir()
+    });
+    let desktop = scene.root.join("Desktop");
+    std::fs::write(desktop.join("a.txt"), b"a").unwrap();
+    std::fs::write(desktop.join("b.txt"), b"b").unwrap();
+    scene.until("Live files appear without reload", || {
+        visible_files(&scene, "live-files").len() == 2
+    });
+    let old = visible_files(&scene, "live-files")
+        .into_iter()
+        .find(|(_, i)| i["name"] == "a.txt")
+        .unwrap()
+        .1["id"]
+        .clone();
+    std::fs::rename(desktop.join("a.txt"), desktop.join("renamed.txt")).unwrap();
+    scene.until("Rename retains file model identity", || {
+        visible_files(&scene, "live-files")
+            .iter()
+            .any(|(_, i)| i["name"] == "renamed.txt" && i["id"] == old)
+    });
+    std::fs::rename(desktop.join("renamed.txt"), desktop.join("b.txt")).unwrap();
+    scene.until("Rename overwrite never duplicates an icon", || {
+        let files = visible_files(&scene, "live-files");
+        files.len() == 1 && files[0].1["name"] == "b.txt"
+    });
+    std::fs::set_permissions(
+        desktop.join("b.txt"),
+        std::fs::Permissions::from_mode(0o444),
+    )
+    .unwrap();
+    scene.until(
+        "Attribute events change decorative read-only emblems",
+        || {
+            visible_files(&scene, "live-files").iter().any(|(_, i)| {
+                i["emblems"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|e| e == "emblem-readonly")
+            })
+        },
+    );
+    for n in 0..15 {
+        std::fs::write(desktop.join(format!("burst-{n}")), b"x").unwrap();
+    }
+    std::fs::remove_file(desktop.join("b.txt")).unwrap();
+    scene.until("Burst reconciles to one complete current inventory", || {
+        visible_files(&scene, "live-files").len() == 15
+    });
+    // Pause only the private fixture so replacement cannot race automatic recreation.
+    good(
+        scene
+            .command("kill")
+            .args(["-STOP", &scene.children[0].id().to_string()])
+            .output()
+            .unwrap(),
+    );
+    std::fs::rename(&desktop, scene.root.join("old-desktop")).unwrap();
+    std::fs::write(&desktop, b"existing data").unwrap();
+    good(
+        scene
+            .command("kill")
+            .args(["-CONT", &scene.children[0].id().to_string()])
+            .output()
+            .unwrap(),
+    );
+    scene.until(
+        "Regular file at desktop path reports error and retires stale icons",
+        || {
+            scene.state("live-files").is_some_and(|s| {
+                s["desktop_actions"]["file_model"]["error"]
+                    .as_str()
+                    .is_some_and(|e| e.contains("not a directory"))
+            }) && visible_files(&scene, "live-files").is_empty()
+        },
+    );
+    assert_eq!(std::fs::read(&desktop).unwrap(), b"existing data");
+    std::fs::write(
+        scene.root.join("config/user-dirs.dirs"),
+        "XDG_DESKTOP_DIR=\"$HOME/New Desktop\"\n",
+    )
+    .unwrap();
+    scene.until("XDG directory change recovers without restarting", || {
+        scene.root.join("New Desktop").is_dir()
+    });
+    std::fs::write(scene.root.join("New Desktop/current.txt"), b"new").unwrap();
+    scene.until("New directory owns the file inventory", || {
+        let files = visible_files(&scene, "live-files");
+        files.len() == 1 && files[0].1["name"] == "current.txt"
+    });
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(0).success());
+    let bytes = std::fs::read(scene.root.join("live-files.json")).unwrap();
+    std::fs::write(scene.root.join("New Desktop/late"), b"").unwrap();
+    std::thread::sleep(Duration::from_millis(250));
+    assert_eq!(
+        std::fs::read(scene.root.join("live-files.json")).unwrap(),
+        bytes
+    );
+}
+#[test]
+fn visibility_preferences_keep_hidden_identity_and_monitor_hints_across_primary_replacement() {
+    let mut scene = Scene::new();
+    let server = fakes::FakeXorg::start_with_root(
+        &[
+            fakes::FakeXorgDevice::Keyboard,
+            fakes::FakeXorgDevice::Mouse,
+        ],
+        &scene.root.join("files-xorg"),
+    );
+    scene.display = server.name();
+    server.tool_ok("xrandr", &["--addmode", "DUMMY1", "640x480"]);
+    server.tool_ok(
+        "xrandr",
+        &[
+            "--output",
+            "DUMMY0",
+            "--mode",
+            "640x480",
+            "--pos",
+            "0x0",
+            "--primary",
+            "--output",
+            "DUMMY1",
+            "--mode",
+            "640x480",
+            "--pos",
+            "640x0",
+            "--fb",
+            "1280x480",
+        ],
+    );
+    let desktop = scene.root.join("Desktop");
+    std::fs::create_dir(&desktop).unwrap();
+    std::fs::write(desktop.join("visible.txt"), b"x").unwrap();
+    std::fs::write(desktop.join(".hidden"), b"").unwrap();
+    std::fs::write(desktop.join("backup~"), b"x").unwrap();
+    std::fs::write(
+        desktop.join("foreign.desktop"),
+        b"[Desktop Entry]\nName=Foreign\nOnlyShowIn=GNOME;\n",
+    )
+    .unwrap();
+    let uri = hexface::hex_desktop::policy::file_uri(&desktop.join("visible.txt")).unwrap();
+    std::fs::write(scene.root.join("scales.hex-desktop.metadata.json"),serde_json::to_vec(&serde_json::json!({"version":1,"items":{uri:{"monitor":"DUMMY1","emblems":["emblem-favorite"]}}})).unwrap()).unwrap();
+    start_xfconf(&mut scene);
+    scene.start("file-visibility", true);
+    scene.until(
+        "Assigned file appears once on the secondary monitor",
+        || {
+            let items = visible_files(&scene, "file-visibility");
+            items.len() == 1 && items[0].0 == "DUMMY1"
+        },
+    );
+    let hidden = file_records(&scene, "file-visibility")
+        .iter()
+        .find(|i| i["name"] == ".hidden")
+        .unwrap()["id"]
+        .clone();
+    for (key, kind) in [
+        ("show-home", "Home"),
+        ("show-filesystem", "Filesystem"),
+        ("show-trash", "Trash"),
+    ] {
+        good(xfconf_query(
+            &scene,
+            &[
+                "-p",
+                &format!("/desktop-icons/file-icons/{key}"),
+                "-n",
+                "-t",
+                "bool",
+                "-s",
+                "false",
+            ],
+        ));
+        scene.until("Special visibility toggles consume live settings", || {
+            scene.state("file-visibility").is_some_and(|s| {
+                s["desktop_actions"]["icons"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .all(|v| {
+                        v["items"]
+                            .as_array()
+                            .unwrap()
+                            .iter()
+                            .all(|i| i["kind"] != kind)
+                    })
+            })
+        });
+    }
+    good(xfconf_query(
+        &scene,
+        &[
+            "-p",
+            "/desktop-icons/show-hidden-files",
+            "-n",
+            "-t",
+            "bool",
+            "-s",
+            "true",
+        ],
+    ));
+    scene.until(
+        "Hidden, backup and excluded launchers retain their identities when shown",
+        || {
+            let files = visible_files(&scene, "file-visibility");
+            files.len() == 4
+                && files
+                    .iter()
+                    .any(|(_, i)| i["name"] == ".hidden" && i["id"] == hidden)
+        },
+    );
+    good(xfconf_query(
+        &scene,
+        &[
+            "-p",
+            "/desktop-icons/primary",
+            "-n",
+            "-t",
+            "bool",
+            "-s",
+            "true",
+        ],
+    ));
+    scene.until(
+        "Primary-only overrides assigned monitor without deleting its hint",
+        || {
+            visible_files(&scene, "file-visibility")
+                .iter()
+                .all(|(o, _)| o == "DUMMY0")
+        },
+    );
+    server.tool_ok("xrandr", &["--output", "DUMMY1", "--primary"]);
+    scene.until(
+        "New primary gets exactly one copy of each visible file",
+        || {
+            let files = visible_files(&scene, "file-visibility");
+            files.len() == 4 && files.iter().all(|(o, _)| o == "DUMMY1")
+        },
+    );
+    good(xfconf_query(
+        &scene,
+        &["-p", "/desktop-icons/show-hidden-files", "-s", "false"],
+    ));
+    good(scene.run(&["--arrange"]));
+    assert!(
+        file_records(&scene, "file-visibility")
+            .iter()
+            .any(|i| i["id"] == hidden)
+    );
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+#[test]
+fn native_metadata_icons_labels_emblems_custom_pixels_and_live_themes_keep_literal_file_targets() {
+    use hexface::{settings_publication::SettingsPublisher, x11::xsettings::X11SettingValue as V};
+    let mut scene = Scene::new();
+    let desktop = scene.root.join("Desktop");
+    std::fs::create_dir(&desktop).unwrap();
+    let path = desktop.join("literal.desktop");
+    let icon = scene.root.join("custom.png");
+    png(&icon, [180, 20, 40]);
+    std::fs::write(&path,format!("[Desktop Entry]\nName=Fallback\nName[C]=Decorative title\nComment[C]=Decorative comment\nIcon={}\nExec=/not/executed\n",icon.display())).unwrap();
+    let uri = hexface::hex_desktop::policy::file_uri(&path).unwrap();
+    std::fs::write(
+        scene.root.join("scales.hex-desktop.metadata.json"),
+        serde_json::to_vec(
+            &serde_json::json!({"version":1,"items":{uri.clone():{"emblems":["emblem-favorite"]}}}),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let mut publisher = SettingsPublisher::connect(&scene.display).unwrap();
+    for (theme, color) in [("HexRed", [180, 20, 40]), ("HexBlue", [20, 40, 180])] {
+        let root = scene.root.join("data/icons").join(theme);
+        std::fs::create_dir_all(root.join("32x32/apps")).unwrap();
+        std::fs::write(root.join("index.theme"),format!("[Icon Theme]\nName={theme}\nDirectories=32x32/apps\n[32x32/apps]\nSize=32\nType=Fixed\nContext=Applications\n")).unwrap();
+        png(&root.join("32x32/apps/hexface-test.png"), color);
+    }
+    publisher
+        .publish(&std::collections::BTreeMap::from([(
+            "Net/IconThemeName".into(),
+            V::String(b"HexRed".as_slice().into()),
+        )]))
+        .unwrap();
+    scene.start("file-metadata", true);
+    scene.until(
+        "Localized caption and custom icon do not replace operational identity",
+        || {
+            visible_files(&scene, "file-metadata").iter().any(|(_, i)| {
+                i["label"] == "Decorative title"
+                    && i["uri"] == uri
+                    && i["name"] == "literal.desktop"
+                    && i["resolved_icon"] == "file-content"
+                    && i["emblems"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .any(|e| e == "emblem-favorite")
+            })
+        },
+    );
+    let art_visible = |color: [u8; 3]| {
+        let Some(state) = scene.state("file-metadata") else {
+            return false;
+        };
+        let Some(window) = state["surfaces"][0]["id"].as_u64() else {
+            return false;
+        };
+        let Some((_, item)) = visible_files(&scene, "file-metadata")
+            .into_iter()
+            .find(|(_, i)| i["name"] == "literal.desktop")
+        else {
+            return false;
+        };
+        let x = item["bounds"][0].as_i64().unwrap().max(0) as u32;
+        let y = item["bounds"][1].as_i64().unwrap().max(0) as u32;
+        let points = (0..5)
+            .flat_map(|dy| (0..5).map(move |dx| (x + dx * 8, y + dy * 8)))
+            .collect::<Vec<_>>();
+        scene
+            .samples(window, &points)
+            .is_some_and(|samples| samples.contains(&color))
+    };
+    scene.until("Custom source pixels reach the native icon surface", || {
+        art_visible([180, 20, 40])
+    });
+    let id = visible_files(&scene, "file-metadata")[0].1["id"].clone();
+    std::fs::write(
+        &path,
+        "[Desktop Entry]\nName[C]=Changed caption\nIcon=hexface-test\n",
+    )
+    .unwrap();
+    scene.until("Updated metadata uses installed theme resolution", || {
+        visible_files(&scene, "file-metadata").iter().any(|(_, i)| {
+            i["id"] == id && i["label"] == "Changed caption" && i["resolved_icon"] == "hexface-test"
+        })
+    });
+    let old = visible_files(&scene, "file-metadata")[0].1["theme_revision"]
+        .as_u64()
+        .unwrap();
+    publisher
+        .publish(&std::collections::BTreeMap::from([(
+            "Net/IconThemeName".into(),
+            V::String(b"HexBlue".as_slice().into()),
+        )]))
+        .unwrap();
+    scene.until(
+        "Native theme changes invalidate the visible metadata presentation",
+        || {
+            visible_files(&scene, "file-metadata").iter().any(|(_, i)| {
+                i["id"] == id && i["theme_revision"].as_u64().unwrap() > old && i["uri"] == uri
+            })
+        },
+    );
+    scene.until(
+        "The replacement theme supplies new native icon pixels",
+        || art_visible([20, 40, 180]),
+    );
+    std::os::unix::fs::symlink("missing", desktop.join("broken")).unwrap();
+    scene.until(
+        "Broken symlink has a stable fallback and target tooltip",
+        || {
+            visible_files(&scene, "file-metadata").iter().any(|(_, i)| {
+                i["name"] == "broken" && i["tooltip"].as_str().unwrap().contains("(broken)")
+            })
+        },
+    );
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(0).success());
+}
+
+#[test]
+fn icon_grid_observes_live_workareas_gravity_fractional_density_and_restart_positions() {
+    use hexface::hex_desktop::icon_grid::Cell;
+    use hexface::hex_desktop::icon_positions::{Config, Document, Monitor, Position};
+    let mut scene = Scene::new();
+    let desktop = scene.root.join("Desktop");
+    std::fs::create_dir(&desktop).unwrap();
+    for n in 0..8 {
+        std::fs::write(desktop.join(format!("file{n}.txt")), b"data").unwrap();
+    }
+    let uri = hexface::hex_desktop::policy::file_uri(&desktop.join("file0.txt")).unwrap();
+    let directory = scene.root.join("config/xfce4/desktop");
+    std::fs::create_dir_all(&directory).unwrap();
+    let layout = Document {
+        configs: vec![Config {
+            level: 0,
+            monitors: std::collections::BTreeMap::from([(
+                "screen".into(),
+                Monitor {
+                    id: "screen".into(),
+                    display_name: "screen".into(),
+                    geometry: [0, 0, 800, 600],
+                },
+            )]),
+            icons: std::collections::BTreeMap::from([(
+                uri.clone(),
+                Position {
+                    cell: Cell { row: 2, col: 3 },
+                    last_seen: 123,
+                },
+            )]),
+        }],
+    };
+    std::fs::write(
+        directory.join("icons.screen0.yaml"),
+        layout.encode().unwrap(),
+    )
+    .unwrap();
+    let mut wire = observe(&scene);
+    let wm = peer(&mut wire);
+    let check = atom(&mut wire, "_NET_SUPPORTING_WM_CHECK");
+    let kind = atom(&mut wire, "WINDOW");
+    wire.change_peer_property(
+        wire.peer_window(wm.id()).unwrap(),
+        check,
+        kind,
+        &X11PropertyData::from_words(vec![wm.id()]).unwrap(),
+    )
+    .unwrap();
+    root_set(
+        &mut wire,
+        "_NET_SUPPORTING_WM_CHECK",
+        "WINDOW",
+        X11PropertyData::from_words(vec![wm.id()]).unwrap(),
+    );
+    let workarea_atom = atom(&mut wire, "_NET_WORKAREA");
+    root_set(
+        &mut wire,
+        "_NET_SUPPORTED",
+        "ATOM",
+        X11PropertyData::from_words(vec![workarea_atom.id()]).unwrap(),
+    );
+    root_set(
+        &mut wire,
+        "_NET_CURRENT_DESKTOP",
+        "CARDINAL",
+        X11PropertyData::from_words(vec![0]).unwrap(),
+    );
+    root_set(
+        &mut wire,
+        "_NET_WORKAREA",
+        "CARDINAL",
+        X11PropertyData::from_words(vec![31, 47, 700, 500]).unwrap(),
+    );
+    start_xfconf(&mut scene);
+    scene.start("grid", true);
+    scene.until(
+        "Saved source YAML cell and reserved workarea are observed",
+        || {
+            visible_files(&scene, "grid").iter().any(|(_, i)| {
+                i["uri"] == uri
+                    && i["cell"] == serde_json::json!([2, 3])
+                    && i["bounds"][0].as_i64().unwrap() >= 31
+                    && i["bounds"][1].as_i64().unwrap() >= 47
+            })
+        },
+    );
+    root_set(
+        &mut wire,
+        "_NET_WORKAREA",
+        "CARDINAL",
+        X11PropertyData::from_words(vec![60, 80, 300, 240]).unwrap(),
+    );
+    scene.until(
+        "Panels on every edge change actual icon-grid bounds",
+        || {
+            scene.state("grid").is_some_and(|s| {
+                s["desktop_actions"]["icons"][0]["grid"]["workarea"]
+                    == serde_json::json!([60, 80, 300, 240])
+            })
+        },
+    );
+    good(xfconf_query(
+        &scene,
+        &["-p", "/desktop-icons/gravity", "-n", "-t", "int", "-s", "7"],
+    ));
+    good(scene.run(&["--arrange"]));
+    scene.until("Bottom-right horizontal gravity is applied", || {
+        scene
+            .state("grid")
+            .is_some_and(|s| s["desktop_actions"]["icons"][0]["grid"]["gravity"] == 7)
+    });
+    let output = wire.discover_outputs(&Default::default()).unwrap().outputs[0].id;
+    wire.set_output_scale(output, hexface::ScaleFactor::new(5, 4).unwrap())
+        .unwrap();
+    wire.synchronize().unwrap();
+    scene.until(
+        "Fractional DPI updates logical grid geometry and retains current indices",
+        || {
+            scene
+                .state("grid")
+                .is_some_and(|s| s["surfaces"][0]["scale"]["numerator"] == 5)
+                && visible_files(&scene, "grid")
+                    .iter()
+                    .all(|(_, i)| i["cell"][0].as_u64().is_some())
+        },
+    );
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+    let saved =
+        Document::parse(&std::fs::read(directory.join("icons.screen0.yaml")).unwrap()).unwrap();
+    assert!(
+        saved.configs[0]
+            .icons
+            .contains_key(desktop.join("file0.txt").to_str().unwrap())
+    );
+    scene.start("grid-restart", true);
+    scene.until(
+        "Native restart reloads saved source-format positions",
+        || {
+            scene.state("grid-restart").is_some_and(|s| {
+                s["desktop_actions"]["positions"]["loaded"] == true
+                    && s["desktop_actions"]["positions"]["error"].is_null()
+            }) && visible_files(&scene, "grid-restart").len() == 8
+        },
+    );
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(2).success());
+}
+#[test]
+fn tiny_icon_workareas_keep_overflow_scrollable_and_malformed_layout_files_are_not_overwritten() {
+    let mut scene = Scene::new();
+    let desktop = scene.root.join("Desktop");
+    std::fs::create_dir(&desktop).unwrap();
+    for n in 0..80 {
+        std::fs::write(desktop.join(format!("item{n}")), b"x").unwrap();
+    }
+    let directory = scene.root.join("config/xfce4/desktop");
+    std::fs::create_dir_all(&directory).unwrap();
+    let file = directory.join("icons.screen0.yaml");
+    std::fs::write(&file, b"configs: *unsupported-alias").unwrap();
+    scene.start("overflow", true);
+    scene.until(
+        "Overflow is retained in distinct scroll pages despite refused saved input",
+        || {
+            visible_files(&scene, "overflow").len() == 80
+                && visible_files(&scene, "overflow")
+                    .iter()
+                    .any(|(_, i)| i["page"].as_u64().unwrap() > 0)
+                && scene
+                    .state("overflow")
+                    .is_some_and(|s| s["desktop_actions"]["positions"]["read_only"] == true)
+        },
+    );
+    scene.until("Invalid source has a recovery backup", || {
+        scene
+            .state("overflow")
+            .is_some_and(|s| s["desktop_actions"]["layouts"]["backup"].as_str().is_some())
+    });
+    click_layout_response(&scene, "overflow", -6);
+    let window = scene.state("overflow").unwrap()["surfaces"][0]["id"]
+        .as_u64()
+        .unwrap();
+    good(
+        scene
+            .command("xdotool")
+            .args(["mousemove", "--window", &window.to_string(), "400", "400"])
+            .output()
+            .unwrap(),
+    );
+    good(
+        scene
+            .command("xdotool")
+            .args(["click", "--repeat", "12", "--delay", "15", "5"])
+            .output()
+            .unwrap(),
+    );
+    scene.until("Native wheel scrolling reaches overflow icons", || {
+        scene.state("overflow").is_some_and(|s| {
+            s["desktop_actions"]["icons"][0]["scroll_y"]
+                .as_f64()
+                .unwrap_or(0.0)
+                > 0.0
+        }) && visible_files(&scene, "overflow")
+            .iter()
+            .any(|(_, i)| i["page"].as_u64().unwrap() > 0 && i["bounds"][1].as_i64().unwrap() < 600)
+    });
+    good(scene.run(&["--arrange"]));
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(0).success());
+    assert_eq!(
+        std::fs::read(&file).unwrap(),
+        b"configs: *unsupported-alias"
+    );
+}
+
+struct NativeThumbnailPeer {
+    state: std::sync::Arc<std::sync::Mutex<Value>>,
+    stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    thread: Option<std::thread::JoinHandle<()>>,
+}
+impl NativeThumbnailPeer {
+    fn start(scene: &Scene) -> Self {
+        use hexface::desktop_bus::{BusMessageKind as K, BusValue as B, DesktopBusConnection};
+        use hexface::hex_desktop::thumbnails::{PATH, SERVICE};
+        let mut bus = DesktopBusConnection::connect_address(&scene.address).unwrap();
+        assert_eq!(bus.request_name(SERVICE, 4).unwrap(), 1);
+        assert_eq!(
+            bus.request_name("org.freedesktop.thumbnails.Cache1", 4)
+                .unwrap(),
+            1
+        );
+        let state = std::sync::Arc::new(std::sync::Mutex::new(
+            serde_json::json!({"queues":0,"deleted":[]}),
+        ));
+        let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let (snapshot, ending, root) = (state.clone(), stop.clone(), scene.root.clone());
+        let thread = std::thread::spawn(move || {
+            let array = |v: Vec<String>| B::Array {
+                element_signature: "s".into(),
+                values: v.into_iter().map(B::String).collect(),
+            };
+            let mut handle = 0;
+            while !ending.load(Ordering::SeqCst) {
+                let Some(m) = bus.receive(Duration::from_millis(10)).unwrap() else {
+                    continue;
+                };
+                if m.kind != K::MethodCall {
+                    continue;
+                }
+                let mut ready = None;
+                let result = match m.member.as_deref() {
+                    Some("GetSupported") => vec![
+                        array(vec!["file".into(); 3]),
+                        array(vec![
+                            "image/png".into(),
+                            "application/octet-stream".into(),
+                            "text/plain".into(),
+                        ]),
+                    ],
+                    Some("GetFlavors") => vec![array(vec!["large".into()])],
+                    Some("GetSchedulers") => vec![array(vec!["default".into()])],
+                    Some("Queue") => {
+                        let [
+                            B::Array { values, .. },
+                            B::Array { .. },
+                            B::String(flavor),
+                            B::String(_),
+                            B::U32(_),
+                        ] = m.body.as_slice()
+                        else {
+                            panic!("Queue signature")
+                        };
+                        assert_eq!(flavor, "large");
+                        handle += 1;
+                        let mut uris = vec![];
+                        for value in values {
+                            let B::String(uri) = value else {
+                                panic!("Queue URI")
+                            };
+                            let path = root.join("cache/thumbnails/large").join(format!(
+                                "{}.png",
+                                hexface::hex_desktop::thumbnails::md5(uri.as_bytes())
+                            ));
+                            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+                            png(&path, [20, 40, 180]);
+                            uris.push(uri.clone());
+                        }
+                        ready = Some(uris);
+                        let mut s = snapshot.lock().unwrap();
+                        s["queues"] = serde_json::json!(s["queues"].as_u64().unwrap() + 1);
+                        vec![B::U32(handle)]
+                    }
+                    Some("Dequeue") => vec![],
+                    Some("Delete") => {
+                        let [B::Array { values, .. }] = m.body.as_slice() else {
+                            panic!("Delete signature")
+                        };
+                        for v in values {
+                            let B::String(uri) = v else {
+                                panic!("Delete URI")
+                            };
+                            snapshot.lock().unwrap()["deleted"]
+                                .as_array_mut()
+                                .unwrap()
+                                .push(serde_json::json!(uri));
+                        }
+                        vec![]
+                    }
+                    _ => panic!("Unexpected thumbnail method"),
+                };
+                bus.reply(&m, result).unwrap();
+                if let Some(uris) = ready {
+                    bus.signal(PATH, SERVICE, "Ready", vec![B::U32(handle), array(uris)])
+                        .unwrap();
+                    bus.signal(PATH, SERVICE, "Finished", vec![B::U32(handle)])
+                        .unwrap();
+                }
+            }
+        });
+        Self {
+            state,
+            stop,
+            thread: Some(thread),
+        }
+    }
+}
+impl Drop for NativeThumbnailPeer {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::SeqCst);
+        if let Some(t) = self.thread.take() {
+            t.join().unwrap();
+        }
+    }
+}
+#[test]
+fn native_thumbnail_ready_pixels_preview_toggle_and_deleted_cache_requests_are_real() {
+    let mut scene = Scene::new();
+    let desktop = scene.root.join("Desktop");
+    std::fs::create_dir(&desktop).unwrap();
+    let file = desktop.join("picture.png");
+    png(&file, [180, 20, 40]);
+    let uri = hexface::hex_desktop::policy::file_uri(&file).unwrap();
+    let service = NativeThumbnailPeer::start(&scene);
+    start_xfconf(&mut scene);
+    scene.start("previews", true);
+    scene.until("Qualified service thumbnails reach the native icon", || {
+        visible_files(&scene, "previews")
+            .iter()
+            .any(|(_, i)| i["uri"] == uri && i["resolved_icon"] == "file-content")
+    });
+    scene.until("Actual cached blue pixels are visible", || {
+        let Some(state) = scene.state("previews") else {
+            return false;
+        };
+        let Some(window) = state["surfaces"][0]["id"].as_u64() else {
+            return false;
+        };
+        let Some((_, i)) = visible_files(&scene, "previews")
+            .into_iter()
+            .find(|(_, i)| i["uri"] == uri)
+        else {
+            return false;
+        };
+        let x = i["bounds"][0].as_i64().unwrap().max(0) as u32;
+        let y = i["bounds"][1].as_i64().unwrap().max(0) as u32;
+        let points = (0..5)
+            .flat_map(|dy| (0..5).map(move |dx| (x + dx * 8, y + dy * 8)))
+            .collect::<Vec<_>>();
+        scene
+            .samples(window, &points)
+            .is_some_and(|p| p.contains(&[20, 40, 180]))
+    });
+    good(xfconf_query(
+        &scene,
+        &[
+            "-p",
+            "/desktop-icons/show-thumbnails",
+            "-n",
+            "-t",
+            "bool",
+            "-s",
+            "false",
+        ],
+    ));
+    scene.until("Disabling previews returns the ordinary icon", || {
+        visible_files(&scene, "previews")
+            .iter()
+            .any(|(_, i)| i["uri"] == uri && i["custom_icon"] == false)
+    });
+    good(xfconf_query(
+        &scene,
+        &["-p", "/desktop-icons/show-thumbnails", "-s", "true"],
+    ));
+    scene.until(
+        "Reenabling previews qualifies a fresh service request",
+        || {
+            visible_files(&scene, "previews")
+                .iter()
+                .any(|(_, i)| i["uri"] == uri && i["custom_icon"] == true)
+        },
+    );
+    std::fs::remove_file(file).unwrap();
+    scene.until(
+        "Deleted native files dequeue work and ask Cache1 to remove stale entries",
+        || {
+            visible_files(&scene, "previews").is_empty()
+                && service.state.lock().unwrap()["deleted"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|u| u == &uri)
+        },
+    );
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+
+fn click_layout_response(scene: &Scene, label: &str, response: i32) {
+    scene.until("Layout chooser is mapped", || {
+        scene.state(label).is_some_and(|s| {
+            s["desktop_actions"]["layouts"]["chooser"]["window"]
+                .as_u64()
+                .is_some()
+                && s["desktop_actions"]["layouts"]["chooser"]["buttons"]
+                    .as_array()
+                    .is_some_and(|buttons| {
+                        buttons.iter().all(|b| {
+                            b["bounds"][2].as_i64().unwrap_or(0) > 20
+                                && b["bounds"][3].as_i64().unwrap_or(0) > 10
+                        })
+                    })
+        })
+    });
+    let state = scene.state(label).unwrap();
+    let chooser = &state["desktop_actions"]["layouts"]["chooser"];
+    let button = chooser["buttons"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|b| b["response"] == response)
+        .unwrap();
+    let b = &button["bounds"];
+    let x = b[0].as_i64().unwrap() + b[2].as_i64().unwrap() / 2;
+    let y = b[1].as_i64().unwrap() + b[3].as_i64().unwrap() / 2;
+    good(
+        scene
+            .command("xdotool")
+            .args([
+                "mousemove",
+                "--sync",
+                "--window",
+                &chooser["window"].as_u64().unwrap().to_string(),
+                &x.to_string(),
+                &y.to_string(),
+            ])
+            .output()
+            .unwrap(),
+    );
+    good(
+        scene
+            .command("xdotool")
+            .args(["click", "1"])
+            .output()
+            .unwrap(),
+    );
+    scene.until("Layout response retired its dialog", || {
+        scene
+            .state(label)
+            .is_some_and(|s| s["desktop_actions"]["layouts"]["chooser"].is_null())
+    });
+}
+fn icon_items(scene: &Scene, label: &str) -> Vec<Value> {
+    scene
+        .state(label)
+        .map(|s| {
+            s["desktop_actions"]["icons"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .flat_map(|v| v["items"].as_array().unwrap().clone())
+                .collect()
+        })
+        .unwrap_or_default()
+}
+fn pointer(scene: &Scene, label: &str, x: i64, y: i64) {
+    let id = scene.state(label).unwrap()["surfaces"][0]["id"]
+        .as_u64()
+        .unwrap();
+    good(
+        scene
+            .command("xdotool")
+            .args([
+                "mousemove",
+                "--sync",
+                "--window",
+                &id.to_string(),
+                &x.to_string(),
+                &y.to_string(),
+            ])
+            .output()
+            .unwrap(),
+    );
+}
+fn click_icon(scene: &Scene, label: &str, item: &Value, modifiers: Option<&str>) {
+    let b = &item["bounds"];
+    pointer(
+        scene,
+        label,
+        b[0].as_i64().unwrap() + b[2].as_i64().unwrap() / 2,
+        b[1].as_i64().unwrap() + b[3].as_i64().unwrap() / 2,
+    );
+    if let Some(m) = modifiers {
+        good(
+            scene
+                .command("xdotool")
+                .args(["keydown", m])
+                .output()
+                .unwrap(),
+        );
+    }
+    good(
+        scene
+            .command("xdotool")
+            .args(["click", "1"])
+            .output()
+            .unwrap(),
+    );
+    if let Some(m) = modifiers {
+        good(
+            scene
+                .command("xdotool")
+                .args(["keyup", m])
+                .output()
+                .unwrap(),
+        );
+    }
+}
+fn selected(scene: &Scene, label: &str) -> Vec<String> {
+    scene
+        .state(label)
+        .and_then(|s| {
+            s["desktop_actions"]["icons"][0]["scroll"]["selection"]["selected"]
+                .as_array()
+                .cloned()
+        })
+        .unwrap_or_default()
+        .iter()
+        .map(|v| v.as_str().unwrap().to_owned())
+        .collect()
+}
+fn peer_property(
+    c: &mut X11Connection,
+    window: X11Window,
+    name: &str,
+    kind: &str,
+    words: Vec<u32>,
+) {
+    let property = atom(c, name);
+    let kind = atom(c, kind);
+    c.change_peer_property(
+        c.peer_window(window.id()).unwrap(),
+        property,
+        kind,
+        &X11PropertyData::from_words(words).unwrap(),
+    )
+    .unwrap();
+    c.synchronize().unwrap();
+}
+#[test]
+fn native_layout_chooser_cancel_preserves_candidates_and_selected_layout_survives_restart() {
+    use hexface::hex_desktop::{
+        icon_grid::Cell,
+        icon_positions::{Config, Document, Monitor, Position},
+    };
+    use std::collections::BTreeMap;
+    let mut scene = Scene::new();
+    let desktop = scene.root.join("Desktop");
+    std::fs::create_dir(&desktop).unwrap();
+    let file = desktop.join("choice.txt");
+    std::fs::write(&file, b"x").unwrap();
+    let directory = scene.root.join("config/xfce4/desktop");
+    std::fs::create_dir_all(&directory).unwrap();
+    let path = directory.join("icons.screen0.yaml");
+    let config = |id: &str, row| Config {
+        level: 0,
+        monitors: BTreeMap::from([(
+            id.into(),
+            Monitor {
+                id: id.into(),
+                display_name: id.into(),
+                geometry: [0, 0, 800, 600],
+            },
+        )]),
+        icons: BTreeMap::from([(
+            file.to_str().unwrap().into(),
+            Position {
+                cell: Cell { row, col: 2 },
+                last_seen: 7,
+            },
+        )]),
+    };
+    let before = Document {
+        configs: vec![
+            config("first old display", 1),
+            config("second old display", 3),
+        ],
+    }
+    .encode()
+    .unwrap();
+    std::fs::write(&path, &before).unwrap();
+    scene.start("chooser", true);
+    click_layout_response(&scene, "chooser", -6);
+    assert_eq!(std::fs::read(&path).unwrap(), before);
+    scene.until("Cancelled assignment is explicitly deferred", || {
+        scene.state("chooser").is_some_and(|s| {
+            s["desktop_actions"]["layouts"]["deferred"]
+                .as_array()
+                .is_some_and(|a| a.iter().any(|v| v == "screen"))
+        })
+    });
+    good(scene.run(&["--arrange"]));
+    assert_eq!(std::fs::read(&path).unwrap(), before);
+    good(scene.run(&["--reload"]));
+    click_layout_response(&scene, "chooser", 1001);
+    scene.until("Chosen source path cell is actually restored", || {
+        visible_files(&scene, "chooser")
+            .iter()
+            .any(|(_, i)| i["name"] == "choice.txt" && i["cell"] == serde_json::json!([3, 2]))
+    });
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(0).success());
+    let saved = Document::parse(&std::fs::read(&path).unwrap()).unwrap();
+    assert!(saved.configs[1].monitors.contains_key("screen"));
+    assert!(saved.configs[0].monitors.contains_key("first old display"));
+    scene.start("chosen-restart", true);
+    scene.until("Exact chosen identity restarts without a chooser", || {
+        visible_files(&scene, "chosen-restart")
+            .iter()
+            .any(|(_, i)| i["cell"] == serde_json::json!([3, 2]))
+            && scene
+                .state("chosen-restart")
+                .is_some_and(|s| s["desktop_actions"]["layouts"]["chooser"].is_null())
+    });
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+#[test]
+fn native_invalid_position_recovery_preserves_backup_and_resets_only_after_explicit_response() {
+    let mut scene = Scene::new();
+    let directory = scene.root.join("config/xfce4/desktop");
+    std::fs::create_dir_all(&directory).unwrap();
+    let path = directory.join("icons.screen0.yaml");
+    let invalid = b"configs: *not-a-layout";
+    std::fs::write(&path, invalid).unwrap();
+    scene.start("recovery", true);
+    click_layout_response(&scene, "recovery", -6);
+    assert_eq!(std::fs::read(&path).unwrap(), invalid);
+    let backup = PathBuf::from(
+        scene.state("recovery").unwrap()["desktop_actions"]["layouts"]["backup"]
+            .as_str()
+            .unwrap(),
+    );
+    assert_eq!(std::fs::read(&backup).unwrap(), invalid);
+    good(scene.run(&["--reload"]));
+    click_layout_response(&scene, "recovery", -10);
+    scene.until("Explicit reset admits a writable new source layout", || {
+        scene.state("recovery").is_some_and(|s| {
+            s["desktop_actions"]["positions"]["read_only"] == false
+                && s["desktop_actions"]["positions"]["loaded"] == true
+        })
+    });
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(0).success());
+    assert!(
+        hexface::hex_desktop::icon_positions::Document::parse(&std::fs::read(path).unwrap()).is_ok()
+    );
+    assert_eq!(std::fs::read(backup).unwrap(), invalid);
+}
+#[test]
+fn native_legacy_path_positions_migrate_without_rewriting_the_rc_and_restore_after_restart() {
+    let mut scene = Scene::new();
+    let desktop = scene.root.join("Desktop");
+    std::fs::create_dir(&desktop).unwrap();
+    let file = desktop.join("legacy name.txt");
+    std::fs::write(&file, b"data").unwrap();
+    let directory = scene.root.join("config/xfce4/desktop");
+    std::fs::create_dir_all(&directory).unwrap();
+    let rc = directory.join("icons.screen0-784x584.rc");
+    let original = format!("[{}]\nrow=2\ncol=3\n", file.display());
+    std::fs::write(&rc, &original).unwrap();
+    scene.start("legacy", true);
+    scene.until(
+        "Legacy path identifier maps onto real native icon cells",
+        || {
+            visible_files(&scene, "legacy").iter().any(|(_, i)| {
+                i["name"] == "legacy name.txt" && i["cell"] == serde_json::json!([2, 3])
+            })
+        },
+    );
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(0).success());
+    assert_eq!(std::fs::read_to_string(&rc).unwrap(), original);
+    let saved = hexface::hex_desktop::icon_positions::Document::parse(
+        &std::fs::read(directory.join("icons.screen0.yaml")).unwrap(),
+    )
+    .unwrap();
+    assert!(saved.configs[0].icons.contains_key(file.to_str().unwrap()));
+    scene.start("legacy-restart", true);
+    scene.until("Migrated positions restore from modern YAML", || {
+        visible_files(&scene, "legacy-restart")
+            .iter()
+            .any(|(_, i)| i["cell"] == serde_json::json!([2, 3]))
+    });
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+    assert_eq!(std::fs::read_to_string(rc).unwrap(), original);
+}
+#[test]
+fn native_pointer_selection_ctrl_shift_rubber_band_removal_and_menu_cancel_are_identity_based() {
+    use hexface::hex_desktop::{
+        icon_grid::Cell,
+        icon_positions::{Config, Document, Monitor, Position},
+    };
+    use std::collections::BTreeMap;
+    let mut scene = Scene::new();
+    let desktop = scene.root.join("Desktop");
+    std::fs::create_dir(&desktop).unwrap();
+    let mut icons = BTreeMap::new();
+    for (name, row, col) in [("a", 0, 0), ("b", 0, 1), ("c", 1, 0), ("d", 1, 1)] {
+        let path = desktop.join(name);
+        std::fs::write(&path, b"x").unwrap();
+        icons.insert(
+            path.to_str().unwrap().to_string(),
+            Position {
+                cell: Cell { row, col },
+                last_seen: 0,
+            },
+        );
+    }
+    let directory = scene.root.join("config/xfce4/desktop");
+    std::fs::create_dir_all(&directory).unwrap();
+    std::fs::write(
+        directory.join("icons.screen0.yaml"),
+        Document {
+            configs: vec![Config {
+                level: 0,
+                monitors: BTreeMap::from([(
+                    "screen".into(),
+                    Monitor {
+                        id: "screen".into(),
+                        display_name: "screen".into(),
+                        geometry: [0, 0, 800, 600],
+                    },
+                )]),
+                icons,
+            }],
+        }
+        .encode()
+        .unwrap(),
+    )
+    .unwrap();
+    scene.start("pointer", true);
+    scene.until("Native pointer fixtures render", || {
+        visible_files(&scene, "pointer").len() == 4
+    });
+    let named = |name: &str| {
+        visible_files(&scene, "pointer")
+            .into_iter()
+            .find(|(_, i)| i["name"] == name)
+            .unwrap()
+            .1
+    };
+    let a = named("a");
+    let b = named("b");
+    let c = named("c");
+    let id = |v: &Value| v["id"].as_u64().unwrap().to_string();
+    click_icon(&scene, "pointer", &a, None);
+    scene.until("Single selected ID", || {
+        selected(&scene, "pointer") == vec![id(&a)]
+    });
+    click_icon(&scene, "pointer", &b, Some("ctrl"));
+    scene.until("Ctrl adds by stable ID", || {
+        selected(&scene, "pointer").contains(&id(&a))
+            && selected(&scene, "pointer").contains(&id(&b))
+    });
+    click_icon(&scene, "pointer", &a, Some("ctrl"));
+    scene.until("Ctrl release toggles selected ID", || {
+        !selected(&scene, "pointer").contains(&id(&a))
+            && selected(&scene, "pointer").contains(&id(&b))
+    });
+    click_icon(&scene, "pointer", &a, None);
+    click_icon(&scene, "pointer", &c, Some("shift"));
+    scene.until("Source row-major range selects intervening cells", || {
+        [&a, &b, &c]
+            .iter()
+            .all(|i| selected(&scene, "pointer").contains(&id(i)))
+    });
+    pointer(&scene, "pointer", 750, 550);
+    good(
+        scene
+            .command("xdotool")
+            .args(["mousedown", "1"])
+            .output()
+            .unwrap(),
+    );
+    pointer(&scene, "pointer", 0, 0);
+    scene.until("Real native rubber band includes file IDs", || {
+        visible_files(&scene, "pointer")
+            .iter()
+            .all(|(_, i)| selected(&scene, "pointer").contains(&id(i)))
+    });
+    good(
+        scene
+            .command("xdotool")
+            .args(["mouseup", "1"])
+            .output()
+            .unwrap(),
+    );
+    click_icon(&scene, "pointer", &a, None);
+    let bounds = &a["bounds"];
+    pointer(
+        &scene,
+        "pointer",
+        bounds[0].as_i64().unwrap() + 5,
+        bounds[1].as_i64().unwrap() + 5,
+    );
+    good(
+        scene
+            .command("xdotool")
+            .args(["mousedown", "1"])
+            .output()
+            .unwrap(),
+    );
+    std::fs::remove_file(desktop.join("a")).unwrap();
+    scene.until("Removed pressed identity retires selection", || {
+        !selected(&scene, "pointer").contains(&id(&a))
+            && visible_files(&scene, "pointer").len() == 3
+    });
+    good(
+        scene
+            .command("xdotool")
+            .args(["mouseup", "1"])
+            .output()
+            .unwrap(),
+    );
+    good(scene.run(&["--menu"]));
+    menu_ready(&scene, "pointer");
+    key(&scene, &["Escape"]);
+    scene.until("Menu cancels pending gesture", || {
+        scene.state("pointer").is_some_and(|s| {
+            s["desktop_actions"]["icons"][0]["scroll"]["selection"]["gesture"].is_null()
+        })
+    });
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(0).success());
+}
+#[test]
+fn native_minimized_window_modes_filter_live_states_and_dispatch_restore_and_close_requests() {
+    let mut scene = Scene::new();
+    start_xfconf(&mut scene);
+    good(xfconf_query(
+        &scene,
+        &["-p", "/desktop-icons/style", "-n", "-t", "int", "-s", "1"],
+    ));
+    let mut wire = observe(&scene);
+    let app = wire
+        .create_window(
+            X11WindowGeometry {
+                x: 30,
+                y: 30,
+                width: 120,
+                height: 90,
+            },
+            X11EventMask::from_bits(0).unwrap(),
+        )
+        .unwrap()
+        .0;
+    wire.set_title(
+        app,
+        &X11WindowTitle::new("Window icon fixture".into()).unwrap(),
+    )
+    .unwrap();
+    let hidden = atom(&mut wire, "_NET_WM_STATE_HIDDEN").id();
+    let skip = atom(&mut wire, "_NET_WM_STATE_SKIP_TASKBAR").id();
+    peer_property(&mut wire, app, "_NET_WM_STATE", "ATOM", vec![hidden]);
+    peer_property(&mut wire, app, "_NET_WM_DESKTOP", "CARDINAL", vec![0]);
+    peer_property(
+        &mut wire,
+        app,
+        "_NET_WM_ICON",
+        "CARDINAL",
+        vec![1, 1, 0xff197dd7],
+    );
+    root_set(
+        &mut wire,
+        "_NET_CLIENT_LIST",
+        "WINDOW",
+        X11PropertyData::from_words(vec![app.id()]).unwrap(),
+    );
+    root_set(
+        &mut wire,
+        "_NET_NUMBER_OF_DESKTOPS",
+        "CARDINAL",
+        X11PropertyData::from_words(vec![2]).unwrap(),
+    );
+    root_set(
+        &mut wire,
+        "_NET_CURRENT_DESKTOP",
+        "CARDINAL",
+        X11PropertyData::from_words(vec![0]).unwrap(),
+    );
+    let root = wire.peer_window(wire.screen().root).unwrap();
+    wire.set_peer_event_mask(root, X11EventMask::SUBSTRUCTURE)
+        .unwrap();
+    wire.synchronize().unwrap();
+    scene.start("window-icons", true);
+    let windows = || {
+        icon_items(&scene, "window-icons")
+            .into_iter()
+            .filter(|i| {
+                i["uri"]
+                    .as_str()
+                    .is_some_and(|s| s.starts_with("window://"))
+            })
+            .collect::<Vec<_>>()
+    };
+    scene.until("Minimized window presents a real native icon", || {
+        windows().len() == 1
+            && windows()[0]["bounds"][0].as_i64().unwrap_or(-1) >= 0
+            && windows()[0]["bounds"][2].as_i64().unwrap_or(0) > 20
+    });
+    assert!(visible_files(&scene, "window-icons").is_empty());
+    let first = windows()[0].clone();
+    assert_eq!(
+        first["custom_icon"], true,
+        "Real EWMH icon pages decode on the window worker"
+    );
+    click_icon(&scene, "window-icons", &first, None);
+    scene.until("Window manager uses single selection", || {
+        selected(&scene, "window-icons") == vec![first["id"].as_u64().unwrap().to_string()]
+    });
+    root_set(
+        &mut wire,
+        "_NET_CURRENT_DESKTOP",
+        "CARDINAL",
+        X11PropertyData::from_words(vec![1]).unwrap(),
+    );
+    scene.until("Other workspace retires window icon selection", || {
+        windows().is_empty() && selected(&scene, "window-icons").is_empty()
+    });
+    peer_property(
+        &mut wire,
+        app,
+        "_NET_WM_DESKTOP",
+        "CARDINAL",
+        vec![u32::MAX],
+    );
+    scene.until("Pinned minimized icon follows active workspace", || {
+        windows().len() == 1
+    });
+    peer_property(&mut wire, app, "_NET_WM_STATE", "ATOM", vec![hidden, skip]);
+    scene.until("Skip-tasklist removes window icon", || windows().is_empty());
+    peer_property(&mut wire, app, "_NET_WM_STATE", "ATOM", vec![hidden]);
+    scene.until("Cleared skip-tasklist restores icon", || {
+        windows().len() == 1
+    });
+    scene.until(
+        "Restored window icon receives its native allocation",
+        || {
+            windows().len() == 1
+                && windows()[0]["bounds"][0].as_i64().unwrap_or(-1) >= 0
+                && windows()[0]["bounds"][2].as_i64().unwrap_or(0) > 20
+        },
+    );
+    let item = windows()[0].clone();
+    let b = &item["bounds"];
+    pointer(
+        &scene,
+        "window-icons",
+        b[0].as_i64().unwrap() + 10,
+        b[1].as_i64().unwrap() + 10,
+    );
+    good(
+        scene
+            .command("xdotool")
+            .args(["click", "--repeat", "2", "--delay", "80", "1"])
+            .output()
+            .unwrap(),
+    );
+    let active = atom(&mut wire, "_NET_ACTIVE_WINDOW").id();
+    let deadline = Instant::now() + DEADLINE;
+    loop {
+        assert!(
+            Instant::now() < deadline,
+            "Window icon restore did not reach WM: {}",
+            scene.state("window-icons").unwrap()["desktop_actions"]
+        );
+        if let Some(X11ServerMessage::Event(e)) =
+            wire.poll_message(Duration::from_millis(20)).unwrap()
+        {
+            if let X11EventKind::ClientMessage {
+                window,
+                message_type,
+                ..
+            } = e.kind
+            {
+                if window == app.id() && message_type == active {
+                    break;
+                }
+            }
+        }
+    }
+    good(
+        scene
+            .command("xdotool")
+            .args(["click", "3"])
+            .output()
+            .unwrap(),
+    );
+    menu_ready(&scene, "window-icons");
+    key(&scene, &["End", "Return"]);
+    let close = atom(&mut wire, "_NET_CLOSE_WINDOW").id();
+    let deadline = Instant::now() + DEADLINE;
+    loop {
+        assert!(
+            Instant::now() < deadline,
+            "Window icon close did not reach WM"
+        );
+        if let Some(X11ServerMessage::Event(e)) =
+            wire.poll_message(Duration::from_millis(20)).unwrap()
+        {
+            if let X11EventKind::ClientMessage {
+                window,
+                message_type,
+                ..
+            } = e.kind
+            {
+                if window == app.id() && message_type == close {
+                    break;
+                }
+            }
+        }
+    }
+    peer_property(&mut wire, app, "_NET_WM_STATE", "ATOM", vec![]);
+    scene.until("Unminimize retires icon", || windows().is_empty());
+    good(xfconf_query(
+        &scene,
+        &["-p", "/desktop-icons/style", "-s", "0"],
+    ));
+    scene.until("None mode clears the manager", || {
+        icon_items(&scene, "window-icons").is_empty()
+    });
+    good(xfconf_query(
+        &scene,
+        &["-p", "/desktop-icons/style", "-s", "2"],
+    ));
+    scene.until("Files mode resumes file discovery", || {
+        scene.root.join("Desktop").is_dir() && !icon_items(&scene, "window-icons").is_empty()
+    });
+    good(xfconf_query(
+        &scene,
+        &["-p", "/desktop-icons/style", "-s", "1"],
+    ));
+    peer_property(&mut wire, app, "_NET_WM_STATE", "ATOM", vec![hidden]);
+    scene.until("Window mode replaces file cells", || {
+        windows().len() == 1 && visible_files(&scene, "window-icons").is_empty()
+    });
+    wire.destroy_window(app).unwrap();
+    root_set(
+        &mut wire,
+        "_NET_CLIENT_LIST",
+        "WINDOW",
+        X11PropertyData::from_words(vec![]).unwrap(),
+    );
+    scene.until("Destroyed window loses its record and selection", || {
+        windows().is_empty() && selected(&scene, "window-icons").is_empty()
+    });
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}

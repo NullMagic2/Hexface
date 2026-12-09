@@ -31,11 +31,11 @@ The second command prints the build/configuration capability manifest and needs 
 ./target/debug/hextk-desktop-session --session-manager-capabilities
 ```
 
-The build produces the desktop/session host, display-scaling controller, session logout utility, session settings utility, and standalone `hexdesktop` component. The `hextk-desktop-session` command name is retained for launcher compatibility.
+The build produces the desktop/session host, display-scaling controller, session logout utility, session settings utility, and standalone `hex-desktop` component. The `hextk-desktop-session` command name is retained for launcher compatibility.
 
-The standalone `hexdesktop` component executes reload, wallpaper-next, desktop-menu,
+The standalone `hex-desktop` component executes reload, wallpaper-next, desktop-menu,
 window-list, arrange, debug and quit commands. Its native action profile is separate
-from scaling: `--config /path/scales.json` uses `/path/scales.hexdesktop.json` for
+from scaling: `--config /path/scales.json` uses `/path/scales.hex-desktop.json` for
 wallpaper selections and saved icon order. For example:
 
 ```json
@@ -51,14 +51,14 @@ wallpaper selections and saved icon order. For example:
 }
 ```
 
-`hexdesktop --next` advances enabled galleries; disabled or empty galleries remain
+`hex-desktop --next` advances enabled galleries; disabled or empty galleries remain
 unchanged. `--arrange` sorts the admitted desktop file icons using the SDK's locale
 collation and saves their source-format grid positions. Thumbnail previews use the standard
 optional thumbnail service; icons follow native workareas and exact display scaling, with
 scrollable overflow. Application menus reuse the XDG catalog; window menus use current EWMH
 clients. Desktop icons support saved-layout matching and legacy import, minimized-window mode,
 and pointer selection. The detailed milestones track configured activation, keyboard navigation,
-file/device policy and drag-and-drop separately. Live monitor reconciliation and the typed Xfconf channel/migration layer are documented in [hexdesktop](hexdesktop/README.md).
+file/device policy and drag-and-drop separately. Live monitor reconciliation and the typed Xfconf channel/migration layer are documented in [hex-desktop](hex-desktop/README.md).
 
 ## Session selection
 
@@ -94,7 +94,7 @@ These views cover session preferences, saved sessions, application autostart, an
 
 | Folder | Responsibility |
 | --- | --- |
-| `hexdesktop/` | Desktop-only process, command service and X11 selection/root identity ownership |
+| `hex-desktop/` | Desktop-only process, command service and X11 selection/root identity ownership |
 | `hexface-session/` | Native session authority, application protocols, startup, save/restore, system policy, settings, capabilities, and deployment |
 | `apps/hexface/` | Rust application package, desktop policies, compositor, and executable entry points |
 | `apps/xfce_session/` | Native desktop, panel, settings, and window-management interfaces |
@@ -103,7 +103,7 @@ These views cover session preferences, saved sessions, application autostart, an
 | `tests/` | Shared independent fixtures used by the application tests |
 | `reports/` | Behavior matrices, source inventories, and implementation evidence |
 
-Read the [session milestone report](reports/hexface-session-milestones.html) and [desktop behavior matrix](reports/xfce-rust-behavior-matrix.html) for the current scope. The [hexdesktop milestones](reports/hexdesktop-milestones.html) map the xfdesktop replacement and native Wayland prerequisites. Download/open the HTML reports locally to use their filters.
+Read the [session milestone report](reports/hexface-session-milestones.html) and [desktop behavior matrix](reports/xfce-rust-behavior-matrix.html) for the current scope. The [hex-desktop milestones](reports/hex-desktop-milestones.html) map the xfdesktop replacement and native Wayland prerequisites. Download/open the HTML reports locally to use their filters.
 
 ## License
 

@@ -1,0 +1,84 @@
+//! Module: hexface.hex_desktop
+//! Purpose: Own the desktop-only process and xfdesktop-compatible command authority.
+//! Created: 2026-12-09
+//! Architecture: Application policy uses the installed HexTk SDK. The native host owns only
+//! desktop surfaces; bounded typed commands keep compatibility names without importing GLib.
+//! Provenance: xfdesktop 4.20.3 main.c and xfdesktop-application.c, GPL-2.0-or-later;
+//! independently implemented Rust command ordering and desktop startup boundary.
+
+mod actions;
+pub mod backdrop;
+pub mod backdrop_loader;
+mod backdrop_resources;
+pub mod cycle_catalog;
+mod cycle_runtime;
+pub mod cycling;
+pub mod file_model;
+pub mod icon_grid;
+pub mod icon_metadata;
+pub mod icon_policy;
+pub mod icon_positions;
+mod icon_viewport;
+pub mod layout_assignment;
+pub mod layout_migration;
+pub mod monitors;
+pub mod names;
+mod native;
+mod options;
+mod ownership;
+pub mod policy;
+mod position_yaml;
+mod publication;
+pub mod selection;
+mod service;
+mod session;
+pub mod settings;
+mod signals;
+pub mod spanning;
+pub mod thumbnails;
+pub mod window_icons;
+pub mod workspaces;
+pub use options::{Action, Backend, Invocation, Options, parse};
+pub use service::{INTERFACE, PATH, SERVICE, Service, Startup, acquire};
+
+pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+pub const HELP: &str = "Hex-desktop — native Rust desktop component\n\
+Usage: hex-desktop [OPTIONS]\n\
+  -h, --help                   Show this help without starting a desktop\n\
+  -V, --version                Show version and backend capabilities\n\
+  -Q, --quit                   Quit the current desktop\n\
+  -R, --reload                 Reload desktop settings\n\
+  -N, --next                   Advance enabled wallpaper cycles\n\
+  -M, --menu                   Open the desktop applications menu\n\
+  -W, --windowlist             Open the desktop window-list menu\n\
+  -A, --arrange                Sort and arrange desktop file icons\n\
+  -e, --enable-debug           Enable desktop diagnostics\n\
+  -d, --disable-debug          Disable desktop diagnostics\n\
+  -D, --disable-wm-check       Start without waiting for an X11 window manager\n\
+      --backend x11|wayland    Explicit backend; native Wayland is not implemented\n\
+      --display DISPLAY       Explicit X11 display\n\
+      --config PATH           Shared exact-scale preferences (read, never rewritten)\n\
+      --duration SECONDS      Bound this desktop process lifetime\n\
+      --status-file PATH      Publish this component's diagnostic state\n\
+The action order is quit, reload, next, menu, windowlist, arrange, enable-debug, disable-debug.\n\
+Only the highest-priority requested action runs. Remote-only actions never start a desktop.\n";
+
+pub fn command(arguments: impl IntoIterator<Item = String>) -> Result<()> {
+    match parse(arguments)? {
+        Invocation::Help => {
+            print!("{HELP}");
+            Ok(())
+        }
+        Invocation::Version => {
+            println!(
+                "Hex-desktop {VERSION}\nRust / installed HexTk 0.5.0 SDK\nNative backend: Linux/X11\nNative Wayland: not implemented (XD57–XD64)\nDesktop actions: reload, next, menu, windowlist, arrange, debug, quit"
+            );
+            Ok(())
+        }
+        Invocation::Run(options) => match acquire(options)? {
+            Startup::Remote => Ok(()),
+            Startup::Primary { options, service } => native::run(options, service),
+        },
+    }
+}

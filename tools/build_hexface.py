@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 APPLICATION = ROOT / "apps/hexface"
 VENDOR = Path("/usr/share/hextk/rust-vendor").resolve()
 SDK_MANIFEST = VENDOR / "hex-toolkit-0.5.0/Cargo.toml"
-BINARIES = ("hextk-desktop-session", "hextk-display-scaling", "hexface-session-logout", "hexface-session-settings", "hexdesktop")
+BINARIES = ("hextk-desktop-session", "hextk-display-scaling", "hexface-session-logout", "hexface-session-settings", "hex-desktop")
 
 
 def metadata():

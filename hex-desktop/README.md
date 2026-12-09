@@ -1,0 +1,440 @@
+# Hex-desktop
+
+Hex-desktop is Hexface's independent Rust desktop component, built against the installed
+HexTk development package. It owns desktop surfaces and compatible desktop commands.
+The current runnable backend is X11; native Wayland work is tracked separately in XD57–XD64.
+
+## Outputs
+
+Desktop identities combine the selected X screen, native output identity and connector name.
+Enumeration positions are used only to interpret legacy configuration. Live reconciliation
+preserves surviving windows and places them with the SDK's exact scale and physical bounds.
+Outputs with the same logical origin form a mirror set: primary wins, then largest logical
+area, with a stable identity tie break. Monitor changes retire open menus and queued callbacks.
+With no active outputs, the process retains its desktop-manager lease and bus name, removes
+its own root window identity and waits for reconnection.
+
+The installed SDK rejects RandR's zero legacy screen-size records when every output is off.
+Only that case uses the existing Rust RandR observer to qualify zero active CRTCs. Servers
+without RandR retain the SDK's selected-screen fallback. No installed SDK files are patched.
+
+## Session lifetime
+
+Hex-desktop registers its desktop role with the native Hexface session manager using the
+existing typed session properties and installed-SDK D-Bus transport. The client publishes
+desktop priority 35, an absolute restart command and immediate-restart intent, and checks
+property readback. Every call and session message is tied to the current unique manager owner
+and returned client path. Manager replacement retires the old receipt before reconnecting.
+Foreign or unavailable session managers remain authoritative; registration failure is diagnostic.
+This native D-Bus client does not implement an XSMP client or take over an existing ICE manager.
+
+Reload retains the session client and desktop windows while retiring menu callbacks and the
+previous configuration worker generation. Explicit quit and duration expiry change restart
+intent to normal before unregistering. Session `Stop` and SIGHUP/SIGINT/SIGTERM retain the
+source's immediate-restart intent. An unexpected process loss cannot rewrite that intent;
+actual respawn remains the native session supervisor's decision and requires owned provenance.
+
+Shutdown cancels queued work, joins the configuration and session workers, retires owned
+sources/windows/root identity and publishes one final stopped state. An in-flight backend call
+may complete before the worker joins; the terminal state is published after that join. The SDK
+has no POSIX process-signal adapter, so `signals.rs` contains a small isolated system-runtime
+FFI boundary for installing/restoring handlers. Its handler only stores a lock-free atomic
+signal number; native UI and cleanup run on the caller thread. No Cargo dependency was added.
+
+## Configuration
+
+The `xfce4-desktop` channel uses the existing Rust Xfconf client over installed-SDK D-Bus.
+A worker reads typed properties and live locks without blocking the UI. Defaults remain
+observations, not implicit writes. Optional or delegated widget defaults remain unset until
+explicitly configured; their consuming library/feature still needs its own qualification.
+Unsupported keys are preserved and reported. Invalid values retain the previous valid
+observation or the source default and produce a diagnostic.
+
+Legacy `/backdrop/screenN/monitorN/` properties migrate into named monitor/workspace paths.
+Migration converts 16-bit colors to RGBA, maps `image-path` and `image-show`, and fixes the
+source's renamed bundled wallpaper paths. Existing destination values win. Locked, failed,
+concurrently edited or disconnected-monitor migrations retain recoverable legacy data and
+leave the migration version unfinished. Successful destinations are read back before cleanup.
+Reconnection retries incomplete migrations. Xfconf supplies no multi-property transaction or
+compare-and-swap: a concurrent edit can still occur after the final check, and a failure can
+leave a completed prefix of a migration or multi-output wallpaper update.
+
+Explicit channel values currently drive native menu visibility, file-icon visibility/size,
+tooltips/custom font size, and the current wallpaper/manual-next command. Wallpaper writes
+check the observed owner, current value and live lock, then require readback. The live file model, metadata, thumbnails, visibility, grid and saved positions now use XD17–XD25. Full file/device actions and menu-tree parity remain their own milestone contracts. These settings are stored and validated without
+claiming their future consuming feature is implemented.
+
+## Workspace backgrounds
+
+Backdrop keys combine the selected screen, admitted monitor name and a live workspace number.
+Single-workspace mode uses the configured number while that workspace exists, then falls back
+to the group's active workspace or lowest live number. Removing a workspace preserves the
+configured number, so recreating it restores the user's selection. An empty admitted group has
+no backdrop key and clears previous images; it also defers legacy configuration migration.
+Monitor renaming uses the new monitor's namespace instead of a previous decoded image.
+
+On the current X11 backend, all outputs on the selected screen share its EWMH workspace group.
+Absent WM metadata retains the SDK's single-workspace fallback. Typed malformed or changing
+metadata is diagnostic and clears selection until a consistent observation returns. Workspace
+changes retire menus and queued callbacks before repainting. Native window IDs remain stable
+when only workspace selection changes. Native Wayland workspace groups remain separate contracts.
+
+The bounded `scales.hex-desktop.json` native action profile remains the fallback for actions
+without an explicit Xfconf override. `scales.json` remains the separate exact-scale profile;
+the desktop does not rewrite it. See the [milestone report](../reports/hex-desktop-milestones.html).
+
+
+## Background rendering
+
+Explicit source color modes select solid RGBA, horizontal or vertical gradient, or transparent.
+Colors are admitted finite sRGB working values. Solid retains alpha; transparent clears previous
+background imagery. As upstream's RGB24 gradient canvases do, gradients ignore supplied alpha.
+Coordinates use `position / axis_length`, so the final pixel approaches the second endpoint.
+Exact sRGB linear-light interpolation and deterministic nearest quantization intentionally replace
+upstream's approximate fast-pow and seeded random dithering. Gradients use a one-physical-pixel
+strip; native SDK filtering can differ by one 8-bit channel step. The native preference color is
+the fallback when no explicit source color mode exists.
+
+Image modes are none, centered, tiled, stretched, scaled (fit) and zoomed (fill). A checked solver
+uses physical bounds, source-style truncation and signed centering. JPEG/PNG embedded orientation
+is applied before geometry, including all eight reflections/rotations. None skips source-file
+I/O. Centered/tiled images use nearest samples; a small tile is one repeating texture with an
+exact physical period. Other modes use encoded-source bilinear filtering. Large images use
+independent bounded source crops with neighbor guards and destination clips, so the installed
+renderer's per-draw texel cap does not downsample wallpapers or leave crop seams. Native Fixed
+and DrawingArea widgets keep these layers behind desktop icons. Output resizing and exact
+fractional scale changes recompute placement while retaining the desktop window.
+
+Source reads/decoded rasters obey the installed codec's 16 MiB bounds. Geometry admits at most
+16384 pixels per edge and 64 million output pixels. The image cache is bounded to 128 MiB/128 entries; gradient strips have a separate 128-entry,
+128 MiB admission limit. Active unique image/gradient resources are bounded to 256 MiB and image layers to 4096 per output.
+Decoded images stay working resources; the SDK owns the final output-profile conversion.
+No output-sized wallpaper precomposition buffer or extra Cargo dependency is introduced.
+Malformed resources, budget excess and native draw failures are diagnostic. Source file reads,
+decode and orientation now run in the asynchronous pipeline below. Native Wayland remains a
+separate milestone. These implementation percentages exclude testing.
+
+
+## Spanning and image generations
+
+The first source-enumerated monitor controls spanning when its selected workspace's image style
+is 6. Its property prefix supplies the image and colors to every output, including when that
+monitor is hidden by a mirror representative. The initial native controller identity is pinned
+through enumeration and primary changes; removal elects the first remaining source monitor.
+This explicit stability policy avoids changing wallpaper ownership merely by reordering outputs.
+
+One checked physical desktop union includes gaps and negative origins, without applying any
+output scale to that union. Spanning uses source zoom/fill geometry; every output clips its own
+portion of the same image generation. Source color gradients share the same canvas and crops.
+Each output then uses its own exact scale and SDK final color conversion. Mirrored outputs retain
+the existing representative policy. An over-budget union is refused explicitly.
+
+A single joined worker owns bounded image reads, installed-SDK decoding, orientation and the
+128 MiB image cache. The UI submits immutable requests and builds native layers only after a
+complete result arrives. Supported signatures are PNG, JPEG, GIF (first frame), XPM, SVG and
+GdkPixdata. WebP, BMP, TIFF and HEIF are reported as unsupported installed capabilities; no
+GdkPixbuf module or C binding is loaded. Stable decode failures publish the configured color
+canvas and a per-output diagnostic in status and stderr. Cancellation publishes no replacement.
+Manual-next validates on that same worker while the native main loop remains responsive.
+
+Filesystem observation is separate from decoding and polls only current image paths every
+100 ms on the worker. Device/inode, size, mtime and ctime revisions detect atomic replacements,
+in-place edits with restored mtimes, deletion and recreation. Nonblocking open and regular-file
+checks prevent a replaced FIFO from blocking the worker. Reads check cancellation between
+64 KiB chunks, and file-handle/path revision checks bracket decoding. Changed revisions retry;
+prior cache revisions, including failures, are retired. The installed SDK has no mid-codec
+cancellation API: a bounded codec call must return before the worker can finish cancellation.
+
+There is one running job, one newest pending request and one completion slot. Settings,
+workspace selection, controller identity, output geometry/scale and reload change the request
+receipt. File changes invalidate its generation. A final receipt guard covers UI publication,
+so even an already-delivered result cannot replace a newer request. Pending work retains the
+last valid surface; a current failed decode replaces only its image with the current color
+canvas. Shutdown cancels requests and joins the worker before terminal cleanup can complete.
+The status records desired/published generations, pending state, cancellation/invalidation
+counts, codec capabilities and per-output image revisions/errors. No worker writes UI or status
+files after retirement. Native Wayland and external wallpaper publication remain their own
+milestones; cycling is described below.
+
+## Wallpaper cycling
+
+Each admitted output/workspace prefix owns a cycling state. A spanning prefix owns one state
+shared by all of its viewports. The bounded native action-profile list remains an explicit,
+ordered fallback; an explicit Xfconf image selects discovery from its parent directory.
+Directory discovery runs on a joined worker and refreshes every 500 ms. It admits installed
+PNG/JPEG/GIF/XPM/SVG/GdkPixdata signatures and filename MIME hints, as the source uses MIME
+qualification rather than fully decoding every member. Full decoding and revision validation
+happen before publishing a selected file. Unsupported codecs and non-images remain ineligible.
+UTF-8 names without control characters are required. A scan admits at most 8192 directory
+entries, 512 candidates, 1 MiB of names and a two-second enumeration budget; collation has
+separate bounded token counts. A refused or replaced directory yields a diagnostic rather
+than a truncated, order-dependent candidate list. Replacements during enumeration are rejected.
+
+Sequential order gives dots their source filename precedence and compares ASCII digit runs
+numerically, including the source leading-zero tie. Text chunks use the installed SDK's locale
+collation through its public column model; equivalent locale keys have a stable literal tie.
+Fixed C.UTF-8 fixtures were independently compared with the installed GLib filename-key API.
+Empty directories do nothing. A removed current file selects the first surviving candidate;
+add/remove/rename observations update candidate paths and file revisions. Inode identity keeps
+random history attached to surviving files. Newly admitted files enter the unused set.
+
+Random cycling keeps explicit used/unused identities and a generator seeded once per cycling
+state. It finishes a round, recycles the used set and excludes the actual current path whenever
+another candidate exists. The frozen source compares changing list indices and leaves its last
+unused item in place; Rust intentionally fixes that last-item stall and enforces the intended
+no-immediate-repeat behavior. A single candidate is a no-op. Disabling clears the catalog/round;
+switching to sequential clears random history and uses sorted source order. Chronological mode
+always takes precedence over random selection and maps the local hour to the first 24 sorted
+images with `floor(hour * min(image_count, 24) / 24)`.
+
+Seconds, minutes and hours use monotonic deadlines with timer values 0–65535. Zero stops
+scheduled changes while manual next remains enabled. Startup arms one change after one second
+per activation/reconfiguration; an internally published filename does not rearm it. Chronological
+mode also begins after one second and then follows local hour changes. Hourly and daily modes
+observe local calendar buckets rather than assuming every hour/day has a fixed UTC duration.
+Clock steps and DST transitions coalesce to one current-calendar selection. Existing Hexface
+resume observation accounts for suspended time in interval deadlines without replaying a backlog;
+wall-clock changes alone do not advance interval schedules. Local timezone rules come from the
+installed SDK and are refreshed on discontinuity/resume and at most every 30 seconds otherwise.
+The source INT settings binding and UINT runtime period binding are both admitted. Image-none,
+disabled groups, absent images and unavailable catalogs cannot advance.
+
+Manual and scheduled changes use the same checked publication path. It reobserves workspace
+and output geometry/scale, validates the selected file revision off-thread, and requires a
+current catalog receipt. Xfconf publication checks owner, lock, expected current image and
+scheduling/single-workspace preconditions, then requires readback. Cancellation retires a queued
+write before it is issued; a backend call already in flight may still complete. Xfconf has no
+atomic multi-property compare-and-swap, so these checks remain cooperative. The native fallback
+profile similarly requires unchanged durable input before atomic replacement. Random state is
+committed only after successful publication. A failed attempt keeps the previous image/round
+and is diagnostic. Disabling, changing workspace/output membership, reload and shutdown retire
+stale schedules; shutdown joins the catalog and resume workers before terminal publication.
+Successful primary wallpaper installs, including automatic cycling, also feed XD16 publication.
+
+
+## Root wallpaper and user background publication
+
+After a current primary wallpaper is installed, a newest-only worker publishes the compatible
+`_XROOTPMAP_ID` PIXMAP, root background pixmap and NUL-terminated STRING filename property.
+The frozen source starts its filename monitor index at -1, so the first monitor uses
+`XFDESKTOP_IMAGE_FILE_-1`, the second uses suffix 0, and so on. Hidden/non-primary outputs
+never provide an independent publication. With no server-designated primary, the installed
+SDK uses the first monitor, matching GDK; with no desktops, owned publication is cleared. Secondary-only changes do not republish an unchanged
+primary. Spanning publishes the complete shared canvas, matching the source surface scope.
+Removing or failing to decode an image removes its filename observation while retaining the
+successfully rendered color canvas. No desktop icons or foreign windows are captured.
+
+Compatibility pixels are opaque sRGB working content, composed on black for transparent
+regions; they are separate from the installed SDK's per-output encoded desktop surfaces.
+Colors/gradients, image placement, alpha, embedded source profiles and physical sizes use the
+same qualified content. The worker composes at most the existing 64-million-pixel canvas limit
+(256 MiB), uploads bounded scanline chunks outside the server grab and retains two alternating
+owned pixmap IDs. No extra Cargo dependency, toolkit source patch or application C binding is
+introduced. The existing SDK-authenticated Rust X11 adapter supplies missing pixmap operations.
+
+A short server grab checks both desktop-manager selections and a loader receipt before root
+commit. The receipt shares the image worker's invalidation lock. On primary removal or normal
+shutdown, cleanup compares the owned marker, current pixmap and individual filename bytes;
+a lost selection or replacement property prevents clearing successor state. Only this client's
+pixmaps are freed. Shutdown retires image receipts and joins publication before releasing
+selections or publishing terminal status.
+
+Optional AccountsService uses the installed SDK's typed system-bus client on that worker.
+`FindUserById` resolves the process UID observed through `/proc/self`, avoiding an untrusted
+username environment variable. This is the UID equivalent of upstream `FindUserByName`.
+The returned user path and unique service owner qualify the vendor extension's
+`org.freedesktop.DBus.Properties.Set("org.freedesktop.DisplayManager.AccountsService",
+"BackgroundFile", variant<string>)`; removal sends an empty string. Method replies and types
+are checked, each call has a 400 ms deadline, and owner/desktop/receipt guards run between
+steps. The SDK's connect/authentication boundary runs off-thread; its native connect syscall
+has no cancellable deadline. An already issued Set may finish after cancellation, and its
+acknowledgement is not a claim that a display manager applied the file. Missing service,
+denial, malformed replies and timeouts remain optional diagnostics under
+`wallpaper_publication.accounts`; root publication has its own status. Neither failure stops
+the visible desktop, and optional user requests do not depend on root-pixmap success.
+
+
+## Live file icons and presentation
+
+XD17–XD19 use one joined observer with a newest configuration and snapshot slot. Directory
+resolution, creation, enumeration and file metadata run off the UI thread. An explicit desktop
+preference wins over `user-dirs.dirs`; `$HOME`/`${HOME}` quoted paths are parsed literally,
+without a shell. Missing directories are created and diagnosed; a regular file at that path,
+permission failures, replacement during enumeration and exceeded limits produce explicit
+errors and retire stale file observations. The worker re-resolves XDG changes, sees renames,
+create/delete/attribute bursts and removed/recreated directories, and stops before terminal
+status. Disabling file-icon mode pauses observation. No arbitrary directory-event API exists
+in the installed SDK, so this is a 200 ms polling observer that reconciles complete snapshots,
+not a claim of inotify delivery or a log of every intermediate event.
+
+A model record keeps its literal path/percent-encoded URI separately from its display name.
+Non-UTF-8/control filenames retain distinct byte identities and sanitized labels. Stable record
+IDs survive unambiguous inode renames; overwritten destinations reconcile once and hard links
+retain distinct path records. Directory/file revisions and bounded image dependencies invalidate
+cached metadata. Shared MIME database changes also invalidate cached types. Enumeration admits
+512 regular-directory entries and 1 MiB of names within a three-second observation budget; a
+refused snapshot is never an arbitrary truncated prefix. Custom art uses at most 2 MiB encoded,
+4 MiB decoded per file and 128 MiB each for the active observation and cache. Native filesystem,
+SDK MIME/volume and decoder calls have cooperative cancellation boundaries.
+
+The pure visibility policy covers dotfiles, backup names, `.hidden`, launcher `Hidden`,
+`OnlyShowIn` and `NotShowIn` with source XFCE membership. As upstream does for desktop files,
+`NoDisplay` is not a desktop-file visibility filter. Separate switches gate home/filesystem/
+trash and network/removable/fixed/unknown device inventories, including source mount-only
+exceptions and ignored gphoto2/mtp/cdda schemes. Missing availability stays explicit. SDK
+places discovery supplies read-only native mount/volume observations; attributes absent from
+that SDK inventory stay unknown rather than implying an authorization or device capability.
+Complete special/trash/device behavior and operations remain XD41–XD43.
+
+Unassigned icons belong to the primary desktop; URI-keyed connector hints may assign another
+admitted monitor. Primary-only mode overrides that placement without erasing the hint. Missing
+connectors temporarily fall back to the current primary, and reconnect restores the retained
+assignment. Hidden records remain in the model and arranging visible files preserves hidden
+ordering hints. Source grids, position import, monitor matching and legacy migration are described below. Surviving unchanged cells are reused when the UI reconciles a batch.
+
+Metadata presentation uses installed SDK MIME, image codecs, locale sorting and icon/theme
+services. Localized `.desktop` Name/Comment text, type icons, bounded absolute custom icons,
+standard folder art, symlink/unreadable/read-only emblems and current size/time/link tooltips
+remain decorative. They never select a launch target or grant trust/execution permission.
+Missing/invalid art retains themed fallbacks. Up to four visual emblems occupy icon corners;
+the full bounded metadata list remains in diagnostic state. Logical icon dimensions retain
+source pixels for fractional-DPI rendering. Live theme selection and installed-theme rescans
+invalidate presentation; transparency keeps decoration layers over the wallpaper.
+
+Optional native hints live beside the action profile in `scales.hex-desktop.metadata.json`
+(for a `scales.json` display configuration), for example:
+
+```json
+{"version":1,"items":{"file:///home/user/Desktop/file.txt":{"emblems":["emblem-favorite"],"monitor":"DP-1"}}}
+```
+
+The 256 KiB schema permits 1024 URI records, eight emblem names per record and bounded monitor
+names. Bad replacements retain the previous complete hints and report a diagnostic; removing
+an entry removes its decorations. This is Hexface's native hint format. Importing GVfs binary
+metadata trees/journals is not implemented, and the GVfs metadata D-Bus writer interface is
+not presented as a read API. Native
+model and visible-icon diagnostics expose record IDs, URIs, labels, emblems, resolved icon
+names, current tooltip policy, monitor assignments and observation errors independently.
+
+
+## Thumbnail previews
+
+XD20 negotiates the standard `org.freedesktop.thumbnails.Thumbnailer1` service on the file
+worker, including supported URI/MIME pairs, actual advertised flavors and schedulers.
+Requests debounce for 300 ms and batch at most 32 files. Every delivery must match the
+current unique service owner, exact interface/path, an active unreused handle, a requested
+URI and the current file/link-target revision. Owner replacement, revision changes and
+removed requests retire receipts and dequeue work. Zero/reused handles disable that owner
+until replacement; missing services and malformed results keep the ordinary themed icon.
+
+Ready images use the standard MD5-of-URI filename in the current thumbnail cache, with the
+source legacy `$HOME/.thumbnails` fallback when the modern entry is absent. PNG dimensions,
+encoded/decoded budgets, optional URI/mtime metadata and cache/link-target revisions are
+checked before publication. Removed files use bounded `Cache1.Delete` requests; Hex-desktop
+never directly unlinks another producer's cache entries. Preview changes retire the old
+client, and shutdown dequeues owned pending work. Each bus call has a 400 ms deadline;
+issued native connection/codec/filesystem calls have cooperative cancellation boundaries.
+This service produces previews only, without granting file execution or device authority.
+
+## Icon grid and saved positions
+
+XD21 uses logical workareas reported by the native WM, intersected with each output.
+Checked icon/font metrics, measured label height and source gravity bits determine the
+row/column grid, distributed spacing and cell traversal. All eight gravity values are
+supported. Saved valid cells have precedence; collisions and new files use deterministic
+free cells. Out-of-range saved preferences survive temporary small workareas. Live scale,
+font, workarea and output changes recompute placement without moving the desktop surface.
+
+When a workarea cannot hold the inventory, additional scroll pages retain every admitted
+item. The icon layer clips drawing to the workarea in the desktop window so wallpaper
+updates remain visible. Wheel/smooth scrolling reaches the overflow; Shift-wheel scrolls
+horizontally when even one full cell exceeds the workarea width. These runtime overflow
+pages extend the source grid and do not invent out-of-range persistent source coordinates.
+The layout admits 1024 unique records, workareas up to 32768 logical units per edge and
+bounded 4096-unit cells. A zero-area output has no displayed grid until usable space returns.
+
+XD22 reads and writes `$XDG_CONFIG_HOME/xfce4/desktop/icons.screenN.yaml`. Its bounded Rust
+schema supports the source-emitted block YAML, flow collections, quoted identities, monitor
+geometry, row/column positions and optional unsigned `last_seen` values. Duplicate keys,
+invalid coordinates, unknown fields, aliases/tags and unsupported YAML constructs are
+refused explicitly. This is a schema parser, not a general YAML library. The frozen upstream
+parsing/saving programs are harnesses accepting input paths; independent fixtures exercise
+the recorded source schema rather than claiming upstream supplied fixture files.
+
+A joined worker coalesces changes for one second and flushes its latest queued layout on
+shutdown. Saves use pinned no-follow parent handles, an exclusive cooperative writer lease,
+a private file, exact preimage checks, file sync and atomic rename. Returned precommit errors
+preserve the prior file. Rename is the commit point: later directory-sync or receipt-metadata
+failures report a committed result with a warning, never a false rollback. The lease and
+preimage checks cannot exclude an uncooperative writer in the final check-to-rename gap.
+Malformed, redirected, held or concurrently changed targets become read-only diagnostics;
+explicit reload retries after the user corrects the target. Foreign leases are never removed.
+
+Monitor assignment and migration use XD23 below. Arrange/restart and pointer selection are
+implemented; configurable activation, keyboard actions and interactive drag placement remain
+XD26–XD32. Testing contributes no implementation percentage.
+
+
+## Layout assignment, legacy import and recovery
+
+XD23 gives every live output at most one saved layout and reserves exact live monitor
+identities before considering geometry candidates. A unique identity wins; otherwise a unique
+width/height match, then a unique full geometry match, can be adopted. Ambiguous candidates
+are ordered by source level and stable document order. The native chooser shows their monitor
+names and saved-position counts. It can select an existing layout or create a new one. Cancel
+keeps a temporary layout without changing any candidate; topology change or explicit reload
+can ask again. This intentionally replaces upstream's silent auto-assignment on cancellation.
+The explicit `always-auto-assign-layouts` preference still admits deterministic auto-assignment.
+Chooser responses recheck the monitor, candidate contents and exclusive assignment before saving.
+
+Legacy rc files are imported on a joined worker only when no modern candidate matches.
+Normal dimensional filenames and the 4.18 sixteen-unit margin variant compete by modification
+time; the old screen filename and bounded same-directory `latest` alias are fallbacks. The
+selected X screen is used instead of the source migration's hard-coded screen zero. Source
+floating-point slot metrics partition the union of workareas into monitor-local cells. Negative
+origins are normalized before that mapping. Unknown/out-of-monitor cells are retained in the
+untouched original, rather than written into another monitor's layout. Malformed or foreign/
+redirected files are diagnosed and defer migration. Only owned user configuration is admitted;
+system/foreign resource directories are not imported. A saved modern monitor identity makes
+migration restart-safe without rewriting the separate legacy Xfconf marker list.
+
+Source local paths are the canonical position keys. Nonlocal identities retain their URIs;
+Hexface's earlier URI keys remain readable as aliases. Display names never select a file target.
+Malformed owned YAML gets a private synced `icons.screenN.invalid-….yaml` backup. The original
+stays intact and read-only until the user chooses Reset. Reset compares the original preimage
+again and refuses a concurrent replacement. Cancel and failed recovery preserve the input and
+backup. Position writes retain the cooperative transaction and durability limits described above.
+
+## Icon modes and pointer selection
+
+XD24 separates none, file and minimized-window managers. Window observation runs on its own
+joined worker with bounded X11 calls and 250 ms complete snapshots. It filters skip-tasklist,
+non-minimized, inactive-workspace and off-output clients; pinned windows follow the active
+workspace. A source-style monitor override supersedes geometry while its output exists and
+retires on output loss. Overrides and window cells are runtime state, separate from file YAML.
+Destroyed/reused client identities and mode replacement retire selection and queued requests.
+The public model admits monitor overrides for later cross-output drag placement; that drag
+interaction remains XD29.
+
+Titles, class hints, geometry and bounded ARGB window icons come from the current client.
+Window icon properties are read in SDK-sized chunks; malformed/over-budget art keeps a generic
+icon. Pixel conversion runs off the UI thread, and decoded images remain working-color assets.
+Restore and Close go through current WM authority, with mode/output/receipt and fresh task
+checks before dispatch. Restore uses the installed SDK multi-press controller; a narrow window
+context menu supplies Restore/Close. Configured single-click activation and complete file/window
+context-menu policy remain their later contracts. An issued WM request is not a claim that the
+application accepted it; unrelated window IDs cannot be made atomic with X11 request delivery.
+
+XD25 maintains selection by stable model IDs, with source row-major Shift ranges independent
+of gravity traversal. Ctrl adds a new item and toggles a selected item on release. Background
+rubber bands support additive selection and shrinking; an icon drag is recognized separately
+without moving or activating it. Logical cell hit regions and the workarea clip qualify input.
+The native windowless overlay displays the band and selected backgrounds at the current exact
+scale. Selection changes expose one newest immutable notification and a serial, rather than an
+unbounded event history. Window mode uses single selection and file mode uses multiple selection.
+
+Removed items, changed layout geometry, menu opening, focus/grab loss, release outside the usable
+area, scroll and mode replacement cancel stale gestures. This selection layer performs no file
+operation. Exact source icon/text ink-region differential qualification, accessibility selection,
+keyboard navigation and drag-and-drop remain separate UI/release work; complete cell hit regions
+are the declared native interaction policy.

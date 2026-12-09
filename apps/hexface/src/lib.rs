@@ -102,5 +102,5 @@ pub mod settings_access;
 
 pub mod color_policy;
 
-#[path = "../../../hexdesktop/mod.rs"]
-pub mod hexdesktop;
+#[path = "../../../hex-desktop/mod.rs"]
+pub mod hex_desktop;

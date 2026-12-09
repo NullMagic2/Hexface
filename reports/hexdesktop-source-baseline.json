@@ -2018,13 +2018,13 @@
   },
   "current_implementation": {
     "date": "2026-12-09",
-    "local_commit": "d28f534",
+    "local_commit": "22d2165",
     "contracts_total": 64,
-    "implemented": 16,
+    "implemented": 19,
     "partial": 0,
-    "gap": 48,
-    "implementation_percent": 25,
+    "gap": 45,
+    "implementation_percent": 29.6875,
     "testing_counts": false,
-    "note": "XD01–XD16 implemented against the installed SDK on the current X11/native-session target. Wallpaper/workspace policy, all cycling periods and primary root/optional AccountsService publication are implemented. M01/M02 are 100%; the fixed full inventory is 25%. Complete icon/file/device/menu policy and native Wayland remain separate. Root compatibility uses opaque sRGB working pixels; actual output encoding stays in the SDK. Optional service errors do not stop the desktop. Testing adds no implementation credit."
+    "note": "XD01–XD19 implemented against installed SDK on the current X11 target. M01/M02 are 100%, M03 37.5%, overall29.7%. Directory/file observation, visibility/monitor ownership and metadata presentation use bounded complete snapshots and native URI-keyed hints; GVfs binary metadata import is unsupported. Thumbnail queues, saved grids/layout migration, complete file/device/menu policy and native Wayland remain separate. Testing adds no implementation credit."
   }
 }

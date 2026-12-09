@@ -4,7 +4,7 @@
   "hextk_version": "0.5.0",
   "hextk_git_head": "88cb20b4e681acba2504e4c7022d7960468b95c7",
   "desktop_name": "hexdesktop",
-  "scope": "Track hexdesktop, the Rust xfdesktop replacement, against frozen xfdesktop 4.20.3 and installed HexTk 0.5.0. The inventory has 64 contracts across nine milestones: XD01–XD16 are implemented; 48 remain gaps. The current standalone desktop runs on Linux/X11; native Wayland requires XD57–XD64. Source acquisition and testing add no implementation credit; delegated library behavior remains separately qualified.",
+  "scope": "Track hexdesktop, the Rust xfdesktop replacement, against frozen xfdesktop 4.20.3 and installed HexTk 0.5.0. The inventory has 64 contracts across nine milestones: XD01–XD19 are implemented; 45 remain gaps. The current standalone desktop runs on Linux/X11; native Wayland requires XD57–XD64. Source acquisition and testing add no implementation credit; delegated library behavior remains separately qualified.",
   "baseline": [
     {
       "id": "desktop",
@@ -1381,7 +1381,7 @@
     },
     "reports/hexdesktop-source-baseline.json": {
       "path": "reports/hexdesktop-source-baseline.json",
-      "sha256": "d1d26686747bb9ea26d2e32cb4672c46002db4c5e38f56640257858144002d53",
+      "sha256": "cb687217411e53f5cb70ae48365797b730accf730f2846438db6987ecf9a324b",
       "anchors": [
         {
           "text": "\"archive_sha256\":",
@@ -1413,11 +1413,11 @@
     },
     "hexdesktop/mod.rs": {
       "path": "hexdesktop/mod.rs",
-      "sha256": "2450fe5c3147812c8baa5ea6e5b26ce72f55d142fb4ac9256a80d2dda98ffcb0",
+      "sha256": "9eb9ca7f811518f298501f3f6a6bbebe9aca00de3acd6e4ed4c934f0761bc8cb",
       "anchors": [
         {
           "text": "pub fn command(",
-          "line": 54
+          "line": 57
         }
       ]
     },
@@ -1433,39 +1433,39 @@
     },
     "hexdesktop/native.rs": {
       "path": "hexdesktop/native.rs",
-      "sha256": "460a872ddf8f42543ce36f2219843847a4e9451fbdf4db2e1b35cb9ca55270aa",
+      "sha256": "17c11f965a1e3949f07bb686e466999607db0c4107d70e1c7349a35f59e596e6",
       "anchors": [
         {
           "text": "pub(super) fn run(",
-          "line": 583
+          "line": 586
         },
         {
           "text": "fn surface(",
-          "line": 431
+          "line": 433
         },
         {
           "text": "fn execute(",
-          "line": 483
+          "line": 485
         },
         {
           "text": "fn start_surfaces(",
-          "line": 168
+          "line": 170
         },
         {
           "text": "fn stop(",
-          "line": 548
+          "line": 550
         },
         {
           "text": "fn refresh_surfaces(",
-          "line": 178
+          "line": 180
         },
         {
           "text": "fn place_surface(",
-          "line": 416
+          "line": 418
         },
         {
           "text": "fn poll_settings(",
-          "line": 383
+          "line": 385
         },
         {
           "text": "fn request_stop(",
@@ -1473,35 +1473,39 @@
         },
         {
           "text": "fn reload(",
-          "line": 94
+          "line": 95
         },
         {
           "text": "let main_result =",
-          "line": 793
+          "line": 797
         },
         {
           "text": "fn refresh_workspaces(",
-          "line": 340
+          "line": 342
         },
         {
           "text": "fn apply_appearance(",
-          "line": 138
+          "line": 140
         },
         {
           "text": "host.actions.finished_wallpaper()",
-          "line": 772
+          "line": 776
         },
         {
           "text": "actions.poll_cycles(",
-          "line": 767
+          "line": 771
         },
         {
           "text": "fn install_appearance(",
-          "line": 145
+          "line": 147
         },
         {
           "text": "self.publication.shutdown();",
-          "line": 566
+          "line": 569
+        },
+        {
+          "text": "host.actions.poll_files()?;",
+          "line": 768
         }
       ]
     },
@@ -1527,7 +1531,7 @@
     },
     "apps/hexface/tests/hexdesktop_native.rs": {
       "path": "apps/hexface/tests/hexdesktop_native.rs",
-      "sha256": "42ea323daf9f40a0f5e613b43f7648760b8f663aca9b39c3f253ca7d26569e9d",
+      "sha256": "90abec1be819744418a1deee4950bc62f38714470e7dcefbbf5dac9481a5aa0a",
       "anchors": [
         {
           "text": "fn startup_information_and_remote_only_failures_never_claim_a_desktop(",
@@ -1591,115 +1595,127 @@
         },
         {
           "text": "fn live_output_reconciliation_preserves_survivors_groups_clones_and_resumes_after_zero_outputs(",
-          "line": 1335
+          "line": 1346
         },
         {
           "text": "fn real_xfconf_migrates_live_values_updates_native_views_and_reconnects_without_restarting_desktop(",
-          "line": 1472
+          "line": 1483
         },
         {
           "text": "fn real_xfconf_kiosk_locks_prevent_wallpaper_publication_and_preserve_intent(",
-          "line": 1618
+          "line": 1629
         },
         {
           "text": "fn native_session_registration_survives_reload_and_explicit_quit_cleans_owned_work_once(",
-          "line": 1807
+          "line": 1818
         },
         {
           "text": "fn posix_quit_signals_cancel_wm_wait_with_immediate_restart_intent_retained(",
-          "line": 1859
+          "line": 1870
         },
         {
           "text": "fn session_signals_require_current_owner_path_and_shape_and_acknowledge_query_cancellation(",
-          "line": 1886
+          "line": 1897
         },
         {
           "text": "fn unavailable_or_foreign_session_registration_never_claims_a_second_manager_authority(",
-          "line": 1926
+          "line": 1937
         },
         {
           "text": "fn an_unexpected_process_loss_does_not_rewrite_the_registered_restart_intent(",
-          "line": 1949
+          "line": 1960
         },
         {
           "text": "fn real_native_session_manager_accepts_the_desktop_role_and_readback_contract(",
-          "line": 1965
+          "line": 1976
         },
         {
           "text": "fn session_owner_replacement_retires_the_old_receipt_before_registering_a_new_generation(",
-          "line": 2006
+          "line": 2017
         },
         {
           "text": "fn two_outputs_resolve_live_workspace_backgrounds_single_mode_and_removed_groups(",
-          "line": 2054
+          "line": 2065
         },
         {
           "text": "fn native_color_modes_preserve_linear_gradient_pixels_at_five_exact_scales(",
-          "line": 2272
+          "line": 2283
         },
         {
           "text": "fn native_placement_modes_keep_physical_edges_tiles_and_embedded_orientation(",
-          "line": 2353
+          "line": 2371
         },
         {
           "text": "fn native_wallpaper_recomputes_physical_center_on_live_output_resize(",
-          "line": 2528
+          "line": 2553
         },
         {
           "text": "fn native_large_wallpaper_sources_render_across_bounded_crop_seams(",
-          "line": 2629
+          "line": 2661
         },
         {
           "text": "fn native_spanning_uses_one_source_canvas_across_staggered_mixed_dpi_and_controller_removal(",
-          "line": 2755
+          "line": 2794
         },
         {
           "text": "fn native_image_failures_keep_the_color_canvas_and_recover_on_disk_without_reload(",
-          "line": 2950
+          "line": 2996
         },
         {
           "text": "fn native_directory_cycles_follow_live_catalog_order_and_random_rounds(",
-          "line": 3059
+          "line": 3112
         },
         {
           "text": "fn native_spanning_cycle_commits_one_shared_source_without_rewriting_other_outputs(",
-          "line": 3282
+          "line": 3335
         },
         {
           "text": "fn native_startup_and_seconds_schedules_obey_zero_disabled_and_image_none(",
-          "line": 3174
+          "line": 3227
         },
         {
           "text": "fn primary_root_pixmap_filename_removal_and_missing_accounts_are_independently_observable(",
-          "line": 3605
+          "line": 3658
         },
         {
           "text": "fn accounts_typed_success_denial_malformed_lookup_and_empty_background_never_block_rendering(",
-          "line": 3643
+          "line": 3696
         },
         {
           "text": "fn stale_and_timed_out_accounts_lookups_cannot_write_a_retired_wallpaper(",
-          "line": 3705
+          "line": 3758
         },
         {
           "text": "fn successor_root_wallpaper_and_filename_survive_old_owner_cleanup(",
-          "line": 3750
+          "line": 3803
         },
         {
           "text": "fn only_primary_changes_publish_accounts_and_monitor_indexed_root_files(",
-          "line": 3793
+          "line": 3846
         },
         {
           "text": "fn replacement_accounts_owner_requires_a_fresh_user_lookup(",
-          "line": 3915
+          "line": 3968
         },
         {
           "text": "fn foreign_root_properties_survive_normal_release_with_unchanged_desktop_selections(",
-          "line": 3949
+          "line": 4006
         },
         {
           "text": "fn root_compatibility_samples_follow_image_placement_alpha_and_fractional_output_scale(",
-          "line": 3972
+          "line": 4029
+        },
+        {
+          "text": "fn live_file_model_updates_bursts_rename_overwrite_attributes_directory_errors_and_xdg_relocation(",
+          "line": 4136
+        },
+        {
+          "text": "fn visibility_preferences_keep_hidden_identity_and_monitor_hints_across_primary_replacement(",
+          "line": 4243
+        },
+        {
+          "text": "fn native_metadata_icons_labels_emblems_custom_pixels_and_live_themes_keep_literal_file_targets(",
+          "line": 4397
         }
       ]
     },
@@ -1771,97 +1787,125 @@
     },
     "hexdesktop/actions.rs": {
       "path": "hexdesktop/actions.rs",
-      "sha256": "50577860051ca80cf725e0d4193e9215231ed8cabafb347da5bedafc5f880b5d",
+      "sha256": "b81fba5e46fe7ce2029ad1ed7d05d6a87672d781693241bb36e86c7866c588c6",
       "anchors": [
         {
           "text": "pub(super) fn next(",
-          "line": 536
+          "line": 712
         },
         {
           "text": "pub(super) fn arrange(",
-          "line": 397
+          "line": 555
         },
         {
           "text": "pub(super) fn popup(",
-          "line": 973
+          "line": 1149
         },
         {
           "text": "pub(super) fn callbacks(",
-          "line": 1101
+          "line": 1277
         },
         {
           "text": "grab_info_libgtk_only()",
-          "line": 1079
+          "line": 1255
         },
         {
           "text": "pub(super) fn reconcile_views(",
-          "line": 249
+          "line": 272
         },
         {
           "text": "pub(super) fn close(",
-          "line": 1171
+          "line": 1348
         },
         {
           "text": "pub(super) fn apply_settings(",
-          "line": 129
+          "line": 150
         },
         {
           "text": "fn cycle_specs(",
-          "line": 416
+          "line": 592
         },
         {
           "text": "pub(super) fn retire_views(",
-          "line": 1165
+          "line": 1341
         },
         {
           "text": "pub(super) fn update_workspaces(",
-          "line": 114
+          "line": 135
         },
         {
           "text": "fn backdrop_prefix(",
-          "line": 196
+          "line": 218
         },
         {
           "text": "pub(super) fn wallpaper_style(",
-          "line": 757
+          "line": 933
         },
         {
           "text": "fn span_prefix(",
-          "line": 187
+          "line": 209
         },
         {
           "text": "pub(super) fn observe_backdrop_outputs(",
-          "line": 176
+          "line": 198
         },
         {
           "text": "pub(super) fn finished_wallpaper(",
-          "line": 748
+          "line": 924
         },
         {
           "text": "fn publish_cycle(",
-          "line": 594
+          "line": 770
         },
         {
           "text": "fn qualify_cycle(",
-          "line": 506
+          "line": 682
         },
         {
           "text": "pub(super) fn poll_cycles(",
-          "line": 577
+          "line": 753
+        },
+        {
+          "text": "fn watch_files(",
+          "line": 307
+        },
+        {
+          "text": "pub(super) fn poll_files(",
+          "line": 330
+        },
+        {
+          "text": "fn visibility(",
+          "line": 355
+        },
+        {
+          "text": "fn refresh_icons(",
+          "line": 421
+        },
+        {
+          "text": "theme.rescan_if_needed()?;",
+          "line": 343
+        },
+        {
+          "text": "pub(super) fn status(",
+          "line": 1338
         }
       ]
     },
     "hexdesktop/policy.rs": {
       "path": "hexdesktop/policy.rs",
-      "sha256": "26e3149e8b5a984fb417d75ef020cfdb8350067d0d3f9cfde5460d9f82662cd2",
+      "sha256": "f3de588db4af7065cfb991b9c6867307b4e8182a4e1c4385b3479af06dc60a0e",
       "anchors": [
         {
           "text": "pub fn advance(",
-          "line": 181
+          "line": 183
         },
         {
           "text": "pub fn save(",
-          "line": 164
+          "line": 166
+        },
+        {
+          "text": "\"icon_order\"",
+          "line": 83
         }
       ]
     },
@@ -2524,6 +2568,162 @@
         {
           "text": "fn run(",
           "line": 688
+        }
+      ]
+    },
+    "hexdesktop/file_model.rs": {
+      "path": "hexdesktop/file_model.rs",
+      "sha256": "9be52aacc6c205ea62062e1283e58904987f43ce0551dcbc90640d31216146a3",
+      "anchors": [
+        {
+          "text": "pub struct Source",
+          "line": 32
+        },
+        {
+          "text": "pub fn resolve(",
+          "line": 72
+        },
+        {
+          "text": "pub struct Model",
+          "line": 146
+        },
+        {
+          "text": "pub fn reconcile(",
+          "line": 151
+        },
+        {
+          "text": "pub fn scan(",
+          "line": 246
+        },
+        {
+          "text": "pub struct Worker",
+          "line": 536
+        },
+        {
+          "text": "pub fn pause(",
+          "line": 571
+        },
+        {
+          "text": "fn run(",
+          "line": 603
+        },
+        {
+          "text": "fn places(",
+          "line": 414
+        },
+        {
+          "text": "fn mount_kind(",
+          "line": 499
+        },
+        {
+          "text": "pub struct Cache",
+          "line": 220
+        },
+        {
+          "text": "let mime_stamp =",
+          "line": 303
+        }
+      ]
+    },
+    "apps/hexface/tests/hexdesktop_files.rs": {
+      "path": "apps/hexface/tests/hexdesktop_files.rs",
+      "sha256": "43a222555cc20141fe2231b5382d42ec5bcdc5bd8edb56da65eeb629b9b7fd29",
+      "anchors": [
+        {
+          "text": "fn xdg_resolution_creation_refusal_and_literal_escaping_have_explicit_outcomes(",
+          "line": 73
+        },
+        {
+          "text": "fn non_utf8_names_links_backups_and_hidden_entries_keep_distinct_literal_uris(",
+          "line": 112
+        },
+        {
+          "text": "fn model_reconciliation_preserves_rename_identity_and_deduplicates_overwrites_and_hardlinks(",
+          "line": 144
+        },
+        {
+          "text": "fn enumeration_denial_replacement_cancellation_and_resource_bounds_never_publish_partial_models(",
+          "line": 169
+        },
+        {
+          "text": "fn joined_observer_reconciles_bursts_attributes_xdg_changes_pause_and_shutdown(",
+          "line": 206
+        },
+        {
+          "text": "fn visibility_covers_every_volume_mount_special_hidden_and_monitor_rule(",
+          "line": 273
+        },
+        {
+          "text": "fn hidden_list_and_native_decorative_metadata_update_without_removing_model_identity(",
+          "line": 387
+        },
+        {
+          "text": "fn localized_launcher_presentation_is_not_its_path_or_execution_authority(",
+          "line": 364
+        },
+        {
+          "text": "fn custom_file_icons_and_folder_art_invalidate_by_revision_with_stable_fallbacks(",
+          "line": 423
+        },
+        {
+          "text": "fn changed_mime_database_invalidates_cached_file_type_and_preserves_literal_identity(",
+          "line": 523
+        }
+      ]
+    },
+    "hexdesktop/icon_policy.rs": {
+      "path": "hexdesktop/icon_policy.rs",
+      "sha256": "c43dc478710608e0117b60949071e644cdbf75d725cb3787f9d32b004f79124d",
+      "anchors": [
+        {
+          "text": "pub enum Kind",
+          "line": 8
+        },
+        {
+          "text": "pub struct Visibility",
+          "line": 26
+        },
+        {
+          "text": "pub fn accepts(",
+          "line": 57
+        },
+        {
+          "text": "pub fn owner<",
+          "line": 94
+        }
+      ]
+    },
+    "hexdesktop/icon_metadata.rs": {
+      "path": "hexdesktop/icon_metadata.rs",
+      "sha256": "9e23c2dfbf9c28c840302134a996d51906bccd422876b0106051627852cbde47",
+      "anchors": [
+        {
+          "text": "pub struct Hint",
+          "line": 52
+        },
+        {
+          "text": "pub fn hints(",
+          "line": 56
+        },
+        {
+          "text": "pub fn read(",
+          "line": 132
+        },
+        {
+          "text": "pub fn languages(",
+          "line": 160
+        },
+        {
+          "text": "pub struct Item",
+          "line": 222
+        },
+        {
+          "text": "fn custom_icon(",
+          "line": 275
+        },
+        {
+          "text": "pub fn observe(",
+          "line": 331
         }
       ]
     }
@@ -4383,9 +4583,9 @@
       "trigger": "Start file-icon mode or the XDG desktop directory changes.",
       "expected": "Resolve the admitted desktop directory, enumerate it asynchronously and reconcile create/delete/rename/attribute events without duplicate icons.",
       "edge_cases": "An absent directory, a regular file at its path, permission failures, rename-overwrite and a removed watched directory need explicit errors.",
-      "rust_plan": "Replace polling-only file buttons with a typed file model and bounded directory watcher; preserve current basic native listing only as reuse evidence.",
+      "rust_plan": "Implemented a joined off-thread desktop-directory observer, typed file records, revisioned metadata cache and complete-snapshot reconciliation. Explicit desktop preferences override bounded literal XDG user-dirs paths; HOME/config and overrides must be absolute. Missing directories are created with diagnostics; existing regular files, permission errors, replacement during enumeration and bounds refuse publication and retire stale observations. Native byte paths/percent-encoded URIs stay distinct from sanitized labels. Stable record IDs survive unambiguous inode renames; overwrite destinations and hard links reconcile without duplicate path icons. A newest configuration/snapshot slot, epoch cancellation, file-mode pause and joined shutdown fence retired work. The installed SDK has no public arbitrary-directory event watcher: a 200 ms polling observer coalesces intermediate events into current create/delete/rename/attribute batches; it is not an inotify event log. Whole scans admit 512 entries, 1 MiB of names and a three-second budget. Metadata/native filesystem/SDK calls have cooperative cancellation boundaries. No extra dependency, application C binding or SDK source edit was added.",
       "acceptance": "Temporary XDG roots cover directory creation/refusal, burst events, overwritten names, reload and read-denied enumeration.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P0",
       "source_refs": [
         {
@@ -4403,21 +4603,88 @@
       ],
       "rust_refs": [
         {
-          "file": "apps/xfce_session/shell.rs",
+          "file": "hexdesktop/file_model.rs",
           "anchor": 0
         },
         {
-          "file": "apps/xfce_session/shell.rs",
+          "file": "hexdesktop/file_model.rs",
           "anchor": 1
+        },
+        {
+          "file": "hexdesktop/file_model.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexdesktop/file_model.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hexdesktop/file_model.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hexdesktop/file_model.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hexdesktop/file_model.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hexdesktop/file_model.rs",
+          "anchor": 7
+        },
+        {
+          "file": "hexdesktop/actions.rs",
+          "anchor": 19
+        },
+        {
+          "file": "hexdesktop/actions.rs",
+          "anchor": 20
+        },
+        {
+          "file": "hexdesktop/native.rs",
+          "anchor": 17
         }
       ],
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/hexdesktop_files.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/tests/hexdesktop_files.rs",
+          "anchor": 1
+        },
+        {
+          "file": "apps/hexface/tests/hexdesktop_files.rs",
+          "anchor": 2
+        },
+        {
+          "file": "apps/hexface/tests/hexdesktop_files.rs",
+          "anchor": 3
+        },
+        {
+          "file": "apps/hexface/tests/hexdesktop_files.rs",
+          "anchor": 4
+        },
+        {
+          "file": "apps/hexface/tests/hexdesktop_native.rs",
+          "anchor": 43
+        }
+      ],
       "depends_on": [
         "XD04",
         "XD05"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked --test hexdesktop_files --test hexdesktop_native -- --test-threads=1"
+        ],
+        "scope": "Temporary roots cover XDG HOME expansion/quoting, absent-directory creation, existing-file preservation, permission denial, cancellation, replacement during enumeration, whole-scan limits, non-UTF-8 aliases, broken links, overwrite/hard-link identity and worker pause/shutdown. A private native trace observes actual icon creation, stable rename IDs, overwritten names, permissions, bursts, live XDG relocation, regular-file refusal and no post-terminal writes. Testing adds no implementation credit; complete event-history and arbitrary remote-filesystem equivalence are not inferred."
+      }
     },
     {
       "id": "XD18",
@@ -4426,9 +4693,9 @@
       "trigger": "Toggle hidden files, special/device types or icons-on-primary.",
       "expected": "Apply source visibility/filter preferences while keeping model identity and per-monitor ownership separate.",
       "edge_cases": "New primary selection, dotfiles, missing special locations and unavailable volume types must not orphan or duplicate icons.",
-      "rust_plan": "Define a pure visibility policy shared by settings, file model and monitor filters; retain hidden item positions for later display.",
+      "rust_plan": "Implemented one pure visibility/monitor policy consumed by native file icons and typed special/volume/mount records. Dotfiles, backup names, .hidden membership and source XFCE launcher Hidden/OnlyShowIn/NotShowIn rules are independent of operational identity; NoDisplay is intentionally not a desktop-file filter. Source special and removable/network/device/fixed/unknown switches, mount-only exceptions, ignored gphoto2/mtp/cdda schemes and explicit unavailability are represented. Installed SDK read-only places discovery supplies native mounts/volumes; missing capability fields remain unknown rather than granting action authority. Unassigned records use the primary; URI-keyed native connector hints may assign another admitted output. Primary-only overrides hints without erasing them, disconnected owners fall back and reconnect can restore assignment. Hidden records remain in the complete model; arranging visible files retains hidden ordering hints. Basic special presentation supports these filters, while complete special/trash/device actions remain XD41–XD43. Durable source grid coordinates/import/migration remain XD21–XD23.",
       "acceptance": "Independent file/device inventories exercise every visibility toggle and primary-output replacement.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P1",
       "source_refs": [
         {
@@ -4440,13 +4707,85 @@
           "anchor": 0
         }
       ],
-      "rust_refs": [],
-      "test_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexdesktop/icon_policy.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexdesktop/icon_policy.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexdesktop/icon_policy.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexdesktop/icon_policy.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hexdesktop/file_model.rs",
+          "anchor": 8
+        },
+        {
+          "file": "hexdesktop/file_model.rs",
+          "anchor": 9
+        },
+        {
+          "file": "hexdesktop/actions.rs",
+          "anchor": 21
+        },
+        {
+          "file": "hexdesktop/actions.rs",
+          "anchor": 22
+        },
+        {
+          "file": "hexdesktop/actions.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexdesktop/policy.rs",
+          "anchor": 2
+        }
+      ],
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/hexdesktop_files.rs",
+          "anchor": 5
+        },
+        {
+          "file": "apps/hexface/tests/hexdesktop_files.rs",
+          "anchor": 6
+        },
+        {
+          "file": "apps/hexface/tests/hexdesktop_files.rs",
+          "anchor": 7
+        },
+        {
+          "file": "apps/hexface/tests/hexdesktop_native.rs",
+          "anchor": 44
+        },
+        {
+          "file": "apps/hexface/tests/hexdesktop_native.rs",
+          "anchor": 14
+        },
+        {
+          "file": "apps/hexface/tests/hexdesktop_native.rs",
+          "anchor": 15
+        }
+      ],
       "depends_on": [
         "XD17"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked --test hexdesktop_files --test hexdesktop_native --test hexdesktop_policy -- --test-threads=1"
+        ],
+        "scope": "Independent typed inventories cover every special/volume category, the global removable gate, ignored schemes, mount-only exceptions, unavailability, owner fallback and primary-only override. Native dummy-Xorg/Xfconf traces show one secondary-assigned icon, live special/hidden settings, retained hidden IDs and primary replacement without duplicates. Existing arrangement/restart and clone/zero-output/reconnect regressions remain included. This qualifies filtering and ownership, not complete device/GVfs service equivalence or saved grid migration. Testing adds no implementation credit."
+      }
     },
     {
       "id": "XD19",
@@ -4455,9 +4794,9 @@
       "trigger": "A file's metadata, thumbnail, theme or selection changes.",
       "expected": "Resolve display labels, file-type icons, emblems and current tooltips without confusing display names with operational file identities.",
       "edge_cases": "Broken links, localized names, executable metadata, changed themes and missing icons require stable fallbacks.",
-      "rust_plan": "Use installed icon/theme/text services and a revisioned metadata cache; keep MIME/trust decisions independent of decorative icons.",
+      "rust_plan": "Implemented cached display labels and localized desktop-entry Name/Comment text separately from literal paths and URIs. Installed SDK MIME/type-icon/theme/codec services supply current presentation, with typed generic and missing-icon fallbacks, bounded absolute custom art and source standard folder-art names. File/target/custom-art and shared MIME database revisions invalidate the metadata cache. Native emblem/monitor hints use a live bounded URI-keyed Hexface JSON schema; malformed replacements retain the previous complete hints. Symlink, broken-link, unreadable/read-only and user emblems are rendered (four visual corners, full bounded list in state). Tooltips include current name/type/size/modified time and link target; the current adapter formats modified time explicitly in UTC. Theme selection/rescans update native presentation without changing model identity; logical icon dimensions retain source pixels for fractional DPI. Decoration layers are transparent and unchanged cells may be reused. Neither icon names, display labels, executable bits nor launcher metadata grant execution/trust authority. Custom art is bounded to 2 MiB encoded/4 MiB decoded per file and 128 MiB each for active/cache art; SVG geometry is checked before decoding. GVfs binary metadata-tree/journal import is not implemented; this is the declared native hint format, not a claim of GIO metadata-store interoperability. Thumbnail service queues/delivery remain XD20.",
       "acceptance": "Observe rename, symlink, theme and metadata changes; verify labels/tooltips and operation targets remain consistent.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P1",
       "source_refs": [
         {
@@ -4473,14 +4812,94 @@
           "anchor": 0
         }
       ],
-      "rust_refs": [],
-      "test_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexdesktop/icon_metadata.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexdesktop/icon_metadata.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexdesktop/icon_metadata.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexdesktop/icon_metadata.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hexdesktop/icon_metadata.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hexdesktop/icon_metadata.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hexdesktop/icon_metadata.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hexdesktop/file_model.rs",
+          "anchor": 10
+        },
+        {
+          "file": "hexdesktop/file_model.rs",
+          "anchor": 11
+        },
+        {
+          "file": "hexdesktop/actions.rs",
+          "anchor": 22
+        },
+        {
+          "file": "hexdesktop/actions.rs",
+          "anchor": 23
+        },
+        {
+          "file": "hexdesktop/actions.rs",
+          "anchor": 24
+        }
+      ],
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/hexdesktop_files.rs",
+          "anchor": 7
+        },
+        {
+          "file": "apps/hexface/tests/hexdesktop_files.rs",
+          "anchor": 6
+        },
+        {
+          "file": "apps/hexface/tests/hexdesktop_files.rs",
+          "anchor": 8
+        },
+        {
+          "file": "apps/hexface/tests/hexdesktop_files.rs",
+          "anchor": 9
+        },
+        {
+          "file": "apps/hexface/tests/hexdesktop_files.rs",
+          "anchor": 1
+        },
+        {
+          "file": "apps/hexface/tests/hexdesktop_native.rs",
+          "anchor": 45
+        }
+      ],
       "depends_on": [
         "XD17",
         "XD18"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked --test hexdesktop_files --test hexdesktop_native -- --test-threads=1"
+        ],
+        "scope": "Fixed metadata fixtures observe localized labels/comments, literal URI targets, source launcher visibility, native emblems/monitor hints, malformed-hint retention/removal, custom-art replacement/removal, folder art, changed MIME databases, permissions and broken links. A private native settings publisher switches installed themes; independent xwd samples confirm both custom art and changed-theme pixels while labels, tooltips, emblems and operational URI stay current. Existing DPI/wallpaper checks isolate wallpaper pixels from now-visible icons; the file-icon fixtures separately exercise presentation. Testing adds no implementation credit. GVfs binary metadata import, thumbnail service negotiation and exact locale tooltip equivalence remain separate limitations."
+      }
     },
     {
       "id": "XD20",
@@ -6348,7 +6767,7 @@
     "summary_heading": "Implementation by milestone",
     "section_label": "Milestone",
     "search_placeholder": "Try XD01, wallpaper, clipboard, Thunar, DPI…",
-    "scoring_note": "Code status only: XD01–XD16 implemented (100% each), 48 contracts gap (0%). Equal contract weighting gives M01 and M02 100% and the full inventory 25%. Source acquisition and testing add no implementation credit. Completed goals remain visible by default; filters preserve full denominators.",
+    "scoring_note": "Code status only: XD01–XD19 implemented (100% each), 45 contracts gap (0%). Equal contract weighting gives M01/M02 100%, M03 37.5% and the full inventory 29.7%. Source acquisition and testing add no implementation credit. Completed goals remain visible by default; filters preserve full denominators.",
     "focus_cards": [
       {
         "area": "M01 · Foundation and desktop ownership",
@@ -6367,7 +6786,7 @@
   "guidance": {
     "Frozen source and current state": [
       "hexdesktop is the new component name; xfdesktop remains the upstream reference and required protocol/CLI compatibility identity. xfdesktop 4.20.3 is the newest release listed in the official 4.20 archive at review time. The archive is hash-pinned and all 337 regular files are inventoried and compared byte-for-byte; no legacy application/build script was run.",
-      "The initial source-only inventory was 0%. Rust code now supplies XD01–XD16: foundation/session/workspace behavior, color/image geometry/spanning, asynchronous decode/cancellation, directory catalogs, random rounds, every cycling period and primary root/optional AccountsService publication. M01 and M02 are implemented. The full inventory is 25% using fixed status weights. Complete icon/file/device/menu policy and native Wayland remain independent open contracts.",
+      "The initial source-only inventory was 0%. Rust code now supplies XD01–XD19: foundation/session/workspace, complete wallpaper/cycling/publication contracts and the live file model, visibility/monitor ownership and metadata presentation. M01/M02 are implemented and M03 is 37.5%. The full fixed inventory is 29.7%. Thumbnail queues, source grid/layout persistence and migration, full file/device/menu policy and native Wayland remain independent contracts.",
       "Native Wayland is an intended Hexface/hexdesktop target. The current runnable implementation and installed SDK integration are X11-based. M09 (XD57–XD64) explicitly tracks missing Wayland SDK/compositor, surface, input/popup, output/scale, data-transfer, window/workspace and color/presentation work. XWayland is compatibility, not native Wayland completion; Thunarx C binary modules are not imported."
     ],
     "Milestone exit criteria": [
@@ -6389,26 +6808,27 @@
       "Garcon menu-tree behavior and libxfce4windowing abstractions/menu generation require separate discovery where existing Hexface catalogs/EWMH policy do not establish equivalence. Thumbnailing, mount authorization, Xfconf, AccountsService and the native session manager retain separate authorities.",
       "Use existing shared output identity/scale/color contracts. Wallpapers, icons and previews remain working-color resources; the compositor owns output encoding. Fractional DPI and unified ICC adoption are labelled HexTk extensions, not upstream xfdesktop features inferred from Cairo/GTK.",
       "Filename ordering follows the documented GLib dot/numeric rules (https://docs.gtk.org/glib/func.utf8_collate_key_for_filename.html), with locale text comparison delegated to the installed SDK. Random rounds intentionally correct the frozen source last-item stall/index-based repeat weakness. These are declared compatibility choices, not claims of identical random sequences or every installed locale.",
-      "Root compatibility pixels are an opaque sRGB working image, separate from native per-output final encoding. Source monitor filename indices start at -1. AccountsService uses UID-based lookup instead of an environment username, unique-owner typed bounded calls and optional diagnostics. SDK native connect and already-issued backend operations cannot be synchronously cancelled; no display-manager application is inferred from a property acknowledgement."
+      "Root compatibility pixels are an opaque sRGB working image, separate from native per-output final encoding. Source monitor filename indices start at -1. AccountsService uses UID-based lookup instead of an environment username, unique-owner typed bounded calls and optional diagnostics. SDK native connect and already-issued backend operations cannot be synchronously cancelled; no display-manager application is inferred from a property acknowledgement.",
+      "XD17–XD19 use a joined 200 ms polling observer over complete bounded snapshots, not inotify event-history guarantees. Native URI-keyed emblem/connector hints use Hexface JSON; GVfs binary metadata import is unsupported. SDK places data remain read-only and absent volume capabilities stay unknown. Source grid/layout imports and complete special/device actions remain their own rows; displayed metadata never grants execution authority."
     ],
     "Acceptance and release gates": [
-      "Source discovery is complete for the xfdesktop archive, not every delegated library. U02 now records a partial component; the detailed XD inventory is 25%. The overview retains its coarse fixed status weighting, so its partial weight must not be read as 50% full xfdesktop parity. U03–U08 still need their own baselines.",
+      "Source discovery is complete for the xfdesktop archive, not every delegated library. U02 now records a partial component; the detailed XD inventory is 29.7%. The overview retains its coarse fixed status weighting, so its partial weight must not be read as 50% full xfdesktop parity. U03–U08 still need their own baselines.",
       "Run future upstream and Rust fixtures on separate private X11 servers/session buses and temporary XDG directories. Compare trigger, pre-state, ordered protocol/file events, post-state and visible pixels/errors. Never use the live desktop or user files as mutation fixtures.",
       "Use fake file-manager, thumbnail, trash, device and AccountsService endpoints. Harmless files/executables exercise trust decisions, cancellation, conflicts, read-only paths, late results, replaced owners and interrupted persistence. Backend admission is distinct from completed file operations.",
       "Cross UI, image, menu and DND scenarios over 100/125/150/175/200 percent, tiny/staggered/mirrored/mixed outputs, negative origins and hotplug. Record working-image and final-output color evidence separately; optical calibration is not inferred from digital pixel tests.",
-      "Testing adds no implementation credit or penalty. Eighty-six scoped Rust/native/model scenarios qualify only the XD01–XD16 implementation; full upstream differential equivalence, physical hardware and deployment/release qualification remain separate. Exact source/hash/signature inventories and HTML checks validate the report artifact."
+      "Testing adds no implementation credit or penalty. Ninety-nine scoped Rust/native/model scenarios qualify only the XD01–XD19 implementation; full upstream differential equivalence, physical hardware and deployment/release qualification remain separate. Exact source/hash/signature inventories and HTML checks validate the report artifact."
     ]
   },
   "validation_summary": {
     "date": "2026-12-09",
-    "scope": "Frozen source/report checks plus eighty-six scoped XD01–XD16 native/model checks in both local build trees. Full upstream differential, arbitrary locale/remote-filesystem behavior, physical suspend/hardware qualification, legacy XSMP-client interoperability and native Wayland remain separate.",
+    "scope": "Frozen source/report checks plus ninety-nine scoped XD01–XD19 native/model checks in both local build trees. Full upstream differential, arbitrary locale/remote-filesystem behavior, physical suspend/hardware qualification, legacy XSMP-client interoperability and native Wayland remain separate.",
     "testing_counts": false,
     "implementation_credit_from_validation": 0,
-    "passed_scenarios": 86,
+    "passed_scenarios": 99,
     "failed_scenarios": 0,
     "suites": {
       "hexdesktop_options": 3,
-      "hexdesktop_native": 43,
+      "hexdesktop_native": 46,
       "hexdesktop_policy": 2,
       "hexdesktop_monitors": 1,
       "hexdesktop_settings": 6,
@@ -6416,15 +6836,16 @@
       "hexdesktop_backdrop": 5,
       "hexdesktop_loader": 8,
       "hexdesktop_spanning": 2,
-      "hexdesktop_cycling": 14
+      "hexdesktop_cycling": 14,
+      "hexdesktop_files": 10
     },
     "checks": [
       "337 regular source-file hashes match the downloaded reference archive",
       "Five bundled XML interfaces have exact typed methods/signals recorded",
-      "64 unique XD contracts across nine milestones; XD01–XD16 implemented and 48 gaps; every dependency stays within the inventory",
+      "64 unique XD contracts across nine milestones; XD01–XD19 implemented and 45 gaps; every dependency stays within the inventory",
       "Shared renderer validates source hashes/line anchors/archive membership and report freshness",
       "HTML is standalone; completed-goal visibility, filters, search, dependency reveal and reset are checked separately"
     ],
-    "visual_preview": "Private Xvfb/dummy-Xorg/Xfconf fixtures observe ordered/random directory cycling, catalog mutations, actual startup/seconds schedules, zero/disabled/image-none no-ops, chronological precedence, and one shared spanning choice at mixed fractional DPI. Virtual-clock and authority fixtures qualify calendar/resume/guard conditions without changing the host clock. Existing wallpaper/workspace/session/terminal-cleanup regressions remain included; host desktop/settings/session authority were untouched. Eight XD16 fixtures add independent root pixmap GetImage observations, typed fake system-bus success/failure/replacement, primary/fallback/zero-output scope and successor-safe cleanup. The host system bus and desktop were not used as mutation fixtures."
+    "visual_preview": "Private Xvfb/dummy-Xorg/Xfconf fixtures observe ordered/random directory cycling, catalog mutations, actual startup/seconds schedules, zero/disabled/image-none no-ops, chronological precedence, and one shared spanning choice at mixed fractional DPI. Virtual-clock and authority fixtures qualify calendar/resume/guard conditions without changing the host clock. Existing wallpaper/workspace/session/terminal-cleanup regressions remain included; host desktop/settings/session authority were untouched. Eight XD16 fixtures add independent root pixmap GetImage observations, typed fake system-bus success/failure/replacement, primary/fallback/zero-output scope and successor-safe cleanup. The host system bus and desktop were not used as mutation fixtures. XD17–XD19 add ten independent file/model/filter/cache fixtures and three native live-file/monitor/theme traces. Native xwd samples observe custom and replacement-theme art; hidden records and literal URIs remain distinct from labels. Host desktop and system settings were not mutation fixtures."
   }
 }

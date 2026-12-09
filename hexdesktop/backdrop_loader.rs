@@ -289,6 +289,34 @@ impl Drop for ProbeTicket {
         self.cancel.store(true, Ordering::SeqCst);
     }
 }
+/// A worker-safe publication receipt. The commit lock fences revision invalidation.
+#[derive(Clone)]
+pub(super) struct PublicationReceipt {
+    shared: Arc<Shared>,
+    generation: u64,
+}
+impl PublicationReceipt {
+    pub fn check(&self) -> std::io::Result<()> {
+        if self.shared.stopped.load(Ordering::SeqCst)
+            || self.shared.epoch.load(Ordering::SeqCst) != self.generation
+        {
+            Err(std::io::Error::other(
+                "Wallpaper publication receipt retired",
+            ))
+        } else {
+            Ok(())
+        }
+    }
+    pub fn commit<T>(&self, operation: impl FnOnce() -> std::io::Result<T>) -> std::io::Result<T> {
+        let _state = self
+            .shared
+            .state
+            .lock()
+            .map_err(|_| std::io::Error::other("Wallpaper worker poisoned"))?;
+        self.check()?;
+        operation()
+    }
+}
 pub struct Worker {
     shared: Arc<Shared>,
     thread: std::cell::RefCell<Option<JoinHandle<()>>>,
@@ -314,6 +342,12 @@ impl Worker {
         Self {
             shared,
             thread: std::cell::RefCell::new(Some(thread)),
+        }
+    }
+    pub(super) fn receipt(&self, generation: u64) -> PublicationReceipt {
+        PublicationReceipt {
+            shared: self.shared.clone(),
+            generation,
         }
     }
     pub fn submit(&self, mut paths: Vec<PathBuf>) -> Result<u64> {

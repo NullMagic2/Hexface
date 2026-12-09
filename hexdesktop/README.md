@@ -210,4 +210,46 @@ profile similarly requires unchanged durable input before atomic replacement. Ra
 committed only after successful publication. A failed attempt keeps the previous image/round
 and is diagnostic. Disabling, changing workspace/output membership, reload and shutdown retire
 stale schedules; shutdown joins the catalog and resume workers before terminal publication.
-Automatic cycling never enables optional external wallpaper publication (XD16).
+Successful primary wallpaper installs, including automatic cycling, also feed XD16 publication.
+
+
+## Root wallpaper and user background publication
+
+After a current primary wallpaper is installed, a newest-only worker publishes the compatible
+`_XROOTPMAP_ID` PIXMAP, root background pixmap and NUL-terminated STRING filename property.
+The frozen source starts its filename monitor index at -1, so the first monitor uses
+`XFDESKTOP_IMAGE_FILE_-1`, the second uses suffix 0, and so on. Hidden/non-primary outputs
+never provide an independent publication. With no server-designated primary, the installed
+SDK uses the first monitor, matching GDK; with no desktops, owned publication is cleared. Secondary-only changes do not republish an unchanged
+primary. Spanning publishes the complete shared canvas, matching the source surface scope.
+Removing or failing to decode an image removes its filename observation while retaining the
+successfully rendered color canvas. No desktop icons or foreign windows are captured.
+
+Compatibility pixels are opaque sRGB working content, composed on black for transparent
+regions; they are separate from the installed SDK's per-output encoded desktop surfaces.
+Colors/gradients, image placement, alpha, embedded source profiles and physical sizes use the
+same qualified content. The worker composes at most the existing 64-million-pixel canvas limit
+(256 MiB), uploads bounded scanline chunks outside the server grab and retains two alternating
+owned pixmap IDs. No extra Cargo dependency, toolkit source patch or application C binding is
+introduced. The existing SDK-authenticated Rust X11 adapter supplies missing pixmap operations.
+
+A short server grab checks both desktop-manager selections and a loader receipt before root
+commit. The receipt shares the image worker's invalidation lock. On primary removal or normal
+shutdown, cleanup compares the owned marker, current pixmap and individual filename bytes;
+a lost selection or replacement property prevents clearing successor state. Only this client's
+pixmaps are freed. Shutdown retires image receipts and joins publication before releasing
+selections or publishing terminal status.
+
+Optional AccountsService uses the installed SDK's typed system-bus client on that worker.
+`FindUserById` resolves the process UID observed through `/proc/self`, avoiding an untrusted
+username environment variable. This is the UID equivalent of upstream `FindUserByName`.
+The returned user path and unique service owner qualify the vendor extension's
+`org.freedesktop.DBus.Properties.Set("org.freedesktop.DisplayManager.AccountsService",
+"BackgroundFile", variant<string>)`; removal sends an empty string. Method replies and types
+are checked, each call has a 400 ms deadline, and owner/desktop/receipt guards run between
+steps. The SDK's connect/authentication boundary runs off-thread; its native connect syscall
+has no cancellable deadline. An already issued Set may finish after cancellation, and its
+acknowledgement is not a claim that a display manager applied the file. Missing service,
+denial, malformed replies and timeouts remain optional diagnostics under
+`wallpaper_publication.accounts`; root publication has its own status. Neither failure stops
+the visible desktop, and optional user requests do not depend on root-pixmap success.

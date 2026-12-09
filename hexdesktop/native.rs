@@ -45,6 +45,7 @@ struct Host {
     ownership: Option<DesktopOwner>,
     actions: super::actions::Actions,
     style: crate::css::CssProvider,
+    publication: super::publication::Publisher,
     debug: bool,
     quitting: bool,
     stopped: bool,
@@ -136,19 +137,30 @@ impl Host {
     }
     fn apply_appearance(&self, color: &str) -> Result<()> {
         self.current()?;
-        if let Some(prepared)=self.actions.wallpaper_style(color)? {self.install_appearance(prepared)?;}
+        if let Some(prepared) = self.actions.wallpaper_style(color)? {
+            self.install_appearance(prepared)?;
+        }
         Ok(())
     }
-    fn install_appearance(&self,prepared:super::backdrop_resources::Prepared)->Result<()> {
+    fn install_appearance(&self, prepared: super::backdrop_resources::Prepared) -> Result<()> {
         self.current()?;
         let source = format!(
             "#hexdesktop-surface {{ background-color: #253b53; color: #ffffff; background-image: none; }} {} {}",
             super::actions::STYLE,
             prepared.css
         );
+        let generation = prepared.generation;
+        let publication = prepared.publication.clone();
+        let receipt = self.actions.publication_receipt(generation);
         self.actions.publish_style(&self.style, &source, prepared)?;
+        if let Some(owner) = &self.ownership {
+            self.publication
+                .submit(generation, owner.lease(), publication, receipt);
+        }
         for window in &self.windows {
-            window.widget().size_allocate(window.widget().allocation())?;
+            window
+                .widget()
+                .size_allocate(window.widget().allocation())?;
             window.widget().queue_draw()?;
         }
         Ok(())
@@ -483,7 +495,11 @@ impl Host {
             Action::Reload => self.reload(),
             Action::Next => (|| -> Result<()> {
                 self.refresh_workspaces(true)?;
-                self.actions.next(&self.settings_worker,&mut self.output_wire,&mut self.workspace_observer)?;
+                self.actions.next(
+                    &self.settings_worker,
+                    &mut self.output_wire,
+                    &mut self.workspace_observer,
+                )?;
                 self.refresh_workspaces(true)?;
                 let preferences = DesktopComponentPreferences::load(
                     &DesktopComponentPreferences::path_for(&self.config),
@@ -516,7 +532,7 @@ impl Host {
         result
     }
     fn state(&self) -> Value {
-        json!({"component":"hexdesktop","version":super::VERSION,"backend":"x11","role":"desktop-only","active":self.active&&!self.quitting,"phase":if self.quitting{"stopping"}else if self.active{"active"}else{"waiting-for-wm"},"display":self.display.get_name(),"config":self.config,"settings":self.settings.as_ref().map(|s|s.status()),"settings_error":self.settings_error,"workspace_error":self.workspace_error,"settings_apply_error":self.settings_apply_error,"session":self.session.status(),"lifecycle":{"reload_generation":self.reload_generation,"reason":self.stop_reason,"cleanup_runs":self.cleanup_runs,"stopped":self.stopped},"surface_generation":self.surface_generation,"outputs":self.monitors.iter().map(|m|json!({"key":m.key,"name":m.snapshot.plug_name,"native":m.native,"primary":m.snapshot.primary,"bounds":[m.snapshot.native_bounds.x(),m.snapshot.native_bounds.y(),i64::from(m.snapshot.native_bounds.width()),i64::from(m.snapshot.native_bounds.height())]})).collect::<Vec<_>>(),"observed_outputs":self.observed.len(),"debug":self.debug,"warning":self.warning,"surfaces":self.windows.iter().filter_map(|w|w.widget().get_window()).map(|w|json!({"id":w.native_window().id(),"scale":{"numerator":w.get_scale_factor().numerator(),"denominator":w.get_scale_factor().denominator()}})).collect::<Vec<_>>(),"capabilities":{"reload":true,"debug":true,"quit":true,"next":true,"menu":true,"windowlist":true,"arrange":true,"native_wayland":false},"commands":self.commands,"x11_ownership":self.ownership.as_ref().map(DesktopOwner::snapshot),"desktop_actions":self.actions.status()})
+        json!({"component":"hexdesktop","version":super::VERSION,"backend":"x11","role":"desktop-only","active":self.active&&!self.quitting,"phase":if self.quitting{"stopping"}else if self.active{"active"}else{"waiting-for-wm"},"display":self.display.get_name(),"config":self.config,"settings":self.settings.as_ref().map(|s|s.status()),"settings_error":self.settings_error,"workspace_error":self.workspace_error,"settings_apply_error":self.settings_apply_error,"session":self.session.status(),"lifecycle":{"reload_generation":self.reload_generation,"reason":self.stop_reason,"cleanup_runs":self.cleanup_runs,"stopped":self.stopped},"surface_generation":self.surface_generation,"outputs":self.monitors.iter().map(|m|json!({"key":m.key,"name":m.snapshot.plug_name,"native":m.native,"primary":m.snapshot.primary,"bounds":[m.snapshot.native_bounds.x(),m.snapshot.native_bounds.y(),i64::from(m.snapshot.native_bounds.width()),i64::from(m.snapshot.native_bounds.height())]})).collect::<Vec<_>>(),"observed_outputs":self.observed.len(),"debug":self.debug,"warning":self.warning,"surfaces":self.windows.iter().filter_map(|w|w.widget().get_window()).map(|w|json!({"id":w.native_window().id(),"scale":{"numerator":w.get_scale_factor().numerator(),"denominator":w.get_scale_factor().denominator()}})).collect::<Vec<_>>(),"capabilities":{"reload":true,"debug":true,"quit":true,"next":true,"menu":true,"windowlist":true,"arrange":true,"native_wayland":false},"commands":self.commands,"x11_ownership":self.ownership.as_ref().map(DesktopOwner::snapshot),"wallpaper_publication":self.publication.status(),"desktop_actions":self.actions.status()})
     }
     fn publish(&self) -> Result<()> {
         if let Some(path) = &self.status {
@@ -547,6 +563,7 @@ impl Host {
         if let Err(error) = self.session.shutdown(self.normal_exit) {
             self.warning = Some(error.to_string());
         }
+        self.publication.shutdown();
         drop(self.ownership.take());
         for window in self.windows.drain(..) {
             window.widget().destroy();
@@ -661,6 +678,7 @@ pub(super) fn run(options: Options, service: Service) -> Result<()> {
         settings_topology_pending: None,
         ownership: None,
         actions,
+        publication: super::publication::Publisher::new(name.clone()),
         style,
         debug: options.action == Some(Action::Debug(true)),
         quitting: false,

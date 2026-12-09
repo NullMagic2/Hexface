@@ -826,6 +826,14 @@ impl Actions {
             }
             inputs.push(super::backdrop_resources::Input {
                 key: view.key.clone(),
+                primary_index: if view.primary {
+                    self.backdrop_outputs
+                        .iter()
+                        .find(|m| m.key == view.key)
+                        .map(|m| m.index)
+                } else {
+                    None
+                },
                 selection: self.backdrop_prefix(&view.output),
                 canvas: span_canvas.map_or([view.bounds.width(), view.bounds.height()], |c| {
                     [c.bounds.width(), c.bounds.height()]
@@ -852,6 +860,12 @@ impl Actions {
             }
         }
         self.renderer.request(inputs, extra)
+    }
+    pub(super) fn publication_receipt(
+        &self,
+        generation: u64,
+    ) -> super::backdrop_loader::PublicationReceipt {
+        self.renderer.receipt(generation)
     }
     pub(super) fn publish_style(
         &self,

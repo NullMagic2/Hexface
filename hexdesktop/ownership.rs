@@ -245,6 +245,13 @@ impl DesktopOwner {
     pub(super) fn refresh_identity(&mut self) -> io::Result<()> {
         self.publish(self.desktop)
     }
+    pub(super) fn lease(&self) -> super::publication::Lease {
+        super::publication::Lease {
+            manager: self.manager,
+            root: self.wire.root,
+            screen: self.wire.screen,
+        }
+    }
     pub(super) fn snapshot(&self) -> serde_json::Value {
         serde_json::json!({"root":self.wire.root,"screen":self.wire.screen,"selection_window":self.manager,"desktop_window":self.desktop})
     }

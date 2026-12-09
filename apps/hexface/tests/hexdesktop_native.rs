@@ -21,6 +21,7 @@ struct Scene {
     server: Child,
     bus: Child,
     address: String,
+    system_address: Option<String>,
     display: String,
     children: Vec<Child>,
 }
@@ -73,6 +74,7 @@ impl Scene {
             server,
             bus,
             address: address.trim().into(),
+            system_address: None,
             display: format!(":{}", number.trim()),
             children: vec![],
         }
@@ -88,7 +90,9 @@ impl Scene {
             .env("DBUS_SESSION_BUS_ADDRESS", &self.address)
             .env(
                 "DBUS_SYSTEM_BUS_ADDRESS",
-                "unix:path=/nonexistent-hexdesktop-test-system-bus",
+                self.system_address
+                    .as_deref()
+                    .unwrap_or("unix:path=/nonexistent-hexdesktop-test-system-bus"),
             )
             .env("XDG_CONFIG_HOME", self.root.join("config"))
             .env("XDG_CONFIG_DIRS", self.root.join("empty"))
@@ -197,7 +201,7 @@ impl Scene {
                     .filter_map(|p|std::fs::read(p.path()).ok().and_then(|b|serde_json::from_slice::<Value>(&b).ok()))
                     .map(|v|{
                         let pixels=v["surfaces"][0]["id"].as_u64().and_then(|w|self.samples(w,&[(0,70),(200,70),(400,70),(600,70),(799,70)]));
-                        serde_json::json!({"active":v["active"],"warning":v["warning"],"settings_error":v["settings_error"],"apply_error":v["settings_apply_error"],"properties":v["settings"]["properties"],"samples":pixels}).to_string()
+                        serde_json::json!({"active":v["active"],"warning":v["warning"],"settings_error":v["settings_error"],"apply_error":v["settings_apply_error"],"publication":v["wallpaper_publication"],"properties":v["settings"]["properties"],"samples":pixels}).to_string()
                     }).collect::<Vec<_>>().join("\n")
             );
             std::thread::sleep(Duration::from_millis(20));
@@ -3384,6 +3388,661 @@ fn native_spanning_cycle_commits_one_shared_source_without_rewriting_other_outpu
     );
     good(untouched.clone());
     assert!(output_text(&untouched).contains(other.to_str().unwrap()));
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+
+// Independent system-bus peer; the tested child redirects its system bus to this private bus.
+struct AccountsPeer {
+    mode: std::sync::Arc<AtomicUsize>,
+    state: std::sync::Arc<std::sync::Mutex<Value>>,
+    stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    thread: Option<std::thread::JoinHandle<()>>,
+}
+impl AccountsPeer {
+    fn start(scene: &Scene, mode: usize) -> Self {
+        use hexface::desktop_bus::{
+            BusMessage, BusMessageKind as K, BusValue as B, DesktopBusConnection,
+        };
+        let mut bus = DesktopBusConnection::connect_address(&scene.address).unwrap();
+        assert_eq!(bus.request_name("org.freedesktop.Accounts", 4).unwrap(), 1);
+        let mode = std::sync::Arc::new(AtomicUsize::new(mode));
+        let state = std::sync::Arc::new(std::sync::Mutex::new(
+            serde_json::json!({"finds":0,"sets":[],"owner":bus.unique_name()}),
+        ));
+        let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let (control, observed, ending) = (mode.clone(), state.clone(), stop.clone());
+        let thread = std::thread::spawn(move || {
+            let user = "/org/freedesktop/Accounts/User42";
+            let mut held: Vec<BusMessage> = vec![];
+            while !ending.load(Ordering::SeqCst) {
+                if control.load(Ordering::SeqCst) != 3 {
+                    for m in held.drain(..) {
+                        let _ = bus.reply(&m, vec![B::ObjectPath(user.into())]);
+                    }
+                }
+                let Some(m) = bus.receive(Duration::from_millis(10)).unwrap() else {
+                    continue;
+                };
+                if m.kind != K::MethodCall {
+                    continue;
+                }
+                match (
+                    m.path.as_deref(),
+                    m.interface.as_deref(),
+                    m.member.as_deref(),
+                ) {
+                    (
+                        Some("/org/freedesktop/Accounts"),
+                        Some("org.freedesktop.Accounts"),
+                        Some("FindUserById"),
+                    ) => {
+                        use std::os::unix::fs::MetadataExt;
+                        assert_eq!(
+                            m.body,
+                            vec![B::I64(i64::from(
+                                std::fs::metadata("/proc/self").unwrap().uid()
+                            ))]
+                        );
+                        let mut state = observed.lock().unwrap();
+                        state["finds"] = serde_json::json!(state["finds"].as_u64().unwrap() + 1);
+                        drop(state);
+                        match control.load(Ordering::SeqCst) {
+                            2 => {
+                                bus.reply(&m, vec![B::String("invalid object".into())])
+                                    .unwrap();
+                            }
+                            3 => held.push(m),
+                            _ => {
+                                bus.reply(&m, vec![B::ObjectPath(user.into())]).unwrap();
+                            }
+                        }
+                    }
+                    (Some(path), Some("org.freedesktop.DBus.Properties"), Some("Set"))
+                        if path == user =>
+                    {
+                        let [B::String(interface), B::String(property), B::Variant(value)] =
+                            m.body.as_slice()
+                        else {
+                            panic!("wrong property wire signature: {:?}", m.body)
+                        };
+                        assert_eq!(interface, "org.freedesktop.DisplayManager.AccountsService");
+                        assert_eq!(property, "BackgroundFile");
+                        let B::String(file) = value.as_ref() else {
+                            panic!("wrong BackgroundFile type")
+                        };
+                        observed.lock().unwrap()["sets"]
+                            .as_array_mut()
+                            .unwrap()
+                            .push(serde_json::json!(file));
+                        if control.load(Ordering::SeqCst) == 1 {
+                            bus.reply_error(
+                                &m,
+                                "org.freedesktop.DBus.Error.AccessDenied",
+                                vec![B::String("fixture denial".into())],
+                            )
+                            .unwrap();
+                        } else {
+                            bus.reply(&m, vec![]).unwrap();
+                        }
+                    }
+                    _ => {
+                        bus.reply_error(
+                            &m,
+                            "org.freedesktop.DBus.Error.UnknownMethod",
+                            vec![B::String("fixture method".into())],
+                        )
+                        .unwrap();
+                    }
+                }
+            }
+        });
+        Self {
+            mode,
+            state,
+            stop,
+            thread: Some(thread),
+        }
+    }
+    fn files(&self) -> Vec<String> {
+        self.state.lock().unwrap()["sets"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_str().unwrap().into())
+            .collect()
+    }
+}
+impl Drop for AccountsPeer {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::SeqCst);
+        if let Some(t) = self.thread.take() {
+            t.join().unwrap();
+        }
+    }
+}
+fn root_pixmap(c: &mut X11Connection) -> Option<u32> {
+    let pixmap = atom(c, "PIXMAP");
+    let p = property(c, "_XROOTPMAP_ID");
+    if p.property_type != Some(pixmap) || p.format != 32 || p.bytes_after != 0 {
+        return None;
+    }
+    let data = p.data?;
+    (data.units() == 1).then(|| u32::from_le_bytes(data.encoded().try_into().unwrap()))
+}
+fn root_file(c: &mut X11Connection, index: i32) -> Option<String> {
+    let string = atom(c, "STRING");
+    let p = property(c, &format!("XFDESKTOP_IMAGE_FILE_{index}"));
+    // Use a full property length (the generic helper intentionally reads only 64 bytes).
+    let a = atom(c, &format!("XFDESKTOP_IMAGE_FILE_{index}"));
+    let root = c.peer_window(c.screen().root).unwrap();
+    let p = if p.bytes_after > 0 {
+        c.get_property(root, a, None, 0, 4096, false).unwrap()
+    } else {
+        p
+    };
+    if p.property_type != Some(string) || p.format != 8 || p.bytes_after != 0 {
+        return None;
+    }
+    String::from_utf8(p.data?.encoded().strip_suffix(&[0])?.to_vec()).ok()
+}
+fn pixmap_pixel(scene: &Scene, pixmap: u32, x: u16, y: u16) -> Option<[u8; 3]> {
+    use std::io::{Read, Write};
+    let native = X11Display::parse(&scene.display).unwrap();
+    let mut stream = std::os::unix::net::UnixStream::connect(native.socket_path()).unwrap();
+    let sdk = X11Connection::from_stream(
+        stream.try_clone().unwrap(),
+        native.screen,
+        None,
+        Duration::from_secs(2),
+    )
+    .unwrap();
+    let masks = [
+        sdk.screen().visual.red_mask,
+        sdk.screen().visual.green_mask,
+        sdk.screen().visual.blue_mask,
+    ];
+    let little = sdk.setup().image_little_endian;
+    drop(sdk);
+    let mut request = vec![73, 2, 5, 0];
+    request.extend(pixmap.to_le_bytes());
+    request.extend(x.to_le_bytes());
+    request.extend(y.to_le_bytes());
+    request.extend(1u16.to_le_bytes());
+    request.extend(1u16.to_le_bytes());
+    request.extend(u32::MAX.to_le_bytes());
+    stream.write_all(&request).unwrap();
+    stream
+        .set_read_timeout(Some(Duration::from_secs(2)))
+        .unwrap();
+    let mut header = [0; 32];
+    stream.read_exact(&mut header).unwrap();
+    if header[0] != 1 {
+        return None;
+    }
+    let len = u32::from_le_bytes(header[4..8].try_into().unwrap()) as usize * 4;
+    assert!(len <= 16);
+    let mut bytes = vec![0; len];
+    stream.read_exact(&mut bytes).unwrap();
+    let mut raw = [0; 4];
+    if little {
+        raw[..len.min(4)].copy_from_slice(&bytes[..len.min(4)]);
+    } else {
+        raw[4 - len.min(4)..].copy_from_slice(&bytes[..len.min(4)]);
+    }
+    let value = if little {
+        u32::from_le_bytes(raw)
+    } else {
+        u32::from_be_bytes(raw)
+    };
+    Some(masks.map(|m| {
+        let max = m >> m.trailing_zeros();
+        ((((value & m) >> m.trailing_zeros()) as u64 * 255 + u64::from(max) / 2) / u64::from(max))
+            as u8
+    }))
+}
+#[test]
+fn primary_root_pixmap_filename_removal_and_missing_accounts_are_independently_observable() {
+    let mut scene = Scene::new();
+    let image = scene.root.join("primary.png");
+    png(&image, [185, 25, 45]);
+    backdrop_colors_channel(&scene, Some(&image), 3);
+    start_xfconf(&mut scene);
+    scene.start("publication", true);
+    let mut c = observe(&scene);
+    scene.until("Primary root pixmap and STRING filename publish", || {
+        root_file(&mut c, -1).as_deref() == image.to_str()
+            && root_pixmap(&mut c)
+                .is_some_and(|p| pixmap_pixel(&scene, p, 300, 200) == Some([185, 25, 45]))
+    });
+    scene.until("Missing AccountsService remains optional", || {
+        scene.state("publication").is_some_and(|s| {
+            s["wallpaper_publication"]["accounts"]["state"] == "unavailable" && s["active"] == true
+        })
+    });
+    assert!(root_file(&mut c, 0).is_none());
+    backdrop_property(&scene, "image-style", "int", "0");
+    scene.until(
+        "Removing the image removes filename but retains gradient pixmap",
+        || {
+            root_file(&mut c, -1).is_none()
+                && root_pixmap(&mut c)
+                    .is_some_and(|p| pixmap_pixel(&scene, p, 400, 200) == Some([188; 3]))
+        },
+    );
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+    assert!(root_pixmap(&mut c).is_none());
+    assert!(
+        property(&mut c, "_HEXDESKTOP_ROOT_WALLPAPER")
+            .data
+            .is_none()
+    );
+}
+#[test]
+fn accounts_typed_success_denial_malformed_lookup_and_empty_background_never_block_rendering() {
+    let mut scene = Scene::new();
+    scene.system_address = Some(scene.address.clone());
+    let peer = AccountsPeer::start(&scene, 0);
+    let a = scene.root.join("red.png");
+    let b = scene.root.join("blue.png");
+    png(&a, [180, 25, 40]);
+    png(&b, [20, 40, 180]);
+    backdrop_colors_channel(&scene, Some(&a), 3);
+    start_xfconf(&mut scene);
+    scene.start("accounts", true);
+    scene.until(
+        "Successful typed BackgroundFile request acknowledged",
+        || {
+            peer.files()
+                .last()
+                .is_some_and(|s| s == a.to_str().unwrap())
+                && scene
+                    .state("accounts")
+                    .is_some_and(|s| s["wallpaper_publication"]["accounts"]["state"] == "requested")
+        },
+    );
+    peer.mode.store(1, Ordering::SeqCst);
+    backdrop_property(&scene, "last-image", "string", b.to_str().unwrap());
+    scene.until(
+        "Denied AccountsService request preserves successful blue rendering",
+        || {
+            scene.state("accounts").is_some_and(|s| {
+                s["wallpaper_publication"]["accounts"]["error"]
+                    .as_str()
+                    .is_some_and(|e| e.contains("AccessDenied"))
+                    && scene.try_center_pixel(s["surfaces"][0]["id"].as_u64().unwrap())
+                        == Some([20, 40, 180])
+            })
+        },
+    );
+    let sets = peer.files().len();
+    peer.mode.store(2, Ordering::SeqCst);
+    backdrop_property(&scene, "last-image", "string", a.to_str().unwrap());
+    scene.until("Malformed lookup is diagnostic and never writes", || {
+        scene.state("accounts").is_some_and(|s| {
+            s["wallpaper_publication"]["accounts"]["error"]
+                .as_str()
+                .is_some_and(|e| e.contains("user object reply"))
+        })
+    });
+    assert_eq!(peer.files().len(), sets);
+    peer.mode.store(0, Ordering::SeqCst);
+    backdrop_property(&scene, "image-style", "int", "0");
+    scene.until("Image removal sends empty BackgroundFile", || {
+        peer.files().last().is_some_and(String::is_empty)
+    });
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+    let terminal = std::fs::read(scene.root.join("accounts.json")).unwrap();
+    std::thread::sleep(Duration::from_millis(100));
+    assert_eq!(
+        std::fs::read(scene.root.join("accounts.json")).unwrap(),
+        terminal
+    );
+}
+#[test]
+fn stale_and_timed_out_accounts_lookups_cannot_write_a_retired_wallpaper() {
+    let mut scene = Scene::new();
+    scene.system_address = Some(scene.address.clone());
+    let peer = AccountsPeer::start(&scene, 3);
+    let a = scene.root.join("old.png");
+    let b = scene.root.join("new.png");
+    png(&a, [180, 20, 30]);
+    png(&b, [20, 30, 180]);
+    backdrop_colors_channel(&scene, Some(&a), 3);
+    start_xfconf(&mut scene);
+    scene.start("stale-accounts", true);
+    scene.until("Fake lookup is in flight", || {
+        peer.state.lock().unwrap()["finds"].as_u64().unwrap() > 0
+    });
+    backdrop_property(&scene, "last-image", "string", b.to_str().unwrap());
+    scene.until(
+        "New source is visibly installed despite blocked AccountsService",
+        || {
+            scene.state("stale-accounts").is_some_and(|s| {
+                scene.try_center_pixel(s["surfaces"][0]["id"].as_u64().unwrap())
+                    == Some([20, 30, 180])
+            })
+        },
+    );
+    peer.mode.store(0, Ordering::SeqCst);
+    scene.until("Only newest background can be requested", || {
+        peer.files() == vec![b.to_str().unwrap()]
+    });
+    // A second blocked lookup times out rather than stalling desktop commands or quit.
+    peer.mode.store(3, Ordering::SeqCst);
+    backdrop_property(&scene, "last-image", "string", a.to_str().unwrap());
+    scene.until("Bounded lookup timeout is reported", || {
+        scene.state("stale-accounts").is_some_and(|s| {
+            s["wallpaper_publication"]["accounts"]["state"] == "unavailable"
+                && s["wallpaper_publication"]["accounts"]["generation"]
+                    == s["wallpaper_publication"]["root"]["generation"]
+        })
+    });
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+    peer.mode.store(0, Ordering::SeqCst);
+    std::thread::sleep(Duration::from_millis(100));
+    assert_eq!(peer.files(), vec![b.to_str().unwrap()]);
+}
+#[test]
+fn successor_root_wallpaper_and_filename_survive_old_owner_cleanup() {
+    let mut scene = Scene::new();
+    let image = scene.root.join("old.png");
+    png(&image, [180, 20, 30]);
+    backdrop_colors_channel(&scene, Some(&image), 3);
+    start_xfconf(&mut scene);
+    scene.start("old-wallpaper", true);
+    let mut c = observe(&scene);
+    scene.until("Old root publication is ready", || {
+        root_file(&mut c, -1).as_deref() == image.to_str()
+    });
+    let old = root_pixmap(&mut c).unwrap();
+    let successor = peer(&mut c);
+    claim(&mut c, "_NET_DESKTOP_MANAGER_S0", successor);
+    claim(&mut c, "XFDESKTOP_SELECTION_0", successor);
+    root_set(
+        &mut c,
+        "_XROOTPMAP_ID",
+        "PIXMAP",
+        X11PropertyData::from_words(vec![0x12345678]).unwrap(),
+    );
+    root_set(
+        &mut c,
+        "XFDESKTOP_IMAGE_FILE_-1",
+        "STRING",
+        X11PropertyData::from_bytes(b"successor.png\0".to_vec()).unwrap(),
+    );
+    root_set(
+        &mut c,
+        "_HEXDESKTOP_ROOT_WALLPAPER",
+        "CARDINAL",
+        X11PropertyData::from_words(vec![successor.id(), 99, 0, 0x12345678]).unwrap(),
+    );
+    assert!(!scene.wait_exit(1).success());
+    assert_eq!(root_pixmap(&mut c), Some(0x12345678));
+    assert_ne!(root_pixmap(&mut c), Some(old));
+    assert_eq!(root_file(&mut c, -1).as_deref(), Some("successor.png"));
+    assert_eq!(
+        selection(&mut c, "_NET_DESKTOP_MANAGER_S0"),
+        Some(successor.id())
+    );
+}
+#[test]
+fn only_primary_changes_publish_accounts_and_monitor_indexed_root_files() {
+    let mut scene = Scene::new();
+    scene.system_address = Some(scene.address.clone());
+    let peer = AccountsPeer::start(&scene, 0);
+    let server = fakes::FakeXorg::start_with_root(
+        &[
+            fakes::FakeXorgDevice::Keyboard,
+            fakes::FakeXorgDevice::Mouse,
+        ],
+        &scene.root.join("publication-xorg"),
+    );
+    scene.display = server.name();
+    server.tool_ok("xrandr", &["--addmode", "DUMMY1", "640x480"]);
+    server.tool_ok(
+        "xrandr",
+        &[
+            "--output",
+            "DUMMY0",
+            "--mode",
+            "640x480",
+            "--pos",
+            "0x0",
+            "--primary",
+            "--output",
+            "DUMMY1",
+            "--mode",
+            "640x480",
+            "--pos",
+            "640x0",
+            "--fb",
+            "1280x480",
+        ],
+    );
+    let a = scene.root.join("primary.png");
+    let b = scene.root.join("secondary.png");
+    let d = scene.root.join("new-secondary.png");
+    png(&a, [180, 20, 30]);
+    png(&b, [20, 180, 30]);
+    png(&d, [20, 30, 180]);
+    let directory = scene.root.join("config/xfce4/xfconf/xfce-perchannel-xml");
+    std::fs::create_dir_all(&directory).unwrap();
+    let mut xml = String::from(
+        r#"<channel name="xfce4-desktop" version="1.0"><property name="last-settings-migration-version" type="uint" value="1"/><property name="backdrop" type="empty"><property name="screen0" type="empty">"#,
+    );
+    for (name, image) in [("DUMMY0", &a), ("DUMMY1", &b)] {
+        xml.push_str(&format!(r#"<property name="monitor{name}" type="empty"><property name="workspace0" type="empty"><property name="image-style" type="int" value="3"/><property name="last-image" type="string" value="{}"/></property></property>"#,image.display()));
+    }
+    xml.push_str("</property></property></channel>");
+    std::fs::write(directory.join("xfce4-desktop.xml"), xml).unwrap();
+    start_xfconf(&mut scene);
+    scene.start("primary-only", true);
+    let mut c = observe(&scene);
+    scene.until("Only primary file is published initially", || {
+        peer.files()
+            .last()
+            .is_some_and(|s| s == a.to_str().unwrap())
+            && root_file(&mut c, -1).as_deref() == a.to_str()
+    });
+    let pixmap = root_pixmap(&mut c);
+    let initial_files = peer.files();
+    good(xfconf_query(
+        &scene,
+        &[
+            "-p",
+            "/backdrop/screen0/monitorDUMMY1/workspace0/last-image",
+            "-s",
+            d.to_str().unwrap(),
+        ],
+    ));
+    scene.until("Secondary image changes independently", || {
+        output_pixels(&scene, "primary-only").get("DUMMY1") == Some(&[20, 30, 180])
+    });
+    std::thread::sleep(Duration::from_millis(150));
+    assert_eq!(peer.files(), initial_files);
+    assert_eq!(root_pixmap(&mut c), pixmap);
+    server.tool_ok("xrandr", &["--output", "DUMMY1", "--primary"]);
+    scene.until(
+        "Primary replacement moves the indexed filename and background request",
+        || {
+            peer.files()
+                .last()
+                .is_some_and(|s| s == d.to_str().unwrap())
+                && root_file(&mut c, 0).as_deref() == d.to_str()
+                && root_file(&mut c, -1).is_none()
+        },
+    );
+    let p = root_pixmap(&mut c).unwrap();
+    assert_eq!(pixmap_pixel(&scene, p, 300, 200), Some([20, 30, 180]));
+    server.tool_ok(
+        "xrandr",
+        &[
+            "--output",
+            "DUMMY0",
+            "--noprimary",
+            "--output",
+            "DUMMY1",
+            "--noprimary",
+        ],
+    );
+    scene.until(
+        "The installed SDK uses its first-monitor primary fallback",
+        || {
+            root_file(&mut c, -1).as_deref() == a.to_str()
+                && root_file(&mut c, 0).is_none()
+                && peer
+                    .files()
+                    .last()
+                    .is_some_and(|p| p == a.to_str().unwrap())
+        },
+    );
+    server.tool_ok(
+        "xrandr",
+        &["--output", "DUMMY0", "--off", "--output", "DUMMY1", "--off"],
+    );
+    scene.until("No desktops clears owned compatibility state", || {
+        root_pixmap(&mut c).is_none() && root_file(&mut c, -1).is_none()
+    });
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+
+#[test]
+fn replacement_accounts_owner_requires_a_fresh_user_lookup() {
+    let mut scene = Scene::new();
+    scene.system_address = Some(scene.address.clone());
+    let old = AccountsPeer::start(&scene, 3);
+    let a = scene.root.join("old.png");
+    let b = scene.root.join("new.png");
+    png(&a, [180, 20, 30]);
+    png(&b, [20, 30, 180]);
+    backdrop_colors_channel(&scene, Some(&a), 3);
+    start_xfconf(&mut scene);
+    scene.start("account-owner", true);
+    scene.until("Old user lookup has started", || {
+        old.state.lock().unwrap()["finds"].as_u64().unwrap() > 0
+    });
+    let old_owner = old.state.lock().unwrap()["owner"].clone();
+    drop(old);
+    let replacement = AccountsPeer::start(&scene, 0);
+    assert_ne!(replacement.state.lock().unwrap()["owner"], old_owner);
+    backdrop_property(&scene, "last-image", "string", b.to_str().unwrap());
+    scene.until(
+        "New owner receives its own qualified lookup and filename",
+        || {
+            let snapshot = replacement.state.lock().unwrap().clone();
+            replacement.files() == vec![b.to_str().unwrap()]
+                && snapshot["finds"].as_u64().unwrap() > 0
+                && scene.state("account-owner").is_some_and(|s| {
+                    s["wallpaper_publication"]["accounts"]["owner"] == snapshot["owner"]
+                })
+        },
+    );
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+#[test]
+fn foreign_root_properties_survive_normal_release_with_unchanged_desktop_selections() {
+    let mut scene = Scene::new();
+    scene.start("replaced-root", true);
+    let mut c = observe(&scene);
+    scene.until("Owned root image exists", || root_pixmap(&mut c).is_some());
+    root_set(
+        &mut c,
+        "_XROOTPMAP_ID",
+        "PIXMAP",
+        X11PropertyData::from_words(vec![0x12345678]).unwrap(),
+    );
+    root_set(
+        &mut c,
+        "XFDESKTOP_IMAGE_FILE_-1",
+        "STRING",
+        X11PropertyData::from_bytes(b"foreign.png\0".to_vec()).unwrap(),
+    );
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(0).success());
+    assert_eq!(root_pixmap(&mut c), Some(0x12345678));
+    assert_eq!(root_file(&mut c, -1).as_deref(), Some("foreign.png"));
+}
+#[test]
+fn root_compatibility_samples_follow_image_placement_alpha_and_fractional_output_scale() {
+    let mut scene = Scene::new();
+    let image = scene.root.join("two-pixel.png");
+    use hexface::{
+        color::RgbProfile,
+        geometry::PixelDimensions,
+        png::{PngEncodeOptions, encode_png_rgba},
+        surface::RgbaPixel,
+    };
+    std::fs::write(
+        &image,
+        encode_png_rgba(
+            PixelDimensions::new(2, 1).unwrap(),
+            &[
+                RgbaPixel::new(200, 0, 0, 128),
+                RgbaPixel::new(0, 0, 200, 255),
+            ],
+            RgbProfile::Srgb,
+            PngEncodeOptions::default(),
+        )
+        .unwrap()
+        .into_bytes(),
+    )
+    .unwrap();
+    backdrop_colors_channel(&scene, Some(&image), 1);
+    start_xfconf(&mut scene);
+    scene.start("root-placement", true);
+    backdrop_property(&scene, "color-style", "int", "3");
+    let mut c = observe(&scene);
+    scene.until(
+        "Centered alpha pixels compose on the opaque root compatibility canvas",
+        || {
+            root_pixmap(&mut c).is_some_and(|p| {
+                pixmap_pixel(&scene, p, 399, 299) == Some([100, 0, 0])
+                    && pixmap_pixel(&scene, p, 400, 299) == Some([0, 0, 200])
+                    && pixmap_pixel(&scene, p, 0, 0) == Some([0, 0, 0])
+            })
+        },
+    );
+    backdrop_property(&scene, "image-style", "int", "2");
+    scene.until("Tiled pixels repeat at native size", || {
+        root_pixmap(&mut c).is_some_and(|p| {
+            pixmap_pixel(&scene, p, 0, 70) == Some([100, 0, 0])
+                && pixmap_pixel(&scene, p, 799, 70) == Some([0, 0, 200])
+        })
+    });
+    for mode in [3, 4, 5, 6] {
+        backdrop_property(&scene, "image-style", "int", &mode.to_string());
+        scene.until(
+            "Scaled source endpoints remain correctly composited",
+            || {
+                root_pixmap(&mut c).is_some_and(|p| {
+                    pixmap_pixel(&scene, p, 0, 300) == Some([100, 0, 0])
+                        && pixmap_pixel(&scene, p, 799, 300) == Some([0, 0, 200])
+                })
+            },
+        );
+    }
+    let output = c.discover_outputs(&Default::default()).unwrap().outputs[0].id;
+    c.set_output_scale(output, hexface::ScaleFactor::new(7, 4).unwrap())
+        .unwrap();
+    c.synchronize().unwrap();
+    scene.until(
+        "Fractional scaling preserves physical root compatibility samples",
+        || {
+            scene
+                .state("root-placement")
+                .is_some_and(|s| s["surfaces"][0]["scale"]["numerator"] == 7)
+                && root_pixmap(&mut c).is_some_and(|p| {
+                    pixmap_pixel(&scene, p, 0, 300) == Some([100, 0, 0])
+                        && pixmap_pixel(&scene, p, 799, 300) == Some([0, 0, 200])
+                })
+        },
+    );
     good(scene.run(&["--quit"]));
     assert!(scene.wait_exit(1).success());
 }

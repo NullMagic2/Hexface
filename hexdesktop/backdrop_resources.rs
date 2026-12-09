@@ -53,6 +53,7 @@ impl Entry {
 #[derive(Clone, PartialEq)]
 pub(super) struct Input {
     pub key: String,
+    pub primary_index: Option<usize>,
     pub selection: Option<String>,
     pub canvas: [u32; 2],
     pub crop: [u32; 2],
@@ -68,6 +69,7 @@ pub(super) struct Prepared {
     pub css: String,
     pub generation: u64,
     pub diagnostics: Vec<serde_json::Value>,
+    pub publication: Option<super::publication::Frame>,
     resources: Resources,
     layers: Vec<(String, [i32; 2], Vec<crate::drawing_area::DrawingArea>)>,
 }
@@ -97,6 +99,9 @@ impl Renderer {
             published: std::cell::Cell::new(0),
             diagnostics: RefCell::new(vec![]),
         }
+    }
+    pub fn receipt(&self, generation: u64) -> super::backdrop_loader::PublicationReceipt {
+        self.worker.receipt(generation)
     }
     pub fn namespace(&self) -> ImageResourceNamespace {
         self.namespace.clone()
@@ -482,7 +487,38 @@ impl Renderer {
             }
             css.push_str(&format!("#hexdesktop-surface.hexdesktop-output-{} {{ background-color: {color}; background-image: {}; background-size: {}; background-position: {}; background-repeat: {}; background-origin: border-box; background-clip: border-box; }}",input.index,images.join(","),sizes.join(","),positions.join(","),repeats.join(",")));
         }
+        let publication = inputs.iter().find_map(|input| {
+            let index = input.primary_index?;
+            let pixels = if input.image_style == ImageStyle::None {
+                None
+            } else {
+                input
+                    .image
+                    .as_ref()
+                    .and_then(|p| completion.images.iter().find(|i| &i.path == p))
+                    .and_then(|i| i.result.as_ref().ok())
+                    .cloned()
+            };
+            Some(super::publication::Frame {
+                output: input.key.clone(),
+                index,
+                canvas: input.canvas,
+                crop: [0, 0],
+                size: input.canvas,
+                color_style: input.color_style,
+                colors: input.colors,
+                image_style: input.image_style,
+                file: pixels.as_ref().and(input.image.clone()),
+                revision: input
+                    .image
+                    .as_ref()
+                    .and_then(|p| completion.images.iter().find(|i| &i.path == p))
+                    .map(|i| i.revision.clone()),
+                pixels,
+            })
+        });
         Ok(Prepared {
+            publication,
             css,
             generation: completion.generation,
             diagnostics,

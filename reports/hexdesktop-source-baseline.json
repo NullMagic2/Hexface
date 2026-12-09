@@ -2018,13 +2018,13 @@
   },
   "current_implementation": {
     "date": "2026-12-09",
-    "local_commit": "7e09509",
+    "local_commit": "32f4681",
     "contracts_total": 64,
-    "implemented": 5,
+    "implemented": 7,
     "partial": 0,
-    "gap": 59,
-    "implementation_percent": 7.8125,
+    "gap": 57,
+    "implementation_percent": 10.9375,
     "testing_counts": false,
-    "note": "XD01–XD05 code is implemented on the current installed-SDK/X11 target. Full downstream wallpaper/workspace/icon/file/device/menu consumers and native Wayland remain independent XD gaps. Acquisition and testing add no implementation credit."
+    "note": "XD01–XD07 code is implemented on the current installed-SDK/X11/native-Hexface-session target. Automatic timer/spanning, full icon/file/device/menu features and native Wayland remain independent gaps. Acquisition and testing add no implementation credit."
   }
 }

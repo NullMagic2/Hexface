@@ -75,7 +75,7 @@
       "source_files_verified": 337,
       "planned_contracts": 64,
       "milestones": 9,
-      "implementation_percent": 7.8125,
+      "implementation_percent": 10.9375,
       "native_wayland": "Intended target; XD57–XD64 track missing backend/compositor/platform work. Current runnable backend remains X11.",
       "unbaselined_components": [
         "U03",
@@ -90,21 +90,24 @@
         "XD02",
         "XD03",
         "XD04",
-        "XD05"
+        "XD05",
+        "XD06",
+        "XD07"
       ],
       "partial_contracts": [],
-      "gap_contracts": 59,
-      "local_implementation_commit": "7e09509",
+      "gap_contracts": 57,
+      "local_implementation_commit": "32f4681",
       "validation": {
         "hexdesktop_options": 3,
-        "hexdesktop_native": 18,
+        "hexdesktop_native": 26,
         "hexdesktop_policy": 2,
         "hexdesktop_monitors": 1,
         "hexdesktop_settings": 5,
-        "main_and_original_tree": "Twenty-nine scoped checks passed in both local trees; native/model checks use private display/bus/Xfconf/temp-XDG fixtures. Final component type check and canonical build completed against the installed SDK.",
+        "hexdesktop_workspaces": 2,
+        "main_and_original_tree": "Thirty-nine scoped checks passed in both local trees against the installed SDK, using private X11/session-bus/Xfconf/native-manager fixtures. Final component type check and canonical build completed.",
         "testing_counts_as_implementation": false
       },
-      "limitations": "XD01–XD05 are implemented on the current X11 target. Typed stored settings do not implement later workspace/timer/icon/file/device/menu consumers. Native Wayland is unimplemented. Multi-property Xfconf writes/migrations are cooperative, not atomic; a failed write can leave a completed prefix."
+      "limitations": "XD01–XD07 are implemented on the current X11/native-Hexface-session target. Actual respawn is the existing owned-provenance supervisor decision; an XSMP client transport is not introduced here. Automatic timer/spanning, full icon/file/device/menu policy and native Wayland remain separate gaps. Xfconf batches remain cooperative; terminal cleanup waits for owned workers and any in-flight calls before its final publication."
     },
     "menu_caption_assessment": {
       "evidence": "reports/hexface-menu-rendering-assessment.json",
@@ -151,11 +154,11 @@
       "sdk_manifest_sha256": "29f6589695e57e9e25b0b3d12b023a2ff1b11326953d471c88f1f90c85aaec38",
       "cargo_lock_sha256": "7763e3f3346a97becdd83c4f2209349130eb790a5aaf149037ddbab1a3f1f8a0",
       "binaries": {
-        "hextk-desktop-session": "1f765f37a94a2ad210c58d8d3825de646d90b0389ac55532aaec3c68f03472e5",
-        "hextk-display-scaling": "4d4be15392a25316d6fa31fe686f8e1e89919490fb91a455db034f4e1d7c347c",
-        "hexface-session-logout": "90cd08d9289222fa1abd8d7779a832f7d31eae8547a46e932b180e8306d036ec",
-        "hexface-session-settings": "1a4e2b33d5ddf58c0e8e29a436299ef7066e646288d202d9474e4d385d28517b",
-        "hexdesktop": "4cfd76da782dd71479047129af15aba5ff756734779e34e7cee307f6f4e63909"
+        "hextk-desktop-session": "d228e92a19bd41976e6bd97ef13985b8a85914614a9700926dc986e6c7949ec7",
+        "hextk-display-scaling": "e763b09d551337b456292e7dba09440fce3f7c4a2dbf7ce26cedeed28f551ebe",
+        "hexface-session-logout": "e919fa0728a35668e824738fc2212245c4573d38491e5bd031c323e9005213dc",
+        "hexface-session-settings": "b790d05b4dbedb8692a73decac579067a27935a3598fef1d415894a4a5de7853",
+        "hexdesktop": "8b3565adf6dd14681bfc6336f893cd244f88b49ffe1f003ee889c1af55156716"
       }
     },
     "release_size": {

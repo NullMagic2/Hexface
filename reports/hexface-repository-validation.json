@@ -75,7 +75,7 @@
       "source_files_verified": 337,
       "planned_contracts": 64,
       "milestones": 9,
-      "implementation_percent": 3.90625,
+      "implementation_percent": 4.6875,
       "native_wayland": "Intended target; XD57–XD64 track missing backend/compositor/platform work. Current runnable backend remains X11.",
       "unbaselined_components": [
         "U03",
@@ -87,20 +87,20 @@
       ],
       "implemented_contracts": [
         "XD01",
+        "XD02",
         "XD03"
       ],
-      "partial_contracts": [
-        "XD02"
-      ],
+      "partial_contracts": [],
       "gap_contracts": 61,
-      "local_implementation_commit": "2811830",
+      "local_implementation_commit": "9a97d04",
       "validation": {
         "hexdesktop_options": 3,
-        "hexdesktop_native": 11,
-        "main_and_original_tree": "All fourteen scoped scenarios passed in both local trees; final main component type check passed.",
+        "hexdesktop_native": 15,
+        "hexdesktop_policy": 2,
+        "main_and_original_tree": "All twenty scoped scenarios passed in both local trees; component type check passed. Menu regression sends the first key immediately after each of six repeated remote command replies.",
         "testing_counts_as_implementation": false
       },
-      "limitations": "XD02 still lacks wallpaper cycling, desktop application/window menus and icon arrangement. Native Wayland remains unimplemented."
+      "limitations": "The command contract is complete. Full wallpaper cycling/timer policy, Xfconf settings migration, file/icon interaction/layout migration, complete application-menu parity and native Wayland remain separate XD gaps."
     },
     "menu_caption_assessment": {
       "evidence": "reports/hexface-menu-rendering-assessment.json",
@@ -147,11 +147,11 @@
       "sdk_manifest_sha256": "29f6589695e57e9e25b0b3d12b023a2ff1b11326953d471c88f1f90c85aaec38",
       "cargo_lock_sha256": "7763e3f3346a97becdd83c4f2209349130eb790a5aaf149037ddbab1a3f1f8a0",
       "binaries": {
-        "hextk-desktop-session": "b11b01f90eae8317d9faca4e49b0cefef3231e04ac4c839e4044da69d85051b1",
-        "hextk-display-scaling": "9fdad76ebaee74d801c6050d83ac0602d5d4967d3ef75ee2cb01d5333b5e2a7d",
-        "hexface-session-logout": "025f85cca5c56d806f6618f3da76620182378dfbcd08f7aebe41ecc471557abc",
-        "hexface-session-settings": "b3ef867127f89cad5cf1979bb01f109385ccf49e6a6ee8af803ced1d51c66cd2",
-        "hexdesktop": "c1876fef458617f2aa33bb25036872d35c1cdd78cc259c233e794da48d75c2d5"
+        "hextk-desktop-session": "db8f1a512e513325d59f25938c9ea63b13c56d18582d3ba78859a1bd351dd472",
+        "hextk-display-scaling": "5d17118296cae730064284f4ca327d969fe707b9527665277b2d8b3bfa450c2c",
+        "hexface-session-logout": "c326e773461c8654f03fd2756848fe96b6eac4713af9d4dceaba37b62d0c0a1e",
+        "hexface-session-settings": "e5f3912dd9a387d0af246d04f20f229d4bec4917a07c5b82417b9e404d6a8456",
+        "hexdesktop": "c041aebb98e3e3ff62a2d27254df9cb527b25b8455bcca4caa205ce07275c145"
       }
     },
     "release_size": {

@@ -2018,13 +2018,13 @@
   },
   "current_implementation": {
     "date": "2026-12-09",
-    "local_commit": "2811830",
+    "local_commit": "9a97d04",
     "contracts_total": 64,
-    "implemented": 2,
-    "partial": 1,
+    "implemented": 3,
+    "partial": 0,
     "gap": 61,
-    "implementation_percent": 3.90625,
+    "implementation_percent": 4.6875,
     "testing_counts": false,
-    "note": "XD01 and XD03 code is implemented; XD02 remains partial. Acquisition and testing add no implementation credit."
+    "note": "XD01–XD03 code is implemented. XD02 command effects use the installed SDK and a bounded native action profile. Later feature-specific contracts remain independent. Acquisition and testing add no implementation credit."
   }
 }

@@ -3,6 +3,7 @@
 //! Created: 2026-12-09
 //! Architecture: Existing Rust catalog/launch policy and installed SDK widgets/desktop requests
 //! supply real effects. Callbacks are generation fenced and queued outside widget dispatch.
+use super::input::Action as InputAction;
 use super::policy::Policy;
 use super::{Action, Result};
 use crate::application::ApplicationRuntime;
@@ -13,13 +14,13 @@ use crate::panel_applications::{self, ApplicationEntry, ApplicationsSettings, Me
 use crate::uri_launcher::DesktopDirectories;
 use crate::{Image, Label, OwnedWidget, Window};
 use serde_json::{Value, json};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 const WAIT: Duration = Duration::from_secs(10);
-pub(super) const STYLE: &str = "#hex-desktop-surface box, #hex-desktop-surface flowbox, #hex-desktop-surface flowboxchild, #hex-desktop-surface fixed, #hex-desktop-surface image, #hex-desktop-surface label { background-color: transparent; } #hex-desktop-surface label { color: white; font-size: 14px; } #hex-desktop-surface .desktop-selected { background-color: rgba(55,123,220,0.45); } menu, tooltip { background-color: #f9fafb; color: #17202e; font-size: 14px; border: 1px solid #c9d1dc; padding: 4px; } menuitem { color: #17202e; min-height: 24px; padding: 6px 10px; } menuitem:hover { background-color: #dce8f7; }";
+pub(super) const STYLE: &str = "#hex-desktop-surface box, #hex-desktop-surface flowbox, #hex-desktop-surface flowboxchild, #hex-desktop-surface fixed, #hex-desktop-surface image, #hex-desktop-surface label { background-color: transparent; } #hex-desktop-surface label { color: white; font-size: 14px; } #hex-desktop-surface .desktop-selected { background-color: rgba(55,123,220,0.45); } #hex-desktop-surface .desktop-cursor {border-color:#9cc9ff;} menu, tooltip { background-color: #f9fafb; color: #17202e; font-size: 14px; border: 1px solid #c9d1dc; padding: 4px; } menuitem { color: #17202e; min-height: 24px; padding: 6px 10px; } menuitem:hover { background-color: #dce8f7; }";
 struct IconCell {
     item: super::icon_metadata::Item,
     cell: crate::widget_box::WidgetBox,
@@ -37,6 +38,7 @@ struct View {
     scale: crate::ScaleFactor,
     root: crate::fixed::Fixed,
     window: Window,
+    notice: Label,
     files: crate::fixed::Fixed,
     scroll: super::icon_viewport::Viewport,
     workarea: crate::gdk_desktop::GdkMonitorGeometry,
@@ -60,6 +62,7 @@ enum Request {
     Command(u64, Action),
     Application(u64, ApplicationEntry),
     Window(u64, DesktopTask),
+    Files(u64, String, Vec<super::file_actions::Target>, u32),
     WindowIcon(u64, super::window_icons::Receipt, String, DesktopTaskAction),
 }
 impl Request {
@@ -68,7 +71,8 @@ impl Request {
             Self::Command(g, _)
             | Self::Application(g, _)
             | Self::Window(g, _)
-            | Self::WindowIcon(g, _, _, _) => *g,
+            | Self::WindowIcon(g, _, _, _)
+            | Self::Files(g, _, _, _) => *g,
         }
     }
 }
@@ -80,6 +84,20 @@ pub(super) struct Actions {
     directory: PathBuf,
     directory_override: Option<PathBuf>,
     file_worker: super::file_model::Worker,
+    file_actions: super::file_actions::Worker,
+    file_caps: super::file_actions::Status,
+    file_serial: u64,
+    file_outcomes: Vec<super::file_actions::Outcome>,
+    settings_edits: Vec<std::sync::mpsc::Receiver<std::result::Result<(), String>>>,
+    input_error: Option<String>,
+    popup_override: Option<(String, [i32; 2], Vec<String>, u32)>,
+    popup_targets: Vec<super::file_actions::Target>,
+    popup_ids: Vec<(u64, String)>,
+    popup_mode: u8,
+    popup_output: Option<String>,
+    popup_context: Option<String>,
+    popup_closed: Rc<Cell<bool>>,
+    focus_returned: bool,
     window_worker: super::window_icons::Worker,
     window_model: super::window_icons::Model,
     window_error: Option<String>,
@@ -143,6 +161,27 @@ impl Actions {
             directory: PathBuf::new(),
             directory_override: None,
             file_worker: super::file_model::Worker::new(),
+            file_actions: super::file_actions::Worker::new(
+                crate::uri_launcher::DesktopDirectories::from_environment()
+                    .config
+                    .first()
+                    .cloned()
+                    .unwrap_or_else(|| PathBuf::from("/invalid-config"))
+                    .join("xfce4/desktop/accels.scm"),
+            ),
+            file_caps: Default::default(),
+            file_serial: 0,
+            file_outcomes: vec![],
+            settings_edits: vec![],
+            input_error: None,
+            popup_override: None,
+            popup_targets: vec![],
+            popup_ids: vec![],
+            popup_mode: 0,
+            popup_output: None,
+            popup_context: None,
+            popup_closed: Rc::new(Cell::new(false)),
+            focus_returned: false,
             window_worker: super::window_icons::Worker::new(display.get_name().into()),
             window_model: Default::default(),
             window_error: None,
@@ -303,6 +342,7 @@ impl Actions {
     pub(super) fn reload(&mut self, directory: Option<PathBuf>) -> Result<()> {
         self.close();
         self.renderer.invalidate();
+        self.file_actions.cancel();
         self.directory_override = directory;
         self.dismiss_layout();
         self.layout_epoch = self.layout_epoch.wrapping_add(1);
@@ -330,9 +370,20 @@ impl Actions {
         let scroll = super::icon_viewport::Viewport::new()?;
         scroll.bind(&window.widget())?;
         let files = scroll.files.clone();
+        let notice = Label::new("");
+        notice.widget().set_name(Some("hex-desktop-notice"))?;
+        notice.set_line_wrap(true)?;
+        notice.set_max_width_chars(64)?;
+        notice.widget().set_no_show_all(true)?;
+        window.widget().set_can_focus(true)?;
         outer.put(&OwnedWidget::new(self.renderer.layer(key)?), 0, 0)?;
         outer.put(&OwnedWidget::new(files.clone()), 0, 0)?;
         outer.put(&OwnedWidget::new(scroll.band.clone()), 0, 0)?;
+        outer.put(
+            &OwnedWidget::new(notice.clone()),
+            8,
+            (monitor.geometry.height as i32 - 64).max(8),
+        )?;
         self.views.push(View {
             key: key.into(),
             output: monitor.plug_name.clone(),
@@ -340,6 +391,7 @@ impl Actions {
             scale: monitor.scale,
             root: outer.clone(),
             window: window.clone(),
+            notice,
             files,
             scroll,
             workarea: monitor.workarea,
@@ -351,6 +403,7 @@ impl Actions {
         Ok(outer)
     }
     pub(super) fn reconcile_views(&mut self, monitors: &[super::monitors::Monitor]) -> Result<()> {
+        self.file_actions.cancel();
         self.close();
         self.dismiss_layout();
         self.layout_epoch = self.layout_epoch.wrapping_add(1);
@@ -382,6 +435,7 @@ impl Actions {
     }
     pub(super) fn cancel_files(&self) {
         self.window_worker.enable(false);
+        self.file_actions.cancel();
         self.file_worker.pause();
     }
     fn watch_files(&mut self) -> Result<()> {
@@ -410,12 +464,47 @@ impl Actions {
     pub(super) fn poll_files(&mut self) -> Result<()> {
         self.current()?;
         let mut changed = false;
+        let caps = self.file_actions.status();
+        if caps.revision != self.file_caps.revision {
+            self.file_caps = caps;
+            changed = true;
+        }
+        for outcome in self.file_actions.poll() {
+            if let Some(error) = &outcome.error {
+                self.input_failure(error.clone());
+            }
+            self.file_outcomes.push(outcome);
+            if self.file_outcomes.len() > 64 {
+                self.file_outcomes.remove(0);
+            }
+        }
+        let mut completed = vec![];
+        for (i, reply) in self.settings_edits.iter().enumerate() {
+            if let Ok(result) = reply.try_recv() {
+                completed.push((i, result));
+            }
+        }
+        for (i, result) in completed.into_iter().rev() {
+            self.settings_edits.remove(i);
+            if let Err(error) = result {
+                self.input_failure(error);
+            }
+        }
+        for view in &self.views {
+            view.scroll.tick();
+        }
         self.window_worker.enable(self.icon_mode() == 1);
         if let Some(update) = self.window_worker.poll() {
+            let previous = self.window_model.records.clone();
             self.window_error = update.error;
             self.window_model.set_images(update.images);
             if let Err(e) = self.window_model.reconcile(update.windows) {
                 self.window_error = Some(e.to_string());
+            }
+            if self.popup_context.as_deref() == Some("window")
+                && previous != self.window_model.records
+            {
+                self.finish_popup();
             }
             changed = true;
         }
@@ -458,6 +547,9 @@ impl Actions {
         }
         if changed {
             self.refresh_icons(false)?;
+            if !self.popup_ids.is_empty() && !self.popup_files_current() {
+                self.finish_popup();
+            }
         }
         Ok(())
     }
@@ -857,6 +949,7 @@ impl Actions {
     fn refresh_icons(&mut self, sorted: bool) -> Result<()> {
         let mode = self.icon_mode();
         if self.current_mode != mode {
+            self.file_actions.cancel();
             self.close();
             self.window_positions.clear();
             self.window_model = Default::default();
@@ -893,6 +986,9 @@ impl Actions {
             .map(|v| v.output.clone());
         let icon_size = self.icon_size();
         let show_tooltips = self.flag("/desktop-icons/show-tooltips", true);
+        let single_click = self.flag("/desktop-icons/single-click", false);
+        let underline_hover = self.flag("/desktop-icons/single-click-underline-hover", false);
+        let overrides = self.file_caps.accels.clone();
         let theme = self.runtime.window_environment().icon_theme();
         let revision = theme.revision();
         let mut positions = self.positions.clone();
@@ -1111,6 +1207,17 @@ impl Actions {
                         && planned.get(&item.uri) == Some(&old.placement)
                 })
             {
+                if let Err(error) = view.scroll.configure_input(
+                    single_click,
+                    underline_hover,
+                    view.icons
+                        .iter()
+                        .map(|c| (c.item.id.to_string(), c.item.label.clone(), c.label.clone()))
+                        .collect(),
+                    overrides.as_deref(),
+                ) {
+                    self.input_error = Some(error.to_string());
+                }
                 continue;
             }
             view.grid = grid;
@@ -1257,6 +1364,19 @@ impl Actions {
                     })
                     .collect(),
             )?;
+        }
+        for view in &self.views {
+            if let Err(error) = view.scroll.configure_input(
+                single_click,
+                underline_hover,
+                view.icons
+                    .iter()
+                    .map(|c| (c.item.id.to_string(), c.item.label.clone(), c.label.clone()))
+                    .collect(),
+                overrides.as_deref(),
+            ) {
+                self.input_error = Some(error.to_string());
+            }
         }
         if positions != before {
             self.positions = positions.clone();
@@ -1889,6 +2009,21 @@ impl Actions {
     }
     pub(super) fn popup(&mut self, primary: bool, windows: &[Window]) -> Result<()> {
         self.current()?;
+        let supplied = self.popup_override.take();
+        let index = supplied
+            .as_ref()
+            .and_then(|(output, _, _, _)| self.views.iter().position(|v| &v.output == output))
+            .unwrap_or_else(|| self.active_view());
+        let ids = supplied
+            .as_ref()
+            .map(|(_, _, ids, _)| ids.clone())
+            .unwrap_or_else(|| {
+                self.views
+                    .get(index)
+                    .map(|v| v.scroll.selected())
+                    .unwrap_or_default()
+            });
+        let timestamp = supplied.as_ref().map_or(0, |(_, _, _, time)| *time);
         self.close();
         if windows.is_empty() {
             return Ok(());
@@ -1899,20 +2034,121 @@ impl Actions {
         {
             return Ok(());
         }
-        let index = self.active_view();
         let window = windows
             .get(index)
             .ok_or("No active desktop surface for the menu")?;
         let menu = self.menu()?;
         self.menus.push(menu.clone());
         self.kind = Some(primary);
+        self.focus_returned = false;
+        self.popup_output = self.views.get(index).map(|v| v.output.clone());
+        self.popup_mode = self.icon_mode();
+        self.popup_ids = if primary {
+            self.views
+                .get(index)
+                .map(|v| {
+                    v.icons
+                        .iter()
+                        .filter(|c| ids.contains(&c.item.id.to_string()))
+                        .map(|c| (c.item.id, c.item.uri.clone()))
+                        .collect()
+                })
+                .unwrap_or_default()
+        } else {
+            vec![]
+        };
+        self.popup_context = Some(
+            if !primary {
+                "window-list"
+            } else if ids.is_empty() {
+                "background"
+            } else if self.icon_mode() == 1 {
+                "window"
+            } else {
+                "file"
+            }
+            .into(),
+        );
+        let retired = self.popup_closed.clone();
+        menu.shell().connect_deactivate(move |_| retired.set(true));
+        for view in &self.views {
+            view.scroll.suspend(true);
+        }
         let build = (|| -> Result<()> {
             if primary {
-                self.command_item(&menu, "Arrange desktop icons", Action::Arrange)?;
-                self.command_item(&menu, "Next background", Action::Next)?;
-                self.command_item(&menu, "Reload desktop", Action::Reload)?;
-                let inventory = self.inventory()?;
-                self.app_nodes(&menu, &inventory.model.entries, &inventory, &mut 4096)?;
+                if !ids.is_empty() && self.icon_mode() != 0 {
+                    let output = self.popup_output.clone().ok_or("Context output retired")?;
+                    let mut caps = self.caps();
+                    let targets = if self.icon_mode() == 2 {
+                        match self.file_targets(&output, &ids) {
+                            Ok(targets) => targets,
+                            Err(_) => {
+                                caps.file_open = false;
+                                vec![]
+                            }
+                        }
+                    } else {
+                        vec![]
+                    };
+                    self.popup_targets = targets.clone();
+                    for (action, caption, enabled) in
+                        super::input::menu_actions(self.icon_mode(), ids.len(), caps)
+                    {
+                        let item = MenuItem::new_with_label(caption)?;
+                        item.widget().set_sensitive(enabled)?;
+                        if enabled {
+                            let pending = self.pending.clone();
+                            let generation = self.generation;
+                            if self.icon_mode() == 1 {
+                                let expected = self
+                                    .window_model
+                                    .records
+                                    .values()
+                                    .find(|r| ids.contains(&r.identity.to_string()))
+                                    .cloned()
+                                    .ok_or("Window context target retired")?;
+                                let output = output.clone();
+                                item.connect_activate(move |_| {
+                                    Self::queue(
+                                        &pending,
+                                        Request::WindowIcon(
+                                            generation,
+                                            expected.clone(),
+                                            output.clone(),
+                                            if action == InputAction::Open {
+                                                DesktopTaskAction::Activate
+                                            } else {
+                                                DesktopTaskAction::Close
+                                            },
+                                        ),
+                                    )
+                                });
+                            } else {
+                                let targets = targets.clone();
+                                let output = output.clone();
+                                item.connect_activate(move |_| {
+                                    Self::queue(
+                                        &pending,
+                                        Request::Files(
+                                            generation,
+                                            output.clone(),
+                                            targets.clone(),
+                                            timestamp,
+                                        ),
+                                    )
+                                });
+                            }
+                        }
+                        menu.shell().append(&item)?;
+                        self.items.push(json!({"caption":caption,"action":action.name(),"enabled":enabled,"uris":targets.iter().map(|t|&t.uri).collect::<Vec<_>>()}));
+                    }
+                } else {
+                    self.command_item(&menu, "Arrange desktop icons", Action::Arrange)?;
+                    self.command_item(&menu, "Next background", Action::Next)?;
+                    self.command_item(&menu, "Reload desktop", Action::Reload)?;
+                    let inventory = self.inventory()?;
+                    self.app_nodes(&menu, &inventory.model.entries, &inventory, &mut 4096)?;
+                }
             } else {
                 let scene = self
                     .runtime
@@ -1951,7 +2187,9 @@ impl Actions {
                 .widget()
                 .get_window()
                 .ok_or("Desktop menu anchor disappeared")?;
-            let position = if let Some(pointer) = self
+            let position = if let Some((_, point, _, _)) = &supplied {
+                (point[0], point[1])
+            } else if let Some(pointer) = self
                 .display
                 .get_default_seat()
                 .and_then(|s| s.get_pointer())
@@ -2015,7 +2253,100 @@ impl Actions {
         }
         build
     }
-    fn window_icon_inputs(&mut self) -> Result<()> {
+    fn input_failure(&mut self, error: String) {
+        self.error = Some(error.clone());
+        for view in &self.views {
+            let _ = view.notice.set_text(&format!(
+                "Desktop action unavailable: {}",
+                error.chars().take(240).collect::<String>()
+            ));
+            let _ = view.notice.widget().show();
+        }
+    }
+    fn caps(&self) -> super::input::Capabilities {
+        super::input::Capabilities {
+            file_open: self.file_caps.available(),
+            file_reveal: false,
+            windows: true,
+        }
+    }
+    fn submit_files(&mut self, targets: Vec<super::file_actions::Target>, time: u32) -> Result<()> {
+        self.file_serial = self
+            .file_serial
+            .checked_add(1)
+            .ok_or("Activation serial exhausted")?;
+        self.file_actions.submit(super::file_actions::Request {
+            serial: self.file_serial,
+            epoch: 0,
+            expected_owner: self.file_caps.owner.clone(),
+            targets,
+            display: self.display.get_name().into(),
+            time,
+        })?;
+        Ok(())
+    }
+    fn file_targets(
+        &self,
+        output: &str,
+        ids: &[String],
+    ) -> Result<Vec<super::file_actions::Target>> {
+        let view = self
+            .views
+            .iter()
+            .find(|v| v.output == output)
+            .ok_or("Desktop output retired")?;
+        ids.iter()
+            .map(|id| {
+                let item = view
+                    .icons
+                    .iter()
+                    .find(|c| c.item.id.to_string() == *id)
+                    .ok_or("Selected icon retired")?;
+                Ok(super::file_actions::Target::capture(&item.item)?)
+            })
+            .collect()
+    }
+    fn popup_files_current(&self) -> bool {
+        if self.icon_mode() != self.popup_mode {
+            return false;
+        }
+        self.popup_output
+            .as_ref()
+            .and_then(|o| self.views.iter().find(|v| &v.output == o))
+            .is_some_and(|v| {
+                self.popup_ids.iter().all(|(id, uri)| {
+                    v.icons
+                        .iter()
+                        .any(|c| c.item.id == *id && &c.item.uri == uri)
+                }) && self.popup_targets.iter().all(|target| {
+                    v.icons
+                        .iter()
+                        .find(|i| i.item.id == target.id)
+                        .and_then(|i| super::file_actions::Target::capture(&i.item).ok())
+                        .as_ref()
+                        == Some(target)
+                })
+            })
+    }
+    fn finish_popup(&mut self) {
+        let output = self.popup_output.clone();
+        self.close();
+        self.focus_returned = false;
+        if let Some(view) = output
+            .as_ref()
+            .and_then(|o| self.views.iter().find(|v| &v.output == o))
+        {
+            let _ = view.window.widget().grab_focus();
+            if let Some(native) = view.window.widget().get_window() {
+                self.focus_returned = self
+                    .runtime
+                    .context()
+                    .wait_future(native.focus(crate::x11::X11FocusTime::current_time()), WAIT)
+                    .is_ok();
+            }
+        }
+    }
+    fn input_intents(&mut self, settings: &super::settings::Worker) -> Result<()> {
         let inputs = self
             .views
             .iter()
@@ -2023,91 +2354,120 @@ impl Actions {
                 v.scroll
                     .take_actions()
                     .into_iter()
-                    .map(|(id, button)| (v.output.clone(), id, button))
+                    .map(|intent| (v.output.clone(), intent))
             })
             .collect::<Vec<_>>();
-        for (output, id, button) in inputs {
-            if self.icon_mode() != 1 {
+        for (output, intent) in inputs {
+            if !self.menus.is_empty() {
                 continue;
             }
-            let Some(expected) = self
-                .window_model
-                .records
-                .values()
-                .find(|r| r.identity.to_string() == id)
-                .cloned()
-            else {
+            if matches!(
+                intent.action,
+                InputAction::PrimaryMenu | InputAction::SecondaryMenu
+            ) {
+                self.popup_override = Some((output, intent.point, intent.ids, intent.time));
+                let windows = self
+                    .views
+                    .iter()
+                    .map(|v| v.window.clone())
+                    .collect::<Vec<_>>();
+                self.popup(intent.action == InputAction::PrimaryMenu, &windows)?;
                 continue;
-            };
-            if button == 1 {
-                Self::queue(
+            }
+            if !super::input::available(
+                intent.action,
+                self.icon_mode(),
+                intent.ids.len(),
+                self.caps(),
+            ) {
+                self.input_failure(format!(
+                    "{} is not available for this selection",
+                    intent.action.name()
+                ));
+                continue;
+            }
+            for view in &self.views {
+                let _ = view.notice.widget().hide();
+            }
+            match intent.action {
+                InputAction::Open | InputAction::Close if self.icon_mode() == 1 => {
+                    for id in intent.ids {
+                        if let Some(expected) = self
+                            .window_model
+                            .records
+                            .values()
+                            .find(|r| r.identity.to_string() == id)
+                            .cloned()
+                        {
+                            Self::queue(
+                                &self.pending,
+                                Request::WindowIcon(
+                                    self.generation,
+                                    expected,
+                                    output.clone(),
+                                    if intent.action == InputAction::Open {
+                                        DesktopTaskAction::Activate
+                                    } else {
+                                        DesktopTaskAction::Close
+                                    },
+                                ),
+                            );
+                        }
+                    }
+                }
+                InputAction::Open => {
+                    let targets = self.file_targets(&output, &intent.ids)?;
+                    Self::queue(
+                        &self.pending,
+                        Request::Files(self.generation, output, targets, intent.time),
+                    );
+                }
+                InputAction::HomeFolder => {
+                    let home = std::env::var_os("HOME")
+                        .map(PathBuf::from)
+                        .ok_or("Home directory is unavailable")?;
+                    self.submit_files(
+                        vec![super::file_actions::Target::directory(home)?],
+                        intent.time,
+                    )?;
+                }
+                InputAction::Reload => Self::queue(
                     &self.pending,
-                    Request::WindowIcon(
-                        self.generation,
-                        expected,
-                        output,
-                        DesktopTaskAction::Activate,
-                    ),
-                );
-            } else if button == 3 {
-                self.close();
-                let menu = self.menu()?;
-                for (caption, action) in [
-                    ("Restore window", DesktopTaskAction::Activate),
-                    ("Close window", DesktopTaskAction::Close),
-                ] {
-                    let item = MenuItem::new_with_label(caption)?;
-                    let q = self.pending.clone();
-                    let r = expected.clone();
-                    let out = output.clone();
-                    let g = self.generation;
-                    item.connect_activate(move |_| {
-                        Self::queue(&q, Request::WindowIcon(g, r.clone(), out.clone(), action))
-                    });
-                    menu.shell().append(&item)?;
-                    self.items
-                        .push(json!({"caption":caption,"window":expected.window.id}));
+                    Request::Command(self.generation, Action::Reload),
+                ),
+                InputAction::Arrange => Self::queue(
+                    &self.pending,
+                    Request::Command(self.generation, Action::Arrange),
+                ),
+                InputAction::Next => Self::queue(
+                    &self.pending,
+                    Request::Command(self.generation, Action::Next),
+                ),
+                InputAction::ShowHidden => {
+                    let snapshot = self
+                        .settings
+                        .as_ref()
+                        .ok_or("Desktop settings service is unavailable")?;
+                    let path = "/desktop-icons/show-hidden-files";
+                    let value = !self.flag(path, false);
+                    if self.settings_edits.len() >= 16 {
+                        return Err("Desktop settings queue is busy".into());
+                    }
+                    self.settings_edits.push(settings.edit(
+                        snapshot.owner.clone(),
+                        path.into(),
+                        snapshot.explicit(path).cloned(),
+                        Some(crate::xfconf::XfconfValue::Bool(value)),
+                    )?);
                 }
-                menu.widget().show_all()?;
-                if let Some(view) = self.views.iter().find(|v| v.output == output) {
-                    menu.attach_to_widget(&view.root.widget(), None)?;
-                    let window = view
-                        .root
-                        .widget()
-                        .get_window()
-                        .ok_or("Window icon surface retired")?;
-                    let point = if let Some(pointer) = self
-                        .display
-                        .get_default_seat()
-                        .and_then(|s| s.get_pointer())
-                    {
-                        let point = self
-                            .runtime
-                            .context()
-                            .wait_future(window.get_device_position(&pointer), WAIT)??;
-                        (point.x, point.y)
-                    } else {
-                        (0, 0)
-                    };
-                    menu.popup_at_rect(crate::menu::MenuNativePopupAnchor {
-                        rect: crate::geometry::GdkRectangle {
-                            x: point.0,
-                            y: point.1,
-                            width: 1,
-                            height: 1,
-                        },
-                        rect_anchor: crate::gdk_window::GdkGravity::SouthWest,
-                        menu_anchor: crate::gdk_window::GdkGravity::NorthWest,
-                    })?;
-                }
-                self.menus.push(menu);
+                _ => (),
             }
         }
         Ok(())
     }
-    pub(super) fn callbacks(&mut self) -> Vec<Action> {
-        if let Err(e) = self.window_icon_inputs() {
-            self.error = Some(e.to_string());
+    pub(super) fn callbacks(&mut self, settings: &super::settings::Worker) -> Vec<Action> {
+        if let Err(e) = self.input_intents(settings) {
+            self.input_failure(e.to_string());
         }
         let mut requests = vec![];
         for _ in 0..16 {
@@ -2146,6 +2506,20 @@ impl Actions {
                             panel_applications::launch_plan(current, &[], None)?,
                             &self.display.get_name(),
                         )?;
+                        Ok(())
+                    }
+                    Request::Files(_, output, targets, time) => {
+                        if self.icon_mode() != 2 {
+                            return Err("File icon manager retired".into());
+                        }
+                        let current = self.file_targets(
+                            &output,
+                            &targets.iter().map(|t| t.id.to_string()).collect::<Vec<_>>(),
+                        )?;
+                        if current != targets {
+                            return Err("Selected files changed before dispatch".into());
+                        }
+                        self.submit_files(targets, time)?;
                         Ok(())
                     }
                     Request::WindowIcon(_, expected, output, action) => {
@@ -2199,17 +2573,25 @@ impl Actions {
                     }
                 }
             })();
-            self.error = result.err().map(|e| e.to_string());
+            if let Err(error) = result {
+                self.input_failure(error.to_string());
+            } else {
+                self.error = None;
+            }
+        }
+        if self.popup_closed.get() {
+            self.finish_popup();
         }
         commands
     }
     pub(super) fn status(&self) -> Value {
-        json!({"layouts":self.layout_status(),"icon_mode":self.icon_mode(),"window_icons":{"error":self.window_error,"records":self.window_model.records.values().map(|r|json!({"id":r.identity,"window":r.window.id,"title":r.window.title,"workspace":r.window.workspace,"minimized":r.window.minimized,"skip":r.window.skip})).collect::<Vec<_>>()},"cycling":self.cycles.borrow().status(),"wallpaper":self.renderer.status(),"spanning":{"controller":self.span_controller.key(),"prefix":self.span_prefix()},"profile":self.path,"workspace_generation":self.workspace_generation,"workspaces":{"numbers":self.workspaces.workspaces,"active":self.workspaces.active,"fallback":self.workspaces.fallback},"backdrop_keys":self.views.iter().map(|v|json!({"output":v.output,"prefix":self.backdrop_prefix(&v.output)})).collect::<Vec<_>>(),"backdrops":self.policy.value()["backdrops"],"menu":{"primary":self.kind,"open":self.menus.first().is_some_and(|m|m.widget().get_mapped()),"window":self.menus.first().and_then(|m|m.widget().get_window()).map(|w|w.native_window().id()),"items":self.items},"positions":{"loaded":self.positions.is_some(),"read_only":self.position_read_only,"error":self.position_error,"warning":self.position_warning,"layout_error":self.layout_error,"configs":self.positions.as_ref().map(|p|p.configs.len())},"file_model":{"directory":self.directory,"generation":self.file_generation,"records":self.file_items.iter().map(|i|i.status()).collect::<Vec<_>>(),"error":self.file_error,"diagnostics":self.file_diagnostics,"events":self.file_events.iter().map(|e|json!({"kind":e.kind,"id":e.id,"old_uri":e.old_uri,"uri":e.uri})).collect::<Vec<_>>()},"icons":self.views.iter().map(|v|json!({"output":v.output,"grid":v.grid.as_ref().map(|g|json!({"workarea":[g.area.x,g.area.y,g.area.width,g.area.height],"rows":g.rows,"cols":g.cols,"slot":g.slot,"gravity":g.gravity})),"scroll_y":v.scroll.status()["offset"][1],"scroll":v.scroll.status(),"items":v.icons.iter().map(|c|{let w=c.cell.widget();let a=w.allocation();let (x,y)=w.translate_coordinates(&v.root.widget(),0,0).ok().flatten().unwrap_or((a.x,a.y));let mut item=c.item.status();item["regular"]=json!(matches!(c.item.kind,super::icon_policy::Kind::File{..}));item["resolved_icon"]=json!(c.icon);item["tooltip_enabled"]=json!(c.tooltip);item["theme_revision"]=json!(c.theme);item["bounds"]=json!([x,y,a.width,a.height]);item["cell"]=json!([c.placement.cell.row,c.placement.cell.col]);item["page"]=json!(c.placement.page);item}).collect::<Vec<_>>()})).collect::<Vec<_>>(),"error":self.error})
+        json!({"input":{"error":self.input_error,"actions":super::input::capabilities_json(self.icon_mode(),self.views.iter().map(|v|v.scroll.selected().len()).sum(),self.caps())},"activation":{"owner":self.file_caps.owner,"available":self.file_caps.available(),"outcomes":self.file_outcomes.iter().map(|o|json!({"serial":o.serial,"accepted":o.accepted,"error":o.error,"uncertain":o.uncertain})).collect::<Vec<_>>()},"layouts":self.layout_status(),"icon_mode":self.icon_mode(),"window_icons":{"error":self.window_error,"records":self.window_model.records.values().map(|r|json!({"id":r.identity,"window":r.window.id,"title":r.window.title,"workspace":r.window.workspace,"minimized":r.window.minimized,"skip":r.window.skip})).collect::<Vec<_>>()},"cycling":self.cycles.borrow().status(),"wallpaper":self.renderer.status(),"spanning":{"controller":self.span_controller.key(),"prefix":self.span_prefix()},"profile":self.path,"workspace_generation":self.workspace_generation,"workspaces":{"numbers":self.workspaces.workspaces,"active":self.workspaces.active,"fallback":self.workspaces.fallback},"backdrop_keys":self.views.iter().map(|v|json!({"output":v.output,"prefix":self.backdrop_prefix(&v.output)})).collect::<Vec<_>>(),"backdrops":self.policy.value()["backdrops"],"menu":{"context":self.popup_context,"output":self.popup_output,"focus_returned":self.focus_returned,"target_ids":self.popup_ids.iter().map(|(id,_)|id).collect::<Vec<_>>(),"primary":self.kind,"open":self.menus.first().is_some_and(|m|m.widget().get_mapped()),"window":self.menus.first().and_then(|m|m.widget().get_window()).map(|w|w.native_window().id()),"items":self.items},"positions":{"loaded":self.positions.is_some(),"read_only":self.position_read_only,"error":self.position_error,"warning":self.position_warning,"layout_error":self.layout_error,"configs":self.positions.as_ref().map(|p|p.configs.len())},"file_model":{"directory":self.directory,"generation":self.file_generation,"records":self.file_items.iter().map(|i|i.status()).collect::<Vec<_>>(),"error":self.file_error,"diagnostics":self.file_diagnostics,"events":self.file_events.iter().map(|e|json!({"kind":e.kind,"id":e.id,"old_uri":e.old_uri,"uri":e.uri})).collect::<Vec<_>>()},"icons":self.views.iter().map(|v|json!({"output":v.output,"grid":v.grid.as_ref().map(|g|json!({"workarea":[g.area.x,g.area.y,g.area.width,g.area.height],"rows":g.rows,"cols":g.cols,"slot":g.slot,"gravity":g.gravity})),"scroll_y":v.scroll.status()["offset"][1],"scroll":v.scroll.status(),"items":v.icons.iter().map(|c|{let w=c.cell.widget();let a=w.allocation();let (x,y)=w.translate_coordinates(&v.root.widget(),0,0).ok().flatten().unwrap_or((a.x,a.y));let mut item=c.item.status();item["regular"]=json!(matches!(c.item.kind,super::icon_policy::Kind::File{..}));item["resolved_icon"]=json!(c.icon);item["tooltip_enabled"]=json!(c.tooltip);item["theme_revision"]=json!(c.theme);item["bounds"]=json!([x,y,a.width,a.height]);item["cell"]=json!([c.placement.cell.row,c.placement.cell.col]);item["page"]=json!(c.placement.page);item}).collect::<Vec<_>>()})).collect::<Vec<_>>(),"error":self.error})
     }
     pub(super) fn retire_views(&mut self) {
         self.close();
         self.views.clear();
         self.file_worker.shutdown();
+        self.file_actions.shutdown();
         self.window_worker.shutdown();
         self.position_worker.shutdown();
         self.layout_loader.shutdown();
@@ -2231,6 +2613,14 @@ impl Actions {
         }
         self.items.clear();
         self.kind = None;
+        self.popup_closed.set(false);
+        self.popup_targets.clear();
+        self.popup_ids.clear();
+        self.popup_output = None;
+        self.popup_context = None;
+        for view in &self.views {
+            view.scroll.suspend(false);
+        }
     }
 }
 impl Drop for Actions {

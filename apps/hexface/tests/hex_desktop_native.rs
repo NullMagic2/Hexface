@@ -201,7 +201,7 @@ impl Scene {
                     .filter_map(|p|std::fs::read(p.path()).ok().and_then(|b|serde_json::from_slice::<Value>(&b).ok()))
                     .map(|v|{
                         let pixels=v["surfaces"][0]["id"].as_u64().and_then(|w|self.samples(w,&[(0,70),(200,70),(400,70),(600,70),(799,70)]));
-                        serde_json::json!({"active":v["active"],"warning":v["warning"],"settings_error":v["settings_error"],"apply_error":v["settings_apply_error"],"publication":v["wallpaper_publication"],"layouts":v["desktop_actions"]["layouts"],"positions":v["desktop_actions"]["positions"],"actions_error":v["desktop_actions"]["error"],"properties":v["settings"]["properties"],"samples":pixels}).to_string()
+                        serde_json::json!({"active":v["active"],"warning":v["warning"],"settings_error":v["settings_error"],"apply_error":v["settings_apply_error"],"publication":v["wallpaper_publication"],"layouts":v["desktop_actions"]["layouts"],"positions":v["desktop_actions"]["positions"],"actions_error":v["desktop_actions"]["error"],"input":v["desktop_actions"]["input"],"activation":v["desktop_actions"]["activation"],"menu":v["desktop_actions"]["menu"],"icons":v["desktop_actions"]["icons"],"properties":v["settings"]["properties"],"samples":pixels}).to_string()
                     }).collect::<Vec<_>>().join("\n")
             );
             std::thread::sleep(Duration::from_millis(20));
@@ -5187,7 +5187,8 @@ fn native_invalid_position_recovery_preserves_backup_and_resets_only_after_expli
     good(scene.run(&["--quit"]));
     assert!(scene.wait_exit(0).success());
     assert!(
-        hexface::hex_desktop::icon_positions::Document::parse(&std::fs::read(path).unwrap()).is_ok()
+        hexface::hex_desktop::icon_positions::Document::parse(&std::fs::read(path).unwrap())
+            .is_ok()
     );
     assert_eq!(std::fs::read(backup).unwrap(), invalid);
 }
@@ -5487,6 +5488,9 @@ fn native_minimized_window_modes_filter_live_states_and_dispatch_restore_and_clo
                 && windows()[0]["bounds"][2].as_i64().unwrap_or(0) > 20
         },
     );
+    // Complete the live workspace/filter replacement and native label allocation before
+    // beginning a new multipress sequence; a layout change intentionally cancels it.
+    std::thread::sleep(Duration::from_millis(600));
     let item = windows()[0].clone();
     let b = &item["bounds"];
     pointer(
@@ -5507,8 +5511,9 @@ fn native_minimized_window_modes_filter_live_states_and_dispatch_restore_and_clo
     loop {
         assert!(
             Instant::now() < deadline,
-            "Window icon restore did not reach WM: {}",
-            scene.state("window-icons").unwrap()["desktop_actions"]
+            "Window icon restore did not reach WM: {} LOG {}",
+            scene.state("window-icons").unwrap()["desktop_actions"],
+            std::fs::read_to_string(scene.root.join("window-icons.log")).unwrap_or_default()
         );
         if let Some(X11ServerMessage::Event(e)) =
             wire.poll_message(Duration::from_millis(20)).unwrap()
@@ -5592,4 +5597,454 @@ fn native_minimized_window_modes_filter_live_states_and_dispatch_restore_and_clo
     });
     good(scene.run(&["--quit"]));
     assert!(scene.wait_exit(1).success());
+}
+
+struct NativeFileManager {
+    calls: std::sync::Arc<std::sync::Mutex<Vec<Value>>>,
+    mode: std::sync::Arc<AtomicUsize>,
+    stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    thread: Option<std::thread::JoinHandle<()>>,
+}
+impl NativeFileManager {
+    fn start(scene: &Scene) -> Self {
+        use hexface::desktop_bus::{BusMessageKind as K, BusValue as B, DesktopBusConnection};
+        let mut bus = DesktopBusConnection::connect_address(&scene.address).unwrap();
+        assert_eq!(bus.request_name("org.xfce.FileManager", 4).unwrap(), 1);
+        let mode = std::sync::Arc::new(AtomicUsize::new(0));
+        let reply_mode = mode.clone();
+        let calls = std::sync::Arc::new(std::sync::Mutex::new(vec![]));
+        let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let (recorded, ending) = (calls.clone(), stop.clone());
+        let thread = std::thread::spawn(move || {
+            while !ending.load(Ordering::SeqCst) {
+                let Some(m) = bus.receive(Duration::from_millis(10)).unwrap() else {
+                    continue;
+                };
+                if m.kind != K::MethodCall {
+                    continue;
+                }
+                let strings = |b: &B| match b {
+                    B::String(s) => s.clone(),
+                    _ => panic!("FileManager string signature"),
+                };
+                let value = match m.member.as_deref() {
+                    Some("LaunchFiles") => {
+                        let [
+                            cwd,
+                            B::Array {
+                                element_signature,
+                                values,
+                            },
+                            display,
+                            time,
+                        ] = m.body.as_slice()
+                        else {
+                            panic!("LaunchFiles signature")
+                        };
+                        assert_eq!(element_signature, "s");
+                        serde_json::json!({"method":"LaunchFiles","cwd":strings(cwd),"uris":values.iter().map(strings).collect::<Vec<_>>(),"display":strings(display),"time":strings(time)})
+                    }
+                    Some("DisplayFolder") => {
+                        let [uri, display, time] = m.body.as_slice() else {
+                            panic!("DisplayFolder signature")
+                        };
+                        serde_json::json!({"method":"DisplayFolder","uris":[strings(uri)],"display":strings(display),"time":strings(time)})
+                    }
+                    _ => panic!("Unexpected FileManager method: {:?}", m.member),
+                };
+                assert_eq!(m.path.as_deref(), Some("/org/xfce/FileManager"));
+                assert_eq!(m.interface.as_deref(), Some("org.xfce.FileManager"));
+                recorded.lock().unwrap().push(value);
+                match reply_mode.load(Ordering::SeqCst) {
+                    1 => {
+                        bus.reply_error(
+                            &m,
+                            "org.freedesktop.DBus.Error.AccessDenied",
+                            vec![B::String("Denied fixture".into())],
+                        )
+                        .unwrap();
+                    }
+                    2 => {
+                        bus.reply(&m, vec![B::String("malformed fixture".into())])
+                            .unwrap();
+                    }
+                    3 => (),
+                    _ => {
+                        bus.reply(&m, vec![]).unwrap();
+                    }
+                }
+            }
+        });
+        Self {
+            mode,
+            calls,
+            stop,
+            thread: Some(thread),
+        }
+    }
+    fn calls(&self) -> Vec<Value> {
+        self.calls.lock().unwrap().clone()
+    }
+}
+impl Drop for NativeFileManager {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::SeqCst);
+        if let Some(t) = self.thread.take() {
+            t.join().unwrap();
+        }
+    }
+}
+fn input_settings(scene: &mut Scene) {
+    start_xfconf(scene);
+    for leaf in [
+        "show-home",
+        "show-filesystem",
+        "show-trash",
+        "show-removable",
+        "show-device-fixed",
+        "show-device-removable",
+        "show-network-removable",
+        "show-unknown-removable",
+    ] {
+        good(xfconf_query(
+            scene,
+            &[
+                "-c",
+                "xfce4-desktop",
+                "-p",
+                &format!("/desktop-icons/file-icons/{leaf}"),
+                "-n",
+                "-t",
+                "bool",
+                "-s",
+                "false",
+            ],
+        ));
+    }
+}
+fn input_ready(scene: &Scene, label: &str, count: usize) {
+    scene.until("Input icons allocated and file backend qualified", || {
+        let files = visible_files(scene, label);
+        files.len() == count
+            && icon_items(scene, label).len() == count
+            && files.iter().all(|(_, i)| {
+                i["bounds"][0].as_i64().unwrap_or(-1) >= 0
+                    && i["bounds"][2].as_i64().unwrap_or(0) > 20
+            })
+            && scene
+                .state(label)
+                .is_some_and(|s| s["desktop_actions"]["activation"]["available"] == true)
+    });
+    std::thread::sleep(Duration::from_millis(800));
+}
+fn focus_desktop(scene: &Scene, label: &str) {
+    let id = scene.state(label).unwrap()["surfaces"][0]["id"]
+        .as_u64()
+        .unwrap()
+        .to_string();
+    good(
+        scene
+            .command("xdotool")
+            .args(["windowfocus", "--sync", &id])
+            .output()
+            .unwrap(),
+    );
+}
+#[test]
+fn native_click_activation_honors_single_double_hover_and_literal_backend_receipts() {
+    let mut scene = Scene::new();
+    input_settings(&mut scene);
+    let desktop = scene.root.join("Desktop");
+    std::fs::create_dir(&desktop).unwrap();
+    let path = desktop.join("é space ' $(literal).txt");
+    std::fs::write(&path, b"literal").unwrap();
+    let backend = NativeFileManager::start(&scene);
+    scene.start("clicks", true);
+    input_ready(&scene, "clicks", 1);
+    let file = visible_files(&scene, "clicks")[0].1.clone();
+    click_icon(&scene, "clicks", &file, None);
+    std::thread::sleep(Duration::from_millis(100));
+    std::thread::sleep(Duration::from_millis(450));
+    assert!(backend.calls().is_empty());
+    good(
+        scene
+            .command("xdotool")
+            .args(["click", "--repeat", "2", "--delay", "80", "1"])
+            .output()
+            .unwrap(),
+    );
+    scene.until("One double-click dispatch", || backend.calls().len() == 1);
+    let call = &backend.calls()[0];
+    assert_eq!(
+        call["uris"],
+        serde_json::json!([hexface::hex_desktop::policy::file_uri(&path).unwrap()])
+    );
+    assert_eq!(call["cwd"], desktop.to_str().unwrap());
+    assert_eq!(call["display"], scene.display);
+    assert!(call["time"].as_str().unwrap().starts_with("_TIME"));
+    for property in [
+        "/desktop-icons/single-click",
+        "/desktop-icons/single-click-underline-hover",
+    ] {
+        good(xfconf_query(
+            &scene,
+            &[
+                "-c",
+                "xfce4-desktop",
+                "-p",
+                property,
+                "-n",
+                "-t",
+                "bool",
+                "-s",
+                "true",
+            ],
+        ));
+    }
+    scene.until("Live single-click policy", || {
+        scene
+            .state("clicks")
+            .is_some_and(|s| s["desktop_actions"]["icons"][0]["scroll"]["single_click"] == true)
+    });
+    pointer(&scene, "clicks", 750, 550);
+    let b = &file["bounds"];
+    pointer(
+        &scene,
+        "clicks",
+        b[0].as_i64().unwrap() + 10,
+        b[1].as_i64().unwrap() + 10,
+    );
+    scene.until("Native label hover underline", || {
+        scene
+            .state("clicks")
+            .is_some_and(|s| s["desktop_actions"]["icons"][0]["scroll"]["underlined"] == true)
+    });
+    std::thread::sleep(Duration::from_millis(450));
+    click_icon(&scene, "clicks", &file, None);
+    scene.until("One single-click dispatch", || backend.calls().len() == 2);
+    std::thread::sleep(Duration::from_millis(150));
+    assert_eq!(backend.calls().len(), 2);
+    pointer(&scene, "clicks", 750, 550);
+    scene.until("Hover clears on departure", || {
+        scene
+            .state("clicks")
+            .is_some_and(|s| s["desktop_actions"]["icons"][0]["scroll"]["underlined"] == false)
+    });
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+#[test]
+fn native_keyboard_search_accel_overrides_and_multi_open_follow_selected_ids() {
+    let mut scene = Scene::new();
+    input_settings(&mut scene);
+    let desktop = scene.root.join("Desktop");
+    std::fs::create_dir(&desktop).unwrap();
+    for name in ["Alpha.txt", "Zulu.txt"] {
+        std::fs::write(desktop.join(name), b"x").unwrap();
+    }
+    std::fs::write(desktop.join(".hidden"), b"hidden").unwrap();
+    let backend = NativeFileManager::start(&scene);
+    scene.start("keys", true);
+    input_ready(&scene, "keys", 2);
+    focus_desktop(&scene, "keys");
+    key(&scene, &["Home"]);
+    scene.until("Keyboard cursor selects an icon", || {
+        selected(&scene, "keys").len() == 1
+    });
+    key(&scene, &["ctrl+a"]);
+    scene.until("Keyboard selects all admitted icons", || {
+        selected(&scene, "keys").len() >= 2
+    });
+    key(&scene, &["Escape"]);
+    scene.until("Escape clears selection", || {
+        selected(&scene, "keys").is_empty()
+    });
+    key(&scene, &["z"]);
+    let z = visible_files(&scene, "keys")
+        .into_iter()
+        .find(|(_, i)| i["name"] == "Zulu.txt")
+        .unwrap()
+        .1;
+    scene.until("Committed IM text selects its prefix", || {
+        selected(&scene, "keys") == vec![z["id"].as_u64().unwrap().to_string()]
+    });
+    scene.until("Typeahead expires after inactivity", || {
+        scene
+            .state("keys")
+            .is_some_and(|s| s["desktop_actions"]["icons"][0]["scroll"]["search"]["query"] == "")
+    });
+    let dir = scene.root.join("config/xfce4/desktop");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(
+        dir.join("accels.scm"),
+        "(gtk_accel_path \"<Actions>/XfdesktopIconView/activate-3\" \"F8\")\n",
+    )
+    .unwrap();
+    std::thread::sleep(Duration::from_millis(1200));
+    // Direct XTEST keycode avoids xdotool adding Alt for repeated Xvfb F-key levels.
+    key(&scene, &["74"]);
+    scene.until("Live SDK accelerator override opens selected URI", || {
+        backend.calls().len() == 1
+    });
+    assert_eq!(
+        backend.calls()[0]["uris"],
+        serde_json::json!([z["uri"].as_str().unwrap()])
+    );
+    key(&scene, &["ctrl+a", "ctrl+o"]);
+    scene.until("All selected regular URIs are dispatched once", || {
+        backend.calls().len() == 3
+    });
+    let uris = backend.calls()[1..]
+        .iter()
+        .flat_map(|c| {
+            c["uris"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|u| u.as_str().unwrap().to_owned())
+        })
+        .collect::<std::collections::BTreeSet<_>>();
+    assert_eq!(uris.len(), 2);
+    key(&scene, &["alt+Home"]);
+    scene.until("Home shortcut works while its icon is hidden", || {
+        backend.calls().len() == 4
+    });
+    assert_eq!(backend.calls()[3]["method"], "DisplayFolder");
+    key(&scene, &["ctrl+h"]);
+    scene.until(
+        "Guarded show-hidden shortcut updates the live model",
+        || visible_files(&scene, "keys").len() == 3,
+    );
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+#[test]
+fn native_context_menus_keep_targets_cancel_stale_files_and_return_desktop_focus() {
+    let mut scene = Scene::new();
+    input_settings(&mut scene);
+    let desktop = scene.root.join("Desktop");
+    std::fs::create_dir(&desktop).unwrap();
+    std::fs::write(desktop.join("context.txt"), b"x").unwrap();
+    let backend = NativeFileManager::start(&scene);
+    scene.start("context", true);
+    input_ready(&scene, "context", 1);
+    let file = visible_files(&scene, "context")[0].1.clone();
+    click_icon(&scene, "context", &file, None);
+    focus_desktop(&scene, "context");
+    key(&scene, &["shift+76"]);
+    let menu = menu_ready(&scene, "context");
+    assert_eq!(menu["context"], "file");
+    assert_eq!(
+        menu["target_ids"],
+        serde_json::json!([file["id"].as_u64().unwrap()])
+    );
+    assert!(
+        menu["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|i| i["action"] == "open" && i["enabled"] == true)
+    );
+    assert!(
+        menu["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|i| i["action"] == "properties" && i["enabled"] == false)
+    );
+    key(&scene, &["Escape"]);
+    scene.until("Popup dismissal returns focus", || {
+        scene.state("context").is_some_and(|s| {
+            s["desktop_actions"]["menu"]["open"] == false
+                && s["desktop_actions"]["menu"]["focus_returned"] == true
+        })
+    });
+    good(scene.run(&["--menu"]));
+    assert_eq!(menu_ready(&scene, "context")["context"], "file");
+    std::fs::remove_file(desktop.join("context.txt")).unwrap();
+    scene.until("Popup target retirement closes the old menu", || {
+        scene
+            .state("context")
+            .is_some_and(|s| s["desktop_actions"]["menu"]["open"] == false)
+    });
+    assert!(backend.calls().is_empty());
+    pointer(&scene, "context", 750, 550);
+    good(
+        scene
+            .command("xdotool")
+            .args(["click", "3"])
+            .output()
+            .unwrap(),
+    );
+    assert_eq!(menu_ready(&scene, "context")["context"], "background");
+    key(&scene, &["Escape"]);
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+
+#[test]
+fn native_file_activation_protocol_rejects_stale_owners_targets_denials_and_uncertain_retries() {
+    use hexface::{
+        desktop_bus::DesktopBusConnection,
+        hex_desktop::{
+            file_actions::{Request, Target, execute},
+            icon_metadata::Stamp,
+            policy::file_uri,
+        },
+    };
+    let scene = Scene::new();
+    let backend = NativeFileManager::start(&scene);
+    let path = scene.root.join("literal ' $(no-execution).txt");
+    std::fs::write(&path, b"x").unwrap();
+    let target = Target {
+        id: 1,
+        uri: file_uri(&path).unwrap(),
+        path: Some(path.clone()),
+        stamp: Stamp::at(&path),
+        target: None,
+        directory: false,
+    };
+    let mut bus = DesktopBusConnection::connect_address(&scene.address).unwrap();
+    let mut request = Request {
+        serial: 1,
+        epoch: 0,
+        expected_owner: Some(bus.get_name_owner("org.xfce.FileManager").unwrap()),
+        targets: vec![
+            target.clone(),
+            Target::directory(scene.root.clone()).unwrap(),
+        ],
+        display: scene.display.clone(),
+        time: 42,
+    };
+    let result = execute(&mut bus, &request, || true);
+    assert_eq!(result.accepted, 2);
+    assert!(result.error.is_none());
+    assert!(!result.uncertain);
+    assert_eq!(backend.calls()[0]["time"], "_TIME42");
+    assert_eq!(backend.calls()[1]["method"], "DisplayFolder");
+    request.targets = vec![target.clone()];
+    for (mode, uncertain) in [(1, true), (2, true), (3, true)] {
+        backend.mode.store(mode, Ordering::SeqCst);
+        let started = Instant::now();
+        let result = execute(&mut bus, &request, || true);
+        assert_eq!(result.accepted, 0);
+        assert!(result.error.is_some());
+        assert_eq!(result.uncertain, uncertain);
+        assert!(started.elapsed() < Duration::from_secs(2));
+    }
+    assert_eq!(backend.calls().len(), 5);
+    let result = execute(&mut bus, &request, || false);
+    assert!(result.error.is_some());
+    assert_eq!(backend.calls().len(), 5);
+    std::fs::write(&path, b"replaced contents").unwrap();
+    let result = execute(&mut bus, &request, || true);
+    assert!(result.error.is_some());
+    assert_eq!(backend.calls().len(), 5);
+    request.targets = vec![Target::directory(scene.root.clone()).unwrap()];
+    drop(backend);
+    let replacement = NativeFileManager::start(&scene);
+    let result = execute(&mut bus, &request, || true);
+    assert!(result.error.is_some());
+    assert_eq!(result.accepted, 0);
+    assert!(replacement.calls().is_empty());
 }

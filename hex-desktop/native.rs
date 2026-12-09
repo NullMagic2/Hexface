@@ -780,7 +780,8 @@ pub(super) fn run(options: Options, service: Service) -> Result<()> {
                 service.check_owner()?;
                 host.refresh_surfaces(false)?;
                 if let Some(owner)=host.ownership.as_mut(){owner.check()?;}
-                for action in host.actions.callbacks() {if let Err(error)=host.execute(action){host.warning=Some(error.to_string());}}
+                let callbacks={let h=&mut *host;h.actions.callbacks(&h.settings_worker)};
+                for action in callbacks {if let Err(error)=host.execute(action){host.warning=Some(error.to_string());}}
             }
             if !host.active&&!host.quitting {
                 let ready=match wm.as_mut(){Some(wm)=>atoms.iter().map(|a|wm.get_selection_owner(*a).map(|o|o.window.is_some())).collect::<std::result::Result<Vec<_>,_>>()?.into_iter().all(|v|v),None=>true};

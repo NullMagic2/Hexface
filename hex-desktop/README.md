@@ -371,8 +371,8 @@ Malformed, redirected, held or concurrently changed targets become read-only dia
 explicit reload retries after the user corrects the target. Foreign leases are never removed.
 
 Monitor assignment and migration use XD23 below. Arrange/restart and pointer selection are
-implemented; configurable activation, keyboard actions and interactive drag placement remain
-XD26–XD32. Testing contributes no implementation percentage.
+implemented; XD26–XD28 add configurable activation, keyboard actions and context menus.
+Interactive drag placement and data transfer remain XD29–XD32. Testing contributes no implementation percentage.
 
 
 ## Layout assignment, legacy import and recovery
@@ -421,8 +421,8 @@ Window icon properties are read in SDK-sized chunks; malformed/over-budget art k
 icon. Pixel conversion runs off the UI thread, and decoded images remain working-color assets.
 Restore and Close go through current WM authority, with mode/output/receipt and fresh task
 checks before dispatch. Restore uses the installed SDK multi-press controller; a narrow window
-context menu supplies Restore/Close. Configured single-click activation and complete file/window
-context-menu policy remain their later contracts. An issued WM request is not a claim that the
+context menu supplies Restore/Close. XD26–XD28 extend this with configured activation, keyboard
+input and current-selection context menus. An issued WM request is not a claim that the
 application accepted it; unrelated window IDs cannot be made atomic with X11 request delivery.
 
 XD25 maintains selection by stable model IDs, with source row-major Shift ranges independent
@@ -436,5 +436,39 @@ unbounded event history. Window mode uses single selection and file mode uses mu
 Removed items, changed layout geometry, menu opening, focus/grab loss, release outside the usable
 area, scroll and mode replacement cancel stale gestures. This selection layer performs no file
 operation. Exact source icon/text ink-region differential qualification, accessibility selection,
-keyboard navigation and drag-and-drop remain separate UI/release work; complete cell hit regions
+and drag-and-drop remain separate UI/release work; complete cell hit regions
 are the declared native interaction policy.
+
+## Activation, keyboard and context menus
+
+XD26 uses the installed SDK multipress controller for configured single/double clicks.
+Only current, unmodified, non-drag selection receipts activate; repeat clicks and retired
+identities do not launch a second request. Native label attributes underline hovered names
+when the single-click hover preference is enabled, without interpreting filenames as markup.
+
+XD27 shares a typed capability registry with menus. Source grid traversal, Home/End ranges,
+Ctrl/Shift selection, select-all, cursor toggle and Escape operate on stable IDs. Committed
+SDK IM text performs bounded Unicode prefix search with a 1500 ms inactivity timeout.
+The installed accelerator scanner reads live, bounded `xfce4/desktop/accels.scm` overrides.
+Home opening works independently of Home-icon visibility; Ctrl-H publishes a guarded Xfconf
+edit. Future creation, clipboard, rename, properties and trash actions stay unavailable until
+their separate file-operation contracts are implemented.
+
+XD28 chooses file/window/background context or a secondary window list from pointer,
+keyboard and remote requests. One popup captures its output, selected identities and literal
+file receipts. It suspends desktop input while open, retires stale targets and returns focus
+to the current desktop surface on dismissal. Existing logical popup placement and native
+SDK grabs retain the target output's exact scale.
+
+The activation client is a partial implementation of XD33/XD34. Its joined worker uses
+qualified unique-owner `org.xfce.FileManager` DisplayFolder and LaunchFiles calls, literal
+URIs, source display/startup context and file parent working directories. Queues, calls and
+receipts are bounded. Missing services, denial, malformed completion, timeout and changed
+owners/targets produce visible failure or uncertainty; an issued operation is never blindly
+retried. The delegated file manager owns MIME/executable trust and dialogs. Full source
+classification/fallbacks and remaining file-service operations are still separate work.
+
+Public source, binary, report and build paths use `hex-desktop`; Rust identifiers use
+`hex_desktop`. Existing action profiles and metadata retain a read-only old-name fallback
+when the new path is absent. All new writes use the new name. Frozen upstream source and
+standard Xfce protocol identities retain their compatibility names.

@@ -1,11 +1,14 @@
 //! A clipped, windowless icon layer. Scrolling never inserts an opaque native child
 //! window over the independently painted wallpaper. All coordinates remain logical.
 use super::Result;
+use super::input::{Action, Intent, Key, Registry};
 use crate::{
     fixed::{Fixed, FixedChildId},
     geometry::PixelRect,
     widget::WidgetEventKind,
 };
+use std::collections::BTreeSet;
+use std::time::Instant;
 use std::{cell::RefCell, rc::Rc};
 
 #[derive(Default)]
@@ -17,7 +20,21 @@ struct State {
     error: Option<String>,
     selection: super::selection::Selection,
     widgets: Vec<(String, crate::widget::WeakWidgetState)>,
-    actions: Vec<(String, u32)>,
+    actions: Vec<Intent>,
+    labels: Vec<(String, crate::Label)>,
+    names: Vec<(String, String)>,
+    single: bool,
+    underline: bool,
+    hover: Option<String>,
+    suspended: bool,
+    epoch: u64,
+    inventory: Vec<super::selection::Item>,
+    time: u32,
+    point: [i32; 2],
+    activation: super::input::Activation,
+    search: super::input::Search,
+    keys: BTreeSet<u32>,
+    im_focused: bool,
     modifiers: u32,
 }
 #[derive(Clone)]
@@ -26,6 +43,10 @@ pub(super) struct Viewport {
     pub band: crate::drawing_area::DrawingArea,
     state: Rc<RefCell<State>>,
     press: Rc<RefCell<Option<crate::gesture::GestureMultiPress>>>,
+    registry: Rc<RefCell<Registry>>,
+    im: crate::im_context::ImMulticontext,
+    clock: Instant,
+    overrides: Rc<RefCell<Option<Vec<u8>>>>,
 }
 impl Viewport {
     pub fn new() -> Result<Self> {
@@ -81,6 +102,12 @@ impl Viewport {
             band,
             state,
             press: Rc::new(RefCell::new(None)),
+            registry: Rc::new(RefCell::new(Registry::new(None)?)),
+            im: crate::im_context::ImMulticontext::new(
+                crate::im_context::ImModuleRegistry::get_default(),
+            ),
+            clock: Instant::now(),
+            overrides: Rc::new(RefCell::new(None)),
         })
     }
     pub fn bind(&self, widget: &crate::widget::WidgetState) -> Result<()> {
@@ -100,22 +127,41 @@ impl Viewport {
         let input = self.state.clone();
         let weak = self.files.downgrade();
         press.connect_released(move |event| {
-            if event.count != 2 {
-                return;
-            }
             let Some(files) = weak.upgrade() else { return };
             let a = files.widget().allocation();
             let mut state = input.borrow_mut();
-            let point = [
-                event.position.x - f64::from(a.x) + f64::from(state.offset[0]),
-                event.position.y - f64::from(a.y) + f64::from(state.offset[1]),
+            let local = [
+                event.position.x - f64::from(a.x),
+                event.position.y - f64::from(a.y),
             ];
-            if state.modifiers & 5 == 0 {
-                if let Some(id) = state.selection.click_target(point) {
-                    if state.actions.len() < 16 {
-                        state.actions.push((id, 1));
-                    }
+            if state.suspended
+                || state.modifiers & 5 != 0
+                || local[0] < 0.0
+                || local[1] < 0.0
+                || local[0] >= f64::from(state.page[0])
+                || local[1] >= f64::from(state.page[1])
+            {
+                state.activation.cancel();
+                return;
+            }
+            let point = [
+                local[0] + f64::from(state.offset[0]),
+                local[1] + f64::from(state.offset[1]),
+            ];
+
+            if let Some(id) = state.selection.click_target(point) {
+                let ids = state.selection.ids();
+                let (single, epoch, time) = (state.single, state.epoch, state.time);
+                if let Some(ids) =
+                    state
+                        .activation
+                        .release(single, event.count, &id, ids, epoch, time)
+                {
+                    Self::intent(&mut state, Action::Open, ids);
+                    state.selection.clear_selection();
                 }
+            } else {
+                state.activation.cancel();
             }
         });
         self.press.replace(Some(press));
@@ -125,10 +171,12 @@ impl Viewport {
             WidgetEventKind::Motion,
             WidgetEventKind::GrabBroken,
             WidgetEventKind::FocusOut,
+            WidgetEventKind::Leave,
         ] {
             let weak = self.files.downgrade();
             let input = self.state.clone();
             let band = self.band.downgrade();
+            let im = self.im.context();
             widget.connect_specific_event(kind, move |event| {
                 let Some(files) = weak.upgrade() else {
                     return false;
@@ -136,9 +184,24 @@ impl Viewport {
                 let mut state = input.borrow_mut();
                 if matches!(
                     kind,
-                    WidgetEventKind::GrabBroken | WidgetEventKind::FocusOut
+                    WidgetEventKind::GrabBroken
+                        | WidgetEventKind::FocusOut
+                        | WidgetEventKind::Leave
                 ) {
-                    state.selection.cancel();
+                    state.hover = None;
+                    if kind != WidgetEventKind::Leave {
+                        state.selection.cancel();
+                        state.activation.cancel();
+                        state.keys.clear();
+                        state.search.clear();
+                        state.im_focused = false;
+                        drop(state);
+                        let _ = im.focus_out();
+                        let _ = im.reset();
+                        state = input.borrow_mut();
+                    }
+                } else if state.suspended {
+                    return false;
                 } else if let Some(p) = event.event.get_coords() {
                     let a = files.widget().allocation();
                     let local = [p.x - f64::from(a.x), p.y - f64::from(a.y)];
@@ -151,27 +214,53 @@ impl Viewport {
                         local[1] + f64::from(state.offset[1]),
                     ];
                     let modifiers = event.event.get_state().unwrap_or(0);
+                    state.time = event.event.get_time();
+                    state.point = [p.x.round() as i32, p.y.round() as i32];
                     match kind {
                         WidgetEventKind::ButtonPress if inside => {
-                            let button = event.event.get_button().unwrap_or(0);
+                            state.search.clear();
                             state.modifiers = modifiers;
+                            let button = event.event.get_button().unwrap_or(0);
+                            let hit = state.selection.hit(point);
                             state.selection.press(button, modifiers, point);
-                            if modifiers & 5 == 0 && button == 3 {
-                                if let Some(id) = state.selection.hit(point) {
-                                    if state.actions.len() < 16 {
-                                        state.actions.push((id, button));
-                                    }
-                                }
+                            if button == 2 || (button == 1 && modifiers & 5 == 5 && hit.is_none()) {
+                                state.selection.cancel();
+                                state.activation.cancel();
+                                Self::intent(&mut state, Action::SecondaryMenu, vec![]);
+                            } else if (button == 3 || button == 1 && modifiers & 1 != 0)
+                                && hit.is_none()
+                            {
+                                state.selection.cancel();
+                                state.activation.cancel();
+                                Self::intent(&mut state, Action::PrimaryMenu, vec![]);
                             }
                         }
-                        WidgetEventKind::ButtonRelease if inside => state.selection.release(
-                            event.event.get_button().unwrap_or(0),
-                            modifiers,
-                            point,
-                        ),
-                        WidgetEventKind::ButtonRelease => state.selection.cancel(),
-                        WidgetEventKind::Motion if inside => state.selection.motion(point),
-                        WidgetEventKind::Motion => state.selection.cancel(),
+                        WidgetEventKind::ButtonRelease if inside => {
+                            if event.event.get_button() == Some(3)
+                                && state.selection.context_target(point).is_some()
+                            {
+                                let ids = state.selection.ids();
+                                Self::intent(&mut state, Action::PrimaryMenu, ids);
+                            }
+                            state.selection.release(
+                                event.event.get_button().unwrap_or(0),
+                                modifiers,
+                                point,
+                            );
+                        }
+                        WidgetEventKind::ButtonRelease => {
+                            state.selection.cancel();
+                            state.activation.cancel();
+                        }
+                        WidgetEventKind::Motion if inside => {
+                            state.selection.motion(point);
+                            state.hover = state.selection.hit(point);
+                        }
+                        WidgetEventKind::Motion => {
+                            state.selection.cancel();
+                            state.activation.cancel();
+                            state.hover = None;
+                        }
                         _ => (),
                     }
                 }
@@ -184,6 +273,109 @@ impl Viewport {
                 }
                 false
             })?;
+        }
+        let state = self.state.clone();
+        let files = self.files.downgrade();
+        let clock = self.clock;
+        self.im.context().connect_commit(move |text| {
+            let mut s = state.borrow_mut();
+            if s.suspended {
+                return;
+            }
+            let labels = s.names.clone();
+            if let Ok(Some(id)) = s
+                .search
+                .commit(text, clock.elapsed().as_millis() as u64, &labels)
+            {
+                s.selection.choose(&id, 0, false);
+            }
+            drop(s);
+            Self::paint_selection(&state);
+            if let Some(files) = files.upgrade() {
+                let _ = Self::reveal(&files, &state);
+            }
+        });
+        for release in [false, true] {
+            let state = self.state.clone();
+            let weak = self.files.downgrade();
+            let registry = self.registry.clone();
+            let im = self.im.context();
+            let clock = self.clock;
+            widget.connect_specific_event(
+                if release {
+                    WidgetEventKind::KeyRelease
+                } else {
+                    WidgetEventKind::KeyPress
+                },
+                move |event| {
+                    let key = event.event.get_keyval().unwrap_or(0);
+                    let modifiers = event.event.get_state().unwrap_or(0);
+                    let mut s = state.borrow_mut();
+                    if s.suspended {
+                        return false;
+                    }
+                    if release {
+                        s.keys.remove(&key);
+                        drop(s);
+                        return im.filter_keypress(&event.event).unwrap_or(false);
+                    }
+                    let repeated = !s.keys.insert(key);
+                    s.time = event.event.get_time();
+                    s.search.expire(clock.elapsed().as_millis() as u64);
+                    let mode = match s.selection.mode() {
+                        super::selection::Mode::None => 0,
+                        super::selection::Mode::Single => 1,
+                        super::selection::Mode::Multiple => 2,
+                    };
+                    if let Some(command) = registry.borrow().resolve(mode, key, modifiers) {
+                        s.activation.cancel();
+                        s.search.clear();
+                        match command {
+                            Key::Move(direction) => s.selection.navigate(direction, modifiers),
+                            Key::Action(Action::SelectAll) => s.selection.select_all(),
+                            Key::Action(Action::Clear) => s.selection.clear_selection(),
+                            Key::Action(Action::Toggle) => s.selection.toggle_cursor(),
+                            Key::Action(action) => {
+                                if !repeated {
+                                    let ids = s.selection.ids();
+                                    if let Some(cursor) =
+                                        s.selection.cursor().and_then(|id| s.selection.bounds(id))
+                                    {
+                                        if let Some(files) = weak.upgrade() {
+                                            let a = files.widget().allocation();
+                                            s.point = [
+                                                a.x + cursor.x as i32 - s.offset[0]
+                                                    + (cursor.width / 2.0) as i32,
+                                                a.y + cursor.y as i32 - s.offset[1]
+                                                    + (cursor.height / 2.0) as i32,
+                                            ];
+                                        }
+                                    }
+                                    Self::intent(&mut s, action, ids);
+                                }
+                            }
+                        }
+                        drop(s);
+                        let _ = im.reset();
+                        Self::paint_selection(&state);
+                        if let Some(files) = weak.upgrade() {
+                            let _ = Self::reveal(&files, &state);
+                        }
+                        return true;
+                    }
+                    let focus = !s.im_focused;
+                    s.im_focused = true;
+                    drop(s);
+                    if modifiers & 12 == 0 {
+                        if focus {
+                            let _ = im.focus_in();
+                        }
+                        im.filter_keypress(&event.event).unwrap_or(false)
+                    } else {
+                        false
+                    }
+                },
+            )?;
         }
         let weak = self.files.downgrade();
         let scrolled = self.state.clone();
@@ -209,6 +401,9 @@ impl Viewport {
             let changed = {
                 let mut state = scrolled.borrow_mut();
                 state.selection.cancel();
+                state.activation.cancel();
+                state.search.clear();
+                state.hover = None;
                 let before = state.offset;
                 for axis in 0..2 {
                     if delta[axis].is_finite() {
@@ -270,9 +465,38 @@ impl Viewport {
     }
     fn paint_selection(state: &RefCell<State>) {
         let state = state.borrow();
+        for (id, label) in &state.labels {
+            let underline = state.single && state.underline && state.hover.as_ref() == Some(id);
+            let already = label.attributes().is_some();
+            if underline != already {
+                if underline {
+                    let mut style = crate::text_attributes::TextTagStyle::default();
+                    let _ = style.set_property(
+                        "underline",
+                        crate::text_attributes::TextTagValue::Underline(
+                            crate::text_attributes::TextUnderline::Single,
+                        ),
+                    );
+                    let attributes =
+                        crate::widget::LabelAttributes::new(&[crate::widget::LabelAttribute {
+                            start_byte: 0,
+                            end_byte: usize::MAX,
+                            style,
+                        }]);
+                    let _ = label.set_attributes(Some(&attributes));
+                } else {
+                    let _ = label.set_attributes(None);
+                }
+            }
+        }
         for (id, weak) in &state.widgets {
             if let Some(widget) = weak.upgrade() {
                 if let Ok(style) = widget.get_style_context() {
+                    if state.selection.cursor() == Some(id.as_str()) {
+                        let _ = style.add_class("desktop-cursor");
+                    } else {
+                        let _ = style.remove_class("desktop-cursor");
+                    }
                     if state.selection.selected(id) {
                         let _ = style.add_class("desktop-selected");
                     } else {
@@ -287,11 +511,30 @@ impl Viewport {
         mode: super::selection::Mode,
         items: Vec<(super::selection::Item, crate::widget::WidgetState)>,
     ) -> Result<()> {
+        let inventory = items.iter().map(|(i, _)| i.clone()).collect::<Vec<_>>();
+        let changed = {
+            let state = self.state.borrow();
+            state.selection.mode() != mode || state.inventory != inventory
+        };
+        if changed {
+            if let Some(press) = self.press.borrow().as_ref() {
+                let _ = press.controller().reset();
+            }
+        }
         let mut state = self.state.borrow_mut();
+        if state.selection.mode() != mode || state.inventory != inventory {
+            state.epoch = state.epoch.wrapping_add(1);
+
+            state.actions.clear();
+            state.activation.cancel();
+            state.search.clear();
+            state.hover = None;
+        }
         state
             .selection
-            .reconcile(mode, items.iter().map(|(i, _)| i.clone()).collect())
+            .reconcile(mode, inventory.clone())
             .map_err(std::io::Error::other)?;
+        state.inventory = inventory;
         state.widgets = items
             .into_iter()
             .map(|(i, w)| (i.id, w.downgrade()))
@@ -306,14 +549,96 @@ impl Viewport {
         }
         self.state.borrow_mut().selection.cancel();
         self.state.borrow_mut().actions.clear();
+        self.state.borrow_mut().activation.cancel();
+        self.state.borrow_mut().hover = None;
+        self.state.borrow_mut().search.clear();
+        self.state.borrow_mut().keys.clear();
+        let _ = self.im.context().reset();
+        Self::paint_selection(&self.state);
         self.band.queue_draw();
         let _ = self.band.widget().queue_draw();
     }
-    pub fn take_actions(&self) -> Vec<(String, u32)> {
+    fn intent(state: &mut State, action: Action, ids: Vec<String>) {
+        if state.actions.len() < 16 {
+            state.actions.push(Intent {
+                action,
+                ids,
+                point: state.point,
+                time: state.time,
+                epoch: state.epoch,
+            });
+        }
+    }
+    fn reveal(files: &Fixed, state: &RefCell<State>) -> Result<()> {
+        let mut s = state.borrow_mut();
+        if let Some(bounds) = s.selection.cursor().and_then(|id| s.selection.bounds(id)) {
+            for (axis, start, size) in [(0, bounds.x, bounds.width), (1, bounds.y, bounds.height)] {
+                let page = f64::from(s.page[axis]);
+                let offset = f64::from(s.offset[axis]);
+                let next = if start < offset {
+                    start
+                } else if start + size > offset + page {
+                    start + size - page
+                } else {
+                    offset
+                };
+                s.offset[axis] = next
+                    .max(0.0)
+                    .min(f64::from(s.content[axis].saturating_sub(s.page[axis])))
+                    as i32;
+            }
+        }
+        drop(s);
+        Self::move_children(files, state)
+    }
+    pub fn configure_input(
+        &self,
+        single: bool,
+        underline: bool,
+        labels: Vec<(String, String, crate::Label)>,
+        overrides: Option<&[u8]>,
+    ) -> Result<()> {
+        if self.overrides.borrow().as_deref() != overrides {
+            let registry = Registry::new(overrides)?;
+            self.registry.replace(registry);
+            self.overrides.replace(overrides.map(Vec::from));
+        }
+        let mut s = self.state.borrow_mut();
+        if s.single != single {
+            s.activation.cancel();
+        }
+        s.single = single;
+        s.underline = underline;
+        s.names = labels
+            .iter()
+            .map(|(id, name, _)| (id.clone(), name.clone()))
+            .collect();
+        s.labels = labels
+            .into_iter()
+            .map(|(id, _, label)| (id, label))
+            .collect();
+        drop(s);
+        Self::paint_selection(&self.state);
+        Ok(())
+    }
+    pub fn tick(&self) {
+        self.state
+            .borrow_mut()
+            .search
+            .expire(self.clock.elapsed().as_millis() as u64);
+    }
+    pub fn selected(&self) -> Vec<String> {
+        self.state.borrow().selection.ids()
+    }
+    pub fn suspend(&self, value: bool) {
+        self.state.borrow_mut().suspended = value;
+        self.cancel();
+    }
+    pub fn take_actions(&self) -> Vec<Intent> {
         std::mem::take(&mut self.state.borrow_mut().actions)
     }
     pub fn status(&self) -> serde_json::Value {
         let state = self.state.borrow();
-        serde_json::json!({"offset":state.offset,"content":state.content,"viewport":state.page,"error":state.error,"selection":state.selection.status()})
+        serde_json::json!({"offset":state.offset,"content":state.content,"viewport":state.page,"error":state.error,"selection":state.selection.status(),"search":state.search.status(),"hover":state.hover,"underlined":state.single&&state.underline&&state.hover.is_some(),"single_click":state.single,"suspended":state.suspended})
     }
 }

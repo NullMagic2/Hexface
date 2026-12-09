@@ -270,6 +270,120 @@ impl Selection {
         }
         self.changed(before);
     }
+    pub fn ids(&self) -> Vec<String> {
+        self.items
+            .iter()
+            .filter(|i| self.selected.contains(&i.id))
+            .map(|i| i.id.clone())
+            .collect()
+    }
+    pub fn cursor(&self) -> Option<&str> {
+        self.cursor.as_deref()
+    }
+    pub fn bounds(&self, id: &str) -> Option<Rect> {
+        self.items.iter().find(|i| i.id == id).map(|i| i.bounds)
+    }
+    pub fn choose(&mut self, id: &str, modifiers: u32, range: bool) {
+        if self.mode == Mode::None || !self.items.iter().any(|i| i.id == id) {
+            return;
+        }
+        let before = self.selected.clone();
+        let old = self.cursor.clone();
+        self.cancel();
+        if self.mode == Mode::Single || modifiers & 5 == 0 {
+            self.selected.clear();
+        }
+        if self.mode == Mode::Multiple && modifiers & 1 != 0 && range {
+            let start = self
+                .items
+                .iter()
+                .position(|i| Some(&i.id) == old.as_ref())
+                .unwrap_or(0);
+            let end = self.items.iter().position(|i| i.id == id).unwrap();
+            self.selected.extend(
+                self.items[start.min(end)..=start.max(end)]
+                    .iter()
+                    .map(|i| i.id.clone()),
+            );
+        } else {
+            self.selected.insert(id.into());
+        }
+        self.cursor = Some(id.into());
+        self.anchor = Some(id.into());
+        self.changed(before);
+    }
+    pub fn clear_selection(&mut self) {
+        let before = self.selected.clone();
+        self.selected.clear();
+        self.cancel();
+        self.changed(before);
+    }
+    pub fn select_all(&mut self) {
+        let before = self.selected.clone();
+        self.cancel();
+        if self.mode == Mode::Multiple {
+            self.selected
+                .extend(self.items.iter().map(|i| i.id.clone()));
+        } else if self.mode == Mode::Single {
+            if let Some(i) = self.items.first() {
+                self.selected = std::collections::BTreeSet::from([i.id.clone()]);
+            }
+        }
+        self.changed(before);
+    }
+    pub fn toggle_cursor(&mut self) {
+        let before = self.selected.clone();
+        if let Some(id) = self.cursor.clone() {
+            if !self.selected.remove(&id) {
+                if self.mode == Mode::Single {
+                    self.selected.clear();
+                }
+                self.selected.insert(id);
+            }
+        }
+        self.cancel();
+        self.changed(before);
+    }
+    pub fn navigate(&mut self, direction: super::input::Direction, modifiers: u32) {
+        use super::input::Direction as D;
+        if self.items.is_empty() || self.mode == Mode::None {
+            return;
+        }
+        let row_major = matches!(direction, D::Left | D::Right | D::Home | D::End);
+        let mut ordered = self.items.iter().collect::<Vec<_>>();
+        if !row_major {
+            ordered.sort_by_key(|i| (i.order.0, i.order.2, i.order.1));
+        }
+        let reverse = matches!(direction, D::Left | D::Up | D::End);
+        let current = self
+            .cursor
+            .as_ref()
+            .and_then(|id| ordered.iter().position(|i| &i.id == id));
+        let index = match direction {
+            D::Home => 0,
+            D::End => ordered.len() - 1,
+            _ => current
+                .map(|at| {
+                    if matches!(direction, D::Left | D::Up) {
+                        at.saturating_sub(1)
+                    } else {
+                        (at + 1).min(ordered.len() - 1)
+                    }
+                })
+                .unwrap_or(if reverse { ordered.len() - 1 } else { 0 }),
+        };
+        let id = ordered[index].id.clone();
+        self.choose(&id, modifiers, matches!(direction, D::Home | D::End));
+    }
+    pub fn mode(&self) -> Mode {
+        self.mode
+    }
+    pub fn context_target(&self, point: [f64; 2]) -> Option<String> {
+        let g = self.gesture.as_ref()?;
+        (!g.moved && g.button == 3 && self.hit(point) == g.hit)
+            .then(|| g.hit.clone())
+            .flatten()
+    }
     pub fn click_target(&self, point: [f64; 2]) -> Option<String> {
         let g = self.gesture.as_ref()?;
         (!g.moved && g.button == 1 && self.hit(point) == g.hit)

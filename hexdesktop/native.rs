@@ -134,8 +134,15 @@ impl Host {
     }
     fn apply_appearance(&self, color: &str) -> Result<()> {
         self.current()?;
-        self.style.load_from_data(&format!("#hexdesktop-surface {{ background-color: {color}; color: #ffffff; background-image: none; }} {} {}", super::actions::STYLE, self.actions.wallpaper_style()?),600)?;
+        let prepared = self.actions.wallpaper_style(color)?;
+        let source = format!(
+            "#hexdesktop-surface {{ background-color: {color}; color: #ffffff; background-image: none; }} {} {}",
+            super::actions::STYLE,
+            prepared.css
+        );
+        self.actions.publish_style(&self.style, &source, prepared)?;
         for window in &self.windows {
+            window.widget().size_allocate(window.widget().allocation())?;
             window.widget().queue_draw()?;
         }
         Ok(())
@@ -615,6 +622,9 @@ pub(super) fn run(options: Options, service: Service) -> Result<()> {
     }
     let session = super::session::Client::start(restart);
     let actions = super::actions::Actions::new(&runtime, &display, &config, session.exit_flag());
+    initialization
+        .style_environment()
+        .set_image_resources(Some(&actions.image_resources()));
     let mut output_wire = X11Connection::connect(
         X11Display::parse(&name)?,
         crate::toolkit_init::xauthority_cookie(&name).as_ref(),
@@ -726,6 +736,7 @@ pub(super) fn run(options: Options, service: Service) -> Result<()> {
             if let Some(owner) = host.ownership.as_mut() { owner.check()?; }
             if host.active&&!host.quitting { host.refresh_surfaces(false)?; host.refresh_workspaces(false)?; }
             host.poll_settings();
+            if let Some(error)=host.actions.render_error(){host.settings_apply_error=Some(error);}
             let state=host.state().to_string();service.poll(|action|host.execute(action),&state)?;
             if host.active&&!host.quitting {
                 service.check_owner()?;

@@ -185,14 +185,20 @@ impl Scene {
         while !condition() {
             assert!(
                 Instant::now() < deadline,
-                "{message}\n{}",
+                "{message}\n{}\nSnapshots: {}",
                 std::fs::read_dir(&self.root)
                     .unwrap()
                     .filter_map(|p| p.ok())
                     .filter(|p| p.path().extension().is_some_and(|s| s == "log"))
                     .map(|p| std::fs::read_to_string(p.path()).unwrap_or_default())
                     .collect::<Vec<_>>()
-                    .join("\n")
+                    .join("\n"),
+                std::fs::read_dir(&self.root).unwrap().filter_map(|p|p.ok()).filter(|p|p.path().extension().is_some_and(|e|e=="json"))
+                    .filter_map(|p|std::fs::read(p.path()).ok().and_then(|b|serde_json::from_slice::<Value>(&b).ok()))
+                    .map(|v|{
+                        let pixels=v["surfaces"][0]["id"].as_u64().and_then(|w|self.samples(w,&[(0,70),(200,70),(400,70),(600,70),(799,70)]));
+                        serde_json::json!({"active":v["active"],"warning":v["warning"],"settings_error":v["settings_error"],"apply_error":v["settings_apply_error"],"properties":v["settings"]["properties"],"samples":pixels}).to_string()
+                    }).collect::<Vec<_>>().join("\n")
             );
             std::thread::sleep(Duration::from_millis(20));
         }
@@ -231,6 +237,37 @@ impl Scene {
                 .and_then(|a| a.last())
                 .is_some_and(|a| a["action"] == action && a["completed"] == completed)
         })
+    }
+    fn samples(&self, window: u64, points: &[(u32, u32)]) -> Option<Vec<[u8; 3]>> {
+        let output = self
+            .command("xwd")
+            .args(["-silent", "-id", &window.to_string()])
+            .output()
+            .ok()?;
+        if !output.status.success() {
+            return None;
+        }
+        let bytes = output.stdout;
+        let word = |i: usize| u32::from_be_bytes(bytes[i * 4..i * 4 + 4].try_into().unwrap());
+        if word(11) != 32 {
+            return None;
+        }
+        let offset = word(0) as usize + word(19) as usize * 12;
+        let stride = word(12) as usize;
+        points
+            .iter()
+            .map(|(x, y)| {
+                if *x >= word(4) || *y >= word(5) {
+                    return None;
+                }
+                let at = offset + *y as usize * stride + *x as usize * 4;
+                let pixel = u32::from_le_bytes(bytes.get(at..at + 4)?.try_into().ok()?);
+                Some([14, 15, 16].map(|i| {
+                    let mask = word(i);
+                    ((pixel & mask) >> mask.trailing_zeros()) as u8
+                }))
+            })
+            .collect()
     }
 }
 impl Drop for Scene {
@@ -2196,6 +2233,482 @@ fn two_outputs_resolve_live_workspace_backgrounds_single_mode_and_removed_groups
                 && pixels.get("Renamed") == Some(&[0x25, 0x3b, 0x53])
         },
     );
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+
+fn backdrop_property(scene: &Scene, leaf: &str, kind: &str, value: &str) {
+    good(xfconf_query(
+        scene,
+        &[
+            "-p",
+            &format!("/backdrop/screen0/monitorscreen/workspace0/{leaf}"),
+            "-n",
+            "-t",
+            kind,
+            "-s",
+            value,
+        ],
+    ));
+}
+fn backdrop_colors_channel(scene: &Scene, image: Option<&std::path::Path>, image_style: i32) {
+    let directory = scene.root.join("config/xfce4/xfconf/xfce-perchannel-xml");
+    std::fs::create_dir_all(&directory).unwrap();
+    let image = image
+        .map(|p| {
+            format!(
+                r#"<property name="last-image" type="string" value="{}"/>"#,
+                p.display()
+            )
+        })
+        .unwrap_or_default();
+    std::fs::write(directory.join("xfce4-desktop.xml"),format!(r#"<?xml version="1.0"?><channel name="xfce4-desktop" version="1.0"><property name="last-settings-migration-version" type="uint" value="1"/><property name="backdrop" type="empty"><property name="screen0" type="empty"><property name="monitorscreen" type="empty"><property name="workspace0" type="empty"><property name="image-style" type="int" value="{image_style}"/>{image}<property name="color-style" type="int" value="1"/><property name="rgba1" type="array"><value type="double" value="0"/><value type="double" value="0"/><value type="double" value="0"/><value type="double" value="0"/></property><property name="rgba2" type="array"><value type="double" value="1"/><value type="double" value="1"/><value type="double" value="1"/><value type="double" value="0"/></property></property></property></property></property></channel>"#)).unwrap();
+}
+#[test]
+fn native_color_modes_preserve_linear_gradient_pixels_at_five_exact_scales() {
+    let mut scene = Scene::new();
+    backdrop_colors_channel(&scene, None, 0);
+    start_xfconf(&mut scene);
+    scene.start("colors", true);
+    let points = [(0, 70), (200, 70), (400, 70), (600, 70), (799, 70)];
+    let expected = [0, 137, 188, 225, 255].map(|v| [v; 3]).to_vec();
+    scene.until(
+        "Horizontal linear-light gradient paints with source opaque alpha",
+        || {
+            scene.state("colors").is_some_and(|s| {
+                s["surfaces"][0]["id"].as_u64().is_some_and(|w| {
+                    scene.samples(w, &points).is_some_and(|pixels| {
+                        pixels
+                            .iter()
+                            .zip(&expected)
+                            .all(|(a, b)| a.iter().zip(b).all(|(a, b)| a.abs_diff(*b) <= 1))
+                    })
+                })
+            })
+        },
+    );
+    let mut native = observe(&scene);
+    let output = native
+        .discover_outputs(&Default::default())
+        .unwrap()
+        .outputs[0]
+        .id;
+    for (n, d) in [(1, 1), (5, 4), (3, 2), (7, 4), (2, 1)] {
+        native
+            .set_output_scale(output, hexface::ScaleFactor::new(n, d).unwrap())
+            .unwrap();
+        native.synchronize().unwrap();
+        scene.until(
+            "Physical gradient positions remain exact at fractional DPI",
+            || {
+                scene.state("colors").is_some_and(|s| {
+                    s["surfaces"][0]["scale"]["numerator"] == n
+                        && s["surfaces"][0]["scale"]["denominator"] == d
+                        && scene
+                            .samples(s["surfaces"][0]["id"].as_u64().unwrap(), &points)
+                            .is_some_and(|pixels| {
+                                pixels
+                                    .iter()
+                                    .zip(&expected)
+                                    .all(|(a, b)| a.iter().zip(b).all(|(a, b)| a.abs_diff(*b) <= 1))
+                            })
+                })
+            },
+        );
+    }
+    backdrop_property(&scene, "color-style", "int", "2");
+    scene.until("Vertical gradient uses the other physical axis", || {
+        scene.state("colors").is_some_and(|s| {
+            scene
+                .samples(
+                    s["surfaces"][0]["id"].as_u64().unwrap(),
+                    &[(70, 0), (70, 150), (70, 300), (70, 450), (70, 599)],
+                )
+                .is_some_and(|pixels| {
+                    pixels
+                        .iter()
+                        .zip(&expected)
+                        .all(|(a, b)| a.iter().zip(b).all(|(a, b)| a.abs_diff(*b) <= 1))
+                })
+        })
+    });
+    backdrop_property(&scene, "color-style", "int", "0");
+    scene.until("Solid source retains the configured zero alpha", || {
+        scene.state("colors").is_some_and(|s| {
+            scene.center_pixel(s["surfaces"][0]["id"].as_u64().unwrap()) == [0, 0, 0]
+        })
+    });
+    backdrop_property(&scene, "color-style", "int", "3");
+    scene.until("Transparent mode removes the prior gradient",||scene.state("colors").is_some_and(|s|s["settings"]["properties"]["/backdrop/screen0/monitorscreen/workspace0/color-style"]["value"]==3 && scene.center_pixel(s["surfaces"][0]["id"].as_u64().unwrap())==[0,0,0]));
+    backdrop_property(&scene, "color-style", "int", "999");
+    scene.until("Malformed color enums remain diagnostic without replacing the last valid mode",||scene.state("colors").is_some_and(|s|s["settings"]["errors"].as_array().is_some_and(|a|!a.is_empty()) && s["settings"]["properties"]["/backdrop/screen0/monitorscreen/workspace0/color-style"]["value"]==3));
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+#[test]
+fn native_placement_modes_keep_physical_edges_tiles_and_embedded_orientation() {
+    use hexface::surface::RgbaPixel;
+    let mut scene = Scene::new();
+    let image = scene.root.join("odd-source.png");
+    let green = [40, 180, 90];
+    let size = hexface::geometry::PixelDimensions::new(5, 3).unwrap();
+    let pixels = vec![RgbaPixel::new(green[0], green[1], green[2], 255); 15];
+    std::fs::write(
+        &image,
+        hexface::png::encode_png_rgba(
+            size,
+            &pixels,
+            hexface::color::RgbProfile::Srgb,
+            Default::default(),
+        )
+        .unwrap()
+        .bytes(),
+    )
+    .unwrap();
+    backdrop_colors_channel(&scene, Some(&image), 1);
+    start_xfconf(&mut scene);
+    scene.start("placement", true);
+    backdrop_property(&scene, "color-style", "int", "0");
+    let edge_points = [(396, 298), (397, 298), (401, 300), (402, 300), (400, 301)];
+    let centered = vec![[0, 0, 0], green, green, [0, 0, 0], [0, 0, 0]];
+    scene.until(
+        "Odd-sized centered images keep integer physical crop edges",
+        || {
+            scene.state("placement").is_some_and(|s| {
+                scene.samples(s["surfaces"][0]["id"].as_u64().unwrap(), &edge_points)
+                    == Some(centered.clone())
+            })
+        },
+    );
+    let mut native = observe(&scene);
+    let output = native
+        .discover_outputs(&Default::default())
+        .unwrap()
+        .outputs[0]
+        .id;
+    for (n, d) in [(5, 4), (3, 2), (7, 4), (2, 1)] {
+        native
+            .set_output_scale(output, hexface::ScaleFactor::new(n, d).unwrap())
+            .unwrap();
+        native.synchronize().unwrap();
+        scene.until(
+            "Centered physical edges do not drift under fractional scale",
+            || {
+                scene.state("placement").is_some_and(|s| {
+                    s["surfaces"][0]["scale"]["numerator"] == n
+                        && s["surfaces"][0]["scale"]["denominator"] == d
+                        && scene.samples(s["surfaces"][0]["id"].as_u64().unwrap(), &edge_points)
+                            == Some(centered.clone())
+                })
+            },
+        );
+    }
+    for mode in [3, 5] {
+        backdrop_property(&scene, "image-style", "int", &mode.to_string());
+        scene.until("Stretch and zoom cover the full physical output", || {
+            scene.state("placement").is_some_and(|s| {
+                scene.samples(
+                    s["surfaces"][0]["id"].as_u64().unwrap(),
+                    &[(0, 0), (799, 0), (0, 599), (799, 599), (400, 300)],
+                ) == Some(vec![green; 5])
+            })
+        });
+    }
+    backdrop_property(&scene, "image-style", "int", "4");
+    scene.until(
+        "Fit keeps aspect ratio and background letterbox edges",
+        || {
+            scene.state("placement").is_some_and(|s| {
+                scene.samples(
+                    s["surfaces"][0]["id"].as_u64().unwrap(),
+                    &[(400, 59), (400, 60), (400, 539), (400, 540)],
+                ) == Some(vec![[0, 0, 0], green, green, [0, 0, 0]])
+            })
+        },
+    );
+    // A lossless dense tile pattern distinguishes repetition from stretch/zoom.
+    let tiles = (0..15)
+        .map(|i| RgbaPixel::new((i * 13) as u8, (200 - i * 7) as u8, (i * 9) as u8, 255))
+        .collect::<Vec<_>>();
+    std::fs::write(
+        &image,
+        hexface::png::encode_png_rgba(
+            size,
+            &tiles,
+            hexface::color::RgbProfile::Srgb,
+            Default::default(),
+        )
+        .unwrap()
+        .bytes(),
+    )
+    .unwrap();
+    backdrop_property(&scene, "image-style", "int", "2");
+    let tile_points = [(0, 0), (4, 2), (5, 3), (799, 599), (401, 301)];
+    let expected = tile_points
+        .map(|(x, y)| {
+            let p = tiles[(y % 3 * 5 + x % 5) as usize];
+            [p.red, p.green, p.blue]
+        })
+        .to_vec();
+    scene.until(
+        "Tiles repeat at natural physical size through the right/bottom partial tile",
+        || {
+            scene.state("placement").is_some_and(|s| {
+                scene.samples(s["surfaces"][0]["id"].as_u64().unwrap(), &tile_points)
+                    == Some(expected.clone())
+            })
+        },
+    );
+    for (n, d) in [(1, 1), (5, 4), (3, 2), (7, 4), (2, 1)] {
+        native
+            .set_output_scale(output, hexface::ScaleFactor::new(n, d).unwrap())
+            .unwrap();
+        native.synchronize().unwrap();
+        scene.until(
+            "Dense natural-size tiles remain pixel-exact at fractional DPI",
+            || {
+                scene.state("placement").is_some_and(|v| {
+                    v["surfaces"][0]["scale"]["numerator"] == n
+                        && v["surfaces"][0]["scale"]["denominator"] == d
+                        && scene.samples(v["surfaces"][0]["id"].as_u64().unwrap(), &tile_points)
+                            == Some(expected.clone())
+                })
+            },
+        );
+    }
+    backdrop_property(&scene, "image-style", "int", "0");
+    scene.until("None is observed before retiring its source file",||scene.state("placement").is_some_and(|s|s["settings"]["properties"]["/backdrop/screen0/monitorscreen/workspace0/image-style"]["value"]==0));
+    std::fs::remove_file(&image).unwrap();
+    good(scene.run(&["--reload"]));
+    scene.until("None does not read a removed source image", || {
+        scene.state("placement").is_some_and(|s| {
+            s["settings_apply_error"].is_null()
+                && scene.center_pixel(s["surfaces"][0]["id"].as_u64().unwrap()) == [0, 0, 0]
+        })
+    });
+    let oriented = scene.root.join("oriented.jpg");
+    std::fs::write(
+        &oriented,
+        include_bytes!("fixtures/hexdesktop-oriented-6.jpg"),
+    )
+    .unwrap();
+    backdrop_property(&scene, "last-image", "string", oriented.to_str().unwrap());
+    backdrop_property(&scene, "image-style", "int", "1");
+    scene.until(
+        "Embedded JPEG rotation changes both axes before centering",
+        || {
+            scene.state("placement").is_some_and(|s| {
+                let Some(pixels) = scene.samples(
+                    s["surfaces"][0]["id"].as_u64().unwrap(),
+                    &[(394, 288), (405, 288), (394, 311), (405, 311)],
+                ) else {
+                    return false;
+                };
+                pixels
+                    .iter()
+                    .zip([[240, 220, 20], [240, 20, 30], [220, 20, 220], [20, 30, 240]])
+                    .all(|(actual, expected)| {
+                        actual
+                            .iter()
+                            .zip(expected)
+                            .all(|(a, b)| i32::from(*a).abs_diff(b) <= 4)
+                    })
+            })
+        },
+    );
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+
+#[test]
+fn native_wallpaper_recomputes_physical_center_on_live_output_resize() {
+    let mut scene = Scene::new();
+    let server = fakes::FakeXorg::start_with_root(
+        &[
+            fakes::FakeXorgDevice::Keyboard,
+            fakes::FakeXorgDevice::Mouse,
+        ],
+        &scene.root.join("placement-xorg"),
+    );
+    scene.display = server.name();
+    server.tool_ok(
+        "xrandr",
+        &[
+            "--output", "DUMMY1", "--off", "--output", "DUMMY0", "--mode", "640x480", "--pos",
+            "0x0", "--fb", "640x480",
+        ],
+    );
+    let image = scene.root.join("resize.png");
+    let size = hexface::geometry::PixelDimensions::new(5, 3).unwrap();
+    let green = [40, 180, 90];
+    let pixels = vec![hexface::surface::RgbaPixel::new(40, 180, 90, 255); 15];
+    std::fs::write(
+        &image,
+        hexface::png::encode_png_rgba(
+            size,
+            &pixels,
+            hexface::color::RgbProfile::Srgb,
+            Default::default(),
+        )
+        .unwrap()
+        .bytes(),
+    )
+    .unwrap();
+    backdrop_colors_channel(&scene, Some(&image), 1);
+    let channel = scene
+        .root
+        .join("config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml");
+    let xml = std::fs::read_to_string(&channel)
+        .unwrap()
+        .replace("monitorscreen", "monitorDUMMY0")
+        .replace(
+            "name=\"color-style\" type=\"int\" value=\"1\"",
+            "name=\"color-style\" type=\"int\" value=\"0\"",
+        );
+    std::fs::write(channel, xml).unwrap();
+    start_xfconf(&mut scene);
+    scene.start("resize", true);
+    let expected = Some(vec![[0, 0, 0], green, green, [0, 0, 0]]);
+    scene.until(
+        "Initial centered placement uses the physical output",
+        || {
+            scene.state("resize").is_some_and(|s| {
+                scene.samples(
+                    s["surfaces"][0]["id"].as_u64().unwrap(),
+                    &[(316, 238), (317, 238), (321, 240), (322, 240)],
+                ) == expected
+            })
+        },
+    );
+    let identity = scene.state("resize").unwrap()["surfaces"][0]["id"].clone();
+    let mode = fakes::MODE_1024X768;
+    let mut args = vec!["--newmode", mode.name];
+    args.extend(mode.modeline.split_whitespace());
+    server.tool_ok("xrandr", &args);
+    server.tool_ok("xrandr", &["--addmode", "DUMMY0", mode.name]);
+    server.tool_ok(
+        "xrandr",
+        &[
+            "--output", "DUMMY0", "--mode", mode.name, "--fb", "1024x768",
+        ],
+    );
+    scene.until(
+        "Resize recalculates physical center while retaining the desktop window",
+        || {
+            scene.state("resize").is_some_and(|s| {
+                s["surfaces"][0]["id"] == identity
+                    && scene.samples(
+                        s["surfaces"][0]["id"].as_u64().unwrap(),
+                        &[(508, 382), (509, 382), (513, 384), (514, 384)],
+                    ) == expected
+            })
+        },
+    );
+    server.tool_ok(
+        "xrandr",
+        &["--output", "DUMMY0", "--mode", "640x480", "--fb", "640x480"],
+    );
+    scene.until("Returning output size restores placement", || {
+        scene.state("resize").is_some_and(|s| {
+            s["surfaces"][0]["id"] == identity
+                && scene.samples(
+                    s["surfaces"][0]["id"].as_u64().unwrap(),
+                    &[(316, 238), (317, 238), (321, 240), (322, 240)],
+                ) == expected
+        })
+    });
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+
+#[test]
+fn native_large_wallpaper_sources_render_across_bounded_crop_seams() {
+    let mut scene = Scene::new();
+    let image = scene.root.join("large.png");
+    let size = hexface::geometry::PixelDimensions::new(1537, 1025).unwrap();
+    let pixels = (0..1025)
+        .flat_map(|y| {
+            (0..1537).map(move |x| {
+                hexface::surface::RgbaPixel::new(
+                    (30 + 50 * (x / 512)) as u8,
+                    (30 + 60 * (y / 512)) as u8,
+                    90,
+                    255,
+                )
+            })
+        })
+        .collect::<Vec<_>>();
+    std::fs::write(
+        &image,
+        hexface::png::encode_png_rgba(
+            size,
+            &pixels,
+            hexface::color::RgbProfile::Srgb,
+            Default::default(),
+        )
+        .unwrap()
+        .bytes(),
+    )
+    .unwrap();
+    backdrop_colors_channel(&scene, Some(&image), 1);
+    start_xfconf(&mut scene);
+    scene.start("large", true);
+    backdrop_property(&scene, "color-style", "int", "0");
+    let points = [
+        (0, 0),
+        (143, 299),
+        (144, 300),
+        (655, 599),
+        (656, 599),
+        (799, 599),
+    ];
+    let center = points
+        .map(|(x, y)| {
+            [
+                30 + 50 * ((x + 368) / 512) as u8,
+                30 + 60 * ((y + 212) / 512) as u8,
+                90,
+            ]
+        })
+        .to_vec();
+    scene.until(
+        "Large centered source crosses both crop seams without losing source pixels",
+        || {
+            scene.state("large").is_some_and(|v| {
+                scene.samples(v["surfaces"][0]["id"].as_u64().unwrap(), &points)
+                    == Some(center.clone())
+            })
+        },
+    );
+    backdrop_property(&scene, "image-style", "int", "2");
+    let tile_points = [(0, 0), (511, 511), (512, 512), (799, 599)];
+    let tile = tile_points
+        .map(|(x, y)| [30 + 50 * (x / 512) as u8, 30 + 60 * (y / 512) as u8, 90])
+        .to_vec();
+    scene.until(
+        "Large tiled source uses bounded crops at the natural physical origin",
+        || {
+            scene.state("large").is_some_and(|v| {
+                scene.samples(v["surfaces"][0]["id"].as_u64().unwrap(), &tile_points)
+                    == Some(tile.clone())
+            })
+        },
+    );
+    backdrop_property(&scene, "image-style", "int", "3");
+    scene.until("Scaled crop guards leave no dark seams", || {
+        scene.state("large").is_some_and(|v| {
+            scene
+                .samples(
+                    v["surfaces"][0]["id"].as_u64().unwrap(),
+                    &[(266, 150), (267, 150), (532, 450), (533, 450)],
+                )
+                .is_some_and(|pixels| {
+                    pixels
+                        .iter()
+                        .all(|p| p[0] >= 30 && p[1] >= 30 && p[2] == 90)
+                })
+        })
+    });
     good(scene.run(&["--quit"]));
     assert!(scene.wait_exit(1).success());
 }

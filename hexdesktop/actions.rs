@@ -29,6 +29,7 @@ struct View {
     key: String,
     output: String,
     bounds: crate::geometry::PixelRect,
+    scale: crate::ScaleFactor,
     root: crate::widget_box::WidgetBox,
     files: FlowBox,
     icons: Vec<(String, crate::widget::WidgetState)>,
@@ -65,6 +66,7 @@ pub(super) struct Actions {
     workspaces: super::workspaces::Group,
     workspace_generation: u64,
     session_exit: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    renderer: super::backdrop_resources::Renderer,
 }
 impl Actions {
     pub(super) fn new(
@@ -92,6 +94,7 @@ impl Actions {
             workspaces: Default::default(),
             workspace_generation: 0,
             session_exit,
+            renderer: super::backdrop_resources::Renderer::new(),
         }
     }
     fn current(&self) -> Result<()> {
@@ -170,6 +173,20 @@ impl Actions {
             let Some(prefix) = self.backdrop_prefix(&view.output) else {
                 continue;
             };
+            if matches!(
+                self.configured(&format!("{prefix}/image-style")),
+                Some(V::I32(0))
+            ) {
+                policy.backdrops.insert(
+                    view.output.clone(),
+                    super::policy::Backdrop {
+                        enabled: false,
+                        images: vec![],
+                        current: None,
+                    },
+                );
+                continue;
+            }
             let Some(V::String(image)) = self.configured(&format!("{prefix}/last-image")) else {
                 continue;
             };
@@ -234,7 +251,7 @@ impl Actions {
         key: &str,
         monitor: &GdkMonitorSnapshot,
         primary: bool,
-    ) -> Result<crate::widget_box::WidgetBox> {
+    ) -> Result<crate::fixed::Fixed> {
         let root =
             crate::widget_box::WidgetBox::new(crate::box_layout::BoxOrientation::Vertical, 0);
         root.widget()
@@ -244,6 +261,12 @@ impl Actions {
                 top: 8,
                 bottom: 8,
             })?;
+        root.widget().set_size_request(
+            super::backdrop::logical(monitor.native_bounds.width() as f64, monitor.scale).ceil()
+                as i32,
+            super::backdrop::logical(monitor.native_bounds.height() as f64, monitor.scale).ceil()
+                as i32,
+        )?;
         let files = FlowBox::new();
         files.set_min_children_per_line(1)?;
         files.set_max_children_per_line(((monitor.workarea.width / 112.0) as u32).clamp(1, 64))?;
@@ -254,12 +277,16 @@ impl Actions {
             key: key.into(),
             output: monitor.plug_name.clone(),
             bounds: monitor.native_bounds,
+            scale: monitor.scale,
             root: root.clone(),
             files,
             icons: vec![],
             primary,
         });
-        Ok(root)
+        let outer = crate::fixed::Fixed::new();
+        outer.put(&OwnedWidget::new(self.renderer.layer(key)?), 0, 0)?;
+        outer.put(&OwnedWidget::new(root), 0, 0)?;
+        Ok(outer)
     }
     pub(super) fn reconcile_views(&mut self, monitors: &[super::monitors::Monitor]) -> Result<()> {
         self.close();
@@ -268,6 +295,11 @@ impl Actions {
         for monitor in monitors {
             if let Some(view) = self.views.iter_mut().find(|v| v.key == monitor.key) {
                 view.bounds = monitor.snapshot.native_bounds;
+                view.scale = monitor.snapshot.scale;
+                view.root.widget().set_size_request(
+                    super::backdrop::logical(view.bounds.width() as f64, view.scale).ceil() as i32,
+                    super::backdrop::logical(view.bounds.height() as f64, view.scale).ceil() as i32,
+                )?;
                 view.primary = monitor.snapshot.primary;
                 view.files.set_max_children_per_line(
                     ((monitor.snapshot.geometry.width / 112.0) as u32).clamp(1, 64),
@@ -443,7 +475,7 @@ impl Actions {
             self.policy = current;
             return Ok(());
         }
-        Self::validate_images(&next, &outputs)?;
+        self.validate_images(&next, &outputs)?;
         if Policy::load(&self.path)? != current {
             return Err("Desktop action settings changed during wallpaper selection".into());
         }
@@ -529,77 +561,100 @@ impl Actions {
         self.policy = native;
         Ok(())
     }
-    fn validate_images(policy: &Policy, outputs: &[String]) -> Result<()> {
+    fn validate_images(&self, policy: &Policy, outputs: &[String]) -> Result<()> {
         let files = outputs
             .iter()
             .filter_map(|o| policy.backdrop(o).and_then(|b| b.current.as_ref()))
             .collect::<BTreeSet<_>>();
         for file in files {
-            crate::image::load_image_file_pixels(file, crate::png::PngDecodeOptions::default())?;
+            self.renderer.validate(file)?;
         }
         Ok(())
     }
-    pub(super) fn wallpaper_style(&self) -> Result<String> {
-        let outputs = self
-            .views
-            .iter()
-            .filter(|v| {
-                self.backdrop_prefix(&v.output).is_some_and(|prefix| {
-                    !matches!(
-                        self.configured(&format!("{prefix}/image-style")),
-                        Some(crate::xfconf::XfconfValue::I32(0))
-                    )
-                })
-            })
-            .map(|v| v.output.clone())
-            .collect::<Vec<_>>();
+    pub(super) fn render_error(&self) -> Option<String> {
+        self.renderer.take_error()
+    }
+    pub(super) fn image_resources(&self) -> crate::image::ImageResourceNamespace {
+        self.renderer.namespace()
+    }
+    pub(super) fn wallpaper_style(
+        &self,
+        fallback: &str,
+    ) -> Result<super::backdrop_resources::Prepared> {
+        use super::backdrop::{Color, ColorStyle, ImageStyle};
+        use crate::xfconf::XfconfValue as V;
+        let parsed = crate::color::GdkRgba::parse(fallback)?;
+        let fallback = Color::new([parsed.red, parsed.green, parsed.blue, parsed.alpha])?;
+        let white = Color::new([1.0; 4])?;
         let effective = self.effective_policy(self.policy.clone())?;
-        Self::validate_images(&effective, &outputs)?;
-        let mut css = String::new();
+        let mut inputs = vec![];
         for (index, view) in self.views.iter().enumerate() {
-            let Some(prefix) = self.backdrop_prefix(&view.output) else {
-                continue;
-            };
-            if let Some(crate::xfconf::XfconfValue::Array(rgba)) =
-                self.configured(&format!("{prefix}/rgba1"))
-            {
-                if matches!(
-                    self.configured(&format!("{prefix}/color-style")),
-                    Some(crate::xfconf::XfconfValue::I32(0))
-                ) {
-                    let parts = rgba
-                        .iter()
-                        .map(|v| match v {
-                            crate::xfconf::XfconfValue::Double(n) => *n,
-                            _ => 0.0,
-                        })
-                        .collect::<Vec<_>>();
-                    css.push_str(&format!("#hexdesktop-surface.hexdesktop-output-{index} {{ background-color: rgba({}, {}, {}, {}); }}",parts[0]*255.0,parts[1]*255.0,parts[2]*255.0,parts[3]));
+            let mut color_style = ColorStyle::Solid;
+            let mut colors = [fallback; 2];
+            let mut image_style = ImageStyle::None;
+            let mut image = None;
+            if let Some(prefix) = self.backdrop_prefix(&view.output) {
+                if let Some(V::I32(value)) = self.configured(&format!("{prefix}/color-style")) {
+                    color_style = ColorStyle::try_from(*value)?;
+                    colors = [white; 2];
+                    for (i, color) in colors.iter_mut().enumerate() {
+                        if let Some(V::Array(values)) =
+                            self.configured(&format!("{prefix}/rgba{}", i + 1))
+                        {
+                            if values.len() != 4 {
+                                return Err("Invalid desktop color channel count".into());
+                            }
+                            let mut rgba = [0.0; 4];
+                            for (j, value) in values.iter().enumerate() {
+                                let V::Double(value) = value else {
+                                    return Err("Invalid desktop color channel type".into());
+                                };
+                                rgba[j] = *value;
+                            }
+                            *color = Color::new(rgba)?;
+                        }
+                    }
+                }
+                let mode = match self.configured(&format!("{prefix}/image-style")) {
+                    Some(V::I32(value)) => *value,
+                    _ => 5,
+                };
+                image_style = ImageStyle::try_from(mode)?;
+                if image_style != ImageStyle::None {
+                    image = effective
+                        .backdrop(&view.output)
+                        .and_then(|b| b.current.clone());
                 }
             }
-            if matches!(
-                self.configured(&format!("{prefix}/image-style")),
-                Some(crate::xfconf::XfconfValue::I32(0))
-            ) {
-                continue;
-            }
-            if let Some(file) = effective
-                .backdrop(&view.output)
-                .and_then(|b| b.current.as_ref())
-            {
-                css.push_str(&format!("#hexdesktop-surface.hexdesktop-output-{index} {{ background-image: url(\"{}\"); background-size: cover; background-position: center; background-repeat: no-repeat; }}",policy::file_uri(file)?));
-            }
+            inputs.push(super::backdrop_resources::Input {
+                key: view.key.clone(),
+                index,
+                size: [view.bounds.width(), view.bounds.height()],
+                scale: view.scale,
+                color_style,
+                colors,
+                image_style,
+                image,
+            });
         }
+        let mut prepared = self.renderer.prepare(&inputs)?;
         if self.flag("/desktop-icons/use-custom-font-size", false) {
-            if let Some(crate::xfconf::XfconfValue::Double(size)) =
-                self.configured("/desktop-icons/font-size")
-            {
-                css.push_str(&format!(
+            if let Some(V::Double(size)) = self.configured("/desktop-icons/font-size") {
+                prepared.css.push_str(&format!(
                     "#hexdesktop-surface label {{ font-size: {size}pt; }}"
                 ));
             }
         }
-        Ok(css)
+        Ok(prepared)
+    }
+    pub(super) fn publish_style(
+        &self,
+        style: &crate::css::CssProvider,
+        source: &str,
+        prepared: super::backdrop_resources::Prepared,
+    ) -> Result<()> {
+        self.current()?;
+        self.renderer.publish(style, source, prepared)
     }
     fn inventory(&self) -> Result<MenuInventory> {
         let languages = std::env::var("LANGUAGE")
@@ -890,6 +945,7 @@ impl Actions {
     pub(super) fn retire_views(&mut self) {
         self.close();
         self.views.clear();
+        self.renderer.retire();
     }
     pub(super) fn close(&mut self) {
         self.generation = self.generation.wrapping_add(1);

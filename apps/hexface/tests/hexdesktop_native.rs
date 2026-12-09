@@ -201,22 +201,28 @@ impl Scene {
         self.remote("org.gtk.Actions.Activate", &[name, parameter, "{}"])
     }
     fn center_pixel(&self, window: u64) -> [u8; 3] {
+        self.try_center_pixel(window)
+            .expect("Native window could not be captured")
+    }
+    fn try_center_pixel(&self, window: u64) -> Option<[u8; 3]> {
         let capture = self
             .command("xwd")
             .args(["-silent", "-id", &window.to_string()])
             .output()
             .unwrap();
-        assert!(capture.status.success());
+        if !capture.status.success() {
+            return None;
+        }
         let bytes = capture.stdout;
         let word = |i: usize| u32::from_be_bytes(bytes[i * 4..i * 4 + 4].try_into().unwrap());
         assert_eq!(word(11), 32);
         let offset = word(0) as usize + word(19) as usize * 12;
         let center = offset + word(5) as usize / 2 * word(12) as usize + word(4) as usize / 2 * 4;
         let pixel = u32::from_le_bytes(bytes[center..center + 4].try_into().unwrap());
-        [14, 15, 16].map(|i| {
+        Some([14, 15, 16].map(|i| {
             let mask = word(i);
             ((pixel & mask) >> mask.trailing_zeros()) as u8
-        })
+        }))
     }
     fn last(&self, label: &str, action: &str, completed: bool) -> bool {
         self.state(label).is_some_and(|v| {
@@ -1603,6 +1609,593 @@ fn real_xfconf_kiosk_locks_prevent_wallpaper_publication_and_preserve_intent() {
         [190, 20, 30]
     );
     assert!(output_text(&xfconf_query(&scene, &["-p", image])).contains(red.to_str().unwrap()));
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+
+struct SessionPeer {
+    state: std::sync::Arc<std::sync::Mutex<Value>>,
+    commands: std::sync::mpsc::Sender<(String, Vec<hexface::desktop_bus::BusValue>, bool)>,
+    stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    thread: Option<std::thread::JoinHandle<()>>,
+}
+impl SessionPeer {
+    fn start(scene: &Scene, native: bool, reject: bool) -> Self {
+        use hexface::desktop_bus::{BusMessageKind as K, BusValue as B, DesktopBusConnection};
+        use hexface::session_manager as sm;
+        let mut bus = DesktopBusConnection::connect_address(&scene.address).unwrap();
+        assert_eq!(bus.request_name(sm::SERVICE, 4).unwrap(), 1);
+        let state = std::sync::Arc::new(std::sync::Mutex::new(
+            serde_json::json!({"owner":bus.unique_name(),"registrations":0,"unregisters":0,"properties":{},"responses":0,"history":[]}),
+        ));
+        let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let (commands, rx) = std::sync::mpsc::channel::<(String, Vec<B>, bool)>();
+        let (snapshot, ending) = (state.clone(), stop.clone());
+        let thread = std::thread::spawn(move || {
+            let mut properties = sm::SmProperties::default();
+            let mut path = String::new();
+            while !ending.load(Ordering::SeqCst) {
+                while let Ok((member, body, wrong_path)) = rx.try_recv() {
+                    let target = if wrong_path {
+                        format!("{}/retired", sm::CLIENT_PREFIX.trim_end_matches('/'))
+                    } else {
+                        path.clone()
+                    };
+                    if !target.is_empty() {
+                        bus.signal(&target, sm::CLIENT_INTERFACE, &member, body)
+                            .unwrap();
+                    }
+                }
+                let Some(request) = bus.receive(Duration::from_millis(10)).unwrap() else {
+                    continue;
+                };
+                if request.kind != K::MethodCall {
+                    continue;
+                }
+                let member = request.member.as_deref().unwrap_or("");
+                let reply = match member {
+                    "GetInfo" => vec![
+                        B::String(
+                            if native {
+                                "Hexface Session Manager"
+                            } else {
+                                "Foreign Session Manager"
+                            }
+                            .into(),
+                        ),
+                        B::String("fixture".into()),
+                        B::String(if native { "Hexface" } else { "Foreign" }.into()),
+                    ],
+                    "RegisterClient" => {
+                        if reject {
+                            bus.reply_error(
+                                &request,
+                                "org.freedesktop.DBus.Error.NotSupported",
+                                vec![B::String("Rejected fixture registration".into())],
+                            )
+                            .unwrap();
+                            continue;
+                        }
+                        let mut state = snapshot.lock().unwrap();
+                        let generation = state["registrations"].as_u64().unwrap() + 1;
+                        state["registrations"] = serde_json::json!(generation);
+                        path = format!("{}desktop_{generation}", sm::CLIENT_PREFIX);
+                        state["path"] = serde_json::json!(path);
+                        properties = sm::SmProperties::default();
+                        vec![B::ObjectPath(path.clone())]
+                    }
+                    "SetSmProperties" => {
+                        let [value] = request.body.as_slice() else {
+                            panic!("Invalid SM property call")
+                        };
+                        let changes = sm::SmProperties::from_bus(value).unwrap();
+                        properties.set(changes.clone()).unwrap();
+                        let mut state = snapshot.lock().unwrap();
+                        state["properties"] = serde_json::json!(
+                            changes
+                                .iter()
+                                .map(|(k, v)| (k.clone(), format!("{v:?}")))
+                                .collect::<std::collections::BTreeMap<_, _>>()
+                        );
+                        if let Some(sm::SmValue::Byte(style)) = properties.get("RestartStyleHint") {
+                            state["restart_style"] = serde_json::json!(*style);
+                            state["history"]
+                                .as_array_mut()
+                                .unwrap()
+                                .push(serde_json::json!(*style));
+                        }
+                        state["priority"] = serde_json::json!(properties.priority());
+                        state["role"] =
+                            serde_json::json!(format!("{:?}", properties.get("_Hexface_Role")));
+                        vec![]
+                    }
+                    "GetAllSmProperties" => vec![properties.to_bus(None)],
+                    "EndSessionResponse" => {
+                        assert!(
+                            matches!(request.body.as_slice(),[B::Bool(true),B::String(s)]if s.is_empty())
+                        );
+                        let mut state = snapshot.lock().unwrap();
+                        let count = state["responses"].as_u64().unwrap() + 1;
+                        state["responses"] = serde_json::json!(count);
+                        vec![]
+                    }
+                    "UnregisterClient" => {
+                        let mut state = snapshot.lock().unwrap();
+                        let count = state["unregisters"].as_u64().unwrap() + 1;
+                        state["unregisters"] = serde_json::json!(count);
+                        vec![]
+                    }
+                    _ => {
+                        bus.reply_error(
+                            &request,
+                            "org.freedesktop.DBus.Error.UnknownMethod",
+                            vec![],
+                        )
+                        .unwrap();
+                        continue;
+                    }
+                };
+                bus.reply(&request, reply).unwrap();
+            }
+        });
+        Self {
+            state,
+            commands,
+            stop,
+            thread: Some(thread),
+        }
+    }
+    fn state(&self) -> Value {
+        self.state.lock().unwrap().clone()
+    }
+    fn signal(&self, member: &str, body: Vec<hexface::desktop_bus::BusValue>, wrong_path: bool) {
+        self.commands
+            .send((member.into(), body, wrong_path))
+            .unwrap();
+    }
+}
+impl Drop for SessionPeer {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::SeqCst);
+        if let Some(thread) = self.thread.take() {
+            thread.join().unwrap();
+        }
+    }
+}
+#[test]
+fn native_session_registration_survives_reload_and_explicit_quit_cleans_owned_work_once() {
+    let mut scene = Scene::new();
+    let manager = SessionPeer::start(&scene, true, false);
+    scene.start("lifecycle", true);
+    scene.until("Desktop publishes its native session registration", || {
+        scene
+            .state("lifecycle")
+            .is_some_and(|v| v["session"]["registered"] == true)
+    });
+    assert_eq!(manager.state()["restart_style"], 2);
+    assert_eq!(manager.state()["priority"], 35);
+    assert!(
+        manager.state()["role"]
+            .as_str()
+            .unwrap()
+            .contains("desktop")
+    );
+    let initial = scene.state("lifecycle").unwrap();
+    let path = initial["session"]["path"].clone();
+    let desktop = initial["surfaces"][0]["id"].clone();
+    good(scene.run(&["--menu"]));
+    good(scene.run(&["--reload"]));
+    scene.until("Reload advances only the desktop work generation", || {
+        scene.state("lifecycle").is_some_and(|v| {
+            v["lifecycle"]["reload_generation"] == 1
+                && v["desktop_actions"]["menu"]["open"] == false
+        })
+    });
+    let current = scene.state("lifecycle").unwrap();
+    assert_eq!(current["session"]["path"], path);
+    assert_eq!(current["surfaces"][0]["id"], desktop);
+    assert_eq!(manager.state()["registrations"], 1);
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(0).success());
+    assert_eq!(manager.state()["restart_style"], 0);
+    assert_eq!(manager.state()["unregisters"], 1);
+    let final_state = scene.state("lifecycle").unwrap();
+    assert_eq!(final_state["lifecycle"]["cleanup_runs"], 1);
+    assert_eq!(final_state["lifecycle"]["stopped"], true);
+    assert_eq!(final_state["lifecycle"]["reason"], "explicit-quit");
+    assert_eq!(final_state["surfaces"].as_array().unwrap().len(), 0);
+    let terminal = std::fs::read(scene.root.join("lifecycle.json")).unwrap();
+    std::thread::sleep(Duration::from_millis(400));
+    assert_eq!(
+        std::fs::read(scene.root.join("lifecycle.json")).unwrap(),
+        terminal
+    );
+    let mut observer = observe(&scene);
+    assert!(root_window_property(&mut observer, "XFCE_DESKTOP_WINDOW").is_none());
+    assert!(selection(&mut observer, "_NET_DESKTOP_MANAGER_S0").is_none());
+}
+#[test]
+fn posix_quit_signals_cancel_wm_wait_with_immediate_restart_intent_retained() {
+    for signal in ["HUP", "INT", "TERM"] {
+        let mut scene = Scene::new();
+        let manager = SessionPeer::start(&scene, true, false);
+        scene.start("signal", false);
+        scene.until("Session registers during cancellable WM wait", || {
+            scene.state("signal").is_some_and(|v| {
+                v["session"]["registered"] == true && v["phase"] == "waiting-for-wm"
+            })
+        });
+        good(
+            Command::new("kill")
+                .args(["-s", signal, &scene.children[0].id().to_string()])
+                .output()
+                .unwrap(),
+        );
+        assert!(scene.wait_exit(0).success());
+        assert_eq!(manager.state()["restart_style"], 2);
+        let state = scene.state("signal").unwrap();
+        assert_eq!(state["lifecycle"]["cleanup_runs"], 1);
+        assert_eq!(state["active"], false);
+        assert!(state["surfaces"].as_array().unwrap().is_empty());
+        let mut observer = observe(&scene);
+        assert!(selection(&mut observer, "_NET_DESKTOP_MANAGER_S0").is_none());
+    }
+}
+#[test]
+fn session_signals_require_current_owner_path_and_shape_and_acknowledge_query_cancellation() {
+    use hexface::desktop_bus::{BusValue as B, DesktopBusConnection};
+    let mut scene = Scene::new();
+    let manager = SessionPeer::start(&scene, true, false);
+    scene.start("session-stop", true);
+    scene.until("Session registration is live", || {
+        scene
+            .state("session-stop")
+            .is_some_and(|v| v["session"]["registered"] == true)
+    });
+    let path = scene.state("session-stop").unwrap()["session"]["path"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let mut foreign = DesktopBusConnection::connect_address(&scene.address).unwrap();
+    foreign
+        .signal(
+            &path,
+            hexface::session_manager::CLIENT_INTERFACE,
+            "Stop",
+            vec![],
+        )
+        .unwrap();
+    manager.signal("Stop", vec![], true);
+    manager.signal("Stop", vec![B::U32(1)], false);
+    manager.signal("QueryEndSession", vec![B::U32(1)], false);
+    scene.until("Native query response received", || {
+        manager.state()["responses"] == 1
+    });
+    manager.signal("CancelEndSession", vec![], false);
+    std::thread::sleep(Duration::from_millis(120));
+    assert!(scene.children[0].try_wait().unwrap().is_none());
+    manager.signal("Stop", vec![], false);
+    assert!(scene.wait_exit(0).success());
+    let state = scene.state("session-stop").unwrap();
+    assert_eq!(state["lifecycle"]["reason"], "session-stop");
+    assert_eq!(state["lifecycle"]["cleanup_runs"], 1);
+    assert_eq!(manager.state()["restart_style"], 2);
+}
+#[test]
+fn unavailable_or_foreign_session_registration_never_claims_a_second_manager_authority() {
+    for (native, reject) in [(false, false), (true, true)] {
+        let mut scene = Scene::new();
+        let manager = SessionPeer::start(&scene, native, reject);
+        let owner = manager.state()["owner"].clone();
+        scene.start("unregistered", true);
+        scene.until(
+            "Registration failure is diagnostic while desktop remains active",
+            || {
+                scene.state("unregistered").is_some_and(|v| {
+                    v["active"] == true
+                        && v["session"]["registered"] == false
+                        && v["session"]["error"].is_string()
+                })
+            },
+        );
+        assert_eq!(manager.state()["owner"], owner);
+        assert_eq!(manager.state()["registrations"], 0);
+        good(scene.run(&["--quit"]));
+        assert!(scene.wait_exit(0).success());
+    }
+}
+#[test]
+fn an_unexpected_process_loss_does_not_rewrite_the_registered_restart_intent() {
+    let mut scene = Scene::new();
+    let manager = SessionPeer::start(&scene, true, false);
+    scene.start("unexpected", true);
+    scene.until("Session restart intent is registered", || {
+        scene
+            .state("unexpected")
+            .is_some_and(|v| v["session"]["registered"] == true)
+    });
+    scene.children[0].kill().unwrap();
+    scene.children[0].wait().unwrap();
+    assert_eq!(manager.state()["restart_style"], 2);
+    assert_eq!(manager.state()["unregisters"], 0);
+}
+
+#[test]
+fn real_native_session_manager_accepts_the_desktop_role_and_readback_contract() {
+    let mut scene = Scene::new();
+    start_xfconf(&mut scene);
+    std::fs::write(
+        scene.root.join("scales.session-manager.json"),
+        hexface::session_manager::SessionConfig::default()
+            .value()
+            .to_string(),
+    )
+    .unwrap();
+    let log = std::fs::File::create(scene.root.join("real-manager.log")).unwrap();
+    scene.children.push(
+        scene
+            .command(env!("CARGO_BIN_EXE_hextk-desktop-session"))
+            .args(["--session-manager", "--duration", "60", "--config"])
+            .arg(scene.root.join("scales.json"))
+            .stdout(log.try_clone().unwrap())
+            .stderr(log)
+            .spawn()
+            .unwrap(),
+    );
+    scene.until("Real private native manager owns its service", || {
+        scene.has_owner("org.xfce.SessionManager")
+    });
+    scene.start("real-manager-client", true);
+    scene.until("Real manager accepts properties and their readback", || {
+        scene.state("real-manager-client").is_some_and(|v| {
+            v["session"]["registered"] == true
+                && v["session"]["restart_style"] == 2
+                && v["session"]["priority"] == 35
+        })
+    });
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(2).success());
+    assert_eq!(
+        scene.state("real-manager-client").unwrap()["session"]["restart_style"],
+        0
+    );
+    assert!(scene.has_owner("org.xfce.SessionManager"));
+}
+#[test]
+fn session_owner_replacement_retires_the_old_receipt_before_registering_a_new_generation() {
+    let mut scene = Scene::new();
+    let manager = SessionPeer::start(&scene, true, false);
+    scene.start("manager-generation", true);
+    scene.until("Initial session generation registered", || {
+        scene
+            .state("manager-generation")
+            .is_some_and(|v| v["session"]["registered"] == true)
+    });
+    let old = scene.state("manager-generation").unwrap()["session"]["owner"].clone();
+    drop(manager);
+    scene.until("Old manager released its name", || {
+        !scene.has_owner("org.xfce.SessionManager")
+    });
+    let manager = SessionPeer::start(&scene, true, false);
+    scene.until(
+        "Replacement manager has a distinct qualified registration",
+        || {
+            scene.state("manager-generation").is_some_and(|v| {
+                v["session"]["registered"] == true
+                    && v["session"]["owner"] != old
+                    && v["session"]["generation"] == 2
+            })
+        },
+    );
+    assert_eq!(manager.state()["registrations"], 1);
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(0).success());
+    assert_eq!(manager.state()["restart_style"], 0);
+}
+fn output_pixels(scene: &Scene, label: &str) -> std::collections::BTreeMap<String, [u8; 3]> {
+    let Some(state) = scene.state(label) else {
+        return Default::default();
+    };
+    state["outputs"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .zip(state["surfaces"].as_array().into_iter().flatten())
+        .filter_map(|(output, window)| {
+            Some((
+                output["name"].as_str()?.to_owned(),
+                scene.try_center_pixel(window["id"].as_u64()?)?,
+            ))
+        })
+        .collect()
+}
+#[test]
+fn two_outputs_resolve_live_workspace_backgrounds_single_mode_and_removed_groups() {
+    let mut scene = Scene::new();
+    let server = fakes::FakeXorg::start_with_root(
+        &[
+            fakes::FakeXorgDevice::Keyboard,
+            fakes::FakeXorgDevice::Mouse,
+        ],
+        &scene.root.join("workspace-xorg"),
+    );
+    scene.display = server.name();
+    server.tool_ok("xrandr", &["--addmode", "DUMMY1", "640x480"]);
+    server.tool_ok(
+        "xrandr",
+        &[
+            "--output",
+            "DUMMY0",
+            "--mode",
+            "640x480",
+            "--pos",
+            "0x0",
+            "--primary",
+            "--output",
+            "DUMMY1",
+            "--mode",
+            "640x480",
+            "--pos",
+            "640x0",
+            "--fb",
+            "1280x480",
+        ],
+    );
+    let mut connection = observe(&scene);
+    root_set(
+        &mut connection,
+        "_NET_NUMBER_OF_DESKTOPS",
+        "CARDINAL",
+        X11PropertyData::from_words(vec![2]).unwrap(),
+    );
+    root_set(
+        &mut connection,
+        "_NET_CURRENT_DESKTOP",
+        "CARDINAL",
+        X11PropertyData::from_words(vec![0]).unwrap(),
+    );
+    let colors = [[190, 20, 30], [20, 30, 190], [30, 170, 40], [180, 150, 20]];
+    let paths = (0..4)
+        .map(|i| {
+            let p = scene.root.join(format!("workspace-{i}.png"));
+            png(&p, colors[i]);
+            p
+        })
+        .collect::<Vec<_>>();
+    let channel = scene.root.join("config/xfce4/xfconf/xfce-perchannel-xml");
+    std::fs::create_dir_all(&channel).unwrap();
+    let mut xml = String::from(
+        r#"<?xml version="1.0"?><channel name="xfce4-desktop" version="1.0"><property name="last-settings-migration-version" type="uint" value="1"/><property name="backdrop" type="empty"><property name="single-workspace-mode" type="bool" value="false"/><property name="single-workspace-number" type="int" value="0"/><property name="screen0" type="empty">"#,
+    );
+    for (monitor, base) in [("DUMMY0", 0), ("DUMMY1", 2)] {
+        xml.push_str(&format!(
+            r#"<property name="monitor{monitor}" type="empty">"#
+        ));
+        for workspace in 0..2 {
+            xml.push_str(&format!(r#"<property name="workspace{workspace}" type="empty"><property name="last-image" type="string" value="{}"/></property>"#,paths[base+workspace].display()));
+        }
+        xml.push_str("</property>");
+    }
+    xml.push_str("</property></property></channel>");
+    std::fs::write(channel.join("xfce4-desktop.xml"), xml).unwrap();
+    start_xfconf(&mut scene);
+    scene.start("workspaces", true);
+    let expected = |workspace: usize| {
+        std::collections::BTreeMap::from([
+            ("DUMMY0".to_owned(), colors[workspace]),
+            ("DUMMY1".to_owned(), colors[2 + workspace]),
+        ])
+    };
+    scene.until("Distinct output/workspace-zero backgrounds paint", || {
+        output_pixels(&scene, "workspaces") == expected(0)
+    });
+    let original = scene.state("workspaces").unwrap()["surfaces"].clone();
+    good(scene.run(&["--menu"]));
+    root_set(
+        &mut connection,
+        "_NET_CURRENT_DESKTOP",
+        "CARDINAL",
+        X11PropertyData::from_words(vec![1]).unwrap(),
+    );
+    scene.until(
+        "Workspace switch paints both qualified backgrounds and retires the popup",
+        || {
+            output_pixels(&scene, "workspaces") == expected(1)
+                && scene
+                    .state("workspaces")
+                    .is_some_and(|v| v["desktop_actions"]["menu"]["open"] == false)
+        },
+    );
+    good(xfconf_query(
+        &scene,
+        &["-p", "/backdrop/single-workspace-mode", "-s", "true"],
+    ));
+    scene.until(
+        "Single-workspace mode selects workspace zero on both monitors",
+        || output_pixels(&scene, "workspaces") == expected(0),
+    );
+    good(xfconf_query(
+        &scene,
+        &["-p", "/backdrop/single-workspace-number", "-s", "1"],
+    ));
+    scene.until(
+        "Configured single-workspace number changes the backdrop key",
+        || output_pixels(&scene, "workspaces") == expected(1),
+    );
+    root_set(
+        &mut connection,
+        "_NET_NUMBER_OF_DESKTOPS",
+        "CARDINAL",
+        X11PropertyData::from_words(vec![1]).unwrap(),
+    );
+    scene.until(
+        "Removed selected workspace falls back to the lowest live workspace",
+        || output_pixels(&scene, "workspaces") == expected(0),
+    );
+    assert!(
+        output_text(&xfconf_query(
+            &scene,
+            &["-p", "/backdrop/single-workspace-number"]
+        ))
+        .contains('1')
+    );
+    root_set(
+        &mut connection,
+        "_NET_NUMBER_OF_DESKTOPS",
+        "CARDINAL",
+        X11PropertyData::from_words(vec![2]).unwrap(),
+    );
+    scene.until(
+        "Recreated single workspace restores its retained intent",
+        || output_pixels(&scene, "workspaces") == expected(1),
+    );
+    root_set(
+        &mut connection,
+        "_NET_NUMBER_OF_DESKTOPS",
+        "CARDINAL",
+        X11PropertyData::from_words(vec![0]).unwrap(),
+    );
+    scene.until(
+        "An empty group clears every stale backdrop identity and image",
+        || {
+            output_pixels(&scene, "workspaces")
+                == std::collections::BTreeMap::from([
+                    ("DUMMY0".into(), [0x25, 0x3b, 0x53]),
+                    ("DUMMY1".into(), [0x25, 0x3b, 0x53]),
+                ])
+                && scene.state("workspaces").is_some_and(|v| {
+                    v["desktop_actions"]["backdrop_keys"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .all(|v| v["prefix"].is_null())
+                })
+        },
+    );
+    root_set(
+        &mut connection,
+        "_NET_NUMBER_OF_DESKTOPS",
+        "CARDINAL",
+        X11PropertyData::from_words(vec![2]).unwrap(),
+    );
+    scene.until(
+        "A returning group restores its own configured image",
+        || output_pixels(&scene, "workspaces") == expected(1),
+    );
+    assert_eq!(scene.state("workspaces").unwrap()["surfaces"], original);
+    // A new monitor identity must not inherit another connector's last decoded image.
+    server.tool_ok(
+        "xrandr",
+        &["--setmonitor", "Renamed", "640/100x480/100+640+0", "DUMMY1"],
+    );
+    scene.until(
+        "Renamed output uses its own empty settings namespace",
+        || {
+            let pixels = output_pixels(&scene, "workspaces");
+            pixels.get("DUMMY0") == Some(&colors[1])
+                && pixels.get("Renamed") == Some(&[0x25, 0x3b, 0x53])
+        },
+    );
     good(scene.run(&["--quit"]));
     assert!(scene.wait_exit(1).success());
 }

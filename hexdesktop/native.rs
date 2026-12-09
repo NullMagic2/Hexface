@@ -33,6 +33,10 @@ struct Host {
     output_wire: X11Connection,
     output_poll: Instant,
     surface_generation: u64,
+    workspace_observer: super::workspaces::Observer,
+    workspaces: super::workspaces::Group,
+    workspace_poll: Instant,
+    workspace_error: Option<String>,
     settings_worker: super::settings::Worker,
     settings: Option<super::settings::Snapshot>,
     settings_error: Option<String>,
@@ -43,12 +47,79 @@ struct Host {
     style: crate::css::CssProvider,
     debug: bool,
     quitting: bool,
+    stopped: bool,
+    cleanup_runs: u32,
+    reload_generation: u64,
+    stop_reason: Option<String>,
+    normal_exit: bool,
+    session: super::session::Client,
     active: bool,
     warning: Option<String>,
     commands: Vec<Value>,
     sequence: u64,
 }
 impl Host {
+    fn request_stop(&mut self, reason: String, normal: bool) {
+        if self.quitting || self.stopped {
+            return;
+        }
+        self.quitting = true;
+        self.stop_reason = Some(reason);
+        self.normal_exit = normal;
+        self.session.cancel(normal);
+        self.settings_worker.cancel();
+        self.actions.close();
+        self.runtime.main_loop().main_quit();
+    }
+    fn poll_lifecycle(&mut self) {
+        if let Some(signal) = super::signals::pending() {
+            self.request_stop(format!("signal-{signal}"), false);
+        }
+        if self.session.requested_exit() {
+            self.request_stop("session-stop".into(), false);
+        }
+    }
+    fn current(&self) -> Result<()> {
+        if self.quitting
+            || self.stopped
+            || super::signals::pending().is_some()
+            || self.session.requested_exit()
+        {
+            return Err("Desktop generation is stopping".into());
+        }
+        Ok(())
+    }
+    fn reload(&mut self) -> Result<()> {
+        self.current()?;
+        self.actions.close();
+        self.settings_worker.shutdown()?;
+        self.current()?;
+        self.settings_worker = super::settings::Worker::with_session(self.session.exit_flag());
+        self.reload_generation = self
+            .reload_generation
+            .checked_add(1)
+            .ok_or("Desktop reload generation exhausted")?;
+        self.settings_topology_pending = Some((
+            self.observed
+                .iter()
+                .map(|m| super::settings::MonitorName {
+                    screen: self.display.get_default_screen().get_number() as u32,
+                    index: m.index,
+                    connector: m.snapshot.plug_name.clone(),
+                    model: m.snapshot.model.clone(),
+                })
+                .collect(),
+            self.workspaces.workspaces.len() as u32,
+        ));
+        self.load_settings()?;
+        if self.active {
+            self.ownership
+                .as_mut()
+                .ok_or("Desktop ownership is missing")?
+                .refresh_identity()?;
+        }
+        Ok(())
+    }
     fn load_settings(&mut self) -> Result<()> {
         OutputScaleConfig::load(&self.config)?;
         let preferences = DesktopComponentPreferences::load(
@@ -62,6 +133,7 @@ impl Host {
         Ok(())
     }
     fn apply_appearance(&self, color: &str) -> Result<()> {
+        self.current()?;
         self.style.load_from_data(&format!("#hexdesktop-surface {{ background-color: {color}; color: #ffffff; background-image: none; }} {} {}", super::actions::STYLE, self.actions.wallpaper_style()?),600)?;
         for window in &self.windows {
             window.widget().queue_draw()?;
@@ -69,6 +141,7 @@ impl Host {
         Ok(())
     }
     fn start_surfaces(&mut self) -> Result<()> {
+        self.current()?;
         if self.ownership.is_none() {
             self.ownership = Some(DesktopOwner::acquire(&self.display.get_name())?);
         }
@@ -156,6 +229,7 @@ impl Host {
         {
             return Ok(());
         }
+        self.current()?;
         let chosen = super::monitors::representatives(&canonical)?;
         self.actions.close(); // retire callbacks before touching an active desktop
         self.surface_generation = self
@@ -192,6 +266,7 @@ impl Host {
                 };
                 next.push(window);
             }
+            self.current()?;
             self.actions.reconcile_views(&chosen)?;
             let primary = chosen.iter().position(|m| m.snapshot.primary).unwrap_or(0);
             let identity = next
@@ -226,7 +301,7 @@ impl Host {
                     model: m.snapshot.model.clone(),
                 })
                 .collect(),
-            self.actions.workspace_count()?,
+            self.workspaces.workspaces.len() as u32,
         ));
         self.apply_appearance(
             &DesktopComponentPreferences::load(&DesktopComponentPreferences::path_for(
@@ -236,7 +311,53 @@ impl Host {
         )?;
         Ok(())
     }
+    fn refresh_workspaces(&mut self, force: bool) -> Result<()> {
+        self.current()?;
+        if !force && self.workspace_poll.elapsed() < Duration::from_millis(100) {
+            return Ok(());
+        }
+        self.workspace_poll = Instant::now();
+        let group = match self.workspace_observer.observe(&mut self.output_wire) {
+            Ok(group) => {
+                self.workspace_error = None;
+                group
+            }
+            Err(error) => {
+                self.workspace_error = Some(error.to_string());
+                super::workspaces::Group {
+                    workspaces: vec![],
+                    active: None,
+                    fallback: false,
+                }
+            }
+        };
+        if self.actions.update_workspaces(group.clone())? {
+            self.workspaces = group;
+            self.settings_topology_pending = Some((
+                self.observed
+                    .iter()
+                    .map(|m| super::settings::MonitorName {
+                        screen: self.display.get_default_screen().get_number() as u32,
+                        index: m.index,
+                        connector: m.snapshot.plug_name.clone(),
+                        model: m.snapshot.model.clone(),
+                    })
+                    .collect(),
+                self.workspaces.workspaces.len() as u32,
+            ));
+            self.apply_appearance(
+                &DesktopComponentPreferences::load(&DesktopComponentPreferences::path_for(
+                    &self.config,
+                ))?
+                .desktop_color,
+            )?;
+        }
+        Ok(())
+    }
     fn poll_settings(&mut self) {
+        if self.current().is_err() {
+            return;
+        }
         if let Some((monitors, count)) = &self.settings_topology_pending {
             if self
                 .settings_worker
@@ -288,6 +409,7 @@ impl Host {
         index: usize,
         key: &str,
     ) -> Result<Window> {
+        self.current()?;
         let window = Window::with_environment(&self.runtime.window_environment())?;
         window.set_title(Some("Hexdesktop"))?;
         window.widget().set_name(Some("hexdesktop-surface"))?;
@@ -319,6 +441,7 @@ impl Host {
                 WAIT,
             )??;
             context.wait_future(native.lower(), WAIT)??;
+            self.current()?;
             window.widget().show_all()?;
             if let Some(error) = window.take_native_error() {
                 return Err(error.into());
@@ -332,31 +455,22 @@ impl Host {
         Ok(window)
     }
     fn execute(&mut self, action: Action) -> Result<()> {
-        if self.quitting {
-            return Err("Desktop is stopping".into());
-        }
+        self.poll_lifecycle();
+        self.current()?;
         let result = match action {
             Action::Quit => {
-                self.quitting = true;
-                self.runtime.main_loop().main_quit();
+                self.request_stop("explicit-quit".into(), true);
                 Ok(())
             }
             Action::Debug(value) => {
                 self.debug = value;
                 Ok(())
             }
-            Action::Reload => (|| -> Result<()> {
-                self.load_settings()?;
-                if self.active {
-                    self.ownership
-                        .as_mut()
-                        .ok_or("Desktop ownership is missing")?
-                        .refresh_identity()?;
-                }
-                Ok(())
-            })(),
+            Action::Reload => self.reload(),
             Action::Next => (|| -> Result<()> {
+                self.refresh_workspaces(true)?;
                 self.actions.next(&self.settings_worker)?;
+                self.refresh_workspaces(true)?;
                 let preferences = DesktopComponentPreferences::load(
                     &DesktopComponentPreferences::path_for(&self.config),
                 )?;
@@ -388,7 +502,7 @@ impl Host {
         result
     }
     fn state(&self) -> Value {
-        json!({"component":"hexdesktop","version":super::VERSION,"backend":"x11","role":"desktop-only","active":self.active&&!self.quitting,"phase":if self.quitting{"stopping"}else if self.active{"active"}else{"waiting-for-wm"},"display":self.display.get_name(),"config":self.config,"settings":self.settings.as_ref().map(|s|s.status()),"settings_error":self.settings_error,"settings_apply_error":self.settings_apply_error,"surface_generation":self.surface_generation,"outputs":self.monitors.iter().map(|m|json!({"key":m.key,"name":m.snapshot.plug_name,"native":m.native,"primary":m.snapshot.primary,"bounds":[m.snapshot.native_bounds.x(),m.snapshot.native_bounds.y(),i64::from(m.snapshot.native_bounds.width()),i64::from(m.snapshot.native_bounds.height())]})).collect::<Vec<_>>(),"observed_outputs":self.observed.len(),"debug":self.debug,"warning":self.warning,"surfaces":self.windows.iter().filter_map(|w|w.widget().get_window()).map(|w|json!({"id":w.native_window().id(),"scale":{"numerator":w.get_scale_factor().numerator(),"denominator":w.get_scale_factor().denominator()}})).collect::<Vec<_>>(),"capabilities":{"reload":true,"debug":true,"quit":true,"next":true,"menu":true,"windowlist":true,"arrange":true,"native_wayland":false},"commands":self.commands,"x11_ownership":self.ownership.as_ref().map(DesktopOwner::snapshot),"desktop_actions":self.actions.status()})
+        json!({"component":"hexdesktop","version":super::VERSION,"backend":"x11","role":"desktop-only","active":self.active&&!self.quitting,"phase":if self.quitting{"stopping"}else if self.active{"active"}else{"waiting-for-wm"},"display":self.display.get_name(),"config":self.config,"settings":self.settings.as_ref().map(|s|s.status()),"settings_error":self.settings_error,"workspace_error":self.workspace_error,"settings_apply_error":self.settings_apply_error,"session":self.session.status(),"lifecycle":{"reload_generation":self.reload_generation,"reason":self.stop_reason,"cleanup_runs":self.cleanup_runs,"stopped":self.stopped},"surface_generation":self.surface_generation,"outputs":self.monitors.iter().map(|m|json!({"key":m.key,"name":m.snapshot.plug_name,"native":m.native,"primary":m.snapshot.primary,"bounds":[m.snapshot.native_bounds.x(),m.snapshot.native_bounds.y(),i64::from(m.snapshot.native_bounds.width()),i64::from(m.snapshot.native_bounds.height())]})).collect::<Vec<_>>(),"observed_outputs":self.observed.len(),"debug":self.debug,"warning":self.warning,"surfaces":self.windows.iter().filter_map(|w|w.widget().get_window()).map(|w|json!({"id":w.native_window().id(),"scale":{"numerator":w.get_scale_factor().numerator(),"denominator":w.get_scale_factor().denominator()}})).collect::<Vec<_>>(),"capabilities":{"reload":true,"debug":true,"quit":true,"next":true,"menu":true,"windowlist":true,"arrange":true,"native_wayland":false},"commands":self.commands,"x11_ownership":self.ownership.as_ref().map(DesktopOwner::snapshot),"desktop_actions":self.actions.status()})
     }
     fn publish(&self) -> Result<()> {
         if let Some(path) = &self.status {
@@ -402,13 +516,29 @@ impl Host {
         Ok(())
     }
     fn stop(&mut self) {
+        if self.stopped {
+            return;
+        }
+        self.cleanup_runs += 1;
         self.quitting = true;
+        if self.stop_reason.is_none() {
+            self.stop_reason = Some("runtime-exit".into());
+        }
+        self.settings_worker.cancel();
         self.actions.close();
+        if let Err(error) = self.settings_worker.shutdown() {
+            self.warning = Some(error.to_string());
+        }
+        if let Err(error) = self.session.shutdown(self.normal_exit) {
+            self.warning = Some(error.to_string());
+        }
         drop(self.ownership.take());
         for window in self.windows.drain(..) {
             window.widget().destroy();
         }
+        self.actions.retire_views();
         self.active = false;
+        self.stopped = true;
         let _ = self.publish();
     }
 }
@@ -437,6 +567,7 @@ pub(super) fn run(options: Options, service: Service) -> Result<()> {
         .or_else(|| std::env::var("DISPLAY").ok())
         .filter(|s| !s.is_empty())
         .ok_or("No X11 display; use --display or set DISPLAY")?;
+    let _signal_guard = super::signals::Guard::install()?;
     let config = crate::display_scaling::policy_path(&match options.config {
         Some(path) => path,
         None => OutputScaleConfig::user_path()?,
@@ -467,6 +598,29 @@ pub(super) fn run(options: Options, service: Service) -> Result<()> {
     initialization
         .style_environment()
         .add_css_provider_for_screen(&display.get_default_screen().identity(), &style, 600);
+    let mut restart = vec![
+        std::env::current_exe()?
+            .to_str()
+            .ok_or("Desktop executable is not UTF-8")?
+            .into(),
+        "--backend".into(),
+        "x11".into(),
+        "--display".into(),
+        name.clone(),
+        "--config".into(),
+        config.to_str().ok_or("Desktop config is not UTF-8")?.into(),
+    ];
+    if options.disable_wm_check {
+        restart.push("--disable-wm-check".into());
+    }
+    let session = super::session::Client::start(restart);
+    let actions = super::actions::Actions::new(&runtime, &display, &config, session.exit_flag());
+    let mut output_wire = X11Connection::connect(
+        X11Display::parse(&name)?,
+        crate::toolkit_init::xauthority_cookie(&name).as_ref(),
+        Duration::from_secs(2),
+    )?;
+    let workspace_observer = super::workspaces::Observer::new(&mut output_wire)?;
     let mut host = Host {
         runtime: runtime.clone(),
         display: display.clone(),
@@ -475,29 +629,47 @@ pub(super) fn run(options: Options, service: Service) -> Result<()> {
         windows: vec![],
         monitors: vec![],
         observed: vec![],
-        output_wire: X11Connection::connect(
-            X11Display::parse(&name)?,
-            crate::toolkit_init::xauthority_cookie(&name).as_ref(),
-            Duration::from_secs(2),
-        )?,
+        output_wire,
+        workspace_observer,
+        workspaces: Default::default(),
+        workspace_poll: Instant::now(),
+        workspace_error: None,
         output_poll: Instant::now(),
         surface_generation: 0,
-        settings_worker: super::settings::Worker::start(),
+        settings_worker: super::settings::Worker::with_session(session.exit_flag()),
         settings: None,
         settings_error: None,
         settings_apply_error: None,
         settings_topology_pending: None,
         ownership: None,
-        actions: super::actions::Actions::new(&runtime, &display, &config),
+        actions,
         style,
         debug: options.action == Some(Action::Debug(true)),
         quitting: false,
+        stopped: false,
+        cleanup_runs: 0,
+        reload_generation: 0,
+        stop_reason: None,
+        normal_exit: false,
+        session,
         active: false,
         warning: None,
         commands: vec![],
         sequence: 0,
     };
-    host.load_settings()?;
+    host.poll_lifecycle();
+    if host.quitting {
+        host.stop();
+        return Ok(());
+    }
+    if let Err(error) = host.load_settings() {
+        host.poll_lifecycle();
+        if host.quitting {
+            host.stop();
+            return Ok(());
+        }
+        return Err(error);
+    }
     let mut wm = if options.disable_wm_check {
         None
     } else {
@@ -519,8 +691,23 @@ pub(super) fn run(options: Options, service: Service) -> Result<()> {
     } else {
         vec![]
     };
+    if let Err(error) = host.refresh_workspaces(true) {
+        host.poll_lifecycle();
+        if host.quitting {
+            host.stop();
+            return Ok(());
+        }
+        return Err(error);
+    }
     if options.disable_wm_check {
-        host.start_surfaces()?;
+        if let Err(error) = host.start_surfaces() {
+            host.poll_lifecycle();
+            if host.quitting {
+                host.stop();
+                return Ok(());
+            }
+            return Err(error);
+        }
     }
     host.publish()?;
     let host = Rc::new(RefCell::new(host));
@@ -534,9 +721,10 @@ pub(super) fn run(options: Options, service: Service) -> Result<()> {
         let (Some(host),Some(service))=(weak_host.upgrade(),weak_service.upgrade())else{return false};
         let (Ok(mut host),Ok(mut service))=(host.try_borrow_mut(),service.try_borrow_mut())else{return true};
         let tick=(||->Result<()> {
-            if options.duration.is_some_and(|seconds|start.elapsed()>=Duration::from_secs(seconds)){host.quitting=true;host.runtime.main_loop().main_quit();}
+            host.poll_lifecycle();
+            if options.duration.is_some_and(|seconds|start.elapsed()>=Duration::from_secs(seconds)){host.request_stop("duration".into(),true);}
             if let Some(owner) = host.ownership.as_mut() { owner.check()?; }
-            if host.active&&!host.quitting { host.refresh_surfaces(false)?; }
+            if host.active&&!host.quitting { host.refresh_surfaces(false)?; host.refresh_workspaces(false)?; }
             host.poll_settings();
             let state=host.state().to_string();service.poll(|action|host.execute(action),&state)?;
             if host.active&&!host.quitting {
@@ -554,12 +742,14 @@ pub(super) fn run(options: Options, service: Service) -> Result<()> {
             }
             host.publish()?;Ok(())
         })();
-        if let Err(error)=tick{*result.borrow_mut()=Some(error.to_string());host.quitting=true;host.runtime.main_loop().main_quit();return false;}
+        if let Err(error)=tick{host.poll_lifecycle();if !host.quitting{*result.borrow_mut()=Some(error.to_string());host.request_stop("runtime-error".into(),false);}return false;}
         !host.quitting
     })?;
-    runtime.main_loop().main()?;
+    let main_result = runtime.main_loop().main();
     runtime.main_loop().source_remove(timer);
+    host.borrow_mut().poll_lifecycle();
     host.borrow_mut().stop();
+    main_result?;
     if let Some(error) = failure.borrow_mut().take() {
         return Err(error.into());
     }

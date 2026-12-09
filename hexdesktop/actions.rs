@@ -62,12 +62,16 @@ pub(super) struct Actions {
     error: Option<String>,
     settings: Option<super::settings::Snapshot>,
     screen: u32,
+    workspaces: super::workspaces::Group,
+    workspace_generation: u64,
+    session_exit: std::sync::Arc<std::sync::atomic::AtomicBool>,
 }
 impl Actions {
     pub(super) fn new(
         runtime: &ApplicationRuntime,
         display: &GdkNativeDisplay,
         config: &Path,
+        session_exit: std::sync::Arc<std::sync::atomic::AtomicBool>,
     ) -> Self {
         Self {
             runtime: runtime.clone(),
@@ -85,7 +89,32 @@ impl Actions {
             error: None,
             settings: None,
             screen: display.get_default_screen().get_number() as u32,
+            workspaces: Default::default(),
+            workspace_generation: 0,
+            session_exit,
         }
+    }
+    fn current(&self) -> Result<()> {
+        if super::signals::pending().is_some()
+            || self.session_exit.load(std::sync::atomic::Ordering::SeqCst)
+        {
+            return Err("Desktop action generation is stopping".into());
+        }
+        Ok(())
+    }
+    pub(super) fn update_workspaces(&mut self, group: super::workspaces::Group) -> Result<bool> {
+        self.current()?;
+        group.validate()?;
+        if self.workspaces == group {
+            return Ok(false);
+        }
+        self.close();
+        self.workspace_generation = self
+            .workspace_generation
+            .checked_add(1)
+            .ok_or("Desktop workspace generation exhausted")?;
+        self.workspaces = group;
+        Ok(true)
     }
     pub(super) fn apply_settings(&mut self, settings: super::settings::Snapshot) -> Result<()> {
         self.close();
@@ -114,8 +143,8 @@ impl Actions {
                 Some(crate::xfconf::XfconfValue::I32(0 | 1))
             )
     }
-    fn backdrop_prefix(&self, output: &str) -> String {
-        let workspace = match self
+    fn backdrop_prefix(&self, output: &str) -> Option<String> {
+        let number = match self
             .settings
             .as_ref()
             .and_then(|s| s.values.get("/backdrop/single-workspace-number"))
@@ -126,15 +155,21 @@ impl Actions {
             }) => *n as u32,
             _ => 0,
         };
-        format!(
-            "/backdrop/screen{}/monitor{output}/workspace{workspace}",
-            self.screen
-        )
+        let workspace = self
+            .workspaces
+            .selected(self.flag("/backdrop/single-workspace-mode", true), number)?;
+        super::workspaces::backdrop_key(self.screen, output, workspace).ok()
     }
     fn effective_policy(&self, mut policy: Policy) -> Result<Policy> {
         use crate::xfconf::XfconfValue as V;
+        if self.workspaces.workspaces.is_empty() {
+            policy.backdrops.clear();
+            return Ok(policy);
+        }
         for view in &self.views {
-            let prefix = self.backdrop_prefix(&view.output);
+            let Some(prefix) = self.backdrop_prefix(&view.output) else {
+                continue;
+            };
             let Some(V::String(image)) = self.configured(&format!("{prefix}/last-image")) else {
                 continue;
             };
@@ -187,13 +222,6 @@ impl Actions {
             );
         }
         Ok(policy)
-    }
-    pub(super) fn workspace_count(&self) -> Result<u32> {
-        let snapshot = self
-            .runtime
-            .context()
-            .wait_future(self.backend.snapshot(), WAIT)??;
-        Ok((snapshot.workspace_names.len().max(1) as u32).min(64))
     }
     pub(super) fn reload(&mut self, directory: Option<PathBuf>) -> Result<()> {
         self.close();
@@ -377,6 +405,7 @@ impl Actions {
         Ok(())
     }
     pub(super) fn arrange(&mut self) -> Result<()> {
+        self.current()?;
         if self.views.is_empty() {
             return Ok(());
         }
@@ -395,6 +424,10 @@ impl Actions {
         self.refresh_icons(true)
     }
     pub(super) fn next(&mut self, worker: &super::settings::Worker) -> Result<()> {
+        self.current()?;
+        if self.workspaces.workspaces.is_empty() {
+            return Ok(());
+        }
         if self.views.is_empty() {
             return Ok(());
         }
@@ -417,7 +450,9 @@ impl Actions {
         let mut native = current.clone();
         let mut edits = vec![];
         for output in &outputs {
-            let prefix = self.backdrop_prefix(output);
+            let Some(prefix) = self.backdrop_prefix(output) else {
+                continue;
+            };
             let property = format!("{prefix}/last-image");
             if let Some(snapshot) = &self.settings {
                 if let Some(old) = snapshot.values.get(&property).filter(|v| v.explicit) {
@@ -459,6 +494,7 @@ impl Actions {
             let response = worker.edit(owner, path.clone(), Some(expected), Some(value.clone()))?;
             let deadline = std::time::Instant::now() + Duration::from_secs(5);
             loop {
+                self.current()?;
                 match response.try_recv() {
                     Ok(result) => {
                         result.map_err(|e|format!("Wallpaper settings publication failed: {e}; earlier outputs may have changed"))?;
@@ -508,10 +544,12 @@ impl Actions {
             .views
             .iter()
             .filter(|v| {
-                !matches!(
-                    self.configured(&format!("{}/image-style", self.backdrop_prefix(&v.output))),
-                    Some(crate::xfconf::XfconfValue::I32(0))
-                )
+                self.backdrop_prefix(&v.output).is_some_and(|prefix| {
+                    !matches!(
+                        self.configured(&format!("{prefix}/image-style")),
+                        Some(crate::xfconf::XfconfValue::I32(0))
+                    )
+                })
             })
             .map(|v| v.output.clone())
             .collect::<Vec<_>>();
@@ -519,7 +557,9 @@ impl Actions {
         Self::validate_images(&effective, &outputs)?;
         let mut css = String::new();
         for (index, view) in self.views.iter().enumerate() {
-            let prefix = self.backdrop_prefix(&view.output);
+            let Some(prefix) = self.backdrop_prefix(&view.output) else {
+                continue;
+            };
             if let Some(crate::xfconf::XfconfValue::Array(rgba)) =
                 self.configured(&format!("{prefix}/rgba1"))
             {
@@ -656,6 +696,7 @@ impl Actions {
         0
     }
     pub(super) fn popup(&mut self, primary: bool, windows: &[Window]) -> Result<()> {
+        self.current()?;
         self.close();
         if windows.is_empty() {
             return Ok(());
@@ -793,6 +834,10 @@ impl Actions {
         }
         let mut commands = vec![];
         for request in requests {
+            if self.current().is_err() {
+                self.close();
+                break;
+            }
             if request.generation() != self.generation {
                 continue;
             }
@@ -840,7 +885,11 @@ impl Actions {
         commands
     }
     pub(super) fn status(&self) -> Value {
-        json!({"profile":self.path,"backdrops":self.policy.value()["backdrops"],"menu":{"primary":self.kind,"open":self.menus.first().is_some_and(|m|m.widget().get_mapped()),"window":self.menus.first().and_then(|m|m.widget().get_window()).map(|w|w.native_window().id()),"items":self.items},"icons":self.views.iter().map(|v|json!({"output":v.output,"items":v.icons.iter().map(|(name,w)|{let a=w.allocation();let (x,y)=w.translate_coordinates(&v.root.widget(),0,0).ok().flatten().unwrap_or((a.x,a.y));json!({"name":name,"bounds":[x,y,a.width,a.height]})}).collect::<Vec<_>>()})).collect::<Vec<_>>(),"error":self.error})
+        json!({"profile":self.path,"workspace_generation":self.workspace_generation,"workspaces":{"numbers":self.workspaces.workspaces,"active":self.workspaces.active,"fallback":self.workspaces.fallback},"backdrop_keys":self.views.iter().map(|v|json!({"output":v.output,"prefix":self.backdrop_prefix(&v.output)})).collect::<Vec<_>>(),"backdrops":self.policy.value()["backdrops"],"menu":{"primary":self.kind,"open":self.menus.first().is_some_and(|m|m.widget().get_mapped()),"window":self.menus.first().and_then(|m|m.widget().get_window()).map(|w|w.native_window().id()),"items":self.items},"icons":self.views.iter().map(|v|json!({"output":v.output,"items":v.icons.iter().map(|(name,w)|{let a=w.allocation();let (x,y)=w.translate_coordinates(&v.root.widget(),0,0).ok().flatten().unwrap_or((a.x,a.y));json!({"name":name,"bounds":[x,y,a.width,a.height]})}).collect::<Vec<_>>()})).collect::<Vec<_>>(),"error":self.error})
+    }
+    pub(super) fn retire_views(&mut self) {
+        self.close();
+        self.views.clear();
     }
     pub(super) fn close(&mut self) {
         self.generation = self.generation.wrapping_add(1);

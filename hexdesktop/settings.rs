@@ -9,6 +9,10 @@ use crate::xfconf::{XfconfChannel, XfconfValue as V};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::sync::mpsc::{self, Receiver, SyncSender};
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+};
 use std::time::Duration;
 pub const CHANNEL: &str = "xfce4-desktop";
 const MAX_PROPERTIES: usize = 4096;
@@ -75,7 +79,7 @@ impl Snapshot {
         json!({"channel":CHANNEL,"owner":self.owner,"properties":self.values.iter().map(|(key,value)|
             (key.clone(),json!({"value":json_value(&value.value),"type":value_type(&value.value),"default":!value.explicit,"locked":value.locked}))).collect::<BTreeMap<_,_>>(),
             "unsupported_properties":self.unsupported,"errors":self.errors,"delegate_or_unset_defaults":delegated_schema().keys().collect::<Vec<_>>(),
-            "consumer_scope":"Typed storage/defaults/locks cover the source schema. Delegate/optional defaults are left unset unless explicitly configured, rather than inventing a libxfce4windowing default. Native menu visibility, file-icon appearance and current wallpaper consume explicit values now; complete workspace, timer, device, file-action and menu-tree policy remain in their own XD contracts."})
+            "consumer_scope":"Typed storage/defaults/locks cover the source schema. Delegate/optional defaults are left unset unless explicitly configured, rather than inventing a libxfce4windowing default. Native menu visibility, file-icon appearance and current wallpaper consume explicit values now; automatic timers, spanning, device, file-action and menu-tree policy remain in their own XD contracts."})
     }
 }
 
@@ -296,7 +300,11 @@ impl<B: Backend> Configuration<B> {
             return Err("Desktop configuration topology exceeds its budget".into());
         }
         let mut errors = vec![];
-        if let Err(error) = self.migrate(monitors, workspaces.max(1)) {
+        if let Err(error) = if workspaces > 0 {
+            self.migrate(monitors, workspaces)
+        } else {
+            Ok(())
+        } {
             errors.push(format!("Settings migration: {error}"));
         }
         let all = self.backend.all()?;
@@ -567,6 +575,54 @@ impl<B: Backend> Configuration<B> {
     }
 }
 
+struct LiveChannel {
+    channel: XfconfChannel,
+    stop: Arc<AtomicBool>,
+    session: Arc<AtomicBool>,
+}
+impl LiveChannel {
+    fn current(&self) -> Result<()> {
+        if self.stop.load(Ordering::SeqCst)
+            || self.session.load(Ordering::SeqCst)
+            || super::signals::pending().is_some()
+        {
+            Err("Desktop configuration generation retired".into())
+        } else {
+            Ok(())
+        }
+    }
+}
+impl Backend for LiveChannel {
+    fn owner(&self) -> String {
+        self.channel.owner().into()
+    }
+    fn all(&mut self) -> Result<BTreeMap<String, V>> {
+        self.current()?;
+        self.channel.refresh()?;
+        self.current()?;
+        Ok(self.channel.cached_properties().clone())
+    }
+    fn get(&mut self, path: &str) -> Result<Option<V>> {
+        self.current()?;
+        let value = self.channel.get(path)?;
+        self.current()?;
+        Ok(value)
+    }
+    fn locked(&mut self, path: &str) -> Result<bool> {
+        self.current()?;
+        Ok(self.channel.is_locked(path)?)
+    }
+    fn set(&mut self, path: &str, value: V) -> Result<()> {
+        self.current()?;
+        self.channel.set(path, value)?;
+        self.current()
+    }
+    fn reset(&mut self, path: &str) -> Result<()> {
+        self.current()?;
+        self.channel.reset(path, false)?;
+        self.current()
+    }
+}
 enum Request {
     Topology(Vec<MonitorName>, u32),
     Edit {
@@ -579,17 +635,27 @@ enum Request {
 }
 pub struct Worker {
     requests: SyncSender<Request>,
+    stop: Arc<AtomicBool>,
+    thread: Option<std::thread::JoinHandle<()>>,
     updates: Receiver<std::result::Result<Snapshot, String>>,
 }
 impl Worker {
     pub fn start() -> Self {
+        Self::with_session(Arc::new(AtomicBool::new(false)))
+    }
+    pub fn with_session(session: Arc<AtomicBool>) -> Self {
         let (tx, rx) = mpsc::sync_channel(8);
         let (updates, results) = mpsc::sync_channel(1);
-        std::thread::spawn(move || {
-            let mut config: Option<Configuration<XfconfChannel>> = None;
+        let stop = Arc::new(AtomicBool::new(false));
+        let stopping = stop.clone();
+        let thread = std::thread::spawn(move || {
+            let mut config: Option<Configuration<LiveChannel>> = None;
             let mut monitors = vec![];
             let mut workspaces = 1;
             loop {
+                if stopping.load(Ordering::SeqCst) {
+                    break;
+                }
                 match rx.recv_timeout(Duration::from_millis(350)) {
                     Ok(Request::Topology(next, count)) => {
                         monitors = next;
@@ -602,6 +668,11 @@ impl Worker {
                         value,
                         reply,
                     }) => {
+                        if stopping.load(Ordering::SeqCst) {
+                            let _ = reply
+                                .try_send(Err("Desktop configuration generation retired".into()));
+                            break;
+                        }
                         let result = config
                             .as_mut()
                             .ok_or("Desktop configuration is unavailable".into())
@@ -614,9 +685,16 @@ impl Worker {
                     Err(mpsc::RecvTimeoutError::Disconnected) => break,
                     Err(mpsc::RecvTimeoutError::Timeout) => (),
                 }
+                if stopping.load(Ordering::SeqCst) {
+                    break;
+                }
                 let result = (|| -> Result<Snapshot> {
                     if config.is_none() {
-                        config = Some(Configuration::new(XfconfChannel::connect_session(CHANNEL)?));
+                        config = Some(Configuration::new(LiveChannel {
+                            channel: XfconfChannel::connect_session(CHANNEL)?,
+                            stop: stopping.clone(),
+                            session: session.clone(),
+                        }));
                     }
                     config.as_mut().unwrap().refresh(&monitors, workspaces)
                 })()
@@ -625,13 +703,30 @@ impl Worker {
                     config = None;
                 }
                 // Bounded mailbox: keep draining UI-independent work if a window is busy.
-                let _ = updates.try_send(result);
+                if !stopping.load(Ordering::SeqCst) {
+                    let _ = updates.try_send(result);
+                }
             }
         });
         Self {
             requests: tx,
             updates: results,
+            stop,
+            thread: Some(thread),
         }
+    }
+    pub fn cancel(&self) {
+        self.stop.store(true, Ordering::SeqCst);
+    }
+    pub fn shutdown(&mut self) -> Result<()> {
+        self.cancel();
+        if let Some(thread) = self.thread.take() {
+            thread
+                .join()
+                .map_err(|_| "Desktop configuration worker panicked")?;
+        }
+        while self.updates.try_recv().is_ok() {}
+        Ok(())
     }
     pub fn topology(&self, monitors: Vec<MonitorName>, workspaces: u32) -> Result<()> {
         self.requests
@@ -659,5 +754,11 @@ impl Worker {
             })
             .map_err(|_| "Desktop configuration worker queue is busy")?;
         Ok(rx)
+    }
+}
+
+impl Drop for Worker {
+    fn drop(&mut self) {
+        let _ = self.shutdown();
     }
 }

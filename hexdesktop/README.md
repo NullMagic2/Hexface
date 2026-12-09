@@ -18,6 +18,29 @@ The installed SDK rejects RandR's zero legacy screen-size records when every out
 Only that case uses the existing Rust RandR observer to qualify zero active CRTCs. Servers
 without RandR retain the SDK's selected-screen fallback. No installed SDK files are patched.
 
+## Session lifetime
+
+Hexdesktop registers its desktop role with the native Hexface session manager using the
+existing typed session properties and installed-SDK D-Bus transport. The client publishes
+desktop priority 35, an absolute restart command and immediate-restart intent, and checks
+property readback. Every call and session message is tied to the current unique manager owner
+and returned client path. Manager replacement retires the old receipt before reconnecting.
+Foreign or unavailable session managers remain authoritative; registration failure is diagnostic.
+This native D-Bus client does not implement an XSMP client or take over an existing ICE manager.
+
+Reload retains the session client and desktop windows while retiring menu callbacks and the
+previous configuration worker generation. Explicit quit and duration expiry change restart
+intent to normal before unregistering. Session `Stop` and SIGHUP/SIGINT/SIGTERM retain the
+source's immediate-restart intent. An unexpected process loss cannot rewrite that intent;
+actual respawn remains the native session supervisor's decision and requires owned provenance.
+
+Shutdown cancels queued work, joins the configuration and session workers, retires owned
+sources/windows/root identity and publishes one final stopped state. An in-flight backend call
+may complete before the worker joins; the terminal state is published after that join. The SDK
+has no POSIX process-signal adapter, so `signals.rs` contains a small isolated system-runtime
+FFI boundary for installing/restoring handlers. Its handler only stores a lock-free atomic
+signal number; native UI and cleanup run on the caller thread. No Cargo dependency was added.
+
 ## Configuration
 
 The `xfce4-desktop` channel uses the existing Rust Xfconf client over installed-SDK D-Bus.
@@ -38,10 +61,26 @@ leave a completed prefix of a migration or multi-output wallpaper update.
 
 Explicit channel values currently drive native menu visibility, file-icon visibility/size,
 tooltips/custom font size, and the current wallpaper/manual-next command. Wallpaper writes
-check the observed owner, current value and live lock, then require readback. Complete
-workspace/timer behavior, icon models/layout migration, file/device actions and menu-tree
+check the observed owner, current value and live lock, then require readback. Automatic
+wallpaper timers, spanning, icon models/layout migration, file/device actions and menu-tree
 parity remain their own milestone contracts. These settings are stored and validated without
 claiming their future consuming feature is implemented.
+
+## Workspace backgrounds
+
+Backdrop keys combine the selected screen, admitted monitor name and a live workspace number.
+Single-workspace mode uses the configured number while that workspace exists, then falls back
+to the group's active workspace or lowest live number. Removing a workspace preserves the
+configured number, so recreating it restores the user's selection. An empty admitted group has
+no backdrop key and clears previous images; it also defers legacy configuration migration.
+Monitor renaming uses the new monitor's namespace instead of a previous decoded image.
+
+On the current X11 backend, all outputs on the selected screen share its EWMH workspace group.
+Absent WM metadata retains the SDK's single-workspace fallback. Typed malformed or changing
+metadata is diagnostic and clears selection until a consistent observation returns. Workspace
+changes retire menus and queued callbacks before repainting. Native window IDs remain stable
+when only workspace selection changes. Other image placement/cycling policy and native Wayland
+workspace groups remain separate milestone contracts.
 
 The bounded `scales.hexdesktop.json` native action profile remains the fallback for actions
 without an explicit Xfconf override. `scales.json` remains the separate exact-scale profile;

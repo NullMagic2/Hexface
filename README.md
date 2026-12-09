@@ -31,7 +31,7 @@ The second command prints the build/configuration capability manifest and needs 
 ./target/debug/hextk-desktop-session --session-manager-capabilities
 ```
 
-The build produces the desktop/session host, display-scaling controller, session logout utility, and session settings utility. The `hextk-desktop-session` command name is retained for launcher compatibility.
+The build produces the desktop/session host, display-scaling controller, session logout utility, session settings utility, and standalone `hexdesktop` component. The `hextk-desktop-session` command name is retained for launcher compatibility.
 
 ## Session selection
 
@@ -67,6 +67,7 @@ These views cover session preferences, saved sessions, application autostart, an
 
 | Folder | Responsibility |
 | --- | --- |
+| `hexdesktop/` | Desktop-only native process, typed startup and unique-owner command service |
 | `hexface-session/` | Native session authority, application protocols, startup, save/restore, system policy, settings, capabilities, and deployment |
 | `apps/hexface/` | Rust application package, desktop policies, compositor, and executable entry points |
 | `apps/xfce_session/` | Native desktop, panel, settings, and window-management interfaces |

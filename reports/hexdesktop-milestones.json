@@ -4,7 +4,7 @@
   "hextk_version": "0.5.0",
   "hextk_git_head": "88cb20b4e681acba2504e4c7022d7960468b95c7",
   "desktop_name": "hexdesktop",
-  "scope": "Plan hexdesktop, the Rust xfdesktop replacement within Hexface, against frozen xfdesktop 4.20.3 and installed libhextk-dev 0.5.0-1+hexface2. Nine milestones / 64 contracts (XD01–XD64) cover shared desktop behavior, current X11 compatibility, planned native Wayland platform work and explicit HexTk accessibility, fractional-DPI, unified-color and managed-deployment extensions. This is a source-discovery/planning deliverable: no hexdesktop implementation is claimed. Existing native desktop/policy services are reuse candidates only. Source acquisition and testing contribute zero implementation credit. Delegated Thunar/Garcon/libxfce4windowing behavior requires separate source/trace qualification; Native Wayland is an intended target with explicit XD57–XD64 implementation gaps; C binary extensions are not implicitly ported.",
+  "scope": "Track hexdesktop, the Rust xfdesktop replacement, against frozen xfdesktop 4.20.3 and installed HexTk 0.5.0. The inventory has 64 contracts across nine milestones: XD01 is implemented, XD02 is partial, and 62 remain gaps. The current standalone desktop runs on Linux/X11; native Wayland requires XD57–XD64. Source acquisition and testing add no implementation credit; delegated library behavior remains separately qualified.",
   "baseline": [
     {
       "id": "desktop",
@@ -1321,7 +1321,7 @@
     },
     "reports/hexdesktop-source-baseline.json": {
       "path": "reports/hexdesktop-source-baseline.json",
-      "sha256": "c18d1658f0a3577712deafce68a6dc194cf3f0e890e7f4c33f37d87a304e7a15",
+      "sha256": "4f1df5aff3b83098dfe80de198d3efb9783c316560237e7ace5ac4d7534d7fcb",
       "anchors": [
         {
           "text": "\"archive_sha256\":",
@@ -1350,6 +1350,118 @@
           "line": 102
         }
       ]
+    },
+    "hexdesktop/mod.rs": {
+      "path": "hexdesktop/mod.rs",
+      "sha256": "08bb6ec40732bd682ebc79640e15a817ba33402f742a7ebc631f45d18b50fc6b",
+      "anchors": [
+        {
+          "text": "pub fn command(",
+          "line": 38
+        }
+      ]
+    },
+    "hexdesktop/options.rs": {
+      "path": "hexdesktop/options.rs",
+      "sha256": "0135564930553a8b25b647e05222fc503d2a8ae2478473b4ada4eb8b5bbcd0e2",
+      "anchors": [
+        {
+          "text": "pub fn parse(",
+          "line": 60
+        }
+      ]
+    },
+    "hexdesktop/native.rs": {
+      "path": "hexdesktop/native.rs",
+      "sha256": "08c7eb6573d09b2209c5196b60965c91d3fe54b0a96f319ea2a40d4a095a8e10",
+      "anchors": [
+        {
+          "text": "pub(super) fn run(",
+          "line": 204
+        },
+        {
+          "text": "fn surface(",
+          "line": 81
+        },
+        {
+          "text": "fn execute(",
+          "line": 121
+        }
+      ]
+    },
+    "apps/hexface/src/hexdesktop_main.rs": {
+      "path": "apps/hexface/src/hexdesktop_main.rs",
+      "sha256": "5cddee7ccb961235f42d7ae4f9484753c3477546175bd759563e0916692ac4b2",
+      "anchors": [
+        {
+          "text": "fn main(",
+          "line": 4
+        }
+      ]
+    },
+    "apps/hexface/Cargo.toml": {
+      "path": "apps/hexface/Cargo.toml",
+      "sha256": "f9a81f6cd123d5fd57512fc18a10161c14839f61a936ef925e3c4bc0958281b9",
+      "anchors": [
+        {
+          "text": "name = \"hexdesktop\"",
+          "line": 36
+        }
+      ]
+    },
+    "apps/hexface/tests/hexdesktop_native.rs": {
+      "path": "apps/hexface/tests/hexdesktop_native.rs",
+      "sha256": "d96c60fbc50131698c4f5df7b78dff1497c2a2526fcde1ce55c820063413f0c4",
+      "anchors": [
+        {
+          "text": "fn startup_information_and_remote_only_failures_never_claim_a_desktop(",
+          "line": 251
+        },
+        {
+          "text": "fn bounded_duration_ends_the_component_and_releases_its_surface(",
+          "line": 483
+        },
+        {
+          "text": "fn desktop_surfaces_and_real_remote_actions_are_independent_of_panel_wm_and_session(",
+          "line": 293
+        },
+        {
+          "text": "fn quit_cancels_wm_wait_and_simultaneous_startups_keep_one_owner(",
+          "line": 445
+        }
+      ]
+    },
+    "hexdesktop/service.rs": {
+      "path": "hexdesktop/service.rs",
+      "sha256": "3d8fdcb4ed71f6628e6044484562941cadf8f7bbae0c56f5d2086da4998b6548",
+      "anchors": [
+        {
+          "text": "pub fn acquire(",
+          "line": 44
+        },
+        {
+          "text": "fn typed_action(",
+          "line": 126
+        },
+        {
+          "text": "pub fn poll(",
+          "line": 204
+        },
+        {
+          "text": "fn dispatch(",
+          "line": 254
+        }
+      ]
+    },
+    "apps/hexface/tests/hexdesktop_options.rs": {
+      "path": "apps/hexface/tests/hexdesktop_options.rs",
+      "sha256": "6bfe1bd0694ed5032061c64dbe2f92216cd8b579b89a49adef127fbf64bd4e97",
+      "anchors": [
+        {
+          "text": "fn every_action_subset_selects_only_the_upstream_priority_winner(",
+          "line": 12
+        }
+      ]
     }
   },
   "behaviors": [
@@ -1360,9 +1472,9 @@
       "trigger": "Start the new desktop component.",
       "expected": "Construct a desktop role with typed startup options and explicit Linux/X11 support; preserve desktop-only responsibility independently of panel, WM and session authority.",
       "edge_cases": "A help/version query must not claim a live desktop; unsupported backends fail explicitly.",
-      "rust_plan": "Create application-owned Rust desktop services over the installed HexTk SDK. Existing native desktop hosting is a reuse candidate; a new component is not implemented by naming it.",
+      "rust_plan": "Implemented an independent hexdesktop binary and root hexdesktop/ component over the installed HexTk SDK. Typed startup creates real desktop-only surfaces with desktop window hints, exact monitor bounds/scale, explicit Linux/X11 capability, bounded duration and owned cleanup. Help/version do not need a display or claim the service. Native Wayland fails explicitly; no panel, WM or session authority is created.",
       "acceptance": "Run a private display/bus with temporary roots; compare startup roles, missing display/config results and process lifetime.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P0",
       "source_refs": [
         {
@@ -1380,30 +1492,50 @@
       ],
       "rust_refs": [
         {
-          "file": "apps/xfce_session/shell.rs",
+          "file": "hexdesktop/mod.rs",
           "anchor": 0
         },
         {
-          "file": "apps/xfce_session/shell.rs",
-          "anchor": 1
-        },
-        {
-          "file": "reports/hexdesktop-source-baseline.json",
+          "file": "hexdesktop/options.rs",
           "anchor": 0
         },
         {
-          "file": "reports/hexdesktop-source-baseline.json",
+          "file": "hexdesktop/native.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexdesktop/native.rs",
           "anchor": 1
         },
         {
-          "file": "reports/hexdesktop-source-baseline.json",
-          "anchor": 2
+          "file": "apps/hexface/src/hexdesktop_main.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/Cargo.toml",
+          "anchor": 0
         }
       ],
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/hexdesktop_native.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/tests/hexdesktop_native.rs",
+          "anchor": 1
+        }
+      ],
       "depends_on": [],
       "contract_kind": "upstream-parity",
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked --test hexdesktop_native --test hexdesktop_options -- --test-threads=1",
+          "cargo check --offline --locked --bin hexdesktop"
+        ],
+        "scope": "Seven scoped scenarios cover startup, real native surfaces/pixels at 125%, command dispatch, ownership races and cleanup. Full upstream parity and later XD contracts remain separate."
+      }
     },
     {
       "id": "XD02",
@@ -1412,9 +1544,9 @@
       "trigger": "Invoke reload, next, menu, window list, arrange, debug or quit while a desktop is running.",
       "expected": "Target one current component with the source command ordering and typed action arguments; a second ordinary startup reports an existing instance.",
       "edge_cases": "Remote-only requests with no owner, malformed arguments, owner replacement and simultaneous commands must have explicit results.",
-      "rust_plan": "Define a Rust command/owner adapter for the frozen GApplication-facing behavior and native role; retain required compatibility identifiers without importing GLib.",
+      "rust_plan": "Implemented one org.xfce.xfdesktop owner, rejection of competing startup, current unique-owner pinning without replacement retry, exact source action precedence, typed org.gtk.Actions and org.gtk.Application/CommandLine adapters. Reload, debug and quit execute against the real desktop. Remaining: next wallpaper needs XD13–XD15; application/window-list menus need XD45/XD46; icon arrangement needs XD21–XD24. Those actions return explicit missing-capability errors and are not claimed implemented.",
       "acceptance": "Independent clients invoke all actions and conflicting flags; observe exactly one selected action and no duplicate desktop.",
-      "status": "gap",
+      "status": "partial",
       "priority": "P0",
       "source_refs": [
         {
@@ -1430,13 +1562,57 @@
           "anchor": 2
         }
       ],
-      "rust_refs": [],
-      "test_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexdesktop/service.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexdesktop/service.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexdesktop/service.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexdesktop/service.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hexdesktop/native.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexdesktop/options.rs",
+          "anchor": 0
+        }
+      ],
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/hexdesktop_native.rs",
+          "anchor": 2
+        },
+        {
+          "file": "apps/hexface/tests/hexdesktop_native.rs",
+          "anchor": 3
+        },
+        {
+          "file": "apps/hexface/tests/hexdesktop_options.rs",
+          "anchor": 0
+        }
+      ],
       "depends_on": [
         "XD01"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked --test hexdesktop_native --test hexdesktop_options -- --test-threads=1"
+        ],
+        "scope": "Independent D-Bus clients exercise typed actions/CommandLine, all 256 action-flag subsets, missing owner, owner replacement, competing startup and quit during WM wait. The missing action bodies retain partial implementation status."
+      }
     },
     {
       "id": "XD03",
@@ -3929,7 +4105,7 @@
     "summary_heading": "Implementation by milestone",
     "section_label": "Milestone",
     "search_placeholder": "Try XD01, wallpaper, clipboard, Thunar, DPI…",
-    "scoring_note": "Initial hexdesktop inventory: all 64 contracts are implementation gaps (0%). Equal credit per contract: implemented 100%, partial 50%, gap/retained/source-needed 0%. Downloading source, reusing generic UI code and running tests do not by themselves implement a contract. Every milestone has its own implementation percentage; filters preserve the full denominator. Completed goals remain visible by default.",
+    "scoring_note": "Code status only: XD01 implemented (100%), XD02 partial (50%), 62 contracts gap (0%). Equal contract weighting gives M01 25.0% and the full inventory 2.3%. Testing/source acquisition add no credit. Partial uses the established fixed 50% weight; it is not a count of all upstream action bodies. Completed goals remain visible by default; filters preserve full denominators.",
     "focus_cards": [
       {
         "area": "M01 · Foundation and desktop ownership",
@@ -3948,7 +4124,7 @@
   "guidance": {
     "Frozen source and current state": [
       "hexdesktop is the new component name; xfdesktop remains the upstream reference and required protocol/CLI compatibility identity. xfdesktop 4.20.3 is the newest release listed in the official 4.20 archive at review time. The archive is hash-pinned and all 337 regular files are inventoried and compared byte-for-byte; no legacy application/build script was run.",
-      "The 64-contract inventory starts at 0% implementation. Existing native desktop surfaces, file buttons, panel menus, Xfconf helpers and display/color policy are reuse candidates, not proof that the new xfdesktop contracts are implemented. Planned acceptances and upstream test pointers have not been run.",
+      "The initial source-only inventory was 0%. Scoped Rust implementation now supplies the XD01 desktop-only process and part of XD02 command/ownership behavior. The full inventory is 2.3% using fixed status weights. Wallpaper cycling, desktop menus and icon arrangement remain explicitly unimplemented; existing shared UI services do not establish later XD parity.",
       "Native Wayland is an intended Hexface/hexdesktop target. The current runnable implementation and installed SDK integration are X11-based. M09 (XD57–XD64) explicitly tracks missing Wayland SDK/compositor, surface, input/popup, output/scale, data-transfer, window/workspace and color/presentation work. XWayland is compatibility, not native Wayland completion; Thunarx C binary modules are not imported."
     ],
     "Milestone exit criteria": [
@@ -3971,28 +4147,31 @@
       "Use existing shared output identity/scale/color contracts. Wallpapers, icons and previews remain working-color resources; the compositor owns output encoding. Fractional DPI and unified ICC adoption are labelled HexTk extensions, not upstream xfdesktop features inferred from Cairo/GTK."
     ],
     "Acceptance and release gates": [
-      "Source discovery is complete for the xfdesktop archive, not for every delegated library. The main overview U02 links here as a source-backed implementation gap; its score stays 0% until scoped Rust code implements the contracts. U03–U08 still need their own source baselines.",
+      "Source discovery is complete for the xfdesktop archive, not every delegated library. U02 now records a partial component; the detailed XD inventory is 2.3%. The overview retains its coarse fixed status weighting, so its partial weight must not be read as 50% full xfdesktop parity. U03–U08 still need their own baselines.",
       "Run future upstream and Rust fixtures on separate private X11 servers/session buses and temporary XDG directories. Compare trigger, pre-state, ordered protocol/file events, post-state and visible pixels/errors. Never use the live desktop or user files as mutation fixtures.",
       "Use fake file-manager, thumbnail, trash, device and AccountsService endpoints. Harmless files/executables exercise trust decisions, cancellation, conflicts, read-only paths, late results, replaced owners and interrupted persistence. Backend admission is distinct from completed file operations.",
       "Cross UI, image, menu and DND scenarios over 100/125/150/175/200 percent, tiny/staggered/mirrored/mixed outputs, negative origins and hotplug. Record working-image and final-output color evidence separately; optical calibration is not inferred from digital pixel tests.",
-      "Testing adds neither implementation credit nor penalty. No Rust implementation or upstream differential acceptance is performed by this planning task. Source/hash/signature-inventory and HTML structure/filter checks validate the artifact only. Full upstream equivalence, physical hardware and deployment/release approval remain separate."
+      "Testing adds no implementation credit or penalty. Seven scoped Rust/native scenarios qualify only the XD01/XD02 implementation; full upstream differential equivalence, physical hardware and deployment/release qualification remain separate. Exact source/hash/signature inventories and HTML checks validate the report artifact."
     ]
   },
   "validation_summary": {
     "date": "2026-12-09",
-    "scope": "Source acquisition, exact regular-file/archive identity, protocol inventory, source anchors, milestone DAG and offline report structure/filters only. No Rust/native/upstream runtime acceptance.",
+    "scope": "Frozen source/report artifact validation plus seven scoped XD01/XD02 model/native checks. No full upstream differential, native Wayland or hardware acceptance.",
     "testing_counts": false,
     "implementation_credit_from_validation": 0,
-    "passed_scenarios": 0,
+    "passed_scenarios": 7,
     "failed_scenarios": 0,
-    "suites": {},
+    "suites": {
+      "hexdesktop_options": 3,
+      "hexdesktop_native": 4
+    },
     "checks": [
       "337 regular source-file hashes match the downloaded reference archive",
       "Five bundled XML interfaces have exact typed methods/signals recorded",
-      "64 unique XD contracts across nine milestones; all initial scores 0%; every dependency stays within the inventory",
+      "64 unique XD contracts across nine milestones; XD01 implemented, XD02 partial and 62 gaps; every dependency stays within the inventory",
       "Shared renderer validates source hashes/line anchors/archive membership and report freshness",
       "HTML is standalone; completed-goal visibility, filters, search, dependency reveal and reset are checked separately"
     ],
-    "visual_preview": "HTML structure and executed filters are checked offline; no application implementation preview is claimed."
+    "visual_preview": "Private Xvfb/D-Bus observers verified desktop window metadata and background pixels at 125%; host settings were untouched."
   }
 }

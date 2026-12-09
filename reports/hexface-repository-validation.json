@@ -45,7 +45,7 @@
     "session_percent": 100,
     "overview_contracts_implemented": 89,
     "overview_contracts_total": 96,
-    "overview_percent": 92.7,
+    "overview_percent": 93.2,
     "source_discovery_completed": [
       "U01",
       "U02"
@@ -59,7 +59,7 @@
       "U08"
     ],
     "source_discovery_percent": 25,
-    "component_matrix_implementation_percent": 12.5
+    "component_matrix_implementation_percent": 18.75
   },
   "limits": [
     "Current runnable backend is Linux/X11. Native Wayland is intended, with unimplemented platform/compositor services tracked explicitly in XD57–XD64.",
@@ -75,7 +75,7 @@
       "source_files_verified": 337,
       "planned_contracts": 64,
       "milestones": 9,
-      "implementation_percent": 0,
+      "implementation_percent": 2.34375,
       "native_wayland": "Intended target; XD57–XD64 track missing backend/compositor/platform work. Current runnable backend remains X11.",
       "unbaselined_components": [
         "U03",
@@ -84,7 +84,23 @@
         "U06",
         "U07",
         "U08"
-      ]
+      ],
+      "implemented_contracts": [
+        "XD01"
+      ],
+      "partial_contracts": [
+        "XD02"
+      ],
+      "gap_contracts": 62,
+      "local_implementation_commit": "d5ca0d5",
+      "validation": {
+        "hexdesktop_options": 3,
+        "hexdesktop_native": 4,
+        "integrated_private_tests": "Seven scenarios passed in the original working tree after cherry-picking into main.",
+        "main_local_type_check": "cargo check --offline --locked --bin hexdesktop passed",
+        "testing_counts_as_implementation": false
+      },
+      "limitations": "XD02 still lacks wallpaper cycling, desktop application/window menus and icon arrangement. Native Wayland remains unimplemented."
     },
     "menu_caption_assessment": {
       "evidence": "reports/hexface-menu-rendering-assessment.json",
@@ -122,6 +138,21 @@
       ],
       "standalone_repository_type_check": "cargo check --offline --locked --all-targets passed against installed libhextk-dev 0.5.0-1+hexface2; ten changed application source/test files match the runtime-qualified original checkout.",
       "demo_smoke": "Cached-build private Xvfb demo (--headless --duration 3) completed with session exit 0 and window-manager exit 0; no full compilation was repeated."
+    },
+    "hexdesktop_local_build": {
+      "version": 2,
+      "sdk_manifest": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/Cargo.toml",
+      "sdk_checksum_manifest": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/.cargo-checksum.json",
+      "sdk_checksum_manifest_sha256": "d378f32716485503bc9b6fb61f56476f241a4faf0a2c661c005fbeba967ae8ff",
+      "sdk_manifest_sha256": "29f6589695e57e9e25b0b3d12b023a2ff1b11326953d471c88f1f90c85aaec38",
+      "cargo_lock_sha256": "7763e3f3346a97becdd83c4f2209349130eb790a5aaf149037ddbab1a3f1f8a0",
+      "binaries": {
+        "hextk-desktop-session": "007aedfef4b34efd8e300699e30f56e9453d23c55cfaca2b1a31a1a85a170b32",
+        "hextk-display-scaling": "61cbb109490c931eb74dcbc407ff417f978eb5f4c4bed7f1165df7362f9ffbff",
+        "hexface-session-logout": "c80882bfef441b46dbe034733fd1941c8c0835f2e4945934da9dd2b743fb4a24",
+        "hexface-session-settings": "7cac82a0e0bb9bd8a379f329a4ce173ed91ce06d0781d8860b4291948263ccd6",
+        "hexdesktop": "fa925a60e8eb0ce10637a665be865a9315d7ddd422e8e610d9d7b47e0ec2668f"
+      }
     }
   },
   "historical_validation_note": "The original build hashes, 354 development acceptance passes and 22 relocation checks below predate the native menu/UI follow-up. They were not all rerun for that follow-up; current scoped checks are recorded separately."

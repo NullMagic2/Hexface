@@ -60,6 +60,8 @@ pub(super) struct Actions {
     generation: u64,
     pending: Rc<RefCell<VecDeque<Request>>>,
     error: Option<String>,
+    settings: Option<super::settings::Snapshot>,
+    screen: u32,
 }
 impl Actions {
     pub(super) fn new(
@@ -81,7 +83,117 @@ impl Actions {
             generation: 0,
             pending: Rc::new(RefCell::new(VecDeque::new())),
             error: None,
+            settings: None,
+            screen: display.get_default_screen().get_number() as u32,
         }
+    }
+    pub(super) fn apply_settings(&mut self, settings: super::settings::Snapshot) -> Result<()> {
+        self.close();
+        self.settings = Some(settings);
+        self.refresh_icons(false)
+    }
+    fn configured(&self, path: &str) -> Option<&crate::xfconf::XfconfValue> {
+        self.settings.as_ref().and_then(|s| s.explicit(path))
+    }
+    fn flag(&self, path: &str, fallback: bool) -> bool {
+        match self.configured(path) {
+            Some(crate::xfconf::XfconfValue::Bool(b)) => *b,
+            _ => fallback,
+        }
+    }
+    fn icon_size(&self) -> i32 {
+        match self.configured("/desktop-icons/icon-size") {
+            Some(crate::xfconf::XfconfValue::U32(n)) => *n as i32,
+            _ => 32,
+        }
+    }
+    fn icons_enabled(&self) -> bool {
+        self.policy.icons
+            && !matches!(
+                self.configured("/desktop-icons/style"),
+                Some(crate::xfconf::XfconfValue::I32(0 | 1))
+            )
+    }
+    fn backdrop_prefix(&self, output: &str) -> String {
+        let workspace = match self
+            .settings
+            .as_ref()
+            .and_then(|s| s.values.get("/backdrop/single-workspace-number"))
+        {
+            Some(super::settings::Observation {
+                value: crate::xfconf::XfconfValue::I32(n),
+                ..
+            }) => *n as u32,
+            _ => 0,
+        };
+        format!(
+            "/backdrop/screen{}/monitor{output}/workspace{workspace}",
+            self.screen
+        )
+    }
+    fn effective_policy(&self, mut policy: Policy) -> Result<Policy> {
+        use crate::xfconf::XfconfValue as V;
+        for view in &self.views {
+            let prefix = self.backdrop_prefix(&view.output);
+            let Some(V::String(image)) = self.configured(&format!("{prefix}/last-image")) else {
+                continue;
+            };
+            let current = if image.is_empty() {
+                None
+            } else {
+                Some(PathBuf::from(image))
+            };
+            if current.as_ref().is_some_and(|p| !p.is_absolute()) {
+                return Err("Xfconf wallpaper path must be absolute".into());
+            }
+            let mut images = policy
+                .backdrop(&view.output)
+                .map(|b| b.images.clone())
+                .unwrap_or_default();
+            if let Some(file) = &current {
+                if !images.contains(file) {
+                    images = match file.parent().map(std::fs::read_dir) {
+                        Some(Ok(entries)) => entries
+                            .filter_map(|e| e.ok())
+                            .map(|e| e.path())
+                            .filter(|p| {
+                                p.extension().and_then(|s| s.to_str()).is_some_and(|s| {
+                                    ["png", "jpg", "jpeg", "webp", "bmp"]
+                                        .contains(&s.to_ascii_lowercase().as_str())
+                                })
+                            })
+                            .take(MAX_ITEMS)
+                            .collect(),
+                        _ => vec![],
+                    };
+                    images.sort();
+                    if !images.contains(file) {
+                        images.push(file.clone());
+                    }
+                }
+            }
+            let enabled = self.flag(&format!("{prefix}/backdrop-cycle-enable"), false)
+                && !matches!(
+                    self.configured(&format!("{prefix}/image-style")),
+                    Some(V::I32(0))
+                );
+            policy.backdrops.insert(
+                view.output.clone(),
+                super::policy::Backdrop {
+                    enabled,
+                    images,
+                    current,
+                },
+            );
+        }
+        Ok(policy)
+    }
+    pub(super) fn workspace_count(&self) -> Result<u32> {
+        let snapshot = self
+            .runtime
+            .context()
+            .wait_future(self.backend.snapshot(), WAIT)??;
+        Ok((snapshot.workspace_names.len().max(1) as u32).min(64))
     }
     pub(super) fn reload(&mut self, directory: Option<PathBuf>) -> Result<()> {
         self.close();
@@ -160,7 +272,7 @@ impl Actions {
             let Some(name) = entry.file_name().to_str().map(str::to_owned) else {
                 continue;
             };
-            if name.starts_with('.') {
+            if name.starts_with('.') && !self.flag("/desktop-icons/show-hidden-files", false) {
                 continue;
             }
             if items.len() >= MAX_ITEMS {
@@ -214,11 +326,13 @@ impl Actions {
         Ok(items)
     }
     fn refresh_icons(&mut self, sorted: bool) -> Result<()> {
-        let items = if self.policy.icons {
+        let items = if self.icons_enabled() {
             self.files(sorted)?
         } else {
             vec![]
         };
+        let icon_size = self.icon_size();
+        let show_tooltips = self.flag("/desktop-icons/show-tooltips", true);
         for view in &mut self.views {
             for child in view.files.children() {
                 view.files.remove(&child)?;
@@ -233,7 +347,8 @@ impl Actions {
                     crate::box_layout::BoxOrientation::Vertical,
                     4,
                 );
-                cell.widget().set_size_request(96, 76)?;
+                cell.widget()
+                    .set_size_request((icon_size + 32).max(96), (icon_size + 44).max(76))?;
                 let image = Image::new_from_icon_name(
                     Some(if file.directory {
                         "folder"
@@ -243,13 +358,17 @@ impl Actions {
                     crate::icon_set::IconSize::DIALOG,
                     Rc::new(self.runtime.window_environment().icon_theme()),
                 )?;
-                image.set_pixel_size(32)?;
+                image.set_pixel_size(icon_size)?;
                 let label = Label::new(&file.name);
                 label.set_line_wrap(true)?;
                 label.set_max_width_chars(12)?;
                 cell.pack_start(OwnedWidget::new(image), false, true, 0)?;
                 cell.pack_start(OwnedWidget::new(label), false, true, 0)?;
-                cell.widget().set_tooltip_text(Some(&file.name))?;
+                cell.widget().set_tooltip_text(if show_tooltips {
+                    Some(&file.name)
+                } else {
+                    None
+                })?;
                 cell.widget().show_all()?;
                 view.files.insert(OwnedWidget::new(cell.clone()), -1)?;
                 view.icons.push((file.name.clone(), cell.widget()));
@@ -262,7 +381,7 @@ impl Actions {
             return Ok(());
         }
         self.policy = Policy::load(&self.path)?;
-        if !self.policy.icons {
+        if !self.icons_enabled() {
             return Ok(());
         }
         let current = self.policy.clone();
@@ -275,12 +394,13 @@ impl Actions {
         self.policy = next;
         self.refresh_icons(true)
     }
-    pub(super) fn next(&mut self) -> Result<()> {
+    pub(super) fn next(&mut self, worker: &super::settings::Worker) -> Result<()> {
         if self.views.is_empty() {
             return Ok(());
         }
         let current = Policy::load(&self.path)?;
-        let mut next = current.clone();
+        let effective = self.effective_policy(current.clone())?;
+        let mut next = effective.clone();
         let outputs = self
             .views
             .iter()
@@ -291,12 +411,86 @@ impl Actions {
             return Ok(());
         }
         Self::validate_images(&next, &outputs)?;
-        // Re-read before publication; a different writer's policy is never silently replaced.
         if Policy::load(&self.path)? != current {
             return Err("Desktop action settings changed during wallpaper selection".into());
         }
-        next.save(&self.path)?;
-        self.policy = next;
+        let mut native = current.clone();
+        let mut edits = vec![];
+        for output in &outputs {
+            let prefix = self.backdrop_prefix(output);
+            let property = format!("{prefix}/last-image");
+            if let Some(snapshot) = &self.settings {
+                if let Some(old) = snapshot.values.get(&property).filter(|v| v.explicit) {
+                    if effective.backdrop(output).and_then(|b| b.current.as_ref())
+                        == next.backdrop(output).and_then(|b| b.current.as_ref())
+                    {
+                        continue;
+                    }
+                    if old.locked {
+                        return Err(
+                            format!("Desktop wallpaper property is locked: {property}").into()
+                        );
+                    }
+                    let value = next
+                        .backdrop(output)
+                        .and_then(|b| b.current.as_ref())
+                        .ok_or("Next wallpaper disappeared")?;
+                    edits.push((
+                        snapshot.owner.clone(),
+                        property,
+                        old.value.clone(),
+                        crate::xfconf::XfconfValue::String(
+                            value.to_str().ok_or("Wallpaper path is not UTF-8")?.into(),
+                        ),
+                    ));
+                    continue;
+                }
+            }
+            if let Some(backdrop) = next.backdrop(output) {
+                let key = if current.backdrops.contains_key(output) {
+                    output.clone()
+                } else {
+                    "*".into()
+                };
+                native.backdrops.insert(key, backdrop.clone());
+            }
+        }
+        for (owner, path, expected, value) in edits {
+            let response = worker.edit(owner, path.clone(), Some(expected), Some(value.clone()))?;
+            let deadline = std::time::Instant::now() + Duration::from_secs(5);
+            loop {
+                match response.try_recv() {
+                    Ok(result) => {
+                        result.map_err(|e|format!("Wallpaper settings publication failed: {e}; earlier outputs may have changed"))?;
+                        break;
+                    }
+                    Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                        return Err("Desktop settings worker disconnected".into());
+                    }
+                    Err(std::sync::mpsc::TryRecvError::Empty) => (),
+                }
+                if std::time::Instant::now() >= deadline {
+                    return Err(
+                        "Desktop settings publication timed out; inspect readback before retrying"
+                            .into(),
+                    );
+                }
+                self.runtime.main_loop().main_iteration_do(false)?;
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            if let Some(snapshot) = &mut self.settings {
+                if let Some(old) = snapshot.values.get_mut(&path) {
+                    old.value = value;
+                }
+            }
+        }
+        if native != current {
+            if Policy::load(&self.path)? != current {
+                return Err("Native desktop settings changed during Xfconf publication; inspect earlier output updates before retrying".into());
+            }
+            native.save(&self.path)?;
+        }
+        self.policy = native;
         Ok(())
     }
     fn validate_images(policy: &Policy, outputs: &[String]) -> Result<()> {
@@ -313,17 +507,56 @@ impl Actions {
         let outputs = self
             .views
             .iter()
+            .filter(|v| {
+                !matches!(
+                    self.configured(&format!("{}/image-style", self.backdrop_prefix(&v.output))),
+                    Some(crate::xfconf::XfconfValue::I32(0))
+                )
+            })
             .map(|v| v.output.clone())
             .collect::<Vec<_>>();
-        Self::validate_images(&self.policy, &outputs)?;
+        let effective = self.effective_policy(self.policy.clone())?;
+        Self::validate_images(&effective, &outputs)?;
         let mut css = String::new();
         for (index, view) in self.views.iter().enumerate() {
-            if let Some(file) = self
-                .policy
+            let prefix = self.backdrop_prefix(&view.output);
+            if let Some(crate::xfconf::XfconfValue::Array(rgba)) =
+                self.configured(&format!("{prefix}/rgba1"))
+            {
+                if matches!(
+                    self.configured(&format!("{prefix}/color-style")),
+                    Some(crate::xfconf::XfconfValue::I32(0))
+                ) {
+                    let parts = rgba
+                        .iter()
+                        .map(|v| match v {
+                            crate::xfconf::XfconfValue::Double(n) => *n,
+                            _ => 0.0,
+                        })
+                        .collect::<Vec<_>>();
+                    css.push_str(&format!("#hexdesktop-surface.hexdesktop-output-{index} {{ background-color: rgba({}, {}, {}, {}); }}",parts[0]*255.0,parts[1]*255.0,parts[2]*255.0,parts[3]));
+                }
+            }
+            if matches!(
+                self.configured(&format!("{prefix}/image-style")),
+                Some(crate::xfconf::XfconfValue::I32(0))
+            ) {
+                continue;
+            }
+            if let Some(file) = effective
                 .backdrop(&view.output)
                 .and_then(|b| b.current.as_ref())
             {
                 css.push_str(&format!("#hexdesktop-surface.hexdesktop-output-{index} {{ background-image: url(\"{}\"); background-size: cover; background-position: center; background-repeat: no-repeat; }}",policy::file_uri(file)?));
+            }
+        }
+        if self.flag("/desktop-icons/use-custom-font-size", false) {
+            if let Some(crate::xfconf::XfconfValue::Double(size)) =
+                self.configured("/desktop-icons/font-size")
+            {
+                css.push_str(&format!(
+                    "#hexdesktop-surface label {{ font-size: {size}pt; }}"
+                ));
             }
         }
         Ok(css)
@@ -428,7 +661,9 @@ impl Actions {
             return Ok(());
         }
         self.policy = Policy::load(&self.path)?;
-        if (primary && !self.policy.menu) || (!primary && !self.policy.windowlist) {
+        if (primary && !self.flag("/desktop-menu/show", self.policy.menu))
+            || (!primary && !self.flag("/windowlist-menu/show", self.policy.windowlist))
+        {
             return Ok(());
         }
         let index = self.active_view();

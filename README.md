@@ -55,7 +55,7 @@ wallpaper selections and saved icon order. For example:
 unchanged. `--arrange` sorts the admitted desktop file icons using the SDK's locale
 collation and saves their order. Application menus reuse the XDG catalog; window
 menus use current EWMH clients. The detailed milestones track the remaining
-wallpaper scheduling, Xfconf migration and full icon/window-menu policy separately.
+wallpaper scheduling and full icon/window-menu policy separately. Live monitor reconciliation and the typed Xfconf channel/migration layer are documented in [hexdesktop](hexdesktop/README.md).
 
 ## Session selection
 

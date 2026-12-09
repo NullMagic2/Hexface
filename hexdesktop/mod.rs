@@ -13,6 +13,7 @@ mod options;
 mod ownership;
 pub mod policy;
 mod service;
+pub mod settings;
 pub use options::{Action, Backend, Invocation, Options, parse};
 pub use service::{INTERFACE, PATH, SERVICE, Service, Startup, acquire};
 

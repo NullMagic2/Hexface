@@ -1391,3 +1391,218 @@ fn live_output_reconciliation_preserves_survivors_groups_clones_and_resumes_afte
     good(scene.run(&["--quit"]));
     assert!(scene.wait_exit(0).success());
 }
+
+fn xfconf_query(scene: &Scene, args: &[&str]) -> Output {
+    scene
+        .command("xfconf-query")
+        .args(["-c", "xfce4-desktop"])
+        .args(args)
+        .output()
+        .unwrap()
+}
+fn start_xfconf(scene: &mut Scene) -> usize {
+    let log = std::fs::File::create(
+        scene
+            .root
+            .join(format!("xfconf-{}.log", scene.children.len())),
+    )
+    .unwrap();
+    let index = scene.children.len();
+    scene.children.push(
+        scene
+            .command("/usr/lib/x86_64-linux-gnu/xfce4/xfconf/xfconfd")
+            .stdout(log.try_clone().unwrap())
+            .stderr(log)
+            .spawn()
+            .unwrap(),
+    );
+    scene.until("Private Xfconf became available", || {
+        scene.has_owner("org.xfce.Xfconf")
+    });
+    index
+}
+#[test]
+fn real_xfconf_migrates_live_values_updates_native_views_and_reconnects_without_restarting_desktop()
+{
+    let mut scene = Scene::new();
+    std::fs::create_dir_all(scene.root.join("Desktop")).unwrap();
+    std::fs::write(scene.root.join("Desktop/visible.txt"), b"fixture").unwrap();
+    std::fs::write(scene.root.join("Desktop/.hidden.txt"), b"fixture").unwrap();
+    let wallpaper = scene.root.join("backdrop.png");
+    png(&wallpaper, [90, 30, 160]);
+    let next_wallpaper = scene.root.join("z-next.png");
+    png(&next_wallpaper, [30, 160, 90]);
+    let channel = scene.root.join("config/xfce4/xfconf/xfce-perchannel-xml");
+    std::fs::create_dir_all(&channel).unwrap();
+    std::fs::write(channel.join("xfce4-desktop.xml"),format!(r#"<?xml version="1.0"?><channel name="xfce4-desktop" version="1.0">
+      <property name="desktop-menu" type="empty"><property name="show" type="bool" value="false"/></property>
+      <property name="desktop-icons" type="empty"><property name="icon-size" type="uint" value="80"/></property>
+      <property name="unrelated" type="string" value="keep user intent"/>
+      <property name="backdrop" type="empty"><property name="screen0" type="empty"><property name="monitor0" type="empty"><property name="image-path" type="string" value="{}"/><property name="backdrop-cycle-enable" type="bool" value="true"/></property></property></property>
+      </channel>"#,wallpaper.display())).unwrap();
+    // An absent service is recoverable: the desktop starts before its configuration daemon.
+    scene.start("settings", true);
+    scene.until("Desktop remains active without Xfconf", || {
+        scene.state("settings").is_some_and(|v| v["active"] == true)
+    });
+    let desktop_owner = scene.owner();
+    let daemon = start_xfconf(&mut scene);
+    let image = "/backdrop/screen0/monitorscreen/workspace0/last-image";
+    scene.until(
+        "Legacy settings migrate and paint through the native host",
+        || {
+            scene.state("settings").is_some_and(|v| {
+                v["settings"]["properties"][image]["value"] == wallpaper.to_str().unwrap()
+                    && v["settings"]["properties"]["/last-settings-migration-version"]["value"] == 1
+                    && scene.center_pixel(v["surfaces"][0]["id"].as_u64().unwrap()) == [90, 30, 160]
+            })
+        },
+    );
+    assert!(
+        !xfconf_query(&scene, &["-p", "/backdrop/screen0/monitor0/image-path"])
+            .status
+            .success()
+    );
+    assert!(output_text(&xfconf_query(&scene, &["-p", "/unrelated"])).contains("keep user intent"));
+    good(scene.run(&["--next"]));
+    scene.until("Next publishes and paints through Xfconf readback", || {
+        scene.state("settings").is_some_and(|v| {
+            v["settings"]["properties"][image]["value"] == next_wallpaper.to_str().unwrap()
+                && scene.center_pixel(v["surfaces"][0]["id"].as_u64().unwrap()) == [30, 160, 90]
+        })
+    });
+    assert!(
+        output_text(&xfconf_query(&scene, &["-p", image]))
+            .contains(next_wallpaper.to_str().unwrap())
+    );
+    good(xfconf_query(
+        &scene,
+        &[
+            "-p",
+            "/backdrop/screen0/monitorscreen/workspace0/image-style",
+            "-n",
+            "-t",
+            "int",
+            "-s",
+            "999",
+        ],
+    ));
+    scene.until("Malformed enum is visible and does not replace the last valid value",||scene.state("settings").is_some_and(|v|v["settings"]["errors"].as_array().is_some_and(|a|!a.is_empty()) && v["settings"]["properties"]["/backdrop/screen0/monitorscreen/workspace0/image-style"]["value"]==5));
+    scene.until("Explicit icon size reaches actual cells", || {
+        scene.state("settings").is_some_and(|v| {
+            v["desktop_actions"]["icons"][0]["items"][0]["bounds"][2]
+                .as_i64()
+                .is_some_and(|n| n >= 112)
+        })
+    });
+    good(scene.run(&["--menu"]));
+    assert_eq!(
+        scene.state("settings").unwrap()["desktop_actions"]["menu"]["open"],
+        false
+    );
+    good(xfconf_query(
+        &scene,
+        &["-p", "/desktop-menu/show", "-s", "true"],
+    ));
+    scene.until("Menu setting updates without reload", || {
+        scene
+            .state("settings")
+            .is_some_and(|v| v["settings"]["properties"]["/desktop-menu/show"]["value"] == true)
+    });
+    good(scene.run(&["--menu"]));
+    menu_ready(&scene, "settings");
+    good(xfconf_query(
+        &scene,
+        &["-p", "/desktop-menu/show", "-s", "false"],
+    ));
+    scene.until("Live disable retires an open native popup", || {
+        scene.state("settings").is_some_and(|v| {
+            v["settings"]["properties"]["/desktop-menu/show"]["value"] == false
+                && v["desktop_actions"]["menu"]["open"] == false
+        })
+    });
+    good(xfconf_query(
+        &scene,
+        &[
+            "-p",
+            "/desktop-icons/show-hidden-files",
+            "-n",
+            "-t",
+            "bool",
+            "-s",
+            "true",
+        ],
+    ));
+    scene.until("Live file visibility reaches actual cells", || {
+        scene.state("settings").is_some_and(|v| {
+            v["desktop_actions"]["icons"][0]["items"]
+                .as_array()
+                .is_some_and(|a| a.len() == 2)
+        })
+    });
+    good(xfconf_query(&scene, &["-p", "/desktop-menu/show", "-r"]));
+    scene.until(
+        "Reset restores default without an implicit override",
+        || {
+            scene.state("settings").is_some_and(|v| {
+                v["settings"]["properties"]["/desktop-menu/show"]["default"] == true
+            })
+        },
+    );
+    let previous = scene.state("settings").unwrap()["settings"]["owner"].clone();
+    scene.children[daemon].kill().unwrap();
+    scene.children[daemon].wait().unwrap();
+    scene.until("Configuration owner disappears", || {
+        !scene.has_owner("org.xfce.Xfconf")
+    });
+    start_xfconf(&mut scene);
+    scene.until("Worker adopts a replacement Xfconf owner", || {
+        scene.state("settings").is_some_and(|v| {
+            v["settings"]["owner"].is_string()
+                && v["settings"]["owner"] != previous
+                && v["settings_error"].is_null()
+        })
+    });
+    assert_eq!(scene.owner(), desktop_owner);
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(0).success());
+}
+#[test]
+fn real_xfconf_kiosk_locks_prevent_wallpaper_publication_and_preserve_intent() {
+    let mut scene = Scene::new();
+    let red = scene.root.join("red.png");
+    let blue = scene.root.join("blue.png");
+    png(&red, [190, 20, 30]);
+    png(&blue, [20, 30, 190]);
+    action_profile(
+        &scene,
+        serde_json::json!({"version":1,"backdrops":{"*":{"enabled":true,"images":[red,blue],"current":red}}}),
+    );
+    let defaults = scene.root.join("empty/xfce4/xfconf/xfce-perchannel-xml");
+    std::fs::create_dir_all(&defaults).unwrap();
+    std::fs::write(defaults.join("xfce4-desktop.xml"),format!(r#"<?xml version="1.0"?><channel name="xfce4-desktop" version="1.0" unlocked="root"><property name="backdrop" type="empty"><property name="screen0" type="empty"><property name="monitorscreen" type="empty"><property name="workspace0" type="empty"><property name="last-image" type="string" value="{}"/><property name="backdrop-cycle-enable" type="bool" value="true"/></property></property></property></property></channel>"#,red.display())).unwrap();
+    start_xfconf(&mut scene);
+    scene.start("locked", true);
+    let image = "/backdrop/screen0/monitorscreen/workspace0/last-image";
+    scene.until("Native worker observes real kiosk locks", || {
+        scene
+            .state("locked")
+            .is_some_and(|v| v["settings"]["properties"][image]["locked"] == true)
+    });
+    let before = std::fs::read(scene.root.join("scales.hexdesktop.json")).unwrap();
+    let response = scene.run(&["--next"]);
+    assert!(!response.status.success());
+    assert!(output_text(&response).contains("locked"));
+    assert_eq!(
+        std::fs::read(scene.root.join("scales.hexdesktop.json")).unwrap(),
+        before
+    );
+    let state = scene.state("locked").unwrap();
+    assert_eq!(
+        scene.center_pixel(state["surfaces"][0]["id"].as_u64().unwrap()),
+        [190, 20, 30]
+    );
+    assert!(output_text(&xfconf_query(&scene, &["-p", image])).contains(red.to_str().unwrap()));
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}

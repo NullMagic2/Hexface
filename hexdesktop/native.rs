@@ -33,6 +33,11 @@ struct Host {
     output_wire: X11Connection,
     output_poll: Instant,
     surface_generation: u64,
+    settings_worker: super::settings::Worker,
+    settings: Option<super::settings::Snapshot>,
+    settings_error: Option<String>,
+    settings_apply_error: Option<String>,
+    settings_topology_pending: Option<(Vec<super::settings::MonitorName>, u32)>,
     ownership: Option<DesktopOwner>,
     actions: super::actions::Actions,
     style: crate::css::CssProvider,
@@ -211,6 +216,18 @@ impl Host {
         self.windows = next;
         self.monitors = chosen;
         self.observed = canonical;
+        self.settings_topology_pending = Some((
+            self.observed
+                .iter()
+                .map(|m| super::settings::MonitorName {
+                    screen: self.display.get_default_screen().get_number() as u32,
+                    index: m.index,
+                    connector: m.snapshot.plug_name.clone(),
+                    model: m.snapshot.model.clone(),
+                })
+                .collect(),
+            self.actions.workspace_count()?,
+        ));
         self.apply_appearance(
             &DesktopComponentPreferences::load(&DesktopComponentPreferences::path_for(
                 &self.config,
@@ -218,6 +235,36 @@ impl Host {
             .desktop_color,
         )?;
         Ok(())
+    }
+    fn poll_settings(&mut self) {
+        if let Some((monitors, count)) = &self.settings_topology_pending {
+            if self
+                .settings_worker
+                .topology(monitors.clone(), *count)
+                .is_ok()
+            {
+                self.settings_topology_pending = None;
+            }
+        }
+        if let Some(update) = self.settings_worker.poll() {
+            match update {
+                Ok(snapshot) => {
+                    self.settings_error = None;
+                    if self.settings.as_ref() != Some(&snapshot) {
+                        self.settings = Some(snapshot.clone());
+                        let result = (|| -> Result<()> {
+                            self.actions.apply_settings(snapshot)?;
+                            let preferences = DesktopComponentPreferences::load(
+                                &DesktopComponentPreferences::path_for(&self.config),
+                            )?;
+                            self.apply_appearance(&preferences.desktop_color)
+                        })();
+                        self.settings_apply_error = result.err().map(|e| e.to_string());
+                    }
+                }
+                Err(error) => self.settings_error = Some(error),
+            }
+        }
     }
     fn place_surface(&self, window: &Window, monitor: &GdkMonitorSnapshot) -> Result<()> {
         let native = window
@@ -309,7 +356,7 @@ impl Host {
                 Ok(())
             })(),
             Action::Next => (|| -> Result<()> {
-                self.actions.next()?;
+                self.actions.next(&self.settings_worker)?;
                 let preferences = DesktopComponentPreferences::load(
                     &DesktopComponentPreferences::path_for(&self.config),
                 )?;
@@ -341,7 +388,7 @@ impl Host {
         result
     }
     fn state(&self) -> Value {
-        json!({"component":"hexdesktop","version":super::VERSION,"backend":"x11","role":"desktop-only","active":self.active&&!self.quitting,"phase":if self.quitting{"stopping"}else if self.active{"active"}else{"waiting-for-wm"},"display":self.display.get_name(),"config":self.config,"surface_generation":self.surface_generation,"outputs":self.monitors.iter().map(|m|json!({"key":m.key,"name":m.snapshot.plug_name,"native":m.native,"primary":m.snapshot.primary,"bounds":[m.snapshot.native_bounds.x(),m.snapshot.native_bounds.y(),i64::from(m.snapshot.native_bounds.width()),i64::from(m.snapshot.native_bounds.height())]})).collect::<Vec<_>>(),"observed_outputs":self.observed.len(),"debug":self.debug,"warning":self.warning,"surfaces":self.windows.iter().filter_map(|w|w.widget().get_window()).map(|w|json!({"id":w.native_window().id(),"scale":{"numerator":w.get_scale_factor().numerator(),"denominator":w.get_scale_factor().denominator()}})).collect::<Vec<_>>(),"capabilities":{"reload":true,"debug":true,"quit":true,"next":true,"menu":true,"windowlist":true,"arrange":true,"native_wayland":false},"commands":self.commands,"x11_ownership":self.ownership.as_ref().map(DesktopOwner::snapshot),"desktop_actions":self.actions.status()})
+        json!({"component":"hexdesktop","version":super::VERSION,"backend":"x11","role":"desktop-only","active":self.active&&!self.quitting,"phase":if self.quitting{"stopping"}else if self.active{"active"}else{"waiting-for-wm"},"display":self.display.get_name(),"config":self.config,"settings":self.settings.as_ref().map(|s|s.status()),"settings_error":self.settings_error,"settings_apply_error":self.settings_apply_error,"surface_generation":self.surface_generation,"outputs":self.monitors.iter().map(|m|json!({"key":m.key,"name":m.snapshot.plug_name,"native":m.native,"primary":m.snapshot.primary,"bounds":[m.snapshot.native_bounds.x(),m.snapshot.native_bounds.y(),i64::from(m.snapshot.native_bounds.width()),i64::from(m.snapshot.native_bounds.height())]})).collect::<Vec<_>>(),"observed_outputs":self.observed.len(),"debug":self.debug,"warning":self.warning,"surfaces":self.windows.iter().filter_map(|w|w.widget().get_window()).map(|w|json!({"id":w.native_window().id(),"scale":{"numerator":w.get_scale_factor().numerator(),"denominator":w.get_scale_factor().denominator()}})).collect::<Vec<_>>(),"capabilities":{"reload":true,"debug":true,"quit":true,"next":true,"menu":true,"windowlist":true,"arrange":true,"native_wayland":false},"commands":self.commands,"x11_ownership":self.ownership.as_ref().map(DesktopOwner::snapshot),"desktop_actions":self.actions.status()})
     }
     fn publish(&self) -> Result<()> {
         if let Some(path) = &self.status {
@@ -435,6 +482,11 @@ pub(super) fn run(options: Options, service: Service) -> Result<()> {
         )?,
         output_poll: Instant::now(),
         surface_generation: 0,
+        settings_worker: super::settings::Worker::start(),
+        settings: None,
+        settings_error: None,
+        settings_apply_error: None,
+        settings_topology_pending: None,
         ownership: None,
         actions: super::actions::Actions::new(&runtime, &display, &config),
         style,
@@ -482,10 +534,11 @@ pub(super) fn run(options: Options, service: Service) -> Result<()> {
         let (Some(host),Some(service))=(weak_host.upgrade(),weak_service.upgrade())else{return false};
         let (Ok(mut host),Ok(mut service))=(host.try_borrow_mut(),service.try_borrow_mut())else{return true};
         let tick=(||->Result<()> {
+            if options.duration.is_some_and(|seconds|start.elapsed()>=Duration::from_secs(seconds)){host.quitting=true;host.runtime.main_loop().main_quit();}
             if let Some(owner) = host.ownership.as_mut() { owner.check()?; }
             if host.active&&!host.quitting { host.refresh_surfaces(false)?; }
+            host.poll_settings();
             let state=host.state().to_string();service.poll(|action|host.execute(action),&state)?;
-            if options.duration.is_some_and(|seconds|start.elapsed()>=Duration::from_secs(seconds)){host.quitting=true;host.runtime.main_loop().main_quit();}
             if host.active&&!host.quitting {
                 service.check_owner()?;
                 host.refresh_surfaces(false)?;

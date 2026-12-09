@@ -75,7 +75,7 @@
       "source_files_verified": 337,
       "planned_contracts": 64,
       "milestones": 9,
-      "implementation_percent": 29.6875,
+      "implementation_percent": 34.375,
       "native_wayland": "Intended target; XD57–XD64 track missing backend/compositor/platform work. Current runnable backend remains X11.",
       "unbaselined_components": [
         "U03",
@@ -104,14 +104,17 @@
         "XD16",
         "XD17",
         "XD18",
-        "XD19"
+        "XD19",
+        "XD20",
+        "XD21",
+        "XD22"
       ],
       "partial_contracts": [],
-      "gap_contracts": 45,
-      "local_implementation_commit": "22d2165",
+      "gap_contracts": 42,
+      "local_implementation_commit": "c53ef2b",
       "validation": {
         "hexdesktop_options": 3,
-        "hexdesktop_native": 46,
+        "hexdesktop_native": 49,
         "hexdesktop_policy": 2,
         "hexdesktop_monitors": 1,
         "hexdesktop_settings": 6,
@@ -120,11 +123,13 @@
         "hexdesktop_loader": 8,
         "hexdesktop_spanning": 2,
         "hexdesktop_cycling": 14,
-        "main_and_original_tree": "Ninety-nine scoped checks passed in both local trees against installed SDK, including ten file/model/filter/cache fixtures and three new native traces with independent custom/theme pixels. Private X11/Xfconf/settings/bus and temporary filesystem fixtures avoid host desktop/settings mutations. Builds completed.",
+        "main_and_original_tree": "114 scoped checks passed in both trees against the installed SDK. Eight grid/YAML/transaction fixtures, four private thumbnail-service fixtures and three native workarea/restart/overflow/thumbnail traces are included. The final affected suites passed after arithmetic/postcommit warning hardening. Private X11/Xfconf/D-Bus and temporary filesystem fixtures avoid host mutations. Builds completed.",
         "testing_counts_as_implementation": false,
-        "hexdesktop_files": 10
+        "hexdesktop_files": 10,
+        "hexdesktop_layout": 8,
+        "hexdesktop_thumbnails": 4
       },
-      "limitations": "XD01–XD19 implemented on current X11 target. The file observer polls complete snapshots at200ms and uses bounded native URI-keyed emblem/monitor hints; GVfs binary metadata import and exact locale tooltip formatting are unsupported. Missing SDK volume attributes remain unknown; complete special/device actions, thumbnail queues and source grid/layout import stay separate. Native filesystem/SDK/issued backend calls have cooperative cancellation boundaries. Root compatibility pixels and native per-output ICC encoding remain distinct. Native Wayland and full upstream differential qualification are not claimed."
+      "limitations": "XD01–XD22 implemented on the current X11 target. Thumbnail producer implementations, general YAML grammar, ambiguous layout assignment/legacy migration/chooser, window-icon mode, interactive placement/DND, complete device/file/menu policy and native Wayland are separate. File observation polls complete snapshots; native metadata hints do not import GVfs binary caches. Saves use cooperative leases and preimage checks with a final uncooperative-writer race; postrename durability/receipt failures are committed warnings. Native filesystem/SDK/issued calls have cooperative cancellation boundaries. Testing adds no implementation credit."
     },
     "menu_caption_assessment": {
       "evidence": "reports/hexface-menu-rendering-assessment.json",
@@ -171,11 +176,11 @@
       "sdk_manifest_sha256": "29f6589695e57e9e25b0b3d12b023a2ff1b11326953d471c88f1f90c85aaec38",
       "cargo_lock_sha256": "7763e3f3346a97becdd83c4f2209349130eb790a5aaf149037ddbab1a3f1f8a0",
       "binaries": {
-        "hextk-desktop-session": "a8c9e441c31e3e7b80ae3ff99e9f85edb66b3619f4505fec9dbb841295223e0a",
-        "hextk-display-scaling": "fc77ee842a0668ae4b344c553daa6ce3f9d56f0a8643c5e5a4092581949668cd",
-        "hexface-session-logout": "7b4f865a913998c415001c35a9c73ef4bcfd35cacfa026ac5acf682b597943ae",
-        "hexface-session-settings": "9cbb9e44c1b539b85f91a7800183000f4744c48ffd5b5d9156b268e9c25b14d5",
-        "hexdesktop": "abb98286aac3284176daaba071360a8492dd0abb5fa9c154cc9faf9c4e5c6152"
+        "hextk-desktop-session": "93054aa4efca5ab5615273003631768c8d2269c453b35c144e87deb9600694c1",
+        "hextk-display-scaling": "0e5011d86a8da355647a067e4b773e9e33adaec3491da0bb09db38554ed22bf8",
+        "hexface-session-logout": "d76acb7826c6f54c4ea7d47b598f9640be136f97b57d5ab6eaf0b56b06c919b7",
+        "hexface-session-settings": "6b2964914863d31b6821d01281a32d3c450edf4fea420232af47988f7d9ba65c",
+        "hexdesktop": "e6e7f1d0bb6aaf967bb74091f0b1f285cbe2f165022da462c1769b33b8ed3bb8"
       }
     },
     "release_size": {

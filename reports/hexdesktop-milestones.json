@@ -4,7 +4,7 @@
   "hextk_version": "0.5.0",
   "hextk_git_head": "88cb20b4e681acba2504e4c7022d7960468b95c7",
   "desktop_name": "hexdesktop",
-  "scope": "Track hexdesktop, the Rust xfdesktop replacement, against frozen xfdesktop 4.20.3 and installed HexTk 0.5.0. The inventory has 64 contracts across nine milestones: XD01–XD19 are implemented; 45 remain gaps. The current standalone desktop runs on Linux/X11; native Wayland requires XD57–XD64. Source acquisition and testing add no implementation credit; delegated library behavior remains separately qualified.",
+  "scope": "Track hexdesktop, the Rust xfdesktop replacement, against frozen xfdesktop 4.20.3 and installed HexTk 0.5.0. The inventory has 64 contracts across nine milestones: XD01–XD22 are implemented; 42 remain gaps. The current standalone desktop runs on Linux/X11; native Wayland requires XD57–XD64. Source acquisition and testing add no implementation credit; delegated library behavior remains separately qualified.",
   "baseline": [
     {
       "id": "desktop",
@@ -1381,7 +1381,7 @@
     },
     "reports/hexdesktop-source-baseline.json": {
       "path": "reports/hexdesktop-source-baseline.json",
-      "sha256": "cb687217411e53f5cb70ae48365797b730accf730f2846438db6987ecf9a324b",
+      "sha256": "335a634b5945c211fc9fa2dd1a317125a5734a5506bc8dd8af78cdcbe44f5fc4",
       "anchors": [
         {
           "text": "\"archive_sha256\":",
@@ -1413,11 +1413,11 @@
     },
     "hexdesktop/mod.rs": {
       "path": "hexdesktop/mod.rs",
-      "sha256": "9eb9ca7f811518f298501f3f6a6bbebe9aca00de3acd6e4ed4c934f0761bc8cb",
+      "sha256": "09af4b56939a4e2dd9e81b2befd74eb6d6fd443611fc3df8e280f33c019bd9d0",
       "anchors": [
         {
           "text": "pub fn command(",
-          "line": 57
+          "line": 62
         }
       ]
     },
@@ -1433,7 +1433,7 @@
     },
     "hexdesktop/native.rs": {
       "path": "hexdesktop/native.rs",
-      "sha256": "17c11f965a1e3949f07bb686e466999607db0c4107d70e1c7349a35f59e596e6",
+      "sha256": "c1f5920f39f1473cf079b643d52438af3eb742f7435bd11988f44de282b2be2a",
       "anchors": [
         {
           "text": "pub(super) fn run(",
@@ -1531,7 +1531,7 @@
     },
     "apps/hexface/tests/hexdesktop_native.rs": {
       "path": "apps/hexface/tests/hexdesktop_native.rs",
-      "sha256": "90abec1be819744418a1deee4950bc62f38714470e7dcefbbf5dac9481a5aa0a",
+      "sha256": "2aa44bad007947cf16111b7ab31e23257aaec4b8d328e6774f0566a6c659ea13",
       "anchors": [
         {
           "text": "fn startup_information_and_remote_only_failures_never_claim_a_desktop(",
@@ -1716,6 +1716,18 @@
         {
           "text": "fn native_metadata_icons_labels_emblems_custom_pixels_and_live_themes_keep_literal_file_targets(",
           "line": 4397
+        },
+        {
+          "text": "fn native_thumbnail_ready_pixels_preview_toggle_and_deleted_cache_requests_are_real(",
+          "line": 4841
+        },
+        {
+          "text": "fn icon_grid_observes_live_workareas_gravity_fractional_density_and_restart_positions(",
+          "line": 4516
+        },
+        {
+          "text": "fn tiny_icon_workareas_keep_overflow_scrollable_and_malformed_layout_files_are_not_overwritten(",
+          "line": 4661
         }
       ]
     },
@@ -1787,107 +1799,107 @@
     },
     "hexdesktop/actions.rs": {
       "path": "hexdesktop/actions.rs",
-      "sha256": "b81fba5e46fe7ce2029ad1ed7d05d6a87672d781693241bb36e86c7866c588c6",
+      "sha256": "eb1972e4dc2b3f8fb98f817de1d5ca2b3f359790c40bd5437870441bf6f57473",
       "anchors": [
         {
           "text": "pub(super) fn next(",
-          "line": 712
+          "line": 915
         },
         {
           "text": "pub(super) fn arrange(",
-          "line": 555
+          "line": 743
         },
         {
           "text": "pub(super) fn popup(",
-          "line": 1149
+          "line": 1352
         },
         {
           "text": "pub(super) fn callbacks(",
-          "line": 1277
+          "line": 1480
         },
         {
           "text": "grab_info_libgtk_only()",
-          "line": 1255
+          "line": 1458
         },
         {
           "text": "pub(super) fn reconcile_views(",
-          "line": 272
+          "line": 292
         },
         {
           "text": "pub(super) fn close(",
-          "line": 1348
+          "line": 1552
         },
         {
           "text": "pub(super) fn apply_settings(",
-          "line": 150
+          "line": 179
         },
         {
           "text": "fn cycle_specs(",
-          "line": 592
+          "line": 795
         },
         {
           "text": "pub(super) fn retire_views(",
-          "line": 1341
+          "line": 1544
         },
         {
           "text": "pub(super) fn update_workspaces(",
-          "line": 135
+          "line": 164
         },
         {
           "text": "fn backdrop_prefix(",
-          "line": 218
+          "line": 247
         },
         {
           "text": "pub(super) fn wallpaper_style(",
-          "line": 933
+          "line": 1136
         },
         {
           "text": "fn span_prefix(",
-          "line": 209
+          "line": 238
         },
         {
           "text": "pub(super) fn observe_backdrop_outputs(",
-          "line": 198
+          "line": 227
         },
         {
           "text": "pub(super) fn finished_wallpaper(",
-          "line": 924
+          "line": 1127
         },
         {
           "text": "fn publish_cycle(",
-          "line": 770
+          "line": 973
         },
         {
           "text": "fn qualify_cycle(",
-          "line": 682
+          "line": 885
         },
         {
           "text": "pub(super) fn poll_cycles(",
-          "line": 753
+          "line": 956
         },
         {
           "text": "fn watch_files(",
-          "line": 307
+          "line": 322
         },
         {
           "text": "pub(super) fn poll_files(",
-          "line": 330
+          "line": 345
         },
         {
           "text": "fn visibility(",
-          "line": 355
+          "line": 380
         },
         {
           "text": "fn refresh_icons(",
-          "line": 421
+          "line": 446
         },
         {
           "text": "theme.rescan_if_needed()?;",
-          "line": 343
+          "line": 367
         },
         {
           "text": "pub(super) fn status(",
-          "line": 1338
+          "line": 1541
         }
       ]
     },
@@ -2573,7 +2585,7 @@
     },
     "hexdesktop/file_model.rs": {
       "path": "hexdesktop/file_model.rs",
-      "sha256": "9be52aacc6c205ea62062e1283e58904987f43ce0551dcbc90640d31216146a3",
+      "sha256": "52ae92bd27b34046cb16e602d5eb5547bdcacdf792a93bf8c8005f36f28e9896",
       "anchors": [
         {
           "text": "pub struct Source",
@@ -2593,27 +2605,27 @@
         },
         {
           "text": "pub fn scan(",
-          "line": 246
+          "line": 247
         },
         {
           "text": "pub struct Worker",
-          "line": 536
+          "line": 572
         },
         {
           "text": "pub fn pause(",
-          "line": 571
+          "line": 607
         },
         {
           "text": "fn run(",
-          "line": 603
+          "line": 639
         },
         {
           "text": "fn places(",
-          "line": 414
+          "line": 450
         },
         {
           "text": "fn mount_kind(",
-          "line": 499
+          "line": 535
         },
         {
           "text": "pub struct Cache",
@@ -2621,7 +2633,7 @@
         },
         {
           "text": "let mime_stamp =",
-          "line": 303
+          "line": 304
         }
       ]
     },
@@ -2695,7 +2707,7 @@
     },
     "hexdesktop/icon_metadata.rs": {
       "path": "hexdesktop/icon_metadata.rs",
-      "sha256": "9e23c2dfbf9c28c840302134a996d51906bccd422876b0106051627852cbde47",
+      "sha256": "72df4435c6f77ae382f2806600e326e70ae9a3685cf236753347439cc7dc6ca9",
       "anchors": [
         {
           "text": "pub struct Hint",
@@ -2724,6 +2736,196 @@
         {
           "text": "pub fn observe(",
           "line": 331
+        }
+      ]
+    },
+    "hexdesktop/thumbnails.rs": {
+      "path": "hexdesktop/thumbnails.rs",
+      "sha256": "4e6f39763e60b2048be2be7c9750912ee4d732a8c25d698102dc8eb3c23555a4",
+      "anchors": [
+        {
+          "text": "pub struct Input",
+          "line": 85
+        },
+        {
+          "text": "pub struct Client",
+          "line": 116
+        },
+        {
+          "text": "pub fn update(",
+          "line": 284
+        },
+        {
+          "text": "pub fn apply(",
+          "line": 493
+        },
+        {
+          "text": "pub fn cache_paths(",
+          "line": 523
+        },
+        {
+          "text": "fn cached(",
+          "line": 533
+        },
+        {
+          "text": "pub fn md5(",
+          "line": 587
+        }
+      ]
+    },
+    "apps/hexface/tests/hexdesktop_thumbnails.rs": {
+      "path": "apps/hexface/tests/hexdesktop_thumbnails.rs",
+      "sha256": "be0113d6ade6f09521905579ceb3cd82f3d834239844f79aac07fc338ba2d465",
+      "anchors": [
+        {
+          "text": "fn thumbnail_md5_and_current_legacy_paths_match_fixed_standard_vectors(",
+          "line": 320
+        },
+        {
+          "text": "fn negotiated_batches_reject_wrong_handles_paths_and_uris_decode_legacy_and_delete_removed_work(",
+          "line": 335
+        },
+        {
+          "text": "fn replaced_owners_and_source_revisions_cannot_reuse_retired_thumbnail_receipts(",
+          "line": 399
+        },
+        {
+          "text": "fn missing_service_and_cancelled_work_keep_the_ordinary_icon_fallback(",
+          "line": 438
+        }
+      ]
+    },
+    "hexdesktop/icon_grid.rs": {
+      "path": "hexdesktop/icon_grid.rs",
+      "sha256": "05d34df20ba1023f5797d335f7f8e63a2be62140aebea22cfd4cc61da12457a4",
+      "anchors": [
+        {
+          "text": "pub struct Metrics",
+          "line": 23
+        },
+        {
+          "text": "pub fn slot(",
+          "line": 43
+        },
+        {
+          "text": "pub struct Grid",
+          "line": 57
+        },
+        {
+          "text": "pub fn new(",
+          "line": 74
+        },
+        {
+          "text": "pub fn cells(",
+          "line": 110
+        },
+        {
+          "text": "pub fn place(",
+          "line": 131
+        }
+      ]
+    },
+    "hexdesktop/icon_viewport.rs": {
+      "path": "hexdesktop/icon_viewport.rs",
+      "sha256": "940b7cf040dd34ab670a67b8be783b2ed06a0414a55b222f764b2c1a2647be19",
+      "anchors": [
+        {
+          "text": "pub(super) struct Viewport",
+          "line": 20
+        },
+        {
+          "text": "pub fn bind(",
+          "line": 55
+        },
+        {
+          "text": "pub fn configure(",
+          "line": 113
+        }
+      ]
+    },
+    "apps/hexface/tests/hexdesktop_layout.rs": {
+      "path": "apps/hexface/tests/hexdesktop_layout.rs",
+      "sha256": "6a3355541350ea4010816aa7f1044649b86e2f610c1f6eba2aa7a098d738ac16",
+      "anchors": [
+        {
+          "text": "fn every_source_gravity_matches_independent_column_and_row_major_goldens(",
+          "line": 200
+        },
+        {
+          "text": "fn saved_cells_collisions_zero_slots_and_overflow_keep_unique_reachable_indices(",
+          "line": 232
+        },
+        {
+          "text": "fn font_dimensions_workarea_offsets_and_exact_monitor_assignment_remain_independent(",
+          "line": 304
+        },
+        {
+          "text": "fn source_position_schema_round_trips_quoted_unicode_negative_geometry_and_u64_times(",
+          "line": 57
+        },
+        {
+          "text": "fn malformed_yaml_duplicates_aliases_unknown_fields_and_invalid_indices_are_rejected(",
+          "line": 90
+        },
+        {
+          "text": "fn write_failures_preserve_preimage_and_directory_sync_failure_reports_a_visible_commit(",
+          "line": 110
+        },
+        {
+          "text": "fn held_redirected_linked_and_concurrently_replaced_position_targets_are_refused(",
+          "line": 132
+        },
+        {
+          "text": "fn writer_coalesces_latest_layout_flushes_shutdown_and_preserves_malformed_inputs_until_reload(",
+          "line": 155
+        }
+      ]
+    },
+    "hexdesktop/icon_positions.rs": {
+      "path": "hexdesktop/icon_positions.rs",
+      "sha256": "45739fe4d2c364c485df274c9202998932ae32f210e7ec65af93914913d41154",
+      "anchors": [
+        {
+          "text": "pub struct Document",
+          "line": 54
+        },
+        {
+          "text": "pub fn parse(",
+          "line": 96
+        },
+        {
+          "text": "pub fn encode(",
+          "line": 186
+        },
+        {
+          "text": "pub fn config(",
+          "line": 230
+        },
+        {
+          "text": "pub struct Store",
+          "line": 366
+        },
+        {
+          "text": "pub fn save(",
+          "line": 386
+        },
+        {
+          "text": "pub struct Worker",
+          "line": 521
+        },
+        {
+          "text": "fn run(",
+          "line": 577
+        }
+      ]
+    },
+    "hexdesktop/position_yaml.rs": {
+      "path": "hexdesktop/position_yaml.rs",
+      "sha256": "237c2e60b5013d8926d0ee26fafc52da531ff87eab2c6fea867c496a51606338",
+      "anchors": [
+        {
+          "text": "pub fn parse(",
+          "line": 300
         }
       ]
     }
@@ -4693,7 +4895,7 @@
       "trigger": "Toggle hidden files, special/device types or icons-on-primary.",
       "expected": "Apply source visibility/filter preferences while keeping model identity and per-monitor ownership separate.",
       "edge_cases": "New primary selection, dotfiles, missing special locations and unavailable volume types must not orphan or duplicate icons.",
-      "rust_plan": "Implemented one pure visibility/monitor policy consumed by native file icons and typed special/volume/mount records. Dotfiles, backup names, .hidden membership and source XFCE launcher Hidden/OnlyShowIn/NotShowIn rules are independent of operational identity; NoDisplay is intentionally not a desktop-file filter. Source special and removable/network/device/fixed/unknown switches, mount-only exceptions, ignored gphoto2/mtp/cdda schemes and explicit unavailability are represented. Installed SDK read-only places discovery supplies native mounts/volumes; missing capability fields remain unknown rather than granting action authority. Unassigned records use the primary; URI-keyed native connector hints may assign another admitted output. Primary-only overrides hints without erasing them, disconnected owners fall back and reconnect can restore assignment. Hidden records remain in the complete model; arranging visible files retains hidden ordering hints. Basic special presentation supports these filters, while complete special/trash/device actions remain XD41–XD43. Durable source grid coordinates/import/migration remain XD21–XD23.",
+      "rust_plan": "Implemented one pure visibility/monitor policy consumed by native file icons and typed special/volume/mount records. Dotfiles, backup names, .hidden membership and source XFCE launcher Hidden/OnlyShowIn/NotShowIn rules are independent of operational identity; NoDisplay is intentionally not a desktop-file filter. Source special and removable/network/device/fixed/unknown switches, mount-only exceptions, ignored gphoto2/mtp/cdda schemes and explicit unavailability are represented. Installed SDK read-only places discovery supplies native mounts/volumes; missing capability fields remain unknown rather than granting action authority. Unassigned records use the primary; URI-keyed native connector hints may assign another admitted output. Primary-only overrides hints without erasing them, disconnected owners fall back and reconnect can restore assignment. Hidden records remain in the complete model; arranging visible files retains hidden ordering hints. Basic special presentation supports these filters, while complete special/trash/device actions remain XD41–XD43. Source grids/import use XD21–XD22; assignment/migration remains XD23.",
       "acceptance": "Independent file/device inventories exercise every visibility toggle and primary-output replacement.",
       "status": "existing",
       "priority": "P1",
@@ -4794,7 +4996,7 @@
       "trigger": "A file's metadata, thumbnail, theme or selection changes.",
       "expected": "Resolve display labels, file-type icons, emblems and current tooltips without confusing display names with operational file identities.",
       "edge_cases": "Broken links, localized names, executable metadata, changed themes and missing icons require stable fallbacks.",
-      "rust_plan": "Implemented cached display labels and localized desktop-entry Name/Comment text separately from literal paths and URIs. Installed SDK MIME/type-icon/theme/codec services supply current presentation, with typed generic and missing-icon fallbacks, bounded absolute custom art and source standard folder-art names. File/target/custom-art and shared MIME database revisions invalidate the metadata cache. Native emblem/monitor hints use a live bounded URI-keyed Hexface JSON schema; malformed replacements retain the previous complete hints. Symlink, broken-link, unreadable/read-only and user emblems are rendered (four visual corners, full bounded list in state). Tooltips include current name/type/size/modified time and link target; the current adapter formats modified time explicitly in UTC. Theme selection/rescans update native presentation without changing model identity; logical icon dimensions retain source pixels for fractional DPI. Decoration layers are transparent and unchanged cells may be reused. Neither icon names, display labels, executable bits nor launcher metadata grant execution/trust authority. Custom art is bounded to 2 MiB encoded/4 MiB decoded per file and 128 MiB each for active/cache art; SVG geometry is checked before decoding. GVfs binary metadata-tree/journal import is not implemented; this is the declared native hint format, not a claim of GIO metadata-store interoperability. Thumbnail service queues/delivery remain XD20.",
+      "rust_plan": "Implemented cached display labels and localized desktop-entry Name/Comment text separately from literal paths and URIs. Installed SDK MIME/type-icon/theme/codec services supply current presentation, with typed generic and missing-icon fallbacks, bounded absolute custom art and source standard folder-art names. File/target/custom-art and shared MIME database revisions invalidate the metadata cache. Native emblem/monitor hints use a live bounded URI-keyed Hexface JSON schema; malformed replacements retain the previous complete hints. Symlink, broken-link, unreadable/read-only and user emblems are rendered (four visual corners, full bounded list in state). Tooltips include current name/type/size/modified time and link target; the current adapter formats modified time explicitly in UTC. Theme selection/rescans update native presentation without changing model identity; logical icon dimensions retain source pixels for fractional DPI. Decoration layers are transparent and unchanged cells may be reused. Neither icon names, display labels, executable bits nor launcher metadata grant execution/trust authority. Custom art is bounded to 2 MiB encoded/4 MiB decoded per file and 128 MiB each for active/cache art; SVG geometry is checked before decoding. GVfs binary metadata-tree/journal import is not implemented; this is the declared native hint format, not a claim of GIO metadata-store interoperability. Qualified thumbnail service queues/delivery are implemented in XD20.",
       "acceptance": "Observe rename, symlink, theme and metadata changes; verify labels/tooltips and operation targets remain consistent.",
       "status": "existing",
       "priority": "P1",
@@ -4908,9 +5110,9 @@
       "trigger": "Enable previews or files request thumbnails.",
       "expected": "Negotiate supported thumbnail types/flavors, batch requests and accept only relevant ready/finished/error signals; dequeue removed work.",
       "edge_cases": "Missing Tumbler, replaced owners, stale handles, removed files and malformed cached images must fall back to ordinary icons.",
-      "rust_plan": "Implement a bounded typed client for the bundled Thumbnailer1 interface and observed Cache1.Delete call, using installed image decoding.",
+      "rust_plan": "Implemented a typed optional Thumbnailer1 client on the joined file worker: activate/resolve unique owner, negotiate aligned supported URI/MIME pairs, actual advertised large/normal flavors and default/available schedulers, debounce 300 ms, batch 32 and admit at most 512 inputs. Exact sender/path/interface, active unreused handle, requested URI and current source/link-target revisions qualify every Ready/Error/Finished. Out-of-order ready subsets work; stale/foreign signals are ignored. Removed or changed requests dequeue owned jobs; removal also issues bounded Cache1.Delete calls without directly unlinking producer caches. Source current-cache and legacy MD5-of-URI PNG paths are supported, with bounded image/metadata checks, optional Thumb::URI/Thumb::MTime verification and ordinary-icon fallback. Modern malformed entries do not select stale legacy art. Owner replacement resets receipts; zero/reused handles or 4096 handle receipts poison that owner until replacement. Preview changes and shutdown retire owned work. Cache/active art are bounded to 128 MiB; calls have 400 ms deadlines and native connection/filesystem/codec calls retain cooperative cancellation boundaries. This deliberately corrects source flavor membership, unqualified Finished and ordered-ready-list weaknesses. No new dependency, SDK edit or C binding.",
       "acceptance": "Fake thumbnail service checks exact signatures, cancellation, owner/handle changes, cached/legacy path policy and ordinary-icon fallback.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P1",
       "source_refs": [
         {
@@ -4934,14 +5136,78 @@
           "anchor": 0
         }
       ],
-      "rust_refs": [],
-      "test_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexdesktop/thumbnails.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexdesktop/thumbnails.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexdesktop/thumbnails.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexdesktop/thumbnails.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hexdesktop/thumbnails.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hexdesktop/thumbnails.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hexdesktop/thumbnails.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hexdesktop/file_model.rs",
+          "anchor": 10
+        },
+        {
+          "file": "hexdesktop/file_model.rs",
+          "anchor": 4
+        }
+      ],
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/hexdesktop_thumbnails.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/tests/hexdesktop_thumbnails.rs",
+          "anchor": 1
+        },
+        {
+          "file": "apps/hexface/tests/hexdesktop_thumbnails.rs",
+          "anchor": 2
+        },
+        {
+          "file": "apps/hexface/tests/hexdesktop_thumbnails.rs",
+          "anchor": 3
+        },
+        {
+          "file": "apps/hexface/tests/hexdesktop_native.rs",
+          "anchor": 46
+        }
+      ],
       "depends_on": [
         "XD17",
         "XD19"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked --test hexdesktop_thumbnails --test hexdesktop_native -- --test-threads=1"
+        ],
+        "scope": "Four independent private-service fixtures check exact signatures, negotiated membership, multiple batches, wrong owners/handles/paths/URIs, out-of-order subsets, owner replacement, reused-handle refusal, file revisions, current/legacy cache paths, malformed PNG fallback, deletion and cancellation. A native fake producer plus independent xwd pixel samples verify visible preview art, live preview disable/re-enable and real Cache1 deletion requests. Missing service keeps ordinary icons. This qualifies the client contract, not a port of Tumbler producers or every external implementation. Tests add no implementation credit."
+      }
     },
     {
       "id": "XD21",
@@ -4950,9 +5216,9 @@
       "trigger": "Resize an output/workarea or change icon/font dimensions.",
       "expected": "Size the icon grid from current usable space, honor source gravity/orientation and place icons in nonconflicting cells.",
       "edge_cases": "Tiny workareas, large labels, overflow, panels on every edge and live density changes must retain reachable items and valid grid indices.",
-      "rust_plan": "Use checked logical/physical geometry and a pure grid-placement model; obtain usable areas from the native WM rather than inferring panel height.",
+      "rust_plan": "Implemented checked logical grid metrics using icon dimensions, source label proportions/padding, two-line measured font height and distributed margins/spacing. All eight source gravity/orientation values select deterministic traversal. Native output/WM workareas are intersected, never inferred from panel height. Saved valid cells take precedence; collision and new-file placement use unoccupied cells without duplicates. Workarea/output/font/exact-scale changes recompute cells while preserving out-of-range saved preferences for recovery. Zero usable area defers a visible grid. Tiny workareas keep full-size cells and bounded scroll pages retain overflow rather than dropping items. Wheel/smooth scrolling and Shift-wheel horizontal access use a clipped windowless layer over independently painted wallpaper, avoiding opaque native viewport windows. These runtime pages are a declared source extension, not out-of-range persisted coordinates. Limits are 1024 unique records, 32768 logical units per workarea edge and 4096-unit cells; arithmetic refuses invalid/overflowing metrics. Pointer selection, interactive placement and drag/drop remain their later rows.",
       "acceptance": "Golden cell layouts cover all gravity values, occupied cells, zero free slots, panel reservations and changed label sizes.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P0",
       "source_refs": [
         {
@@ -4972,15 +5238,87 @@
           "anchor": 0
         }
       ],
-      "rust_refs": [],
-      "test_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexdesktop/icon_grid.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexdesktop/icon_grid.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexdesktop/icon_grid.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexdesktop/icon_grid.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hexdesktop/icon_grid.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hexdesktop/icon_grid.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hexdesktop/icon_viewport.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexdesktop/icon_viewport.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexdesktop/icon_viewport.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexdesktop/actions.rs",
+          "anchor": 22
+        }
+      ],
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/hexdesktop_layout.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/tests/hexdesktop_layout.rs",
+          "anchor": 1
+        },
+        {
+          "file": "apps/hexface/tests/hexdesktop_layout.rs",
+          "anchor": 2
+        },
+        {
+          "file": "apps/hexface/tests/hexdesktop_native.rs",
+          "anchor": 47
+        },
+        {
+          "file": "apps/hexface/tests/hexdesktop_native.rs",
+          "anchor": 48
+        },
+        {
+          "file": "apps/hexface/tests/hexdesktop_native.rs",
+          "anchor": 26
+        }
+      ],
       "depends_on": [
         "XD04",
         "XD18",
         "XD19"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked --test hexdesktop_layout --test hexdesktop_native -- --test-threads=1"
+        ],
+        "scope": "Independent golden cell sequences cover all eight gravities, source row/column order, reserved saved cells, collisions, zero capacity, overflow/tiny workareas, changed font metrics and arithmetic overflow. Native private WM metadata changes all-edge workareas; live gravity, arrange, 125% density and restart keep valid positions. Real wheel input exposes overflow cells. Full wallpaper/monitor/DPI regressions verify the icon layer does not cover backdrop updates. Interactive selection/DND remains outside this contract. Testing adds no implementation credit."
+      }
     },
     {
       "id": "XD22",
@@ -4989,9 +5327,9 @@
       "trigger": "Move icons, flush layout or restart.",
       "expected": "Read and write the source monitor/icon-position model, coalesce changes and preserve the previous complete configuration on returned write errors.",
       "edge_cases": "Malformed YAML, duplicate identities, invalid coordinates, failed rename and a held/redirected target require explicit recovery policy.",
-      "rust_plan": "Implement a bounded Rust import/serialization boundary; no libyaml binding. Adopt existing owned-file transaction patterns, documenting durability guarantees beyond upstream .new/rename.",
+      "rust_plan": "Implemented the source configs/level/monitors/id/display_name/geometry/icons/row/col/optional-last_seen model and source-shaped deterministic block YAML serialization. A bounded Rust schema parser admits block/flow collections, source quoting and comments; it explicitly rejects duplicate keys, invalid identities/indices, unsupported alias/tag/directive/block-scalar constructs and unknown fields. It is not a general YAML engine. Source parsing/saving C programs are harnesses accepting YAML paths, not a bundled fixture corpus; independent cases follow the frozen schema. A joined worker loads icons.screenN.yaml under the XDG configuration root, coalesces newest saves for one second and flushes queued work on shutdown. Native arrangement/restart consume/preserve source cells. Pinned no-follow parent handles, owned single-link regular-file checks, exact preimage comparison, private create-new temp files, a cooperative writer lease, file sync and atomic rename protect saves. All returned precommit errors preserve the previous file; postcommit directory-sync or receipt-metadata failure is a successful committed outcome with explicit warning. Malformed/held/redirected/concurrently changed targets remain read-only until explicit corrected reload; foreign locks/preimages are not removed. Cooperating leases cannot exclude an uncooperative writer in the final check-to-rename gap. Unique exact monitor identity is supported; ambiguous layout assignment, geometry matching, legacy migration and chooser remain XD23. No libyaml binding, new dependency or SDK edit.",
       "acceptance": "Import the frozen parsing/saving cases; compare restart placement and injected open/write/rename failures without changing user files.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P0",
       "source_refs": [
         {
@@ -5007,7 +5345,52 @@
           "anchor": 2
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexdesktop/icon_positions.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexdesktop/icon_positions.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexdesktop/icon_positions.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexdesktop/icon_positions.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hexdesktop/icon_positions.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hexdesktop/icon_positions.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hexdesktop/icon_positions.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hexdesktop/icon_positions.rs",
+          "anchor": 7
+        },
+        {
+          "file": "hexdesktop/position_yaml.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexdesktop/actions.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexdesktop/actions.rs",
+          "anchor": 20
+        }
+      ],
       "test_refs": [
         {
           "file": "reference/upstream/xfdesktop-4.20.3/tests/test-icon-position-parsing.c",
@@ -5016,6 +5399,34 @@
         {
           "file": "reference/upstream/xfdesktop-4.20.3/tests/test-icon-position-saving.c",
           "anchor": 0
+        },
+        {
+          "file": "apps/hexface/tests/hexdesktop_layout.rs",
+          "anchor": 3
+        },
+        {
+          "file": "apps/hexface/tests/hexdesktop_layout.rs",
+          "anchor": 4
+        },
+        {
+          "file": "apps/hexface/tests/hexdesktop_layout.rs",
+          "anchor": 5
+        },
+        {
+          "file": "apps/hexface/tests/hexdesktop_layout.rs",
+          "anchor": 6
+        },
+        {
+          "file": "apps/hexface/tests/hexdesktop_layout.rs",
+          "anchor": 7
+        },
+        {
+          "file": "apps/hexface/tests/hexdesktop_native.rs",
+          "anchor": 47
+        },
+        {
+          "file": "apps/hexface/tests/hexdesktop_native.rs",
+          "anchor": 48
         }
       ],
       "depends_on": [
@@ -5023,7 +5434,13 @@
         "XD21"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked --test hexdesktop_layout --test hexdesktop_native -- --test-threads=1"
+        ],
+        "scope": "Independent source-schema block/flow/quoted/unicode/negative-geometry/u64 fixtures round-trip and reject malformed/duplicate/unsupported structures. Fault injection checks open/write/file-sync/rename preimage preservation and separately committed directory-sync/receipt-metadata warnings. Held lease, redirected/symlink/hard-link/foreign preimage targets, coalescing, joined shutdown and corrected reload are exercised in temporary roots. Native import/arrange/restart retains cells; malformed source files remain byte-for-byte intact. No user files or host settings are mutation fixtures. Tests add no implementation credit."
+      }
     },
     {
       "id": "XD23",
@@ -6767,7 +7184,7 @@
     "summary_heading": "Implementation by milestone",
     "section_label": "Milestone",
     "search_placeholder": "Try XD01, wallpaper, clipboard, Thunar, DPI…",
-    "scoring_note": "Code status only: XD01–XD19 implemented (100% each), 45 contracts gap (0%). Equal contract weighting gives M01/M02 100%, M03 37.5% and the full inventory 29.7%. Source acquisition and testing add no implementation credit. Completed goals remain visible by default; filters preserve full denominators.",
+    "scoring_note": "Code status only: XD01–XD22 implemented (100% each), 42 contracts gap (0%). Equal contract weighting gives M01/M02 100%, M03 75% and the full inventory 34.4%. Source acquisition and testing add no implementation credit. Completed goals remain visible by default; filters preserve full denominators.",
     "focus_cards": [
       {
         "area": "M01 · Foundation and desktop ownership",
@@ -6786,7 +7203,7 @@
   "guidance": {
     "Frozen source and current state": [
       "hexdesktop is the new component name; xfdesktop remains the upstream reference and required protocol/CLI compatibility identity. xfdesktop 4.20.3 is the newest release listed in the official 4.20 archive at review time. The archive is hash-pinned and all 337 regular files are inventoried and compared byte-for-byte; no legacy application/build script was run.",
-      "The initial source-only inventory was 0%. Rust code now supplies XD01–XD19: foundation/session/workspace, complete wallpaper/cycling/publication contracts and the live file model, visibility/monitor ownership and metadata presentation. M01/M02 are implemented and M03 is 37.5%. The full fixed inventory is 29.7%. Thumbnail queues, source grid/layout persistence and migration, full file/device/menu policy and native Wayland remain independent contracts.",
+      "Rust code now supplies XD01–XD22: foundation/session/workspace, wallpaper/cycling/publication, live file discovery/metadata/visibility, qualified thumbnail previews, workarea/gravity grids and source-format position persistence. M01/M02 are implemented, M03 is 75%, and the fixed full inventory is 34.4%. Layout assignment/migration/chooser, window-icon mode, full file/device/menu policy and native Wayland remain separate.",
       "Native Wayland is an intended Hexface/hexdesktop target. The current runnable implementation and installed SDK integration are X11-based. M09 (XD57–XD64) explicitly tracks missing Wayland SDK/compositor, surface, input/popup, output/scale, data-transfer, window/workspace and color/presentation work. XWayland is compatibility, not native Wayland completion; Thunarx C binary modules are not imported."
     ],
     "Milestone exit criteria": [
@@ -6809,26 +7226,27 @@
       "Use existing shared output identity/scale/color contracts. Wallpapers, icons and previews remain working-color resources; the compositor owns output encoding. Fractional DPI and unified ICC adoption are labelled HexTk extensions, not upstream xfdesktop features inferred from Cairo/GTK.",
       "Filename ordering follows the documented GLib dot/numeric rules (https://docs.gtk.org/glib/func.utf8_collate_key_for_filename.html), with locale text comparison delegated to the installed SDK. Random rounds intentionally correct the frozen source last-item stall/index-based repeat weakness. These are declared compatibility choices, not claims of identical random sequences or every installed locale.",
       "Root compatibility pixels are an opaque sRGB working image, separate from native per-output final encoding. Source monitor filename indices start at -1. AccountsService uses UID-based lookup instead of an environment username, unique-owner typed bounded calls and optional diagnostics. SDK native connect and already-issued backend operations cannot be synchronously cancelled; no display-manager application is inferred from a property acknowledgement.",
-      "XD17–XD19 use a joined 200 ms polling observer over complete bounded snapshots, not inotify event-history guarantees. Native URI-keyed emblem/connector hints use Hexface JSON; GVfs binary metadata import is unsupported. SDK places data remain read-only and absent volume capabilities stay unknown. Source grid/layout imports and complete special/device actions remain their own rows; displayed metadata never grants execution authority."
+      "XD17–XD19 use a joined 200 ms polling observer over complete bounded snapshots, not inotify event-history guarantees. Native URI-keyed emblem/connector hints use Hexface JSON; GVfs binary metadata import is unsupported. SDK places data remain read-only and absent volume capabilities stay unknown. Source grids/layout import use XD21–XD22; assignment/migration and complete special/device actions remain separate; displayed metadata never grants execution authority.",
+      "XD20–XD22 implement the optional thumbnail-service client, checked source grid and bounded source-schema YAML persistence. Runtime scroll pages extend source overflow behavior. YAML aliases/tags and general-purpose YAML features are refused. Exact monitor identities restore cells; ambiguous layouts await XD23. Atomic rename is a commit: later durability/receipt warnings never claim rollback. Writer leases/preimage checks are cooperative, not an OS compare-and-swap. No external thumbnail producer, legacy migration or interactive DND port is inferred."
     ],
     "Acceptance and release gates": [
-      "Source discovery is complete for the xfdesktop archive, not every delegated library. U02 now records a partial component; the detailed XD inventory is 29.7%. The overview retains its coarse fixed status weighting, so its partial weight must not be read as 50% full xfdesktop parity. U03–U08 still need their own baselines.",
+      "Source discovery is complete for the xfdesktop archive, not every delegated library. U02 now records a partial component; the detailed XD inventory is 34.4%. The overview retains its coarse fixed status weighting, so its partial weight must not be read as 50% full xfdesktop parity. U03–U08 still need their own baselines.",
       "Run future upstream and Rust fixtures on separate private X11 servers/session buses and temporary XDG directories. Compare trigger, pre-state, ordered protocol/file events, post-state and visible pixels/errors. Never use the live desktop or user files as mutation fixtures.",
       "Use fake file-manager, thumbnail, trash, device and AccountsService endpoints. Harmless files/executables exercise trust decisions, cancellation, conflicts, read-only paths, late results, replaced owners and interrupted persistence. Backend admission is distinct from completed file operations.",
       "Cross UI, image, menu and DND scenarios over 100/125/150/175/200 percent, tiny/staggered/mirrored/mixed outputs, negative origins and hotplug. Record working-image and final-output color evidence separately; optical calibration is not inferred from digital pixel tests.",
-      "Testing adds no implementation credit or penalty. Ninety-nine scoped Rust/native/model scenarios qualify only the XD01–XD19 implementation; full upstream differential equivalence, physical hardware and deployment/release qualification remain separate. Exact source/hash/signature inventories and HTML checks validate the report artifact."
+      "Testing adds no implementation credit or penalty. 114 scoped Rust/native/model scenarios qualify only the XD01–XD22 implementation; full upstream differential equivalence, physical hardware and deployment/release qualification remain separate. Exact source/hash/signature inventories and HTML checks validate the report artifact."
     ]
   },
   "validation_summary": {
     "date": "2026-12-09",
-    "scope": "Frozen source/report checks plus ninety-nine scoped XD01–XD19 native/model checks in both local build trees. Full upstream differential, arbitrary locale/remote-filesystem behavior, physical suspend/hardware qualification, legacy XSMP-client interoperability and native Wayland remain separate.",
+    "scope": "Frozen source/report checks plus 114 scoped XD01–XD22 native/model checks in both local build trees. Full upstream differential, general YAML grammar, arbitrary remote-filesystem/service behavior, physical suspend/hardware qualification, legacy XSMP clients and native Wayland remain separate.",
     "testing_counts": false,
     "implementation_credit_from_validation": 0,
-    "passed_scenarios": 99,
+    "passed_scenarios": 114,
     "failed_scenarios": 0,
     "suites": {
       "hexdesktop_options": 3,
-      "hexdesktop_native": 46,
+      "hexdesktop_native": 49,
       "hexdesktop_policy": 2,
       "hexdesktop_monitors": 1,
       "hexdesktop_settings": 6,
@@ -6837,15 +7255,17 @@
       "hexdesktop_loader": 8,
       "hexdesktop_spanning": 2,
       "hexdesktop_cycling": 14,
-      "hexdesktop_files": 10
+      "hexdesktop_files": 10,
+      "hexdesktop_layout": 8,
+      "hexdesktop_thumbnails": 4
     },
     "checks": [
       "337 regular source-file hashes match the downloaded reference archive",
       "Five bundled XML interfaces have exact typed methods/signals recorded",
-      "64 unique XD contracts across nine milestones; XD01–XD19 implemented and 45 gaps; every dependency stays within the inventory",
+      "64 unique XD contracts across nine milestones; XD01–XD22 implemented and 42 gaps; every dependency stays within the inventory",
       "Shared renderer validates source hashes/line anchors/archive membership and report freshness",
       "HTML is standalone; completed-goal visibility, filters, search, dependency reveal and reset are checked separately"
     ],
-    "visual_preview": "Private Xvfb/dummy-Xorg/Xfconf fixtures observe ordered/random directory cycling, catalog mutations, actual startup/seconds schedules, zero/disabled/image-none no-ops, chronological precedence, and one shared spanning choice at mixed fractional DPI. Virtual-clock and authority fixtures qualify calendar/resume/guard conditions without changing the host clock. Existing wallpaper/workspace/session/terminal-cleanup regressions remain included; host desktop/settings/session authority were untouched. Eight XD16 fixtures add independent root pixmap GetImage observations, typed fake system-bus success/failure/replacement, primary/fallback/zero-output scope and successor-safe cleanup. The host system bus and desktop were not used as mutation fixtures. XD17–XD19 add ten independent file/model/filter/cache fixtures and three native live-file/monitor/theme traces. Native xwd samples observe custom and replacement-theme art; hidden records and literal URIs remain distinct from labels. Host desktop and system settings were not mutation fixtures."
+    "visual_preview": "Private Xvfb/dummy-Xorg/Xfconf fixtures observe ordered/random directory cycling, catalog mutations, actual startup/seconds schedules, zero/disabled/image-none no-ops, chronological precedence, and one shared spanning choice at mixed fractional DPI. Virtual-clock and authority fixtures qualify calendar/resume/guard conditions without changing the host clock. Existing wallpaper/workspace/session/terminal-cleanup regressions remain included; host desktop/settings/session authority were untouched. Eight XD16 fixtures add independent root pixmap GetImage observations, typed fake system-bus success/failure/replacement, primary/fallback/zero-output scope and successor-safe cleanup. The host system bus and desktop were not used as mutation fixtures. XD17–XD19 add ten independent file/model/filter/cache fixtures and three native live-file/monitor/theme traces. Native xwd samples observe custom and replacement-theme art; hidden records and literal URIs remain distinct from labels. Host desktop and system settings were not mutation fixtures. XD20–XD22 add eight grid/YAML/transaction checks, four private thumbnail protocol fixtures and three native workarea/restart/overflow/preview traces. Real wheel input reaches overflow icons; independent xwd pixels observe producer thumbnails and ordinary-icon restoration. Full backdrop regressions verify windowless clipping preserves wallpaper. Final affected suites also pass after arithmetic and postcommit warning hardening."
   }
 }

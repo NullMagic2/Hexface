@@ -22,6 +22,9 @@ struct Scene {
 }
 impl Scene {
     fn new() -> Self {
+        Self::with_screens(1)
+    }
+    fn with_screens(screens: usize) -> Self {
         let root = std::env::temp_dir().join(format!(
             "hexdesktop-native-{}-{}",
             std::process::id(),
@@ -34,16 +37,12 @@ impl Scene {
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(root.join("runtime"), std::fs::Permissions::from_mode(0o700))
             .unwrap();
-        let mut server = Command::new("Xvfb")
-            .args([
-                "-displayfd",
-                "1",
-                "-screen",
-                "0",
-                "800x600x24",
-                "-nolisten",
-                "tcp",
-            ])
+        let mut server_command = Command::new("Xvfb");
+        server_command.args(["-displayfd", "1", "-nolisten", "tcp"]);
+        for screen in 0..screens {
+            server_command.args(["-screen", &screen.to_string(), "800x600x24"]);
+        }
+        let mut server = server_command
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .spawn()
@@ -514,4 +513,408 @@ fn bounded_duration_ends_the_component_and_releases_its_surface() {
             .status
             .success()
     });
+}
+
+// These observers use the installed public X11 client, independently of the component's
+// atomic wire adapter; all effects are confined to Scene's private server and processes.
+use hexface::x11::*;
+fn observe(scene: &Scene) -> X11Connection {
+    X11Connection::connect(X11Display::parse(&scene.display).unwrap(), None, DEADLINE).unwrap()
+}
+fn atom(c: &mut X11Connection, name: &str) -> X11Atom {
+    c.intern_atom(&X11AtomName::new(name.as_bytes().to_vec()).unwrap(), false)
+        .unwrap()
+        .unwrap()
+}
+fn selection(c: &mut X11Connection, name: &str) -> Option<u32> {
+    let a = atom(c, name);
+    c.get_selection_owner(a).unwrap().window.map(|w| w.id())
+}
+fn property(c: &mut X11Connection, name: &str) -> X11PropertyReply {
+    let a = atom(c, name);
+    let root = c.peer_window(c.screen().root).unwrap();
+    c.get_property(root, a, None, 0, 16, false).unwrap()
+}
+fn root_window_property(c: &mut X11Connection, name: &str) -> Option<u32> {
+    let window = atom(c, "WINDOW");
+    let p = property(c, name);
+    if p.property_type != Some(window) || p.format != 32 || p.bytes_after != 0 {
+        return None;
+    }
+    let data = p.data?;
+    (data.units() == 1).then(|| u32::from_le_bytes(data.encoded().try_into().unwrap()))
+}
+fn root_set(c: &mut X11Connection, name: &str, kind: &str, data: X11PropertyData) {
+    let a = atom(c, name);
+    let kind = atom(c, kind);
+    let root = c.peer_window(c.screen().root).unwrap();
+    c.change_peer_property(root, a, kind, &data).unwrap();
+    c.synchronize().unwrap();
+}
+fn peer(c: &mut X11Connection) -> X11Window {
+    c.create_window(
+        X11WindowGeometry {
+            x: -20,
+            y: -20,
+            width: 1,
+            height: 1,
+        },
+        X11EventMask::from_bits(0).unwrap(),
+    )
+    .unwrap()
+    .0
+}
+fn claim(c: &mut X11Connection, name: &str, window: X11Window) {
+    let a = atom(c, name);
+    c.set_selection_owner(a, Some(window), 0).unwrap();
+    c.synchronize().unwrap();
+    assert_eq!(selection(c, name), Some(window.id()));
+}
+#[test]
+fn x11_selection_announcement_root_identity_reload_and_release_are_observable() {
+    let mut scene = Scene::new();
+    let mut c = observe(&scene);
+    let root = c.peer_window(c.screen().root).unwrap();
+    c.set_peer_event_mask(root, X11EventMask::from_bits(1 << 17).unwrap())
+        .unwrap();
+    c.synchronize().unwrap();
+    let manager_atom = atom(&mut c, "MANAGER");
+    let xfce_atom = atom(&mut c, "XFDESKTOP_SELECTION_0");
+    scene.start("identity", true);
+    scene.until("Desktop selection active", || {
+        scene.state("identity").is_some_and(|v| v["active"] == true)
+    });
+    let state = scene.state("identity").unwrap();
+    let owner = state["x11_ownership"]["selection_window"].as_u64().unwrap() as u32;
+    let desktop = state["surfaces"][0]["id"].as_u64().unwrap() as u32;
+    assert_ne!(owner, desktop);
+    for name in ["_NET_DESKTOP_MANAGER_S0", "XFDESKTOP_SELECTION_0"] {
+        assert_eq!(selection(&mut c, name), Some(owner));
+    }
+    for name in ["XFCE_DESKTOP_WINDOW", "NAUTILUS_DESKTOP_WINDOW_ID"] {
+        assert_eq!(root_window_property(&mut c, name), Some(desktop));
+    }
+    let attrs = c
+        .query_window_attributes(c.peer_window(owner).unwrap())
+        .unwrap();
+    assert!(attrs.override_redirect);
+    assert_eq!(attrs.map_state, X11WindowMapState::Unmapped);
+    let deadline = Instant::now() + DEADLINE;
+    loop {
+        assert!(Instant::now() < deadline, "Missing MANAGER announcement");
+        if let Some(X11ServerMessage::Event(event)) =
+            c.poll_message(Duration::from_millis(20)).unwrap()
+        {
+            if let X11EventKind::ClientMessage {
+                window,
+                message_type,
+                format,
+                data,
+            } = event.kind
+            {
+                if message_type == manager_atom.id() {
+                    assert_eq!(window, root.id());
+                    assert_eq!(format, 32);
+                    let values = data
+                        .chunks_exact(4)
+                        .map(|v| u32::from_le_bytes(v.try_into().unwrap()))
+                        .collect::<Vec<_>>();
+                    assert_eq!(values, [0, xfce_atom.id(), owner, 0, 0]);
+                    break;
+                }
+            }
+        }
+    }
+    let xfce_property = atom(&mut c, "XFCE_DESKTOP_WINDOW");
+    c.delete_property(root, xfce_property).unwrap();
+    c.synchronize().unwrap();
+    assert!(
+        property(&mut c, "XFCE_DESKTOP_WINDOW")
+            .property_type
+            .is_none()
+    );
+    good(scene.run(&["-R"]));
+    scene.until("Reload republishes current desktop", || {
+        root_window_property(&mut c, "XFCE_DESKTOP_WINDOW") == Some(desktop)
+    });
+    assert_eq!(
+        root_window_property(&mut c, "NAUTILUS_DESKTOP_WINDOW_ID"),
+        Some(desktop)
+    );
+    assert_eq!(selection(&mut c, "XFDESKTOP_SELECTION_0"), Some(owner));
+    good(scene.run(&["-Q"]));
+    assert!(scene.wait_exit(0).success());
+    for name in ["_NET_DESKTOP_MANAGER_S0", "XFDESKTOP_SELECTION_0"] {
+        assert_eq!(selection(&mut c, name), None);
+    }
+    for name in ["XFCE_DESKTOP_WINDOW", "NAUTILUS_DESKTOP_WINDOW_ID"] {
+        assert!(property(&mut c, name).property_type.is_none());
+    }
+}
+#[test]
+fn x11_competitors_are_refused_without_partial_claims_or_root_changes() {
+    for name in ["_NET_DESKTOP_MANAGER_S0", "XFDESKTOP_SELECTION_0"] {
+        let scene = Scene::new();
+        let mut c = observe(&scene);
+        let other = peer(&mut c);
+        claim(&mut c, name, other);
+        for property in ["XFCE_DESKTOP_WINDOW", "NAUTILUS_DESKTOP_WINDOW_ID"] {
+            root_set(
+                &mut c,
+                property,
+                "WINDOW",
+                X11PropertyData::from_words(vec![other.id()]).unwrap(),
+            );
+        }
+        let out = scene.run(&["-D"]);
+        assert!(!out.status.success());
+        assert!(
+            output_text(&out).contains("desktop manager"),
+            "{}",
+            output_text(&out)
+        );
+        for selection_name in ["_NET_DESKTOP_MANAGER_S0", "XFDESKTOP_SELECTION_0"] {
+            assert_eq!(
+                selection(&mut c, selection_name),
+                (selection_name == name).then_some(other.id())
+            );
+        }
+        for property in ["XFCE_DESKTOP_WINDOW", "NAUTILUS_DESKTOP_WINDOW_ID"] {
+            assert_eq!(root_window_property(&mut c, property), Some(other.id()));
+        }
+        assert!(!scene.has_owner("org.xfce.xfdesktop"));
+    }
+}
+#[test]
+fn x11_successor_selections_and_replaced_root_properties_survive_old_cleanup() {
+    for stolen in ["_NET_DESKTOP_MANAGER_S0", "XFDESKTOP_SELECTION_0"] {
+        let mut scene = Scene::new();
+        let mut c = observe(&scene);
+        scene.start("old", true);
+        scene.until("Old desktop active", || {
+            scene.state("old").is_some_and(|v| v["active"] == true)
+        });
+        let successor = peer(&mut c);
+        // Pause the private old process so all successor state is published before it reacts.
+        good(
+            scene
+                .command("kill")
+                .args(["-STOP", &scene.children[0].id().to_string()])
+                .output()
+                .unwrap(),
+        );
+        claim(&mut c, stolen, successor);
+        for property in ["XFCE_DESKTOP_WINDOW", "NAUTILUS_DESKTOP_WINDOW_ID"] {
+            root_set(
+                &mut c,
+                property,
+                "WINDOW",
+                X11PropertyData::from_words(vec![successor.id()]).unwrap(),
+            );
+        }
+        good(
+            scene
+                .command("kill")
+                .args(["-CONT", &scene.children[0].id().to_string()])
+                .output()
+                .unwrap(),
+        );
+        assert!(!scene.wait_exit(0).success());
+        assert_eq!(selection(&mut c, stolen), Some(successor.id()));
+        let other = if stolen == "_NET_DESKTOP_MANAGER_S0" {
+            "XFDESKTOP_SELECTION_0"
+        } else {
+            "_NET_DESKTOP_MANAGER_S0"
+        };
+        assert_eq!(selection(&mut c, other), None);
+        for property in ["XFCE_DESKTOP_WINDOW", "NAUTILUS_DESKTOP_WINDOW_ID"] {
+            assert_eq!(root_window_property(&mut c, property), Some(successor.id()));
+        }
+        assert!(!scene.has_owner("org.xfce.xfdesktop"));
+    }
+    // Each root property is individually compared, including type/format, on normal release.
+    let mut scene = Scene::new();
+    let mut c = observe(&scene);
+    scene.start("normal", true);
+    scene.until("Desktop active", || {
+        scene.state("normal").is_some_and(|v| v["active"] == true)
+    });
+    let other = peer(&mut c);
+    root_set(
+        &mut c,
+        "XFCE_DESKTOP_WINDOW",
+        "WINDOW",
+        X11PropertyData::from_words(vec![other.id()]).unwrap(),
+    );
+    root_set(
+        &mut c,
+        "NAUTILUS_DESKTOP_WINDOW_ID",
+        "STRING",
+        X11PropertyData::from_bytes(b"foreign".to_vec()).unwrap(),
+    );
+    good(scene.run(&["-Q"]));
+    assert!(scene.wait_exit(0).success());
+    assert_eq!(
+        root_window_property(&mut c, "XFCE_DESKTOP_WINDOW"),
+        Some(other.id())
+    );
+    let p = property(&mut c, "NAUTILUS_DESKTOP_WINDOW_ID");
+    assert_eq!(p.format, 8);
+    assert_eq!(p.data.unwrap().encoded(), b"foreign");
+}
+#[test]
+fn x11_wait_checks_all_screens_and_cancellation_never_claims_the_desktop() {
+    let mut scene = Scene::with_screens(2);
+    let mut c = observe(&scene);
+    let first = peer(&mut c);
+    claim(&mut c, "WM_S0", first);
+    scene.start("waiting", false);
+    scene.until("WM readiness is pending", || {
+        scene
+            .state("waiting")
+            .is_some_and(|v| v["phase"] == "waiting-for-wm")
+    });
+    std::thread::sleep(Duration::from_millis(150));
+    assert_eq!(scene.state("waiting").unwrap()["active"], false);
+    assert_eq!(selection(&mut c, "XFDESKTOP_SELECTION_0"), None);
+    let second = peer(&mut c);
+    claim(&mut c, "WM_S1", second);
+    scene.until("All-screen WM readiness starts the desktop", || {
+        scene.state("waiting").is_some_and(|v| v["active"] == true)
+    });
+    assert_eq!(selection(&mut c, "WM_S0"), Some(first.id()));
+    assert_eq!(selection(&mut c, "WM_S1"), Some(second.id()));
+    assert!(selection(&mut c, "XFDESKTOP_SELECTION_0").is_some());
+    assert_eq!(selection(&mut c, "XFDESKTOP_SELECTION_1"), None);
+    good(scene.run(&["-Q"]));
+    assert!(scene.wait_exit(0).success());
+    let mut cancelled = Scene::new();
+    let mut observer = observe(&cancelled);
+    cancelled.start("cancelled", false);
+    cancelled.until("Cancellable WM wait reachable", || {
+        cancelled
+            .state("cancelled")
+            .is_some_and(|v| v["phase"] == "waiting-for-wm")
+    });
+    good(cancelled.run(&["-Q"]));
+    assert!(cancelled.wait_exit(0).success());
+    assert_eq!(selection(&mut observer, "XFDESKTOP_SELECTION_0"), None);
+    assert!(
+        property(&mut observer, "XFCE_DESKTOP_WINDOW")
+            .property_type
+            .is_none()
+    );
+}
+#[test]
+fn x11_wm_timeout_falls_through_and_separate_buses_cannot_race_the_selections() {
+    let mut scene = Scene::new();
+    let start = Instant::now();
+    scene.start("timeout", false);
+    scene.until("Source WM timeout starts desktop", || {
+        scene.state("timeout").is_some_and(|v| v["active"] == true)
+    });
+    assert!(start.elapsed() >= Duration::from_millis(4900));
+    assert!(
+        scene.state("timeout").unwrap()["warning"]
+            .as_str()
+            .unwrap()
+            .contains("No window manager")
+    );
+    good(scene.run(&["-Q"]));
+    assert!(scene.wait_exit(0).success());
+    let mut other = Scene::new();
+    other.display = scene.display.clone();
+    scene.start("race-a", true);
+    other.start("race-b", true);
+    scene.until("Exactly one independent-bus desktop activates", || {
+        let count = usize::from(scene.state("race-a").is_some_and(|v| v["active"] == true))
+            + usize::from(other.state("race-b").is_some_and(|v| v["active"] == true));
+        count == 1
+    });
+    let first_won = scene.state("race-a").is_some_and(|v| v["active"] == true);
+    let mut c = observe(&scene);
+    let owner = selection(&mut c, "XFDESKTOP_SELECTION_0").unwrap();
+    assert_eq!(selection(&mut c, "_NET_DESKTOP_MANAGER_S0"), Some(owner));
+    if first_won {
+        assert!(!other.wait_exit(0).success());
+        good(scene.run(&["-Q"]));
+        assert!(scene.wait_exit(1).success());
+    } else {
+        assert!(!scene.wait_exit(1).success());
+        good(other.run(&["-Q"]));
+        assert!(other.wait_exit(0).success());
+    }
+    assert_eq!(selection(&mut c, "XFDESKTOP_SELECTION_0"), None);
+}
+
+#[test]
+fn x11_selected_screen_identity_does_not_mutate_another_screen_root() {
+    let mut scene = Scene::with_screens(2);
+    let mut first_screen = observe(&scene);
+    scene.display.push_str(".1");
+    let mut selected = observe(&scene);
+    scene.start("screen-one", true);
+    scene.until("Selected-screen desktop activates", || {
+        scene
+            .state("screen-one")
+            .is_some_and(|v| v["active"] == true)
+    });
+    let state = scene.state("screen-one").unwrap();
+    assert_eq!(state["x11_ownership"]["screen"], 1);
+    let desktop = state["surfaces"][0]["id"].as_u64().unwrap() as u32;
+    assert!(selection(&mut selected, "XFDESKTOP_SELECTION_1").is_some());
+    assert_eq!(
+        root_window_property(&mut selected, "XFCE_DESKTOP_WINDOW"),
+        Some(desktop)
+    );
+    assert_eq!(selection(&mut first_screen, "XFDESKTOP_SELECTION_0"), None);
+    assert!(
+        property(&mut first_screen, "XFCE_DESKTOP_WINDOW")
+            .property_type
+            .is_none()
+    );
+    good(scene.run(&["-Q"]));
+    assert!(scene.wait_exit(0).success());
+    assert!(
+        property(&mut selected, "XFCE_DESKTOP_WINDOW")
+            .property_type
+            .is_none()
+    );
+}
+#[test]
+fn x11_duration_cancellation_during_wm_wait_leaves_no_late_identity() {
+    let mut scene = Scene::new();
+    let mut c = observe(&scene);
+    let log = std::fs::File::create(scene.root.join("deadline.log")).unwrap();
+    let child = scene
+        .command(PROGRAM)
+        .args(["--duration=1", "--status-file"])
+        .arg(scene.root.join("deadline.json"))
+        .arg("--config")
+        .arg(scene.root.join("scales.json"))
+        .stdout(log.try_clone().unwrap())
+        .stderr(log)
+        .spawn()
+        .unwrap();
+    scene.children.push(child);
+    scene.until("Bounded WM wait starts", || {
+        scene
+            .state("deadline")
+            .is_some_and(|v| v["phase"] == "waiting-for-wm")
+    });
+    assert_eq!(selection(&mut c, "XFDESKTOP_SELECTION_0"), None);
+    assert!(scene.wait_exit(0).success());
+    assert!(
+        scene.state("deadline").unwrap()["surfaces"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
+    assert_eq!(selection(&mut c, "XFDESKTOP_SELECTION_0"), None);
+    assert_eq!(selection(&mut c, "_NET_DESKTOP_MANAGER_S0"), None);
+    assert!(
+        property(&mut c, "XFCE_DESKTOP_WINDOW")
+            .property_type
+            .is_none()
+    );
 }

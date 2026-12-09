@@ -3,6 +3,7 @@
 //! Created: 2026-12-09
 //! Architecture: Caller-thread windows own desktop surfaces, never a panel/WM/session service.
 //! One SDK runtime pumps native drawing; the command lease is polled with bounded UI work.
+use super::ownership::DesktopOwner;
 use super::{Action, Backend, Options, Result, Service};
 use crate::application::ApplicationRuntime;
 use crate::desktop_shell::DesktopComponentPreferences;
@@ -27,6 +28,7 @@ struct Host {
     config: PathBuf,
     status: Option<PathBuf>,
     windows: Vec<Window>,
+    ownership: Option<DesktopOwner>,
     style: crate::css::CssProvider,
     debug: bool,
     quitting: bool,
@@ -48,6 +50,10 @@ impl Host {
         Ok(())
     }
     fn start_surfaces(&mut self) -> Result<()> {
+        if self.ownership.is_none() {
+            self.ownership = Some(DesktopOwner::acquire(&self.display.get_name())?);
+        }
+        self.ownership.as_mut().unwrap().check()?;
         self.runtime
             .context()
             .wait_future(self.display.refresh_outputs(Default::default()), WAIT)??;
@@ -60,7 +66,8 @@ impl Host {
             .map(|m| m.snapshot())
             .collect::<Vec<_>>();
         let mut next = Vec::new();
-        for monitor in monitors {
+        let primary = monitors.iter().position(|m| m.primary).unwrap_or(0);
+        for monitor in &monitors {
             match self.surface(&monitor) {
                 Ok(window) => next.push(window),
                 Err(error) => {
@@ -70,6 +77,16 @@ impl Host {
                     return Err(error);
                 }
             }
+        }
+        let identity = next
+            .get(primary)
+            .and_then(|w| w.widget().get_window())
+            .map(|w| w.native_window().id());
+        if let Err(error) = self.ownership.as_mut().unwrap().publish(identity) {
+            for window in next {
+                window.widget().destroy();
+            }
+            return Err(error.into());
         }
         for window in self.windows.drain(..) {
             window.widget().destroy();
@@ -106,6 +123,7 @@ impl Host {
                     .set_physical_bounds(Some(monitor.native_bounds)),
                 WAIT,
             )??;
+            context.wait_future(native.lower(), WAIT)??;
             window.widget().show_all()?;
             if let Some(error) = window.take_native_error() {
                 return Err(error.into());
@@ -135,7 +153,10 @@ impl Host {
             Action::Reload => (|| -> Result<()> {
                 self.load_settings()?;
                 if self.active {
-                    self.start_surfaces()?;
+                    self.ownership
+                        .as_mut()
+                        .ok_or("Desktop ownership is missing")?
+                        .refresh_identity()?;
                 }
                 Ok(())
             })(),
@@ -173,7 +194,7 @@ impl Host {
         result
     }
     fn state(&self) -> Value {
-        json!({"component":"hexdesktop","version":super::VERSION,"backend":"x11","role":"desktop-only","active":self.active&&!self.quitting,"phase":if self.quitting{"stopping"}else if self.active{"active"}else{"waiting-for-wm"},"display":self.display.get_name(),"config":self.config,"debug":self.debug,"warning":self.warning,"surfaces":self.windows.iter().filter_map(|w|w.widget().get_window()).map(|w|json!({"id":w.native_window().id(),"scale":{"numerator":w.get_scale_factor().numerator(),"denominator":w.get_scale_factor().denominator()}})).collect::<Vec<_>>(),"capabilities":{"reload":true,"debug":true,"quit":true,"next":false,"menu":false,"windowlist":false,"arrange":false,"native_wayland":false},"commands":self.commands})
+        json!({"component":"hexdesktop","version":super::VERSION,"backend":"x11","role":"desktop-only","active":self.active&&!self.quitting,"phase":if self.quitting{"stopping"}else if self.active{"active"}else{"waiting-for-wm"},"display":self.display.get_name(),"config":self.config,"debug":self.debug,"warning":self.warning,"surfaces":self.windows.iter().filter_map(|w|w.widget().get_window()).map(|w|json!({"id":w.native_window().id(),"scale":{"numerator":w.get_scale_factor().numerator(),"denominator":w.get_scale_factor().denominator()}})).collect::<Vec<_>>(),"capabilities":{"reload":true,"debug":true,"quit":true,"next":false,"menu":false,"windowlist":false,"arrange":false,"native_wayland":false},"commands":self.commands,"x11_ownership":self.ownership.as_ref().map(DesktopOwner::snapshot)})
     }
     fn publish(&self) -> Result<()> {
         if let Some(path) = &self.status {
@@ -188,6 +209,7 @@ impl Host {
     }
     fn stop(&mut self) {
         self.quitting = true;
+        drop(self.ownership.take());
         for window in self.windows.drain(..) {
             window.widget().destroy();
         }
@@ -256,6 +278,7 @@ pub(super) fn run(options: Options, service: Service) -> Result<()> {
         config,
         status: options.status_file,
         windows: vec![],
+        ownership: None,
         style,
         debug: options.action == Some(Action::Debug(true)),
         quitting: false,
@@ -301,7 +324,9 @@ pub(super) fn run(options: Options, service: Service) -> Result<()> {
         let (Some(host),Some(service))=(weak_host.upgrade(),weak_service.upgrade())else{return false};
         let (Ok(mut host),Ok(mut service))=(host.try_borrow_mut(),service.try_borrow_mut())else{return true};
         let tick=(||->Result<()> {
+            if let Some(owner) = host.ownership.as_mut() { owner.check()?; }
             let state=host.state().to_string();service.poll(|action|host.execute(action),&state)?;
+            if options.duration.is_some_and(|seconds|start.elapsed()>=Duration::from_secs(seconds)){host.quitting=true;host.runtime.main_loop().main_quit();}
             if !host.active&&!host.quitting {
                 let ready=match wm.as_mut(){Some(wm)=>atoms.iter().map(|a|wm.get_selection_owner(*a).map(|o|o.window.is_some())).collect::<std::result::Result<Vec<_>,_>>()?.into_iter().all(|v|v),None=>true};
                 if ready||start.elapsed()>=WM_WAIT {
@@ -309,7 +334,6 @@ pub(super) fn run(options: Options, service: Service) -> Result<()> {
                     host.start_surfaces()?;
                 }
             }
-            if options.duration.is_some_and(|seconds|start.elapsed()>=Duration::from_secs(seconds)){host.quitting=true;host.runtime.main_loop().main_quit();}
             host.publish()?;Ok(())
         })();
         if let Err(error)=tick{*result.borrow_mut()=Some(error.to_string());host.quitting=true;host.runtime.main_loop().main_quit();return false;}

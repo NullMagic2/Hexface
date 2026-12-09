@@ -7,6 +7,7 @@
 //! independently implemented Rust command ordering and desktop startup boundary.
 
 mod native;
+mod ownership;
 mod options;
 mod service;
 pub use options::{Action, Backend, Invocation, Options, parse};

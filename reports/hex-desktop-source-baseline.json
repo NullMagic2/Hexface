@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "component": "hexdesktop",
+  "component": "hex-desktop",
   "upstream": "xfdesktop",
   "download_date": "2026-12-09",
   "baseline": {
@@ -1706,7 +1706,7 @@
   "license_reference": {
     "path": "reference/upstream/xfdesktop-4.20.3/COPYING",
     "sha256": "32b1062f7da84967e7019d01ab805935caa7ab7321a7ced0e30ebe75e5df1670",
-    "notice": "meson.build and reviewed source headers declare GPL-2.0-or-later. Keep file-specific notices; upstream C is reference data and is not compiled into Hexdesktop."
+    "notice": "meson.build and reviewed source headers declare GPL-2.0-or-later. Keep file-specific notices; upstream C is reference data and is not compiled into Hex-desktop."
   },
   "dbus_interfaces": [
     {
@@ -2018,13 +2018,13 @@
   },
   "current_implementation": {
     "date": "2026-12-09",
-    "local_commit": "f382917",
+    "local_commit": "1efc19d",
     "contracts_total": 64,
-    "implemented": 25,
-    "partial": 0,
-    "gap": 39,
-    "implementation_percent": 39.0625,
+    "implemented": 28,
+    "partial": 2,
+    "gap": 34,
+    "implementation_percent": 45.3125,
     "testing_counts": false,
-    "note": "XD01–XD25 implemented against the installed SDK on the current X11 target. M01/M02/M03 100%, M04 12.5%, overall39.1%. Source layout matching, owned-user legacy import, explicit invalid-backup recovery, minimized-window managers and pointer selection are implemented with declared native compatibility choices. Configured activation, keyboard/DND, full file/device/menu/accessibility policy and native Wayland remain separate. Testing adds no implementation credit."
+    "note": "XD01–XD28 implemented on the installed-SDK X11 target; XD33/XD34 contain a partial qualified activation client. M01/M02/M03 100%, M04 50%, overall45.3%. Interactive DND, remaining file/device/menu/accessibility policy and native Wayland remain separate. Testing adds no implementation credit."
   }
 }

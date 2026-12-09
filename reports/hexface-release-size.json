@@ -31,7 +31,7 @@
       "release_sha256": "48d56693602136553210fc64552354f30317033e3bfba9e3d658bf8846c304c6"
     },
     {
-      "executable": "hexdesktop",
+      "executable": "hex-desktop",
       "release_bytes": 23693048,
       "development_bytes": 32236368,
       "release_sha256": "a1b594d8d26347904aa643e0e4a85c622d9a11374d9c38e546924eb41265e087"
@@ -40,5 +40,6 @@
   "release_total_bytes": 121171864,
   "development_total_bytes": 178457160,
   "reduction_percent": 32.10030687477039,
-  "sdk_package": "libhextk-dev 0.5.0-1+hexface2"
+  "sdk_package": "libhextk-dev 0.5.0-1+hexface2",
+  "naming_note": "The desktop component is now hex-desktop. This retained size/hash snapshot predates the rename and later implementations; it is not a measurement of the current binaries."
 }

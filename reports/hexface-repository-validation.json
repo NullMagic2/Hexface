@@ -35,7 +35,7 @@
       "Managed manager alias lifetime/lease: 1"
     ],
     "compatibility_launcher": "Direct rustc build of the root forwarding launcher selected the root target directory and returned a valid offline 21-feature manifest without display or bus",
-    "reports": "Three JSON/HTML report pairs include the new 64-contract/nine-milestone hexdesktop source inventory. Artifact checks are independent of implementation credit.",
+    "reports": "Three JSON/HTML report pairs include the new 64-contract/nine-milestone hex-desktop source inventory. Artifact checks are independent of implementation credit.",
     "reference_restore": "Fresh official HTTPS downloads, mirror redirects, exact hash checks and data extraction passed for all five frozen archives",
     "testing_counts_as_implementation": false
   },
@@ -68,14 +68,14 @@
     "No host login, power action or managed-default selection was performed"
   ],
   "followups": {
-    "hexdesktop": {
-      "report": "reports/hexdesktop-milestones.html",
-      "source_manifest": "reports/hexdesktop-source-baseline.json",
+    "hex-desktop": {
+      "report": "reports/hex-desktop-milestones.html",
+      "source_manifest": "reports/hex-desktop-source-baseline.json",
       "source": "xfdesktop 4.20.3",
       "source_files_verified": 337,
       "planned_contracts": 64,
       "milestones": 9,
-      "implementation_percent": 39.0625,
+      "implementation_percent": 45.3125,
       "native_wayland": "Intended target; XD57–XD64 track missing backend/compositor/platform work. Current runnable backend remains X11.",
       "unbaselined_components": [
         "U03",
@@ -110,30 +110,38 @@
         "XD22",
         "XD23",
         "XD24",
-        "XD25"
+        "XD25",
+        "XD26",
+        "XD27",
+        "XD28"
       ],
-      "partial_contracts": [],
-      "gap_contracts": 39,
-      "local_implementation_commit": "f382917",
+      "partial_contracts": [
+        "XD33",
+        "XD34"
+      ],
+      "gap_contracts": 34,
+      "local_implementation_commit": "1efc19d",
       "validation": {
-        "hexdesktop_options": 3,
-        "hexdesktop_native": 54,
-        "hexdesktop_policy": 2,
-        "hexdesktop_monitors": 1,
-        "hexdesktop_settings": 6,
-        "hexdesktop_workspaces": 2,
-        "hexdesktop_backdrop": 5,
-        "hexdesktop_loader": 8,
-        "hexdesktop_spanning": 2,
-        "hexdesktop_cycling": 14,
-        "main_and_original_tree": "128 scoped checks passed in both source trees against installed HexTk. Nine independent assignment/migration/recovery/window/selection checks and five real native chooser/restart/recovery/legacy/pointer/window-mode traces are included. Private X11/Xfconf/D-Bus and temporary roots avoid host mutations. Both builds completed.",
+        "hex_desktop_options": 3,
+        "hex_desktop_native": 58,
+        "hex_desktop_policy": 3,
+        "hex_desktop_monitors": 1,
+        "hex_desktop_settings": 6,
+        "hex_desktop_workspaces": 2,
+        "hex_desktop_backdrop": 5,
+        "hex_desktop_loader": 8,
+        "hex_desktop_spanning": 2,
+        "hex_desktop_cycling": 14,
+        "main_and_original_tree": "139 scoped native/model/protocol checks passed in the standalone tree. Changed component/test sources match the original tree byte-for-byte; both application builds completed against installed HexTk. Temporary X11/Xfconf/D-Bus fixtures avoid host mutations.",
         "testing_counts_as_implementation": false,
-        "hexdesktop_files": 10,
-        "hexdesktop_layout": 8,
-        "hexdesktop_thumbnails": 4,
-        "hexdesktop_interactions": 9
+        "hex_desktop_files": 10,
+        "hex_desktop_layout": 8,
+        "hex_desktop_thumbnails": 4,
+        "hex_desktop_interactions": 9,
+        "hex_desktop_input": 6,
+        "native_suite_execution": "Serial execution respects the private dummy-Xorg harness limit of one fake Xorg per test process. Testing adds zero implementation credit."
       },
-      "limitations": "XD01–XD25 implemented on current X11 target with explicit compatibility choices. Owned-user legacy import preserves rc originals; arbitrary system/foreign resource search and marker writes are not claimed. Cancel preserves layouts and invalid YAML requires explicit guarded reset. Native complete-cell hits and coalesced selection notifications differ from source ink/event details; full accessibility, configured activation, keyboard/DND, full device/file/menu policy and native Wayland remain separate. Filesystem saves and issued native/WM calls have documented cooperative boundaries; WM request admission is not application completion. Testing adds no implementation credit."
+      "limitations": "XD01–XD28 are implemented on the current X11 target with explicit native compatibility choices. XD33/XD34 contain a partial file-manager activation client; complete executable/trust/classification/fallback policy and remaining file operations are open. Interactive DND, full device/menu-tree/accessibility behavior and native Wayland remain separate. Owned-user migration and cooperative persistence preserve the documented limits. Issued backend/WM requests can complete after cancellation; admission is not application completion. Testing adds no implementation credit."
     },
     "menu_caption_assessment": {
       "evidence": "reports/hexface-menu-rendering-assessment.json",
@@ -172,7 +180,7 @@
       "standalone_repository_type_check": "cargo check --offline --locked --all-targets passed against installed libhextk-dev 0.5.0-1+hexface2; ten changed application source/test files match the runtime-qualified original checkout.",
       "demo_smoke": "Cached-build private Xvfb demo (--headless --duration 3) completed with session exit 0 and window-manager exit 0; no full compilation was repeated."
     },
-    "hexdesktop_local_build": {
+    "hex_desktop_local_build": {
       "version": 2,
       "sdk_manifest": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/Cargo.toml",
       "sdk_checksum_manifest": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/.cargo-checksum.json",
@@ -180,11 +188,11 @@
       "sdk_manifest_sha256": "29f6589695e57e9e25b0b3d12b023a2ff1b11326953d471c88f1f90c85aaec38",
       "cargo_lock_sha256": "7763e3f3346a97becdd83c4f2209349130eb790a5aaf149037ddbab1a3f1f8a0",
       "binaries": {
-        "hextk-desktop-session": "98678a315ef8b6b7d7b66c80ff596458f3f426effb07e69cc1e65f0e420fa0d6",
-        "hextk-display-scaling": "26e8b8e16faaf7b6aaad62224bb19b3ea63b25b9d3a55c288efab347330a10f9",
-        "hexface-session-logout": "49c87b1f58b65e0434fd8acb96576c8451fd8e7dfa4e3a9827c4fbf5b3d734c5",
-        "hexface-session-settings": "9b2894627a4bca1938c3844abeb2a126c03424ada128b6715b89a463cb1632db",
-        "hexdesktop": "289421c42d362138fbdc234e953cf406e9fbe1ccfc57bb44d9d6494cfb9dcd32"
+        "hextk-desktop-session": "36098cb254337f8d8b0a7157997df0cddfc21ccd0410a897b8a88785ca037d89",
+        "hextk-display-scaling": "8923794cfb67984e7215111bc8f464def3902b2c3881576a2f4c7f8d64cdbbce",
+        "hexface-session-logout": "112e7c2d93e0e21f7a144c9083a62dd83cf3fd33aa229ab48396ef5bb96e2c38",
+        "hexface-session-settings": "de2daadf2cfae2a32d88dc9eca5617fbc3393766dbac94a9059cc89866292dfe",
+        "hex-desktop": "80cb240dfef1d7d6349b3158ba543daa4df1ac1e235ca38a901c69f6ee5a7e0a"
       }
     },
     "release_size": {

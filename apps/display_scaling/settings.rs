@@ -144,8 +144,13 @@ impl ScalingSettings {
                 top: MARGIN,
                 bottom: MARGIN,
             })?;
-        let subtitle = Label::new("Choose a scale for each display, then Apply.");
+        let subtitle = Label::new(
+            "Choose a scale for each display, then Apply.\n\
+             Fractional scaling is supported: 125%, 150% and 175%.\n\
+             Enter a custom percentage from 25% to 800%; the arrows step by 25%.",
+        );
         subtitle.set_xalign(0.0)?;
+        subtitle.set_line_wrap(true)?;
         add(&root, OwnedWidget::new(subtitle))?;
         let rows_box = WidgetBox::new(BoxOrientation::Vertical, SPACING);
         add(&root, OwnedWidget::new(rows_box.clone()))?;
@@ -362,6 +367,7 @@ impl SettingsState {
         label.set_xalign(0.0)?;
         label.widget().set_size_request(NAME_WIDTH, -1)?;
         add(&row, OwnedWidget::new(label))?;
+        add(&row, OwnedWidget::new(Label::new("Scale (%)")))?;
         let input = SpinButton::with_range(MIN_PERCENT, MAX_PERCENT, PERCENT_STEP)?;
         input.widget().set_name(Some(&format!("scale-{name}")))?;
         input.widget().set_size_request(INPUT_WIDTH, -1)?;

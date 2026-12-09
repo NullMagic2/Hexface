@@ -1,0 +1,2019 @@
+{
+  "schema_version": 1,
+  "component": "hexdesktop",
+  "upstream": "xfdesktop",
+  "download_date": "2026-12-09",
+  "baseline": {
+    "id": "desktop",
+    "directory": "xfdesktop-4.20.3",
+    "version": "4.20.3",
+    "root": "reference/upstream/xfdesktop-4.20.3",
+    "archive": "reference/downloads/xfdesktop-4.20.3.tar.bz2",
+    "archive_sha256": "165a986bb2f6efa25a3829f01ab6e9e92fe1b82dad141844adc18eb05f8d5c38",
+    "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+  },
+  "official_release_index": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/",
+  "selection_reason": "Newest published release in the stable 4.20 reference series at review time, matching the Hexface frozen desktop generation. Not a claim about other development series.",
+  "transport": "Official HTTPS archive with official Xfce mirror redirect; SHA-256 pins downloaded bytes. Detached signature was not verified.",
+  "extraction": "Constrained archive paths, bounded size and Python tarfile data filter; no upstream build scripts or binaries executed.",
+  "files": [
+    {
+      "path": "xfdesktop-4.20.3/ABOUT-NLS",
+      "bytes": 94012,
+      "sha256": "39004a6f74a9a482bb70af3d17ba0d3ac32964e666302160dc8e6590eb1a35b8"
+    },
+    {
+      "path": "xfdesktop-4.20.3/AUTHORS",
+      "bytes": 155,
+      "sha256": "abc44dd133937c6622813fcbf3795a718282e565891fc95cf7154ad88441f65f"
+    },
+    {
+      "path": "xfdesktop-4.20.3/COPYING",
+      "bytes": 17992,
+      "sha256": "32b1062f7da84967e7019d01ab805935caa7ab7321a7ced0e30ebe75e5df1670"
+    },
+    {
+      "path": "xfdesktop-4.20.3/ChangeLog",
+      "bytes": 1931695,
+      "sha256": "f23385a3607e7388411f6892cd16f46371795b2f93c80fff1eca7d6a507a77ff"
+    },
+    {
+      "path": "xfdesktop-4.20.3/Makefile.am",
+      "bytes": 1947,
+      "sha256": "7388cb72f8af8a981438eacd88c85ad3400bccc8671757b666f0467186e158e0"
+    },
+    {
+      "path": "xfdesktop-4.20.3/Makefile.in",
+      "bytes": 36988,
+      "sha256": "9586c663c8acf1e42bc09d2de29f5d085aba0ce396c4716bb8bfd58e902683cb"
+    },
+    {
+      "path": "xfdesktop-4.20.3/NEWS",
+      "bytes": 86818,
+      "sha256": "1050dc6bcf56f4ad7daa752d6e9400b076730918fb7b351b6ef7dc432f622503"
+    },
+    {
+      "path": "xfdesktop-4.20.3/README.md",
+      "bytes": 1522,
+      "sha256": "78162106be47df49b7e50d94b3735578a8a9477d8c2ed6c91d01a3fecce19402"
+    },
+    {
+      "path": "xfdesktop-4.20.3/aclocal.m4",
+      "bytes": 92759,
+      "sha256": "db443fbd16f8d3edf0926419bdc7860352c73b3b0b67b30d321de8c64a260a73"
+    },
+    {
+      "path": "xfdesktop-4.20.3/backgrounds/Makefile.am",
+      "bytes": 397,
+      "sha256": "1a8ddeb8566b8d35587950497a33d75c44ab6986434e52235850b01382251da4"
+    },
+    {
+      "path": "xfdesktop-4.20.3/backgrounds/Makefile.in",
+      "bytes": 20372,
+      "sha256": "359b69261c2f55e475abff72982fe1ca95bc510ccb246cf77191811c1f2eb64b"
+    },
+    {
+      "path": "xfdesktop-4.20.3/backgrounds/README.md",
+      "bytes": 3286,
+      "sha256": "ef76f0308c96996fefa502bfa8c8b15a9671b6775fde02800f0844baabfc6fb3"
+    },
+    {
+      "path": "xfdesktop-4.20.3/backgrounds/meson.build",
+      "bytes": 339,
+      "sha256": "e87714ffddffed81c4b82bc57e990c65c374f7e3a346bbaf0c2df172be5f91a6"
+    },
+    {
+      "path": "xfdesktop-4.20.3/backgrounds/xfce-blue.jpg",
+      "bytes": 197011,
+      "sha256": "12ef92faa671ad1677d9669810e2382d46f66392ae91bfb9d212bfc9030efbb8"
+    },
+    {
+      "path": "xfdesktop-4.20.3/backgrounds/xfce-cp-dark.svg",
+      "bytes": 28575,
+      "sha256": "09d9e64091cc3cb113423a04297556fdafb0a98b4dea1d3cb859712902628119"
+    },
+    {
+      "path": "xfdesktop-4.20.3/backgrounds/xfce-flower.svg",
+      "bytes": 16972,
+      "sha256": "e3bf6be9d551c2d45b9ebe0340ec4229cc9cb3143555a61471c1a4efef73a6e1"
+    },
+    {
+      "path": "xfdesktop-4.20.3/backgrounds/xfce-leaves.svg",
+      "bytes": 160740,
+      "sha256": "f7521a8583136b652e48072bbdd37c3e1a2a564d7e903063638d1d39ea6efeed"
+    },
+    {
+      "path": "xfdesktop-4.20.3/backgrounds/xfce-light.svg",
+      "bytes": 1428420,
+      "sha256": "79c2737f9bf9c3b77228125f4ad860087d8720abb424ee19e17f9b1bc65c30ce"
+    },
+    {
+      "path": "xfdesktop-4.20.3/backgrounds/xfce-mouserace.svg",
+      "bytes": 263520,
+      "sha256": "731d350347a0c23b0a19dfe7aea5048d4cb3e359a986fa246a4b6419916698b6"
+    },
+    {
+      "path": "xfdesktop-4.20.3/backgrounds/xfce-shapes.svg",
+      "bytes": 322121,
+      "sha256": "f3365fea4bb0aca557fee73dea7f696420b4a459f146a5b54dbe7f7c67140832"
+    },
+    {
+      "path": "xfdesktop-4.20.3/backgrounds/xfce-stripes.svg",
+      "bytes": 4904,
+      "sha256": "c746b32187c9318c77b2d66eadc160c43114f9aa38e83845027ddcc073005fee"
+    },
+    {
+      "path": "xfdesktop-4.20.3/backgrounds/xfce-teal.svg",
+      "bytes": 6791,
+      "sha256": "d88f92ab4ab7eaa8cf21f137c213137ce0b8f438b19d80ff6403fe55f24cf778"
+    },
+    {
+      "path": "xfdesktop-4.20.3/backgrounds/xfce-verticals.svg",
+      "bytes": 4584,
+      "sha256": "acce94d257847996200f8e2cae8608045d9cf435a2c82cfd49f8f5a1ba877005"
+    },
+    {
+      "path": "xfdesktop-4.20.3/backgrounds/xfce-x.svg",
+      "bytes": 9298,
+      "sha256": "3e1b52bdfb8daf74c0786c203ba8eafb6e63ee1b8d3fa2283373e01a5983e9ff"
+    },
+    {
+      "path": "xfdesktop-4.20.3/common/Makefile.am",
+      "bytes": 1488,
+      "sha256": "ec463ee4b945b828700fabc41b83fe7dab266aa09f82fb9d47a0e473234d1246"
+    },
+    {
+      "path": "xfdesktop-4.20.3/common/Makefile.in",
+      "bytes": 34630,
+      "sha256": "e92820915d8b92d7fed11d5c3b809202a391e256296ab279d979b24dfce323f5"
+    },
+    {
+      "path": "xfdesktop-4.20.3/common/meson.build",
+      "bytes": 946,
+      "sha256": "caf275c0b9acf46fd70630ed544d3f60dfb8b7953ae8be70a4ee0a510036e939"
+    },
+    {
+      "path": "xfdesktop-4.20.3/common/tumbler-service-dbus.xml",
+      "bytes": 1855,
+      "sha256": "87e489c8c46aeaba6cc18722c6db9aa4fd4cb5feffb5426d2f391dd908b81e63"
+    },
+    {
+      "path": "xfdesktop-4.20.3/common/tumbler.c",
+      "bytes": 94258,
+      "sha256": "2eed238813fa32dbe6afe79d34b80b6ee333c5f1a5482d28c260d19eb046d168"
+    },
+    {
+      "path": "xfdesktop-4.20.3/common/tumbler.h",
+      "bytes": 11026,
+      "sha256": "2a2c030b49cee9167fced1557a5fee9a4954b06003e1291510905f0719ab91bf"
+    },
+    {
+      "path": "xfdesktop-4.20.3/common/xfdesktop-common.c",
+      "bytes": 23430,
+      "sha256": "9cd77b9618a58e4fee9c581ed411e038a695551f8ce1b788d89ee30e9c0e2570"
+    },
+    {
+      "path": "xfdesktop-4.20.3/common/xfdesktop-common.h",
+      "bytes": 10507,
+      "sha256": "e52b9155ccddf5c9fc2a71209d5885e6fc508952dc8a20fd45b49f72e95e22f1"
+    },
+    {
+      "path": "xfdesktop-4.20.3/common/xfdesktop-extensions.c",
+      "bytes": 1949,
+      "sha256": "156f1c767ceb71107f84ff925075a1dcfefe5e8bfb9625de4fc0fea8bb024c0d"
+    },
+    {
+      "path": "xfdesktop-4.20.3/common/xfdesktop-extensions.h",
+      "bytes": 1289,
+      "sha256": "a90514cc7fd0b4b38a07a4609f793ebfb7fd81addea63f6145d02241f20ee5af"
+    },
+    {
+      "path": "xfdesktop-4.20.3/common/xfdesktop-keyboard-shortcuts.c",
+      "bytes": 14121,
+      "sha256": "ce7a67178908f95cf0cd2e5cb43928985ed7f9425106f96cf87c88d5b97c2279"
+    },
+    {
+      "path": "xfdesktop-4.20.3/common/xfdesktop-keyboard-shortcuts.h",
+      "bytes": 4550,
+      "sha256": "2369fa0519b331bf8df60f2b7e4ca8217ddc6b711cf8b9ebd0409f225b3a396b"
+    },
+    {
+      "path": "xfdesktop-4.20.3/common/xfdesktop-marshal.c",
+      "bytes": 29719,
+      "sha256": "2f95393b1f17d16fc621b6f9f72ae7cd93e0802d1690451b6144dbc35b1ad9c6"
+    },
+    {
+      "path": "xfdesktop-4.20.3/common/xfdesktop-marshal.h",
+      "bytes": 8630,
+      "sha256": "484bb4fc9fb26b9d973b9d162d87a683f095969b356ca9666c1232ef08c91e4e"
+    },
+    {
+      "path": "xfdesktop-4.20.3/common/xfdesktop-marshal.list",
+      "bytes": 385,
+      "sha256": "d0ab0f71f75567938f53b25f37f02f199d8d00b8ecce22dcdb26cce79172642c"
+    },
+    {
+      "path": "xfdesktop-4.20.3/common/xfdesktop-thumbnailer.c",
+      "bytes": 20205,
+      "sha256": "2d8f19b603ffcc56f5c4e0fb41178dedd8779d0e0bdf467f4e16fbd5eba496da"
+    },
+    {
+      "path": "xfdesktop-4.20.3/common/xfdesktop-thumbnailer.h",
+      "bytes": 2232,
+      "sha256": "cba8579c947dc6dc5396118a6329a08aba2765966bf6b96e9970364ec1ef1250"
+    },
+    {
+      "path": "xfdesktop-4.20.3/compile",
+      "bytes": 8064,
+      "sha256": "92ed7feeda61ad958dc3c4cc4efd724e1414482f1cad60b74b09e0633a93dfd6"
+    },
+    {
+      "path": "xfdesktop-4.20.3/config.guess",
+      "bytes": 50743,
+      "sha256": "e3d148130e9151735f8b9a8e69a70d06890ece51468a9762eb7ac0feddddcc2f"
+    },
+    {
+      "path": "xfdesktop-4.20.3/config.h.in",
+      "bytes": 7801,
+      "sha256": "62dec8d18123cc8b661e1ed41a09c1282addc6f48e7c365a5eae0b536c3c6e59"
+    },
+    {
+      "path": "xfdesktop-4.20.3/config.rpath",
+      "bytes": 18574,
+      "sha256": "b522487f9c47661d321367d133f3d41247dd16d435f2d4b9c643dee95bf65eee"
+    },
+    {
+      "path": "xfdesktop-4.20.3/config.sub",
+      "bytes": 39713,
+      "sha256": "11c54f55c3ac99e5d2c3dc2bb0bcccbf69f8223cc68f6b2438daa806cf0d16d8"
+    },
+    {
+      "path": "xfdesktop-4.20.3/configure",
+      "bytes": 834488,
+      "sha256": "d31c38bc1863480a956285c34ba6788d59cdd0ba754007e1bdc15a083c6846ff"
+    },
+    {
+      "path": "xfdesktop-4.20.3/configure.ac",
+      "bytes": 10942,
+      "sha256": "b3003c8945075bd1b7ac55362c5b21c0db76e06ed2f0e533b29eb53f35e7842b"
+    },
+    {
+      "path": "xfdesktop-4.20.3/depcomp",
+      "bytes": 23700,
+      "sha256": "ac3ae010382a83144ff6ec1a4c368a3f16a14ea2b12751aa73ddfb548d931574"
+    },
+    {
+      "path": "xfdesktop-4.20.3/doc/Makefile.am",
+      "bytes": 41,
+      "sha256": "f4f5692b711bdc7a1b1223d21f4caf43293e5c0ec812d603c143ec4b0f90d821"
+    },
+    {
+      "path": "xfdesktop-4.20.3/doc/Makefile.in",
+      "bytes": 17663,
+      "sha256": "d2424c54dd04189d0ff3e09a04f1156b81537ab9475836151a7c22e9793db3d1"
+    },
+    {
+      "path": "xfdesktop-4.20.3/doc/README.kiosk",
+      "bytes": 329,
+      "sha256": "a593ae86a7ef01b87742b0f13dc5a348697d984f3aac0f4a6b08f14df4fcc285"
+    },
+    {
+      "path": "xfdesktop-4.20.3/doc/README.xfconf",
+      "bytes": 1824,
+      "sha256": "9582797aff137fe5eab0d6d5ea0e32bf713763d725bf316ad53fead083c795cd"
+    },
+    {
+      "path": "xfdesktop-4.20.3/install-sh",
+      "bytes": 15442,
+      "sha256": "776876b3909b096439109a4c7642eb0f9100f6ba3fb42fa93d05351e50a0a7ef"
+    },
+    {
+      "path": "xfdesktop-4.20.3/ltmain.sh",
+      "bytes": 337397,
+      "sha256": "d23c522afd0004add67aee383f0db997ec631a01bc847d85e54b9f62ee696ac8"
+    },
+    {
+      "path": "xfdesktop-4.20.3/m4/gettext.m4",
+      "bytes": 15859,
+      "sha256": "05781043516ad3ce11ac9a0302dae8f2b82f0cde1c2f6711467bc24251dc5a17"
+    },
+    {
+      "path": "xfdesktop-4.20.3/m4/iconv.m4",
+      "bytes": 9274,
+      "sha256": "ea7126a93d72d42024de92902b97595b3f298df0c102492e6e2048a60d7b23ae"
+    },
+    {
+      "path": "xfdesktop-4.20.3/m4/intlmacosx.m4",
+      "bytes": 2533,
+      "sha256": "c8a4436aa757d9eb81596b5300d0e165626b0fb0280c08f9cdb4c36f50d8262f"
+    },
+    {
+      "path": "xfdesktop-4.20.3/m4/lib-ld.m4",
+      "bytes": 3683,
+      "sha256": "bef6a690ec92c57c1d89d56f25a5644a8e08116dacaea7c8b4a8a519c23fa185"
+    },
+    {
+      "path": "xfdesktop-4.20.3/m4/lib-link.m4",
+      "bytes": 33059,
+      "sha256": "e4625bdea3e99a9cda6d8f914cb7e58bebfd5caa7475d2919344e6927e90ec9e"
+    },
+    {
+      "path": "xfdesktop-4.20.3/m4/lib-prefix.m4",
+      "bytes": 8466,
+      "sha256": "84e3d207d3380b82ac25a23e26dbea480bed7a66113409d230dc93293824a820"
+    },
+    {
+      "path": "xfdesktop-4.20.3/m4/libtool.m4",
+      "bytes": 311813,
+      "sha256": "467f27ce41c9b69519ddade6c3f9ebe360633591c3402430db69c0e7a48e7206"
+    },
+    {
+      "path": "xfdesktop-4.20.3/m4/ltoptions.m4",
+      "bytes": 15441,
+      "sha256": "4cc29b667909fcde7a08c984367bce1a1902c860acf8774794484a2e1adeb07b"
+    },
+    {
+      "path": "xfdesktop-4.20.3/m4/ltsugar.m4",
+      "bytes": 4395,
+      "sha256": "4f022724d2703c0c318eed04e04e833b82761b0a0cc02c865d0b7c1e5b2c6aba"
+    },
+    {
+      "path": "xfdesktop-4.20.3/m4/ltversion.m4",
+      "bytes": 714,
+      "sha256": "40207e691ec7d3f06cedd592e50e44d7bc187b21ad791aeabdd50871b6606799"
+    },
+    {
+      "path": "xfdesktop-4.20.3/m4/lt~obsolete.m4",
+      "bytes": 6151,
+      "sha256": "5a416905cc27c5d99ff81b61b9cf6a85c168b80178bb88f4c3eaf2e8f76c8cac"
+    },
+    {
+      "path": "xfdesktop-4.20.3/m4/nls.m4",
+      "bytes": 1223,
+      "sha256": "6872d30fdef628a78aa715675b824ee76982f60b21713b3d64a17bf54b0dafe9"
+    },
+    {
+      "path": "xfdesktop-4.20.3/m4/po.m4",
+      "bytes": 18969,
+      "sha256": "abfd95d9a6eba788f8b816761b0312130218ac05c33cdf2788647345d9fe9e05"
+    },
+    {
+      "path": "xfdesktop-4.20.3/m4/progtest.m4",
+      "bytes": 3092,
+      "sha256": "d8666b6056cf0b428cc6a57e6decc7625afd0286bdbb3301b754da06fb941dc7"
+    },
+    {
+      "path": "xfdesktop-4.20.3/meson.build",
+      "bytes": 8421,
+      "sha256": "570a15fd344df3da1e3641297f0a2ff973772e6076931cc4968914c6f6bf7468"
+    },
+    {
+      "path": "xfdesktop-4.20.3/meson_options.txt",
+      "bytes": 1280,
+      "sha256": "1718b7f7924ef2c2661256830927776e99278c51c9cd41dd22d49b055baf112a"
+    },
+    {
+      "path": "xfdesktop-4.20.3/missing",
+      "bytes": 7733,
+      "sha256": "4f17c4a66ec5b8000d44573a576f6b5d9c0c84848e8fd1286f84a52f439db4e9"
+    },
+    {
+      "path": "xfdesktop-4.20.3/pixmaps/128x128/org.xfce.xfdesktop.png",
+      "bytes": 2795,
+      "sha256": "4752057c35f0e2e9e22687beed9f02947d43a0a682ee269c1687081ae787a234"
+    },
+    {
+      "path": "xfdesktop-4.20.3/pixmaps/16x16/org.xfce.xfdesktop.png",
+      "bytes": 488,
+      "sha256": "f07e469ea858687bffb0fe65c19045882a25e3843289d3cf657fa427c8f96a57"
+    },
+    {
+      "path": "xfdesktop-4.20.3/pixmaps/24x24/org.xfce.xfdesktop.png",
+      "bytes": 688,
+      "sha256": "4d8c47c4656f938b494dc1a3b9831d97b4ac3116dc0f6d72e222c8fdf805aa8e"
+    },
+    {
+      "path": "xfdesktop-4.20.3/pixmaps/32x32/org.xfce.xfdesktop.png",
+      "bytes": 802,
+      "sha256": "37116b75bef5c782d2b472bc1e6788acf5daec03142c4b9bf4dea17d011b0207"
+    },
+    {
+      "path": "xfdesktop-4.20.3/pixmaps/48x48/org.xfce.xfdesktop.png",
+      "bytes": 1262,
+      "sha256": "baf3f702d1df5093a208f6081c9c9159a28f27e2c1c02276922644d1dd06d39f"
+    },
+    {
+      "path": "xfdesktop-4.20.3/pixmaps/Makefile.am",
+      "bytes": 1367,
+      "sha256": "8c250adea49a5917d978e27da607ea04dc250a7f130abefe01c3f6d09380a9eb"
+    },
+    {
+      "path": "xfdesktop-4.20.3/pixmaps/Makefile.in",
+      "bytes": 28005,
+      "sha256": "5edec313d9967c494c249f83215d368966d0cdcb8a9b14e12cdb1c060c954ba7"
+    },
+    {
+      "path": "xfdesktop-4.20.3/pixmaps/meson.build",
+      "bytes": 741,
+      "sha256": "a2b43b5073de78f24f8e3cae81ad3c2554da76dc662ccfb6b74e05a3d20223e1"
+    },
+    {
+      "path": "xfdesktop-4.20.3/pixmaps/scalable/org.xfce.xfdesktop.svg",
+      "bytes": 9691,
+      "sha256": "6e821b5cd666ad162895649de105eaebc7f0af7fddb683227fa3d33d09c33f36"
+    },
+    {
+      "path": "xfdesktop-4.20.3/pixmaps/xfce4_xicon.png",
+      "bytes": 2990,
+      "sha256": "2ffa547aedbe068912699c841f7553a7e685efa2a80a62896ef90352346b0b60"
+    },
+    {
+      "path": "xfdesktop-4.20.3/pixmaps/xfce4_xicon1.png",
+      "bytes": 3693,
+      "sha256": "b3c3e00e12024c584ffe74752542564cc291e88b9be9e3709be654346bbc8914"
+    },
+    {
+      "path": "xfdesktop-4.20.3/pixmaps/xfce4_xicon2.png",
+      "bytes": 1283,
+      "sha256": "32a490fc763442e8f0dbc10dde873820e42c92b8f023b0599f7ed683293b83b6"
+    },
+    {
+      "path": "xfdesktop-4.20.3/pixmaps/xfce4_xicon3.png",
+      "bytes": 3695,
+      "sha256": "adf9905307a5fe61765edeb2fc9ac69ce45ae5137d2923802e28a04543ec678f"
+    },
+    {
+      "path": "xfdesktop-4.20.3/pixmaps/xfce4_xicon4.png",
+      "bytes": 3355,
+      "sha256": "c49e01af4c40bf8bc90a17c88f531125a888d8e325bfeeffc0af050cfd02bb0a"
+    },
+    {
+      "path": "xfdesktop-4.20.3/pixmaps/xfdesktop-fallback-icon.png",
+      "bytes": 871,
+      "sha256": "bfb6fe26b27ef63d1d2bb2934c824d3872df8ec939c44ef26bdd105bf808785e"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/LINGUAS",
+      "bytes": 318,
+      "sha256": "d6751ff176d244d4a4ba794e3e962be10b93c880bde02cce6f970b2c75f0d154"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/Makefile.in.in",
+      "bytes": 17577,
+      "sha256": "ed85e3a2a4ce7157180b40ffab00bd8a24b4891c9ffc3e3bc94cb161d62e744c"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/Makevars",
+      "bytes": 3475,
+      "sha256": "9804428d8187e87bcc940ea00867d423bc511c720810a9c5c79a74b48aaecb72"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/POTFILES.in",
+      "bytes": 769,
+      "sha256": "a5c769581e40fcfafc81e7a36259b3193fc546dc05dafab65645faaa64492bce"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/Rules-quot",
+      "bytes": 2203,
+      "sha256": "01b364b311c593a1a80c02fe2dd68cbeff7014515f4d54b3bf62dc74370a1790"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/am.gmo",
+      "bytes": 17379,
+      "sha256": "ec1ffa9474bd038d0d4af89af3fc998bce27f7dbb27eecda25e943f98b608049"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/am.po",
+      "bytes": 40377,
+      "sha256": "fabad636a2f80a364cef90d36f500d722f3b31ddfac78c8a40fb11ea4cdf0523"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/ar.gmo",
+      "bytes": 25283,
+      "sha256": "503459d9028f868bd393e8e1343cd6a905601d12ec1003fc208ba3324b091196"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/ar.po",
+      "bytes": 43697,
+      "sha256": "0a71c79b0fb9ba4bf2d420f24b35508dc0c8fa80fa8c960441ea064e8b59d2d5"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/ast.gmo",
+      "bytes": 20078,
+      "sha256": "40b6bd6422aedbdc4fb547b4b1ad68956326cc9b2507f22778401234cb45fc21"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/ast.po",
+      "bytes": 39960,
+      "sha256": "f91c4bb0aa0696589c89197f1404899b1b480369681dd9cc0e1b5bbd6d7a624d"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/az.gmo",
+      "bytes": 18170,
+      "sha256": "facf5baa935b7641bd4b697c1cc9b05b4ae663069fcc7072bf394e8ca48368ca"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/az.po",
+      "bytes": 39331,
+      "sha256": "473c714623ca00d9b5974fd06d0acace33f81a8ab569f7276cde7e6db2f6c244"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/be.gmo",
+      "bytes": 22984,
+      "sha256": "c1db8cfba6de56404c0569558c42a9f67531bef7fd0a276817065e7ae2abdd10"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/be.po",
+      "bytes": 43789,
+      "sha256": "996df6a3f48389e6ad5fe4ee4bbb80da312a4c769ce68d51b2371af834614c20"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/be@tarask.gmo",
+      "bytes": 21362,
+      "sha256": "9136d67047a965a7e867333c1814f500e190c5a08f918d6b75905b0d5dcf3071"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/be@tarask.po",
+      "bytes": 42894,
+      "sha256": "1ec5e68dec9277d0a65f125f916c1ce2f4654a83d1ce9272fdfce3e8e096fc29"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/bg.gmo",
+      "bytes": 30779,
+      "sha256": "6b35fc33708730260ad24c704eac1b06fd75192d73fa288a0ac5f73d73a4e6d7"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/bg.po",
+      "bytes": 48623,
+      "sha256": "0ab69687f8b4f8a37d25af201639e5fbfd7c585386dcbad51a9dd548ca0bf818"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/bn.gmo",
+      "bytes": 9727,
+      "sha256": "9d296790ec711a00092d6482aed78ead53ade8ad8c52798c0bb83280c8e1287f"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/bn.po",
+      "bytes": 42583,
+      "sha256": "ec6468035aeb97d0edad58405729d767aad281ced2407615827ef51565dfe629"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/boldquot.sed",
+      "bytes": 217,
+      "sha256": "33234736a58f1610c73e1c8c08faf1b2ef1397d878dd7d2cbd888ca0f2da4ffc"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/ca.gmo",
+      "bytes": 24083,
+      "sha256": "39a0c032eead1a157d032f782f5c3616c7741de2793b070fb0f5c018a81bd0e4"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/ca.po",
+      "bytes": 41934,
+      "sha256": "a4dc921ef04fe999b77910bf1234ad1ae916e766a35171ca11a956b494beb95b"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/cs.gmo",
+      "bytes": 23416,
+      "sha256": "104725f429c385f694021a3f4ff78c325cd2adeb2f85b04c6c258a239411b294"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/cs.po",
+      "bytes": 41266,
+      "sha256": "9c44f58f7bf1121b3017a7281885ef763198e359e198aa2213dbe838c194ae1b"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/da.gmo",
+      "bytes": 22754,
+      "sha256": "b11ca6189e9c23aba661c2195585c00019356905d77563f31edf640201d4efc6"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/da.po",
+      "bytes": 40589,
+      "sha256": "ed9a74f580a09bace4a5b9e40b3585a9e52a2c8d18aceacb974b3b9e48eb79e7"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/de.gmo",
+      "bytes": 24327,
+      "sha256": "3597dac14a525960ae93528c1d8b80633a6dd03abec4b4a8433b475aa99b0d22"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/de.po",
+      "bytes": 42176,
+      "sha256": "2ef8d225b412196e4a29665d8929b3a1296cb473f1af9857b304d8d0d535fb69"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/el.gmo",
+      "bytes": 32023,
+      "sha256": "7fdbaf4cd9b349f345f5626721c837210965f5ee45633e34d4175f3bb43f44cd"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/el.po",
+      "bytes": 49880,
+      "sha256": "1f08d2c250d6b4898efbd6313b8c21cdfb96ba6991d3c9a8e31efa44829001bd"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/en@boldquot.header",
+      "bytes": 1337,
+      "sha256": "3b0b89aa6625c051e69cce1e341f973f62ca94aff62cbb36b4a452ce67eb261c"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/en@quot.header",
+      "bytes": 1203,
+      "sha256": "90e35325bf9b6b9562bd0882128ea4650b65c9389b35edf9ff534dc3a48e8bed"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/en_AU.gmo",
+      "bytes": 17291,
+      "sha256": "4e183f9a93d9929b32b221c9dc8ec2b02a1c844acf32c4ed897af4611c37e387"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/en_AU.po",
+      "bytes": 38234,
+      "sha256": "79ddaef0f940331b4df0ec8a97e9ae053d33df8290eaff0c1bd648a7ffce76a3"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/en_CA.gmo",
+      "bytes": 22184,
+      "sha256": "2349356142ace7230564a27b59f7d4c01502a9aed1146010d670e187ba30ba33"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/en_CA.po",
+      "bytes": 39984,
+      "sha256": "537d0e089c36eae9078a8aec7271106ebd415f1bee51aff346182faaac74e5d8"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/en_GB.gmo",
+      "bytes": 22272,
+      "sha256": "6cefd8e80e19e380fd97f45211f12e3d5a3120f0d1723706bdd963e6f382fc25"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/en_GB.po",
+      "bytes": 40124,
+      "sha256": "0c9787d54465c774e70751e5d7c14a4966384815ca52267139bd2a8e6743dcd0"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/eo.gmo",
+      "bytes": 1195,
+      "sha256": "542a90366b2be4a6fe5c3b97699baf9e013413fad56832688d546ec5f168190e"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/eo.po",
+      "bytes": 40901,
+      "sha256": "9878fd5703ab4fa86ad4d7da405b2bee6d0e6bab5300400e3e5e3feab3d7cbed"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/es.gmo",
+      "bytes": 24437,
+      "sha256": "2a7fb52fef4cececcd52f1fd02e54440b8997f901c6928246f92768cc0a37999"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/es.po",
+      "bytes": 42368,
+      "sha256": "c233d8fae659657cd5b2b5f5466ecff0aca704c8c97eb5e0f9dda1801108182f"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/et.gmo",
+      "bytes": 22960,
+      "sha256": "4ecb2bb4d0825a41a96ac8d23fd79e6c1000727d5673e52471befab808f5d893"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/et.po",
+      "bytes": 40722,
+      "sha256": "9c80007dc6c0294325eb480cbd0a481c6951dc4e24c5364e0e04ee7772683ee1"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/eu.gmo",
+      "bytes": 23239,
+      "sha256": "107ae42f99e141346c85818e3e632e5adb21e0bf9afb1c7244d7be20ba0432a0"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/eu.po",
+      "bytes": 41127,
+      "sha256": "bbd2fae69363cda723cf89800d4ae5db93467b5ccad8e1d60249070cdcf7f406"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/fa_IR.gmo",
+      "bytes": 22535,
+      "sha256": "d5bca8cf2611dab684ad13afcb0f6936d97bd9ff7e00a95ca1500da4564bebfa"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/fa_IR.po",
+      "bytes": 43128,
+      "sha256": "e9e03448bfbeda31425674f851487f26a3463b15bcd0a326c4a743e1172f45a3"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/fi.gmo",
+      "bytes": 20844,
+      "sha256": "b7f5a6d29a83c052257ad482e5c6562b003a5688c18c75edac8321e1eaaa0403"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/fi.po",
+      "bytes": 40160,
+      "sha256": "3c5c3b7f89eddc779e554ea2e5cc908a7dfcb19acbb45408d9d9a364defbf2ec"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/fr.gmo",
+      "bytes": 25146,
+      "sha256": "f366bb6467107bd7663429cbe238b5a672986e4faac09911214cfeb24ac481e6"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/fr.po",
+      "bytes": 43068,
+      "sha256": "3124d329114ae40b1362ffcc94e55e80b9bbea1afc399cb22e324fb757d26f26"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/gl.gmo",
+      "bytes": 24049,
+      "sha256": "cd098b9c79c0210ccf455c75dd1b86b7f86cd4d42177e8d46d04e7204eb5c064"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/gl.po",
+      "bytes": 41888,
+      "sha256": "ab7f44f9a5e75a7d7e222f5d38022f4199968ba65907bd37a2c4aa6c021b8eff"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/he.gmo",
+      "bytes": 25576,
+      "sha256": "862ad055171d226543bbd6963238844b4d3b8426c9b73309580c30b5ca78b98b"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/he.po",
+      "bytes": 43484,
+      "sha256": "f6f64f481a36dfda9e66fa3b5916600f36fcca940ee95c47f19b198660ef5b1c"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/hr.gmo",
+      "bytes": 19117,
+      "sha256": "8e13c43561682062c493d592c4427d808d7717d0085120333956f3ce6254bbe3"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/hr.po",
+      "bytes": 39351,
+      "sha256": "6599089fca6b6a3546d0d84090429921ce33ea88ffcaa98f1559c7a81e1809fe"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/hu.gmo",
+      "bytes": 23894,
+      "sha256": "d5834766e779b8e7d4b7814ea44cbcc31c98f5156399a2bc5a444e3d019489ef"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/hu.po",
+      "bytes": 41826,
+      "sha256": "7145ca889e129bb4524239c92076221fda234c5c6f2e43feb680cd49640843c4"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/hy_AM.gmo",
+      "bytes": 22771,
+      "sha256": "851ce688e1b303716ab0ee60e4a7406ddd130f80be7e311a38d49f1b4faac2b8"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/hy_AM.po",
+      "bytes": 43718,
+      "sha256": "1d06ff5ddc570c48fc5bb90f9d4cc36f6b8c01e056f480ab612e8d5e9ae304e0"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/hye.gmo",
+      "bytes": 22765,
+      "sha256": "2c5b19f13b6cc3f44f5fc64e4eeb5a274c176748a76b096505da23081126057c"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/hye.po",
+      "bytes": 43660,
+      "sha256": "269cb62971f7f3d382f8636f8023225753d7f87cf6f9e83ae249f9a7e9944154"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/id.gmo",
+      "bytes": 22643,
+      "sha256": "166c6202a7f114f2fbb2ff4bdab8cadf1cdbac21aacfbfc1c9d8c7b28a8789c2"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/id.po",
+      "bytes": 40554,
+      "sha256": "9b73776023819eabbfe59ff112b49339d8207a93e26f648c5a8f14100de017fe"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/ie.gmo",
+      "bytes": 19144,
+      "sha256": "3538daf092bf969452f73de4f2435fed2d261534dd267f133628762cc0d1299e"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/ie.po",
+      "bytes": 39239,
+      "sha256": "f1fb81a0452f718315b9e94df444fb2975e367770253972d5ffcdddb0bd052c2"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/insert-header.sin",
+      "bytes": 672,
+      "sha256": "73e650aeccc3ef0a7c2e1bbab934b0882b61f19569e96e4615d069dc50b6becd"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/is.gmo",
+      "bytes": 19633,
+      "sha256": "b3c7ba25e11ab20e1c5576c4e788415beb9f9f44a2472137640cccf9cac27b25"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/is.po",
+      "bytes": 39878,
+      "sha256": "78dd68205e817b7dc0eb43fc6c6131bc400df3d93c8d6517a65742e572101fff"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/it.gmo",
+      "bytes": 23874,
+      "sha256": "e85c6b76404c0ace8abd75bc9616010203ea03df4cd1db6be7d1c9c4334e7cef"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/it.po",
+      "bytes": 41921,
+      "sha256": "729e81106beb2894c2ce6210acf402830847385784925d00aa563b976b3568b7"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/ja.gmo",
+      "bytes": 26441,
+      "sha256": "f5a5dbfbaacb021fabccdb410ca578eeeb0ebeb6f51482985541b9558dd18023"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/ja.po",
+      "bytes": 44123,
+      "sha256": "9c3607653a44be970d19b5aa1ee92c676fe3adaeef67a2df53e71194abfa1353"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/ka.gmo",
+      "bytes": 37885,
+      "sha256": "cdc35dd7104c31f3ba70182912cc4cb1f31f3eff1b3e4b3ca799093a898adb9c"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/ka.po",
+      "bytes": 55820,
+      "sha256": "ac1e45f2ab18d88247e767d7d4d5f4fcb72ce8297869cf33c1eca3989f9285de"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/kab.gmo",
+      "bytes": 17399,
+      "sha256": "0f0de752f69f71e07bca544a313eccfebd35bb5303f969fbc0cdaf8b816c4712"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/kab.po",
+      "bytes": 38495,
+      "sha256": "f5f669592ea41854e7a3b221194911888fb29826bacfecf7c519403df9ccbe28"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/kk.gmo",
+      "bytes": 30168,
+      "sha256": "0b483d5cc33951beed6853fab5534afd20989e0610a60496365a69c63c8f4ee1"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/kk.po",
+      "bytes": 48041,
+      "sha256": "49283b7c32c0ebae34a1fcbfba2158b704af2a060eefe52da40bbc08d0dd1b96"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/ko.gmo",
+      "bytes": 24239,
+      "sha256": "f247a4b5f6b9c9820173881f8ce6e7c454725d6d8043f7197ffc42aa4a65dc3d"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/ko.po",
+      "bytes": 42024,
+      "sha256": "de97d8ee2b6c3646d8ccef9d33a66b9c0c280021cb400e04cd41ab704d6e25bc"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/la.gmo",
+      "bytes": 23826,
+      "sha256": "22562655259b4c20ce6d2a9d661661f46b062e7fb0fc8e1647c104dd7100e904"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/la.po",
+      "bytes": 41799,
+      "sha256": "1ca9e904ab9645404cc4b0be9d2e289cb1310dbd6966729ffcf71a75bdaa47c4"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/lo.gmo",
+      "bytes": 34327,
+      "sha256": "86c842cceda3f606962c6d763f59dfd6488b47ac41bca0957938961c7ba8c628"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/lo.po",
+      "bytes": 52047,
+      "sha256": "1ede7d0b4f79f5ce4e22434bf315d68dd048940d604574096f4832e28a912377"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/lt.gmo",
+      "bytes": 24092,
+      "sha256": "c653ceb1bd0865a21d1ef59879769e0aeca6a85f91acb3f29c65df7aed10aea5"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/lt.po",
+      "bytes": 41891,
+      "sha256": "1648bc15596ae51c9b74d051daa459921d3de0f0ea1f2be221f45cd607677266"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/lv.gmo",
+      "bytes": 23650,
+      "sha256": "799f7f92d2c7a283469c917d4e99fc15beb5e1e1584df313a746a9c610c74f52"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/lv.po",
+      "bytes": 41472,
+      "sha256": "139596d5a8a0c54ed8bc0a5798ca2df0ed11acad34bbd394048a8fe62ad38fd4"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/meson.build",
+      "bytes": 51,
+      "sha256": "4960333831fd7abb98e4e89579ba4e62b9bab7627826cedc925c19ce6dc507ae"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/ms.gmo",
+      "bytes": 18053,
+      "sha256": "907b2f4303ac977f9393c7ec65d1f254f1ca4fdd35a9d5073f10ca103f64a7ea"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/ms.po",
+      "bytes": 38683,
+      "sha256": "adcb57836dbe142181c6159b34f47344ba8efdd7e0c0f2b9d75c1626c877b55f"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/nb.gmo",
+      "bytes": 22787,
+      "sha256": "d1e13067015464b192475835d5477e4f15749f108b2739149c8431edc3384cf9"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/nb.po",
+      "bytes": 40566,
+      "sha256": "c393351a3354c7a16ab2d58f2f69f7e8f7ee0367b0664e0004e11e73edc7052f"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/ne.gmo",
+      "bytes": 10285,
+      "sha256": "0bf2675be29ab0488c1530db4e6e6111dc51dae3472daa528e82adfa1339bb48"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/ne.po",
+      "bytes": 35661,
+      "sha256": "7f0af97f4993b63f5434865ad0cd19fabb8dd1455fab801cc6a6974d1e5ff836"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/nl.gmo",
+      "bytes": 23836,
+      "sha256": "ab5d72c4a2dbfd991cff6ce1333bea987ae1aa3476f97afacc7c6abc35a4b975"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/nl.po",
+      "bytes": 41683,
+      "sha256": "21171ef31b023179834ee9eaf0cacc50c3f167b29e51d2a699525f5a408f05b1"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/nn.gmo",
+      "bytes": 17423,
+      "sha256": "9f1b0d9c42233e177b25af13f7980f3e880d94503030e16ed853bb77bd0a4a81"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/nn.po",
+      "bytes": 38329,
+      "sha256": "6a4fea3a6351bd45d92debfc33ad266afe271f2cdda21cafa05bb14b8f635bfa"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/oc.gmo",
+      "bytes": 24615,
+      "sha256": "59ea612840c7ca3d2a806528be76ae57d681acd23f44b8088ed1a8797fc5fe1b"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/oc.po",
+      "bytes": 42473,
+      "sha256": "905098bc3101976ee9073e458e5c8ecae4cdd34877f9ca2192b5e17c22339638"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/pa.gmo",
+      "bytes": 9554,
+      "sha256": "1532a039022e8b9579be29bc65a259bd523132d259fb57e5e6ae3098f41d149e"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/pa.po",
+      "bytes": 56509,
+      "sha256": "b142e35d37c3524a642a1242680c8d75096dc8875c5c7d11351b6752205c3d13"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/pl.gmo",
+      "bytes": 23463,
+      "sha256": "72af2318e70c84c006fb3c7cf4115a117ff1a69cf40adb13d5aa63a24eb34e9b"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/pl.po",
+      "bytes": 41245,
+      "sha256": "fd95e9125d3a5bc0984a67baf44552533603246fbc259721cd5176c0bad625cf"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/pt.gmo",
+      "bytes": 23782,
+      "sha256": "b75e888e1a5aecd513fe98e2fbd5c571645c93cc20ee749a0865613ed9460f41"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/pt.po",
+      "bytes": 41694,
+      "sha256": "ba2a415fafd70b6d5a7d47dcdb5d65bb7456639d6ced33b3282082910f120228"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/pt_BR.gmo",
+      "bytes": 24104,
+      "sha256": "95e9daaaec2a961fc0175d6dc08bcb81711b1a3160ebd86fffe5952819e5bd41"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/pt_BR.po",
+      "bytes": 42077,
+      "sha256": "95076c914814b3513822fa2c14b3a61d3437346ebc08b3f88f40b5c847ea03c7"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/quot.sed",
+      "bytes": 153,
+      "sha256": "d19ab2cc69000c1206f1b8460952857f05d154158da8b89273ac2900a5c80ec0"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/remove-potcdate.sin",
+      "bytes": 432,
+      "sha256": "9a36cf3e93b6374521c81fa4f302350d3c04b95573f5570717284107689188e6"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/ro.gmo",
+      "bytes": 24310,
+      "sha256": "0a400864325a13ee1af5f5fb5d3c7dc6b7260e17b2eeccccbf22c0a7d5b6306b"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/ro.po",
+      "bytes": 42196,
+      "sha256": "04b160e8f375c941b66c9cb6126aa7d803e3f7c50b7e4582d3b7053cd85b2e7b"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/ru.gmo",
+      "bytes": 29830,
+      "sha256": "48e4741fb4d66a42c8b4b8217cafccd63ee180dd916b068e524d709d47c36f00"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/ru.po",
+      "bytes": 47786,
+      "sha256": "7abce301fb64a4616a61d2ee844375a2050539f0b765252f5400b6bfb74a574d"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/si.gmo",
+      "bytes": 9670,
+      "sha256": "e1f1e2c5afa2b890b9b5b1cc855625685ede8b413fcd160a99274877f94aa4ef"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/si.po",
+      "bytes": 40488,
+      "sha256": "cc273925916cf795197b4d4beef44691a00beb5e1f38ad4e6c7f31fc8a258c9e"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/sk.gmo",
+      "bytes": 18444,
+      "sha256": "a6a3f02cbccc0d2d3acb853468f80589c09e99eb30194558b050fb6f65c56459"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/sk.po",
+      "bytes": 39284,
+      "sha256": "1f07d8dbe737375f1155de65518d80e71e9421eea52fcbff53e17a4af371062a"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/sl.gmo",
+      "bytes": 22553,
+      "sha256": "f9ba0b143ad1126e03031c2f0f61e7fe615060d015cbc3e6648b274e73ebaef4"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/sl.po",
+      "bytes": 40628,
+      "sha256": "c373c0d52990806ba8d2d538e7a7c3a5c7a6303919cbcc1b8ee83d251cc4c04a"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/sq.gmo",
+      "bytes": 23709,
+      "sha256": "44e86115a4dbacdd408199c22edb988c2a766b947761c19df34da1e1e75c9389"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/sq.po",
+      "bytes": 41503,
+      "sha256": "960e76040137124d5fc4d35947ef4ffaef0e7d5d9613beb4c751f01929dc9c8c"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/sr.gmo",
+      "bytes": 29545,
+      "sha256": "544b30432d5fd35d645e0d477a3c22fa59bab8066d8333a8ca84538c8c4909e1"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/sr.po",
+      "bytes": 47370,
+      "sha256": "22b43e8e614c7eb822254f43c5128864dca773d79c173aa3540d394d92a3c10d"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/stamp-po",
+      "bytes": 10,
+      "sha256": "2cd8ec3de6a07e1fd39676100db57ba62372e820c19812fee55899f65746e192"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/sv.gmo",
+      "bytes": 22944,
+      "sha256": "cb303fcc4ecd6bc25b69a0994deec1daca04a83d5cc8fe5998536330dadb332e"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/sv.po",
+      "bytes": 40797,
+      "sha256": "480818347e5a154619b456e09ddc6219f2dbb6d845d68b4ed2af99c5063d29d8"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/te.gmo",
+      "bytes": 10495,
+      "sha256": "b5420677c7d4b0c642ff74d5edbf9252ab62f226051fee0d945a0a024be813eb"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/te.po",
+      "bytes": 28066,
+      "sha256": "7725a86d8c76804a9a83580bf4bf310991ea7fd5491926246acdf3939ff3eacc"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/th.gmo",
+      "bytes": 34030,
+      "sha256": "42a47d6d022bb600f90fbdfeda3ab38272d5394d856b4186f199bdbd6deb1352"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/th.po",
+      "bytes": 51863,
+      "sha256": "303ccd0569ab0cd1a9e74d692617d16ad9a1c938ac9633eb89e03e3990bc1a30"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/tr.gmo",
+      "bytes": 23105,
+      "sha256": "3819a6ada75dd1957d5f2b1eb97cf3460c013a71a9014567f05a9dafec79ed2c"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/tr.po",
+      "bytes": 41285,
+      "sha256": "5623b81893021abe732c6acd07a22ba175e6af18729deebc537360cb7d74d68f"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/tt.gmo",
+      "bytes": 24746,
+      "sha256": "a2bbd6c7e9ed0957f31c480b9b94df0bbd84cba0a9018ffcf674cf2414357e1e"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/tt.po",
+      "bytes": 44875,
+      "sha256": "85c392b9e88bbf46ed27d552955faaf9db4e7666d9569f12b8f146bc041300e1"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/ug.gmo",
+      "bytes": 30459,
+      "sha256": "20966fa4768d7ba96efd98210f5304f7df247cbdf2b6f8b063e06ba0354b4995"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/ug.po",
+      "bytes": 48308,
+      "sha256": "725b9d05084e4ed9ca89473879079431331a7d6280a710eee305cb6991f8c2e4"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/uk.gmo",
+      "bytes": 29874,
+      "sha256": "2779e9dce87075697c2d569eea4bc90f72be69e96148d4bc0ed7eb1205468ad9"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/uk.po",
+      "bytes": 47916,
+      "sha256": "65b7f532800dd0396ee987f279301644aefcf219e54ab46bd835760309542e3b"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/ur.gmo",
+      "bytes": 12137,
+      "sha256": "ce99b0689622eefabfb1998412c4c8c42f237e05cb8f7c43cedfd35ebe96c5fb"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/ur.po",
+      "bytes": 55323,
+      "sha256": "1d89aa7b5dc8635d85dbd11974b8407c76c08411eef9ff10401ff269cbb0c986"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/ur_PK.gmo",
+      "bytes": 12137,
+      "sha256": "ce99b0689622eefabfb1998412c4c8c42f237e05cb8f7c43cedfd35ebe96c5fb"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/ur_PK.po",
+      "bytes": 54794,
+      "sha256": "c5dd5c2c6728bfd833c41f9877cd82cadc990ed1b9a8657ebe694e6fb18581ad"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/uz.gmo",
+      "bytes": 9829,
+      "sha256": "a5e82dda66fbf87536c464d7ad620d9549670cd82581bab686d591f1600c9ed4"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/uz.po",
+      "bytes": 33622,
+      "sha256": "d254ba1db2ddb5209eea88e6fee2b822af52a1be53399061542668c5f79d3440"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/vec.gmo",
+      "bytes": 19992,
+      "sha256": "0a86ea6b4984381ab29271e867428339117731719f6f64dc48ec321aba6763de"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/vec.po",
+      "bytes": 40217,
+      "sha256": "82e3d14e11aba45f39d7dccde605d99478ea36f1ef6650dfce6ecf59c11b8522"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/vi.gmo",
+      "bytes": 25161,
+      "sha256": "f4505e5cac02583eee438d2dc5dd7e85c4f00bcb3a5889bf9b5ba267add8c16a"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/vi.po",
+      "bytes": 43039,
+      "sha256": "f7a743fdeeacd3a92e3c986b9cc57cbe79186cf4fc70ba62eb54e2c5426f5fef"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/xfdesktop.pot",
+      "bytes": 32354,
+      "sha256": "8ee0414cf83e5ea637e713f75109258b1cd3276a4ac3e6a447b3a9bc7b40a33e"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/zh_CN.gmo",
+      "bytes": 21923,
+      "sha256": "93edb0d0b267eb7d9e0fab070af9ecf5c9f256ba946d4d981b8a65fdf1bca171"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/zh_CN.po",
+      "bytes": 39701,
+      "sha256": "4b415afe350d4bbff176bbd1e59a34fa6c0d26e47e5db9d706009cb7fa5a21e4"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/zh_HK.gmo",
+      "bytes": 16655,
+      "sha256": "b558a8e3fe40d58d1a573d1df3feb9fe6bbd513d7f092ff0859f5e6f97d745bc"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/zh_HK.po",
+      "bytes": 37677,
+      "sha256": "729e81b9508b5b1b9a66facaf20cfac8ff52b58f925c3a69812b126bedc23d12"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/zh_TW.gmo",
+      "bytes": 22025,
+      "sha256": "645c463770d653c04ed3aba2f6f00647699dd7b80434e194414584db4f88e0f9"
+    },
+    {
+      "path": "xfdesktop-4.20.3/po/zh_TW.po",
+      "bytes": 39814,
+      "sha256": "907ca5f25e0da540a95104d73371eafa1e7870ba7159cb6ede74e9ecca0f9774"
+    },
+    {
+      "path": "xfdesktop-4.20.3/settings/Makefile.am",
+      "bytes": 2217,
+      "sha256": "20f041a6366ba9750ee2dea75ee48bbffa0e1195ca3315eb0ddd9cac0b4cfba0"
+    },
+    {
+      "path": "xfdesktop-4.20.3/settings/Makefile.in",
+      "bytes": 50332,
+      "sha256": "32733aeaf49601d625afdaca1342282d7b6e7780d485080d7d34955c25c93bf0"
+    },
+    {
+      "path": "xfdesktop-4.20.3/settings/main.c",
+      "bytes": 7979,
+      "sha256": "23c6b13120513f53f748061f610c7151d1889583021c51129c2595aae02563f6"
+    },
+    {
+      "path": "xfdesktop-4.20.3/settings/meson.build",
+      "bytes": 1429,
+      "sha256": "cbe07473cab3ec916e3275b03609614e9457c0458a68f1f9d4c9dab4a8d1f857"
+    },
+    {
+      "path": "xfdesktop-4.20.3/settings/xfce-backdrop-settings.desktop.in",
+      "bytes": 466,
+      "sha256": "6ebb3d5d31c54887ffc1227da0a76b0982dd1e803eb7a4697b87eb4886a502bd"
+    },
+    {
+      "path": "xfdesktop-4.20.3/settings/xfdesktop-background-settings.c",
+      "bytes": 85918,
+      "sha256": "3aa0be149fda0c81aa6d10fb01bbe73cdd15f274f22fcb4fecf81d6563f36850"
+    },
+    {
+      "path": "xfdesktop-4.20.3/settings/xfdesktop-file-icon-settings.c",
+      "bytes": 9021,
+      "sha256": "4a2954c08f727ead44e349c87ee6b829b931606a0725de6f5fb3557652d8d3ee"
+    },
+    {
+      "path": "xfdesktop-4.20.3/settings/xfdesktop-icon-settings.c",
+      "bytes": 11652,
+      "sha256": "ab95b3066b0db6147e587dae9e3c270c3f8c9a68d0f294e55f940892928678ad"
+    },
+    {
+      "path": "xfdesktop-4.20.3/settings/xfdesktop-keyboard-shortcuts-settings.c",
+      "bytes": 3437,
+      "sha256": "2595d90b564abfc8fc7d7742824ba671e0a7bc45dbc2e96b3518b69f6d83bbd5"
+    },
+    {
+      "path": "xfdesktop-4.20.3/settings/xfdesktop-menu-settings.c",
+      "bytes": 4892,
+      "sha256": "f3ae1482c04c7b6e50ed59b73082fc8cbc10084ff0bc7870b30d891835cb1823"
+    },
+    {
+      "path": "xfdesktop-4.20.3/settings/xfdesktop-settings-appearance-frame-ui.glade",
+      "bytes": 18454,
+      "sha256": "294ac45cde642b7d74546971c5e57323b08db0713e38ad56f486998a4d2e129b"
+    },
+    {
+      "path": "xfdesktop-4.20.3/settings/xfdesktop-settings-ui.glade",
+      "bytes": 86861,
+      "sha256": "792e0b0cd203e82e28fa66f269030483ea103c37bda9692dc4f7d9aa626184a6"
+    },
+    {
+      "path": "xfdesktop-4.20.3/settings/xfdesktop-settings-ui.gresource.xml",
+      "bytes": 240,
+      "sha256": "1bdd850af2852c13341395100fe9d759389d0af8763e6d7c1baa808d7c5772fa"
+    },
+    {
+      "path": "xfdesktop-4.20.3/settings/xfdesktop-settings.h",
+      "bytes": 1956,
+      "sha256": "51007a0588c6bfe8226fecd68e669076e03c192e5d4a8f89d2d5f10b610f305a"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/Makefile.am",
+      "bytes": 5796,
+      "sha256": "fdfda01ccd083f189ace867569228228d429689def2f78832236560e373630ec"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/Makefile.in",
+      "bytes": 123482,
+      "sha256": "5b69ec796fa5b4118be0c4195aa27bf22b2b8d32436a9d6c409e0044cd94393c"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/main.c",
+      "bytes": 2301,
+      "sha256": "f02616fa6456e360d773373a1469d951bb15137ebd856ef2df032ed9310596df"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/menu.c",
+      "bytes": 5348,
+      "sha256": "0fea4d9dcaae69912b5dd2ffc47e3f761a1a619fa6a35b6707f39402fb857ede"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/menu.h",
+      "bytes": 1382,
+      "sha256": "1b74e4e889b3e8743d3235dc44ec805995ceb07424dab2332909e3b22fd4b0b8"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/meson.build",
+      "bytes": 2597,
+      "sha256": "693c70b6c2e63c977490a49b24563b883c7bb358ab622cb3e3de2c4bcffa9d6e"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/windowlist.c",
+      "bytes": 4916,
+      "sha256": "21083f89e8eabaf5ac44fcfd37b3f69b5887a47a6728abc4d3a4d65765f3860c"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/windowlist.h",
+      "bytes": 1412,
+      "sha256": "6708ff69612f979da82035c987b4e3bb50ed5394bfe26095e0b690d7dff9dbb1"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfce-desktop.c",
+      "bytes": 41012,
+      "sha256": "71e97584fbffee1169cedd4bd900e7a2fb7a7b7bde6cb241be9fa3bf39788f65"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfce-desktop.h",
+      "bytes": 2159,
+      "sha256": "26b5976123ce1e490071499ea781f8ac43b6da19224efce31ba90575ade441d5"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-application.c",
+      "bytes": 53126,
+      "sha256": "768f16156ea918722a8bfef367d729dd3b603e7e55adad3d7a0f4a7ed31bf121"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-application.h",
+      "bytes": 1915,
+      "sha256": "e0b8872b41042ba60a80e2d96d37275232aaf90baa5e801f8028759ed113598e"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-backdrop-cycler.c",
+      "bytes": 45130,
+      "sha256": "bd8a80478172706a619f7d7b7465294ba39002649ef57dfc7ed4ab6f69514623"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-backdrop-cycler.h",
+      "bytes": 1989,
+      "sha256": "e62552b79fcbc81b2a7b3f6068738d7ddde8a163c14ff56efe2f57966635e001"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-backdrop-manager.c",
+      "bytes": 39744,
+      "sha256": "5e825703e982225084d0f8365e5bd387c4736a3430949e03fc9b1665b1762421"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-backdrop-manager.h",
+      "bytes": 3703,
+      "sha256": "00594cb1f44fbc0d650adb4caa12151d6034d3c64c98ce95c5ba2a455fadb7b1"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-backdrop-renderer.c",
+      "bytes": 23833,
+      "sha256": "1c3dd807d8624bea09cef15e821f5036b7c38f753c1387ff11ddb5865a454dd8"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-backdrop-renderer.h",
+      "bytes": 2635,
+      "sha256": "010e71c4884b4b791f6a72a951197d06623d4798591ad408ac29944ed2f52dbf"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-cell-renderer-icon-label.c",
+      "bytes": 31952,
+      "sha256": "b887fc556c6123a9f345d939b5a6278e47c8fef8a25ecce576676570463f3c85"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-cell-renderer-icon-label.h",
+      "bytes": 1829,
+      "sha256": "5ac26f83a454d202d47ed1c5c5bd73960d11ba5a64ffce6b5cfd1684864e4283"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-clipboard-manager.c",
+      "bytes": 26784,
+      "sha256": "afb3e212680bf0990d6223156e847a002f46646ecff7783b950e7c0e0aab5222"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-clipboard-manager.h",
+      "bytes": 3605,
+      "sha256": "fe66213e54bf5b0a6d0148af7a7f57b8da7e9ca6ad0f069cbc9ff2cc74ccfab8"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-file-icon-manager.c",
+      "bytes": 165438,
+      "sha256": "a73bbc34213a79a12724d312be9bd8414fdbc99d7235146d9e19ec22644dc5d7"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-file-icon-manager.h",
+      "bytes": 1986,
+      "sha256": "12f51a6e077f4f73b2982b2388996055066509da6a7f1ffa8f59bfad836fd05d"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-file-icon-model-filter.c",
+      "bytes": 23166,
+      "sha256": "cd349ebe8fab2d4b091b92a786cd04f1fc343f726d4bb5f1388008147de921a3"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-file-icon-model-filter.h",
+      "bytes": 2051,
+      "sha256": "294256522492707b42286a30c82772ebf932d0ce1df6b1f4086a0fbb7b692370"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-file-icon-model.c",
+      "bytes": 48622,
+      "sha256": "00635760867af14b81535f497c52dacf1b6ec7f3b6b6c6a033f1b30556cd770b"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-file-icon-model.h",
+      "bytes": 2815,
+      "sha256": "3d660fbb56394564a18926d72599b1f9bc59b1e4d81219f76a1755b0c7949c1c"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-file-icon.c",
+      "bytes": 13009,
+      "sha256": "a9f2d3a3df2fb1069e88f85fe6a14626b4d5139a4bf25e4ccde8ce8e68d7ea0c"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-file-icon.h",
+      "bytes": 3369,
+      "sha256": "cd1c86a818dcb17babce9bce35f23fd95eb811ba869a5c4480d37d56256ab78f"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-file-manager-dbus.xml",
+      "bytes": 16627,
+      "sha256": "c882942c8e0526857d7977c5360cb81d69029884fa4849749a75d82a38a0be0b"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-file-manager-fdo-dbus.xml",
+      "bytes": 1388,
+      "sha256": "8d7cee12c5851ef4eeba53c7ae3399a0d6ba870fe98e92978b0b7e9a3b25cd3a"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-file-utils.c",
+      "bytes": 82521,
+      "sha256": "229c4aebc4f23bf9fe4e1d8c195bb896f949bcc63c30b0af0ba1d4593ca33ad5"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-file-utils.h",
+      "bytes": 7906,
+      "sha256": "98dbc2e8a8acb214b31f8b5bed1f19233bda89fd5a772ebf6051818ad60d97dd"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-icon-position-configs.c",
+      "bytes": 58971,
+      "sha256": "765bd5d81a489c91aaf88d167e621e8126b37b97e3533fe5f2e26d84d7de9035"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-icon-position-configs.h",
+      "bytes": 4806,
+      "sha256": "953e8c07c23a22bfa08937ec437ce6e0b96aeccdb7c12d2a191147dfcbe2e12a"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-icon-position-migration.c",
+      "bytes": 10038,
+      "sha256": "91422d830d6b20c6cfc6f737fc37d9a9834809cb4d2b5968cfba613cb8597b92"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-icon-position-migration.h",
+      "bytes": 1535,
+      "sha256": "e64ee127741fda541fefd6d813f71c2a4639c235a0a5ef0aaf7d8da29bb4eab9"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-icon-view-holder.c",
+      "bytes": 9639,
+      "sha256": "883f8f588fc8084639d3d0bcb22a68d0f28b073dccd10cfcc5efeb5867e39ff1"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-icon-view-holder.h",
+      "bytes": 1820,
+      "sha256": "effa5ccb72eb86b679f61a570ccf0421cf583bde12f17d75d4016ceb1be47530"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-icon-view-manager.c",
+      "bytes": 22238,
+      "sha256": "6689ac54c9f2d4fd2e7db31638cbc0f1dbb8dad1d96f5d3e240425acec740438"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-icon-view-manager.h",
+      "bytes": 4278,
+      "sha256": "52f88f692c0f9ed974b265587304552362e0a57037c6c8cbcfa42bd89cbef41d"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-icon-view-model.c",
+      "bytes": 15608,
+      "sha256": "60f3fff8e74862f5108a4a7c671d8b33c03fd7156b3cd00573abdd1a71c85d3b"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-icon-view-model.h",
+      "bytes": 4016,
+      "sha256": "a8e7c5514af185242bce8924217b74e21d2ee5886e59b1c719c9101715050d1e"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-icon-view.c",
+      "bytes": 204321,
+      "sha256": "d0d674f5a3887715cc45cdf1d8103e03a16c371f5610a99c6e43c8db6994b5fb"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-icon-view.h",
+      "bytes": 10112,
+      "sha256": "6f6aa82a4be6b6c7ae3e289febb8837f2002db7da3fd18b1a272316755292ac1"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-icon.c",
+      "bytes": 8524,
+      "sha256": "fbe6824641f88962c215d775e392314b165cef1c87b3fc3528ca7f6a9ac130cd"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-icon.h",
+      "bytes": 3307,
+      "sha256": "8aab944dda010c43003e3aae4197ed0e6e2e3dfb2dc4ffa5614690ef443bddab"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-monitor-chooser-ui.glade",
+      "bytes": 6681,
+      "sha256": "96a5ef4413dde426fd63b918470b5eabee60532eec61737e3992ca5f54f42202"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-monitor-chooser-ui.gresource.xml",
+      "bytes": 185,
+      "sha256": "b25b6cdf24d5a700475cf85b25998c996240eb6f3cd8a8049a100e5291d23c3f"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-notify.c",
+      "bytes": 12614,
+      "sha256": "898108ae1b8d40b5fe9aef51d118dce589166b390e80f6d684e52174d1d71418"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-notify.h",
+      "bytes": 1570,
+      "sha256": "7dcb4a4699608fd0e14798c99dd1b18b374196a2db03183d1af9121df240055b"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-regular-file-icon.c",
+      "bytes": 35208,
+      "sha256": "7ed5bcb87b27233c4dde1c5dd9121b785721daac2d39e693c1673d43ef7c460d"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-regular-file-icon.h",
+      "bytes": 1619,
+      "sha256": "ccab245b3eb751ec378803c9f9ad877c92cb864031fbe46134d90c380f65612a"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-special-file-icon.c",
+      "bytes": 20084,
+      "sha256": "fa5d37ea3cddd2a334b5533b33e8f0d2a61fd186cee4360ab959cb81cbbdefa2"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-special-file-icon.h",
+      "bytes": 1843,
+      "sha256": "7947410de2f7d5932cfcb73c95bd1a04bc046f452e4759093672fe67cd14e4ac"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-thunar-dbus.xml",
+      "bytes": 3601,
+      "sha256": "03c8101790228cda1babd4b61183692aac74068a5870462cbc1269039d738d3f"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-trash-dbus.xml",
+      "bytes": 3846,
+      "sha256": "2cc60bae09d90f936c27419473933443c47c6b4a7672d5a78ec66eda981785f6"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-volume-icon.c",
+      "bytes": 39802,
+      "sha256": "0c79481db9a59b46ef9962371bdb23b47751f6e889f0269c346d7077f5137a5f"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-volume-icon.h",
+      "bytes": 1985,
+      "sha256": "fa4f00791755bbcc83ef2d26e531b114b7ab00f6262fd0fd585053465686571f"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-window-icon-manager.c",
+      "bytes": 38805,
+      "sha256": "f542b56cc975d03806b24433492c7624f803624527d39d1ab4a9dfa40fad5ad6"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-window-icon-manager.h",
+      "bytes": 1859,
+      "sha256": "ba6cb87a32888e624a71b65633dba0cd8ec7321463a11c136768fcb779ff1442"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-window-icon-model.c",
+      "bytes": 13644,
+      "sha256": "aef75ba13ad3cc2a1716ce0124c9b8458554bb0d3dbbe270f601257619c3b0dc"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-window-icon-model.h",
+      "bytes": 2482,
+      "sha256": "0febdd300f4c01bd1303c8be4865a3a6ee289cd79f3472e27a046f661bdde468"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-x11.c",
+      "bytes": 18220,
+      "sha256": "f6d2983426f69bd310204ab79e27ad4c167a51df21dfa32a2803d4e369cdc2be"
+    },
+    {
+      "path": "xfdesktop-4.20.3/src/xfdesktop-x11.h",
+      "bytes": 2222,
+      "sha256": "5e87326c51f08d2f17b36af71858784515974b12651db6f32a9bb1f764fffb7f"
+    },
+    {
+      "path": "xfdesktop-4.20.3/tests/Makefile.am",
+      "bytes": 1134,
+      "sha256": "b04a8586bf316e1274daf1f5b95ad451cfb243c38deaad1e7ec2df46240d2ef3"
+    },
+    {
+      "path": "xfdesktop-4.20.3/tests/Makefile.in",
+      "bytes": 37979,
+      "sha256": "f2aa659ce5c9e8b7e1d851794c2f0b351bc3bd89d43dff1e438cb5e0623133eb"
+    },
+    {
+      "path": "xfdesktop-4.20.3/tests/meson.build",
+      "bytes": 707,
+      "sha256": "89d0c5babc7cdb3297695ac4b993480ad009ee28af439d3689739fb22700b51b"
+    },
+    {
+      "path": "xfdesktop-4.20.3/tests/test-gradient-benchmarking.c",
+      "bytes": 1105,
+      "sha256": "5709305cc55598a26e39f26fb7d12fdbf5ef7e79a084f1115fe8190ceedc6973"
+    },
+    {
+      "path": "xfdesktop-4.20.3/tests/test-icon-position-parsing.c",
+      "bytes": 968,
+      "sha256": "a85030c9f220aa432eba071e16da43ecd912c70f4963e32670898c2ed6f746bf"
+    },
+    {
+      "path": "xfdesktop-4.20.3/tests/test-icon-position-saving.c",
+      "bytes": 2511,
+      "sha256": "0554d42b9c51b8930778c8084a927dbff099c2efe44fa1b731a32fbf763ceaeb"
+    },
+    {
+      "path": "xfdesktop-4.20.3/xfce-revision.h.in",
+      "bytes": 367,
+      "sha256": "8ffa1ca711f2d7eb8f62d25c0857be3810d12fd89f9fcc2ef6d040c27a4ca178"
+    },
+    {
+      "path": "xfdesktop-4.20.3/xfdesktop.1",
+      "bytes": 2949,
+      "sha256": "93133be33f8ca9d39ad5a49fd4fad3f9bd75b86ad793581bf91ca62408d94e8c"
+    }
+  ],
+  "license_reference": {
+    "path": "reference/upstream/xfdesktop-4.20.3/COPYING",
+    "sha256": "32b1062f7da84967e7019d01ab805935caa7ab7321a7ced0e30ebe75e5df1670",
+    "notice": "meson.build and reviewed source headers declare GPL-2.0-or-later. Keep file-specific notices; upstream C is reference data and is not compiled into Hexdesktop."
+  },
+  "dbus_interfaces": [
+    {
+      "name": "org.freedesktop.thumbnails.Thumbnailer1",
+      "source": "reference/upstream/xfdesktop-4.20.3/common/tumbler-service-dbus.xml",
+      "sha256": "87e489c8c46aeaba6cc18722c6db9aa4fd4cb5feffb5426d2f391dd908b81e63",
+      "methods": [
+        {
+          "name": "Queue",
+          "in": "asasssu",
+          "out": "u"
+        },
+        {
+          "name": "Dequeue",
+          "in": "u",
+          "out": ""
+        },
+        {
+          "name": "GetSupported",
+          "in": "",
+          "out": "asas"
+        },
+        {
+          "name": "GetSchedulers",
+          "in": "",
+          "out": "as"
+        },
+        {
+          "name": "GetFlavors",
+          "in": "",
+          "out": "as"
+        }
+      ],
+      "signals": [
+        {
+          "name": "Started",
+          "signature": "u"
+        },
+        {
+          "name": "Finished",
+          "signature": "u"
+        },
+        {
+          "name": "Ready",
+          "signature": "uas"
+        },
+        {
+          "name": "Error",
+          "signature": "uasis"
+        }
+      ]
+    },
+    {
+      "name": "org.xfce.FileManager",
+      "source": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-manager-dbus.xml",
+      "sha256": "c882942c8e0526857d7977c5360cb81d69029884fa4849749a75d82a38a0be0b",
+      "methods": [
+        {
+          "name": "DisplayApplicationChooserDialog",
+          "in": "sbbss",
+          "out": ""
+        },
+        {
+          "name": "DisplayFolder",
+          "in": "sss",
+          "out": ""
+        },
+        {
+          "name": "DisplayFolderAndSelect",
+          "in": "ssss",
+          "out": ""
+        },
+        {
+          "name": "DisplayFileProperties",
+          "in": "sss",
+          "out": ""
+        },
+        {
+          "name": "Launch",
+          "in": "sss",
+          "out": ""
+        },
+        {
+          "name": "Execute",
+          "in": "ssasss",
+          "out": ""
+        },
+        {
+          "name": "DisplayPreferencesDialog",
+          "in": "ss",
+          "out": ""
+        },
+        {
+          "name": "CopyTo",
+          "in": "sasasss",
+          "out": ""
+        },
+        {
+          "name": "CopyInto",
+          "in": "sassss",
+          "out": ""
+        },
+        {
+          "name": "MoveInto",
+          "in": "sassss",
+          "out": ""
+        },
+        {
+          "name": "LinkInto",
+          "in": "sassss",
+          "out": ""
+        },
+        {
+          "name": "UnlinkFiles",
+          "in": "sasss",
+          "out": ""
+        },
+        {
+          "name": "LaunchFiles",
+          "in": "sasss",
+          "out": ""
+        },
+        {
+          "name": "RenameFile",
+          "in": "sss",
+          "out": ""
+        },
+        {
+          "name": "CreateFile",
+          "in": "ssss",
+          "out": ""
+        },
+        {
+          "name": "CreateFileFromTemplate",
+          "in": "ssss",
+          "out": ""
+        }
+      ],
+      "signals": []
+    },
+    {
+      "name": "org.freedesktop.FileManager1",
+      "source": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-manager-fdo-dbus.xml",
+      "sha256": "8d7cee12c5851ef4eeba53c7ae3399a0d6ba870fe98e92978b0b7e9a3b25cd3a",
+      "methods": [
+        {
+          "name": "ShowFolders",
+          "in": "ass",
+          "out": ""
+        },
+        {
+          "name": "ShowItems",
+          "in": "ass",
+          "out": ""
+        },
+        {
+          "name": "ShowItemProperties",
+          "in": "ass",
+          "out": ""
+        }
+      ],
+      "signals": []
+    },
+    {
+      "name": "org.xfce.Thunar",
+      "source": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-thunar-dbus.xml",
+      "sha256": "03c8101790228cda1babd4b61183692aac74068a5870462cbc1269039d738d3f",
+      "methods": [
+        {
+          "name": "BulkRename",
+          "in": "sasbss",
+          "out": ""
+        },
+        {
+          "name": "Terminate",
+          "in": "",
+          "out": ""
+        }
+      ],
+      "signals": []
+    },
+    {
+      "name": "org.xfce.Trash",
+      "source": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-trash-dbus.xml",
+      "sha256": "2cc60bae09d90f936c27419473933443c47c6b4a7672d5a78ec66eda981785f6",
+      "methods": [
+        {
+          "name": "DisplayTrash",
+          "in": "ss",
+          "out": ""
+        },
+        {
+          "name": "EmptyTrash",
+          "in": "ss",
+          "out": ""
+        },
+        {
+          "name": "MoveToTrash",
+          "in": "asss",
+          "out": ""
+        },
+        {
+          "name": "QueryTrash",
+          "in": "",
+          "out": "b"
+        }
+      ],
+      "signals": [
+        {
+          "name": "TrashChanged",
+          "signature": ""
+        }
+      ]
+    }
+  ],
+  "implicit_protocols": [
+    {
+      "source": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-application.c",
+      "contract": "GApplication org.xfce.xfdesktop actions: reload(), next(), quit(), arrange(), menu(bool), debug(bool). A Rust compatibility adapter needs the relevant wire contract; it must not depend on GLib."
+    },
+    {
+      "source": "reference/upstream/xfdesktop-4.20.3/src/xfce-desktop.c",
+      "contract": "Optional AccountsService FindUserByName(s)->o and user SetBackgroundFile(s), used for the primary desktop background."
+    },
+    {
+      "source": "reference/upstream/xfdesktop-4.20.3/common/xfdesktop-thumbnailer.c",
+      "contract": "Thumbnail Cache1.Delete(as) is called directly; it is not covered by the bundled Thumbnailer1 XML."
+    }
+  ],
+  "build_features": {
+    "source": "meson_options.txt",
+    "options": [
+      "desktop-menu",
+      "desktop-icons",
+      "file-icons",
+      "thunarx",
+      "notifications",
+      "x11",
+      "wayland",
+      "file-manager-fallback",
+      "default-backdrop-filename",
+      "tests"
+    ],
+    "upstream_only_dependencies": [
+      "GTK/GLib/GIO",
+      "libxfce4ui",
+      "libxfce4util",
+      "libxfce4windowing and windowingui",
+      "Xfconf",
+      "Exo",
+      "optional Garcon",
+      "optional Thunarx",
+      "optional libnotify",
+      "optional X11",
+      "optional gtk-layer-shell",
+      "optional libyaml"
+    ],
+    "port_boundary": "Rust implementation uses the installed HexTk SDK and application-owned policy. A listed upstream dependency is not authorization to add its C implementation or Rust bindings."
+  },
+  "external_source_gates": [
+    {
+      "component": "Thunar / file-manager services",
+      "reason": "Bundled XML pins client signatures, not all backend conflict, trust, progress, undo or mount semantics. Qualify those operations independently before claiming complete file-manager parity."
+    },
+    {
+      "component": "libxfce4windowing / Garcon",
+      "reason": "Window-list generation, window/workspace abstractions and applications menu policy are delegated. Their source remains a separate discovery gate where existing Hexface protocols/catalogs do not establish behavior."
+    },
+    {
+      "component": "thumbnail / volume / AccountsService backends",
+      "reason": "Keep protocol authorities external and capability-qualified. Do not infer service availability or reproduce every backend implementation."
+    }
+  ],
+  "reviewed_sdk": {
+    "package": "libhextk-dev",
+    "version": "0.5.0-1+hexface2",
+    "manifest": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/Cargo.toml",
+    "manifest_sha256": "29f6589695e57e9e25b0b3d12b023a2ff1b11326953d471c88f1f90c85aaec38",
+    "checksum_manifest_sha256": "d378f32716485503bc9b6fb61f56476f241a4faf0a2c661c005fbeba967ae8ff",
+    "source_checksum_entries_verified": 300,
+    "installed_sources_changed_from_initial_baseline": true
+  },
+  "implementation_credit_from_source_acquisition_or_testing": 0,
+  "sdk_prerequisites": [
+    {
+      "component": "Native menu captions and tooltips",
+      "status": "corrected SDK installed; focused native regressions available",
+      "evidence": "reports/hexface-menu-rendering-assessment.json",
+      "impact": "Use the corrected development package for readable captions and painted tooltip popups. No U component port is required."
+    },
+    {
+      "component": "Native Wayland SDK/compositor services",
+      "status": "not implemented",
+      "impact": "Explicit XD57–XD64 platform dependencies; current runnable backend is X11."
+    }
+  ],
+  "port_targets": {
+    "current_runnable_backend": "Linux/X11",
+    "intended_native_target": "Wayland",
+    "planned_wayland_contracts": "XD57–XD64",
+    "wayland_implemented": false
+  },
+  "initial_reviewed_sdk": {
+    "manifest": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/Cargo.toml",
+    "sha256": "29f6589695e57e9e25b0b3d12b023a2ff1b11326953d471c88f1f90c85aaec38",
+    "package": "libhextk-dev",
+    "package_version": "0.5.0-1",
+    "installed_sources_changed": false
+  }
+}

@@ -1,0 +1,176 @@
+diff --git a/src/accelerator.rs b/src/accelerator.rs
+index 3bee492..4fd18b6 100644
+--- a/src/accelerator.rs
++++ b/src/accelerator.rs
+@@ -1859,6 +1859,14 @@ impl AcceleratorLabelWidthClass {
+ }
+ 
+ impl WidgetClass for AcceleratorLabelWidthClass {
++    fn map<'a>(&'a self, widget: &'a WidgetState) -> crate::widget::WidgetNativeClassFuture<'a> {
++        self.parent.map(widget)
++    }
++
++    fn unmap<'a>(&'a self, widget: &'a WidgetState) -> crate::widget::WidgetNativeClassFuture<'a> {
++        self.parent.unmap(widget)
++    }
++
+     fn get_request_mode(&self, widget: &WidgetState) -> crate::widget_layout::WidgetRequestMode {
+         self.parent.get_request_mode(widget)
+     }
+@@ -1939,8 +1947,11 @@ impl WidgetClass for AcceleratorLabelWidthClass {
+         }
+     }
+ 
+-    fn draw(&self, draw: &crate::widget::WidgetDraw) -> bool {
+-        self.parent.draw(draw)
++    fn draw_checked(
++        &self,
++        draw: &crate::widget::WidgetDraw,
++    ) -> Result<bool, crate::widget::WidgetClassError> {
++        self.parent.draw_checked(draw)
+     }
+ 
+     fn destroy(&self, widget: &WidgetState) {
+diff --git a/src/context.rs b/src/context.rs
+index e35942a..b842995 100644
+--- a/src/context.rs
++++ b/src/context.rs
+@@ -1627,7 +1627,12 @@ impl EventRuntime {
+         if !creates {
+             return None;
+         }
+-        self.create_display_tooltip_service(&display)
++        let environment = event_widget
++            .containing_window()
++            .ok()
++            .flatten()
++            .map(|w| w.environment());
++        self.create_display_tooltip_service(&display, environment.as_ref())
+     }
+ 
+     /// The display's current tooltip, created with the focus-device position provider when the
+@@ -1635,15 +1640,17 @@ impl EventRuntime {
+     pub(crate) fn create_display_tooltip_service(
+         &self,
+         display: &crate::gdk_desktop::GdkDisplay,
++        environment: Option<&crate::window_group::WindowEnvironment>,
+     ) -> Option<crate::widget::WidgetTooltipService> {
+         if let Some(service) = self.display_tooltip_service(display) {
+             return Some(service);
+         }
+         self.0.display_tooltips.borrow().as_ref()?;
+-        let service = crate::widget::WidgetTooltipService::new(
++        let service = crate::widget::WidgetTooltipService::with_environment(
+             display,
+             self,
+             crate::widget::WidgetTooltipService::focus_device_position,
++            environment,
+         )
+         .ok()?;
+         if let Some(services) = self.0.display_tooltips.borrow_mut().as_mut() {
+diff --git a/src/widget/tooltip.rs b/src/widget/tooltip.rs
+index 312d943..9271510 100644
+--- a/src/widget/tooltip.rs
++++ b/src/widget/tooltip.rs
+@@ -410,12 +410,27 @@ impl WidgetTooltipService {
+         display: &crate::gdk_desktop::GdkDisplay,
+         runtime: &crate::context::EventRuntime,
+         position: impl Fn(&WidgetState) -> Result<Option<(i32, i32)>, WidgetTooltipError> + 'static,
++    ) -> Result<Self, WidgetTooltipError> {
++        Self::with_environment(display, runtime, position, None)
++    }
++
++    pub(crate) fn with_environment(
++        display: &crate::gdk_desktop::GdkDisplay,
++        runtime: &crate::context::EventRuntime,
++        position: impl Fn(&WidgetState) -> Result<Option<(i32, i32)>, WidgetTooltipError> + 'static,
++        environment: Option<&crate::window_group::WindowEnvironment>,
+     ) -> Result<Self, WidgetTooltipError> {
+         if display.is_closed() {
+             return Err(WidgetTooltipError::Stale);
+         }
+         let tooltip = crate::tooltip::Tooltip::new();
+-        let window = crate::window::Window::new_with_type(crate::window::WindowType::Popup);
++        let window = crate::window::Window::with_type_environment(
++            crate::window::WindowType::Popup,
++            &environment
++                .map(|scope| scope.detached_popup_environment())
++                .unwrap_or_default(),
++        )
++        .map_err(source_error)?;
+         window
+             .set_child(Some(&OwnedWidget::new(tooltip.clone())))
+             .map_err(source_error)?;
+@@ -1026,6 +1041,19 @@ impl WidgetTooltipService {
+             return Ok(());
+         }
+         let toplevel = widget.get_toplevel()?;
++        if window.widget().shares_state_with(&self.0.window.widget()) {
++            // The service-owned popup is outside the anchor's widget tree. Carry over its
++            // text services before measuring; custom tooltip windows retain their own policy.
++            window
++                .widget()
++                .set_label_render_services(toplevel.effective_label_render_services()?)?;
++            window
++                .widget()
++                .set_font_map(toplevel.get_font_map().as_ref())?;
++            window
++                .widget()
++                .set_font_options(toplevel.get_font_options().as_ref())?;
++        }
+         let parent = toplevel.get_window().ok_or(WidgetTooltipError::Stale)?;
+         let popup = match window.widget().get_window() {
+             Some(popup) => popup,
+@@ -1173,6 +1201,12 @@ impl WidgetTooltipService {
+         .await
+         .map_err(WidgetTooltipError::from_source)?;
+         let native = popup.adapter().native_window();
++        // Binding a WindowNative only adopts the X window. Runtime registration also drives
++        // its frame clock and dispatches expose/layout/paint; without it the popup stays black.
++        self.runtime()?
++            .register_owned_native_window(&native, &window.widget())
++            .await
++            .map_err(WidgetTooltipError::from_source)?;
+         drop(self.0.native_popup.replace(Some(popup)));
+         Ok(native)
+     }
+@@ -1485,7 +1519,14 @@ impl WidgetState {
+             None => self
+                 .tooltip_runtime()
+                 .zip(self.get_display().ok())
+-                .and_then(|(runtime, display)| runtime.create_display_tooltip_service(&display))
++                .and_then(|(runtime, display)| {
++                    let environment = self
++                        .containing_window()
++                        .ok()
++                        .flatten()
++                        .map(|w| w.environment());
++                    runtime.create_display_tooltip_service(&display, environment.as_ref())
++                })
+                 .ok_or(WidgetTooltipError::MissingService)?,
+         };
+         service.toggle(self)?;
+diff --git a/src/window_group.rs b/src/window_group.rs
+index a16b79c..6611135 100644
+--- a/src/window_group.rs
++++ b/src/window_group.rs
+@@ -654,6 +654,19 @@ impl WindowEnvironment {
+         let icon_theme = crate::icon_theme::IconTheme::new();
+         let styles = crate::style_context::StyleEnvironment::new();
+         styles.set_icon_theme(Some(&icon_theme));
++        Self::with_style_sources(icon_theme, styles)
++    }
++
++    // Automatic display tooltips share the application's theme, but must not retain its
++    // native event runtime: that runtime owns the tooltip service itself.
++    pub(crate) fn detached_popup_environment(&self) -> Self {
++        Self::with_style_sources(self.icon_theme(), self.style_environment())
++    }
++
++    fn with_style_sources(
++        icon_theme: crate::icon_theme::IconTheme,
++        styles: crate::style_context::StyleEnvironment,
++    ) -> Self {
+         Self(Rc::new(EnvironmentInner {
+             default_group: WindowGroup::new(),
+             default_icons: RefCell::new(crate::window::WindowIconSource::Pixels(Vec::new())),

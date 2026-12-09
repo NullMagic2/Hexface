@@ -3,7 +3,7 @@
   "review_date": "2026-12-09",
   "hextk_version": "0.5.0",
   "hextk_git_head": "88cb20b4e681acba2504e4c7022d7960468b95c7",
-  "scope": "Hexface Rust desktop against installed libhextk-dev 0.5.0-1 and frozen panel/settings/window-manager/session sources. The original 96-contract denominator is retained. U01 is implemented through the linked complete 46-contract Linux/X11 session inventory. U02–U08 still require their own source baselines and ports. Percentages describe recorded code scope, not testing, effort or certified full upstream parity.",
+  "scope": "Hexface Rust desktop against installed libhextk-dev 0.5.0-1+hexface2 and frozen panel/settings/window-manager/session/xfdesktop sources. The original 96-contract denominator is retained. U01 is implemented through the complete 46-contract Linux/X11 session inventory. U02 source discovery is complete and expanded into the 64-contract hexdesktop plan, including intended native Wayland work; its implementation remains 0%. U03–U08 still need their own baselines. Current runnable code is X11-based; native Wayland requires explicit SDK/compositor/platform implementation. Percentages record code scope, not source acquisition, testing or certified full upstream/platform parity.",
   "baseline": [
     {
       "id": "panel",
@@ -49,6 +49,15 @@
       "archive": "reference/downloads/libxfce4util-4.20.1.tar.bz2",
       "archive_sha256": "84bfc4daab9e466193540c3665eee42b2cf4d24e3f38fc3e8d1e0a2bebe3b8f1",
       "url": "https://archive.xfce.org/src/xfce/libxfce4util/4.20/libxfce4util-4.20.1.tar.bz2"
+    },
+    {
+      "id": "desktop",
+      "directory": "xfdesktop-4.20.3",
+      "version": "4.20.3",
+      "root": "reference/upstream/xfdesktop-4.20.3",
+      "archive": "reference/downloads/xfdesktop-4.20.3.tar.bz2",
+      "archive_sha256": "165a986bb2f6efa25a3829f01ab6e9e92fe1b82dad141844adc18eb05f8d5c38",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
     }
   ],
   "evidence": {
@@ -64,7 +73,7 @@
     },
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "5bbd55144fe6fae3c6b5c4750e2be46a0b48bce20c40f168c679fe667e58892f",
+      "sha256": "cae81041c782fb8645950f8ac95396c278acbc11da5c704bd32f87ada1ca7869",
       "anchors": [
         {
           "text": "pub(super) struct OutputSurfaces",
@@ -164,7 +173,7 @@
     },
     "apps/xfce_session/appearance.rs": {
       "path": "apps/xfce_session/appearance.rs",
-      "sha256": "5a91394c600bdd9953eaeeb97dbc4c05110dee7534beec11f1ccc8505fdb5edf",
+      "sha256": "e3c35dd3777f63ff11a82d667b535601579673981ece5a6459809f37bd37db30",
       "anchors": [
         {
           "text": "pub(super) fn appearance",
@@ -202,7 +211,7 @@
     },
     "apps/display_scaling/settings.rs": {
       "path": "apps/display_scaling/settings.rs",
-      "sha256": "092a946fc84dbde7d0372c180287ecb93269206f07686d66ff5c58003af79a8c",
+      "sha256": "0e85b85ab67f2fa90782d5f071e5bfb0a5fbb3b6f6f0ac3b80e18f57fb2d6de1",
       "anchors": [
         {
           "text": "//! Purpose:",
@@ -218,7 +227,7 @@
         },
         {
           "text": "let capability = hex_toolkit::desktop_scale_bridge::compatibility_status(",
-          "line": 434
+          "line": 440
         },
         {
           "text": "settings_access::install(",
@@ -1522,7 +1531,7 @@
     },
     "apps/xfce_session/panel.rs": {
       "path": "apps/xfce_session/panel.rs",
-      "sha256": "f0044b708b65c88bec001a435e32273fc83d50030de271df809787b27d05235b",
+      "sha256": "7a9da6e5b5612b69d7199b471b3a111de9e9c024696fe8f7b01034ba49d1c5c5",
       "anchors": [
         {
           "text": "pub(super) fn poll_panel(",
@@ -1530,15 +1539,15 @@
         },
         {
           "text": "fn panel_items_dialog(",
-          "line": 1065
+          "line": 1064
         },
         {
           "text": "if plugin == \"applicationsmenu\" && name == \"popup\"",
-          "line": 496
+          "line": 495
         },
         {
           "text": "fn add_launchers(",
-          "line": 573
+          "line": 572
         },
         {
           "text": "fn panel_action(",
@@ -1550,7 +1559,7 @@
         },
         {
           "text": "fn panel_preferences_dialog(",
-          "line": 731
+          "line": 730
         },
         {
           "text": "pub(super) fn panel_observation(",
@@ -1562,37 +1571,37 @@
         },
         {
           "text": "PanelRequest::PluginEvent {",
-          "line": 491
+          "line": 490
         },
         {
           "text": "fn import_registry(",
-          "line": 565
+          "line": 564
         }
       ]
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "f82fb7f9413f7c01de07fed67540f7a3e94eaee8c98d03e89ccbc6db4d7b6d7c",
+      "sha256": "1db262418a729a4ec56eb94838ba3d75c3de49603fc60b6cc19dbe3def3b106e",
       "anchors": [
         {
           "text": "if app.restart.get()",
-          "line": 594
+          "line": 599
         },
         {
           "text": "if role == \"settings-daemon\"",
-          "line": 286
+          "line": 291
         },
         {
           "text": "fn dialog(",
-          "line": 678
+          "line": 683
         },
         {
           "text": "\"--wm-session\" =>",
-          "line": 208
+          "line": 213
         },
         {
           "text": "connect_query_end",
-          "line": 486
+          "line": 491
         },
         {
           "text": "fn matches_status_role(",
@@ -1600,13 +1609,13 @@
         },
         {
           "text": "fn refresh_color_policy(",
-          "line": 614
+          "line": 619
         }
       ]
     },
     "reports/hexface-sdk-baseline.json": {
       "path": "reports/hexface-sdk-baseline.json",
-      "sha256": "8fa74843870c000a6ca8f4b16942c0f22285d0384a57939285446d25f28913bd",
+      "sha256": "f364516c01a2707057e8ebb813d3b5586bd06ef4c0ff3c64aeeefe59959612ea",
       "anchors": [
         {
           "text": "\"workspace_toolkit_dependency\": false",
@@ -1808,7 +1817,7 @@
     },
     "tools/build_hexface.py": {
       "path": "tools/build_hexface.py",
-      "sha256": "117839b2338ec24a16277ab180ff04e160adf56ad37a41320f3b700ebbaac53f",
+      "sha256": "82f47fe1ccfc34912f382c331ec7b5904ec198d39db21b09f07293289669bc5c",
       "anchors": [
         {
           "text": "def metadata():",
@@ -3172,7 +3181,7 @@
     },
     "apps/hexface/src/panel_applications.rs": {
       "path": "apps/hexface/src/panel_applications.rs",
-      "sha256": "443e46f53ac45701fc409ff6cf279a1c3ece3dba1222fdaf95b62101222b5f4a",
+      "sha256": "9bb0ef69e179057e583906257b12c1838e2e2e7b2d59ec76a2505f957a2b5efc",
       "anchors": [
         {
           "text": "impl MenuInventory {",
@@ -3198,7 +3207,7 @@
     },
     "apps/xfce_session/application_panel.rs": {
       "path": "apps/xfce_session/application_panel.rs",
-      "sha256": "ef1945363b6030d33be9aecf88d5a0ce9bcf8bb4c8210e393a30a735a6bf48fe",
+      "sha256": "69095e5b8b710b9a2467dff105dc4bf18659764b3681a5a4da15cfd5149cdadf",
       "anchors": [
         {
           "text": "pub(super) fn refresh_applications(",
@@ -3206,11 +3215,11 @@
         },
         {
           "text": "fn append_application_nodes(",
-          "line": 405
+          "line": 407
         },
         {
           "text": "fn application_preferences(",
-          "line": 677
+          "line": 682
         },
         {
           "text": "pub(super) fn refresh_launchers(",
@@ -3218,15 +3227,15 @@
         },
         {
           "text": "fn activate_launcher(",
-          "line": 518
+          "line": 523
         },
         {
           "text": "fn connect_launcher_drop(",
-          "line": 576
+          "line": 581
         },
         {
           "text": "fn launcher_preferences(",
-          "line": 768
+          "line": 773
         }
       ]
     },
@@ -5967,23 +5976,23 @@
     },
     "apps/hexface/tests/desktop_ui_native.rs": {
       "path": "apps/hexface/tests/desktop_ui_native.rs",
-      "sha256": "b3aa5cf9afa4931734b5428431a51ec2dfebd080d8736ce4315727eba2aeccfb",
+      "sha256": "ac92e65b2752340d751e418215841dcbccbc0293f58578a8b2e834540a545307",
       "anchors": [
         {
           "text": "fn moved_scrolled_launcher_keeps_input_and_reaches_surviving_workarea_after_output_removal()",
-          "line": 394
+          "line": 395
         },
         {
           "text": "fn panel_plugins_desktop_notifications_and_wm_frames_share_five_exact_scales_and_real_workareas()",
-          "line": 275
+          "line": 276
         },
         {
           "text": "fn bridge_json_is_read_only_with_a_foreign_publisher_and_mixed_native_outputs()",
-          "line": 192
+          "line": 193
         },
         {
           "text": "fn all_fifteen_dialog_roles_follow_one_policy_at_five_densities_with_reachable_frames_and_pixels()",
-          "line": 72
+          "line": 73
         }
       ]
     },
@@ -6027,23 +6036,23 @@
     },
     "apps/hexface/tests/hidpi_settings.rs": {
       "path": "apps/hexface/tests/hidpi_settings.rs",
-      "sha256": "f8fe7bf522194402f1652943456d2fbf4df82ebb1447a0e185860e9b65190305",
+      "sha256": "a94232933d4dff5c7c8f0515fb4a0a2be3dde29cc5bce5b242cee7a537ce3016",
       "anchors": [
         {
-          "text": "fn native_keyboard_apply_and_default_controls_preserve_logical_window_size()",
+          "text": "fn native_fractional_percentages_apply_exactly_and_preserve_logical_window_size()",
           "line": 220
         },
         {
           "text": "fn refresh_preserves_typed_drafts_and_unrelated_preferences",
-          "line": 263
+          "line": 273
         },
         {
           "text": "fn refresh_preserves_typed_drafts_and_unrelated_preferences()",
-          "line": 263
+          "line": 273
         },
         {
           "text": "fn malformed_preferences_are_reported_and_preserved_until_repaired()",
-          "line": 310
+          "line": 320
         }
       ]
     },
@@ -7058,7 +7067,7 @@
     },
     "reports/hexface-session-milestones.json": {
       "path": "reports/hexface-session-milestones.json",
-      "sha256": "3466f59682f3a565c8fe7918e9de1ca99eeed6ba5912e481f43bd81c69f3de3a",
+      "sha256": "20d2a6679adf0b828c332378e0a97fecc1fbc1f6224e079da342dafdab88a7a4",
       "anchors": [
         {
           "text": "\"id\": \"SM01\"",
@@ -7365,6 +7374,284 @@
         {
           "text": "\"implemented_contracts\":",
           "line": 8
+        }
+      ]
+    },
+    "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-application.c": {
+      "path": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-application.c",
+      "sha256": "768f16156ea918722a8bfef367d729dd3b603e7e55adad3d7a0f4a7ed31bf121",
+      "anchors": [
+        {
+          "text": "const GOptionEntry main_entries[]",
+          "line": 277
+        },
+        {
+          "text": "options_to_actions[]",
+          "line": 1251
+        },
+        {
+          "text": "xfdesktop_application_command_line(",
+          "line": 130
+        },
+        {
+          "text": "screen_monitor_added(",
+          "line": 989
+        },
+        {
+          "text": "screen_monitor_removed(",
+          "line": 1001
+        },
+        {
+          "text": "g_application_hold(G_APPLICATION(app))",
+          "line": 555
+        },
+        {
+          "text": "session_die(",
+          "line": 117
+        },
+        {
+          "text": "xfdesktop_application_shutdown(",
+          "line": 126
+        },
+        {
+          "text": "xfdesktop_handle_quit_signals(",
+          "line": 122
+        },
+        {
+          "text": "ACTION_NEXT",
+          "line": 86
+        },
+        {
+          "text": "xfdesktop_application_set_icon_style(",
+          "line": 158
+        },
+        {
+          "text": "do_menu_popup(",
+          "line": 1310
+        },
+        {
+          "text": "xfce_desktop_button_press_event(",
+          "line": 146
+        },
+        {
+          "text": "xfce_desktop_popup_menu(",
+          "line": 152
+        },
+        {
+          "text": "xfdesktop_application_startup(",
+          "line": 124
+        },
+        {
+          "text": "OPTION_VERSION",
+          "line": 92
+        },
+        {
+          "text": "gtk_layer_is_supported()",
+          "line": 1019
+        },
+        {
+          "text": "zwlr_layer_shell_v1",
+          "line": 1020
+        },
+        {
+          "text": "xfw_windowing_get() == XFW_WINDOWING_WAYLAND",
+          "line": 1017
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "src/xfdesktop-application.c",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-backdrop-manager.c": {
+      "path": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-backdrop-manager.c",
+      "sha256": "5e825703e982225084d0f8365e5bd387c4736a3430949e03fc9b1665b1762421",
+      "anchors": [
+        {
+          "text": "build_property_prefix(",
+          "line": 415
+        },
+        {
+          "text": "is_spanning",
+          "line": 89
+        },
+        {
+          "text": "invalidate_backdrops_for_property_prefix(",
+          "line": 588
+        },
+        {
+          "text": "backdrop_image_file_changed(",
+          "line": 744
+        },
+        {
+          "text": "render_finished(",
+          "line": 795
+        },
+        {
+          "text": "forward_cancellation(",
+          "line": 866
+        },
+        {
+          "text": "xfdesktop_backdrop_manager_finalize(",
+          "line": 123
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "src/xfdesktop-backdrop-manager.c",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-manager.c": {
+      "path": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-manager.c",
+      "sha256": "a73bbc34213a79a12724d312be9bd8414fdbc99d7235146d9e19ec22644dc5d7",
+      "anchors": [
+        {
+          "text": "update_icon_monitors(",
+          "line": 1563
+        },
+        {
+          "text": "config_chooser_radio_toggled(",
+          "line": 1348
+        },
+        {
+          "text": "invalid-%s.yaml",
+          "line": 497
+        },
+        {
+          "text": "xfdesktop_file_icon_manager_activate_icons(",
+          "line": 273
+        },
+        {
+          "text": "xfdesktop_file_icon_manager_get_context_menu(",
+          "line": 269
+        },
+        {
+          "text": "xfdesktop_file_icon_manager_icon_moved(",
+          "line": 282
+        },
+        {
+          "text": "update_icon_position(",
+          "line": 317
+        },
+        {
+          "text": "xfdesktop_file_icon_manager_start_grid_resize(",
+          "line": 296
+        },
+        {
+          "text": "select_drag_action(",
+          "line": 2748
+        },
+        {
+          "text": "handle_files_drop_data(",
+          "line": 3019
+        },
+        {
+          "text": "xfdesktop_file_icon_manager_drag_drop_ask(",
+          "line": 259
+        },
+        {
+          "text": "fetch_xds_property(",
+          "line": 2972
+        },
+        {
+          "text": "handle_xdnd_direct_save_drop(",
+          "line": 3438
+        },
+        {
+          "text": "handle_xdnd_direct_save_drop_data(",
+          "line": 3109
+        },
+        {
+          "text": "handle_application_octet_stream_drop_data(",
+          "line": 3243
+        },
+        {
+          "text": "handle_netscape_url_drop_data(",
+          "line": 3296
+        },
+        {
+          "text": "xfdesktop_file_icon_menu_create_launcher(",
+          "line": 1079
+        },
+        {
+          "text": "xfdesktop_file_icon_menu_edit_launcher(",
+          "line": 1044
+        },
+        {
+          "text": "xfdesktop_file_icon_menu_other_app(",
+          "line": 815
+        },
+        {
+          "text": "xfdesktop_file_icon_menu_set_default_app(",
+          "line": 829
+        },
+        {
+          "text": "xfdesktop_file_icon_menu_fill_template_menu(",
+          "line": 1177
+        },
+        {
+          "text": "xfdesktop_file_icon_manager_create_folder(",
+          "line": 1102
+        },
+        {
+          "text": "xfdesktop_file_icon_manager_rename(",
+          "line": 683
+        },
+        {
+          "text": "xfdesktop_file_icon_manager_delete_selected(",
+          "line": 724
+        },
+        {
+          "text": "file_icon_manager_action_trash(",
+          "line": 2569
+        },
+        {
+          "text": "file_icon_manager_action_delete(",
+          "line": 2577
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "src/xfdesktop-file-icon-manager.c",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-manager-dbus.xml": {
+      "path": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-manager-dbus.xml",
+      "sha256": "c882942c8e0526857d7977c5360cb81d69029884fa4849749a75d82a38a0be0b",
+      "anchors": [
+        {
+          "text": "interface name=",
+          "line": 30
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "src/xfdesktop-file-manager-dbus.xml",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reports/hexdesktop-source-baseline.json": {
+      "path": "reports/hexdesktop-source-baseline.json",
+      "sha256": "c18d1658f0a3577712deafce68a6dc194cf3f0e890e7f4c33f37d87a304e7a15",
+      "anchors": [
+        {
+          "text": "\"archive_sha256\":",
+          "line": 12
+        }
+      ]
+    },
+    "reports/hexdesktop-milestones.json": {
+      "path": "reports/hexdesktop-milestones.json",
+      "sha256": "62665ec1ec9608dbb8e8a60acdd102dae25139aace859c7331be713c74e01e44",
+      "anchors": [
+        {
+          "text": "\"scope\":",
+          "line": 7
+        }
+      ]
+    },
+    "reports/hexface-menu-rendering-assessment.json": {
+      "path": "reports/hexface-menu-rendering-assessment.json",
+      "sha256": "26d76e820ddc2051426c4c06997aae96c25a7d62e63ece709c29996a3bb76d1d",
+      "anchors": [
+        {
+          "text": "\"missing_native_integration\":",
+          "line": 6
         }
       ]
     },
@@ -9190,6 +9477,10 @@
         {
           "file": "apps/hexface/src/panel_profiles.rs",
           "anchor": 6
+        },
+        {
+          "file": "reports/hexface-menu-rendering-assessment.json",
+          "anchor": 0
         }
       ],
       "acceptance": "Compare category/visibility results for custom desktop entries and changed menu files.",
@@ -9282,6 +9573,10 @@
         {
           "file": "apps/xfce_session/panel.rs",
           "anchor": 10
+        },
+        {
+          "file": "reports/hexface-menu-rendering-assessment.json",
+          "anchor": 0
         }
       ],
       "acceptance": "Launch an argument-recording fixture with spaces, multiple URIs and no operands.",
@@ -9757,6 +10052,10 @@
         {
           "file": "apps/hexface/src/panel_profiles.rs",
           "anchor": 7
+        },
+        {
+          "file": "reports/hexface-menu-rendering-assessment.json",
+          "anchor": 0
         }
       ],
       "acceptance": "Open an unreadable/mutating directory and close a window while its menu is open.",
@@ -15897,14 +16196,31 @@
     {
       "id": "U02",
       "area": "Components requiring source discovery",
-      "behavior": "Desktop icons, wallpaper and file operations",
-      "source_refs": [],
-      "trigger": "Plan full xfdesktop replacement",
-      "expected": "Discover wallpaper/workspace policy, icon layout, selection, drag/drop, file operations and device/trash integration.",
-      "edge_cases": "Native basic desktop files/background do not imply complete xfdesktop parity.",
-      "status": "source-needed",
+      "behavior": "hexdesktop: desktop icons, wallpaper and file operations",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-application.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-backdrop-manager.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-manager.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-manager-dbus.xml",
+          "anchor": 0
+        }
+      ],
+      "trigger": "Implement the frozen xfdesktop desktop replacement as hexdesktop.",
+      "expected": "Implement source-backed wallpaper/workspace policy, file/window icons and layout, selection/DND, file-manager/device/trash clients and native settings, with explicit fractional-DPI/color and native Wayland platform adoption.",
+      "edge_cases": "xfdesktop source discovery is complete, but the 64-contract Rust inventory starts at 0%. Existing native file buttons/background are reuse candidates. Delegated file-manager/menu/windowing semantics and missing native Wayland SDK/compositor services remain explicit implementation/source gates.",
+      "status": "gap",
       "priority": "P1",
-      "rust_plan": "Freeze xfdesktop and relevant file-manager sources; map current native files/background as partial evidence only.",
+      "rust_plan": "Frozen xfdesktop 4.20.3 has a complete 337-file manifest and linked hexdesktop XD01–XD64 report across nine milestones, including native Wayland backend/compositor, surface, input, clipboard/output and color integration. All new contracts are gaps (0%); no runtime code or source-acquisition credit is claimed. Native Wayland is an intended target; current runnable Hexface is X11-based. Thunar/Garcon/libxfce4windowing delegated behavior needs separate qualification.",
       "rust_refs": [
         {
           "file": "apps/xfce_session/shell.rs",
@@ -15913,14 +16229,22 @@
         {
           "file": "reference/sdk-review/src/desktop_shell.rs",
           "anchor": 1
+        },
+        {
+          "file": "reports/hexdesktop-source-baseline.json",
+          "anchor": 0
+        },
+        {
+          "file": "reports/hexdesktop-milestones.json",
+          "anchor": 0
         }
       ],
-      "acceptance": "Produce separate source-backed desktop behavior rows and file-operation failure/recovery fixtures.",
+      "acceptance": "Implement the linked inventory, then compare independent upstream/Rust traces with temporary desktop files and private services/displays/compositors. Qualify native Wayland without DISPLAY separately from XWayland. Testing and source download add no implementation credit.",
       "test_refs": [],
       "depends_on": [
         "F01"
       ],
-      "contract_kind": "discovery",
+      "contract_kind": "upstream-parity",
       "verification": "not-run"
     },
     {
@@ -16075,7 +16399,7 @@
   ],
   "guidance": {
     "Implementation sequence": [
-      "1. Freeze sources and protocols; define ownership/handoff (F01–F07). Keep retained daemons until native replacements cover their responsibilities. U01 session sources are now frozen and expanded in the linked SM01–SM46 milestones; obtain the remaining U02–U08 sources before describing full-Xfce parity.",
+      "1. Freeze sources and protocol/ownership contracts. U01 is implemented; U02 now has frozen desktop sources and XD01–XD64 milestones. Obtain U03–U08 baselines separately. Native Wayland is an intended target with missing SDK/compositor/platform work explicitly tracked, rather than inferred from XWayland or the X11 implementation.",
       "2. Harden WM lifecycle, modal/focus relationships, protocol coverage and constrained placement (W01–W10, W13, W17). Preserve the existing N01–N07/N09 snapping and H01–H03 scale paths while closing magnetic snapping (N08) and remaining coverage gaps.",
       "3. Build the unified color-policy and ICC transform foundation (C01–C06/C09), sharing output identity, generation and invalidation with HiDPI. Then expose native color settings and external-profile publication (C07–C08).",
       "4. Generalize panels/plugins and add trays, configurable tasks/launchers and native settings (P01–P22, D01–D16). Replace daemon helpers incrementally with explicit ownership transfer, not simultaneous competing writers.",
@@ -16121,7 +16445,9 @@
       "C01–C06 now provide versioned native policy, strict supported ICC admission, durable full-EDID/connector assignments, one final compositor ICC stage, explicit guarded calibration ownership and coherent per-output transitions over the unchanged installed development SDK. LUT/HDR/other intents fail explicitly. C07 now supplies the native color interface and C08 opt-in external working-profile publication; C09 now defines final-cache retirement and digital reference/capture qualification. Desktop XRender composition is quantized working sRGB; installed direct vector passes retain their separate linear-sample contract. Foreign compositors/independently encoded clients are not silently qualified. Scoped tests and SDK provenance add no implementation credit.",
       "C07–C08 add a native accessible stale-checked color editor and conditionally owned external ICC target publication. External targets are working sRGB while the native compositor owns device encoding; publishing a device profile as a second target would violate the single-final-stage contract. Property presence is distinct from validity, native policy acknowledgements are distinct from verified rendering, and external source-color awareness remains unknown. Publication defaults off and old catalogs do not automatically enable it. C09 now retires obsolete transforms and exposes its defined digital acceptance contract. Testing and CMM interoperability checks add no implementation credit.",
       "C09 completes application-owned CPU/GPU cache lifetime policy and observable final-stage generation/counts, intent, execution, pre-scanout capture boundary and numerical acceptance tolerance. Independent fixed Little CMS data qualifies digital RGB8 output; a three-code bound accounts for the installed CSS-D50 versus reference ICC-D50 conventions at gamut boundaries, while alpha is exact. Test execution earns no implementation credit. Optical calibration, arbitrary external source inference, hardware-GPU/display certification and crash guardians remain outside the digital contract.",
-      "U01 is implemented: official xfce4-session 4.20.4 source, 348 regular-file hashes and exact D-Bus signatures are pinned. All SM01–SM46 session contracts are implemented in the linked report (100%), including managed native/retained selection and typed capabilities. U01 now scores 100% in this 96-contract overview; the eight-component discovery matrix is 12.5% with U02–U08 pending. Source acquisition/testing add no credit. No live host session was switched."
+      "Installed HexTk menu integration is corrected: native captions and tooltips paint through the SDK, with private pixel/lifecycle regression checks. No U component is required for the requested presentation changes. Fresh panels default to the bottom with larger logical controls; explicit saved preferences are preserved. Fractional percentages are explicit in display scaling. See reports/hexface-menu-rendering-assessment.json. Source acquisition and tests add no implementation credit.",
+      "Installed HexTk menu integration is corrected: native captions and tooltips paint through the SDK, with private pixel/lifecycle regression checks. No U component is required for the requested presentation changes. Fresh panels default to the bottom with larger logical controls; explicit saved preferences are preserved. Fractional percentages are explicit in display scaling. See reports/hexface-menu-rendering-assessment.json. Source acquisition and tests add no implementation credit.",
+      "U01 is implemented against its 46-contract Linux/X11 session inventory. U02 desktop source discovery is now complete: xfdesktop 4.20.3, 337 regular-file hashes and five bundled D-Bus interfaces are pinned in reports/hexdesktop-source-baseline.json. reports/hexdesktop-milestones.html maps XD01–XD64 across nine milestones (initially 0%), including native Wayland platform dependencies. Six U03–U08 components remain unbaselined. Source acquisition adds no runtime credit; current runnable code remains X11-based."
     ]
   },
   "generator": "tools/xfce_behavior_matrix.py",
@@ -16239,7 +16565,8 @@
       "SM01–SM28 durable storage/chooser/restore and related regressions: 210 scoped checks",
       "SM01–SM44 native session settings/UI are implemented with 340 unique scoped session/regression checks; linked report 96.7%, M06 81.2%; tests add no root-matrix credit and retained managed default remains.",
       "SM01–SM44 native session settings/UI are implemented with 342 unique scoped session/regression checks; linked report 96.7%, M06 81.2%; tests add no root-matrix credit and retained managed default remains.",
-      "U01 completed: frozen session source port SM01–SM46 at 100%; managed selection and typed capabilities accepted. 354 unique scoped checks; tests add no credit. Seven discovery components remain pending."
+      "U01 completed: frozen session source port SM01–SM46 at 100%; managed selection and typed capabilities accepted. 354 unique scoped checks; tests add no credit. Seven discovery components remain pending.",
+      "U02 discovery complete: xfdesktop 4.20.3, 337 source files, five bundled protocol interfaces and XD01–XD64 planned contracts including native Wayland. Implementation stays 0%; six discovery components remain unbaselined; testing/source acquisition excluded."
     ],
     "scope": "Latest session acceptance: 313 unique checks across 22 suites (21 complete plus selected legacy native panel action test), including 258 session/native UI/WM cases. Keyboard editing, real CLI picker/Escape, flags, passive autostarts, live drafts/stale selections and owned-only termination passed on private endpoints. Four SDK-based binaries; no host action, upstream differential or rollout/security release certification. Tests add no implementation credit; SDK/default unchanged."
   },
@@ -16248,9 +16575,13 @@
     {
       "path": "reports/hexface-session-milestones.html",
       "label": "Session manager milestones ↗"
+    },
+    {
+      "path": "reports/hexdesktop-milestones.html",
+      "label": "hexdesktop · XD01–XD64 milestones"
     }
   ],
   "presentation": {
-    "scoring_note": "Recorded code status only; tests and source acquisition add no credit. U01 is implemented against its frozen 46-contract session inventory (100% linked report). Seven other source-discovery placeholders remain pending; that matrix is 12.5%. Overall percentage weights all contracts equally. Full upstream/platform equivalence and release qualification are separate."
+    "scoring_note": "Recorded code status only; source acquisition and testing add no credit. U01 is implemented (100% linked session inventory). U02 has frozen xfdesktop 4.20.3 sources and a 64-contract hexdesktop plan, including native Wayland, but scores 0%. U03–U08 remain unbaselined. Discovery-matrix implementation stays 12.5%; overall stays 92.7% with the original 96-contract denominator."
   }
 }

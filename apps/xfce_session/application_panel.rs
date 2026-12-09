@@ -374,11 +374,13 @@ fn languages() -> Vec<String> {
 
 impl App {
     fn application_image(&self, icon: &str) -> Result<Image> {
-        Ok(Image::new_from_icon_name(
+        let image = Image::new_from_icon_name(
             Some(icon),
             hex_toolkit::icon_set::IconSize::MENU,
             Rc::new(self.runtime.window_environment().icon_theme()),
-        )?)
+        )?;
+        image.set_pixel_size(DEFAULT_ICON_SIZE)?;
+        Ok(image)
     }
     pub(in super::super) fn menu(self: &Rc<Self>) -> Result<Menu> {
         let settings = ApplicationsSettings::default();
@@ -439,7 +441,10 @@ impl App {
             let image_item = hex_toolkit::menu::ImageMenuItem::new_with_label(caption)?;
             if settings.icons {
                 if let Some(icon) = icon {
-                    image_item.set_image(Some(&self.application_image(icon)?))?;
+                    let image = self.application_image(icon)?;
+                    image_item.set_image(Some(&image))?;
+                    // ImageMenuItem adopts the GTK menu size; the application chooses its size.
+                    image.set_pixel_size(DEFAULT_ICON_SIZE)?;
                     image_item.set_always_show_image(true)?;
                 }
             }

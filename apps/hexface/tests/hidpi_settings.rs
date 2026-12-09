@@ -217,40 +217,50 @@ impl Drop for Scene {
 }
 
 #[test]
-fn native_keyboard_apply_and_default_controls_preserve_logical_window_size() {
+fn native_fractional_percentages_apply_exactly_and_preserve_logical_window_size() {
     scenario(|| {
         let scene = Scene::new("apply");
         let input = scene.input();
         input.widget().grab_focus().unwrap();
         let native = scene.dialog.window.widget().get_window().unwrap();
-        scene.server.tool_ok(
-            "xdotool",
-            &[
-                "windowfocus",
-                &native.native_window().id().to_string(),
-                "key",
-                "--clearmodifiers",
-                "ctrl+a",
-                "type",
-                "--clearmodifiers",
-                "150",
-            ],
-        );
-        scene.until(|| input.entry().get_text().unwrap() == "150");
         let before = scene.dialog.window.widget().allocation();
-        scene.click_named(&format!("apply-{}", scene.name));
-        scene.until(|| {
-            scene.preference() == Some(Some(ScaleFactor::new(3, 2).unwrap()))
-                && scene.native_scale() == ScaleFactor::new(3, 2).unwrap()
-        });
-        assert_eq!(scene.dialog.window.widget().allocation(), before);
-        let paint = scene.dialog.window.widget().take_native_draw_error();
-        assert!(paint.is_none(), "native drawing error: {paint:?}");
-        assert!(
-            scene.status().contains("150% saved"),
-            "status: {}",
-            scene.status()
-        );
+        for (percent, numerator, denominator) in [
+            (125, 5, 4),
+            (150, 3, 2),
+            (175, 7, 4),
+            (200, 2, 1),
+            (133, 133, 100),
+        ] {
+            let percent = percent.to_string();
+            input.widget().grab_focus().unwrap();
+            scene.server.tool_ok(
+                "xdotool",
+                &[
+                    "windowfocus",
+                    &native.native_window().id().to_string(),
+                    "key",
+                    "--clearmodifiers",
+                    "ctrl+a",
+                    "type",
+                    "--clearmodifiers",
+                    &percent,
+                ],
+            );
+            scene.until(|| input.entry().get_text().unwrap() == percent);
+            scene.click_named(&format!("apply-{}", scene.name));
+            let expected = ScaleFactor::new(numerator, denominator).unwrap();
+            scene.until(|| {
+                scene.preference() == Some(Some(expected)) && scene.native_scale() == expected
+            });
+            assert_eq!(scene.dialog.window.widget().allocation(), before);
+            let paint = scene.dialog.window.widget().take_native_draw_error();
+            assert!(paint.is_none(), "native drawing error: {paint:?}");
+            assert!(
+                scene.status().contains(&format!("{percent}% saved")),
+                "status: {}",
+                scene.status()
+            );
+        }
         scene.click_named(&format!("default-{}", scene.name));
         scene.until(|| {
             scene.preference() == Some(None) && scene.native_scale() == ScaleFactor::default()

@@ -1,0 +1,104 @@
+{
+  "schema_version": 2,
+  "date": "2026-12-09",
+  "assessment": "No U-component port is required for these menu glitches. Missing native SDK integration was corrected, followed by application-owned presentation changes.",
+  "component": "HexTk AcceleratorLabel and WidgetTooltipService; Hexface panel/menu presentation",
+  "missing_native_integration": [],
+  "historical_diagnosis": {
+    "package": "libhextk-dev 0.5.0-1",
+    "caption": "AcceleratorLabel did not forward container map/unmap or checked child drawing. A plain Label control rendered using the same fonts and colors.",
+    "black_rectangle": "Pointer hover reproduced a separate solid black tooltip popup. Native binding adopted its X window but did not register it with the runtime that drives layout/expose/paint. Its private environment also did not share the anchor application theme.",
+    "initial_deferral_corrected": "The user clarified the condition referred to U components, not missing SDK widget hooks. No U component is a prerequisite; visual work proceeded after fixing the SDK."
+  },
+  "historical_sdk_evidence": [
+    {
+      "path": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/accelerator.rs",
+      "sha256": "87db9925ffe0ff5355d2c6fee501a3eb6bd06e11e49a1ac89468daede5368e73",
+      "anchors": [
+        {
+          "text": "impl WidgetClass for AcceleratorLabelWidthClass",
+          "line": 1861
+        },
+        {
+          "text": "self.parent.draw(draw)",
+          "line": 1943
+        },
+        {
+          "text": "WidgetBox::with_internal_class_wrapper(",
+          "line": 1977
+        }
+      ]
+    },
+    {
+      "path": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/widget_box.rs",
+      "sha256": "3092cd922da5878e903a0979bea311feb0ab47d80f8884d712d7f230b15721ca",
+      "anchors": [
+        {
+          "text": "impl WidgetClass for BoxWidgetClass",
+          "line": 382
+        },
+        {
+          "text": "crate::container::draw_container_children(draw)",
+          "line": 384
+        },
+        {
+          "text": "Box::pin(widget.map_container_default())",
+          "line": 388
+        }
+      ]
+    },
+    {
+      "path": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/src/widget/mod.rs",
+      "sha256": "628d15e42dbf03e874e15c2d41c32d095fd2ceb51b52f677c5468514167f402d",
+      "anchors": [
+        {
+          "text": "fn map<",
+          "line": 355
+        },
+        {
+          "text": "fn draw(&self, _draw: &WidgetDraw)",
+          "line": 454
+        },
+        {
+          "text": "Ok(self.draw(draw))",
+          "line": 459
+        }
+      ]
+    }
+  ],
+  "corrections": {
+    "caption": "Forward parent map/unmap and draw_checked in AcceleratorLabelWidthClass.",
+    "tooltip": "Register the owned popup with its EventRuntime and copy anchor text services. Automatic tooltips share the application theme. Latest published source uses a detached popup environment to avoid retaining the event runtime through its own tooltip service.",
+    "appearance": "Fresh Hexface panels default to Bottom, 48 logical pixels, a Start caption, 24 logical-pixel menu icons and larger readable menu rows. Explicit saved panel edge/height/icon choices are retained. Tooltips receive explicit opaque light background, dark text, border and logical padding.",
+    "fractional_scaling": "The percentage editor explicitly advertises 125%, 150% and 175%, labels Scale (%), and accepts custom whole percentages from 25 to 800. Ratios are saved exactly (for example 125%=5/4 and 133%=133/100)."
+  },
+  "installed_sdk": {
+    "package": "libhextk-dev",
+    "version": "0.5.0-1+hexface2",
+    "manifest": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/Cargo.toml",
+    "manifest_sha256": "29f6589695e57e9e25b0b3d12b023a2ff1b11326953d471c88f1f90c85aaec38",
+    "checksum_manifest_sha256": "d378f32716485503bc9b6fb61f56476f241a4faf0a2c661c005fbeba967ae8ff",
+    "source_checksum_entries_verified": 300
+  },
+  "github_sdk": {
+    "caption_commit": "bd60926",
+    "tooltip_commit": "e05a0de",
+    "repository": "https://github.com/NullMagic2/HexTk",
+    "qualification": "Two caption/tooltip pixel and lifecycle scenarios at five exact scales, plus five mixed-output tooltip placement/cancellation/lifetime scenarios passed against the published source. These seven focused checks do not certify the entire SDK."
+  },
+  "validation": {
+    "fractional_editor": "Three native settings scenarios passed, including exact 125%, 150%, 175%, 200% and 133% apply/persistence, logical size preservation, editable drafts/default reset, malformed-file recovery and unrelated preferences.",
+    "black_rectangle_regression": "Real pointer hover against libhextk-dev 0.5.0-1+hexface1 produced dark=2812/light=0 pixels; the corrected SDK test requires caption ink and a predominantly light themed background at all five scales.",
+    "panel_caption": "Installed-SDK caption and bottom-panel checks cover native text pixels, five exact scale ratios and explicit saved panel choices. Final follow-up results are recorded in the repository validation file.",
+    "scope": "Disposable private displays, buses and XDG roots; no host display scaling or user panel preference was changed. Testing adds no implementation credit."
+  },
+  "screenshots": [
+    "reports/assets/menu-after-native-fixes.png",
+    "reports/assets/menu-before-port-assessment.png",
+    "reports/assets/menu-caption-port-assessment.png",
+    "reports/assets/menu-tooltip-before.png"
+  ],
+  "relationship_to_hexdesktop": "The existing Rust panel menus use SDK widgets. Downloading xfdesktop does not supply these hooks. The new hexdesktop inventory remains 0%; native Wayland platform work remains explicit in XD57–XD64.",
+  "next_dependency": "Menu SDK integration is corrected; continue the independent hexdesktop XD inventory. Native Wayland requires XD57–XD64 SDK/compositor/platform implementation.",
+  "implementation_credit_from_assessment": 0
+}

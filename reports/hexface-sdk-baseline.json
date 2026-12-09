@@ -8,7 +8,7 @@
   "sdk_manifest_sha256": "29f6589695e57e9e25b0b3d12b023a2ff1b11326953d471c88f1f90c85aaec38",
   "sdk_checksum_manifest_sha256": "50796dca5987a04ab370056ab4908a90702c43fc9b4f79aa4ab11c53e87db9cb",
   "application_manifest": "apps/hexface/Cargo.toml",
-  "cargo_lock": "Cargo.lock",
+  "cargo_lock": "apps/hexface/Cargo.lock",
   "directory_source": "/usr/share/hextk/rust-vendor",
   "workspace_toolkit_dependency": false,
   "build_command": "python3 tools/build_hexface.py",
@@ -176,5 +176,17 @@
     "hextk-display-scaling",
     "hexface-session-logout",
     "hexface-session-settings"
-  ]
+  ],
+  "current_sdk_followup": {
+    "date": "2026-12-09",
+    "package": "libhextk-dev",
+    "version": "0.5.0-1+hexface2",
+    "manifest": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/Cargo.toml",
+    "manifest_sha256": "29f6589695e57e9e25b0b3d12b023a2ff1b11326953d471c88f1f90c85aaec38",
+    "checksum_manifest_sha256": "d378f32716485503bc9b6fb61f56476f241a4faf0a2c661c005fbeba967ae8ff",
+    "source_checksum_entries_verified": 300,
+    "github_source": "https://github.com/NullMagic2/HexTk/commit/e05a0de",
+    "historical_baseline_preserved": true,
+    "note": "Initial 2026-12-08 SDK audit remains historical. Caption and tooltip integration corrections are identified separately; no Cargo dependency was added."
+  }
 }

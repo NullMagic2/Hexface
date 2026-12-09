@@ -1,0 +1,3998 @@
+{
+  "schema_version": 1,
+  "review_date": "2026-12-09",
+  "hextk_version": "0.5.0",
+  "hextk_git_head": "88cb20b4e681acba2504e4c7022d7960468b95c7",
+  "desktop_name": "hexdesktop",
+  "scope": "Plan hexdesktop, the Rust xfdesktop replacement within Hexface, against frozen xfdesktop 4.20.3 and installed libhextk-dev 0.5.0-1+hexface2. Nine milestones / 64 contracts (XD01–XD64) cover shared desktop behavior, current X11 compatibility, planned native Wayland platform work and explicit HexTk accessibility, fractional-DPI, unified-color and managed-deployment extensions. This is a source-discovery/planning deliverable: no hexdesktop implementation is claimed. Existing native desktop/policy services are reuse candidates only. Source acquisition and testing contribute zero implementation credit. Delegated Thunar/Garcon/libxfce4windowing behavior requires separate source/trace qualification; Native Wayland is an intended target with explicit XD57–XD64 implementation gaps; C binary extensions are not implicitly ported.",
+  "baseline": [
+    {
+      "id": "desktop",
+      "directory": "xfdesktop-4.20.3",
+      "version": "4.20.3",
+      "root": "reference/upstream/xfdesktop-4.20.3",
+      "archive": "reference/downloads/xfdesktop-4.20.3.tar.bz2",
+      "archive_sha256": "165a986bb2f6efa25a3829f01ab6e9e92fe1b82dad141844adc18eb05f8d5c38",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    }
+  ],
+  "evidence": {
+    "apps/xfce_session/shell.rs": {
+      "path": "apps/xfce_session/shell.rs",
+      "sha256": "cae81041c782fb8645950f8ac95396c278acbc11da5c704bd32f87ada1ca7869",
+      "anchors": [
+        {
+          "text": "fn surface(",
+          "line": 1118
+        },
+        {
+          "text": "fn refresh_files(",
+          "line": 726
+        },
+        {
+          "text": "pub(super) fn open_file(",
+          "line": 965
+        }
+      ]
+    },
+    "reference/upstream/xfdesktop-4.20.3/src/main.c": {
+      "path": "reference/upstream/xfdesktop-4.20.3/src/main.c",
+      "sha256": "f02616fa6456e360d773373a1469d951bb15137ebd856ef2df032ed9310596df",
+      "anchors": [
+        {
+          "text": "main(int argc",
+          "line": 44
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "src/main.c",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/meson.build": {
+      "path": "reference/upstream/xfdesktop-4.20.3/meson.build",
+      "sha256": "570a15fd344df3da1e3641297f0a2ff973772e6076931cc4968914c6f6bf7468",
+      "anchors": [
+        {
+          "text": "project(",
+          "line": 1
+        },
+        {
+          "text": "'libxfce4windowing'",
+          "line": 24
+        },
+        {
+          "text": "libxfce4windowingui = dependency",
+          "line": 39
+        },
+        {
+          "text": "enable_wayland =",
+          "line": 103
+        },
+        {
+          "text": "libxfce4windowing =",
+          "line": 38
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "meson.build",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-application.c": {
+      "path": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-application.c",
+      "sha256": "768f16156ea918722a8bfef367d729dd3b603e7e55adad3d7a0f4a7ed31bf121",
+      "anchors": [
+        {
+          "text": "const GOptionEntry main_entries[]",
+          "line": 277
+        },
+        {
+          "text": "options_to_actions[]",
+          "line": 1251
+        },
+        {
+          "text": "xfdesktop_application_command_line(",
+          "line": 130
+        },
+        {
+          "text": "screen_monitor_added(",
+          "line": 989
+        },
+        {
+          "text": "screen_monitor_removed(",
+          "line": 1001
+        },
+        {
+          "text": "g_application_hold(G_APPLICATION(app))",
+          "line": 555
+        },
+        {
+          "text": "session_die(",
+          "line": 117
+        },
+        {
+          "text": "xfdesktop_application_shutdown(",
+          "line": 126
+        },
+        {
+          "text": "xfdesktop_handle_quit_signals(",
+          "line": 122
+        },
+        {
+          "text": "ACTION_NEXT",
+          "line": 86
+        },
+        {
+          "text": "xfdesktop_application_set_icon_style(",
+          "line": 158
+        },
+        {
+          "text": "do_menu_popup(",
+          "line": 1310
+        },
+        {
+          "text": "xfce_desktop_button_press_event(",
+          "line": 146
+        },
+        {
+          "text": "xfce_desktop_popup_menu(",
+          "line": 152
+        },
+        {
+          "text": "xfdesktop_application_startup(",
+          "line": 124
+        },
+        {
+          "text": "OPTION_VERSION",
+          "line": 92
+        },
+        {
+          "text": "gtk_layer_is_supported()",
+          "line": 1019
+        },
+        {
+          "text": "zwlr_layer_shell_v1",
+          "line": 1020
+        },
+        {
+          "text": "xfw_windowing_get() == XFW_WINDOWING_WAYLAND",
+          "line": 1017
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "src/xfdesktop-application.c",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-x11.c": {
+      "path": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-x11.c",
+      "sha256": "f6d2983426f69bd310204ab79e27ad4c167a51df21dfa32a2803d4e369cdc2be",
+      "anchors": [
+        {
+          "text": "xfdesktop_x11_set_desktop_manager_selection(",
+          "line": 223
+        },
+        {
+          "text": "xfdesktop_x11_wait_for_wm(",
+          "line": 388
+        },
+        {
+          "text": "xfdesktop_x11_set_compat_properties(",
+          "line": 189
+        },
+        {
+          "text": "xfdesktop_x11_set_root_image_file_property(",
+          "line": 126
+        },
+        {
+          "text": "xfdesktop_x11_set_root_image_surface(",
+          "line": 149
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "src/xfdesktop-x11.c",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/src/xfce-desktop.c": {
+      "path": "reference/upstream/xfdesktop-4.20.3/src/xfce-desktop.c",
+      "sha256": "71e97584fbffee1169cedd4bd900e7a2fb7a7b7bde6cb241be9fa3bf39788f65",
+      "anchors": [
+        {
+          "text": "xfce_desktop_place_on_monitor(",
+          "line": 178
+        },
+        {
+          "text": "update_backdrop_workspace(",
+          "line": 162
+        },
+        {
+          "text": "backdrop_loaded(",
+          "line": 263
+        },
+        {
+          "text": "set_accountsservice_user_bg(",
+          "line": 200
+        },
+        {
+          "text": "xfce_desktop_draw(",
+          "line": 149
+        },
+        {
+          "text": "gtk_layer_",
+          "line": 568
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "src/xfce-desktop.c",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/doc/README.xfconf": {
+      "path": "reference/upstream/xfdesktop-4.20.3/doc/README.xfconf",
+      "sha256": "9582797aff137fe5eab0d6d5ea0e32bf713763d725bf316ad53fead083c795cd",
+      "anchors": [
+        {
+          "text": "is 'xfce4-desktop'",
+          "line": 3
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "doc/README.xfconf",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/doc/README.kiosk": {
+      "path": "reference/upstream/xfdesktop-4.20.3/doc/README.kiosk",
+      "sha256": "a593ae86a7ef01b87742b0f13dc5a348697d984f3aac0f4a6b08f14df4fcc285",
+      "anchors": [
+        {
+          "text": "Any xfconf property",
+          "line": 1
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "doc/README.kiosk",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/common/xfdesktop-common.c": {
+      "path": "reference/upstream/xfdesktop-4.20.3/common/xfdesktop-common.c",
+      "sha256": "9cd77b9618a58e4fee9c581ed411e038a695551f8ce1b788d89ee30e9c0e2570",
+      "anchors": [
+        {
+          "text": "xfdesktop_migrate_backdrop_settings(",
+          "line": 616
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "common/xfdesktop-common.c",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "src/xfconf.rs": {
+      "path": "src/xfconf.rs",
+      "sha256": "1544e01de469aad77dd4c25f2baa99af911edc0531f5f1e8343a224cae4d9a4e",
+      "anchors": [
+        {
+          "text": "pub struct XfconfChannel",
+          "line": 221
+        }
+      ]
+    },
+    "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-backdrop-manager.c": {
+      "path": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-backdrop-manager.c",
+      "sha256": "5e825703e982225084d0f8365e5bd387c4736a3430949e03fc9b1665b1762421",
+      "anchors": [
+        {
+          "text": "build_property_prefix(",
+          "line": 415
+        },
+        {
+          "text": "is_spanning",
+          "line": 89
+        },
+        {
+          "text": "invalidate_backdrops_for_property_prefix(",
+          "line": 588
+        },
+        {
+          "text": "backdrop_image_file_changed(",
+          "line": 744
+        },
+        {
+          "text": "render_finished(",
+          "line": 795
+        },
+        {
+          "text": "forward_cancellation(",
+          "line": 866
+        },
+        {
+          "text": "xfdesktop_backdrop_manager_finalize(",
+          "line": 123
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "src/xfdesktop-backdrop-manager.c",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/common/xfdesktop-common.h": {
+      "path": "reference/upstream/xfdesktop-4.20.3/common/xfdesktop-common.h",
+      "sha256": "e52b9155ccddf5c9fc2a71209d5885e6fc508952dc8a20fd45b49f72e95e22f1",
+      "anchors": [
+        {
+          "text": "XFCE_BACKDROP_COLOR_SOLID",
+          "line": 160
+        },
+        {
+          "text": "MIN_ICON_SIZE",
+          "line": 39
+        },
+        {
+          "text": "MAX_ICON_FONT_SIZE",
+          "line": 43
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "common/xfdesktop-common.h",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-backdrop-renderer.c": {
+      "path": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-backdrop-renderer.c",
+      "sha256": "1c3dd807d8624bea09cef15e821f5036b7c38f753c1387ff11ddb5865a454dd8",
+      "anchors": [
+        {
+          "text": "create_solid(",
+          "line": 125
+        },
+        {
+          "text": "create_gradient(",
+          "line": 216
+        },
+        {
+          "text": "case XFCE_BACKDROP_IMAGE_CENTERED",
+          "line": 356
+        },
+        {
+          "text": "case XFCE_BACKDROP_IMAGE_TILED",
+          "line": 373
+        },
+        {
+          "text": "case XFCE_BACKDROP_IMAGE_SCALED",
+          "line": 426
+        },
+        {
+          "text": "case XFCE_BACKDROP_IMAGE_ZOOMED",
+          "line": 452
+        },
+        {
+          "text": "XFCE_BACKDROP_IMAGE_SPANNING_SCREENS",
+          "line": 453
+        },
+        {
+          "text": "image_data_cancelled(",
+          "line": 103
+        },
+        {
+          "text": "gdk_pixbuf_apply_embedded_orientation(image)",
+          "line": 311
+        },
+        {
+          "text": "image failed to load, displaying canvas only",
+          "line": 304
+        },
+        {
+          "text": "gdk_window_get_scale_factor(root)",
+          "line": 218
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "src/xfdesktop-backdrop-renderer.c",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-backdrop-cycler.c": {
+      "path": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-backdrop-cycler.c",
+      "sha256": "bd8a80478172706a619f7d7b7465294ba39002649ef57dfc7ed4ab6f69514623",
+      "anchors": [
+        {
+          "text": "list_image_files_in_dir(",
+          "line": 597
+        },
+        {
+          "text": "sort_image_list(",
+          "line": 518
+        },
+        {
+          "text": "xfdesktop_backdrop_cycler_choose_next(",
+          "line": 672
+        },
+        {
+          "text": "cb_xfdesktop_backdrop_cycler_image_files_changed(",
+          "line": 93
+        },
+        {
+          "text": "xfdesktop_backdrop_cycler_choose_random(",
+          "line": 705
+        },
+        {
+          "text": "xfdesktop_backdrop_cycler_set_random_order(",
+          "line": 111
+        },
+        {
+          "text": "xfdesktop_backdrop_cycler_set_timer(",
+          "line": 109
+        },
+        {
+          "text": "xfdesktop_backdrop_cycler_choose_chronological(",
+          "line": 747
+        },
+        {
+          "text": "xfdesktop_backdrop_cycler_timer(",
+          "line": 820
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "src/xfdesktop-backdrop-cycler.c",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-model.c": {
+      "path": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-model.c",
+      "sha256": "00635760867af14b81535f497c52dacf1b6ec7f3b6b6c6a033f1b30556cd770b",
+      "anchors": [
+        {
+          "text": "check_create_desktop_folder(",
+          "line": 541
+        },
+        {
+          "text": "enumerator_files_ready(",
+          "line": 1009
+        },
+        {
+          "text": "file_monitor_changed(",
+          "line": 806
+        },
+        {
+          "text": "volume_added(",
+          "line": 119
+        },
+        {
+          "text": "mount_added(",
+          "line": 128
+        },
+        {
+          "text": "mount_pre_unmount(",
+          "line": 137
+        },
+        {
+          "text": "load_removable_media(",
+          "line": 754
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "src/xfdesktop-file-icon-model.c",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-model-filter.c": {
+      "path": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-model-filter.c",
+      "sha256": "cd349ebe8fab2d4b091b92a786cd04f1fc343f726d4bb5f1388008147de921a3",
+      "anchors": [
+        {
+          "text": "xfdesktop_file_icon_model_filter_visible(",
+          "line": 77
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "src/xfdesktop-file-icon-model-filter.c",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-manager.c": {
+      "path": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-manager.c",
+      "sha256": "a73bbc34213a79a12724d312be9bd8414fdbc99d7235146d9e19ec22644dc5d7",
+      "anchors": [
+        {
+          "text": "update_icon_monitors(",
+          "line": 1563
+        },
+        {
+          "text": "config_chooser_radio_toggled(",
+          "line": 1348
+        },
+        {
+          "text": "invalid-%s.yaml",
+          "line": 497
+        },
+        {
+          "text": "xfdesktop_file_icon_manager_activate_icons(",
+          "line": 273
+        },
+        {
+          "text": "xfdesktop_file_icon_manager_get_context_menu(",
+          "line": 269
+        },
+        {
+          "text": "xfdesktop_file_icon_manager_icon_moved(",
+          "line": 282
+        },
+        {
+          "text": "update_icon_position(",
+          "line": 317
+        },
+        {
+          "text": "xfdesktop_file_icon_manager_start_grid_resize(",
+          "line": 296
+        },
+        {
+          "text": "select_drag_action(",
+          "line": 2748
+        },
+        {
+          "text": "handle_files_drop_data(",
+          "line": 3019
+        },
+        {
+          "text": "xfdesktop_file_icon_manager_drag_drop_ask(",
+          "line": 259
+        },
+        {
+          "text": "fetch_xds_property(",
+          "line": 2972
+        },
+        {
+          "text": "handle_xdnd_direct_save_drop(",
+          "line": 3438
+        },
+        {
+          "text": "handle_xdnd_direct_save_drop_data(",
+          "line": 3109
+        },
+        {
+          "text": "handle_application_octet_stream_drop_data(",
+          "line": 3243
+        },
+        {
+          "text": "handle_netscape_url_drop_data(",
+          "line": 3296
+        },
+        {
+          "text": "xfdesktop_file_icon_menu_create_launcher(",
+          "line": 1079
+        },
+        {
+          "text": "xfdesktop_file_icon_menu_edit_launcher(",
+          "line": 1044
+        },
+        {
+          "text": "xfdesktop_file_icon_menu_other_app(",
+          "line": 815
+        },
+        {
+          "text": "xfdesktop_file_icon_menu_set_default_app(",
+          "line": 829
+        },
+        {
+          "text": "xfdesktop_file_icon_menu_fill_template_menu(",
+          "line": 1177
+        },
+        {
+          "text": "xfdesktop_file_icon_manager_create_folder(",
+          "line": 1102
+        },
+        {
+          "text": "xfdesktop_file_icon_manager_rename(",
+          "line": 683
+        },
+        {
+          "text": "xfdesktop_file_icon_manager_delete_selected(",
+          "line": 724
+        },
+        {
+          "text": "file_icon_manager_action_trash(",
+          "line": 2569
+        },
+        {
+          "text": "file_icon_manager_action_delete(",
+          "line": 2577
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "src/xfdesktop-file-icon-manager.c",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-regular-file-icon.c": {
+      "path": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-regular-file-icon.c",
+      "sha256": "7ed5bcb87b27233c4dde1c5dd9121b785721daac2d39e693c1673d43ef7c460d",
+      "anchors": [
+        {
+          "text": "xfdesktop_regular_file_icon_peek_label(",
+          "line": 103
+        },
+        {
+          "text": "xfdesktop_regular_file_icon_peek_tooltip(",
+          "line": 104
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "src/xfdesktop-regular-file-icon.c",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon.c": {
+      "path": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon.c",
+      "sha256": "a9f2d3a3df2fb1069e88f85fe6a14626b4d5139a4bf25e4ccde8ce8e68d7ea0c",
+      "anchors": [
+        {
+          "text": "xfdesktop_file_icon_get_gicon(",
+          "line": 351
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "src/xfdesktop-file-icon.c",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/common/xfdesktop-thumbnailer.c": {
+      "path": "reference/upstream/xfdesktop-4.20.3/common/xfdesktop-thumbnailer.c",
+      "sha256": "2d8f19b603ffcc56f5c4e0fb41178dedd8779d0e0bdf467f4e16fbd5eba496da",
+      "anchors": [
+        {
+          "text": "xfdesktop_thumbnailer_queue_thumbnail(",
+          "line": 276
+        },
+        {
+          "text": "xfdesktop_thumbnailer_dequeue_thumbnail(",
+          "line": 321
+        },
+        {
+          "text": "xfdesktop_thumbnailer_thumbnail_ready_dbus(",
+          "line": 67
+        },
+        {
+          "text": "xfdesktop_thumbnailer_delete_thumbnail(",
+          "line": 560
+        },
+        {
+          "text": "xfdesktop_thumbnailer_dispose(",
+          "line": 60
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "common/xfdesktop-thumbnailer.c",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/common/tumbler-service-dbus.xml": {
+      "path": "reference/upstream/xfdesktop-4.20.3/common/tumbler-service-dbus.xml",
+      "sha256": "87e489c8c46aeaba6cc18722c6db9aa4fd4cb5feffb5426d2f391dd908b81e63",
+      "anchors": [
+        {
+          "text": "interface name=",
+          "line": 3
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "common/tumbler-service-dbus.xml",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-icon-view.c": {
+      "path": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-icon-view.c",
+      "sha256": "d0d674f5a3887715cc45cdf1d8103e03a16c371f5610a99c6e43c8db6994b5fb",
+      "anchors": [
+        {
+          "text": "xfdesktop_icon_view_size_grid(",
+          "line": 531
+        },
+        {
+          "text": "xfdesktop_icon_view_get_next_free_grid_position_for_grid(",
+          "line": 544
+        },
+        {
+          "text": "xfdesktop_icon_view_set_gravity(",
+          "line": 1250
+        },
+        {
+          "text": "xfdesktop_icon_view_button_press(",
+          "line": 440
+        },
+        {
+          "text": "xfdesktop_icon_view_button_release(",
+          "line": 442
+        },
+        {
+          "text": "xfdesktop_icon_view_motion_notify(",
+          "line": 450
+        },
+        {
+          "text": "xfdesktop_icon_view_select_between(",
+          "line": 568
+        },
+        {
+          "text": "xfdesktop_icon_view_set_single_click(",
+          "line": 1242
+        },
+        {
+          "text": "xfdesktop_icon_view_set_single_click_underline_hover(",
+          "line": 1246
+        },
+        {
+          "text": "xfdesktop_icon_view_keyboard_navigate(",
+          "line": 1787
+        },
+        {
+          "text": "xfdesktop_icon_view_move_cursor(",
+          "line": 564
+        },
+        {
+          "text": "xfdesktop_icon_view_key_press(",
+          "line": 444
+        },
+        {
+          "text": "xfdesktop_icon_view_drag_drop(",
+          "line": 477
+        },
+        {
+          "text": "xfdesktop_icon_view_focus_in(",
+          "line": 446
+        },
+        {
+          "text": "scale_factor_changed_cb(",
+          "line": 2777
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "src/xfdesktop-icon-view.c",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-icon-view-holder.c": {
+      "path": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-icon-view-holder.c",
+      "sha256": "883f8f588fc8084639d3d0bcb22a68d0f28b073dccd10cfcc5efeb5867e39ff1",
+      "anchors": [
+        {
+          "text": "new_workarea",
+          "line": 78
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "src/xfdesktop-icon-view-holder.c",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-icon-position-configs.c": {
+      "path": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-icon-position-configs.c",
+      "sha256": "765bd5d81a489c91aaf88d167e621e8126b37b97e3533fe5f2e26d84d7de9035",
+      "anchors": [
+        {
+          "text": "xfdesktop_icon_position_configs_load(",
+          "line": 675
+        },
+        {
+          "text": "save_icons(",
+          "line": 248
+        },
+        {
+          "text": "schedule_save(",
+          "line": 518
+        },
+        {
+          "text": "xfdesktop_icon_position_configs_add_monitor(",
+          "line": 1255
+        },
+        {
+          "text": "xfdesktop_icon_position_configs_assign_monitor(",
+          "line": 1339
+        },
+        {
+          "text": "xfdesktop_icon_position_configs_free(",
+          "line": 1429
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "src/xfdesktop-icon-position-configs.c",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/tests/test-icon-position-parsing.c": {
+      "path": "reference/upstream/xfdesktop-4.20.3/tests/test-icon-position-parsing.c",
+      "sha256": "a85030c9f220aa432eba071e16da43ecd912c70f4963e32670898c2ed6f746bf",
+      "anchors": [
+        {
+          "text": "main(",
+          "line": 9
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "tests/test-icon-position-parsing.c",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/tests/test-icon-position-saving.c": {
+      "path": "reference/upstream/xfdesktop-4.20.3/tests/test-icon-position-saving.c",
+      "sha256": "0554d42b9c51b8930778c8084a927dbff099c2efe44fa1b731a32fbf763ceaeb",
+      "anchors": [
+        {
+          "text": "main(",
+          "line": 9
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "tests/test-icon-position-saving.c",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-icon-position-migration.c": {
+      "path": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-icon-position-migration.c",
+      "sha256": "91422d830d6b20c6cfc6f737fc37d9a9834809cb4d2b5968cfba613cb8597b92",
+      "anchors": [
+        {
+          "text": "xfdesktop_icon_positions_try_migrate(",
+          "line": 107
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "src/xfdesktop-icon-position-migration.c",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-window-icon-manager.c": {
+      "path": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-window-icon-manager.c",
+      "sha256": "f542b56cc975d03806b24433492c7624f803624527d39d1ab4a9dfa40fad5ad6",
+      "anchors": [
+        {
+          "text": "filter_visible_func(",
+          "line": 568
+        },
+        {
+          "text": "icon_view_icon_activated(",
+          "line": 108
+        },
+        {
+          "text": "window_icon_manager_action_close(",
+          "line": 816
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "src/xfdesktop-window-icon-manager.c",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/common/xfdesktop-keyboard-shortcuts.c": {
+      "path": "reference/upstream/xfdesktop-4.20.3/common/xfdesktop-keyboard-shortcuts.c",
+      "sha256": "ce7a67178908f95cf0cd2e5cb43928985ed7f9425106f96cf87c88d5b97c2279",
+      "anchors": [
+        {
+          "text": "desktop_entries[]",
+          "line": 74
+        },
+        {
+          "text": "icon_view_entries[]",
+          "line": 87
+        },
+        {
+          "text": "watch_accel_map_file(",
+          "line": 70
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "common/xfdesktop-keyboard-shortcuts.c",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-utils.c": {
+      "path": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-utils.c",
+      "sha256": "229c4aebc4f23bf9fe4e1d8c195bb896f949bcc63c30b0af0ba1d4593ca33ad5",
+      "anchors": [
+        {
+          "text": "exo_desktop_item_edit_has_print_saved_uri_flag(",
+          "line": 1816
+        },
+        {
+          "text": "xfdesktop_file_utils_dbus_init(",
+          "line": 2008
+        },
+        {
+          "text": "xfdesktop_file_utils_open_folders(",
+          "line": 656
+        },
+        {
+          "text": "xfdesktop_file_utils_file_is_executable(",
+          "line": 128
+        },
+        {
+          "text": "xfdesktop_file_utils_launch(",
+          "line": 1426
+        },
+        {
+          "text": "xfdesktop_file_utils_execute(",
+          "line": 1513
+        },
+        {
+          "text": "xfdesktop_file_utils_show_properties_dialog(",
+          "line": 1349
+        },
+        {
+          "text": "xfdesktop_file_utils_display_app_chooser_dialog(",
+          "line": 1627
+        },
+        {
+          "text": "xfdesktop_file_utils_create_file_from_template(",
+          "line": 1083
+        },
+        {
+          "text": "xfdesktop_file_utils_prompt_for_new_folder_name(",
+          "line": 1300
+        },
+        {
+          "text": "xfdesktop_file_utils_rename_file(",
+          "line": 723
+        },
+        {
+          "text": "xfdesktop_file_utils_bulk_rename(",
+          "line": 775
+        },
+        {
+          "text": "xfdesktop_file_utils_build_transfer_file_lists(",
+          "line": 1679
+        },
+        {
+          "text": "xfdesktop_file_utils_transfer_files(",
+          "line": 1748
+        },
+        {
+          "text": "transfer_files_cb(",
+          "line": 1725
+        },
+        {
+          "text": "xfdesktop_file_utils_trash_files(",
+          "line": 900
+        },
+        {
+          "text": "xfdesktop_file_utils_unlink_files(",
+          "line": 839
+        },
+        {
+          "text": "xfdesktop_file_utils_empty_trash(",
+          "line": 961
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "src/xfdesktop-file-utils.c",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-manager-dbus.xml": {
+      "path": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-manager-dbus.xml",
+      "sha256": "c882942c8e0526857d7977c5360cb81d69029884fa4849749a75d82a38a0be0b",
+      "anchors": [
+        {
+          "text": "interface name=",
+          "line": 30
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "src/xfdesktop-file-manager-dbus.xml",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-manager-fdo-dbus.xml": {
+      "path": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-manager-fdo-dbus.xml",
+      "sha256": "8d7cee12c5851ef4eeba53c7ae3399a0d6ba870fe98e92978b0b7e9a3b25cd3a",
+      "anchors": [
+        {
+          "text": "interface name=",
+          "line": 22
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "src/xfdesktop-file-manager-fdo-dbus.xml",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-thunar-dbus.xml": {
+      "path": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-thunar-dbus.xml",
+      "sha256": "03c8101790228cda1babd4b61183692aac74068a5870462cbc1269039d738d3f",
+      "anchors": [
+        {
+          "text": "method name=\"BulkRename\"",
+          "line": 62
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "src/xfdesktop-thunar-dbus.xml",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-clipboard-manager.c": {
+      "path": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-clipboard-manager.c",
+      "sha256": "afb3e212680bf0990d6223156e847a002f46646ecff7783b950e7c0e0aab5222",
+      "anchors": [
+        {
+          "text": "xfdesktop_clipboard_manager_get_callback (",
+          "line": 464
+        },
+        {
+          "text": "xfdesktop_clipboard_manager_transfer_files (",
+          "line": 544
+        },
+        {
+          "text": "xfdesktop_clipboard_manager_paste_files (",
+          "line": 723
+        },
+        {
+          "text": "xfdesktop_clipboard_manager_owner_changed (",
+          "line": 303
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "src/xfdesktop-clipboard-manager.c",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-special-file-icon.c": {
+      "path": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-special-file-icon.c",
+      "sha256": "fa5d37ea3cddd2a334b5533b33e8f0d2a61fd186cee4360ab959cb81cbbdefa2",
+      "anchors": [
+        {
+          "text": "xfdesktop_special_file_icon_file_for_type(",
+          "line": 488
+        },
+        {
+          "text": "xfdesktop_special_file_icon_get_gicon(",
+          "line": 78
+        },
+        {
+          "text": "xfdesktop_special_file_icon_update_trash_count(",
+          "line": 87
+        },
+        {
+          "text": "xfdesktop_special_file_icon_trash_empty(",
+          "line": 319
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "src/xfdesktop-special-file-icon.c",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-volume-icon.c": {
+      "path": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-volume-icon.c",
+      "sha256": "0c79481db9a59b46ef9962371bdb23b47751f6e889f0269c346d7077f5137a5f",
+      "anchors": [
+        {
+          "text": "xfdesktop_volume_icon_sort_key_for_volume(",
+          "line": 923
+        },
+        {
+          "text": "xfdesktop_volume_icon_sort_key_for_mount(",
+          "line": 925
+        },
+        {
+          "text": "xfdesktop_volume_icon_menu_mount(",
+          "line": 600
+        },
+        {
+          "text": "xfdesktop_volume_icon_menu_unmount(",
+          "line": 620
+        },
+        {
+          "text": "xfdesktop_volume_icon_menu_eject(",
+          "line": 644
+        },
+        {
+          "text": "xfdesktop_volume_icon_mount_finish(",
+          "line": 509
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "src/xfdesktop-volume-icon.c",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-notify.c": {
+      "path": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-notify.c",
+      "sha256": "898108ae1b8d40b5fe9aef51d118dce589166b390e80f6d684e52174d1d71418",
+      "anchors": [
+        {
+          "text": "xfdesktop_notify_init(",
+          "line": 90
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "src/xfdesktop-notify.c",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-trash-dbus.xml": {
+      "path": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-trash-dbus.xml",
+      "sha256": "2cc60bae09d90f936c27419473933443c47c6b4a7672d5a78ec66eda981785f6",
+      "anchors": [
+        {
+          "text": "interface name=",
+          "line": 30
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "src/xfdesktop-trash-dbus.xml",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/src/menu.c": {
+      "path": "reference/upstream/xfdesktop-4.20.3/src/menu.c",
+      "sha256": "0fea4d9dcaae69912b5dd2ffc47e3f761a1a619fa6a35b6707f39402fb857ede",
+      "anchors": [
+        {
+          "text": "menu_populate(",
+          "line": 54
+        },
+        {
+          "text": "menu_settings_changed(",
+          "line": 111
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "src/menu.c",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/meson_options.txt": {
+      "path": "reference/upstream/xfdesktop-4.20.3/meson_options.txt",
+      "sha256": "1718b7f7924ef2c2661256830927776e99278c51c9cd41dd22d49b055baf112a",
+      "anchors": [
+        {
+          "text": "'desktop-menu'",
+          "line": 2
+        },
+        {
+          "text": "'desktop-icons'",
+          "line": 9
+        },
+        {
+          "text": "'thunarx'",
+          "line": 23
+        },
+        {
+          "text": "'wayland'",
+          "line": 44
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "meson_options.txt",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/src/windowlist.c": {
+      "path": "reference/upstream/xfdesktop-4.20.3/src/windowlist.c",
+      "sha256": "21083f89e8eabaf5ac44fcfd37b3f69b5887a47a6728abc4d3a4d65765f3860c",
+      "anchors": [
+        {
+          "text": "setting_bindings[]",
+          "line": 54
+        },
+        {
+          "text": "windowlist_populate(",
+          "line": 65
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "src/windowlist.c",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/settings/xfdesktop-background-settings.c": {
+      "path": "reference/upstream/xfdesktop-4.20.3/settings/xfdesktop-background-settings.c",
+      "sha256": "3aa0be149fda0c81aa6d10fb01bbe73cdd15f274f22fcb4fecf81d6563f36850",
+      "anchors": [
+        {
+          "text": "xfdesktop_settings_background_tab_change_bindings(",
+          "line": 1190
+        },
+        {
+          "text": "cb_folder_apply_clicked(",
+          "line": 1041
+        },
+        {
+          "text": "cb_xfdesktop_chk_apply_to_all(",
+          "line": 134
+        },
+        {
+          "text": "stop_image_loading(",
+          "line": 957
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "settings/xfdesktop-background-settings.c",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/settings/xfdesktop-icon-settings.c": {
+      "path": "reference/upstream/xfdesktop-4.20.3/settings/xfdesktop-icon-settings.c",
+      "sha256": "ab95b3066b0db6147e587dae9e3c270c3f8c9a68d0f294e55f940892928678ad",
+      "anchors": [
+        {
+          "text": "xfdesktop_icon_settings_init(",
+          "line": 110
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "settings/xfdesktop-icon-settings.c",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/settings/xfdesktop-file-icon-settings.c": {
+      "path": "reference/upstream/xfdesktop-4.20.3/settings/xfdesktop-file-icon-settings.c",
+      "sha256": "4a2954c08f727ead44e349c87ee6b829b931606a0725de6f5fb3557652d8d3ee",
+      "anchors": [
+        {
+          "text": "xfdesktop_file_icon_settings_init(",
+          "line": 183
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "settings/xfdesktop-file-icon-settings.c",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/settings/xfdesktop-menu-settings.c": {
+      "path": "reference/upstream/xfdesktop-4.20.3/settings/xfdesktop-menu-settings.c",
+      "sha256": "f3ae1482c04c7b6e50ed59b73082fc8cbc10084ff0bc7870b30d891835cb1823",
+      "anchors": [
+        {
+          "text": "xfdesktop_menu_settings_init(",
+          "line": 36
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "settings/xfdesktop-menu-settings.c",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/settings/xfdesktop-keyboard-shortcuts-settings.c": {
+      "path": "reference/upstream/xfdesktop-4.20.3/settings/xfdesktop-keyboard-shortcuts-settings.c",
+      "sha256": "2595d90b564abfc8fc7d7742824ba671e0a7bc45dbc2e96b3518b69f6d83bbd5",
+      "anchors": [
+        {
+          "text": "xfdesktop_keyboard_shortcut_settings_init(",
+          "line": 34
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "settings/xfdesktop-keyboard-shortcuts-settings.c",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-monitor-chooser-ui.glade": {
+      "path": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-monitor-chooser-ui.glade",
+      "sha256": "96a5ef4413dde426fd63b918470b5eabee60532eec61737e3992ca5f54f42202",
+      "anchors": [
+        {
+          "text": "<interface>",
+          "line": 3
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "src/xfdesktop-monitor-chooser-ui.glade",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "apps/xfce_session/settings_access.rs": {
+      "path": "apps/xfce_session/settings_access.rs",
+      "sha256": "83e0e92395e92b1895e61eb8d0c90c8b6c40966d9867238d2522e3843d52a554",
+      "anchors": [
+        {
+          "text": "pub fn prepare_controls(",
+          "line": 218
+        },
+        {
+          "text": "pub fn install(",
+          "line": 261
+        }
+      ]
+    },
+    "apps/hexface/src/desktop_ui.rs": {
+      "path": "apps/hexface/src/desktop_ui.rs",
+      "sha256": "df0adb469b80cf2e9b7f306ed1189d783733f3a78f53e6f46ce284ce5a41494a",
+      "anchors": [
+        {
+          "text": "pub struct DialogFollower",
+          "line": 185
+        }
+      ]
+    },
+    "apps/hexface/src/density_resources.rs": {
+      "path": "apps/hexface/src/density_resources.rs",
+      "sha256": "b449f90f65b25098c72c62d1cef6da6e1506b7149389f801a3dc9ebe88b752f0",
+      "anchors": [
+        {
+          "text": "pub struct",
+          "line": 19
+        }
+      ]
+    },
+    "apps/hexface/src/color_policy.rs": {
+      "path": "apps/hexface/src/color_policy.rs",
+      "sha256": "aa189af2fde3d5b0ae0188f14320fead6f15c8d916746d03db8da20f830fdbcd",
+      "anchors": [
+        {
+          "text": "pub struct ValidatedProfile",
+          "line": 106
+        },
+        {
+          "text": "pub struct ColorStore",
+          "line": 539
+        }
+      ]
+    },
+    "apps/hexface/src/compositor.rs": {
+      "path": "apps/hexface/src/compositor.rs",
+      "sha256": "0142247188cb2716544af4a45da1bc55fa93d3b313eca727f9b6c7a1ed7ebfd5",
+      "anchors": [
+        {
+          "text": "pub struct",
+          "line": 44
+        }
+      ]
+    },
+    "reference/upstream/xfdesktop-4.20.3/settings/xfce-backdrop-settings.desktop.in": {
+      "path": "reference/upstream/xfdesktop-4.20.3/settings/xfce-backdrop-settings.desktop.in",
+      "sha256": "6ebb3d5d31c54887ffc1227da0a76b0982dd1e803eb7a4697b87eb4886a502bd",
+      "anchors": [
+        {
+          "text": "[Desktop Entry]",
+          "line": 1
+        }
+      ],
+      "package": "desktop",
+      "relative_path": "settings/xfce-backdrop-settings.desktop.in",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "src/desktop_installation.rs": {
+      "path": "src/desktop_installation.rs",
+      "sha256": "3b211bceae3cb7d77e8fbefed8f2beab12f1f60ab0a403b45660459627f6135f",
+      "anchors": [
+        {
+          "text": "pub struct DesktopComponentInstallation",
+          "line": 38
+        }
+      ]
+    },
+    "reports/hexdesktop-source-baseline.json": {
+      "path": "reports/hexdesktop-source-baseline.json",
+      "sha256": "c18d1658f0a3577712deafce68a6dc194cf3f0e890e7f4c33f37d87a304e7a15",
+      "anchors": [
+        {
+          "text": "\"archive_sha256\":",
+          "line": 12
+        },
+        {
+          "text": "\"external_source_gates\":",
+          "line": 1969
+        },
+        {
+          "text": "\"dbus_interfaces\":",
+          "line": 1711
+        }
+      ]
+    },
+    "reports/hexface-menu-rendering-assessment.json": {
+      "path": "reports/hexface-menu-rendering-assessment.json",
+      "sha256": "26d76e820ddc2051426c4c06997aae96c25a7d62e63ece709c29996a3bb76d1d",
+      "anchors": [
+        {
+          "text": "\"missing_native_integration\":",
+          "line": 6
+        },
+        {
+          "text": "\"next_dependency\":",
+          "line": 102
+        }
+      ]
+    }
+  },
+  "behaviors": [
+    {
+      "id": "XD01",
+      "area": "M01 · Foundation and desktop ownership",
+      "behavior": "Hexdesktop process and installed-SDK boundary",
+      "trigger": "Start the new desktop component.",
+      "expected": "Construct a desktop role with typed startup options and explicit Linux/X11 support; preserve desktop-only responsibility independently of panel, WM and session authority.",
+      "edge_cases": "A help/version query must not claim a live desktop; unsupported backends fail explicitly.",
+      "rust_plan": "Create application-owned Rust desktop services over the installed HexTk SDK. Existing native desktop hosting is a reuse candidate; a new component is not implemented by naming it.",
+      "acceptance": "Run a private display/bus with temporary roots; compare startup roles, missing display/config results and process lifetime.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/main.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/meson.build",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/meson.build",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/xfce_session/shell.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/xfce_session/shell.rs",
+          "anchor": 1
+        },
+        {
+          "file": "reports/hexdesktop-source-baseline.json",
+          "anchor": 0
+        },
+        {
+          "file": "reports/hexdesktop-source-baseline.json",
+          "anchor": 1
+        },
+        {
+          "file": "reports/hexdesktop-source-baseline.json",
+          "anchor": 2
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD02",
+      "area": "M01 · Foundation and desktop ownership",
+      "behavior": "Unique instance, remote commands and CLI compatibility",
+      "trigger": "Invoke reload, next, menu, window list, arrange, debug or quit while a desktop is running.",
+      "expected": "Target one current component with the source command ordering and typed action arguments; a second ordinary startup reports an existing instance.",
+      "edge_cases": "Remote-only requests with no owner, malformed arguments, owner replacement and simultaneous commands must have explicit results.",
+      "rust_plan": "Define a Rust command/owner adapter for the frozen GApplication-facing behavior and native role; retain required compatibility identifiers without importing GLib.",
+      "acceptance": "Independent clients invoke all actions and conflicting flags; observe exactly one selected action and no duplicate desktop.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-application.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-application.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-application.c",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD01"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD03",
+      "area": "M01 · Foundation and desktop ownership",
+      "behavior": "X11 desktop selection, WM readiness and root identity",
+      "trigger": "Claim the desktop on an X screen or release it.",
+      "expected": "Wait for the supported WM readiness path, own the desktop-manager selections and advertise the source desktop window/root compatibility properties.",
+      "edge_cases": "A competing owner, WM timeout, cancelled startup or successor owner must not be overwritten during cleanup.",
+      "rust_plan": "Use installed X11 APIs for qualified selection acquisition, desktop hints and conditional property cleanup; keep this separate from the window manager owner.",
+      "acceptance": "Private competing owners and independent root observers verify selection announcements, WM wait/bypass, compatibility properties and release.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-x11.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-x11.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-x11.c",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/xfce_session/shell.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/xfce_session/shell.rs",
+          "anchor": 1
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [
+        "XD01",
+        "XD02"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD04",
+      "area": "M01 · Foundation and desktop ownership",
+      "behavior": "Monitor identity, cloned outputs and zero-output lifetime",
+      "trigger": "Add, remove, clone or reconnect monitors.",
+      "expected": "Create and place desktop surfaces according to admitted outputs and source monitor grouping; remain alive when all monitors disappear and resume on reconnection.",
+      "edge_cases": "Negative origins, matching geometries, primary changes and a removed active desktop must not redirect a stale callback.",
+      "rust_plan": "Reuse HexTk output observations with stable identities and generation-qualified surface jobs; document clone grouping rather than equating array indices with identity.",
+      "acceptance": "Exercise cloned/staggered/negative-origin outputs, remove all outputs and reconnect while menus or rendering are pending.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-application.c",
+          "anchor": 3
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-application.c",
+          "anchor": 4
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-application.c",
+          "anchor": 5
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfce-desktop.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/xfce_session/shell.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/xfce_session/shell.rs",
+          "anchor": 1
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [
+        "XD03"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD05",
+      "area": "M01 · Foundation and desktop ownership",
+      "behavior": "Typed configuration, migrations and live locks",
+      "trigger": "Load or edit the xfce4-desktop configuration.",
+      "expected": "Preserve supported property names, types, defaults and live changes, and import the source monitor/workspace backdrop schema without overwriting locked intent.",
+      "edge_cases": "Malformed enums, absent channels, monitor-name migration and concurrent user edits need bounded validation and visible write failures.",
+      "rust_plan": "Add a typed application configuration layer over existing Xfconf APIs; distinguish explicit defaults, user overrides, locked properties and unsupported settings.",
+      "acceptance": "Temporary Xfconf channels cover default/migrated/invalid values, lock changes, reset/readback and unrelated-property preservation.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/doc/README.xfconf",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/doc/README.kiosk",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/common/xfdesktop-common.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "src/xfconf.rs",
+          "anchor": 0
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [
+        "XD01"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD06",
+      "area": "M01 · Foundation and desktop ownership",
+      "behavior": "Session lifecycle, explicit quit and pending-work cleanup",
+      "trigger": "The session requests exit, a quit signal arrives, or the component reloads.",
+      "expected": "Register the desktop role with the native session manager, apply the appropriate restart intent and retire owned surfaces, sources and asynchronous jobs once.",
+      "edge_cases": "An explicit quit differs from an unexpected crash; a failed session registration must not create competing session authority.",
+      "rust_plan": "Adopt existing Hexface session-client/supervision APIs; model reload and shutdown as separate generations with owned cleanup.",
+      "acceptance": "Private session and signal clients check restart intent, reload continuity, cancelled startup and no late publication after shutdown.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-application.c",
+          "anchor": 6
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-application.c",
+          "anchor": 7
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-application.c",
+          "anchor": 8
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD02",
+        "XD03",
+        "XD04",
+        "XD05"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD07",
+      "area": "M02 · Wallpaper and workspace policy",
+      "behavior": "Per-monitor workspace backgrounds and single-workspace mode",
+      "trigger": "Switch workspaces or toggle apply-to-all backgrounds.",
+      "expected": "Resolve source screen/monitor/workspace keys and the configured single-workspace number for each desktop.",
+      "edge_cases": "Workspace removal, absent workspace groups and monitor renaming must not apply another output's stale backdrop.",
+      "rust_plan": "Build a shared typed backdrop key using live output/workspace identity; preserve source single-workspace selection and migration behavior.",
+      "acceptance": "Assign distinct backgrounds to two outputs and workspaces, toggle single-workspace mode and remove/recreate workspaces.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-backdrop-manager.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfce-desktop.c",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD04",
+        "XD05"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD08",
+      "area": "M02 · Wallpaper and workspace policy",
+      "behavior": "Solid, gradient and transparent background colors",
+      "trigger": "Choose a background color mode or colors.",
+      "expected": "Render solid, horizontal gradient, vertical gradient and transparent source modes using admitted RGBA values.",
+      "edge_cases": "Alpha, color-only images, invalid enum values and large surfaces must remain bounded and use declared working-color assumptions.",
+      "rust_plan": "Use HexTk working surfaces and one typed color-style enum; preserve source endpoints and intentional interpolation differences.",
+      "acceptance": "Compare reference color-only fixtures, gradient endpoints, alpha and tiny/wide output geometries.",
+      "status": "gap",
+      "priority": "P1",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/common/xfdesktop-common.h",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-backdrop-renderer.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-backdrop-renderer.c",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD07"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD09",
+      "area": "M02 · Wallpaper and workspace policy",
+      "behavior": "Wallpaper placement modes and image geometry",
+      "trigger": "Select none, centered, tiled, stretched, scaled or zoomed placement.",
+      "expected": "Preserve the selected image placement, aspect behavior, crop and background fill in the physical desktop region.",
+      "edge_cases": "Small images, odd sizes, embedded orientation and extreme aspect ratios must not accumulate edge or crop errors.",
+      "rust_plan": "Implement one checked placement solver over decoded working pixels; reuse installed image/render APIs and distinguish fit from fill.",
+      "acceptance": "Golden geometry and pixels cover all modes, portrait/landscape/odd-sized inputs and changed output dimensions.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-backdrop-renderer.c",
+          "anchor": 2
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-backdrop-renderer.c",
+          "anchor": 3
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-backdrop-renderer.c",
+          "anchor": 4
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-backdrop-renderer.c",
+          "anchor": 5
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD08"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD10",
+      "area": "M02 · Wallpaper and workspace policy",
+      "behavior": "Wallpaper spanning across monitors",
+      "trigger": "Select spanning-screens wallpaper on the source controlling monitor.",
+      "expected": "Use the source shared backdrop key and desktop-wide render region, then present the correct per-output portion.",
+      "edge_cases": "Mixed scales, gaps, negative origins, clone groups and monitor reordering must not double-scale or select a different owner.",
+      "rust_plan": "Define checked desktop-union coordinates and per-output crops over a shared generation; keep each output's final color stage independent.",
+      "acceptance": "Observe two differently sized outputs, staggered and mirrored layouts, and unplug the source first monitor during a render.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-backdrop-manager.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-backdrop-manager.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-backdrop-renderer.c",
+          "anchor": 6
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD04",
+        "XD09"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD11",
+      "area": "M02 · Wallpaper and workspace policy",
+      "behavior": "Image decode, orientation and failure presentation",
+      "trigger": "Load a wallpaper that is changed, missing, malformed or unsupported.",
+      "expected": "Apply supported embedded orientation and preserve defined color-canvas/error behavior without publishing a partially decoded image.",
+      "edge_cases": "Cancellation is distinct from a decode failure; dimensions and resource use need explicit bounds.",
+      "rust_plan": "Use the installed Rust image decoders; report unsupported codecs as capabilities and document divergences from GdkPixbuf loaders.",
+      "acceptance": "Independent malformed/truncated/rotated fixtures verify result state, retained canvas/surface policy, memory bounds and visible errors.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-backdrop-renderer.c",
+          "anchor": 7
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-backdrop-renderer.c",
+          "anchor": 8
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-backdrop-renderer.c",
+          "anchor": 9
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfce-desktop.c",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD08",
+        "XD09"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD12",
+      "area": "M02 · Wallpaper and workspace policy",
+      "behavior": "Asynchronous render cancellation and wallpaper invalidation",
+      "trigger": "Change a setting/file/output while a wallpaper job is in flight.",
+      "expected": "Invalidate affected cache entries, cancel obsolete requests and publish only a current monitor/workspace generation.",
+      "edge_cases": "File replacement, repeated invalidations and late completion after monitor removal must preserve the latest valid surface.",
+      "rust_plan": "Use typed cancellation and publication receipts keyed by image revision, output geometry and workspace; keep filesystem observation separate from rendering.",
+      "acceptance": "Delay image reads while replacing files and switching workspaces; assert ordered final publication and retirement of obsolete resources.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-backdrop-manager.c",
+          "anchor": 2
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-backdrop-manager.c",
+          "anchor": 3
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-backdrop-manager.c",
+          "anchor": 4
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-backdrop-manager.c",
+          "anchor": 5
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD07",
+        "XD10",
+        "XD11"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD13",
+      "area": "M02 · Wallpaper and workspace policy",
+      "behavior": "Wallpaper directory discovery and sequential cycling",
+      "trigger": "Enable cycling or change the wallpaper directory contents.",
+      "expected": "Discover valid image candidates, preserve source ordering and advance with wraparound while reflecting directory changes.",
+      "edge_cases": "Empty folders, renamed/deleted current images, non-images and a directory replaced during enumeration require explicit outcomes.",
+      "rust_plan": "Add a bounded asynchronous image catalog with stable file identities and source collation/order fixtures; keep filtering independent of display conversion.",
+      "acceptance": "Temporary directories exercise add/remove/rename, non-image files, wraparound and unavailable current images.",
+      "status": "gap",
+      "priority": "P1",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-backdrop-cycler.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-backdrop-cycler.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-backdrop-cycler.c",
+          "anchor": 2
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-backdrop-cycler.c",
+          "anchor": 3
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD05",
+        "XD11",
+        "XD12"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD14",
+      "area": "M02 · Wallpaper and workspace policy",
+      "behavior": "Random cycling without immediate repeat",
+      "trigger": "Choose random wallpaper order.",
+      "expected": "Track unused/used candidate sets and preserve the source no-immediate-repeat behavior across an exhaustion cycle.",
+      "edge_cases": "A one-image directory, candidate deletion and toggling random mode must not produce invalid indices or stale choices.",
+      "rust_plan": "Use explicit random-state and candidate-generation records with a test-injectable random source; never reseed per repaint.",
+      "acceptance": "Seeded candidate traces cover exhaustion, one/zero images, directory changes and random-to-sequential transitions.",
+      "status": "gap",
+      "priority": "P1",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-backdrop-cycler.c",
+          "anchor": 4
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-backdrop-cycler.c",
+          "anchor": 5
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD13"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD15",
+      "area": "M02 · Wallpaper and workspace policy",
+      "behavior": "Timed, startup, calendar and manual wallpaper changes",
+      "trigger": "Use next-wallpaper or a configured seconds/minutes/hours/startup/hourly/daily/chronological period.",
+      "expected": "Preserve enabled/disabled behavior, bounded timer settings, local calendar boundaries and chronological image selection.",
+      "edge_cases": "Zero timer, suspend/resume, clock changes and disabling cycling cancel stale schedules; chronological mode uses the source first-24-image mapping.",
+      "rust_plan": "Separate monotonic interval scheduling from local wall-clock scheduling and manual actions; freeze a clock in acceptance rather than sleeping on the host.",
+      "acceptance": "Virtual-clock traces cover all periods, midnight/hour boundaries, chronological mapping, startup once and disabled next requests.",
+      "status": "gap",
+      "priority": "P1",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-backdrop-cycler.c",
+          "anchor": 6
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-backdrop-cycler.c",
+          "anchor": 7
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-backdrop-cycler.c",
+          "anchor": 8
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-application.c",
+          "anchor": 9
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD02",
+        "XD13",
+        "XD14"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD16",
+      "area": "M02 · Wallpaper and workspace policy",
+      "behavior": "Root wallpaper publication and AccountsService integration",
+      "trigger": "A current primary-desktop wallpaper finishes successfully.",
+      "expected": "Publish compatible X11 root image/file observations and the optional user background request with the source primary-monitor scope.",
+      "edge_cases": "A missing or denied AccountsService must not block desktop rendering; never clear a successor's root resources.",
+      "rust_plan": "Qualify root writes by ownership and generation; use bounded typed AccountsService requests and report optional publication separately from visible wallpaper success.",
+      "acceptance": "Independent X11 and fake system-bus observers verify primary-only publication, image removal, denial and owner replacement.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfce-desktop.c",
+          "anchor": 2
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfce-desktop.c",
+          "anchor": 3
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-x11.c",
+          "anchor": 3
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-x11.c",
+          "anchor": 4
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD03",
+        "XD12"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD17",
+      "area": "M03 · Icon model, layout and persistence",
+      "behavior": "Desktop directory discovery and live file model",
+      "trigger": "Start file-icon mode or the XDG desktop directory changes.",
+      "expected": "Resolve the admitted desktop directory, enumerate it asynchronously and reconcile create/delete/rename/attribute events without duplicate icons.",
+      "edge_cases": "An absent directory, a regular file at its path, permission failures, rename-overwrite and a removed watched directory need explicit errors.",
+      "rust_plan": "Replace polling-only file buttons with a typed file model and bounded directory watcher; preserve current basic native listing only as reuse evidence.",
+      "acceptance": "Temporary XDG roots cover directory creation/refusal, burst events, overwritten names, reload and read-denied enumeration.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-model.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-model.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-model.c",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/xfce_session/shell.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/xfce_session/shell.rs",
+          "anchor": 1
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [
+        "XD04",
+        "XD05"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD18",
+      "area": "M03 · Icon model, layout and persistence",
+      "behavior": "File visibility, special-icon filters and primary-only placement",
+      "trigger": "Toggle hidden files, special/device types or icons-on-primary.",
+      "expected": "Apply source visibility/filter preferences while keeping model identity and per-monitor ownership separate.",
+      "edge_cases": "New primary selection, dotfiles, missing special locations and unavailable volume types must not orphan or duplicate icons.",
+      "rust_plan": "Define a pure visibility policy shared by settings, file model and monitor filters; retain hidden item positions for later display.",
+      "acceptance": "Independent file/device inventories exercise every visibility toggle and primary-output replacement.",
+      "status": "gap",
+      "priority": "P1",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-model-filter.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-manager.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD17"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD19",
+      "area": "M03 · Icon model, layout and persistence",
+      "behavior": "Icon labels, metadata, emblems and tooltips",
+      "trigger": "A file's metadata, thumbnail, theme or selection changes.",
+      "expected": "Resolve display labels, file-type icons, emblems and current tooltips without confusing display names with operational file identities.",
+      "edge_cases": "Broken links, localized names, executable metadata, changed themes and missing icons require stable fallbacks.",
+      "rust_plan": "Use installed icon/theme/text services and a revisioned metadata cache; keep MIME/trust decisions independent of decorative icons.",
+      "acceptance": "Observe rename, symlink, theme and metadata changes; verify labels/tooltips and operation targets remain consistent.",
+      "status": "gap",
+      "priority": "P1",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-regular-file-icon.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-regular-file-icon.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD17",
+        "XD18"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD20",
+      "area": "M03 · Icon model, layout and persistence",
+      "behavior": "Thumbnail service queues and cache invalidation",
+      "trigger": "Enable previews or files request thumbnails.",
+      "expected": "Negotiate supported thumbnail types/flavors, batch requests and accept only relevant ready/finished/error signals; dequeue removed work.",
+      "edge_cases": "Missing Tumbler, replaced owners, stale handles, removed files and malformed cached images must fall back to ordinary icons.",
+      "rust_plan": "Implement a bounded typed client for the bundled Thumbnailer1 interface and observed Cache1.Delete call, using installed image decoding.",
+      "acceptance": "Fake thumbnail service checks exact signatures, cancellation, owner/handle changes, cached/legacy path policy and ordinary-icon fallback.",
+      "status": "gap",
+      "priority": "P1",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/common/xfdesktop-thumbnailer.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/common/xfdesktop-thumbnailer.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/common/xfdesktop-thumbnailer.c",
+          "anchor": 2
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/common/xfdesktop-thumbnailer.c",
+          "anchor": 3
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/common/tumbler-service-dbus.xml",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD17",
+        "XD19"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD21",
+      "area": "M03 · Icon model, layout and persistence",
+      "behavior": "Icon grid, gravity, workareas and deterministic placement",
+      "trigger": "Resize an output/workarea or change icon/font dimensions.",
+      "expected": "Size the icon grid from current usable space, honor source gravity/orientation and place icons in nonconflicting cells.",
+      "edge_cases": "Tiny workareas, large labels, overflow, panels on every edge and live density changes must retain reachable items and valid grid indices.",
+      "rust_plan": "Use checked logical/physical geometry and a pure grid-placement model; obtain usable areas from the native WM rather than inferring panel height.",
+      "acceptance": "Golden cell layouts cover all gravity values, occupied cells, zero free slots, panel reservations and changed label sizes.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-icon-view.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-icon-view.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-icon-view.c",
+          "anchor": 2
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-icon-view-holder.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD04",
+        "XD18",
+        "XD19"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD22",
+      "area": "M03 · Icon model, layout and persistence",
+      "behavior": "Persistent icon positions and bounded schema loading",
+      "trigger": "Move icons, flush layout or restart.",
+      "expected": "Read and write the source monitor/icon-position model, coalesce changes and preserve the previous complete configuration on returned write errors.",
+      "edge_cases": "Malformed YAML, duplicate identities, invalid coordinates, failed rename and a held/redirected target require explicit recovery policy.",
+      "rust_plan": "Implement a bounded Rust import/serialization boundary; no libyaml binding. Adopt existing owned-file transaction patterns, documenting durability guarantees beyond upstream .new/rename.",
+      "acceptance": "Import the frozen parsing/saving cases; compare restart placement and injected open/write/rename failures without changing user files.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-icon-position-configs.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-icon-position-configs.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-icon-position-configs.c",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/tests/test-icon-position-parsing.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/tests/test-icon-position-saving.c",
+          "anchor": 0
+        }
+      ],
+      "depends_on": [
+        "XD17",
+        "XD21"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD23",
+      "area": "M03 · Icon model, layout and persistence",
+      "behavior": "Monitor-layout assignment, legacy migration and chooser",
+      "trigger": "Reconnect a monitor or import pre-4.20 icon positions.",
+      "expected": "Prefer source identity/unique geometry matches; require a chooser for ambiguous candidates and migrate admitted legacy layouts while preserving originals/recovery data.",
+      "edge_cases": "Identical displays, changed geometry, damaged YAML, 4.18 margin variants and cancelled selection must not silently choose a different layout.",
+      "rust_plan": "Keep matching and migration typed and transactional; preserve the source invalid-layout backup policy with safe ownership rules and a native chooser.",
+      "acceptance": "Golden monitor histories and legacy files cover unique/ambiguous matches, chooser cancellation, invalid backup and reconnect after restart.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-icon-position-configs.c",
+          "anchor": 3
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-icon-position-configs.c",
+          "anchor": 4
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-icon-position-migration.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-manager.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-manager.c",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD04",
+        "XD22"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD24",
+      "area": "M03 · Icon model, layout and persistence",
+      "behavior": "None, file and minimized-window icon modes",
+      "trigger": "Change desktop icon style or a window's minimized/workspace/monitor state.",
+      "expected": "Switch icon managers cleanly; minimized-window mode filters skip-tasklist, active workspace, pinned state and source monitor override rules.",
+      "edge_cases": "Window destruction, unminimize, mode replacement and monitor/workspace loss must retire stale selections and requests.",
+      "rust_plan": "Reuse Hexface task/workspace observations with a separate window-icon model; map unminimize/close through current WM authority.",
+      "acceptance": "Private applications transition minimized/pinned/workspace/output states while switching none/files/windows modes.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-application.c",
+          "anchor": 10
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-window-icon-manager.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-window-icon-manager.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-window-icon-manager.c",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD04",
+        "XD06",
+        "XD21"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD25",
+      "area": "M04 · Selection, keyboard and drag and drop",
+      "behavior": "Pointer selection and rubber-band ranges",
+      "trigger": "Click, Ctrl/Shift-click or drag a selection rectangle.",
+      "expected": "Maintain source single/multiple selection, anchor/cursor and selection notifications while distinguishing background drag from icon drag.",
+      "edge_cases": "Removed items, additive selection, release outside the surface and a menu opening mid-gesture must not activate unintended items.",
+      "rust_plan": "Build an explicit pointer/selection state machine over stable model IDs; reuse installed event controllers, not widget-list indices as identity.",
+      "acceptance": "Trace independent pointer events for single/toggle/range/rubber-band selection and item removal during each gesture.",
+      "status": "gap",
+      "priority": "P1",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-icon-view.c",
+          "anchor": 3
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-icon-view.c",
+          "anchor": 4
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-icon-view.c",
+          "anchor": 5
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-icon-view.c",
+          "anchor": 6
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD17",
+        "XD21"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD26",
+      "area": "M04 · Selection, keyboard and drag and drop",
+      "behavior": "Single/double-click activation and hover affordances",
+      "trigger": "Activate selected file/window icons with configured click behavior.",
+      "expected": "Honor single-click/double-click and hover underline settings while dispatching only the intended selected identities.",
+      "edge_cases": "Drag thresholds, repeated clicks, moved targets and menus must not cause duplicate activation.",
+      "rust_plan": "Separate gesture recognition from file/window operations; preserve source activation selection and current-target revalidation.",
+      "acceptance": "Observe single/double click, hover, drag cancellation and selected multi-item opening with a recording backend.",
+      "status": "gap",
+      "priority": "P1",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-icon-view.c",
+          "anchor": 7
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-icon-view.c",
+          "anchor": 8
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-manager.c",
+          "anchor": 3
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD24",
+        "XD25",
+        "XD34"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD27",
+      "area": "M04 · Selection, keyboard and drag and drop",
+      "behavior": "Keyboard movement, search and action dispatch",
+      "trigger": "Use arrows, Home/End, type-ahead, select-all and action shortcuts.",
+      "expected": "Move focus/selection in source grid order, maintain bounded search state and dispatch only available actions for the current icon mode.",
+      "edge_cases": "Search timeout, IM/text input, hidden or removed cursor items and keyboard cancellation must preserve focus ownership.",
+      "rust_plan": "Adopt installed keyboard/IM APIs with a shared typed desktop action registry and source accelerator map.",
+      "acceptance": "Keyboard-only traces cover navigation, range selection, search timeout, select-all, escape and mode-specific action availability.",
+      "status": "gap",
+      "priority": "P1",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-icon-view.c",
+          "anchor": 9
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-icon-view.c",
+          "anchor": 10
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-icon-view.c",
+          "anchor": 11
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/common/xfdesktop-keyboard-shortcuts.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/common/xfdesktop-keyboard-shortcuts.c",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD24",
+        "XD25"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD28",
+      "area": "M04 · Selection, keyboard and drag and drop",
+      "behavior": "Context menus, root gestures and one active popup",
+      "trigger": "Right-click, use source modified clicks, Shift-F10 or remote menu actions.",
+      "expected": "Choose icon/background context or the secondary window-list menu at the correct desktop location and maintain one active root menu.",
+      "edge_cases": "An icon removed while its menu is open, a menu crossing outputs and cancelled popup must not retain stale targets or focus grabs.",
+      "rust_plan": "Compose native menus from current selection/capabilities and existing Hexface popup/navigation services; capture operation intent at activation.",
+      "acceptance": "Independent mouse/keyboard/remote clients verify menu choice, target, placement, deactivation and focus return.",
+      "status": "gap",
+      "priority": "P1",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-application.c",
+          "anchor": 11
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-application.c",
+          "anchor": 12
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-application.c",
+          "anchor": 13
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-manager.c",
+          "anchor": 4
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "reports/hexface-menu-rendering-assessment.json",
+          "anchor": 0
+        },
+        {
+          "file": "reports/hexface-menu-rendering-assessment.json",
+          "anchor": 1
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [
+        "XD02",
+        "XD25",
+        "XD27"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD29",
+      "area": "M04 · Selection, keyboard and drag and drop",
+      "behavior": "Drag icon positions within and between outputs",
+      "trigger": "Reposition one or multiple desktop icons.",
+      "expected": "Preserve selected-group placement and admitted target cells, update monitor ownership and persist resulting source positions.",
+      "edge_cases": "Occupied/invalid cells, target-output loss, stale model identity and aborted drag must not lose icons or overwrite unrelated positions.",
+      "rust_plan": "Implement drag receipts over stable IDs and checked grid coordinates; commit one current placement update after native DND admission.",
+      "acceptance": "Native gestures move groups across outputs, cancel mid-drag and restart to verify final persisted positions.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-icon-view.c",
+          "anchor": 12
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-manager.c",
+          "anchor": 5
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-manager.c",
+          "anchor": 6
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-manager.c",
+          "anchor": 7
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD21",
+        "XD22",
+        "XD23",
+        "XD25"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD30",
+      "area": "M04 · Selection, keyboard and drag and drop",
+      "behavior": "URI drag-and-drop action negotiation",
+      "trigger": "Drop files onto a desktop folder, volume, executable or trash target.",
+      "expected": "Offer source-supported move/copy/link/ask actions with current writability, same-filesystem and destination constraints.",
+      "edge_cases": "Dropping onto the source itself, a read-only folder, trash copy/link or an output removed during ask must reject clearly.",
+      "rust_plan": "Keep action negotiation pure and destination-qualified, separate from backend transfer execution; decode bounded literal URI lists.",
+      "acceptance": "Independent XDND sources vary modifiers, supported actions, filesystems and writability, then observe exactly the chosen request.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-manager.c",
+          "anchor": 8
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-manager.c",
+          "anchor": 9
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-manager.c",
+          "anchor": 10
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD25",
+        "XD28",
+        "XD33",
+        "XD39"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD31",
+      "area": "M04 · Selection, keyboard and drag and drop",
+      "behavior": "XdndDirectSave and streamed file drops",
+      "trigger": "A source offers direct-save or application/octet-stream content.",
+      "expected": "Negotiate a destination filename and completion status, or create the streamed target through the source fallback path.",
+      "edge_cases": "Malformed names, write/close errors, late data, cancellation and destination replacement require bounded resource and cleanup policy.",
+      "rust_plan": "Use installed DND transport plus a validated create-only file adapter; treat direct-save and byte streaming as separate protocols and document stricter limits.",
+      "acceptance": "Harmless independent drop sources exercise negotiation success/refusal, chunked writes, cancellation and collision without touching real desktop files.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-manager.c",
+          "anchor": 11
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-manager.c",
+          "anchor": 12
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-manager.c",
+          "anchor": 13
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-manager.c",
+          "anchor": 14
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD17",
+        "XD29",
+        "XD30"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD32",
+      "area": "M04 · Selection, keyboard and drag and drop",
+      "behavior": "URL drops and launcher creation/editing",
+      "trigger": "Drop a browser URL or choose create/edit launcher.",
+      "expected": "Preserve source URL/link metadata and desktop-entry editing behavior; creating a launcher is distinct from executing it.",
+      "edge_cases": "Malformed URL payloads, cancelled helper/editor, conflicting names and a changed source entry require explicit results.",
+      "rust_plan": "Use a native typed desktop-entry editor or an explicitly qualified external editor capability; preserve literal fields and fresh file identity.",
+      "acceptance": "Recording URL-drop/editor fixtures inspect created entry bytes, naming collisions, cancellation and later explicit activation.",
+      "status": "gap",
+      "priority": "P1",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-manager.c",
+          "anchor": 15
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-manager.c",
+          "anchor": 16
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-manager.c",
+          "anchor": 17
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-utils.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD31",
+        "XD34",
+        "XD36"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD33",
+      "area": "M05 · File actions and clipboard",
+      "behavior": "File-manager service contracts and capability qualification",
+      "trigger": "A file action requires an external file-manager service.",
+      "expected": "Use the frozen FileManager1, org.xfce.FileManager, Trash and selected Thunar client signatures, with source-specific precedence/fallbacks and visible unavailable results.",
+      "edge_cases": "A service missing, denied, replaced or returning an error must not imply success or dispatch the operation twice.",
+      "rust_plan": "Build typed current-owner clients over HexTk D-Bus APIs. The bundled Thunar Terminate method is inventory only, not permission to stop the file manager.",
+      "acceptance": "Fake independent services inspect exact signatures, owners, fallback conditions and errors for each supported operation.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-utils.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-utils.c",
+          "anchor": 2
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-manager-dbus.xml",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-manager-fdo-dbus.xml",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "reports/hexdesktop-source-baseline.json",
+          "anchor": 0
+        },
+        {
+          "file": "reports/hexdesktop-source-baseline.json",
+          "anchor": 1
+        },
+        {
+          "file": "reports/hexdesktop-source-baseline.json",
+          "anchor": 2
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [
+        "XD01",
+        "XD05"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD34",
+      "area": "M05 · File actions and clipboard",
+      "behavior": "Open folders, MIME files and executable desktop entries",
+      "trigger": "Activate a file, folder, executable or launcher.",
+      "expected": "Preserve source display/startup context and working-directory rules, with executable/MIME classification and backend trust prompts kept distinct.",
+      "edge_cases": "Spaces, non-ASCII URIs, broken links, changed launchers and unavailable service must never turn a display label into a shell command.",
+      "rust_plan": "Reuse native URI/desktop-entry services only after comparing their semantics; delegate or implement the admitted trust workflow explicitly, never infer it from icon appearance.",
+      "acceptance": "Recording backends and harmless executables verify exact URI/argv/cwd/startup context, untrusted prompts and failed launch handling.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-utils.c",
+          "anchor": 3
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-utils.c",
+          "anchor": 4
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-utils.c",
+          "anchor": 5
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-utils.c",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/xfce_session/shell.rs",
+          "anchor": 2
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [
+        "XD17",
+        "XD33"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD35",
+      "area": "M05 · File actions and clipboard",
+      "behavior": "Open-with, default application and properties dialogs",
+      "trigger": "Choose another application, set a default or inspect properties.",
+      "expected": "Use current selected file identities with the source chooser/default behavior and FileManager1/legacy properties fallback.",
+      "edge_cases": "Mixed MIME selection, no associated application, cancelled chooser and owner loss must preserve unrelated defaults.",
+      "rust_plan": "Share installed application registry/default-association services with typed file-manager requests and native confirmation/readback where policy is application-owned.",
+      "acceptance": "Fake chooser/properties services and temporary association files cover selected/multiple targets, fallback, cancel and write denial.",
+      "status": "gap",
+      "priority": "P1",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-manager.c",
+          "anchor": 18
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-manager.c",
+          "anchor": 19
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-utils.c",
+          "anchor": 6
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-utils.c",
+          "anchor": 7
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD33",
+        "XD34"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD36",
+      "area": "M05 · File actions and clipboard",
+      "behavior": "Create folders, empty files and template documents",
+      "trigger": "Use a desktop creation action or template submenu.",
+      "expected": "Enumerate source template locations within configured menu limits, prompt for a name and create the selected folder/file/template at the admitted desktop location.",
+      "edge_cases": "Empty template directories, recursive nesting limits, name collisions, write denial and cancelled prompts must leave originals intact.",
+      "rust_plan": "Implement native creation dialogs and a bounded template catalog; separate menu discovery from create-only filesystem publication.",
+      "acceptance": "Temporary template/desktop roots exercise order, nested menu bounds, collision naming, successful creation and cancelled/failed operations.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-manager.c",
+          "anchor": 20
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-manager.c",
+          "anchor": 21
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-utils.c",
+          "anchor": 8
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-utils.c",
+          "anchor": 9
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD17",
+        "XD28",
+        "XD33"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD37",
+      "area": "M05 · File actions and clipboard",
+      "behavior": "Single rename and delegated bulk rename",
+      "trigger": "Rename one or several selected files.",
+      "expected": "Route single rename and source Thunar BulkRename with correct selected URIs and startup context, then reconcile resulting model identities/positions.",
+      "edge_cases": "A target renamed or removed after selection, unavailable bulk service, collision or cancellation must not redirect another file.",
+      "rust_plan": "Use current selection receipts and typed backend requests; qualify backend conflict semantics independently from desktop action admission.",
+      "acceptance": "Fake rename services and harmless real temporary files cover one/many, conflict, late replacement and successful position carryover.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-manager.c",
+          "anchor": 22
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-utils.c",
+          "anchor": 10
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-utils.c",
+          "anchor": 11
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-thunar-dbus.xml",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD17",
+        "XD22",
+        "XD33"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD38",
+      "area": "M05 · File actions and clipboard",
+      "behavior": "Clipboard copy, cut, paste and owner changes",
+      "trigger": "Copy/cut files or paste clipboard contents into the desktop/folder.",
+      "expected": "Provide source URI-list, UTF-8 and x-special/gnome-copied-files representations, reflect cut opacity and dispatch the admitted copy/move request.",
+      "edge_cases": "An external owner replacement, stale cut items, unsupported content and failed paste must not delete or silently recut files.",
+      "rust_plan": "Use installed clipboard transport with a bounded typed copied-files parser, immutable selected URIs and owner-qualified paste state.",
+      "acceptance": "Independent clipboard owners verify all formats, copy/cut prefixes, opacity, owner loss, empty/malformed lists and successful/failed paste.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-clipboard-manager.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-clipboard-manager.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-clipboard-manager.c",
+          "anchor": 2
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-clipboard-manager.c",
+          "anchor": 3
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD17",
+        "XD33",
+        "XD39"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD39",
+      "area": "M05 · File actions and clipboard",
+      "behavior": "Copy/move/link dispatch and operation results",
+      "trigger": "A drop or paste commits a selected transfer.",
+      "expected": "Dispatch the source CopyTo, MoveInto or LinkInto request with literal source/target URIs and preserve backend result/error semantics.",
+      "edge_cases": "Cross-filesystem behavior, conflicts, partial backend results and owner loss require explicit uncertainty; request admission is not completed I/O.",
+      "rust_plan": "Keep desktop intent separate from backend execution/progress authority; qualify missing backend semantics before promising native file-manager parity.",
+      "acceptance": "Recording services verify method/arguments and no duplicate request; temporary backend fixtures verify conflict, failure and completion reporting.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-utils.c",
+          "anchor": 12
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-utils.c",
+          "anchor": 13
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-utils.c",
+          "anchor": 14
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD17",
+        "XD33"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD40",
+      "area": "M05 · File actions and clipboard",
+      "behavior": "Trash versus permanent deletion",
+      "trigger": "Request trash, permanent delete or delete through keyboard/drop actions.",
+      "expected": "Preserve the explicit selected action, source availability/confirmation policy and backend destination; deletion cannot silently fall back from trash to unlink.",
+      "edge_cases": "Read-only targets, stale selection, cancelled confirmation and missing Trash/FileManager authority leave unrelated content untouched.",
+      "rust_plan": "Use immutable selected-file receipts and clearly separate trash, unlink and empty-trash operations; backend policy remains capability-qualified.",
+      "acceptance": "Fake services plus disposable files verify exact target lists, confirmation/cancel, denial and no irreversible fallback.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-manager.c",
+          "anchor": 23
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-manager.c",
+          "anchor": 24
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-manager.c",
+          "anchor": 25
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-utils.c",
+          "anchor": 15
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-utils.c",
+          "anchor": 16
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD25",
+        "XD33",
+        "XD39"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD41",
+      "area": "M06 · Devices, trash and desktop menus",
+      "behavior": "Home, filesystem and live trash icons",
+      "trigger": "Enable a special icon or its location/state changes.",
+      "expected": "Present source special identities, labels, tooltips, actions and trash-empty/full appearance independently of ordinary desktop filenames.",
+      "edge_cases": "A missing home/root location, denied metadata request or stale trash count must not become an ordinary file action.",
+      "rust_plan": "Add typed special-icon providers over installed icon services and qualified external location/trash authorities.",
+      "acceptance": "Private home/root/trash models cover visibility, counts, target URIs, selection and action availability.",
+      "status": "gap",
+      "priority": "P1",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-special-file-icon.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-special-file-icon.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-special-file-icon.c",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD18",
+        "XD19",
+        "XD33"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD42",
+      "area": "M06 · Devices, trash and desktop menus",
+      "behavior": "Volume and mount discovery with removable/network filters",
+      "trigger": "A volume or mount appears, changes or disappears.",
+      "expected": "Maintain one source-qualified icon per device/mount and apply removable, network and unknown-type visibility preferences.",
+      "edge_cases": "Volumes acquiring mounts, pre-unmount events, duplicate observations and disappearing devices must reconcile stable identities and positions.",
+      "rust_plan": "Choose an installed/public device-service adapter or an explicitly external backend; keep inventory separate from mount authorization and report unsupported adapters.",
+      "acceptance": "Fake removable/network mount sequences verify deduplication, filtering, tooltip/state updates and final removal.",
+      "status": "gap",
+      "priority": "P1",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-model.c",
+          "anchor": 3
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-model.c",
+          "anchor": 4
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-model.c",
+          "anchor": 5
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-model.c",
+          "anchor": 6
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-volume-icon.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-volume-icon.c",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD18",
+        "XD22",
+        "XD33"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD43",
+      "area": "M06 · Devices, trash and desktop menus",
+      "behavior": "Mount/open, unmount, eject and optional notifications",
+      "trigger": "Activate an unmounted volume or choose a media action.",
+      "expected": "Perform the selected capability-qualified operation asynchronously, open only the admitted successful mount and show bounded progress/errors.",
+      "edge_cases": "Authorization prompts, busy devices, cancellation, device disappearance and disabled notification support must not imply success or affect another mount.",
+      "rust_plan": "Implement typed device-operation receipts over the chosen external authority; native notifications are optional observations, not operation completion.",
+      "acceptance": "Fake mount authority and notification endpoints cover success/denial/busy/cancel/vanish and exactly one open-after-success.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-volume-icon.c",
+          "anchor": 2
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-volume-icon.c",
+          "anchor": 3
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-volume-icon.c",
+          "anchor": 4
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-volume-icon.c",
+          "anchor": 5
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-notify.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD34",
+        "XD42"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD44",
+      "area": "M06 · Devices, trash and desktop menus",
+      "behavior": "Trash query, emptying and change notifications",
+      "trigger": "Open or empty trash, or receive TrashChanged.",
+      "expected": "Use the frozen Trash methods and current empty/nonempty state; emptying has its own explicit confirmation/backend policy.",
+      "edge_cases": "A missing/changed owner, denied query or stale response must not clear an icon count or authorize a later empty request.",
+      "rust_plan": "Share one typed trash-service adapter with special icons and file deletion; preserve availability, observation and action as separate states.",
+      "acceptance": "Independent Trash service verifies QueryTrash, EmptyTrash, signals, denial and owner replacement with disposable content only.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-trash-dbus.xml",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-special-file-icon.c",
+          "anchor": 3
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-utils.c",
+          "anchor": 17
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD33",
+        "XD40",
+        "XD41"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD45",
+      "area": "M06 · Devices, trash and desktop menus",
+      "behavior": "Desktop applications menu and launch actions",
+      "trigger": "Open the applications menu on blank desktop or from a context submenu.",
+      "expected": "Honor source visibility/icon preferences, environment filtering and the applications menu tree while preserving launch context.",
+      "edge_cases": "Changes in installed applications, missing menu backend and no-menu build flags must not expose stale or unavailable actions.",
+      "rust_plan": "Reuse Hexface application catalogs/menu models where equivalent; freeze or qualify delegated Garcon policy before claiming complete menu-tree parity.",
+      "acceptance": "Record reference menu trees under temporary XDG application/menu roots; compare order, visibility, submenu composition and launch requests.",
+      "status": "gap",
+      "priority": "P1",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/menu.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/menu.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/meson_options.txt",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD05",
+        "XD28",
+        "XD34"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD46",
+      "area": "M06 · Devices, trash and desktop menus",
+      "behavior": "Window list, workspace actions and sticky/urgent grouping",
+      "trigger": "Open the secondary desktop menu or its context submenu.",
+      "expected": "Preserve window/workspace icon/name/submenu preferences, sticky-once, urgent/all-workspace sections and permitted workspace actions.",
+      "edge_cases": "Window/WM owner replacement, empty workspaces and selection of a closed window must not dispatch stale actions.",
+      "rust_plan": "Reuse current Hexface WM/workspace interfaces; libxfce4windowing menu-generation details remain a separate source/trace gate.",
+      "acceptance": "Private windows/workspaces exercise every preference, pinned/urgent state and close/reorder while the menu is open.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/windowlist.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/windowlist.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/meson.build",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD24",
+        "XD28"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD47",
+      "area": "M07 · Native settings, accessibility and display integration",
+      "behavior": "Native wallpaper settings and previews",
+      "trigger": "Open desktop preferences, change selected output/workspace or choose a folder/image.",
+      "expected": "Provide source monitor/workspace bindings, placement/colors, folder previews/cycling and apply-to-all controls with visible current selection.",
+      "edge_cases": "Cancelled scans, missing thumbnail service, output/workspace removal and locked bindings must preserve unrelated choices.",
+      "rust_plan": "Build a native HexTk preferences view over the same typed backdrop policy and generation-qualified preview catalog used at runtime.",
+      "acceptance": "Private UI traces cover monitor/workspace switching, folder apply, preview cancellation, all styles/cycle controls, write denial and independent readback.",
+      "status": "gap",
+      "priority": "P1",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/settings/xfdesktop-background-settings.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/settings/xfdesktop-background-settings.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/settings/xfdesktop-background-settings.c",
+          "anchor": 2
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/settings/xfdesktop-background-settings.c",
+          "anchor": 3
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD05",
+        "XD07",
+        "XD15",
+        "XD20"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD48",
+      "area": "M07 · Native settings, accessibility and display integration",
+      "behavior": "Native icon appearance and visibility settings",
+      "trigger": "Edit icon style, size, font, labels, orientation, tooltips or special-icon preferences.",
+      "expected": "Apply typed source ranges and supported icon/model settings live, showing unavailable file/icon capabilities explicitly.",
+      "edge_cases": "Font scaling, malformed imported values, primary changes and reset of one control must not overwrite unrelated settings.",
+      "rust_plan": "Use shared Hexface settings controls and fresh Xfconf lock/readback; native settings must consume the runtime policy rather than a parallel preference schema.",
+      "acceptance": "Keyboard-only controls and independent readback cover every exposed setting, min/max values, lock changes and per-setting reset.",
+      "status": "gap",
+      "priority": "P1",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/settings/xfdesktop-icon-settings.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/settings/xfdesktop-file-icon-settings.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/common/xfdesktop-common.h",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/common/xfdesktop-common.h",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD05",
+        "XD18",
+        "XD21",
+        "XD24"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD49",
+      "area": "M07 · Native settings, accessibility and display integration",
+      "behavior": "Menu preferences and keyboard shortcut editor",
+      "trigger": "Edit desktop/window-list menu options or action accelerators.",
+      "expected": "Expose supported source action sections and live menu preferences, preserving literal shortcut identity, conflicts and cancellation behavior.",
+      "edge_cases": "Unsupported icon modes, locked settings, changed shortcuts on disk and reset/cancel must preserve unrelated bindings.",
+      "rust_plan": "Reuse the native shortcut registry/editor with typed desktop action IDs; import source accelerator names and explicitly mark incompatible platform actions.",
+      "acceptance": "Temporary accelerator/config files and private menus check section availability, conflict handling, live replacement and reset/readback.",
+      "status": "gap",
+      "priority": "P1",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/settings/xfdesktop-menu-settings.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/settings/xfdesktop-keyboard-shortcuts-settings.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/common/xfdesktop-keyboard-shortcuts.c",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD27",
+        "XD45",
+        "XD46",
+        "XD48"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD50",
+      "area": "M07 · Native settings, accessibility and display integration",
+      "behavior": "Accessible desktop controls and keyboard-reachable dialogs",
+      "trigger": "Navigate icons, context menus, layout choosers or preferences without a pointer.",
+      "expected": "Expose meaningful names, roles, focus/selection and unavailable-action states through installed HexTk accessibility services; keep focus reachable on small workareas.",
+      "edge_cases": "Long/localized labels, model changes and closing an active chooser must not leave an unnamed or unreachable focus target.",
+      "rust_plan": "Adopt the existing shared accessibility/navigation and dialog-fitting adapter for the new desktop forms. This is explicit HexTk adoption work, not inferred from GTK accessibility.",
+      "acceptance": "Inspect accessible names/roles, focus order and selection while using only keyboard input on tiny workareas and changing models.",
+      "status": "gap",
+      "priority": "P1",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-icon-view.c",
+          "anchor": 13
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-icon-view.c",
+          "anchor": 10
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-monitor-chooser-ui.glade",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/xfce_session/settings_access.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/xfce_session/settings_access.rs",
+          "anchor": 1
+        },
+        {
+          "file": "apps/hexface/src/desktop_ui.rs",
+          "anchor": 0
+        },
+        {
+          "file": "reports/hexface-menu-rendering-assessment.json",
+          "anchor": 0
+        },
+        {
+          "file": "reports/hexface-menu-rendering-assessment.json",
+          "anchor": 1
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [
+        "XD23",
+        "XD27",
+        "XD47",
+        "XD48",
+        "XD49"
+      ],
+      "contract_kind": "hextk-extension",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD51",
+      "area": "M07 · Native settings, accessibility and display integration",
+      "behavior": "Exact fractional and mixed-DPI desktop adoption",
+      "trigger": "Move desktop UI/popups between 100%, 125%, 150%, 175% and 200% outputs or change scale live.",
+      "expected": "Preserve logical icon/text/menu sizes, exact physical grid/input transforms and current-resolution thumbnails across all desktop paths.",
+      "edge_cases": "Hotplug, negative origins, tiny workareas, pending DND and a full scale round trip between polls must not lose targets, focus or size intent.",
+      "rust_plan": "Use the installed SDK scale owner and shared Hexface density resources; no per-component DPI multiplier or competing XSETTINGS publisher. Source integer-scale behavior is a reference, while fractional support is an explicit extension.",
+      "acceptance": "Independent native bounds/input/pixels cover five exact scales, mixed outputs, queued image loads, menus/drag hit targets and reconnect.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-icon-view.c",
+          "anchor": 14
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-backdrop-renderer.c",
+          "anchor": 10
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-icon-view-holder.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/hexface/src/desktop_ui.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/src/density_resources.rs",
+          "anchor": 0
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [
+        "XD04",
+        "XD10",
+        "XD20",
+        "XD21",
+        "XD29",
+        "XD50"
+      ],
+      "contract_kind": "hextk-extension",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD52",
+      "area": "M07 · Native settings, accessibility and display integration",
+      "behavior": "Unified color profiles for wallpaper, icons and previews",
+      "trigger": "Decode color-tagged desktop assets or replace output profiles while frames are queued.",
+      "expected": "Keep images/previews in declared working color and perform one output ICC encode in the existing compositor for every desktop surface.",
+      "edge_cases": "Embedded metadata, alpha, spanning/mixed-profile outputs, stale caches and scale/profile replacement must not double-convert images or reuse obsolete output pixels.",
+      "rust_plan": "Adopt the existing shared Hexface color policy and installed decode/render APIs. This is a HexTk extension: xfdesktop source rendering is not evidence of unified per-output ICC support.",
+      "acceptance": "Known color fixtures and independent final pixels verify working assets, alpha, exactly one encode and cache retirement across output/profile changes.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-backdrop-renderer.c",
+          "anchor": 8
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfce-desktop.c",
+          "anchor": 4
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/hexface/src/color_policy.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/src/color_policy.rs",
+          "anchor": 1
+        },
+        {
+          "file": "apps/hexface/src/compositor.rs",
+          "anchor": 0
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [
+        "XD08",
+        "XD10",
+        "XD11",
+        "XD12",
+        "XD20",
+        "XD47",
+        "XD51"
+      ],
+      "contract_kind": "hextk-extension",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD53",
+      "area": "M08 · Deployment, compatibility and capability gates",
+      "behavior": "Managed Hexdesktop role, launchers and compatibility entry points",
+      "trigger": "Install/select the new desktop role for the next managed login.",
+      "expected": "Integrate one hexdesktop role with Hexface session startup and native settings launchers while preserving explicit compatible xfdesktop command behavior.",
+      "edge_cases": "An already-running retained desktop, foreign launcher or missing optional command must not result in two desktop owners.",
+      "rust_plan": "Add a managed role/alias adapter and settings entry over current installation/session services. The archive's settings launcher is evidence; managed role selection is new HexTk integration.",
+      "acceptance": "Temporary installation roots and a private session verify launchers, native/retained selection, current-owner refusal and information-only queries.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/settings/xfce-backdrop-settings.desktop.in",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-application.c",
+          "anchor": 14
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "src/desktop_installation.rs",
+          "anchor": 0
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [
+        "XD02",
+        "XD03",
+        "XD06",
+        "XD47",
+        "XD49"
+      ],
+      "contract_kind": "hextk-extension",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD54",
+      "area": "M08 · Deployment, compatibility and capability gates",
+      "behavior": "Owned installation, migration rollback and user-data preservation",
+      "trigger": "Upgrade, uninstall or return an installation/import failure.",
+      "expected": "Rollback owned changes on returned failures while preserving desktop files, user-edited settings, imported layout originals and unrelated resources.",
+      "edge_cases": "Foreign files, symlinked roots, running managed sessions and interrupted transactions require explicit refusal/recovery; rollback is not crash atomic by implication.",
+      "rust_plan": "Extend existing managed ownership transactions for the desktop component and its source settings/layout migrations; never treat the user's desktop directory as installation-owned content.",
+      "acceptance": "Disposable prefixes with late-failure injection verify exact rollback, modified-file preservation, active-session guards and user-data survival.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-icon-position-migration.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-icon-position-configs.c",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "src/desktop_installation.rs",
+          "anchor": 0
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [
+        "XD05",
+        "XD22",
+        "XD23",
+        "XD53"
+      ],
+      "contract_kind": "hextk-extension",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD55",
+      "area": "M08 · Deployment, compatibility and capability gates",
+      "behavior": "Typed platform and optional-feature capability manifest",
+      "trigger": "Start/query the desktop or open settings with optional services absent.",
+      "expected": "Separate implemented support, configured intent and observed availability for icon modes, menus, thumbnails, media and file backends; expose unavailable platform/protocol paths and unsupported C-plugin paths explicitly.",
+      "edge_cases": "Unknown services, denied/replaced owners, unavailable codecs and build/config mismatches cannot advertise working capabilities.",
+      "rust_plan": "Share one typed inventory across CLI, runtime and settings over installed HexTk APIs. Wayland is an intended target tracked explicitly by XD57–XD64; current runnable code is X11-based, and source Wayland support and Thunarx binary modules do not transfer automatically.",
+      "acceptance": "Vary flags/backends in private fixtures, query without side effects and reject unsupported requested behavior before mutation.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/meson_options.txt",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/meson_options.txt",
+          "anchor": 2
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/meson_options.txt",
+          "anchor": 3
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-application.c",
+          "anchor": 15
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "reports/hexdesktop-source-baseline.json",
+          "anchor": 0
+        },
+        {
+          "file": "reports/hexdesktop-source-baseline.json",
+          "anchor": 1
+        },
+        {
+          "file": "reports/hexdesktop-source-baseline.json",
+          "anchor": 2
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [
+        "XD01",
+        "XD20",
+        "XD33",
+        "XD42",
+        "XD45",
+        "XD46",
+        "XD52",
+        "XD53"
+      ],
+      "contract_kind": "hextk-extension",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD56",
+      "area": "M08 · Deployment, compatibility and capability gates",
+      "behavior": "Retirement, recovery and independent acceptance boundary",
+      "trigger": "Lose display/bus authority, cancel outstanding work or qualify a release.",
+      "expected": "Retire only owned resources, preserve last complete user data and report degraded/recoverable states; define the supported reference/extension inventory explicitly.",
+      "edge_cases": "A late thumbnail/render/file result, replaced owner, zero outputs or failed save must not publish into a new generation.",
+      "rust_plan": "Apply one owned lifecycle across desktop surfaces, file/thumbnail clients, menus and layout saves; keep source implementation credit separate from tests and deployment qualification.",
+      "acceptance": "Independent private upstream/Rust traces cover the inventory and intentional divergences, fault injection, orderly restart and no host desktop mutation; physical/release gates remain separate.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-application.c",
+          "anchor": 7
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-backdrop-manager.c",
+          "anchor": 6
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/common/xfdesktop-thumbnailer.c",
+          "anchor": 4
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-icon-position-configs.c",
+          "anchor": 5
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "reports/hexdesktop-source-baseline.json",
+          "anchor": 0
+        },
+        {
+          "file": "reports/hexdesktop-source-baseline.json",
+          "anchor": 1
+        },
+        {
+          "file": "reports/hexdesktop-source-baseline.json",
+          "anchor": 2
+        },
+        {
+          "file": "reports/hexface-menu-rendering-assessment.json",
+          "anchor": 0
+        },
+        {
+          "file": "reports/hexface-menu-rendering-assessment.json",
+          "anchor": 1
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [
+        "XD06",
+        "XD12",
+        "XD22",
+        "XD29",
+        "XD31",
+        "XD38",
+        "XD43",
+        "XD44",
+        "XD52",
+        "XD54",
+        "XD55"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD57",
+      "area": "M09 · Native Wayland desktop platform",
+      "behavior": "Wayland SDK/backend and compositor prerequisites",
+      "trigger": "Start hexdesktop in a native Wayland session.",
+      "expected": "Connect through an implemented Rust Wayland backend and an admitted compositor; report actual supported protocols before creating desktop surfaces.",
+      "edge_cases": "A Wayland environment variable or XWayland DISPLAY is not evidence of native Wayland support. The current Hexface WM/compositor and installed SDK path are X11-based.",
+      "rust_plan": "Audit required installed HexTk Wayland APIs and define the compositor/backend delivery dependency. Implement required Rust platform services before enabling native startup; do not import GTK/layer-shell C bindings.",
+      "acceptance": "On a private compositor, start without DISPLAY, qualify the native connection and supported protocols, and reject missing required backend/compositor support visibly.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-application.c",
+          "anchor": 16
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/meson.build",
+          "anchor": 3
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/meson_options.txt",
+          "anchor": 3
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD01",
+        "XD05"
+      ],
+      "contract_kind": "hextk-extension",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD58",
+      "area": "M09 · Native Wayland desktop platform",
+      "behavior": "Wayland background surfaces and configure lifecycle",
+      "trigger": "Create desktop surfaces for Wayland outputs.",
+      "expected": "Use an admitted background/layer-surface protocol with correct output binding, anchors, size negotiation and configure acknowledgement.",
+      "edge_cases": "Missing layer-shell support, output disappearance, unconfigured buffers and compositor restart cannot publish stale surfaces or fallback silently to X11 desktop windows.",
+      "rust_plan": "Add a native surface adapter over SDK Wayland services; treat source gtk-layer-shell usage as protocol evidence, not an implementation dependency.",
+      "acceptance": "Private compositor traces inspect configure/ack/commit ordering, background placement, output replacement and unsupported protocol refusal.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfce-desktop.c",
+          "anchor": 5
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-application.c",
+          "anchor": 17
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD04",
+        "XD57"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD59",
+      "area": "M09 · Native Wayland desktop platform",
+      "behavior": "Wayland logical outputs, fractional scale and buffer transforms",
+      "trigger": "Receive logical output/scale/transform changes.",
+      "expected": "Keep logical desktop geometry distinct from buffer pixels and negotiate supported fractional-scale/viewport behavior per output.",
+      "edge_cases": "Rotated outputs, compositor-provided workareas, scale changes during pending buffers and output removal must not rely on X11 root coordinates/properties.",
+      "rust_plan": "Map actual compositor output/scaling protocols into shared Hexface output identities; implement SDK/backend prerequisites and test unavailable optional protocols explicitly.",
+      "acceptance": "Native Wayland buffers/input/geometry are observed at 100/125/150/175/200 percent, rotation, mixed outputs and reconnect with no DISPLAY.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfce-desktop.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-icon-view-holder.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD51",
+        "XD58"
+      ],
+      "contract_kind": "hextk-extension",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD60",
+      "area": "M09 · Native Wayland desktop platform",
+      "behavior": "Wayland seat input, popup placement and focus authority",
+      "trigger": "Open desktop menus or interact with icons/settings using a Wayland seat.",
+      "expected": "Use current seat serials and compositor-admitted popup/focus rules, preserving logical hit targets and keyboard accessibility.",
+      "edge_cases": "Expired input serials, dismissed popups, multiple seats and compositor constraints cannot be replaced by X11 pointer grabs or global coordinate assumptions.",
+      "rust_plan": "Implement the SDK/native popup and seat adapters and adopt them in current Rust menus; separate missing platform services from application styling defects.",
+      "acceptance": "Independent native seat events test nested menus, keyboard focus, constrained output edges, escape/dismiss and stale-serial refusal.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-application.c",
+          "anchor": 11
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-icon-view.c",
+          "anchor": 3
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-icon-view.c",
+          "anchor": 13
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "reports/hexface-menu-rendering-assessment.json",
+          "anchor": 0
+        },
+        {
+          "file": "reports/hexface-menu-rendering-assessment.json",
+          "anchor": 1
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [
+        "XD27",
+        "XD28",
+        "XD50",
+        "XD58",
+        "XD59"
+      ],
+      "contract_kind": "hextk-extension",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD61",
+      "area": "M09 · Native Wayland desktop platform",
+      "behavior": "Wayland clipboard and data-device drag-and-drop",
+      "trigger": "Copy/cut/paste or drag files between native Wayland clients.",
+      "expected": "Negotiate compositor/seat data offers with literal URI/copied-files payloads, bounded transfer streams and explicit current-owner lifetime.",
+      "edge_cases": "A native Wayland data offer is not an X11 selection/XDND property; DirectSave and privileged clipboard features may require a declared compatibility limit.",
+      "rust_plan": "Add SDK data-device/clipboard adapters and retain shared parsers/operation policy. Document unsupported X11-only targets; XWayland interoperability is a separate tested bridge.",
+      "acceptance": "Two independent native clients exchange URI/copy/cut data, cancel streams, replace offers and cross the optional XWayland bridge without duplicate operations.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-clipboard-manager.c",
+          "anchor": 2
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-file-icon-manager.c",
+          "anchor": 13
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD30",
+        "XD31",
+        "XD38",
+        "XD57",
+        "XD60"
+      ],
+      "contract_kind": "hextk-extension",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD62",
+      "area": "M09 · Native Wayland desktop platform",
+      "behavior": "Wayland toplevel, workspace and usable-area capabilities",
+      "trigger": "Use minimized-window icons, window lists or workspace actions on Wayland.",
+      "expected": "Obtain only compositor-supported window/workspace observations and authorized actions; expose unavailable global controls explicitly.",
+      "edge_cases": "There is no universal substitute for all EWMH operations. Optional foreign-toplevel/workspace/usable-area protocols and compositor-specific policy require qualification.",
+      "rust_plan": "Define compositor adapters over installed Rust platform APIs; reuse pure Hexface models while replacing X11 authority and root-property dependencies.",
+      "acceptance": "Private compositor fixtures vary protocol availability, window/workspace/output lifetime and action denial; unavailable actions remain disabled without invented state.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-window-icon-manager.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/windowlist.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/meson.build",
+          "anchor": 4
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD24",
+        "XD46",
+        "XD57",
+        "XD59"
+      ],
+      "contract_kind": "hextk-extension",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD63",
+      "area": "M09 · Native Wayland desktop platform",
+      "behavior": "Wayland wallpaper, presentation and color ownership",
+      "trigger": "Present wallpaper/previews on native Wayland surfaces.",
+      "expected": "Adopt the compositor/SDK buffer and color contract with one declared output encoding stage; keep source X11 root publication as X11-only compatibility behavior.",
+      "edge_cases": "A client must not assume it controls the compositor output LUT/profile or publish device-encoded buffers into an unmanaged/unknown color interpretation.",
+      "rust_plan": "Define Hexface Wayland compositor versus client color responsibilities before enabling unified color claims; reuse working-color decode and qualify native presentation/capture paths.",
+      "acceptance": "Known native buffer samples and independent compositor observations qualify wallpaper placement, mixed-profile output behavior and stale-buffer retirement without X11 capture shortcuts.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfce-desktop.c",
+          "anchor": 4
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfce-desktop.c",
+          "anchor": 2
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-backdrop-renderer.c",
+          "anchor": 8
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD12",
+        "XD16",
+        "XD52",
+        "XD58",
+        "XD59"
+      ],
+      "contract_kind": "hextk-extension",
+      "verification": "not-run"
+    },
+    {
+      "id": "XD64",
+      "area": "M09 · Native Wayland desktop platform",
+      "behavior": "Native Wayland selection, capability reporting and independent acceptance",
+      "trigger": "Select a Wayland desktop session or qualify a release.",
+      "expected": "Enable native Wayland only when backend, compositor and desktop adapters are implemented; report native Wayland and XWayland compatibility separately.",
+      "edge_cases": "Missing platform work remains an implementation gap. Native startup must not pass solely because the X11 development demo runs under XWayland.",
+      "rust_plan": "Extend the shared capability manifest and managed session selection with explicit protocol/platform requirements. Keep the current X11 runnable path labelled accurately while completing this milestone.",
+      "acceptance": "Boot a private native Wayland session without DISPLAY and exercise the desktop inventory, protocol omissions, restart and optional XWayland clients; record physical/release gates separately.",
+      "status": "gap",
+      "priority": "P0",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-application.c",
+          "anchor": 18
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/meson_options.txt",
+          "anchor": 3
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "XD53",
+        "XD54",
+        "XD55",
+        "XD56",
+        "XD57",
+        "XD58",
+        "XD59",
+        "XD60",
+        "XD61",
+        "XD62",
+        "XD63"
+      ],
+      "contract_kind": "hextk-extension",
+      "verification": "not-run"
+    }
+  ],
+  "implementation_scoring": {
+    "status_percent": {
+      "existing": 100,
+      "partial": 50,
+      "gap": 0,
+      "retained": 0,
+      "source-needed": 0
+    },
+    "weighting": "equal-per-contract",
+    "testing_counts": false,
+    "basis": "Coarse source-status implementation estimate, following the existing roadmap convention. Existing paths receive 100, partial paths 50 and missing/delegated/discovery paths 0. Test existence, execution, passing and parity verification do not affect the score.",
+    "denominator": "All 46 recorded runtime contracts; source acquisition and the release-qualification evidence gate are outside the implementation denominator.",
+    "scope": "Percentages measure the recorded contract inventory, not engineering effort or certified upstream parity. Overall is weighted by contract count, not an average of matrix percentages."
+  },
+  "related_reports": [
+    {
+      "path": "reports/xfce-rust-behavior-matrix.html",
+      "label": "Hexface desktop behavior matrix"
+    },
+    {
+      "path": "reports/hexface-session-milestones.html",
+      "label": "Session milestones"
+    },
+    {
+      "path": "reports/hexdesktop-source-baseline.json",
+      "label": "Hexdesktop source manifest"
+    }
+  ],
+  "presentation": {
+    "title": "hexdesktop milestone report",
+    "browser_title": "hexdesktop · xfdesktop Rust port milestones",
+    "subtitle": "Frozen source contracts for a native Rust desktop: wallpaper, icons, file actions, device integration and consistent display behavior.",
+    "summary_heading": "Implementation by milestone",
+    "section_label": "Milestone",
+    "search_placeholder": "Try XD01, wallpaper, clipboard, Thunar, DPI…",
+    "scoring_note": "Initial hexdesktop inventory: all 64 contracts are implementation gaps (0%). Equal credit per contract: implemented 100%, partial 50%, gap/retained/source-needed 0%. Downloading source, reusing generic UI code and running tests do not by themselves implement a contract. Every milestone has its own implementation percentage; filters preserve the full denominator. Completed goals remain visible by default.",
+    "focus_cards": [
+      {
+        "area": "M01 · Foundation and desktop ownership",
+        "description": "Establish the SDK-backed desktop process, one owner, typed settings and session lifetime before replacing retained behavior."
+      },
+      {
+        "area": "M02 · Wallpaper and workspace policy",
+        "description": "Preserve per-workspace/output wallpaper policy, placement, spanning, cycling and qualified external publication."
+      },
+      {
+        "area": "M07 · Native settings, accessibility and display integration",
+        "description": "Adopt native settings and accessibility, five exact DPI scales and the existing single-stage color pipeline."
+      }
+    ]
+  },
+  "guidance": {
+    "Frozen source and current state": [
+      "hexdesktop is the new component name; xfdesktop remains the upstream reference and required protocol/CLI compatibility identity. xfdesktop 4.20.3 is the newest release listed in the official 4.20 archive at review time. The archive is hash-pinned and all 337 regular files are inventoried and compared byte-for-byte; no legacy application/build script was run.",
+      "The 64-contract inventory starts at 0% implementation. Existing native desktop surfaces, file buttons, panel menus, Xfconf helpers and display/color policy are reuse candidates, not proof that the new xfdesktop contracts are implemented. Planned acceptances and upstream test pointers have not been run.",
+      "Native Wayland is an intended Hexface/hexdesktop target. The current runnable implementation and installed SDK integration are X11-based. M09 (XD57–XD64) explicitly tracks missing Wayland SDK/compositor, surface, input/popup, output/scale, data-transfer, window/workspace and color/presentation work. XWayland is compatibility, not native Wayland completion; Thunarx C binary modules are not imported."
+    ],
+    "Milestone exit criteria": [
+      "M01 · Foundation and desktop ownership (XD01–XD06): a private SDK-backed desktop role has one qualified owner, live typed settings, robust monitor lifetime and native session cleanup.",
+      "M02 · Wallpaper and workspace policy (XD07–XD16): the correct workspace/output receives current color/image policy, spanning/cycling and bounded optional external publication.",
+      "M03 · Icon model, layout and persistence (XD17–XD24): file/window icon models, stable grids, persisted layouts, migration and chooser decisions survive event and monitor changes.",
+      "M04 · Selection, keyboard and drag and drop (XD25–XD32): pointer/keyboard selection, menus, drag placement and every declared DND target have explicit, current-target outcomes.",
+      "M05 · File actions and clipboard (XD33–XD40): native desktop actions use pinned typed backend protocols, literal file identities and distinct creation/transfer/trash/unlink semantics.",
+      "M06 · Devices, trash and desktop menus (XD41–XD46): special/media/trash icons and desktop menus obey current service capabilities and preserve delegated ownership boundaries.",
+      "M07 · Native settings, accessibility and display integration (XD47–XD52): shared native preferences and accessible UI adopt exact fractional/mixed DPI and one final output-color stage across all desktop resources.",
+      "M08 · Deployment, compatibility and capability gates (XD53–XD56): managed selection/rollback, user-data preservation, typed optional/platform capabilities and owned recovery are implemented; release qualification remains independent.",
+      "M09 · Native Wayland desktop platform (XD57–XD64): required Wayland backend/compositor services and native desktop adapters work without DISPLAY; optional protocols and XWayland compatibility are qualified separately."
+    ],
+    "Rust and external-service boundaries": [
+      "Menu SDK prerequisite resolved: AcceleratorLabel child lifecycle/checked drawing and tooltip runtime registration/theme integration are corrected. No U component is required. Hexface presentation now uses bottom-panel defaults, larger logical controls and explicit fractional-percentage settings. See reports/hexface-menu-rendering-assessment.json. This adds no hexdesktop implementation credit.",
+      "All ported code must use the installed HexTk development package. Keep application policy in Rust over public widget, accessibility, D-Bus, X11, image and rendering APIs. Do not add GTK/GLib/GObject, libyaml, libSM/libICE, Thunarx or other C bindings just because the reference uses them. No new Cargo dependency is introduced by this report.",
+      "Five bundled D-Bus interfaces pin 30 method declarations and five signals. Not every declaration is used by xfdesktop; org.xfce.Thunar.Terminate is not a desktop action to implement. The report also records directly called AccountsService, Thumbnail Cache1 and GApplication action contracts, which are not covered by those XML files.",
+      "Thunar/file-manager services own delegated operations and their backend trust, conflict, progress and failure policy. Implement a qualified desktop client contract first. Download/audit additional source when needed to reproduce delegated behavior; do not claim a full Thunar port from the bundled XML.",
+      "Garcon menu-tree behavior and libxfce4windowing abstractions/menu generation require separate discovery where existing Hexface catalogs/EWMH policy do not establish equivalence. Thumbnailing, mount authorization, Xfconf, AccountsService and the native session manager retain separate authorities.",
+      "Use existing shared output identity/scale/color contracts. Wallpapers, icons and previews remain working-color resources; the compositor owns output encoding. Fractional DPI and unified ICC adoption are labelled HexTk extensions, not upstream xfdesktop features inferred from Cairo/GTK."
+    ],
+    "Acceptance and release gates": [
+      "Source discovery is complete for the xfdesktop archive, not for every delegated library. The main overview U02 links here as a source-backed implementation gap; its score stays 0% until scoped Rust code implements the contracts. U03–U08 still need their own source baselines.",
+      "Run future upstream and Rust fixtures on separate private X11 servers/session buses and temporary XDG directories. Compare trigger, pre-state, ordered protocol/file events, post-state and visible pixels/errors. Never use the live desktop or user files as mutation fixtures.",
+      "Use fake file-manager, thumbnail, trash, device and AccountsService endpoints. Harmless files/executables exercise trust decisions, cancellation, conflicts, read-only paths, late results, replaced owners and interrupted persistence. Backend admission is distinct from completed file operations.",
+      "Cross UI, image, menu and DND scenarios over 100/125/150/175/200 percent, tiny/staggered/mirrored/mixed outputs, negative origins and hotplug. Record working-image and final-output color evidence separately; optical calibration is not inferred from digital pixel tests.",
+      "Testing adds neither implementation credit nor penalty. No Rust implementation or upstream differential acceptance is performed by this planning task. Source/hash/signature-inventory and HTML structure/filter checks validate the artifact only. Full upstream equivalence, physical hardware and deployment/release approval remain separate."
+    ]
+  },
+  "validation_summary": {
+    "date": "2026-12-09",
+    "scope": "Source acquisition, exact regular-file/archive identity, protocol inventory, source anchors, milestone DAG and offline report structure/filters only. No Rust/native/upstream runtime acceptance.",
+    "testing_counts": false,
+    "implementation_credit_from_validation": 0,
+    "passed_scenarios": 0,
+    "failed_scenarios": 0,
+    "suites": {},
+    "checks": [
+      "337 regular source-file hashes match the downloaded reference archive",
+      "Five bundled XML interfaces have exact typed methods/signals recorded",
+      "64 unique XD contracts across nine milestones; all initial scores 0%; every dependency stays within the inventory",
+      "Shared renderer validates source hashes/line anchors/archive membership and report freshness",
+      "HTML is standalone; completed-goal visibility, filters, search, dependency reveal and reset are checked separately"
+    ],
+    "visual_preview": "HTML structure and executed filters are checked offline; no application implementation preview is claimed."
+  }
+}

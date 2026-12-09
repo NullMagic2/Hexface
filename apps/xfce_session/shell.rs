@@ -133,7 +133,7 @@ impl OutputSurfaces {
             .get_style_context()?
             .add_class("hextk-panel")?;
         let applications = MenuButton::new();
-        applications.set_caption("Apps")?;
+        applications.set_caption("Start")?;
         let application_menu = app.menu()?;
         applications.set_popup(Some(&application_menu))?;
         let application_button = applications.widget().clone();

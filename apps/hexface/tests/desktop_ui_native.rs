@@ -12,6 +12,7 @@ use hexface::{PixelRect, ScaleFactor};
 use serde_json::Value;
 use std::path::Path;
 use std::process::{Command, Stdio};
+use std::time::Duration;
 use wm_contracts_support::{Fixture, Process, atom};
 const SCALES: [(u32, u32); 6] = [(1, 1), (5, 4), (3, 2), (7, 4), (2, 1), (1, 1)];
 const CONTROLLER: &str = env!("CARGO_BIN_EXE_hextk-display-scaling");
@@ -761,4 +762,164 @@ fn session_saved_and_general_forms_follow_mixed_outputs_removal_and_profile_repl
     wait(&general.window, 5, 4, 0, 1280, 800);
     assert!(general.window.take_native_error().is_none());
     assert!(saved.window.take_native_error().is_none());
+}
+
+fn menu_text_pixels(f: &Fixture, window: u32, factor: ScaleFactor) -> usize {
+    let path = f.directory.join("menu-text.xwd");
+    f.server.tool_ok(
+        "xwd",
+        &[
+            "-silent",
+            "-id",
+            &window.to_string(),
+            "-out",
+            path.to_str().unwrap(),
+        ],
+    );
+    let bytes = std::fs::read(path).unwrap();
+    let word = |i: usize| u32::from_be_bytes(bytes[i * 4..i * 4 + 4].try_into().unwrap());
+    assert_eq!(word(11), 32);
+    let offset = word(0) as usize + word(19) as usize * 12;
+    let stride = word(12) as usize;
+    let left = factor.snap_edge(48).unwrap() as usize;
+    let right = (word(4) as usize).saturating_sub(factor.snap_edge(8).unwrap() as usize);
+    let top = factor.snap_edge(8).unwrap() as usize;
+    let bottom = (word(5) as usize)
+        .saturating_sub(top)
+        .min(factor.snap_edge(160).unwrap() as usize);
+    let mut dark = 0;
+    for y in top..bottom {
+        for x in left..right {
+            let i = offset + y * stride + x * 4;
+            let pixel = u32::from_le_bytes(bytes[i..i + 4].try_into().unwrap());
+            if [14, 15, 16].into_iter().all(|n| {
+                let mask = word(n);
+                ((pixel & mask) >> mask.trailing_zeros()) < 128
+            }) {
+                dark += 1;
+            }
+        }
+    }
+    dark
+}
+
+#[test]
+fn fresh_bottom_panel_has_readable_scaled_menus_and_preserves_saved_panel_choices() {
+    use hexface::desktop_bus::BusValue as V;
+    use hexface::desktop_panel::{PanelItems, layout::PanelEdge};
+    let mut f = Fixture::new();
+    f.start(180);
+    let native = wm_contracts_support::fakes::FakeSession::open_name(&f.server.name());
+    let status = f.directory.join("presentation.json");
+    let config = f.directory.join("scales.json");
+    let panel_status = status.with_extension("panel-status.json");
+    let _host = spawn(&f, "--session", &status);
+    f.until("new default panel is ready", |_| {
+        read(&panel_status).is_some_and(|v| v["components"][0]["layout"]["edge"] == "bottom")
+    });
+    for (n, d) in SCALES.into_iter().take(5) {
+        policy(&f, &native, n, d);
+        let factor = ScaleFactor::new(n, d).unwrap();
+        let thickness = factor.snap_edge(48).unwrap();
+        f.until(
+            "bottom panel preserves logical size at current density",
+            |f| {
+                let Some(v) = read(&panel_status) else {
+                    return false;
+                };
+                let c = &v["components"][0];
+                if !scale(&c["panel"], n, d)
+                    || c["layout"]["edge"] != "bottom"
+                    || c["layout"]["icon_size"] != 24
+                {
+                    return false;
+                }
+                let Some(id) = c["panel"]["id"].as_u64() else {
+                    return false;
+                };
+                let peer = f.x.peer_window(id as u32).unwrap();
+                let g = f.x.query_window_geometry(peer).unwrap().geometry;
+                let origin =
+                    f.x.translate_window_coordinates(peer, f.root(), 0, 0)
+                        .unwrap();
+                i64::from(g.height) == thickness && i64::from(origin.y) + i64::from(g.height) == 800
+            },
+        );
+        let root = f.root();
+        let children = f.x.query_window_tree(root).unwrap().children;
+        let before: std::collections::BTreeSet<_> = children
+            .into_iter()
+            .filter_map(|peer| {
+                f.x.query_window_attributes(peer)
+                    .ok()
+                    .filter(|a| a.map_state == X11WindowMapState::Viewable)
+                    .map(|_| peer.id())
+            })
+            .collect();
+        let reply = f
+            .bus()
+            .call(
+                "org.xfce.Panel",
+                "/org/xfce/Panel",
+                "org.xfce.Panel",
+                "PluginEvent",
+                vec![
+                    V::String("applicationsmenu".into()),
+                    V::String("popup".into()),
+                    V::Variant(Box::new(V::Bool(false))),
+                ],
+            )
+            .unwrap();
+        assert_eq!(
+            reply.kind,
+            hexface::desktop_bus::BusMessageKind::MethodReturn
+        );
+        let mut popup = None;
+        f.until("large native menu has visible caption pixels", |f| {
+            for peer in f.x.query_window_tree(f.root()).unwrap().children {
+                if before.contains(&peer.id())
+                    || !f.x.query_window_attributes(peer).is_ok_and(|a| {
+                        a.map_state == X11WindowMapState::Viewable
+                            && a.override_redirect
+                            && !a.input_only
+                    })
+                {
+                    continue;
+                }
+                if let Ok(g) = f.x.query_window_geometry(peer) {
+                    if g.geometry.width > 100 && g.geometry.height > 100 {
+                        popup = Some(peer.id());
+                        return true;
+                    }
+                }
+            }
+            false
+        });
+        std::thread::sleep(Duration::from_millis(300));
+        assert!(
+            menu_text_pixels(&f, popup.unwrap(), factor) > 100,
+            "menu captions not visible at {n}/{d}"
+        );
+        f.server.tool_ok("xdotool", &["key", "Escape"]);
+        f.until("menu closes before density changes", |_| {
+            read(&panel_status).is_some_and(|v| v["components"][0]["applications"]["open"] == false)
+        });
+    }
+    // Explicit user choices remain independent of defaults for newly created panel records.
+    let path = PanelItems::path_for(&config);
+    let mut items = PanelItems::load(&path).unwrap();
+    let panel = items.panel_mut("DUMMY0").unwrap();
+    panel.layout.edge = PanelEdge::Top;
+    panel.layout.icon_size = 18;
+    panel.height = Some(32);
+    items.save(&path).unwrap();
+    f.until("saved user panel placement and sizes are retained", |_| {
+        read(&panel_status).is_some_and(|v| {
+            let c = &v["components"][0];
+            c["layout"]["edge"] == "top"
+                && c["layout"]["icon_size"] == 18
+                && c["panel_bounds"][1] == 0
+                && c["panel_bounds"][3] == 64
+        })
+    });
 }

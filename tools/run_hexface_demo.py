@@ -30,6 +30,10 @@ def digest(path):
 
 def verify_build():
     receipt = json.loads((BUILD / "hexface-build.json").read_text())
+    if "sdk_checksum_manifest_sha256" not in receipt:
+        raise RuntimeError("Build receipt predates SDK source validation; run tools/build_hexface.py once")
+    if digest(Path(receipt["sdk_checksum_manifest"])) != receipt["sdk_checksum_manifest_sha256"]:
+        raise RuntimeError("Installed SDK source changed; rebuild with tools/build_hexface.py")
     for name, expected in receipt["binaries"].items():
         if digest(BUILD / name) != expected:
             raise RuntimeError("Binaries changed; rebuild with tools/build_hexface.py")

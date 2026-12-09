@@ -7,8 +7,8 @@
   "sdk": {
     "manifest": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/Cargo.toml",
     "manifest_sha256": "29f6589695e57e9e25b0b3d12b023a2ff1b11326953d471c88f1f90c85aaec38",
-    "unchanged_source_files_verified": 300,
-    "dependencies": "All Cargo dependency sources resolve within the installed /usr/share/hextk/rust-vendor directory; no toolkit workspace substitution or new dependency"
+    "dependencies": "All Cargo dependency sources resolve within the installed /usr/share/hextk/rust-vendor directory; no toolkit workspace substitution or new dependency",
+    "initial_unchanged_source_files_verified": 300
   },
   "build": {
     "command": "PATH=/usr/bin:/bin python3 tools/build_hexface.py",
@@ -20,7 +20,8 @@
       "hexface-session-settings": "e5914ed2ee261752818cb3d8f781c4090491b44f165841f66e7e3224117824a6"
     },
     "all_targets_check": "cargo check --offline --locked --all-targets passed",
-    "format": "cargo fmt --all -- --check passed"
+    "format": "cargo fmt --all -- --check passed",
+    "historical_before_native_menu_updates": true
   },
   "validation": {
     "development_acceptance_unique_passes": 354,
@@ -34,7 +35,7 @@
       "Managed manager alias lifetime/lease: 1"
     ],
     "compatibility_launcher": "Direct rustc build of the root forwarding launcher selected the root target directory and returned a valid offline 21-feature manifest without display or bus",
-    "reports": "Both JSON/HTML pairs validated exact source/archive hashes, anchors, completeness, freshness, links and executed filters; completed goals are visible by default",
+    "reports": "Three JSON/HTML report pairs include the new 64-contract/nine-milestone hexdesktop source inventory. Artifact checks are independent of implementation credit.",
     "reference_restore": "Fresh official HTTPS downloads, mirror redirects, exact hash checks and data extraction passed for all five frozen archives",
     "testing_counts_as_implementation": false
   },
@@ -46,10 +47,10 @@
     "overview_contracts_total": 96,
     "overview_percent": 92.7,
     "source_discovery_completed": [
-      "U01"
+      "U01",
+      "U02"
     ],
     "source_discovery_pending": [
-      "U02",
       "U03",
       "U04",
       "U05",
@@ -57,12 +58,71 @@
       "U07",
       "U08"
     ],
-    "source_discovery_percent": 12.5
+    "source_discovery_percent": 25,
+    "component_matrix_implementation_percent": 12.5
   },
   "limits": [
-    "Linux/X11 implementation target; unsupported platform paths are explicit in the capability manifest",
+    "Current runnable backend is Linux/X11. Native Wayland is intended, with unimplemented platform/compositor services tracked explicitly in XD57–XD64.",
     "Full upstream differential, physical hardware and release/deployment qualification remain separate",
     "Managed ownership/returned-failure rollback is cooperative and not crash atomic",
     "No host login, power action or managed-default selection was performed"
-  ]
+  ],
+  "followups": {
+    "hexdesktop": {
+      "report": "reports/hexdesktop-milestones.html",
+      "source_manifest": "reports/hexdesktop-source-baseline.json",
+      "source": "xfdesktop 4.20.3",
+      "source_files_verified": 337,
+      "planned_contracts": 64,
+      "milestones": 9,
+      "implementation_percent": 0,
+      "native_wayland": "Intended target; XD57–XD64 track missing backend/compositor/platform work. Current runnable backend remains X11.",
+      "unbaselined_components": [
+        "U03",
+        "U04",
+        "U05",
+        "U06",
+        "U07",
+        "U08"
+      ]
+    },
+    "menu_caption_assessment": {
+      "evidence": "reports/hexface-menu-rendering-assessment.json",
+      "result": "Native caption map/unmap and checked child drawing corrected; tooltip popup painting and theme integration corrected. No U-component port prerequisite.",
+      "appearance": "Fresh bottom panels, larger logical controls, Start caption and explicit fractional percentage controls; saved panel choices retained.",
+      "sdk": "Installed libhextk-dev 0.5.0-1+hexface2; all 300 checksum entries verified. Latest HexTk source e05a0de also detaches the tooltip presentation environment from its owning event runtime.",
+      "scoped_checks": {
+        "published_sdk_caption_and_tooltip_pixels_at_five_scales": 2,
+        "published_sdk_tooltip_mixed_output_placement_cancellation_and_lifetime": 5,
+        "fractional_editor": 3,
+        "installed_sdk_caption_and_tooltip_native": 2,
+        "installed_sdk_fractional_editor": 3,
+        "installed_sdk_panel_models": 20,
+        "installed_sdk_bottom_panel_and_saved_preferences": 1
+      },
+      "current_installed_sdk_final_followup": "26 selected application scenarios passed against installed libhextk-dev 0.5.0-1+hexface2. A fresh desktop capture shows a readable tooltip in place of the black rectangle. Canonical application build completed from cache in 0.02s; its version-2 receipt includes the SDK checksum manifest.",
+      "testing_counts_as_implementation": false,
+      "installed_application_build": {
+        "version": 2,
+        "sdk_manifest": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/Cargo.toml",
+        "sdk_checksum_manifest": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/.cargo-checksum.json",
+        "sdk_checksum_manifest_sha256": "d378f32716485503bc9b6fb61f56476f241a4faf0a2c661c005fbeba967ae8ff",
+        "sdk_manifest_sha256": "29f6589695e57e9e25b0b3d12b023a2ff1b11326953d471c88f1f90c85aaec38",
+        "cargo_lock_sha256": "7763e3f3346a97becdd83c4f2209349130eb790a5aaf149037ddbab1a3f1f8a0",
+        "binaries": {
+          "hextk-desktop-session": "24706eb3fde8f8e9f2201b3f09ba290d280bf16ba0e22fba4349a11424af8320",
+          "hextk-display-scaling": "751399d017b287b2a9eaa8200116136f2ee8f84794eae1f1bca17d17d9bcccfc",
+          "hexface-session-logout": "66bf660958753dd84a77fcd18ccc9e26873f02e5ca5b3491e5e5f305eb491513",
+          "hexface-session-settings": "49e86d29b91044169eeab417fea80ee270513506aa42d962712ac0dca3d136c6"
+        }
+      },
+      "screenshots": [
+        "reports/assets/menu-tooltip-before.png",
+        "reports/assets/menu-after-native-fixes.png"
+      ],
+      "standalone_repository_type_check": "cargo check --offline --locked --all-targets passed against installed libhextk-dev 0.5.0-1+hexface2; ten changed application source/test files match the runtime-qualified original checkout.",
+      "demo_smoke": "Cached-build private Xvfb demo (--headless --duration 3) completed with session exit 0 and window-manager exit 0; no full compilation was repeated."
+    }
+  },
+  "historical_validation_note": "The original build hashes, 354 development acceptance passes and 22 relocation checks below predate the native menu/UI follow-up. They were not all rerun for that follow-up; current scoped checks are recorded separately."
 }

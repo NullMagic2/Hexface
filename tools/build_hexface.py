@@ -40,10 +40,13 @@ def main():
     command = ["cargo", "check" if args.check else "build", "--offline", "--locked", "--lib", "--bins"]
     if args.release:
         command.append("--release")
+    print("Building against the installed HexTk SDK. After an SDK update, the first build can take several minutes; later launches reuse it.", flush=True)
     subprocess.run(command, cwd=APPLICATION, check=True)
     if not args.check:
         directory = Path(data["target_directory"]) / ("release" if args.release else "debug")
-        receipt = {"version": 1, "sdk_manifest": str(SDK_MANIFEST),
+        receipt = {"version": 2, "sdk_manifest": str(SDK_MANIFEST),
+                   "sdk_checksum_manifest": str(SDK_MANIFEST.parent / ".cargo-checksum.json"),
+                   "sdk_checksum_manifest_sha256": hashlib.sha256((SDK_MANIFEST.parent / ".cargo-checksum.json").read_bytes()).hexdigest(),
                    "sdk_manifest_sha256": hashlib.sha256(SDK_MANIFEST.read_bytes()).hexdigest(),
                    "cargo_lock_sha256": hashlib.sha256((ROOT / "Cargo.lock").read_bytes()).hexdigest(),
                    "binaries": {name: hashlib.sha256((directory / name).read_bytes()).hexdigest() for name in BINARIES}}

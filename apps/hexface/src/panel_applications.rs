@@ -40,7 +40,7 @@ impl Default for ApplicationsSettings {
             generic_names: false,
             icons: true,
             tooltips: true,
-            title: "Apps".into(),
+            title: "Start".into(),
             button_icon: "applications-other".into(),
             show_title: true,
         }

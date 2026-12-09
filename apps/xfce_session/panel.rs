@@ -464,8 +464,7 @@ impl App {
                     let path = hex_toolkit::desktop_shell::DesktopComponentPreferences::path_for(
                         &self.config,
                     );
-                    let preferences =
-                        hex_toolkit::desktop_shell::DesktopComponentPreferences::load(&path)?;
+                    let preferences = self.component_preferences()?;
                     preferences.save(&path)?;
                     let path = PanelItems::path_for(&self.config);
                     let items = PanelItems::load(&path)?;
@@ -1166,7 +1165,14 @@ impl App {
     pub(super) fn bind_panel_outputs(&self, outputs: &[String]) -> Result<()> {
         let path = PanelItems::path_for(&self.config);
         let mut items = PanelItems::load(&path)?;
+        let existing: std::collections::BTreeSet<_> = items.panels.keys().cloned().collect();
         if items.bind_panels(outputs)? {
+            for (key, panel) in &mut items.panels {
+                if !existing.contains(key) {
+                    panel.layout.edge = hex_toolkit::desktop_panel::layout::PanelEdge::Bottom;
+                    panel.layout.icon_size = DEFAULT_ICON_SIZE as u32;
+                }
+            }
             items.save(&path)?;
         }
         self.panel_items.replace(items);

@@ -12,11 +12,11 @@ A desktop should feel predictable when you move between monitors, arrange window
 - **Session continuity.** The native session component coordinates application protocols, startup, saving, restore, logout, and optional system services.
 - **Explicit control.** Managed native/retained selection, confirmed session editing, live policy checks, and capability reporting make the current behavior visible.
 
-Hexface is a development project targeting **Linux/X11**. Its behavior matrices track implemented contracts and keep validation and release qualification separate. Wayland startup and BSD privileged fallbacks remain outside the implemented target.
+Hexface is a development project. Its current runnable backend uses **Linux/X11**; **native Wayland is an intended target** with explicit platform/compositor work still to implement. Its behavior matrices track implemented contracts and keep validation and release qualification separate. Native Wayland startup and BSD privileged fallbacks are not currently implemented.
 
 ## Build
 
-Install the matching **HexTk 0.5.0 development SDK** first. The development package supplies the Rust dependencies under `/usr/share/hextk/rust-vendor`; Hexface builds against that installed SDK. See [HexTk](https://github.com/NullMagic2/HexTk) for the toolkit project.
+Install the matching **HexTk 0.5.0 development SDK** (libhextk-dev 0.5.0-1+hexface2 or later for the menu/tooltip fixes) first. The development package supplies the Rust dependencies under `/usr/share/hextk/rust-vendor`; Hexface builds against that installed SDK. See [HexTk](https://github.com/NullMagic2/HexTk) for the toolkit project.
 
 The Rust workspace requires Rust 1.85 or newer. From this repository:
 
@@ -75,7 +75,7 @@ These views cover session preferences, saved sessions, application autostart, an
 | `tests/` | Shared independent fixtures used by the application tests |
 | `reports/` | Behavior matrices, source inventories, and implementation evidence |
 
-Read the [session milestone report](reports/hexface-session-milestones.html) and [desktop behavior matrix](reports/xfce-rust-behavior-matrix.html) for the current scope. Download/open the HTML reports locally to use their filters.
+Read the [session milestone report](reports/hexface-session-milestones.html) and [desktop behavior matrix](reports/xfce-rust-behavior-matrix.html) for the current scope. The [hexdesktop milestones](reports/hexdesktop-milestones.html) map the xfdesktop replacement and native Wayland prerequisites. Download/open the HTML reports locally to use their filters.
 
 ## License
 

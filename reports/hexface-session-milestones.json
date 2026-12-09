@@ -568,23 +568,23 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "f82fb7f9413f7c01de07fed67540f7a3e94eaee8c98d03e89ccbc6db4d7b6d7c",
+      "sha256": "1db262418a729a4ec56eb94838ba3d75c3de49603fc60b6cc19dbe3def3b106e",
       "anchors": [
         {
           "text": "app.session_application.connect_query_end(move |_| {",
-          "line": 486
+          "line": 491
         },
         {
           "text": "hex_toolkit::wm_session::request_save(app.display.get_name())",
-          "line": 489
+          "line": 494
         },
         {
           "text": "--session-backend",
-          "line": 170
+          "line": 175
         },
         {
           "text": "HEXFACE_SESSION_MANAGED",
-          "line": 322
+          "line": 327
         }
       ]
     },
@@ -779,7 +779,7 @@
     },
     "apps/xfce_session/appearance.rs": {
       "path": "apps/xfce_session/appearance.rs",
-      "sha256": "5a91394c600bdd9953eaeeb97dbc4c05110dee7534beec11f1ccc8505fdb5edf",
+      "sha256": "e3c35dd3777f63ff11a82d667b535601579673981ece5a6459809f37bd37db30",
       "anchors": [
         {
           "text": "pub(super) fn logout_dialog(",
@@ -892,7 +892,7 @@
     },
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "5bbd55144fe6fae3c6b5c4750e2be46a0b48bce20c40f168c679fe667e58892f",
+      "sha256": "cae81041c782fb8645950f8ac95396c278acbc11da5c704bd32f87ada1ca7869",
       "anchors": [
         {
           "text": "pub(super) fn redraw_color(",
@@ -2108,7 +2108,7 @@
     },
     "reports/hexface-sdk-baseline.json": {
       "path": "reports/hexface-sdk-baseline.json",
-      "sha256": "8fa74843870c000a6ca8f4b16942c0f22285d0384a57939285446d25f28913bd",
+      "sha256": "f364516c01a2707057e8ebb813d3b5586bd06ef4c0ff3c64aeeefe59959612ea",
       "anchors": [
         {
           "text": "\"session_manager_audit\":",
@@ -2663,7 +2663,7 @@
     },
     "apps/hexface/src/panel_applications.rs": {
       "path": "apps/hexface/src/panel_applications.rs",
-      "sha256": "443e46f53ac45701fc409ff6cf279a1c3ece3dba1222fdaf95b62101222b5f4a",
+      "sha256": "9bb0ef69e179057e583906257b12c1838e2e2e7b2d59ec76a2505f957a2b5efc",
       "anchors": [
         {
           "text": "pub fn launch_plan(",
@@ -4539,15 +4539,15 @@
     },
     "apps/hexface/tests/desktop_ui_native.rs": {
       "path": "apps/hexface/tests/desktop_ui_native.rs",
-      "sha256": "b3aa5cf9afa4931734b5428431a51ec2dfebd080d8736ce4315727eba2aeccfb",
+      "sha256": "ac92e65b2752340d751e418215841dcbccbc0293f58578a8b2e834540a545307",
       "anchors": [
         {
           "text": "fn session_saved_and_general_forms_follow_mixed_outputs_removal_and_profile_replacement()",
-          "line": 552
+          "line": 553
         },
         {
           "text": "fn all_fifteen_dialog_roles_follow_one_policy_at_five_densities_with_reachable_frames_and_pixels()",
-          "line": 72
+          "line": 73
         }
       ]
     },

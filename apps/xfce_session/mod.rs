@@ -69,8 +69,8 @@ fn matches_status_role(role: &str) -> bool {
             | "desktop-preferences"
     )
 }
-const PANEL_HEIGHT: i32 =
-    hex_toolkit::desktop_shell::DesktopComponentPreferences::DEFAULT_PANEL_HEIGHT;
+const PANEL_HEIGHT: i32 = 48;
+const DEFAULT_ICON_SIZE: i32 = 24;
 const DIALOG_MAX_EDGE: i64 = 480;
 const SPACING: i16 = 6;
 const MARGIN: i16 = 10;
@@ -78,15 +78,20 @@ const MILLISECONDS_PER_SECOND: u64 = 1000;
 const STYLE: &str = r#"
 * { border: 0px solid transparent; background-image: none; }
 window, viewport { background-color: #f6f5f4; color: #202020; }
-.hextk-panel, .hextk-panel viewport { background-color: #ececec; color: #202020; }
+.hextk-panel, .hextk-panel viewport { background-color: #edf1f7; color: #17202e; font-size: 14px; }
 .hextk-desktop, .hextk-desktop viewport, .hextk-desktop flowbox { background-color: #253b53; color: #ffffff; }
 button, entry, spinbutton { background-color: #ffffff; color: #202020; border: 1px solid #8f8f8f; padding: 4px; }
 button:hover { background-color: #dce9f9; }
-.hextk-pager-cell { padding: 0; min-height: 0; min-width: 0; font-size: 10px; } .hextk-task-active { background-color: #c4dcf6; }
-.hextk-task-urgent { background-color: #ffe18a; }
+.hextk-panel button { background-color: transparent; border: 0px solid transparent; padding: 6px 8px; min-height: 28px; }
+.hextk-panel button:hover { background-color: #dce8f7; }
+.hextk-panel .hextk-pager-cell { padding: 0; min-height: 0; min-width: 0; font-size: 11px; }
+.hextk-panel .hextk-task-active { background-color: #c4dcf6; }
+.hextk-panel .hextk-task-urgent { background-color: #ffe18a; }
 button:focus, entry:focus { border-color: #3584e4; }
-menu { background-color: #ffffff; color: #202020; }
-menuitem:hover { background-color: #dce9f9; }
+menu { background-color: #f9fafb; color: #17202e; font-size: 14px; border: 1px solid #c9d1dc; padding: 4px; }
+menuitem { color: #17202e; min-height: 24px; padding: 6px 10px; }
+menuitem:hover { background-color: #dce8f7; }
+tooltip { background-color: #f9fafb; color: #17202e; font-size: 14px; border: 1px solid #c9d1dc; padding: 6px 8px; }
 "#;
 
 pub(super) struct App {

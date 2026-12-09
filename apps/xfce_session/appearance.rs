@@ -412,7 +412,7 @@ impl App {
     pub(super) fn preferences_dialog(self: &Rc<Self>, panel: bool) -> Result<()> {
         use hex_toolkit::desktop_shell::DesktopComponentPreferences;
         let path = DesktopComponentPreferences::path_for(&self.config);
-        let preferences = DesktopComponentPreferences::load(&path)?;
+        let preferences = self.component_preferences()?;
         let root = column();
         if panel {
             let controls = Button::new("Per-panel placement, visibility and appearance");
@@ -479,7 +479,7 @@ impl App {
         apply.connect_clicked(move |_| {
             if let Some(app) = weak.upgrade() {
                 let result = (|| -> Result<()> {
-                    let mut preferences = DesktopComponentPreferences::load(&path)?;
+                    let mut preferences = app.component_preferences()?;
                     if panel {
                         preferences.panel_height = height.value_as_int()?;
                     } else {
@@ -507,11 +507,20 @@ impl App {
         Ok(())
     }
 
-    pub(super) fn update_preferences(&self) -> Result<()> {
+    pub(super) fn component_preferences(
+        &self,
+    ) -> Result<hex_toolkit::desktop_shell::DesktopComponentPreferences> {
         use hex_toolkit::desktop_shell::DesktopComponentPreferences;
-        let preferences = DesktopComponentPreferences::load(
-            &DesktopComponentPreferences::path_for(&self.config),
-        )?;
+        let path = DesktopComponentPreferences::path_for(&self.config);
+        let mut preferences = DesktopComponentPreferences::load(&path)?;
+        if !path.try_exists()? {
+            preferences.panel_height = PANEL_HEIGHT;
+        }
+        Ok(preferences)
+    }
+
+    pub(super) fn update_preferences(&self) -> Result<()> {
+        let preferences = self.component_preferences()?;
         if self.preferences.borrow().as_ref() != Some(&preferences) {
             self.provider.load_from_data(
                 &STYLE.replace("#253b53", &preferences.desktop_color),

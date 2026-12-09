@@ -33,6 +33,30 @@ The second command prints the build/configuration capability manifest and needs 
 
 The build produces the desktop/session host, display-scaling controller, session logout utility, session settings utility, and standalone `hexdesktop` component. The `hextk-desktop-session` command name is retained for launcher compatibility.
 
+The standalone `hexdesktop` component executes reload, wallpaper-next, desktop-menu,
+window-list, arrange, debug and quit commands. Its native action profile is separate
+from scaling: `--config /path/scales.json` uses `/path/scales.hexdesktop.json` for
+wallpaper selections and saved icon order. For example:
+
+```json
+{
+  "version": 1,
+  "backdrops": {
+    "*": {
+      "enabled": true,
+      "images": ["/absolute/path/first.png", "/absolute/path/second.png"],
+      "current": "/absolute/path/first.png"
+    }
+  }
+}
+```
+
+`hexdesktop --next` advances enabled galleries; disabled or empty galleries remain
+unchanged. `--arrange` sorts the admitted desktop file icons using the SDK's locale
+collation and saves their order. Application menus reuse the XDG catalog; window
+menus use current EWMH clients. The detailed milestones track the remaining
+wallpaper scheduling, Xfconf migration and full icon/window-menu policy separately.
+
 ## Session selection
 
 Use a dedicated configuration root when setting up a development installation. For example:

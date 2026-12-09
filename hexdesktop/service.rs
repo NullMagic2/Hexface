@@ -118,7 +118,7 @@ fn signature(action: &str) -> &'static str {
 }
 fn description(action: &str) -> V {
     V::Struct(vec![
-        V::Bool(matches!(action, "reload" | "quit" | "debug")),
+        V::Bool(true),
         V::Signature(signature(action).into()),
         array("v", vec![]),
     ])

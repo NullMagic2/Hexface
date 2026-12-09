@@ -1,0 +1,572 @@
+//! Module: hexface.hexdesktop.actions
+//! Purpose: Execute native desktop cycling, menus and icon arrangement, beyond command admission.
+//! Created: 2026-12-09
+//! Architecture: Existing Rust catalog/launch policy and installed SDK widgets/desktop requests
+//! supply real effects. Callbacks are generation fenced and queued outside widget dispatch.
+use super::policy::{self, MAX_ITEMS, Policy};
+use super::{Action, Result};
+use crate::application::ApplicationRuntime;
+use crate::desktop_shell::{DesktopShell, DesktopTask, DesktopTaskAction};
+use crate::gdk_desktop::{GdkMonitorSnapshot, GdkNativeDisplay};
+use crate::menu::{Menu, MenuEnvironment, MenuItem};
+use crate::panel_applications::{self, ApplicationEntry, ApplicationsSettings, MenuInventory};
+use crate::uri_launcher::DesktopDirectories;
+use crate::{FlowBox, Image, Label, OwnedWidget, Window};
+use serde_json::{Value, json};
+use std::cell::RefCell;
+use std::collections::{BTreeSet, VecDeque};
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+use std::time::Duration;
+const WAIT: Duration = Duration::from_secs(10);
+pub(super) const STYLE: &str = "#hexdesktop-surface box, #hexdesktop-surface flowbox, #hexdesktop-surface flowboxchild { background-color: transparent; } #hexdesktop-surface label { color: white; font-size: 14px; } menu, tooltip { background-color: #f9fafb; color: #17202e; font-size: 14px; border: 1px solid #c9d1dc; padding: 4px; } menuitem { color: #17202e; min-height: 24px; padding: 6px 10px; } menuitem:hover { background-color: #dce8f7; }";
+#[derive(Clone)]
+struct FileItem {
+    name: String,
+    directory: bool,
+}
+struct View {
+    output: String,
+    bounds: crate::geometry::PixelRect,
+    root: crate::widget_box::WidgetBox,
+    files: FlowBox,
+    icons: Vec<(String, crate::widget::WidgetState)>,
+    primary: bool,
+}
+enum Request {
+    Command(u64, Action),
+    Application(u64, ApplicationEntry),
+    Window(u64, DesktopTask),
+}
+impl Request {
+    fn generation(&self) -> u64 {
+        match self {
+            Self::Command(g, _) | Self::Application(g, _) | Self::Window(g, _) => *g,
+        }
+    }
+}
+pub(super) struct Actions {
+    runtime: ApplicationRuntime,
+    display: GdkNativeDisplay,
+    backend: DesktopShell,
+    path: PathBuf,
+    directory: PathBuf,
+    policy: Policy,
+    views: Vec<View>,
+    menus: Vec<Menu>,
+    items: Vec<Value>,
+    kind: Option<bool>,
+    generation: u64,
+    pending: Rc<RefCell<VecDeque<Request>>>,
+    error: Option<String>,
+}
+impl Actions {
+    pub(super) fn new(
+        runtime: &ApplicationRuntime,
+        display: &GdkNativeDisplay,
+        config: &Path,
+    ) -> Self {
+        Self {
+            runtime: runtime.clone(),
+            display: display.clone(),
+            backend: DesktopShell::new(display),
+            path: Policy::path_for(config),
+            directory: policy::desktop_directory(),
+            policy: Policy::default(),
+            views: vec![],
+            menus: vec![],
+            items: vec![],
+            kind: None,
+            generation: 0,
+            pending: Rc::new(RefCell::new(VecDeque::new())),
+            error: None,
+        }
+    }
+    pub(super) fn reload(&mut self, directory: Option<PathBuf>) -> Result<()> {
+        self.close();
+        self.directory = directory.unwrap_or_else(policy::desktop_directory);
+        self.policy = Policy::load(&self.path)?;
+        self.refresh_icons(false)
+    }
+    pub(super) fn view(
+        &mut self,
+        monitor: &GdkMonitorSnapshot,
+        primary: bool,
+    ) -> Result<crate::widget_box::WidgetBox> {
+        let root =
+            crate::widget_box::WidgetBox::new(crate::box_layout::BoxOrientation::Vertical, 0);
+        root.widget()
+            .set_margins(crate::widget_layout::WidgetMargins {
+                left: 8,
+                right: 8,
+                top: 8,
+                bottom: 8,
+            })?;
+        let files = FlowBox::new();
+        files.set_min_children_per_line(1)?;
+        files.set_max_children_per_line(((monitor.workarea.width / 112.0) as u32).clamp(1, 64))?;
+        files.set_column_spacing(8)?;
+        files.set_row_spacing(8)?;
+        root.pack_start(OwnedWidget::new(files.clone()), false, true, 0)?;
+        self.views.push(View {
+            output: monitor.plug_name.clone(),
+            bounds: monitor.native_bounds,
+            root: root.clone(),
+            files,
+            icons: vec![],
+            primary,
+        });
+        Ok(root)
+    }
+    fn files(&self, sorted: bool) -> Result<Vec<FileItem>> {
+        let entries = match std::fs::read_dir(&self.directory) {
+            Ok(e) => e,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(vec![]),
+            Err(e) => return Err(e.into()),
+        };
+        let mut items = vec![];
+        for entry in entries {
+            let entry = entry?;
+            let Some(name) = entry.file_name().to_str().map(str::to_owned) else {
+                continue;
+            };
+            if name.starts_with('.') {
+                continue;
+            }
+            if items.len() >= MAX_ITEMS {
+                return Err("Desktop icon count exceeds native action budget".into());
+            }
+            items.push(FileItem {
+                name,
+                directory: entry.file_type()?.is_dir(),
+            });
+        }
+        let rank = |name: &str| {
+            self.policy
+                .icon_order
+                .iter()
+                .position(|n| n == name)
+                .unwrap_or(usize::MAX)
+        };
+        // Use the installed SDK's locale-aware string sorter (the same NFKC/runtime
+        // collation used by its GTK-compatible stores), then source priority buckets.
+        use crate::column_store::{
+            ColumnIter, ColumnListStore, ColumnSortColumn, ColumnType, ColumnValue,
+        };
+        let store = ColumnListStore::new(&[ColumnType::String])?;
+        for file in &items {
+            store.insert_with_values(-1, &[(0, ColumnValue::String(Some(file.name.clone())))])?;
+        }
+        store.set_sort_column_id(
+            ColumnSortColumn::Column(0),
+            crate::tree_model_sort::TreeSortOrder::Ascending,
+        )?;
+        let mut locale_order = std::collections::BTreeMap::new();
+        let mut iter = ColumnIter::default();
+        if store.get_iter_first(&mut iter)? {
+            loop {
+                if let ColumnValue::String(Some(name)) = store.get_value(&iter, 0)? {
+                    let position = locale_order.len();
+                    locale_order.insert(name, position);
+                }
+                if !store.iter_next(&mut iter)? {
+                    break;
+                }
+            }
+        }
+        items.sort_by_key(|f| {
+            (
+                if sorted { 0 } else { rank(&f.name) },
+                !f.directory,
+                locale_order.get(&f.name).copied().unwrap_or(usize::MAX),
+            )
+        });
+        Ok(items)
+    }
+    fn refresh_icons(&mut self, sorted: bool) -> Result<()> {
+        let items = if self.policy.icons {
+            self.files(sorted)?
+        } else {
+            vec![]
+        };
+        for view in &mut self.views {
+            for child in view.files.children() {
+                view.files.remove(&child)?;
+                child.widget().destroy();
+            }
+            view.icons.clear();
+            if !view.primary {
+                continue;
+            }
+            for file in &items {
+                let cell = crate::widget_box::WidgetBox::new(
+                    crate::box_layout::BoxOrientation::Vertical,
+                    4,
+                );
+                cell.widget().set_size_request(96, 76)?;
+                let image = Image::new_from_icon_name(
+                    Some(if file.directory {
+                        "folder"
+                    } else {
+                        "text-x-generic"
+                    }),
+                    crate::icon_set::IconSize::DIALOG,
+                    Rc::new(self.runtime.window_environment().icon_theme()),
+                )?;
+                image.set_pixel_size(32)?;
+                let label = Label::new(&file.name);
+                label.set_line_wrap(true)?;
+                label.set_max_width_chars(12)?;
+                cell.pack_start(OwnedWidget::new(image), false, true, 0)?;
+                cell.pack_start(OwnedWidget::new(label), false, true, 0)?;
+                cell.widget().set_tooltip_text(Some(&file.name))?;
+                cell.widget().show_all()?;
+                view.files.insert(OwnedWidget::new(cell.clone()), -1)?;
+                view.icons.push((file.name.clone(), cell.widget()));
+            }
+        }
+        Ok(())
+    }
+    pub(super) fn arrange(&mut self) -> Result<()> {
+        if self.views.is_empty() {
+            return Ok(());
+        }
+        self.policy = Policy::load(&self.path)?;
+        if !self.policy.icons {
+            return Ok(());
+        }
+        let current = self.policy.clone();
+        let mut next = current.clone();
+        next.icon_order = self.files(true)?.into_iter().map(|f| f.name).collect();
+        if Policy::load(&self.path)? != current {
+            return Err("Desktop action settings changed during icon arrangement".into());
+        }
+        next.save(&self.path)?;
+        self.policy = next;
+        self.refresh_icons(true)
+    }
+    pub(super) fn next(&mut self) -> Result<()> {
+        if self.views.is_empty() {
+            return Ok(());
+        }
+        let current = Policy::load(&self.path)?;
+        let mut next = current.clone();
+        let outputs = self
+            .views
+            .iter()
+            .map(|v| v.output.clone())
+            .collect::<Vec<_>>();
+        if !next.advance(&outputs) {
+            self.policy = current;
+            return Ok(());
+        }
+        Self::validate_images(&next, &outputs)?;
+        // Re-read before publication; a different writer's policy is never silently replaced.
+        if Policy::load(&self.path)? != current {
+            return Err("Desktop action settings changed during wallpaper selection".into());
+        }
+        next.save(&self.path)?;
+        self.policy = next;
+        Ok(())
+    }
+    fn validate_images(policy: &Policy, outputs: &[String]) -> Result<()> {
+        let files = outputs
+            .iter()
+            .filter_map(|o| policy.backdrop(o).and_then(|b| b.current.as_ref()))
+            .collect::<BTreeSet<_>>();
+        for file in files {
+            crate::image::load_image_file_pixels(file, crate::png::PngDecodeOptions::default())?;
+        }
+        Ok(())
+    }
+    pub(super) fn wallpaper_style(&self) -> Result<String> {
+        let outputs = self
+            .views
+            .iter()
+            .map(|v| v.output.clone())
+            .collect::<Vec<_>>();
+        Self::validate_images(&self.policy, &outputs)?;
+        let mut css = String::new();
+        for (index, view) in self.views.iter().enumerate() {
+            if let Some(file) = self
+                .policy
+                .backdrop(&view.output)
+                .and_then(|b| b.current.as_ref())
+            {
+                css.push_str(&format!("#hexdesktop-surface.hexdesktop-output-{index} {{ background-image: url(\"{}\"); background-size: cover; background-position: center; background-repeat: no-repeat; }}",policy::file_uri(file)?));
+            }
+        }
+        Ok(css)
+    }
+    fn inventory(&self) -> Result<MenuInventory> {
+        let languages = std::env::var("LANGUAGE")
+            .or_else(|_| std::env::var("LANG"))
+            .unwrap_or_else(|_| "C".into())
+            .split(':')
+            .map(str::to_owned)
+            .collect::<Vec<_>>();
+        Ok(MenuInventory::load(
+            &DesktopDirectories::from_environment(),
+            &languages,
+            &ApplicationsSettings::default(),
+        )?)
+    }
+    fn menu(&self) -> Result<Menu> {
+        let env = MenuEnvironment::default();
+        env.set_window_environment(&self.runtime.window_environment());
+        Ok(Menu::new(&env)?)
+    }
+    fn queue(pending: &Rc<RefCell<VecDeque<Request>>>, request: Request) {
+        let mut q = pending.borrow_mut();
+        if q.len() < 64 {
+            q.push_back(request)
+        }
+    }
+    fn command_item(&mut self, menu: &Menu, caption: &str, action: Action) -> Result<()> {
+        let item = MenuItem::new_with_label(caption)?;
+        let q = self.pending.clone();
+        let generation = self.generation;
+        item.connect_activate(move |_| Self::queue(&q, Request::Command(generation, action)));
+        menu.shell().append(&item)?;
+        self.items
+            .push(json!({"caption":caption,"action":action.name()}));
+        Ok(())
+    }
+    fn app_nodes(
+        &mut self,
+        menu: &Menu,
+        nodes: &[panel_applications::MenuNode],
+        inventory: &MenuInventory,
+        budget: &mut usize,
+    ) -> Result<()> {
+        for node in nodes {
+            if *budget == 0 {
+                return Err("Desktop menu item budget exceeded".into());
+            }
+            *budget -= 1;
+            match node {
+                panel_applications::MenuNode::Application(id) => {
+                    if let Some(app) = inventory.catalog.entries.get(id).filter(|a| a.visible) {
+                        let item = MenuItem::new_with_label(&app.name)?;
+                        let q = self.pending.clone();
+                        let generation = self.generation;
+                        let expected = app.clone();
+                        item.connect_activate(move |_| {
+                            Self::queue(&q, Request::Application(generation, expected.clone()))
+                        });
+                        menu.shell().append(&item)?;
+                        self.items
+                            .push(json!({"caption":app.name,"application":app.id}));
+                    }
+                }
+                panel_applications::MenuNode::Menu { name, children, .. } => {
+                    let child = self.menu()?;
+                    let item = MenuItem::new_with_label(name)?;
+                    self.app_nodes(&child, children, inventory, budget)?;
+                    child.widget().show_all()?;
+                    item.set_submenu(Some(&child))?;
+                    menu.shell().append(&item)?;
+                    self.menus.push(child);
+                }
+                panel_applications::MenuNode::Separator => {}
+            }
+        }
+        Ok(())
+    }
+    fn active_view(&self) -> usize {
+        if let Some(pointer) = self
+            .display
+            .get_default_seat()
+            .and_then(|s| s.get_pointer())
+        {
+            if let Ok((_, x, y)) = pointer.get_position() {
+                if let Some(index) = self.views.iter().position(|v| {
+                    i64::from(x) >= v.bounds.x()
+                        && i64::from(x) < v.bounds.right()
+                        && i64::from(y) >= v.bounds.y()
+                        && i64::from(y) < v.bounds.bottom()
+                }) {
+                    return index;
+                }
+            }
+        }
+        0
+    }
+    pub(super) fn popup(&mut self, primary: bool, windows: &[Window]) -> Result<()> {
+        self.close();
+        if windows.is_empty() {
+            return Ok(());
+        }
+        self.policy = Policy::load(&self.path)?;
+        if (primary && !self.policy.menu) || (!primary && !self.policy.windowlist) {
+            return Ok(());
+        }
+        let index = self.active_view();
+        let window = windows
+            .get(index)
+            .ok_or("No active desktop surface for the menu")?;
+        let menu = self.menu()?;
+        self.menus.push(menu.clone());
+        self.kind = Some(primary);
+        let build = (|| -> Result<()> {
+            if primary {
+                self.command_item(&menu, "Arrange desktop icons", Action::Arrange)?;
+                self.command_item(&menu, "Next background", Action::Next)?;
+                self.command_item(&menu, "Reload desktop", Action::Reload)?;
+                let inventory = self.inventory()?;
+                self.app_nodes(&menu, &inventory.model.entries, &inventory, &mut 4096)?;
+            } else {
+                let scene = self
+                    .runtime
+                    .context()
+                    .wait_future(self.backend.snapshot(), WAIT)??;
+                let mut tasks = scene.tasks;
+                tasks.sort_by_key(|t| {
+                    (
+                        t.workspace.unwrap_or(scene.workspace),
+                        t.title.to_lowercase(),
+                        t.window,
+                    )
+                });
+                for task in tasks {
+                    let item = MenuItem::new_with_label(&task.title)?;
+                    let q = self.pending.clone();
+                    let generation = self.generation;
+                    let expected = task.clone();
+                    item.connect_activate(move |_| {
+                        Self::queue(&q, Request::Window(generation, expected.clone()))
+                    });
+                    menu.shell().append(&item)?;
+                    self.items
+                        .push(json!({"caption":task.title,"window":task.window}));
+                }
+                if self.items.is_empty() {
+                    let item = MenuItem::new_with_label("No windows")?;
+                    item.widget().set_sensitive(false)?;
+                    menu.shell().append(&item)?;
+                    self.items.push(json!({"caption":"No windows"}));
+                }
+            }
+            menu.widget().show_all()?;
+            menu.attach_to_widget(&window.widget(), None)?;
+            let native = window
+                .widget()
+                .get_window()
+                .ok_or("Desktop menu anchor disappeared")?;
+            let position = if let Some(pointer) = self
+                .display
+                .get_default_seat()
+                .and_then(|s| s.get_pointer())
+            {
+                let p = self
+                    .runtime
+                    .context()
+                    .wait_future(native.get_device_position(&pointer), WAIT)??;
+                (p.x, p.y)
+            } else {
+                let a = window.widget().allocation();
+                (a.width / 2, a.height / 2)
+            };
+            menu.popup_at_rect(crate::menu::MenuNativePopupAnchor {
+                rect: crate::geometry::GdkRectangle {
+                    x: position.0,
+                    y: position.1,
+                    width: 1,
+                    height: 1,
+                },
+                rect_anchor: crate::gdk_window::GdkGravity::SouthWest,
+                menu_anchor: crate::gdk_window::GdkGravity::NorthWest,
+            })?;
+            let deadline = std::time::Instant::now() + Duration::from_secs(2);
+            while !menu.widget().get_mapped() && std::time::Instant::now() < deadline {
+                self.runtime.main_loop().main_iteration_do(false)?;
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            if !menu.widget().get_mapped() {
+                return Err("Desktop menu did not map".into());
+            }
+            Ok(())
+        })();
+        if build.is_err() {
+            self.close()
+        }
+        build
+    }
+    pub(super) fn callbacks(&mut self) -> Vec<Action> {
+        let mut requests = vec![];
+        for _ in 0..16 {
+            if let Some(r) = self.pending.borrow_mut().pop_front() {
+                requests.push(r)
+            } else {
+                break;
+            }
+        }
+        let mut commands = vec![];
+        for request in requests {
+            if request.generation() != self.generation {
+                continue;
+            }
+            let result = (|| -> Result<()> {
+                match request {
+                    Request::Command(_, action) => {
+                        commands.push(action);
+                        Ok(())
+                    }
+                    Request::Application(_, expected) => {
+                        let inventory = self.inventory()?;
+                        let current = inventory
+                            .catalog
+                            .entries
+                            .get(&expected.id)
+                            .ok_or("Application was removed")?;
+                        if current != &expected {
+                            return Err("Application changed while its menu was open".into());
+                        }
+                        panel_applications::execute_plan(
+                            panel_applications::launch_plan(current, &[], None)?,
+                            &self.display.get_name(),
+                        )?;
+                        Ok(())
+                    }
+                    Request::Window(_, expected) => {
+                        let scene = self
+                            .runtime
+                            .context()
+                            .wait_future(self.backend.snapshot(), WAIT)??;
+                        if !scene.tasks.contains(&expected) {
+                            return Err("Window changed while its menu was open".into());
+                        }
+                        self.runtime.context().wait_future(
+                            self.backend
+                                .task_action(expected.window, DesktopTaskAction::Activate),
+                            WAIT,
+                        )??;
+                        Ok(())
+                    }
+                }
+            })();
+            self.error = result.err().map(|e| e.to_string());
+        }
+        commands
+    }
+    pub(super) fn status(&self) -> Value {
+        json!({"profile":self.path,"backdrops":self.policy.value()["backdrops"],"menu":{"primary":self.kind,"open":self.menus.first().is_some_and(|m|m.widget().get_mapped()),"window":self.menus.first().and_then(|m|m.widget().get_window()).map(|w|w.native_window().id()),"items":self.items},"icons":self.views.iter().map(|v|json!({"output":v.output,"items":v.icons.iter().map(|(name,w)|{let a=w.allocation();let (x,y)=w.translate_coordinates(&v.root.widget(),0,0).ok().flatten().unwrap_or((a.x,a.y));json!({"name":name,"bounds":[x,y,a.width,a.height]})}).collect::<Vec<_>>()})).collect::<Vec<_>>(),"error":self.error})
+    }
+    pub(super) fn close(&mut self) {
+        self.generation = self.generation.wrapping_add(1);
+        self.pending.borrow_mut().clear();
+        for menu in self.menus.drain(..) {
+            if !menu.widget().is_destroyed() {
+                let _ = menu.popdown();
+                menu.widget().destroy();
+            }
+        }
+        self.items.clear();
+        self.kind = None;
+    }
+}
+impl Drop for Actions {
+    fn drop(&mut self) {
+        self.close()
+    }
+}

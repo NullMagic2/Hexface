@@ -29,6 +29,7 @@ struct Host {
     status: Option<PathBuf>,
     windows: Vec<Window>,
     ownership: Option<DesktopOwner>,
+    actions: super::actions::Actions,
     style: crate::css::CssProvider,
     debug: bool,
     quitting: bool,
@@ -43,7 +44,15 @@ impl Host {
         let preferences = DesktopComponentPreferences::load(
             &DesktopComponentPreferences::path_for(&self.config),
         )?;
-        self.style.load_from_data(&format!("#hexdesktop-surface, #hexdesktop-surface box {{ background-color: {}; color: #ffffff; }}",preferences.desktop_color),600)?;
+        self.actions.reload(preferences.desktop_directory.clone())?;
+        self.apply_appearance(&preferences.desktop_color)?;
+        for window in &self.windows {
+            window.widget().queue_draw()?;
+        }
+        Ok(())
+    }
+    fn apply_appearance(&self, color: &str) -> Result<()> {
+        self.style.load_from_data(&format!("#hexdesktop-surface {{ background-color: {color}; color: #ffffff; background-image: none; }} {} {}", super::actions::STYLE, self.actions.wallpaper_style()?),600)?;
         for window in &self.windows {
             window.widget().queue_draw()?;
         }
@@ -67,8 +76,8 @@ impl Host {
             .collect::<Vec<_>>();
         let mut next = Vec::new();
         let primary = monitors.iter().position(|m| m.primary).unwrap_or(0);
-        for monitor in &monitors {
-            match self.surface(&monitor) {
+        for (index, monitor) in monitors.iter().enumerate() {
+            match self.surface(monitor, index == primary, index) {
                 Ok(window) => next.push(window),
                 Err(error) => {
                     for window in next {
@@ -93,16 +102,25 @@ impl Host {
         }
         self.windows = next;
         self.active = true;
+        self.load_settings()?;
         Ok(())
     }
-    fn surface(&self, monitor: &GdkMonitorSnapshot) -> Result<Window> {
+    fn surface(
+        &mut self,
+        monitor: &GdkMonitorSnapshot,
+        primary: bool,
+        index: usize,
+    ) -> Result<Window> {
         let window = Window::with_environment(&self.runtime.window_environment())?;
         window.set_title(Some("Hexdesktop"))?;
         window.widget().set_name(Some("hexdesktop-surface"))?;
         window.request_decorated(false)?;
         window.set_default_size(1, 1)?;
-        let root =
-            crate::widget_box::WidgetBox::new(crate::box_layout::BoxOrientation::Vertical, 0);
+        window
+            .widget()
+            .get_style_context()?
+            .add_class(&format!("hexdesktop-output-{index}"))?;
+        let root = self.actions.view(monitor, primary)?;
         window.set_child(Some(&OwnedWidget::new(root)))?;
         window.widget().realize()?;
         let result = (|| -> Result<()> {
@@ -160,16 +178,15 @@ impl Host {
                 }
                 Ok(())
             })(),
-            Action::Next => Err("Wallpaper cycling is not implemented; requires XD13–XD15".into()),
-            Action::Menu(true) => {
-                Err("Desktop applications menu is not implemented; requires XD45".into())
-            }
-            Action::Menu(false) => {
-                Err("Desktop window-list menu is not implemented; requires XD46".into())
-            }
-            Action::Arrange => {
-                Err("Desktop icon arrangement is not implemented; requires XD21–XD24".into())
-            }
+            Action::Next => (|| -> Result<()> {
+                self.actions.next()?;
+                let preferences = DesktopComponentPreferences::load(
+                    &DesktopComponentPreferences::path_for(&self.config),
+                )?;
+                self.apply_appearance(&preferences.desktop_color)
+            })(),
+            Action::Menu(primary) => self.actions.popup(primary, &self.windows),
+            Action::Arrange => self.actions.arrange(),
         };
         self.sequence = self
             .sequence
@@ -194,7 +211,7 @@ impl Host {
         result
     }
     fn state(&self) -> Value {
-        json!({"component":"hexdesktop","version":super::VERSION,"backend":"x11","role":"desktop-only","active":self.active&&!self.quitting,"phase":if self.quitting{"stopping"}else if self.active{"active"}else{"waiting-for-wm"},"display":self.display.get_name(),"config":self.config,"debug":self.debug,"warning":self.warning,"surfaces":self.windows.iter().filter_map(|w|w.widget().get_window()).map(|w|json!({"id":w.native_window().id(),"scale":{"numerator":w.get_scale_factor().numerator(),"denominator":w.get_scale_factor().denominator()}})).collect::<Vec<_>>(),"capabilities":{"reload":true,"debug":true,"quit":true,"next":false,"menu":false,"windowlist":false,"arrange":false,"native_wayland":false},"commands":self.commands,"x11_ownership":self.ownership.as_ref().map(DesktopOwner::snapshot)})
+        json!({"component":"hexdesktop","version":super::VERSION,"backend":"x11","role":"desktop-only","active":self.active&&!self.quitting,"phase":if self.quitting{"stopping"}else if self.active{"active"}else{"waiting-for-wm"},"display":self.display.get_name(),"config":self.config,"debug":self.debug,"warning":self.warning,"surfaces":self.windows.iter().filter_map(|w|w.widget().get_window()).map(|w|json!({"id":w.native_window().id(),"scale":{"numerator":w.get_scale_factor().numerator(),"denominator":w.get_scale_factor().denominator()}})).collect::<Vec<_>>(),"capabilities":{"reload":true,"debug":true,"quit":true,"next":true,"menu":true,"windowlist":true,"arrange":true,"native_wayland":false},"commands":self.commands,"x11_ownership":self.ownership.as_ref().map(DesktopOwner::snapshot),"desktop_actions":self.actions.status()})
     }
     fn publish(&self) -> Result<()> {
         if let Some(path) = &self.status {
@@ -209,6 +226,7 @@ impl Host {
     }
     fn stop(&mut self) {
         self.quitting = true;
+        self.actions.close();
         drop(self.ownership.take());
         for window in self.windows.drain(..) {
             window.widget().destroy();
@@ -274,11 +292,12 @@ pub(super) fn run(options: Options, service: Service) -> Result<()> {
         .add_css_provider_for_screen(&display.get_default_screen().identity(), &style, 600);
     let mut host = Host {
         runtime: runtime.clone(),
-        display,
-        config,
+        display: display.clone(),
+        config: config.clone(),
         status: options.status_file,
         windows: vec![],
         ownership: None,
+        actions: super::actions::Actions::new(&runtime, &display, &config),
         style,
         debug: options.action == Some(Action::Debug(true)),
         quitting: false,
@@ -327,6 +346,11 @@ pub(super) fn run(options: Options, service: Service) -> Result<()> {
             if let Some(owner) = host.ownership.as_mut() { owner.check()?; }
             let state=host.state().to_string();service.poll(|action|host.execute(action),&state)?;
             if options.duration.is_some_and(|seconds|start.elapsed()>=Duration::from_secs(seconds)){host.quitting=true;host.runtime.main_loop().main_quit();}
+            if host.active&&!host.quitting {
+                service.check_owner()?;
+                if let Some(owner)=host.ownership.as_mut(){owner.check()?;}
+                for action in host.actions.callbacks() {if let Err(error)=host.execute(action){host.warning=Some(error.to_string());}}
+            }
             if !host.active&&!host.quitting {
                 let ready=match wm.as_mut(){Some(wm)=>atoms.iter().map(|a|wm.get_selection_owner(*a).map(|o|o.window.is_some())).collect::<std::result::Result<Vec<_>,_>>()?.into_iter().all(|v|v),None=>true};
                 if ready||start.elapsed()>=WM_WAIT {

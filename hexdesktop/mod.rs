@@ -6,9 +6,11 @@
 //! Provenance: xfdesktop 4.20.3 main.c and xfdesktop-application.c, GPL-2.0-or-later;
 //! independently implemented Rust command ordering and desktop startup boundary.
 
+mod actions;
 mod native;
-mod ownership;
 mod options;
+mod ownership;
+pub mod policy;
 mod service;
 pub use options::{Action, Backend, Invocation, Options, parse};
 pub use service::{INTERFACE, PATH, SERVICE, Service, Startup, acquire};
@@ -21,10 +23,10 @@ Usage: hexdesktop [OPTIONS]\n\
   -V, --version                Show version and backend capabilities\n\
   -Q, --quit                   Quit the current desktop\n\
   -R, --reload                 Reload desktop settings\n\
-  -N, --next                   Advance wallpaper (requires wallpaper milestones)\n\
-  -M, --menu                   Desktop menu (requires menu milestones)\n\
-  -W, --windowlist             Window list (requires menu milestones)\n\
-  -A, --arrange                Arrange icons (requires icon-layout milestones)\n\
+  -N, --next                   Advance enabled wallpaper cycles\n\
+  -M, --menu                   Open the desktop applications menu\n\
+  -W, --windowlist             Open the desktop window-list menu\n\
+  -A, --arrange                Sort and arrange desktop file icons\n\
   -e, --enable-debug           Enable desktop diagnostics\n\
   -d, --disable-debug          Disable desktop diagnostics\n\
   -D, --disable-wm-check       Start without waiting for an X11 window manager\n\
@@ -44,7 +46,7 @@ pub fn command(arguments: impl IntoIterator<Item = String>) -> Result<()> {
         }
         Invocation::Version => {
             println!(
-                "Hexdesktop {VERSION}\nRust / installed HexTk 0.5.0 SDK\nNative backend: Linux/X11\nNative Wayland: not implemented (XD57–XD64)\nDesktop wallpaper cycling, icon arrangement and menus: pending later XD milestones"
+                "Hexdesktop {VERSION}\nRust / installed HexTk 0.5.0 SDK\nNative backend: Linux/X11\nNative Wayland: not implemented (XD57–XD64)\nDesktop actions: reload, next, menu, windowlist, arrange, debug, quit"
             );
             Ok(())
         }

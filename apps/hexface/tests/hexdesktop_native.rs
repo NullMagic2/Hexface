@@ -363,22 +363,35 @@ fn desktop_surfaces_and_real_remote_actions_are_independent_of_panel_wm_and_sess
         })
     });
     assert_eq!(scene.state("first").unwrap()["debug"], true);
-    for (action, parameter, expected) in [
-        ("next", "[]", "XD13"),
-        ("menu", "[<true>]", "XD45"),
-        ("menu", "[<false>]", "XD46"),
-        ("arrange", "[]", "XD21"),
+    for (action, parameter) in [
+        ("next", "[]"),
+        ("menu", "[<true>]"),
+        ("menu", "[<false>]"),
+        ("arrange", "[]"),
     ] {
-        let output = scene.activate(action, parameter);
-        assert!(!output.status.success());
-        assert!(
-            output_text(&output).contains(expected),
-            "{}",
-            output_text(&output)
-        );
-        scene.until("Missing desktop action is explicitly rejected", || {
-            scene.last("first", action, false)
+        good(scene.activate(action, parameter));
+        scene.until("Desktop action executes", || {
+            scene.last("first", action, true)
         });
+        if action == "menu" {
+            scene.until("Desktop menu is really mapped", || {
+                scene
+                    .state("first")
+                    .is_some_and(|v| v["desktop_actions"]["menu"]["open"] == true)
+            });
+            good(
+                scene
+                    .command("xdotool")
+                    .args(["key", "Escape"])
+                    .output()
+                    .unwrap(),
+            );
+            scene.until("Menu closes on Escape", || {
+                scene
+                    .state("first")
+                    .is_some_and(|v| v["desktop_actions"]["menu"]["open"] == false)
+            });
+        }
     }
     let arguments = ["hexdesktop", "--disable-debug"]
         .map(|s| {
@@ -454,6 +467,13 @@ fn quit_cancels_wm_wait_and_simultaneous_startups_keep_one_owner() {
             .as_array()
             .unwrap()
             .is_empty()
+    );
+    for action in ["--menu", "--windowlist", "--next", "--arrange"] {
+        good(scene.run(&[action]));
+    }
+    assert!(
+        !scene.root.join("scales.hexdesktop.json").exists(),
+        "Actions without an active desktop follow the source no-op path"
     );
     good(scene.run(&["-Q"]));
     scene.until("Quit during WM wait", || {
@@ -917,4 +937,315 @@ fn x11_duration_cancellation_during_wm_wait_leaves_no_late_identity() {
             .property_type
             .is_none()
     );
+}
+
+fn png(path: &std::path::Path, rgb: [u8; 3]) {
+    let pixels = vec![hexface::surface::RgbaPixel::new(rgb[0], rgb[1], rgb[2], 255); 4];
+    let encoded = hexface::png::encode_png_rgba(
+        hexface::geometry::PixelDimensions::new(2, 2).unwrap(),
+        &pixels,
+        hexface::color::RgbProfile::Srgb,
+        Default::default(),
+    )
+    .unwrap();
+    std::fs::write(path, encoded.bytes()).unwrap();
+}
+fn action_profile(scene: &Scene, value: Value) {
+    let policy = hexface::hexdesktop::policy::Policy::parse(&value).unwrap();
+    policy
+        .save(&scene.root.join("scales.hexdesktop.json"))
+        .unwrap();
+}
+fn key(scene: &Scene, sequence: &[&str]) {
+    good(
+        scene
+            .command("xdotool")
+            .arg("key")
+            .args(sequence)
+            .output()
+            .unwrap(),
+    );
+}
+fn menu_ready(scene: &Scene, label: &str) -> Value {
+    scene.until("Menu maps as a real popup", || {
+        scene
+            .state(label)
+            .is_some_and(|v| v["desktop_actions"]["menu"]["open"] == true)
+    });
+    let state = scene.state(label).unwrap();
+    let id = state["desktop_actions"]["menu"]["window"]
+        .as_u64()
+        .unwrap()
+        .to_string();
+    good(
+        scene
+            .command("xwininfo")
+            .args(["-id", &id])
+            .output()
+            .unwrap(),
+    );
+    state["desktop_actions"]["menu"].clone()
+}
+#[test]
+fn manual_next_changes_wallpaper_pixels_wraps_persists_and_rejects_bad_images() {
+    let mut scene = Scene::new();
+    let red = scene.root.join("red fixture.png");
+    let blue = scene.root.join("blue.png");
+    png(&red, [200, 30, 40]);
+    png(&blue, [20, 40, 190]);
+    action_profile(
+        &scene,
+        serde_json::json!({"version":1,"backdrops":{"*":{"enabled":true,"images":[red,blue],"current":red}}}),
+    );
+    scene.start("cycle", true);
+    scene.until("Wallpaper appears", || {
+        scene.state("cycle").is_some_and(|v| {
+            v["active"] == true
+                && scene.center_pixel(v["surfaces"][0]["id"].as_u64().unwrap()) == [200, 30, 40]
+        })
+    });
+    let desktop = scene.state("cycle").unwrap()["surfaces"][0]["id"]
+        .as_u64()
+        .unwrap();
+    good(scene.run(&["--next"]));
+    scene.until("Manual next paints next image", || {
+        scene.center_pixel(desktop) == [20, 40, 190]
+    });
+    let profile =
+        hexface::hexdesktop::policy::Policy::load(&scene.root.join("scales.hexdesktop.json"))
+            .unwrap();
+    assert_eq!(
+        profile.backdrop("screen").unwrap().current.as_ref(),
+        Some(&blue)
+    );
+    good(scene.activate("next", "[]"));
+    scene.until("Manual next wraps", || {
+        scene.center_pixel(desktop) == [200, 30, 40]
+    });
+    std::fs::write(&blue, b"invalid PNG").unwrap();
+    let before = std::fs::read(scene.root.join("scales.hexdesktop.json")).unwrap();
+    let failed = scene.run(&["--next"]);
+    assert!(!failed.status.success());
+    assert_eq!(
+        std::fs::read(scene.root.join("scales.hexdesktop.json")).unwrap(),
+        before
+    );
+    assert_eq!(scene.center_pixel(desktop), [200, 30, 40]);
+    action_profile(
+        &scene,
+        serde_json::json!({"version":1,"backdrops":{"*":{"enabled":false,"images":[red],"current":red}}}),
+    );
+    good(scene.run(&["--reload"]));
+    good(scene.run(&["--next"]));
+    assert_eq!(scene.center_pixel(desktop), [200, 30, 40]);
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(0).success());
+}
+#[test]
+fn primary_menu_launches_current_application_and_rejects_a_stale_entry() {
+    let mut scene = Scene::new();
+    std::fs::create_dir_all(scene.root.join("data/applications")).unwrap();
+    std::fs::create_dir_all(scene.root.join("config/menus")).unwrap();
+    let marker = scene.root.join("application activated");
+    let other = scene.root.join("stale target");
+    let entry = scene.root.join("data/applications/fixture.desktop");
+    let desktop_entry = |path: &std::path::Path| {
+        format!(
+            "[Desktop Entry]\nType=Application\nName=Fixture application\nExec=/usr/bin/touch \"{}\"\n",
+            path.display()
+        )
+    };
+    std::fs::write(&entry, desktop_entry(&marker)).unwrap();
+    std::fs::write(scene.root.join("config/menus/xfce-applications.menu"),"<Menu><Name>Applications</Name><Include><Filename>fixture.desktop</Filename></Include></Menu>").unwrap();
+    scene.start("apps", true);
+    scene.until("Desktop active", || {
+        scene.state("apps").is_some_and(|v| v["active"] == true)
+    });
+    good(scene.run(&["--menu"]));
+    let menu = menu_ready(&scene, "apps");
+    assert_eq!(menu["primary"], true);
+    assert!(
+        menu["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|i| i["caption"] == "Fixture application")
+    );
+    key(&scene, &["End", "Return"]);
+    scene.until("Menu entry really launches the configured argv", || {
+        marker.exists()
+    });
+    good(scene.run(&["--menu"]));
+    menu_ready(&scene, "apps");
+    std::fs::write(&entry, desktop_entry(&other)).unwrap();
+    key(&scene, &["End", "Return"]);
+    scene.until("Changed application is rejected", || {
+        scene.state("apps").is_some_and(|v| {
+            v["desktop_actions"]["error"]
+                .as_str()
+                .is_some_and(|s| s.contains("changed"))
+        })
+    });
+    assert!(!other.exists());
+    action_profile(
+        &scene,
+        serde_json::json!({"version":1,"menu":false,"windowlist":false}),
+    );
+    good(scene.run(&["--menu"]));
+    scene.until("Disabled menu does not create a popup", || {
+        scene
+            .state("apps")
+            .is_some_and(|v| v["desktop_actions"]["menu"]["open"] == false)
+    });
+    good(scene.run(&["--windowlist"]));
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(0).success());
+}
+#[test]
+fn window_list_maps_current_clients_and_activation_sends_a_real_ewmh_request() {
+    let mut scene = Scene::new();
+    let mut c = observe(&scene);
+    let app = peer(&mut c);
+    c.set_title(app, &X11WindowTitle::new("Fixture editor".into()).unwrap())
+        .unwrap();
+    c.map_window(app).unwrap();
+    root_set(
+        &mut c,
+        "_NET_CLIENT_LIST",
+        "WINDOW",
+        X11PropertyData::from_words(vec![app.id()]).unwrap(),
+    );
+    let root = c.peer_window(c.screen().root).unwrap();
+    c.set_peer_event_mask(root, X11EventMask::SUBSTRUCTURE)
+        .unwrap();
+    c.synchronize().unwrap();
+    let active = atom(&mut c, "_NET_ACTIVE_WINDOW");
+    scene.start("windows", true);
+    scene.until("Desktop active", || {
+        scene.state("windows").is_some_and(|v| v["active"] == true)
+    });
+    good(scene.run(&["--windowlist"]));
+    let menu = menu_ready(&scene, "windows");
+    assert_eq!(menu["primary"], false);
+    assert!(
+        menu["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|i| i["window"] == app.id())
+    );
+    key(&scene, &["Home", "Return"]);
+    let deadline = Instant::now() + DEADLINE;
+    loop {
+        assert!(
+            Instant::now() < deadline,
+            "Window menu did not send activation"
+        );
+        if let Some(X11ServerMessage::Event(event)) =
+            c.poll_message(Duration::from_millis(20)).unwrap()
+        {
+            if let X11EventKind::ClientMessage {
+                window,
+                message_type,
+                ..
+            } = event.kind
+            {
+                if message_type == active.id() {
+                    assert_eq!(window, app.id());
+                    break;
+                }
+            }
+        }
+    }
+    good(scene.run(&["--windowlist"]));
+    menu_ready(&scene, "windows");
+    c.set_title(app, &X11WindowTitle::new("Changed editor".into()).unwrap())
+        .unwrap();
+    c.synchronize().unwrap();
+    key(&scene, &["Home", "Return"]);
+    scene.until("Stale window callback is rejected", || {
+        scene.state("windows").is_some_and(|v| {
+            v["desktop_actions"]["error"]
+                .as_str()
+                .is_some_and(|s| s.contains("Window changed"))
+        })
+    });
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(0).success());
+}
+#[test]
+fn arrange_reorders_actual_desktop_cells_and_persists_the_sorted_layout() {
+    let mut scene = Scene::new();
+    let folder = scene.root.join("Desktop");
+    std::fs::create_dir_all(folder.join("Folder")).unwrap();
+    std::fs::write(folder.join("zeta.txt"), b"z").unwrap();
+    std::fs::write(folder.join("Alpha.txt"), b"a").unwrap();
+    std::fs::write(folder.join("Beta.txt"), b"b").unwrap();
+    std::fs::write(folder.join("alpha.txt"), b"a").unwrap();
+    action_profile(
+        &scene,
+        serde_json::json!({"version":1,"icon_order":["zeta.txt","alpha.txt","Beta.txt","Alpha.txt","Folder"]}),
+    );
+    scene.start("icons", true);
+    let order = |scene: &Scene, label: &str| {
+        scene
+            .state(label)
+            .and_then(|v| {
+                v["desktop_actions"]["icons"][0]["items"]
+                    .as_array()
+                    .cloned()
+            })
+            .map(|items| {
+                items
+                    .iter()
+                    .map(|i| i["name"].as_str().unwrap().to_owned())
+                    .collect::<Vec<_>>()
+            })
+    };
+    scene.until("Configured icon order is rendered", || {
+        order(&scene, "icons")
+            == Some(vec![
+                "zeta.txt".into(),
+                "alpha.txt".into(),
+                "Beta.txt".into(),
+                "Alpha.txt".into(),
+                "Folder".into(),
+            ])
+    });
+    good(scene.run(&["--arrange"]));
+    let expected = vec![
+        "Folder".to_owned(),
+        "Alpha.txt".to_owned(),
+        "Beta.txt".to_owned(),
+        "alpha.txt".to_owned(),
+        "zeta.txt".to_owned(),
+    ];
+    scene.until("Arrange updates the actual cells", || {
+        order(&scene, "icons") == Some(expected.clone())
+    });
+    scene.until("Arranged cells have current allocations", || {
+        scene.state("icons").is_some_and(|v| {
+            let items = v["desktop_actions"]["icons"][0]["items"]
+                .as_array()
+                .unwrap();
+            items.iter().all(|i| i["bounds"][2].as_i64().unwrap() > 0)
+                && items.windows(2).all(|p| {
+                    p[0]["bounds"][0].as_i64().unwrap() < p[1]["bounds"][0].as_i64().unwrap()
+                })
+        })
+    });
+    assert_eq!(
+        hexface::hexdesktop::policy::Policy::load(&scene.root.join("scales.hexdesktop.json"))
+            .unwrap()
+            .icon_order,
+        expected
+    );
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(0).success());
+    scene.start("restored-icons", true);
+    scene.until("Sorted layout survives restart", || {
+        order(&scene, "restored-icons") == Some(expected.clone())
+    });
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
 }

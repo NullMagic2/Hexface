@@ -477,13 +477,38 @@ impl Actions {
                 rect_anchor: crate::gdk_window::GdkGravity::SouthWest,
                 menu_anchor: crate::gdk_window::GdkGravity::NorthWest,
             })?;
+            // Mapping precedes the SDK's asynchronous native grab handoff. Do not
+            // acknowledge the command until both input devices target this popup;
+            // otherwise an immediate keyboard action can reach the old window.
             let deadline = std::time::Instant::now() + Duration::from_secs(2);
-            while !menu.widget().get_mapped() && std::time::Instant::now() < deadline {
+            loop {
+                let target = menu
+                    .widget()
+                    .get_window()
+                    .map(|w| u64::from(w.native_window().id()));
+                let seat = self.display.get_default_seat();
+                let devices = seat
+                    .as_ref()
+                    .and_then(|seat| Some([seat.get_pointer()?, seat.get_keyboard()?]));
+                let ready = menu.widget().get_mapped()
+                    && target.is_some()
+                    && devices.as_ref().is_some_and(|devices| {
+                        devices.iter().all(|device| {
+                            device
+                                .grab_info_libgtk_only()
+                                .ok()
+                                .flatten()
+                                .is_some_and(|grab| Some(grab.window.native_id()) == target)
+                        })
+                    });
+                if ready {
+                    break;
+                }
+                if std::time::Instant::now() >= deadline {
+                    return Err("Desktop menu did not acquire its native input grab".into());
+                }
                 self.runtime.main_loop().main_iteration_do(false)?;
                 std::thread::sleep(Duration::from_millis(2));
-            }
-            if !menu.widget().get_mapped() {
-                return Err("Desktop menu did not map".into());
             }
             Ok(())
         })();

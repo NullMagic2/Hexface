@@ -393,6 +393,36 @@ fn desktop_surfaces_and_real_remote_actions_are_independent_of_panel_wm_and_sess
             });
         }
     }
+    // The D-Bus reply must mean keyboard-ready, not merely widget-mapped.
+    // Send Escape immediately after each reply, without a diagnostic-state wait.
+    for primary in [true, false, true, false, true, false] {
+        let before = scene.state("first").unwrap()["commands"]
+            .as_array()
+            .unwrap()
+            .last()
+            .unwrap()["sequence"]
+            .as_u64()
+            .unwrap();
+        good(scene.activate("menu", if primary { "[<true>]" } else { "[<false>]" }));
+        good(
+            scene
+                .command("xdotool")
+                .args(["key", "Escape"])
+                .output()
+                .unwrap(),
+        );
+        scene.until("First key after the menu reply closes the popup", || {
+            scene.state("first").is_some_and(|v| {
+                v["commands"]
+                    .as_array()
+                    .and_then(|a| a.last())
+                    .is_some_and(|a| {
+                        a["sequence"].as_u64().is_some_and(|n| n > before) && a["completed"] == true
+                    })
+                    && v["desktop_actions"]["menu"]["open"] == false
+            })
+        });
+    }
     let arguments = ["hexdesktop", "--disable-debug"]
         .map(|s| {
             format!(

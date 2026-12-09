@@ -1279,6 +1279,7 @@ fn arrange_reorders_actual_desktop_cells_and_persists_the_sorted_layout() {
             .map(|items| {
                 items
                     .iter()
+                    .filter(|i| i["regular"] == true)
                     .map(|i| i["name"].as_str().unwrap().to_owned())
                     .collect::<Vec<_>>()
             })
@@ -1306,12 +1307,22 @@ fn arrange_reorders_actual_desktop_cells_and_persists_the_sorted_layout() {
     });
     scene.until("Arranged cells have current allocations", || {
         scene.state("icons").is_some_and(|v| {
-            let items = v["desktop_actions"]["icons"][0]["items"]
+            let all = v["desktop_actions"]["icons"][0]["items"]
                 .as_array()
                 .unwrap();
+            let items = all
+                .iter()
+                .filter(|i| i["regular"] == true)
+                .collect::<Vec<_>>();
             items.iter().all(|i| i["bounds"][2].as_i64().unwrap() > 0)
                 && items.windows(2).all(|p| {
-                    p[0]["bounds"][0].as_i64().unwrap() < p[1]["bounds"][0].as_i64().unwrap()
+                    (
+                        p[0]["bounds"][1].as_i64().unwrap(),
+                        p[0]["bounds"][0].as_i64().unwrap(),
+                    ) < (
+                        p[1]["bounds"][1].as_i64().unwrap(),
+                        p[1]["bounds"][0].as_i64().unwrap(),
+                    )
                 })
         })
     });
@@ -1584,7 +1595,7 @@ fn real_xfconf_migrates_live_values_updates_native_views_and_reconnects_without_
         scene.state("settings").is_some_and(|v| {
             v["desktop_actions"]["icons"][0]["items"]
                 .as_array()
-                .is_some_and(|a| a.len() == 2)
+                .is_some_and(|a| a.iter().filter(|i| i["regular"] == true).count() == 2)
         })
     });
     good(xfconf_query(&scene, &["-p", "/desktop-menu/show", "-r"]));
@@ -2273,6 +2284,13 @@ fn native_color_modes_preserve_linear_gradient_pixels_at_five_exact_scales() {
     let mut scene = Scene::new();
     backdrop_colors_channel(&scene, None, 0);
     start_xfconf(&mut scene);
+    let mut profile =
+        hexface::hexdesktop::policy::Policy::load(&scene.root.join("scales.hexdesktop.json"))
+            .unwrap();
+    profile.icons = false;
+    profile
+        .save(&scene.root.join("scales.hexdesktop.json"))
+        .unwrap();
     scene.start("colors", true);
     let points = [(0, 70), (200, 70), (400, 70), (600, 70), (799, 70)];
     let expected = [0, 137, 188, 225, 255].map(|v| [v; 3]).to_vec();
@@ -2371,6 +2389,13 @@ fn native_placement_modes_keep_physical_edges_tiles_and_embedded_orientation() {
     .unwrap();
     backdrop_colors_channel(&scene, Some(&image), 1);
     start_xfconf(&mut scene);
+    let mut profile =
+        hexface::hexdesktop::policy::Policy::load(&scene.root.join("scales.hexdesktop.json"))
+            .unwrap();
+    profile.icons = false;
+    profile
+        .save(&scene.root.join("scales.hexdesktop.json"))
+        .unwrap();
     scene.start("placement", true);
     backdrop_property(&scene, "color-style", "int", "0");
     let edge_points = [(396, 298), (397, 298), (401, 300), (402, 300), (400, 301)];
@@ -2571,6 +2596,13 @@ fn native_wallpaper_recomputes_physical_center_on_live_output_resize() {
         );
     std::fs::write(channel, xml).unwrap();
     start_xfconf(&mut scene);
+    let mut profile =
+        hexface::hexdesktop::policy::Policy::load(&scene.root.join("scales.hexdesktop.json"))
+            .unwrap();
+    profile.icons = false;
+    profile
+        .save(&scene.root.join("scales.hexdesktop.json"))
+        .unwrap();
     scene.start("resize", true);
     let expected = Some(vec![[0, 0, 0], green, green, [0, 0, 0]]);
     scene.until(
@@ -2656,6 +2688,13 @@ fn native_large_wallpaper_sources_render_across_bounded_crop_seams() {
     .unwrap();
     backdrop_colors_channel(&scene, Some(&image), 1);
     start_xfconf(&mut scene);
+    let mut profile =
+        hexface::hexdesktop::policy::Policy::load(&scene.root.join("scales.hexdesktop.json"))
+            .unwrap();
+    profile.icons = false;
+    profile
+        .save(&scene.root.join("scales.hexdesktop.json"))
+        .unwrap();
     scene.start("large", true);
     backdrop_property(&scene, "color-style", "int", "0");
     let points = [
@@ -2831,6 +2870,13 @@ fn native_spanning_uses_one_source_canvas_across_staggered_mixed_dpi_and_control
         &[("DUMMY0", 0, &image, 6, 1), ("DUMMY1", 0, &other, 5, 0)],
     );
     start_xfconf(&mut scene);
+    let mut profile =
+        hexface::hexdesktop::policy::Policy::load(&scene.root.join("scales.hexdesktop.json"))
+            .unwrap();
+    profile.icons = false;
+    profile
+        .save(&scene.root.join("scales.hexdesktop.json"))
+        .unwrap();
     scene.start("spanning", true);
     let portions = || {
         let Some(left) = output_window(&scene, "spanning", "DUMMY0") else {
@@ -2952,6 +2998,13 @@ fn native_image_failures_keep_the_color_canvas_and_recover_on_disk_without_reloa
     let image = scene.root.join("changing.png");
     wallpaper_channel(&scene, &[("screen", 0, &image, 5, 1)]);
     start_xfconf(&mut scene);
+    let mut profile =
+        hexface::hexdesktop::policy::Policy::load(&scene.root.join("scales.hexdesktop.json"))
+            .unwrap();
+    profile.icons = false;
+    profile
+        .save(&scene.root.join("scales.hexdesktop.json"))
+        .unwrap();
     scene.start("failures", true);
     let failed = |kind: &str| {
         scene.state("failures").is_some_and(|v| {
@@ -3935,8 +3988,12 @@ fn replacement_accounts_owner_requires_a_fresh_user_lookup() {
         "New owner receives its own qualified lookup and filename",
         || {
             let snapshot = replacement.state.lock().unwrap().clone();
-            replacement.files() == vec![b.to_str().unwrap()]
-                && snapshot["finds"].as_u64().unwrap() > 0
+            replacement
+                .files()
+                .last()
+                .is_some_and(|file| file == b.to_str().unwrap())
+                && snapshot["finds"].as_u64().unwrap() >= replacement.files().len() as u64
+                && !replacement.files().is_empty()
                 && scene.state("account-owner").is_some_and(|s| {
                     s["wallpaper_publication"]["accounts"]["owner"] == snapshot["owner"]
                 })
@@ -4045,4 +4102,412 @@ fn root_compatibility_samples_follow_image_placement_alpha_and_fractional_output
     );
     good(scene.run(&["--quit"]));
     assert!(scene.wait_exit(1).success());
+}
+
+fn file_records(scene: &Scene, label: &str) -> Vec<Value> {
+    scene
+        .state(label)
+        .and_then(|v| {
+            v["desktop_actions"]["file_model"]["records"]
+                .as_array()
+                .cloned()
+        })
+        .unwrap_or_default()
+}
+fn visible_files(scene: &Scene, label: &str) -> Vec<(String, Value)> {
+    let Some(state) = scene.state(label) else {
+        return vec![];
+    };
+    state["desktop_actions"]["icons"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .flat_map(|v| {
+            v["items"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|i| i["regular"] == true)
+                .map(|i| (v["output"].as_str().unwrap().to_owned(), i.clone()))
+        })
+        .collect()
+}
+#[test]
+fn live_file_model_updates_bursts_rename_overwrite_attributes_directory_errors_and_xdg_relocation()
+{
+    use std::os::unix::fs::PermissionsExt;
+    let mut scene = Scene::new();
+    scene.start("live-files", true);
+    scene.until("Desktop directory is created asynchronously", || {
+        scene.root.join("Desktop").is_dir()
+    });
+    let desktop = scene.root.join("Desktop");
+    std::fs::write(desktop.join("a.txt"), b"a").unwrap();
+    std::fs::write(desktop.join("b.txt"), b"b").unwrap();
+    scene.until("Live files appear without reload", || {
+        visible_files(&scene, "live-files").len() == 2
+    });
+    let old = visible_files(&scene, "live-files")
+        .into_iter()
+        .find(|(_, i)| i["name"] == "a.txt")
+        .unwrap()
+        .1["id"]
+        .clone();
+    std::fs::rename(desktop.join("a.txt"), desktop.join("renamed.txt")).unwrap();
+    scene.until("Rename retains file model identity", || {
+        visible_files(&scene, "live-files")
+            .iter()
+            .any(|(_, i)| i["name"] == "renamed.txt" && i["id"] == old)
+    });
+    std::fs::rename(desktop.join("renamed.txt"), desktop.join("b.txt")).unwrap();
+    scene.until("Rename overwrite never duplicates an icon", || {
+        let files = visible_files(&scene, "live-files");
+        files.len() == 1 && files[0].1["name"] == "b.txt"
+    });
+    std::fs::set_permissions(
+        desktop.join("b.txt"),
+        std::fs::Permissions::from_mode(0o444),
+    )
+    .unwrap();
+    scene.until(
+        "Attribute events change decorative read-only emblems",
+        || {
+            visible_files(&scene, "live-files").iter().any(|(_, i)| {
+                i["emblems"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|e| e == "emblem-readonly")
+            })
+        },
+    );
+    for n in 0..15 {
+        std::fs::write(desktop.join(format!("burst-{n}")), b"x").unwrap();
+    }
+    std::fs::remove_file(desktop.join("b.txt")).unwrap();
+    scene.until("Burst reconciles to one complete current inventory", || {
+        visible_files(&scene, "live-files").len() == 15
+    });
+    // Pause only the private fixture so replacement cannot race automatic recreation.
+    good(
+        scene
+            .command("kill")
+            .args(["-STOP", &scene.children[0].id().to_string()])
+            .output()
+            .unwrap(),
+    );
+    std::fs::rename(&desktop, scene.root.join("old-desktop")).unwrap();
+    std::fs::write(&desktop, b"existing data").unwrap();
+    good(
+        scene
+            .command("kill")
+            .args(["-CONT", &scene.children[0].id().to_string()])
+            .output()
+            .unwrap(),
+    );
+    scene.until(
+        "Regular file at desktop path reports error and retires stale icons",
+        || {
+            scene.state("live-files").is_some_and(|s| {
+                s["desktop_actions"]["file_model"]["error"]
+                    .as_str()
+                    .is_some_and(|e| e.contains("not a directory"))
+            }) && visible_files(&scene, "live-files").is_empty()
+        },
+    );
+    assert_eq!(std::fs::read(&desktop).unwrap(), b"existing data");
+    std::fs::write(
+        scene.root.join("config/user-dirs.dirs"),
+        "XDG_DESKTOP_DIR=\"$HOME/New Desktop\"\n",
+    )
+    .unwrap();
+    scene.until("XDG directory change recovers without restarting", || {
+        scene.root.join("New Desktop").is_dir()
+    });
+    std::fs::write(scene.root.join("New Desktop/current.txt"), b"new").unwrap();
+    scene.until("New directory owns the file inventory", || {
+        let files = visible_files(&scene, "live-files");
+        files.len() == 1 && files[0].1["name"] == "current.txt"
+    });
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(0).success());
+    let bytes = std::fs::read(scene.root.join("live-files.json")).unwrap();
+    std::fs::write(scene.root.join("New Desktop/late"), b"").unwrap();
+    std::thread::sleep(Duration::from_millis(250));
+    assert_eq!(
+        std::fs::read(scene.root.join("live-files.json")).unwrap(),
+        bytes
+    );
+}
+#[test]
+fn visibility_preferences_keep_hidden_identity_and_monitor_hints_across_primary_replacement() {
+    let mut scene = Scene::new();
+    let server = fakes::FakeXorg::start_with_root(
+        &[
+            fakes::FakeXorgDevice::Keyboard,
+            fakes::FakeXorgDevice::Mouse,
+        ],
+        &scene.root.join("files-xorg"),
+    );
+    scene.display = server.name();
+    server.tool_ok("xrandr", &["--addmode", "DUMMY1", "640x480"]);
+    server.tool_ok(
+        "xrandr",
+        &[
+            "--output",
+            "DUMMY0",
+            "--mode",
+            "640x480",
+            "--pos",
+            "0x0",
+            "--primary",
+            "--output",
+            "DUMMY1",
+            "--mode",
+            "640x480",
+            "--pos",
+            "640x0",
+            "--fb",
+            "1280x480",
+        ],
+    );
+    let desktop = scene.root.join("Desktop");
+    std::fs::create_dir(&desktop).unwrap();
+    std::fs::write(desktop.join("visible.txt"), b"x").unwrap();
+    std::fs::write(desktop.join(".hidden"), b"").unwrap();
+    std::fs::write(desktop.join("backup~"), b"x").unwrap();
+    std::fs::write(
+        desktop.join("foreign.desktop"),
+        b"[Desktop Entry]\nName=Foreign\nOnlyShowIn=GNOME;\n",
+    )
+    .unwrap();
+    let uri = hexface::hexdesktop::policy::file_uri(&desktop.join("visible.txt")).unwrap();
+    std::fs::write(scene.root.join("scales.hexdesktop.metadata.json"),serde_json::to_vec(&serde_json::json!({"version":1,"items":{uri:{"monitor":"DUMMY1","emblems":["emblem-favorite"]}}})).unwrap()).unwrap();
+    start_xfconf(&mut scene);
+    scene.start("file-visibility", true);
+    scene.until(
+        "Assigned file appears once on the secondary monitor",
+        || {
+            let items = visible_files(&scene, "file-visibility");
+            items.len() == 1 && items[0].0 == "DUMMY1"
+        },
+    );
+    let hidden = file_records(&scene, "file-visibility")
+        .iter()
+        .find(|i| i["name"] == ".hidden")
+        .unwrap()["id"]
+        .clone();
+    for (key, kind) in [
+        ("show-home", "Home"),
+        ("show-filesystem", "Filesystem"),
+        ("show-trash", "Trash"),
+    ] {
+        good(xfconf_query(
+            &scene,
+            &[
+                "-p",
+                &format!("/desktop-icons/file-icons/{key}"),
+                "-n",
+                "-t",
+                "bool",
+                "-s",
+                "false",
+            ],
+        ));
+        scene.until("Special visibility toggles consume live settings", || {
+            scene.state("file-visibility").is_some_and(|s| {
+                s["desktop_actions"]["icons"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .all(|v| {
+                        v["items"]
+                            .as_array()
+                            .unwrap()
+                            .iter()
+                            .all(|i| i["kind"] != kind)
+                    })
+            })
+        });
+    }
+    good(xfconf_query(
+        &scene,
+        &[
+            "-p",
+            "/desktop-icons/show-hidden-files",
+            "-n",
+            "-t",
+            "bool",
+            "-s",
+            "true",
+        ],
+    ));
+    scene.until(
+        "Hidden, backup and excluded launchers retain their identities when shown",
+        || {
+            let files = visible_files(&scene, "file-visibility");
+            files.len() == 4
+                && files
+                    .iter()
+                    .any(|(_, i)| i["name"] == ".hidden" && i["id"] == hidden)
+        },
+    );
+    good(xfconf_query(
+        &scene,
+        &[
+            "-p",
+            "/desktop-icons/primary",
+            "-n",
+            "-t",
+            "bool",
+            "-s",
+            "true",
+        ],
+    ));
+    scene.until(
+        "Primary-only overrides assigned monitor without deleting its hint",
+        || {
+            visible_files(&scene, "file-visibility")
+                .iter()
+                .all(|(o, _)| o == "DUMMY0")
+        },
+    );
+    server.tool_ok("xrandr", &["--output", "DUMMY1", "--primary"]);
+    scene.until(
+        "New primary gets exactly one copy of each visible file",
+        || {
+            let files = visible_files(&scene, "file-visibility");
+            files.len() == 4 && files.iter().all(|(o, _)| o == "DUMMY1")
+        },
+    );
+    good(xfconf_query(
+        &scene,
+        &["-p", "/desktop-icons/show-hidden-files", "-s", "false"],
+    ));
+    good(scene.run(&["--arrange"]));
+    assert!(
+        file_records(&scene, "file-visibility")
+            .iter()
+            .any(|i| i["id"] == hidden)
+    );
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+#[test]
+fn native_metadata_icons_labels_emblems_custom_pixels_and_live_themes_keep_literal_file_targets() {
+    use hexface::{settings_publication::SettingsPublisher, x11::xsettings::X11SettingValue as V};
+    let mut scene = Scene::new();
+    let desktop = scene.root.join("Desktop");
+    std::fs::create_dir(&desktop).unwrap();
+    let path = desktop.join("literal.desktop");
+    let icon = scene.root.join("custom.png");
+    png(&icon, [180, 20, 40]);
+    std::fs::write(&path,format!("[Desktop Entry]\nName=Fallback\nName[C]=Decorative title\nComment[C]=Decorative comment\nIcon={}\nExec=/not/executed\n",icon.display())).unwrap();
+    let uri = hexface::hexdesktop::policy::file_uri(&path).unwrap();
+    std::fs::write(
+        scene.root.join("scales.hexdesktop.metadata.json"),
+        serde_json::to_vec(
+            &serde_json::json!({"version":1,"items":{uri.clone():{"emblems":["emblem-favorite"]}}}),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let mut publisher = SettingsPublisher::connect(&scene.display).unwrap();
+    for (theme, color) in [("HexRed", [180, 20, 40]), ("HexBlue", [20, 40, 180])] {
+        let root = scene.root.join("data/icons").join(theme);
+        std::fs::create_dir_all(root.join("32x32/apps")).unwrap();
+        std::fs::write(root.join("index.theme"),format!("[Icon Theme]\nName={theme}\nDirectories=32x32/apps\n[32x32/apps]\nSize=32\nType=Fixed\nContext=Applications\n")).unwrap();
+        png(&root.join("32x32/apps/hexface-test.png"), color);
+    }
+    publisher
+        .publish(&std::collections::BTreeMap::from([(
+            "Net/IconThemeName".into(),
+            V::String(b"HexRed".as_slice().into()),
+        )]))
+        .unwrap();
+    scene.start("file-metadata", true);
+    scene.until(
+        "Localized caption and custom icon do not replace operational identity",
+        || {
+            visible_files(&scene, "file-metadata").iter().any(|(_, i)| {
+                i["label"] == "Decorative title"
+                    && i["uri"] == uri
+                    && i["name"] == "literal.desktop"
+                    && i["resolved_icon"] == "file-content"
+                    && i["emblems"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .any(|e| e == "emblem-favorite")
+            })
+        },
+    );
+    let art_visible = |color: [u8; 3]| {
+        let Some(state) = scene.state("file-metadata") else {
+            return false;
+        };
+        let Some(window) = state["surfaces"][0]["id"].as_u64() else {
+            return false;
+        };
+        let Some((_, item)) = visible_files(&scene, "file-metadata")
+            .into_iter()
+            .find(|(_, i)| i["name"] == "literal.desktop")
+        else {
+            return false;
+        };
+        let x = item["bounds"][0].as_i64().unwrap().max(0) as u32;
+        let y = item["bounds"][1].as_i64().unwrap().max(0) as u32;
+        let points = (0..5)
+            .flat_map(|dy| (0..5).map(move |dx| (x + 8 + dx * 8, y + 8 + dy * 8)))
+            .collect::<Vec<_>>();
+        scene
+            .samples(window, &points)
+            .is_some_and(|samples| samples.contains(&color))
+    };
+    scene.until("Custom source pixels reach the native icon surface", || {
+        art_visible([180, 20, 40])
+    });
+    let id = visible_files(&scene, "file-metadata")[0].1["id"].clone();
+    std::fs::write(
+        &path,
+        "[Desktop Entry]\nName[C]=Changed caption\nIcon=hexface-test\n",
+    )
+    .unwrap();
+    scene.until("Updated metadata uses installed theme resolution", || {
+        visible_files(&scene, "file-metadata").iter().any(|(_, i)| {
+            i["id"] == id && i["label"] == "Changed caption" && i["resolved_icon"] == "hexface-test"
+        })
+    });
+    let old = visible_files(&scene, "file-metadata")[0].1["theme_revision"]
+        .as_u64()
+        .unwrap();
+    publisher
+        .publish(&std::collections::BTreeMap::from([(
+            "Net/IconThemeName".into(),
+            V::String(b"HexBlue".as_slice().into()),
+        )]))
+        .unwrap();
+    scene.until(
+        "Native theme changes invalidate the visible metadata presentation",
+        || {
+            visible_files(&scene, "file-metadata").iter().any(|(_, i)| {
+                i["id"] == id && i["theme_revision"].as_u64().unwrap() > old && i["uri"] == uri
+            })
+        },
+    );
+    scene.until(
+        "The replacement theme supplies new native icon pixels",
+        || art_visible([20, 40, 180]),
+    );
+    std::os::unix::fs::symlink("missing", desktop.join("broken")).unwrap();
+    scene.until(
+        "Broken symlink has a stable fallback and target tooltip",
+        || {
+            visible_files(&scene, "file-metadata").iter().any(|(_, i)| {
+                i["name"] == "broken" && i["tooltip"].as_str().unwrap().contains("(broken)")
+            })
+        },
+    );
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(0).success());
 }

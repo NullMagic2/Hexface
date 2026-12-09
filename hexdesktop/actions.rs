@@ -3,7 +3,7 @@
 //! Created: 2026-12-09
 //! Architecture: Existing Rust catalog/launch policy and installed SDK widgets/desktop requests
 //! supply real effects. Callbacks are generation fenced and queued outside widget dispatch.
-use super::policy::{self, MAX_ITEMS, Policy};
+use super::policy::Policy;
 use super::{Action, Result};
 use crate::application::ApplicationRuntime;
 use crate::desktop_shell::{DesktopShell, DesktopTask, DesktopTaskAction};
@@ -17,13 +17,16 @@ use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 const WAIT: Duration = Duration::from_secs(10);
-pub(super) const STYLE: &str = "#hexdesktop-surface box, #hexdesktop-surface flowbox, #hexdesktop-surface flowboxchild { background-color: transparent; } #hexdesktop-surface label { color: white; font-size: 14px; } menu, tooltip { background-color: #f9fafb; color: #17202e; font-size: 14px; border: 1px solid #c9d1dc; padding: 4px; } menuitem { color: #17202e; min-height: 24px; padding: 6px 10px; } menuitem:hover { background-color: #dce8f7; }";
-#[derive(Clone)]
-struct FileItem {
-    name: String,
-    directory: bool,
+pub(super) const STYLE: &str = "#hexdesktop-surface box, #hexdesktop-surface flowbox, #hexdesktop-surface flowboxchild, #hexdesktop-surface fixed, #hexdesktop-surface image, #hexdesktop-surface label { background-color: transparent; } #hexdesktop-surface label { color: white; font-size: 14px; } menu, tooltip { background-color: #f9fafb; color: #17202e; font-size: 14px; border: 1px solid #c9d1dc; padding: 4px; } menuitem { color: #17202e; min-height: 24px; padding: 6px 10px; } menuitem:hover { background-color: #dce8f7; }";
+struct IconCell {
+    item: super::icon_metadata::Item,
+    cell: crate::widget_box::WidgetBox,
+    icon: String,
+    size: i32,
+    theme: u64,
+    tooltip: bool,
 }
 struct View {
     key: String,
@@ -32,7 +35,7 @@ struct View {
     scale: crate::ScaleFactor,
     root: crate::widget_box::WidgetBox,
     files: FlowBox,
-    icons: Vec<(String, crate::widget::WidgetState)>,
+    icons: Vec<IconCell>,
     primary: bool,
 }
 enum Request {
@@ -53,6 +56,15 @@ pub(super) struct Actions {
     backend: DesktopShell,
     path: PathBuf,
     directory: PathBuf,
+    directory_override: Option<PathBuf>,
+    file_worker: super::file_model::Worker,
+    file_items: Vec<super::icon_metadata::Item>,
+    file_error: Option<String>,
+    file_diagnostics: Vec<String>,
+    file_events: Vec<super::file_model::Event>,
+    file_generation: u64,
+    icon_theme_revision: u64,
+    icon_theme_poll: Instant,
     policy: Policy,
     views: Vec<View>,
     menus: Vec<Menu>,
@@ -83,7 +95,16 @@ impl Actions {
             display: display.clone(),
             backend: DesktopShell::new(display),
             path: Policy::path_for(config),
-            directory: policy::desktop_directory(),
+            directory: PathBuf::new(),
+            directory_override: None,
+            file_worker: super::file_model::Worker::new(),
+            file_items: vec![],
+            file_error: None,
+            file_diagnostics: vec![],
+            file_events: vec![],
+            file_generation: 0,
+            icon_theme_revision: runtime.window_environment().icon_theme().revision(),
+            icon_theme_poll: Instant::now(),
             policy: Policy::default(),
             views: vec![],
             menus: vec![],
@@ -132,6 +153,7 @@ impl Actions {
         self.renderer.invalidate();
         self.close();
         self.settings = Some(settings);
+        self.watch_files()?;
         self.refresh_icons(false)
     }
     fn configured(&self, path: &str) -> Option<&crate::xfconf::XfconfValue> {
@@ -200,8 +222,9 @@ impl Actions {
     pub(super) fn reload(&mut self, directory: Option<PathBuf>) -> Result<()> {
         self.close();
         self.renderer.invalidate();
-        self.directory = directory.unwrap_or_else(policy::desktop_directory);
+        self.directory_override = directory;
         self.policy = Policy::load(&self.path)?;
+        self.watch_files()?;
         self.refresh_icons(false)
     }
     pub(super) fn view(
@@ -278,29 +301,81 @@ impl Actions {
         }
         self.refresh_icons(false)
     }
-    fn files(&self, sorted: bool) -> Result<Vec<FileItem>> {
-        let entries = match std::fs::read_dir(&self.directory) {
-            Ok(e) => e,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(vec![]),
-            Err(e) => return Err(e.into()),
-        };
-        let mut items = vec![];
-        for entry in entries {
-            let entry = entry?;
-            let Some(name) = entry.file_name().to_str().map(str::to_owned) else {
-                continue;
-            };
-            if name.starts_with('.') && !self.flag("/desktop-icons/show-hidden-files", false) {
-                continue;
-            }
-            if items.len() >= MAX_ITEMS {
-                return Err("Desktop icon count exceeds native action budget".into());
-            }
-            items.push(FileItem {
-                name,
-                directory: entry.file_type()?.is_dir(),
-            });
+    pub(super) fn cancel_files(&self) {
+        self.file_worker.pause();
+    }
+    fn watch_files(&mut self) -> Result<()> {
+        if !self.icons_enabled() {
+            self.file_worker.pause();
+            return Ok(());
         }
+        let source = super::file_model::Source::environment(
+            &self.path.with_extension("json"),
+            self.directory_override.clone(),
+            self.flag("/desktop-icons/show-thumbnails", true),
+        );
+        // Source hints are adjacent to the action profile, independent of display scaling.
+        let source = super::file_model::Source {
+            hints: self.path.with_extension("metadata.json"),
+            ..source
+        };
+        let generation = self.file_worker.submit(source)?;
+        if self.file_generation != generation {
+            self.file_generation = generation;
+            self.file_items.clear();
+            self.file_error = None;
+        }
+        Ok(())
+    }
+    pub(super) fn poll_files(&mut self) -> Result<()> {
+        self.current()?;
+        let mut changed = false;
+        if let Some(snapshot) = self.file_worker.poll() {
+            self.directory = snapshot.directory.unwrap_or_default();
+            self.file_items = snapshot.items;
+            self.file_error = snapshot.error;
+            self.file_diagnostics = snapshot.diagnostics;
+            self.file_events = snapshot.events;
+            changed = true;
+        }
+        let theme = self.runtime.window_environment().icon_theme();
+        if self.icon_theme_poll.elapsed() >= Duration::from_secs(1) {
+            theme.rescan_if_needed()?;
+            self.icon_theme_poll = Instant::now();
+        }
+        if theme.revision() != self.icon_theme_revision {
+            self.icon_theme_revision = theme.revision();
+            changed = true;
+        }
+        if changed {
+            self.refresh_icons(false)?;
+        }
+        Ok(())
+    }
+    fn visibility(&self) -> super::icon_policy::Visibility {
+        let file = "/desktop-icons/file-icons/";
+        super::icon_policy::Visibility {
+            enabled: self.icons_enabled(),
+            primary_only: self.flag("/desktop-icons/primary", false),
+            hidden: self.flag("/desktop-icons/show-hidden-files", false),
+            home: self.flag(&format!("{file}show-home"), true),
+            filesystem: self.flag(&format!("{file}show-filesystem"), true),
+            trash: self.flag(&format!("{file}show-trash"), true),
+            removable: self.flag(&format!("{file}show-removable"), true),
+            network: self.flag(&format!("{file}show-network-removable"), true),
+            device: self.flag(&format!("{file}show-device-removable"), true),
+            fixed: self.flag(&format!("{file}show-device-fixed"), true),
+            unknown: self.flag(&format!("{file}show-unknown-removable"), true),
+        }
+    }
+    fn files(&self, sorted: bool) -> Result<Vec<super::icon_metadata::Item>> {
+        let policy = self.visibility();
+        let mut items = self
+            .file_items
+            .iter()
+            .filter(|i| policy.accepts(&i.kind, i.available))
+            .cloned()
+            .collect::<Vec<_>>();
         let rank = |name: &str| {
             self.policy
                 .icon_order
@@ -336,7 +411,7 @@ impl Actions {
         }
         items.sort_by_key(|f| {
             (
-                if sorted { 0 } else { rank(&f.name) },
+                if sorted { 0 } else { rank(&f.order_key()) },
                 !f.directory,
                 locale_order.get(&f.name).copied().unwrap_or(usize::MAX),
             )
@@ -344,52 +419,135 @@ impl Actions {
         Ok(items)
     }
     fn refresh_icons(&mut self, sorted: bool) -> Result<()> {
-        let items = if self.icons_enabled() {
-            self.files(sorted)?
-        } else {
-            vec![]
-        };
+        let items = self.files(sorted)?;
+        let visibility = self.visibility();
+        let outputs = self
+            .views
+            .iter()
+            .map(|v| v.output.clone())
+            .collect::<std::collections::BTreeSet<_>>();
+        let primary = self
+            .views
+            .iter()
+            .find(|v| v.primary)
+            .map(|v| v.output.clone());
         let icon_size = self.icon_size();
         let show_tooltips = self.flag("/desktop-icons/show-tooltips", true);
+        let theme = self.runtime.window_environment().icon_theme();
+        let revision = theme.revision();
         for view in &mut self.views {
+            let desired = items
+                .iter()
+                .filter(|i| {
+                    visibility.owner(i.assigned.as_deref(), primary.as_deref(), &outputs)
+                        == Some(view.output.as_str())
+                })
+                .collect::<Vec<_>>();
+            if view.icons.len() == desired.len()
+                && view.icons.iter().zip(&desired).all(|(old, item)| {
+                    old.item.id == item.id
+                        && old.item.same(item)
+                        && old.size == icon_size
+                        && old.theme == revision
+                        && old.tooltip == show_tooltips
+                })
+            {
+                continue;
+            }
             for child in view.files.children() {
+                child.set_child(None)?;
                 view.files.remove(&child)?;
                 child.widget().destroy();
             }
-            view.icons.clear();
-            if !view.primary {
-                continue;
-            }
-            for file in &items {
-                let cell = crate::widget_box::WidgetBox::new(
-                    crate::box_layout::BoxOrientation::Vertical,
-                    4,
-                );
-                cell.widget()
-                    .set_size_request((icon_size + 32).max(96), (icon_size + 44).max(76))?;
-                let image = Image::new_from_icon_name(
-                    Some(if file.directory {
-                        "folder"
-                    } else {
-                        "text-x-generic"
-                    }),
-                    crate::icon_set::IconSize::DIALOG,
-                    Rc::new(self.runtime.window_environment().icon_theme()),
-                )?;
-                image.set_pixel_size(icon_size)?;
-                let label = Label::new(&file.name);
-                label.set_line_wrap(true)?;
-                label.set_max_width_chars(12)?;
-                cell.pack_start(OwnedWidget::new(image), false, true, 0)?;
-                cell.pack_start(OwnedWidget::new(label), false, true, 0)?;
-                cell.widget().set_tooltip_text(if show_tooltips {
-                    Some(&file.name)
+            let mut old = std::mem::take(&mut view.icons);
+            for item in desired {
+                let reusable = old.iter().position(|o| {
+                    o.item.id == item.id
+                        && o.item.same(item)
+                        && o.size == icon_size
+                        && o.theme == revision
+                        && o.tooltip == show_tooltips
+                });
+                let cell = if let Some(index) = reusable {
+                    old.remove(index)
                 } else {
-                    None
-                })?;
-                cell.widget().show_all()?;
-                view.files.insert(OwnedWidget::new(cell.clone()), -1)?;
-                view.icons.push((file.name.clone(), cell.widget()));
+                    let cell = crate::widget_box::WidgetBox::new(
+                        crate::box_layout::BoxOrientation::Vertical,
+                        4,
+                    );
+                    cell.widget()
+                        .set_name(Some(&format!("hexdesktop-icon-{}", item.id)))?;
+                    cell.widget()
+                        .set_size_request((icon_size + 32).max(96), (icon_size + 44).max(76))?;
+                    let chosen = item
+                        .icons
+                        .iter()
+                        .find(|n| theme.has_icon(n))
+                        .cloned()
+                        .unwrap_or_else(|| "image-missing".into());
+                    let image = if let Some(pixels) = &item.custom {
+                        Image::new_from_scaled_pixels(
+                            pixels.clone(),
+                            crate::geometry::PixelDimensions::new(
+                                icon_size as u32,
+                                icon_size as u32,
+                            )?,
+                        )?
+                    } else {
+                        let image = Image::new_from_icon_name(
+                            Some(&chosen),
+                            crate::icon_set::IconSize::DIALOG,
+                            Rc::new(theme.clone()),
+                        )?;
+                        image.set_pixel_size(icon_size)?;
+                        image
+                    };
+                    let art = crate::fixed::Fixed::new();
+                    art.widget().set_size_request(icon_size, icon_size)?;
+                    art.put(&OwnedWidget::new(image), 0, 0)?;
+                    for (index, emblem) in item.emblems.iter().take(4).enumerate() {
+                        let size = (icon_size / 2).clamp(12, 32);
+                        let image = Image::new_from_icon_name(
+                            Some(emblem),
+                            crate::icon_set::IconSize::MENU,
+                            Rc::new(theme.clone()),
+                        )?;
+                        image.set_pixel_size(size)?;
+                        art.put(
+                            &OwnedWidget::new(image),
+                            if index % 2 == 0 { icon_size - size } else { 0 },
+                            if index < 2 { icon_size - size } else { 0 },
+                        )?;
+                    }
+                    let label = Label::new(&item.label);
+                    label.set_line_wrap(true)?;
+                    label.set_max_width_chars(12)?;
+                    cell.pack_start(OwnedWidget::new(art), false, true, 0)?;
+                    cell.pack_start(OwnedWidget::new(label), false, true, 0)?;
+                    cell.widget().set_tooltip_text(if show_tooltips {
+                        Some(&item.tooltip)
+                    } else {
+                        None
+                    })?;
+                    IconCell {
+                        item: item.clone(),
+                        cell,
+                        icon: if item.custom.is_some() {
+                            "file-content".into()
+                        } else {
+                            chosen
+                        },
+                        size: icon_size,
+                        theme: revision,
+                        tooltip: show_tooltips,
+                    }
+                };
+                cell.cell.widget().show_all()?;
+                view.files.insert(OwnedWidget::new(cell.cell.clone()), -1)?;
+                view.icons.push(cell);
+            }
+            for cell in old {
+                cell.cell.widget().destroy();
             }
         }
         Ok(())
@@ -405,7 +563,25 @@ impl Actions {
         }
         let current = self.policy.clone();
         let mut next = current.clone();
-        next.icon_order = self.files(true)?.into_iter().map(|f| f.name).collect();
+        let sorted = self
+            .files(true)?
+            .into_iter()
+            .filter(|f| matches!(f.kind, super::icon_policy::Kind::File { .. }))
+            .map(|f| f.order_key())
+            .collect::<Vec<_>>();
+        // Filtered records keep their former durable hints when visible files are arranged.
+        let visible = sorted
+            .iter()
+            .cloned()
+            .collect::<std::collections::BTreeSet<_>>();
+        next.icon_order = sorted;
+        next.icon_order.extend(
+            current
+                .icon_order
+                .iter()
+                .filter(|n| !visible.contains(*n))
+                .cloned(),
+        );
         if Policy::load(&self.path)? != current {
             return Err("Desktop action settings changed during icon arrangement".into());
         }
@@ -1160,11 +1336,12 @@ impl Actions {
         commands
     }
     pub(super) fn status(&self) -> Value {
-        json!({"cycling":self.cycles.borrow().status(),"wallpaper":self.renderer.status(),"spanning":{"controller":self.span_controller.key(),"prefix":self.span_prefix()},"profile":self.path,"workspace_generation":self.workspace_generation,"workspaces":{"numbers":self.workspaces.workspaces,"active":self.workspaces.active,"fallback":self.workspaces.fallback},"backdrop_keys":self.views.iter().map(|v|json!({"output":v.output,"prefix":self.backdrop_prefix(&v.output)})).collect::<Vec<_>>(),"backdrops":self.policy.value()["backdrops"],"menu":{"primary":self.kind,"open":self.menus.first().is_some_and(|m|m.widget().get_mapped()),"window":self.menus.first().and_then(|m|m.widget().get_window()).map(|w|w.native_window().id()),"items":self.items},"icons":self.views.iter().map(|v|json!({"output":v.output,"items":v.icons.iter().map(|(name,w)|{let a=w.allocation();let (x,y)=w.translate_coordinates(&v.root.widget(),0,0).ok().flatten().unwrap_or((a.x,a.y));json!({"name":name,"bounds":[x,y,a.width,a.height]})}).collect::<Vec<_>>()})).collect::<Vec<_>>(),"error":self.error})
+        json!({"cycling":self.cycles.borrow().status(),"wallpaper":self.renderer.status(),"spanning":{"controller":self.span_controller.key(),"prefix":self.span_prefix()},"profile":self.path,"workspace_generation":self.workspace_generation,"workspaces":{"numbers":self.workspaces.workspaces,"active":self.workspaces.active,"fallback":self.workspaces.fallback},"backdrop_keys":self.views.iter().map(|v|json!({"output":v.output,"prefix":self.backdrop_prefix(&v.output)})).collect::<Vec<_>>(),"backdrops":self.policy.value()["backdrops"],"menu":{"primary":self.kind,"open":self.menus.first().is_some_and(|m|m.widget().get_mapped()),"window":self.menus.first().and_then(|m|m.widget().get_window()).map(|w|w.native_window().id()),"items":self.items},"file_model":{"directory":self.directory,"generation":self.file_generation,"records":self.file_items.iter().map(|i|i.status()).collect::<Vec<_>>(),"error":self.file_error,"diagnostics":self.file_diagnostics,"events":self.file_events.iter().map(|e|json!({"kind":e.kind,"id":e.id,"old_uri":e.old_uri,"uri":e.uri})).collect::<Vec<_>>()},"icons":self.views.iter().map(|v|json!({"output":v.output,"items":v.icons.iter().map(|c|{let w=c.cell.widget();let a=w.allocation();let (x,y)=w.translate_coordinates(&v.root.widget(),0,0).ok().flatten().unwrap_or((a.x,a.y));let mut item=c.item.status();item["regular"]=json!(matches!(c.item.kind,super::icon_policy::Kind::File{..}));item["resolved_icon"]=json!(c.icon);item["tooltip_enabled"]=json!(c.tooltip);item["theme_revision"]=json!(c.theme);item["bounds"]=json!([x,y,a.width,a.height]);item}).collect::<Vec<_>>()})).collect::<Vec<_>>(),"error":self.error})
     }
     pub(super) fn retire_views(&mut self) {
         self.close();
         self.views.clear();
+        self.file_worker.shutdown();
         self.cycles.borrow_mut().shutdown();
         self.renderer.retire();
     }

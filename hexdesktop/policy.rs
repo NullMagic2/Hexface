@@ -145,8 +145,10 @@ impl Policy {
                     .filter(|s| {
                         !s.is_empty()
                             && s.len() <= 4096
-                            && !s.starts_with('.')
-                            && !s.contains(['/', '\0'])
+                            && *s != "."
+                            && *s != ".."
+                            && (!s.contains('/') || crate::uri_launcher::file_uri_path(s).is_some())
+                            && !s.contains('\0')
                             && !s.chars().any(char::is_control)
                     })
                     .ok_or("Invalid desktop icon identity")?;

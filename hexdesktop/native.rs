@@ -70,6 +70,7 @@ impl Host {
         self.session.cancel(normal);
         self.settings_worker.cancel();
         self.actions.cancel_wallpaper();
+        self.actions.cancel_files();
         self.actions.close();
         self.runtime.main_loop().main_quit();
     }
@@ -94,6 +95,7 @@ impl Host {
     fn reload(&mut self) -> Result<()> {
         self.current()?;
         self.actions.cancel_wallpaper();
+        self.actions.cancel_files();
         self.actions.close();
         self.settings_worker.shutdown()?;
         self.current()?;
@@ -556,6 +558,7 @@ impl Host {
         }
         self.settings_worker.cancel();
         self.actions.cancel_wallpaper();
+        self.actions.cancel_files();
         self.actions.close();
         if let Err(error) = self.settings_worker.shutdown() {
             self.warning = Some(error.to_string());
@@ -762,6 +765,7 @@ pub(super) fn run(options: Options, service: Service) -> Result<()> {
             if let Some(owner) = host.ownership.as_mut() { owner.check()?; }
             if host.active&&!host.quitting { host.refresh_surfaces(false)?; host.refresh_workspaces(false)?; }
             host.poll_settings();
+            if host.active&&!host.quitting {host.actions.poll_files()?;}
             if host.active&&!host.quitting {
                 let Host{actions,settings_worker,output_wire,workspace_observer,..}=&mut *host;
                 match actions.poll_cycles(settings_worker,output_wire,workspace_observer){

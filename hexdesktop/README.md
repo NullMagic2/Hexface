@@ -61,8 +61,8 @@ leave a completed prefix of a migration or multi-output wallpaper update.
 
 Explicit channel values currently drive native menu visibility, file-icon visibility/size,
 tooltips/custom font size, and the current wallpaper/manual-next command. Wallpaper writes
-check the observed owner, current value and live lock, then require readback. Icon models/layout migration, file/device actions and menu-tree
-parity remain their own milestone contracts. These settings are stored and validated without
+check the observed owner, current value and live lock, then require readback. The live file model, metadata and visibility policy now use XD17–XD19. Saved grid/layout migration,
+file/device actions and menu-tree parity remain their own milestone contracts. These settings are stored and validated without
 claiming their future consuming feature is implemented.
 
 ## Workspace backgrounds
@@ -253,3 +253,67 @@ acknowledgement is not a claim that a display manager applied the file. Missing 
 denial, malformed replies and timeouts remain optional diagnostics under
 `wallpaper_publication.accounts`; root publication has its own status. Neither failure stops
 the visible desktop, and optional user requests do not depend on root-pixmap success.
+
+
+## Live file icons and presentation
+
+XD17–XD19 use one joined observer with a newest configuration and snapshot slot. Directory
+resolution, creation, enumeration and file metadata run off the UI thread. An explicit desktop
+preference wins over `user-dirs.dirs`; `$HOME`/`${HOME}` quoted paths are parsed literally,
+without a shell. Missing directories are created and diagnosed; a regular file at that path,
+permission failures, replacement during enumeration and exceeded limits produce explicit
+errors and retire stale file observations. The worker re-resolves XDG changes, sees renames,
+create/delete/attribute bursts and removed/recreated directories, and stops before terminal
+status. Disabling file-icon mode pauses observation. No arbitrary directory-event API exists
+in the installed SDK, so this is a 200 ms polling observer that reconciles complete snapshots,
+not a claim of inotify delivery or a log of every intermediate event.
+
+A model record keeps its literal path/percent-encoded URI separately from its display name.
+Non-UTF-8/control filenames retain distinct byte identities and sanitized labels. Stable record
+IDs survive unambiguous inode renames; overwritten destinations reconcile once and hard links
+retain distinct path records. Directory/file revisions and bounded image dependencies invalidate
+cached metadata. Shared MIME database changes also invalidate cached types. Enumeration admits
+512 regular-directory entries and 1 MiB of names within a three-second observation budget; a
+refused snapshot is never an arbitrary truncated prefix. Custom art uses at most 2 MiB encoded,
+4 MiB decoded per file and 128 MiB each for the active observation and cache. Native filesystem,
+SDK MIME/volume and decoder calls have cooperative cancellation boundaries.
+
+The pure visibility policy covers dotfiles, backup names, `.hidden`, launcher `Hidden`,
+`OnlyShowIn` and `NotShowIn` with source XFCE membership. As upstream does for desktop files,
+`NoDisplay` is not a desktop-file visibility filter. Separate switches gate home/filesystem/
+trash and network/removable/fixed/unknown device inventories, including source mount-only
+exceptions and ignored gphoto2/mtp/cdda schemes. Missing availability stays explicit. SDK
+places discovery supplies read-only native mount/volume observations; attributes absent from
+that SDK inventory stay unknown rather than implying an authorization or device capability.
+Complete special/trash/device behavior and operations remain XD41–XD43.
+
+Unassigned icons belong to the primary desktop; URI-keyed connector hints may assign another
+admitted monitor. Primary-only mode overrides that placement without erasing the hint. Missing
+connectors temporarily fall back to the current primary, and reconnect restores the retained
+assignment. Hidden records remain in the model and arranging visible files preserves hidden
+ordering hints. Source grid coordinates, position-file import and layout migration remain
+XD21–XD23. Surviving unchanged cells are reused when the UI reconciles a batch.
+
+Metadata presentation uses installed SDK MIME, image codecs, locale sorting and icon/theme
+services. Localized `.desktop` Name/Comment text, type icons, bounded absolute custom icons,
+standard folder art, symlink/unreadable/read-only emblems and current size/time/link tooltips
+remain decorative. They never select a launch target or grant trust/execution permission.
+Missing/invalid art retains themed fallbacks. Up to four visual emblems occupy icon corners;
+the full bounded metadata list remains in diagnostic state. Logical icon dimensions retain
+source pixels for fractional-DPI rendering. Live theme selection and installed-theme rescans
+invalidate presentation; transparency keeps decoration layers over the wallpaper.
+
+Optional native hints live beside the action profile in `scales.hexdesktop.metadata.json`
+(for a `scales.json` display configuration), for example:
+
+```json
+{"version":1,"items":{"file:///home/user/Desktop/file.txt":{"emblems":["emblem-favorite"],"monitor":"DP-1"}}}
+```
+
+The 256 KiB schema permits 1024 URI records, eight emblem names per record and bounded monitor
+names. Bad replacements retain the previous complete hints and report a diagnostic; removing
+an entry removes its decorations. This is Hexface's native hint format. Importing GVfs binary
+metadata trees/journals is not implemented, and the GVfs metadata D-Bus writer interface is
+not presented as a read API. Thumbnail service negotiation/delivery remains XD20. Native
+model and visible-icon diagnostics expose record IDs, URIs, labels, emblems, resolved icon
+names, current tooltip policy, monitor assignments and observation errors independently.

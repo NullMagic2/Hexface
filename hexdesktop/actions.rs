@@ -14,7 +14,7 @@ use crate::uri_launcher::DesktopDirectories;
 use crate::{FlowBox, Image, Label, OwnedWidget, Window};
 use serde_json::{Value, json};
 use std::cell::RefCell;
-use std::collections::{BTreeSet, VecDeque};
+use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::Duration;
@@ -69,6 +69,7 @@ pub(super) struct Actions {
     renderer: super::backdrop_resources::Renderer,
     backdrop_outputs: Vec<super::monitors::Monitor>,
     span_controller: super::spanning::Controller,
+    cycles: RefCell<super::cycle_runtime::Runtime>,
 }
 impl Actions {
     pub(super) fn new(
@@ -99,6 +100,7 @@ impl Actions {
             renderer: super::backdrop_resources::Renderer::new(),
             backdrop_outputs: vec![],
             span_controller: Default::default(),
+            cycles: RefCell::new(super::cycle_runtime::Runtime::new()),
         }
     }
     fn current(&self) -> Result<()> {
@@ -194,95 +196,6 @@ impl Actions {
     fn backdrop_prefix(&self, output: &str) -> Option<String> {
         self.span_prefix()
             .or_else(|| self.local_backdrop_prefix(output))
-    }
-    fn effective_policy(&self, mut policy: Policy) -> Result<Policy> {
-        use crate::xfconf::XfconfValue as V;
-        if self.workspaces.workspaces.is_empty() {
-            policy.backdrops.clear();
-            return Ok(policy);
-        }
-        let shared = self
-            .span_prefix()
-            .and_then(|_| self.span_controller.output(&self.backdrop_outputs))
-            .and_then(|owner| policy.backdrop(owner))
-            .cloned();
-        for view in &self.views {
-            if self.span_prefix().is_some() {
-                if let Some(shared) = &shared {
-                    policy.backdrops.insert(view.output.clone(), shared.clone());
-                } else {
-                    policy.backdrops.remove(&view.output);
-                }
-            }
-            let Some(prefix) = self.backdrop_prefix(&view.output) else {
-                continue;
-            };
-            if matches!(
-                self.configured(&format!("{prefix}/image-style")),
-                Some(V::I32(0))
-            ) {
-                policy.backdrops.insert(
-                    view.output.clone(),
-                    super::policy::Backdrop {
-                        enabled: false,
-                        images: vec![],
-                        current: None,
-                    },
-                );
-                continue;
-            }
-            let Some(V::String(image)) = self.configured(&format!("{prefix}/last-image")) else {
-                continue;
-            };
-            let current = if image.is_empty() {
-                None
-            } else {
-                Some(PathBuf::from(image))
-            };
-            if current.as_ref().is_some_and(|p| !p.is_absolute()) {
-                return Err("Xfconf wallpaper path must be absolute".into());
-            }
-            let mut images = policy
-                .backdrop(&view.output)
-                .map(|b| b.images.clone())
-                .unwrap_or_default();
-            if let Some(file) = &current {
-                if !images.contains(file) {
-                    images = match file.parent().map(std::fs::read_dir) {
-                        Some(Ok(entries)) => entries
-                            .filter_map(|e| e.ok())
-                            .map(|e| e.path())
-                            .filter(|p| {
-                                p.extension().and_then(|s| s.to_str()).is_some_and(|s| {
-                                    ["png", "jpg", "jpeg", "webp", "bmp"]
-                                        .contains(&s.to_ascii_lowercase().as_str())
-                                })
-                            })
-                            .take(MAX_ITEMS)
-                            .collect(),
-                        _ => vec![],
-                    };
-                    images.sort();
-                    if !images.contains(file) {
-                        images.push(file.clone());
-                    }
-                }
-            }
-            let enabled = self.flag(&format!("{prefix}/backdrop-cycle-enable"), false)
-                && !matches!(
-                    self.configured(&format!("{prefix}/image-style")),
-                    Some(V::I32(0))
-                );
-            policy.backdrops.insert(
-                view.output.clone(),
-                super::policy::Backdrop {
-                    enabled,
-                    images,
-                    current,
-                },
-            );
-        }
-        Ok(policy)
     }
     pub(super) fn reload(&mut self, directory: Option<PathBuf>) -> Result<()> {
         self.close();
@@ -500,140 +413,336 @@ impl Actions {
         self.policy = next;
         self.refresh_icons(true)
     }
-    pub(super) fn next(&mut self, worker: &super::settings::Worker) -> Result<()> {
-        self.current()?;
+    fn cycle_specs(&self) -> Result<Vec<super::cycling::Spec>> {
+        use super::{
+            cycle_catalog::Source,
+            cycling::{Period, Spec},
+        };
+        use crate::xfconf::XfconfValue as V;
+        let mut specs = std::collections::BTreeMap::<String, Spec>::new();
         if self.workspaces.workspaces.is_empty() {
-            return Ok(());
+            return Ok(vec![]);
         }
-        if self.views.is_empty() {
-            return Ok(());
-        }
-        let current = Policy::load(&self.path)?;
-        let effective = self.effective_policy(current.clone())?;
-        let mut next = effective.clone();
-        let outputs = self
-            .views
-            .iter()
-            .map(|v| v.output.clone())
-            .collect::<Vec<_>>();
-        if !next.advance(&outputs) {
-            self.policy = current;
-            return Ok(());
-        }
-        self.validate_images(&next, &outputs)?;
-        if Policy::load(&self.path)? != current {
-            return Err("Desktop action settings changed during wallpaper selection".into());
-        }
-        let mut native = current.clone();
-        let mut edits = vec![];
-        for output in &outputs {
-            let Some(prefix) = self.backdrop_prefix(output) else {
+        for view in &self.views {
+            let Some(prefix) = self.backdrop_prefix(&view.output) else {
                 continue;
             };
-            let property = format!("{prefix}/last-image");
-            if let Some(snapshot) = &self.settings {
-                if let Some(old) = snapshot.values.get(&property).filter(|v| v.explicit) {
-                    if effective.backdrop(output).and_then(|b| b.current.as_ref())
-                        == next.backdrop(output).and_then(|b| b.current.as_ref())
-                    {
-                        continue;
+            let owner = if self.span_prefix().is_some() {
+                self.span_controller
+                    .output(&self.backdrop_outputs)
+                    .unwrap_or(&view.output)
+            } else {
+                &view.output
+            };
+            let native_key = if self.policy.backdrops.contains_key(owner) {
+                owner
+            } else {
+                "*"
+            };
+            let fallback = self.policy.backdrop(owner);
+            let channel = self.configured(&format!("{prefix}/last-image"));
+            let (key, current, source) = match channel {
+                Some(V::String(value)) => {
+                    let current = (!value.is_empty()).then(|| PathBuf::from(value));
+                    if current.as_ref().is_some_and(|p| !p.is_absolute()) {
+                        return Err("Wallpaper path must be absolute".into());
                     }
-                    if old.locked {
-                        return Err(
-                            format!("Desktop wallpaper property is locked: {property}").into()
-                        );
-                    }
-                    let value = next
-                        .backdrop(output)
-                        .and_then(|b| b.current.as_ref())
-                        .ok_or("Next wallpaper disappeared")?;
-                    if edits.iter().any(|(_, path, _, _)| path == &property) {
-                        continue;
-                    }
-                    edits.push((
-                        snapshot.owner.clone(),
-                        property,
-                        old.value.clone(),
-                        crate::xfconf::XfconfValue::String(
-                            value.to_str().ok_or("Wallpaper path is not UTF-8")?.into(),
-                        ),
-                    ));
-                    continue;
+                    let source = current
+                        .as_ref()
+                        .and_then(|p| p.parent())
+                        .map(|p| Source::Directory(p.into()))
+                        .unwrap_or(Source::Explicit(vec![]));
+                    (prefix.clone(), current, source)
+                }
+                _ => {
+                    let Some(b) = fallback else { continue };
+                    (
+                        format!("native:{native_key}"),
+                        b.current.clone(),
+                        Source::Explicit(b.images.clone()),
+                    )
+                }
+            };
+            let enabled = self.flag(
+                &format!("{prefix}/backdrop-cycle-enable"),
+                if channel.is_some() {
+                    false
+                } else {
+                    fallback.is_some_and(|b| b.enabled)
+                },
+            ) && !matches!(
+                self.configured(&format!("{prefix}/image-style")),
+                Some(V::I32(0))
+            );
+            let period = match self.configured(&format!("{prefix}/backdrop-cycle-period")) {
+                Some(V::I32(n)) => Period::try_from(*n)?,
+                Some(V::U32(n)) => Period::try_from(i32::try_from(*n)?)?,
+                _ => Period::Minutes,
+            };
+            let timer = match self.configured(&format!("{prefix}/backdrop-cycle-timer")) {
+                Some(V::U32(n)) => u16::try_from(*n)?,
+                _ => 10,
+            };
+            let random = self.flag(&format!("{prefix}/backdrop-cycle-random-order"), false);
+            specs
+                .entry(key.clone())
+                .and_modify(|s| s.outputs.push(view.output.clone()))
+                .or_insert(Spec {
+                    key,
+                    outputs: vec![view.output.clone()],
+                    current,
+                    enabled,
+                    period,
+                    timer,
+                    random,
+                    source,
+                });
+        }
+        Ok(specs.into_values().collect())
+    }
+    fn sync_cycles(&self) -> Result<()> {
+        self.cycles.borrow_mut().sync(self.cycle_specs()?)
+    }
+    fn qualify_cycle(
+        &self,
+        wire: &mut crate::x11::X11Connection,
+        observer: &mut super::workspaces::Observer,
+    ) -> Result<()> {
+        self.current()?;
+        if observer.observe(wire)? != self.workspaces {
+            return Err("Wallpaper workspace generation changed before publication".into());
+        }
+        match wire.discover_outputs(&Default::default()) {
+            Ok(outputs) => {
+                if !outputs.stable_topology
+                    || outputs.outputs.len() != self.backdrop_outputs.len()
+                    || self.backdrop_outputs.iter().any(|m| {
+                        !outputs.outputs.iter().any(|o| {
+                            o.id.native_id() == m.native
+                                && o.name == m.snapshot.plug_name
+                                && o.bounds == m.snapshot.native_bounds
+                                && o.scale == m.snapshot.scale
+                        })
+                    })
+                {
+                    return Err("Wallpaper output generation changed before publication".into());
                 }
             }
-            if let Some(backdrop) = next.backdrop(output) {
-                let key = if current.backdrops.contains_key(output) {
-                    output.clone()
-                } else {
-                    "*".into()
-                };
-                native.backdrops.insert(key, backdrop.clone());
-            }
+            Err(crate::x11::X11Error::Unsupported(_)) => (),
+            Err(error) => return Err(error.into()),
         }
-        for (owner, path, expected, value) in edits {
-            let response = worker.edit(owner, path.clone(), Some(expected), Some(value.clone()))?;
+        Ok(())
+    }
+    pub(super) fn next(
+        &mut self,
+        worker: &super::settings::Worker,
+        wire: &mut crate::x11::X11Connection,
+        observer: &mut super::workspaces::Observer,
+    ) -> Result<()> {
+        self.current()?;
+        self.policy = Policy::load(&self.path)?;
+        self.sync_cycles()?;
+        let keys = self.cycles.borrow().model.keys();
+        for key in keys {
+            if !self
+                .cycles
+                .borrow()
+                .model
+                .spec(&key)
+                .is_some_and(|s| s.enabled && s.current.is_some())
+            {
+                continue;
+            }
             let deadline = std::time::Instant::now() + Duration::from_secs(5);
             loop {
                 self.current()?;
-                match response.try_recv() {
-                    Ok(result) => {
-                        result.map_err(|e|format!("Wallpaper settings publication failed: {e}; earlier outputs may have changed"))?;
-                        break;
-                    }
-                    Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                        return Err("Desktop settings worker disconnected".into());
-                    }
-                    Err(std::sync::mpsc::TryRecvError::Empty) => (),
+                self.cycles.borrow_mut().poll();
+                if let Some(result) = self.cycles.borrow().model.ready(&key) {
+                    result.map_err(|e| e.to_string())?;
+                    break;
                 }
                 if std::time::Instant::now() >= deadline {
-                    return Err(
-                        "Desktop settings publication timed out; inspect readback before retrying"
-                            .into(),
-                    );
+                    return Err("Wallpaper catalog timed out".into());
                 }
                 self.runtime.main_loop().main_iteration_do(false)?;
                 std::thread::sleep(Duration::from_millis(2));
             }
-            if let Some(snapshot) = &mut self.settings {
-                if let Some(old) = snapshot.values.get_mut(&path) {
-                    old.value = value;
-                }
+            let plan = self.cycles.borrow_mut().plan(&key, false);
+            if let Some(plan) = plan {
+                self.publish_cycle(plan, worker, wire, observer)?;
             }
         }
-        if native != current {
-            if Policy::load(&self.path)? != current {
-                return Err("Native desktop settings changed during Xfconf publication; inspect earlier output updates before retrying".into());
-            }
-            native.save(&self.path)?;
-        }
-        self.renderer.invalidate();
-        self.policy = native;
         Ok(())
     }
-    fn validate_images(&self, policy: &Policy, outputs: &[String]) -> Result<()> {
-        let files = outputs
-            .iter()
-            .filter_map(|o| policy.backdrop(o).and_then(|b| b.current.clone()))
-            .collect::<BTreeSet<_>>();
-        let ticket = self.renderer.probe(files.into_iter().collect())?;
+    pub(super) fn poll_cycles(
+        &mut self,
+        worker: &super::settings::Worker,
+        wire: &mut crate::x11::X11Connection,
+        observer: &mut super::workspaces::Observer,
+    ) -> Result<bool> {
+        self.sync_cycles()?;
+        let keys = self.cycles.borrow().model.keys();
+        let mut changed = false;
+        for key in keys {
+            let plan = self.cycles.borrow_mut().plan(&key, true);
+            if let Some(plan) = plan {
+                changed |= self.publish_cycle(plan, worker, wire, observer)?;
+            }
+        }
+        Ok(changed)
+    }
+    fn publish_cycle(
+        &mut self,
+        plan: super::cycling::Plan,
+        worker: &super::settings::Worker,
+        wire: &mut crate::x11::X11Connection,
+        observer: &mut super::workspaces::Observer,
+    ) -> Result<bool> {
+        use crate::xfconf::XfconfValue as V;
+        self.qualify_cycle(wire, observer)?;
+        if !self.cycles.borrow().model.current(&plan) {
+            return Err("Wallpaper cycling receipt retired".into());
+        }
+        if plan.expected.as_ref() == Some(&plan.selected.path) {
+            self.cycles.borrow_mut().model.commit(plan);
+            return Ok(false);
+        }
+        let current = Policy::load(&self.path)?;
+        if current != self.policy {
+            return Err("Native wallpaper profile changed; reload before cycling".into());
+        }
+        let ticket = self.renderer.probe_revisions(
+            vec![plan.selected.path.clone()],
+            vec![Some(plan.selected.revision.clone())],
+        )?;
         let deadline = std::time::Instant::now() + Duration::from_secs(5);
         loop {
             self.current()?;
             match ticket.result.try_recv() {
-                Ok(result) => return result.map_err(|e| e.to_string().into()),
+                Ok(result) => {
+                    result.map_err(|e| e.to_string())?;
+                    break;
+                }
                 Err(std::sync::mpsc::TryRecvError::Disconnected) => {
                     return Err("Wallpaper validation worker disconnected".into());
                 }
                 Err(std::sync::mpsc::TryRecvError::Empty) => (),
             }
             if std::time::Instant::now() >= deadline {
-                return Err("Wallpaper validation timed out".into());
+                return Err("Wallpaper candidate validation timed out".into());
             }
             self.runtime.main_loop().main_iteration_do(false)?;
             std::thread::sleep(Duration::from_millis(2));
         }
+        self.qualify_cycle(wire, observer)?;
+        self.cycles.borrow_mut().poll();
+        if !self.cycles.borrow().model.current(&plan) {
+            return Err("Wallpaper catalog changed during validation".into());
+        }
+        if let Some(key) = plan.key.strip_prefix("native:") {
+            let mut next = current.clone();
+            let b = next
+                .backdrops
+                .get_mut(key)
+                .ok_or("Native wallpaper group disappeared")?;
+            if b.current != plan.expected || !b.enabled {
+                return Err("Native wallpaper group changed".into());
+            }
+            b.current = Some(plan.selected.path.clone());
+            if Policy::load(&self.path)? != current {
+                return Err("Native wallpaper profile changed during validation".into());
+            }
+            next.save(&self.path)?;
+            self.policy = next;
+        } else {
+            let property = format!("{}/last-image", plan.key);
+            let snapshot = self
+                .settings
+                .as_ref()
+                .ok_or("Wallpaper channel is unavailable")?;
+            let expected = snapshot
+                .values
+                .get(&property)
+                .filter(|v| v.explicit)
+                .ok_or("Wallpaper setting disappeared")?;
+            if expected.locked {
+                return Err(format!("Desktop wallpaper property is locked: {property}").into());
+            }
+            if expected.value
+                != V::String(
+                    plan.expected
+                        .as_ref()
+                        .and_then(|p| p.to_str())
+                        .unwrap_or("")
+                        .into(),
+                )
+            {
+                return Err("Wallpaper selection changed before publication".into());
+            }
+            let paths = [
+                format!("{}/image-style", plan.key),
+                format!("{}/backdrop-cycle-enable", plan.key),
+                format!("{}/backdrop-cycle-period", plan.key),
+                format!("{}/backdrop-cycle-timer", plan.key),
+                format!("{}/backdrop-cycle-random-order", plan.key),
+                "/backdrop/single-workspace-mode".into(),
+                "/backdrop/single-workspace-number".into(),
+            ];
+            let guards = paths
+                .into_iter()
+                .map(|path| {
+                    let value = snapshot.explicit(&path).cloned();
+                    (path, value)
+                })
+                .collect();
+            let value = V::String(
+                plan.selected
+                    .path
+                    .to_str()
+                    .ok_or("Wallpaper path is not UTF-8")?
+                    .into(),
+            );
+            let write = worker.guarded_edit(
+                snapshot.owner.clone(),
+                property.clone(),
+                Some(expected.value.clone()),
+                Some(value.clone()),
+                guards,
+            )?;
+            let deadline = std::time::Instant::now() + Duration::from_secs(5);
+            loop {
+                self.current()?;
+                match write.result.try_recv() {
+                    Ok(result) => {
+                        result.map_err(|e| e.to_string())?;
+                        let _ = worker.poll();
+                        break;
+                    }
+                    Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                        return Err("Wallpaper settings worker disconnected".into());
+                    }
+                    Err(std::sync::mpsc::TryRecvError::Empty) => (),
+                }
+                if std::time::Instant::now() >= deadline {
+                    return Err("Wallpaper settings publication timed out; inspect readback".into());
+                }
+                self.runtime.main_loop().main_iteration_do(false)?;
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            if let Some(snapshot) = &mut self.settings {
+                if let Some(old) = snapshot.values.get_mut(&property) {
+                    old.value = value;
+                }
+            }
+        }
+        if !self.cycles.borrow_mut().model.commit(plan) {
+            return Err("Wallpaper cycling receipt retired after publication".into());
+        }
+        self.renderer.invalidate();
+        Ok(true)
     }
     pub(super) fn cancel_wallpaper(&self) {
+        self.cycles.borrow_mut().cancel();
         self.renderer.invalidate();
     }
     pub(super) fn finished_wallpaper(&self) -> Result<Option<super::backdrop_resources::Prepared>> {
@@ -1037,11 +1146,12 @@ impl Actions {
         commands
     }
     pub(super) fn status(&self) -> Value {
-        json!({"wallpaper":self.renderer.status(),"spanning":{"controller":self.span_controller.key(),"prefix":self.span_prefix()},"profile":self.path,"workspace_generation":self.workspace_generation,"workspaces":{"numbers":self.workspaces.workspaces,"active":self.workspaces.active,"fallback":self.workspaces.fallback},"backdrop_keys":self.views.iter().map(|v|json!({"output":v.output,"prefix":self.backdrop_prefix(&v.output)})).collect::<Vec<_>>(),"backdrops":self.policy.value()["backdrops"],"menu":{"primary":self.kind,"open":self.menus.first().is_some_and(|m|m.widget().get_mapped()),"window":self.menus.first().and_then(|m|m.widget().get_window()).map(|w|w.native_window().id()),"items":self.items},"icons":self.views.iter().map(|v|json!({"output":v.output,"items":v.icons.iter().map(|(name,w)|{let a=w.allocation();let (x,y)=w.translate_coordinates(&v.root.widget(),0,0).ok().flatten().unwrap_or((a.x,a.y));json!({"name":name,"bounds":[x,y,a.width,a.height]})}).collect::<Vec<_>>()})).collect::<Vec<_>>(),"error":self.error})
+        json!({"cycling":self.cycles.borrow().status(),"wallpaper":self.renderer.status(),"spanning":{"controller":self.span_controller.key(),"prefix":self.span_prefix()},"profile":self.path,"workspace_generation":self.workspace_generation,"workspaces":{"numbers":self.workspaces.workspaces,"active":self.workspaces.active,"fallback":self.workspaces.fallback},"backdrop_keys":self.views.iter().map(|v|json!({"output":v.output,"prefix":self.backdrop_prefix(&v.output)})).collect::<Vec<_>>(),"backdrops":self.policy.value()["backdrops"],"menu":{"primary":self.kind,"open":self.menus.first().is_some_and(|m|m.widget().get_mapped()),"window":self.menus.first().and_then(|m|m.widget().get_window()).map(|w|w.native_window().id()),"items":self.items},"icons":self.views.iter().map(|v|json!({"output":v.output,"items":v.icons.iter().map(|(name,w)|{let a=w.allocation();let (x,y)=w.translate_coordinates(&v.root.widget(),0,0).ok().flatten().unwrap_or((a.x,a.y));json!({"name":name,"bounds":[x,y,a.width,a.height]})}).collect::<Vec<_>>()})).collect::<Vec<_>>(),"error":self.error})
     }
     pub(super) fn retire_views(&mut self) {
         self.close();
         self.views.clear();
+        self.cycles.borrow_mut().shutdown();
         self.renderer.retire();
     }
     pub(super) fn close(&mut self) {

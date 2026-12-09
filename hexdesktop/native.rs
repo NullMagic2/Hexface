@@ -483,7 +483,7 @@ impl Host {
             Action::Reload => self.reload(),
             Action::Next => (|| -> Result<()> {
                 self.refresh_workspaces(true)?;
-                self.actions.next(&self.settings_worker)?;
+                self.actions.next(&self.settings_worker,&mut self.output_wire,&mut self.workspace_observer)?;
                 self.refresh_workspaces(true)?;
                 let preferences = DesktopComponentPreferences::load(
                     &DesktopComponentPreferences::path_for(&self.config),
@@ -744,6 +744,13 @@ pub(super) fn run(options: Options, service: Service) -> Result<()> {
             if let Some(owner) = host.ownership.as_mut() { owner.check()?; }
             if host.active&&!host.quitting { host.refresh_surfaces(false)?; host.refresh_workspaces(false)?; }
             host.poll_settings();
+            if host.active&&!host.quitting {
+                let Host{actions,settings_worker,output_wire,workspace_observer,..}=&mut *host;
+                match actions.poll_cycles(settings_worker,output_wire,workspace_observer){
+                    Ok(true)=>{let preferences=DesktopComponentPreferences::load(&DesktopComponentPreferences::path_for(&host.config))?;host.apply_appearance(&preferences.desktop_color)?;},
+                    Ok(false)=>(),Err(error)=>host.warning=Some(format!("Wallpaper cycling: {error}")),
+                }
+            }
             if !host.quitting {if let Some(prepared)=host.actions.finished_wallpaper()?{host.install_appearance(prepared)?;}}
             if let Some(error)=host.actions.render_error(){host.settings_apply_error=Some(error);}
             let state=host.state().to_string();service.poll(|action|host.execute(action),&state)?;

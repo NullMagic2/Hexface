@@ -2,7 +2,7 @@
 //! Purpose: Bound native desktop action settings and durable wallpaper/icon order.
 //! Created: 2026-12-09
 //! Architecture: This application-owned profile is separate from exact-scale settings.
-//! Typed Xfconf configuration is separate; wallpaper timers and icon-position migration remain later XD rows.
+//! Typed Xfconf cycling policy is separate; icon-position migration remains its own XD row.
 use super::Result;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
@@ -200,8 +200,8 @@ impl Policy {
                     .images
                     .iter()
                     .position(|p| Some(p) == b.current.as_ref())
-                    .unwrap_or(0);
-                let next = b.images[(current + 1) % b.images.len()].clone();
+                    .map_or(0, |n| (n + 1) % b.images.len());
+                let next = b.images[current].clone();
                 changed |= b.current.as_ref() != Some(&next);
                 b.current = Some(next);
             }

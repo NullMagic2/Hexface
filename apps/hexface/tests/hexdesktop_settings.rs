@@ -231,3 +231,71 @@ fn edits_reject_replaced_owners_concurrent_values_and_visible_backend_failures()
     );
     assert_eq!(c.backend.values[path], V::Bool(true));
 }
+
+#[test]
+fn cycling_guards_reject_changed_schedules_and_cancelled_requests_before_any_write() {
+    let period =
+        property_spec("/backdrop/screen0/monitorDP-1/workspace0/backdrop-cycle-period").unwrap();
+    period.validate(&V::U32(6)).unwrap();
+    assert!(period.validate(&V::U32(7)).is_err());
+    let property = "/backdrop/screen0/monitorDP-1/workspace0/last-image";
+    let enabled = "/backdrop/screen0/monitorDP-1/workspace0/backdrop-cycle-enable";
+    let old = V::String("/old.png".into());
+    let new = V::String("/new.png".into());
+    let mut backend = store();
+    backend.values.insert(property.into(), old.clone());
+    backend.values.insert(enabled.into(), V::Bool(false));
+    let mut c = Configuration::new(backend);
+    assert!(
+        c.guarded_edit(
+            ":1.2",
+            property,
+            Some(&old),
+            Some(new.clone()),
+            &[(enabled.into(), Some(V::Bool(true)))],
+            &|| true
+        )
+        .unwrap_err()
+        .to_string()
+        .contains("scheduling setting changed")
+    );
+    assert!(c.backend.writes.is_empty());
+    c.backend.values.insert(enabled.into(), V::Bool(true));
+    c.backend.concurrent = Some((enabled.into(), V::Bool(false)));
+    assert!(
+        c.guarded_edit(
+            ":1.2",
+            property,
+            Some(&old),
+            Some(new.clone()),
+            &[(enabled.into(), Some(V::Bool(true)))],
+            &|| true
+        )
+        .is_err()
+    );
+    assert!(c.backend.writes.is_empty());
+    c.backend.values.insert(enabled.into(), V::Bool(true));
+    assert!(
+        c.guarded_edit(
+            ":1.2",
+            property,
+            Some(&old),
+            Some(new.clone()),
+            &[(enabled.into(), Some(V::Bool(true)))],
+            &|| false
+        )
+        .is_err()
+    );
+    assert!(c.backend.writes.is_empty());
+    c.guarded_edit(
+        ":1.2",
+        property,
+        Some(&old),
+        Some(new.clone()),
+        &[(enabled.into(), Some(V::Bool(true)))],
+        &|| true,
+    )
+    .unwrap();
+    assert_eq!(c.backend.values[property], new);
+    assert_eq!(c.backend.writes, [property]);
+}

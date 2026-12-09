@@ -3027,3 +3027,363 @@ fn native_image_failures_keep_the_color_canvas_and_recover_on_disk_without_reloa
         stopped
     );
 }
+
+fn cycle_options(
+    scene: &Scene,
+    monitor: &str,
+    enabled: bool,
+    period: i32,
+    timer: u32,
+    random: bool,
+) {
+    let path = scene
+        .root
+        .join("config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml");
+    let mut xml = std::fs::read_to_string(&path).unwrap();
+    let start = xml.find(&format!("name=\"monitor{monitor}\"")).unwrap();
+    let tag = "<property name=\"workspace0\" type=\"empty\">";
+    let at = start + xml[start..].find(tag).unwrap() + tag.len();
+    xml.insert_str(at,&format!(r#"<property name="backdrop-cycle-enable" type="bool" value="{enabled}"/><property name="backdrop-cycle-period" type="int" value="{period}"/><property name="backdrop-cycle-timer" type="uint" value="{timer}"/><property name="backdrop-cycle-random-order" type="bool" value="{random}"/>"#));
+    std::fs::write(path, xml).unwrap();
+}
+fn cycle_current(scene: &Scene, label: &str) -> Option<String> {
+    scene.state(label)?["desktop_actions"]["cycling"]["entries"][0]["current"]
+        .as_str()
+        .map(str::to_owned)
+}
+#[test]
+fn native_directory_cycles_follow_live_catalog_order_and_random_rounds() {
+    let mut scene = Scene::new();
+    let directory = scene.root.join("wallpapers");
+    std::fs::create_dir(&directory).unwrap();
+    let a = directory.join("image1.png");
+    let b = directory.join("image2.png");
+    let c = directory.join("image10.png");
+    let colors = [[200, 30, 40], [30, 180, 60], [30, 50, 190], [200, 180, 30]];
+    png(&a, colors[0]);
+    png(&b, colors[1]);
+    png(&c, colors[2]);
+    std::fs::write(directory.join("notes.txt"), b"not an image").unwrap();
+    wallpaper_channel(&scene, &[("screen", 0, &a, 5, 0)]);
+    cycle_options(&scene, "screen", true, 1, 0, false);
+    start_xfconf(&mut scene);
+    scene.start("catalog", true);
+    scene.until(
+        "Native catalog discovers three images in source filename order",
+        || {
+            scene.state("catalog").is_some_and(|v| {
+                v["desktop_actions"]["cycling"]["entries"][0]["candidates"]
+                    == serde_json::json!([a, b, c])
+                    && v["surfaces"][0]["id"]
+                        .as_u64()
+                        .and_then(|w| scene.try_center_pixel(w))
+                        == Some(colors[0])
+            })
+        },
+    );
+    let id = scene.state("catalog").unwrap()["surfaces"][0]["id"]
+        .as_u64()
+        .unwrap();
+    for (path, color) in [(&b, colors[1]), (&c, colors[2]), (&a, colors[0])] {
+        good(scene.run(&["--next"]));
+        scene.until(
+            "Manual next follows natural order and wraps with native pixels",
+            || {
+                cycle_current(&scene, "catalog").as_deref() == path.to_str()
+                    && scene.try_center_pixel(id) == Some(color)
+            },
+        );
+    }
+    let renamed = directory.join("image3.png");
+    let added = directory.join("image4.png");
+    std::fs::rename(&b, &renamed).unwrap();
+    std::fs::remove_file(&a).unwrap();
+    png(&added, colors[3]);
+    scene.until(
+        "Directory add/remove/rename updates the native cycling generation",
+        || {
+            scene.state("catalog").is_some_and(|v| {
+                v["desktop_actions"]["cycling"]["entries"][0]["candidates"]
+                    == serde_json::json!([renamed, added, c])
+            })
+        },
+    );
+    good(scene.run(&["--next"]));
+    scene.until(
+        "A missing current file selects the first surviving candidate",
+        || {
+            cycle_current(&scene, "catalog").as_deref() == renamed.to_str()
+                && scene.try_center_pixel(id) == Some(colors[1])
+        },
+    );
+    backdrop_property(&scene, "backdrop-cycle-random-order", "bool", "true");
+    scene.until("Random mode is admitted", || {
+        scene
+            .state("catalog")
+            .is_some_and(|v| v["desktop_actions"]["cycling"]["entries"][0]["random"] == true)
+    });
+    let mut previous = renamed.to_str().unwrap().to_owned();
+    let mut trace = vec![];
+    for _ in 0..8 {
+        good(scene.run(&["--next"]));
+        scene.until("A random cycle publishes a different admitted file", || {
+            cycle_current(&scene, "catalog").is_some_and(|p| p != previous)
+        });
+        let current = cycle_current(&scene, "catalog").unwrap();
+        assert!(
+            [&renamed, &added, &c]
+                .iter()
+                .any(|p| p.to_str() == Some(&current))
+        );
+        previous = current.clone();
+        trace.push(current);
+    }
+    assert_eq!(
+        trace[..2]
+            .iter()
+            .collect::<std::collections::BTreeSet<_>>()
+            .len(),
+        2
+    );
+    for round in trace[2..].chunks(3) {
+        assert_eq!(
+            round
+                .iter()
+                .collect::<std::collections::BTreeSet<_>>()
+                .len(),
+            3
+        );
+    }
+    backdrop_property(&scene, "backdrop-cycle-enable", "bool", "false");
+    scene.until("Disabling cycling retires its catalog and schedule", || {
+        scene
+            .state("catalog")
+            .is_some_and(|v| v["desktop_actions"]["cycling"]["entries"][0]["enabled"] == false)
+    });
+    let before = cycle_current(&scene, "catalog");
+    good(scene.run(&["--next"]));
+    assert_eq!(cycle_current(&scene, "catalog"), before);
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+#[test]
+fn native_startup_and_seconds_schedules_obey_zero_disabled_and_image_none() {
+    let mut scene = Scene::new();
+    let directory = scene.root.join("scheduled");
+    std::fs::create_dir(&directory).unwrap();
+    let a = directory.join("image1.png");
+    let b = directory.join("image2.png");
+    png(&a, [200, 30, 40]);
+    png(&b, [30, 180, 60]);
+    wallpaper_channel(&scene, &[("screen", 0, &a, 5, 0)]);
+    cycle_options(&scene, "screen", true, 3, 1, false);
+    start_xfconf(&mut scene);
+    scene.start("schedules", true);
+    scene.until("Startup cycles once after catalog readiness", || {
+        cycle_current(&scene, "schedules").as_deref() == b.to_str()
+            && scene.state("schedules").is_some_and(|v| {
+                v["surfaces"][0]["id"]
+                    .as_u64()
+                    .and_then(|w| scene.try_center_pixel(w))
+                    == Some([30, 180, 60])
+            })
+    });
+    let id = scene.state("schedules").unwrap()["surfaces"][0]["id"]
+        .as_u64()
+        .unwrap();
+    std::thread::sleep(Duration::from_millis(1200));
+    assert_eq!(cycle_current(&scene, "schedules").as_deref(), b.to_str());
+    backdrop_property(&scene, "backdrop-cycle-period", "int", "0");
+    scene.until(
+        "A real seconds schedule advances the current native image",
+        || {
+            cycle_current(&scene, "schedules").as_deref() == a.to_str()
+                && scene.try_center_pixel(id) == Some([200, 30, 40])
+        },
+    );
+    backdrop_property(&scene, "backdrop-cycle-timer", "uint", "0");
+    scene.until("Zero timer is admitted", || {
+        scene
+            .state("schedules")
+            .is_some_and(|v| v["desktop_actions"]["cycling"]["entries"][0]["timer"] == 0)
+    });
+    let before = cycle_current(&scene, "schedules");
+    std::thread::sleep(Duration::from_millis(1200));
+    assert_eq!(cycle_current(&scene, "schedules"), before);
+    good(scene.run(&["--next"]));
+    scene.until("Manual next remains enabled with a zero timer", || {
+        cycle_current(&scene, "schedules") != before
+    });
+    backdrop_property(&scene, "backdrop-cycle-timer", "uint", "1");
+    backdrop_property(&scene, "backdrop-cycle-enable", "bool", "false");
+    scene.until("Disabling cancels a newly armed schedule", || {
+        scene
+            .state("schedules")
+            .is_some_and(|v| v["desktop_actions"]["cycling"]["entries"][0]["enabled"] == false)
+    });
+    let before = cycle_current(&scene, "schedules");
+    std::thread::sleep(Duration::from_millis(1200));
+    assert_eq!(cycle_current(&scene, "schedules"), before);
+    good(scene.run(&["--next"]));
+    assert_eq!(cycle_current(&scene, "schedules"), before);
+    backdrop_property(&scene, "image-style", "int", "0");
+    backdrop_property(&scene, "backdrop-cycle-enable", "bool", "true");
+    scene.until("Image none suppresses timers and manual cycling", || {
+        scene
+            .state("schedules")
+            .is_some_and(|v| v["desktop_actions"]["cycling"]["entries"][0]["enabled"] == false)
+            && scene.try_center_pixel(id) == Some([0, 0, 0])
+    });
+    good(scene.run(&["--next"]));
+    assert_eq!(cycle_current(&scene, "schedules"), before);
+    backdrop_property(&scene, "backdrop-cycle-period", "uint", "6");
+    backdrop_property(&scene, "backdrop-cycle-random-order", "bool", "true");
+    backdrop_property(&scene, "image-style", "int", "5");
+    let wall = hexface::local_time::unix_now();
+    let zone = hexface::local_time::LocalTimeZone::local();
+    let hour = hexface::panel_clock::ClockTime::at(wall, zone.offset_at(wall), true).hour;
+    let (mapped, opposite, color) = if hour < 12 {
+        (&a, &b, [200, 30, 40])
+    } else {
+        (&b, &a, [30, 180, 60])
+    };
+    backdrop_property(&scene, "last-image", "string", opposite.to_str().unwrap());
+    scene.until(
+        "Chronological accepts the source unsigned binding and overrides random",
+        || {
+            scene.state("schedules").is_some_and(|v| {
+                v["desktop_actions"]["cycling"]["entries"][0]["period"] == "Chronological"
+                    && v["desktop_actions"]["cycling"]["entries"][0]["random"] == true
+            })
+        },
+    );
+    good(scene.run(&["--next"]));
+    scene.until(
+        "Manual chronological selection uses the current local hour",
+        || {
+            cycle_current(&scene, "schedules").as_deref() == mapped.to_str()
+                && scene.try_center_pixel(id) == Some(color)
+        },
+    );
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+    let terminal = std::fs::read(scene.root.join("schedules.json")).unwrap();
+    std::thread::sleep(Duration::from_millis(150));
+    assert_eq!(
+        std::fs::read(scene.root.join("schedules.json")).unwrap(),
+        terminal
+    );
+}
+#[test]
+fn native_spanning_cycle_commits_one_shared_source_without_rewriting_other_outputs() {
+    let mut scene = Scene::new();
+    let server = fakes::FakeXorg::start_with_root(
+        &[
+            fakes::FakeXorgDevice::Keyboard,
+            fakes::FakeXorgDevice::Mouse,
+        ],
+        &scene.root.join("cycle-xorg"),
+    );
+    scene.display = server.name();
+    server.tool_ok("xrandr", &["--addmode", "DUMMY1", "640x480"]);
+    server.tool_ok(
+        "xrandr",
+        &[
+            "--output",
+            "DUMMY0",
+            "--mode",
+            "640x480",
+            "--pos",
+            "0x0",
+            "--primary",
+            "--output",
+            "DUMMY1",
+            "--mode",
+            "640x480",
+            "--pos",
+            "640x0",
+            "--fb",
+            "1280x480",
+        ],
+    );
+    let folder = scene.root.join("shared");
+    std::fs::create_dir(&folder).unwrap();
+    let a = folder.join("image1.png");
+    let b = folder.join("image2.png");
+    let other = scene.root.join("unrelated.png");
+    png(&a, [200, 30, 40]);
+    png(&b, [30, 180, 60]);
+    png(&other, [30, 50, 190]);
+    wallpaper_channel(
+        &scene,
+        &[("DUMMY0", 0, &a, 6, 0), ("DUMMY1", 0, &other, 5, 0)],
+    );
+    cycle_options(&scene, "DUMMY0", true, 1, 0, false);
+    start_xfconf(&mut scene);
+    scene.start("shared-cycle", true);
+    scene.until(
+        "Spanning creates one cycling group for both viewports",
+        || {
+            scene.state("shared-cycle").is_some_and(|v| {
+                v["desktop_actions"]["cycling"]["entries"]
+                    .as_array()
+                    .is_some_and(|e| {
+                        e.len() == 1 && e[0]["outputs"].as_array().is_some_and(|o| o.len() == 2)
+                    })
+                    && v["desktop_actions"]["cycling"]["entries"][0]["candidates"]
+                        .as_array()
+                        .is_some_and(|a| a.len() == 2)
+            }) && output_pixels(&scene, "shared-cycle")
+                .values()
+                .copied()
+                .collect::<Vec<_>>()
+                == vec![[200, 30, 40]; 2]
+        },
+    );
+    let mut scales = observe(&scene);
+    let outputs = scales
+        .discover_outputs(&Default::default())
+        .unwrap()
+        .outputs;
+    for output in outputs {
+        let scale = if output.name == "DUMMY0" {
+            hexface::ScaleFactor::new(5, 4).unwrap()
+        } else {
+            hexface::ScaleFactor::new(7, 4).unwrap()
+        };
+        scales.set_output_scale(output.id, scale).unwrap();
+    }
+    scales.synchronize().unwrap();
+    scene.until(
+        "Spanning cycling adopts both exact fractional output scales",
+        || {
+            scene.state("shared-cycle").is_some_and(|v| {
+                v["surfaces"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .all(|s| s["scale"]["denominator"] == 4)
+            })
+        },
+    );
+    good(scene.run(&["--next"]));
+    scene.until("One source next paints both outputs exactly once", || {
+        output_pixels(&scene, "shared-cycle")
+            .values()
+            .copied()
+            .collect::<Vec<_>>()
+            == vec![[30, 180, 60]; 2]
+            && cycle_current(&scene, "shared-cycle").as_deref() == b.to_str()
+    });
+    let untouched = xfconf_query(
+        &scene,
+        &[
+            "-p",
+            "/backdrop/screen0/monitorDUMMY1/workspace0/last-image",
+        ],
+    );
+    good(untouched.clone());
+    assert!(output_text(&untouched).contains(other.to_str().unwrap()));
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}

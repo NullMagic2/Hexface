@@ -280,8 +280,12 @@ impl Renderer {
         }
         Ok(layers)
     }
-    pub fn probe(&self, paths: Vec<PathBuf>) -> Result<super::backdrop_loader::ProbeTicket> {
-        self.worker.probe(paths)
+    pub fn probe_revisions(
+        &self,
+        paths: Vec<PathBuf>,
+        expected: Vec<Option<super::backdrop_loader::Revision>>,
+    ) -> Result<super::backdrop_loader::ProbeTicket> {
+        self.worker.probe_revisions(paths, expected)
     }
     pub fn invalidate(&self) {
         self.worker.cancel();

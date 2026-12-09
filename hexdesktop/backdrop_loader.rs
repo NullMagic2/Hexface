@@ -256,6 +256,7 @@ struct Desired {
 }
 struct Probe {
     paths: Vec<PathBuf>,
+    expected: Vec<Option<Revision>>,
     cancel: Arc<AtomicBool>,
     reply: mpsc::SyncSender<std::result::Result<(), LoadError>>,
 }
@@ -341,6 +342,17 @@ impl Worker {
         Ok(generation)
     }
     pub fn probe(&self, paths: Vec<PathBuf>) -> Result<ProbeTicket> {
+        let expected = paths.iter().map(|_| None).collect();
+        self.probe_revisions(paths, expected)
+    }
+    pub fn probe_revisions(
+        &self,
+        paths: Vec<PathBuf>,
+        expected: Vec<Option<Revision>>,
+    ) -> Result<ProbeTicket> {
+        if paths.len() != expected.len() {
+            return Err("Invalid wallpaper revision guards".into());
+        }
         if paths.len() > 64 || paths.iter().any(|p| !p.is_absolute()) {
             return Err("Invalid wallpaper validation paths".into());
         }
@@ -356,6 +368,7 @@ impl Worker {
         }
         state.probe = Some(Probe {
             paths,
+            expected,
             cancel: cancel.clone(),
             reply,
         });
@@ -527,8 +540,15 @@ fn run(shared: Arc<Shared>, decoder: Arc<Decoder>) {
                 probe: Some(probe.cancel.clone()),
             };
             let mut result = Ok(());
-            for path in &probe.paths {
+            for (path, expected) in probe.paths.iter().zip(&probe.expected) {
                 let rev = Revision::observe(path);
+                if expected.as_ref().is_some_and(|expected| expected != &rev) {
+                    result = Err(fail(
+                        FailureKind::Changed,
+                        "Wallpaper candidate revision changed",
+                    ));
+                    break;
+                }
                 match cache.get(path, &rev, &cancel, decoder.as_ref()) {
                     Ok(_) => (),
                     Err(LoadError::Failed(f)) => {
@@ -537,6 +557,20 @@ fn run(shared: Arc<Shared>, decoder: Arc<Decoder>) {
                     }
                     Err(LoadError::Cancelled) => {
                         result = Err(LoadError::Cancelled);
+                        break;
+                    }
+                }
+            }
+            if result.is_ok() {
+                for (path, expected) in probe.paths.iter().zip(&probe.expected) {
+                    if expected
+                        .as_ref()
+                        .is_some_and(|expected| expected != &Revision::observe(path))
+                    {
+                        result = Err(fail(
+                            FailureKind::Changed,
+                            "Wallpaper candidate changed during validation",
+                        ));
                         break;
                     }
                 }

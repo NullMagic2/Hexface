@@ -61,8 +61,7 @@ leave a completed prefix of a migration or multi-output wallpaper update.
 
 Explicit channel values currently drive native menu visibility, file-icon visibility/size,
 tooltips/custom font size, and the current wallpaper/manual-next command. Wallpaper writes
-check the observed owner, current value and live lock, then require readback. Automatic
-wallpaper timers, icon models/layout migration, file/device actions and menu-tree
+check the observed owner, current value and live lock, then require readback. Icon models/layout migration, file/device actions and menu-tree
 parity remain their own milestone contracts. These settings are stored and validated without
 claiming their future consuming feature is implemented.
 
@@ -79,7 +78,7 @@ On the current X11 backend, all outputs on the selected screen share its EWMH wo
 Absent WM metadata retains the SDK's single-workspace fallback. Typed malformed or changing
 metadata is diagnostic and clears selection until a consistent observation returns. Workspace
 changes retire menus and queued callbacks before repainting. Native window IDs remain stable
-when only workspace selection changes. Automatic cycling and native Wayland workspace groups remain separate contracts.
+when only workspace selection changes. Native Wayland workspace groups remain separate contracts.
 
 The bounded `scales.hexdesktop.json` native action profile remains the fallback for actions
 without an explicit Xfconf override. `scales.json` remains the separate exact-scale profile;
@@ -113,8 +112,8 @@ Source reads/decoded rasters obey the installed codec's 16 MiB bounds. Geometry 
 Decoded images stay working resources; the SDK owns the final output-profile conversion.
 No output-sized wallpaper precomposition buffer or extra Cargo dependency is introduced.
 Malformed resources, budget excess and native draw failures are diagnostic. Source file reads,
-decode and orientation now run in the asynchronous pipeline below. Automatic cycling and native
-Wayland remain separate milestones. These implementation percentages exclude testing.
+decode and orientation now run in the asynchronous pipeline below. Native Wayland remains a
+separate milestone. These implementation percentages exclude testing.
 
 
 ## Spanning and image generations
@@ -155,5 +154,60 @@ last valid surface; a current failed decode replaces only its image with the cur
 canvas. Shutdown cancels requests and joins the worker before terminal cleanup can complete.
 The status records desired/published generations, pending state, cancellation/invalidation
 counts, codec capabilities and per-output image revisions/errors. No worker writes UI or status
-files after retirement. Native Wayland, automatic cycling and external wallpaper publication
-remain their own milestones.
+files after retirement. Native Wayland and external wallpaper publication remain their own
+milestones; cycling is described below.
+
+## Wallpaper cycling
+
+Each admitted output/workspace prefix owns a cycling state. A spanning prefix owns one state
+shared by all of its viewports. The bounded native action-profile list remains an explicit,
+ordered fallback; an explicit Xfconf image selects discovery from its parent directory.
+Directory discovery runs on a joined worker and refreshes every 500 ms. It admits installed
+PNG/JPEG/GIF/XPM/SVG/GdkPixdata signatures and filename MIME hints, as the source uses MIME
+qualification rather than fully decoding every member. Full decoding and revision validation
+happen before publishing a selected file. Unsupported codecs and non-images remain ineligible.
+UTF-8 names without control characters are required. A scan admits at most 8192 directory
+entries, 512 candidates, 1 MiB of names and a two-second enumeration budget; collation has
+separate bounded token counts. A refused or replaced directory yields a diagnostic rather
+than a truncated, order-dependent candidate list. Replacements during enumeration are rejected.
+
+Sequential order gives dots their source filename precedence and compares ASCII digit runs
+numerically, including the source leading-zero tie. Text chunks use the installed SDK's locale
+collation through its public column model; equivalent locale keys have a stable literal tie.
+Fixed C.UTF-8 fixtures were independently compared with the installed GLib filename-key API.
+Empty directories do nothing. A removed current file selects the first surviving candidate;
+add/remove/rename observations update candidate paths and file revisions. Inode identity keeps
+random history attached to surviving files. Newly admitted files enter the unused set.
+
+Random cycling keeps explicit used/unused identities and a generator seeded once per cycling
+state. It finishes a round, recycles the used set and excludes the actual current path whenever
+another candidate exists. The frozen source compares changing list indices and leaves its last
+unused item in place; Rust intentionally fixes that last-item stall and enforces the intended
+no-immediate-repeat behavior. A single candidate is a no-op. Disabling clears the catalog/round;
+switching to sequential clears random history and uses sorted source order. Chronological mode
+always takes precedence over random selection and maps the local hour to the first 24 sorted
+images with `floor(hour * min(image_count, 24) / 24)`.
+
+Seconds, minutes and hours use monotonic deadlines with timer values 0–65535. Zero stops
+scheduled changes while manual next remains enabled. Startup arms one change after one second
+per activation/reconfiguration; an internally published filename does not rearm it. Chronological
+mode also begins after one second and then follows local hour changes. Hourly and daily modes
+observe local calendar buckets rather than assuming every hour/day has a fixed UTC duration.
+Clock steps and DST transitions coalesce to one current-calendar selection. Existing Hexface
+resume observation accounts for suspended time in interval deadlines without replaying a backlog;
+wall-clock changes alone do not advance interval schedules. Local timezone rules come from the
+installed SDK and are refreshed on discontinuity/resume and at most every 30 seconds otherwise.
+The source INT settings binding and UINT runtime period binding are both admitted. Image-none,
+disabled groups, absent images and unavailable catalogs cannot advance.
+
+Manual and scheduled changes use the same checked publication path. It reobserves workspace
+and output geometry/scale, validates the selected file revision off-thread, and requires a
+current catalog receipt. Xfconf publication checks owner, lock, expected current image and
+scheduling/single-workspace preconditions, then requires readback. Cancellation retires a queued
+write before it is issued; a backend call already in flight may still complete. Xfconf has no
+atomic multi-property compare-and-swap, so these checks remain cooperative. The native fallback
+profile similarly requires unchanged durable input before atomic replacement. Random state is
+committed only after successful publication. A failed attempt keeps the previous image/round
+and is diagnostic. Disabling, changing workspace/output membership, reload and shutdown retire
+stale schedules; shutdown joins the catalog and resume workers before terminal publication.
+Automatic cycling never enables optional external wallpaper publication (XD16).

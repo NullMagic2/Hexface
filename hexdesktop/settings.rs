@@ -79,7 +79,7 @@ impl Snapshot {
         json!({"channel":CHANNEL,"owner":self.owner,"properties":self.values.iter().map(|(key,value)|
             (key.clone(),json!({"value":json_value(&value.value),"type":value_type(&value.value),"default":!value.explicit,"locked":value.locked}))).collect::<BTreeMap<_,_>>(),
             "unsupported_properties":self.unsupported,"errors":self.errors,"delegate_or_unset_defaults":delegated_schema().keys().collect::<Vec<_>>(),
-            "consumer_scope":"Typed storage/defaults/locks cover the source schema. Delegate/optional defaults are left unset unless explicitly configured, rather than inventing a libxfce4windowing default. Native menu visibility, file-icon appearance and current wallpaper consume explicit values now; automatic timers, spanning, device, file-action and menu-tree policy remain in their own XD contracts."})
+            "consumer_scope":"Typed storage/defaults/locks cover the source schema. Delegate/optional defaults are left unset unless explicitly configured, rather than inventing a libxfce4windowing default. Native menu visibility, file-icon appearance and current wallpaper consume explicit values now; wallpaper catalog/random/scheduling and spanning now have native consumers; device, file-action and menu-tree policy remain separate."})
     }
 }
 
@@ -88,12 +88,16 @@ pub struct Spec {
     pub default: V,
     pub minimum: f64,
     pub maximum: f64,
+    pub unsigned_enum: bool,
 }
 impl Spec {
     pub fn validate(&self, value: &V) -> Result<()> {
         value.validate()?;
         let valid = match (&self.default, value) {
             (V::Bool(_), V::Bool(_)) => true,
+            (V::I32(_), V::U32(v)) if self.unsigned_enum => {
+                (*v as f64) >= self.minimum && (*v as f64) <= self.maximum
+            }
             (V::I32(_), V::I32(v)) => (*v as f64) >= self.minimum && (*v as f64) <= self.maximum,
             (V::U32(_), V::U32(v)) => (*v as f64) >= self.minimum && (*v as f64) <= self.maximum,
             (V::Double(_), V::Double(v)) => *v >= self.minimum && *v <= self.maximum,
@@ -117,6 +121,7 @@ fn spec(default: V, minimum: f64, maximum: f64) -> Spec {
         default,
         minimum,
         maximum,
+        unsigned_enum: false,
     }
 }
 pub fn global_schema() -> BTreeMap<String, Spec> {
@@ -180,7 +185,10 @@ pub fn backdrop_schema() -> BTreeMap<String, Spec> {
         ("image-style", V::I32(5), 0.0, 6.0),
         ("last-image", V::String(String::new()), 0.0, 4096.0),
     ] {
-        result.insert(name.into(), spec(value, min, max));
+        let mut property = spec(value, min, max);
+        // The source settings combobox binds INT; the runtime cycler binds UINT.
+        property.unsigned_enum = name == "backdrop-cycle-period";
+        result.insert(name.into(), property);
     }
     for name in ["rgba1", "rgba2"] {
         result.insert(
@@ -387,6 +395,31 @@ impl<B: Backend> Configuration<B> {
         expected: Option<&V>,
         value: Option<V>,
     ) -> Result<()> {
+        self.guarded_edit(owner, path, expected, value, &[], &|| true)
+    }
+    pub fn guarded_edit(
+        &mut self,
+        owner: &str,
+        path: &str,
+        expected: Option<&V>,
+        value: Option<V>,
+        guards: &[(String, Option<V>)],
+        current: &impl Fn() -> bool,
+    ) -> Result<()> {
+        let admitted = || {
+            if current() {
+                Ok(())
+            } else {
+                Err::<(), Box<dyn std::error::Error>>("Wallpaper settings request cancelled".into())
+            }
+        };
+        admitted()?;
+        for (key, value) in guards {
+            if self.backend.get(key)?.as_ref() != value.as_ref() {
+                return Err(format!("Wallpaper scheduling setting changed: {key}").into());
+            }
+            admitted()?;
+        }
         let spec = property_spec(path).ok_or("Unsupported desktop property")?;
         if let Some(value) = &value {
             spec.validate(value)?;
@@ -400,11 +433,13 @@ impl<B: Backend> Configuration<B> {
         if self.backend.get(path)?.as_ref() != expected {
             return Err("Desktop property changed; reload the draft".into());
         }
+        admitted()?;
         if let Some(value) = value.clone() {
             self.backend.set(path, value)?;
         } else {
             self.backend.reset(path)?;
         }
+        admitted()?;
         let actual = self.backend.get(path)?;
         // A reset may reveal a system default, so only direct writes require exact readback.
         if value.is_some() && actual != value {
@@ -631,6 +666,8 @@ enum Request {
         expected: Option<V>,
         value: Option<V>,
         reply: SyncSender<std::result::Result<(), String>>,
+        guards: Vec<(String, Option<V>)>,
+        cancellation: Option<Arc<AtomicBool>>,
     },
 }
 pub struct Worker {
@@ -667,6 +704,8 @@ impl Worker {
                         expected,
                         value,
                         reply,
+                        guards,
+                        cancellation,
                     }) => {
                         if stopping.load(Ordering::SeqCst) {
                             let _ = reply
@@ -677,8 +716,20 @@ impl Worker {
                             .as_mut()
                             .ok_or("Desktop configuration is unavailable".into())
                             .and_then(|c| {
-                                c.edit(&owner, &path, expected.as_ref(), value)
-                                    .map_err(|e| e.to_string())
+                                c.guarded_edit(
+                                    &owner,
+                                    &path,
+                                    expected.as_ref(),
+                                    value,
+                                    &guards,
+                                    &|| {
+                                        !stopping.load(Ordering::SeqCst)
+                                            && !cancellation
+                                                .as_ref()
+                                                .is_some_and(|c| c.load(Ordering::SeqCst))
+                                    },
+                                )
+                                .map_err(|e| e.to_string())
                             });
                         let _ = reply.try_send(result);
                     }
@@ -751,14 +802,49 @@ impl Worker {
                 expected,
                 value,
                 reply,
+                guards: vec![],
+                cancellation: None,
             })
             .map_err(|_| "Desktop configuration worker queue is busy")?;
         Ok(rx)
+    }
+    pub fn guarded_edit(
+        &self,
+        owner: String,
+        path: String,
+        expected: Option<V>,
+        value: Option<V>,
+        guards: Vec<(String, Option<V>)>,
+    ) -> Result<EditTicket> {
+        let (reply, result) = mpsc::sync_channel(1);
+        let cancel = Arc::new(AtomicBool::new(false));
+        self.requests
+            .try_send(Request::Edit {
+                owner,
+                path,
+                expected,
+                value,
+                reply,
+                guards,
+                cancellation: Some(cancel.clone()),
+            })
+            .map_err(|_| "Desktop configuration worker queue is busy")?;
+        Ok(EditTicket { result, cancel })
     }
 }
 
 impl Drop for Worker {
     fn drop(&mut self) {
         let _ = self.shutdown();
+    }
+}
+
+pub struct EditTicket {
+    pub result: Receiver<std::result::Result<(), String>>,
+    cancel: Arc<AtomicBool>,
+}
+impl Drop for EditTicket {
+    fn drop(&mut self) {
+        self.cancel.store(true, Ordering::SeqCst);
     }
 }

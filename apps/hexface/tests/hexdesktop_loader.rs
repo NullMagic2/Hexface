@@ -361,3 +361,33 @@ fn shared_paths_decode_once_but_same_path_layout_receipts_still_cancel_old_publi
     assert_eq!(color(&new), [40, 50, 60]);
     assert_eq!(calls.load(Ordering::SeqCst), 1);
 }
+
+#[test]
+fn candidate_revision_guards_refuse_replaced_files_before_a_cycle_can_publish() {
+    let f = Files::new();
+    let p = f.path("candidate.png");
+    png(&p, [10, 20, 30]);
+    let old = hexface::hexdesktop::backdrop_loader::Revision::observe(&p);
+    let q = f.path("replacement.png");
+    png(&q, [40, 50, 60]);
+    std::fs::rename(q, &p).unwrap();
+    let worker = Worker::new();
+    let ticket = worker
+        .probe_revisions(vec![p.clone()], vec![Some(old)])
+        .unwrap();
+    let error = ticket
+        .result
+        .recv_timeout(Duration::from_secs(2))
+        .unwrap()
+        .unwrap_err();
+    assert!(matches!(error,LoadError::Failed(ref f) if f.kind==FailureKind::Changed));
+    let current = hexface::hexdesktop::backdrop_loader::Revision::observe(&p);
+    let ticket = worker
+        .probe_revisions(vec![p], vec![Some(current)])
+        .unwrap();
+    ticket
+        .result
+        .recv_timeout(Duration::from_secs(2))
+        .unwrap()
+        .unwrap();
+}

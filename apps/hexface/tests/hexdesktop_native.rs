@@ -3,6 +3,10 @@
 //! Created: 2026-12-09
 //! Architecture: Private Xvfb/D-Bus and temporary XDG roots isolate effects. Independent gdbus
 //! and xprop observe service behavior and native desktop windows; no host desktop is changed.
+extern crate hexface as hex_toolkit;
+#[allow(dead_code)]
+#[path = "../../../tests/verify_gdk/fakes.rs"]
+mod fakes;
 use serde_json::Value;
 use std::io::{BufRead, BufReader};
 use std::path::PathBuf;
@@ -1278,4 +1282,112 @@ fn arrange_reorders_actual_desktop_cells_and_persists_the_sorted_layout() {
     });
     good(scene.run(&["--quit"]));
     assert!(scene.wait_exit(1).success());
+}
+
+#[test]
+fn live_output_reconciliation_preserves_survivors_groups_clones_and_resumes_after_zero_outputs() {
+    let mut scene = Scene::new();
+    let server = fakes::FakeXorg::start_with_root(
+        &[
+            fakes::FakeXorgDevice::Keyboard,
+            fakes::FakeXorgDevice::Mouse,
+        ],
+        &scene.root.join("xorg"),
+    );
+    scene.display = server.name();
+    server.tool_ok("xrandr", &["--addmode", "DUMMY1", "640x480"]);
+    server.tool_ok(
+        "xrandr",
+        &[
+            "--output",
+            "DUMMY0",
+            "--mode",
+            "640x480",
+            "--pos",
+            "0x0",
+            "--primary",
+            "--output",
+            "DUMMY1",
+            "--mode",
+            "640x480",
+            "--pos",
+            "640x0",
+            "--fb",
+            "1280x480",
+        ],
+    );
+    scene.start("hotplug", true);
+    scene.until("Two native desktops map", || {
+        scene
+            .state("hotplug")
+            .is_some_and(|v| v["surfaces"].as_array().is_some_and(|a| a.len() == 2))
+    });
+    let original = scene.state("hotplug").unwrap();
+    let identity = original["surfaces"][0]["id"].as_u64().unwrap();
+    let owner = scene.owner();
+    good(scene.run(&["--menu"]));
+    server.tool_ok("xrandr", &["--output", "DUMMY1", "--pos", "0x0"]);
+    scene.until("Clone grouping removes one desktop and its popup", || {
+        scene.state("hotplug").is_some_and(|v| {
+            v["surfaces"].as_array().is_some_and(|a| a.len() == 1)
+                && v["outputs"][0]["name"] == "DUMMY0"
+                && v["desktop_actions"]["menu"]["open"] == false
+        })
+    });
+    assert_eq!(
+        scene.state("hotplug").unwrap()["surfaces"][0]["id"],
+        identity
+    );
+    server.tool_ok("xrandr", &["--output", "DUMMY1", "--primary"]);
+    scene.until("New primary wins mirror group", || {
+        scene
+            .state("hotplug")
+            .is_some_and(|v| v["outputs"][0]["name"] == "DUMMY1")
+    });
+    server.tool_ok(
+        "xrandr",
+        &["--output", "DUMMY0", "--off", "--output", "DUMMY1", "--off"],
+    );
+    scene.until(
+        "All outputs off retains the live component with zero surfaces",
+        || {
+            scene.state("hotplug").is_some_and(|v| {
+                v["active"] == true && v["surfaces"].as_array().is_some_and(|a| a.is_empty())
+            })
+        },
+    );
+    assert_eq!(scene.owner(), owner);
+    let mut observer = observe(&scene);
+    assert!(root_window_property(&mut observer, "XFCE_DESKTOP_WINDOW").is_none());
+    assert!(selection(&mut observer, "_NET_DESKTOP_MANAGER_S0").is_some());
+    good(scene.run(&["--menu"]));
+    good(scene.run(&["--arrange"]));
+    server.tool_ok(
+        "xrandr",
+        &[
+            "--output",
+            "DUMMY1",
+            "--mode",
+            "640x480",
+            "--pos",
+            "0x0",
+            "--primary",
+        ],
+    );
+    scene.until(
+        "Reconnect maps a new desktop under the same service owner",
+        || {
+            scene.state("hotplug").is_some_and(|v| {
+                v["surfaces"].as_array().is_some_and(|a| a.len() == 1)
+                    && v["outputs"][0]["name"] == "DUMMY1"
+            })
+        },
+    );
+    assert_eq!(scene.owner(), owner);
+    assert_ne!(
+        scene.state("hotplug").unwrap()["surfaces"][0]["id"],
+        identity
+    );
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(0).success());
 }

@@ -7,6 +7,7 @@
 //! independently implemented Rust command ordering and desktop startup boundary.
 
 mod actions;
+pub mod monitors;
 mod native;
 mod options;
 mod ownership;

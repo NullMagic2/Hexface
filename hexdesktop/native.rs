@@ -21,13 +21,18 @@ use std::time::{Duration, Instant};
 const WAIT: Duration = Duration::from_secs(10);
 const WM_WAIT: Duration = Duration::from_secs(5);
 const TICK_MS: u64 = 50;
-const MAX_SURFACES: usize = 64;
+const OUTPUT_POLL: Duration = Duration::from_millis(250);
 struct Host {
     runtime: ApplicationRuntime,
     display: GdkNativeDisplay,
     config: PathBuf,
     status: Option<PathBuf>,
     windows: Vec<Window>,
+    monitors: Vec<super::monitors::Monitor>,
+    observed: Vec<super::monitors::Monitor>,
+    output_wire: X11Connection,
+    output_poll: Instant,
+    surface_generation: u64,
     ownership: Option<DesktopOwner>,
     actions: super::actions::Actions,
     style: crate::css::CssProvider,
@@ -63,46 +68,170 @@ impl Host {
             self.ownership = Some(DesktopOwner::acquire(&self.display.get_name())?);
         }
         self.ownership.as_mut().unwrap().check()?;
-        self.runtime
-            .context()
-            .wait_future(self.display.refresh_outputs(Default::default()), WAIT)??;
-        let count = self.display.get_n_monitors();
-        if count as usize > MAX_SURFACES {
-            return Err("Desktop output count exceeds supported surface budget".into());
+        self.active = true;
+        self.refresh_surfaces(true)?;
+        self.load_settings()
+    }
+    fn refresh_surfaces(&mut self, force: bool) -> Result<()> {
+        if !force && self.output_poll.elapsed() < OUTPUT_POLL {
+            return Ok(());
         }
-        let monitors = (0..count)
-            .filter_map(|i| self.display.get_monitor(i))
-            .map(|m| m.snapshot())
-            .collect::<Vec<_>>();
-        let mut next = Vec::new();
-        let primary = monitors.iter().position(|m| m.primary).unwrap_or(0);
-        for (index, monitor) in monitors.iter().enumerate() {
-            match self.surface(monitor, index == primary, index) {
-                Ok(window) => next.push(window),
-                Err(error) => {
-                    for window in next {
-                        window.widget().destroy();
-                    }
-                    return Err(error);
+        self.output_poll = Instant::now();
+        // The SDK deliberately provides a whole-root fallback even when all RandR outputs
+        // are off. A desktop must distinguish that case from a server without RandR.
+        let observed = match self.output_wire.discover_outputs(&Default::default()) {
+            Ok(snapshot) if !snapshot.stable_topology => return Ok(()),
+            Ok(snapshot) => Some(
+                snapshot
+                    .outputs
+                    .into_iter()
+                    .map(|o| o.id.native_id())
+                    .collect::<Vec<_>>(),
+            ),
+            Err(crate::x11::X11Error::Invalid("RandR screen size records")) => {
+                // An all-off RandR server legitimately reports zero legacy screen sizes.
+                // The installed SDK rejects that record, so independently qualify the
+                // zero-output case through the existing Rust RandR resource observer.
+                let mut probe = crate::display_modes::Randr::connect(&self.display.get_name())?;
+                let snapshot = probe.snapshot()?;
+                if snapshot
+                    .crtcs
+                    .iter()
+                    .any(|c| c.mode != 0 && !c.outputs.is_empty())
+                {
+                    return Err("Invalid RandR screen information while outputs are active".into());
                 }
+                Some(vec![])
+            }
+            Err(crate::x11::X11Error::Unsupported(_)) => None,
+            Err(error) => return Err(error.into()),
+        };
+        if !observed.as_ref().is_some_and(Vec::is_empty) {
+            match self
+                .runtime
+                .context()
+                .wait_future(self.display.refresh_outputs(Default::default()), WAIT)?
+            {
+                Ok(()) => (),
+                Err(crate::gdk_desktop::GdkNativeDesktopError::Stale) => return Ok(()),
+                Err(error) => return Err(error.into()),
             }
         }
-        let identity = next
-            .get(primary)
-            .and_then(|w| w.widget().get_window())
-            .map(|w| w.native_window().id());
-        if let Err(error) = self.ownership.as_mut().unwrap().publish(identity) {
+        let screen = self.display.get_default_screen().get_number();
+        let monitors = (0..self.display.get_n_monitors())
+            .filter_map(|index| {
+                let monitor = self.display.get_monitor(index)?;
+                let native = monitor.native_output().native_id();
+                let admitted = match &observed {
+                    Some(outputs) => outputs.contains(&native),
+                    None => index == screen as usize,
+                };
+                if !admitted || !monitor.is_valid() {
+                    return None;
+                }
+                let snapshot = monitor.snapshot();
+                Some(super::monitors::Monitor {
+                    key: format!("{screen}:{native}:{}", snapshot.plug_name),
+                    native,
+                    index,
+                    snapshot,
+                })
+            })
+            .collect::<Vec<_>>();
+        // Compare identities/geometry/scale/primary, not enumeration positions.
+        let mut canonical = monitors.clone();
+        canonical.sort_by(|a, b| a.key.cmp(&b.key));
+        if !force
+            && self.observed.len() == canonical.len()
+            && self
+                .observed
+                .iter()
+                .zip(&canonical)
+                .all(|(a, b)| a.key == b.key && a.snapshot == b.snapshot)
+        {
+            return Ok(());
+        }
+        let chosen = super::monitors::representatives(&canonical)?;
+        self.actions.close(); // retire callbacks before touching an active desktop
+        self.surface_generation = self
+            .surface_generation
+            .checked_add(1)
+            .ok_or("Desktop surface generation exhausted")?;
+        let mut previous = self
+            .monitors
+            .drain(..)
+            .zip(self.windows.drain(..))
+            .collect::<Vec<_>>();
+        let mut next = vec![];
+        let result = (|| -> Result<()> {
+            for (index, monitor) in chosen.iter().enumerate() {
+                let window = if let Some(position) =
+                    previous.iter().position(|(old, _)| old.key == monitor.key)
+                {
+                    let (_, window) = previous.remove(position);
+                    let style = window.widget().get_style_context()?;
+                    // Remove all bounded former position classes, including mirror promotion.
+                    for i in 0..64 {
+                        let _ = style.remove_class(&format!("hexdesktop-output-{i}"));
+                    }
+                    style.add_class(&format!("hexdesktop-output-{index}"))?;
+                    self.place_surface(&window, &monitor.snapshot)?;
+                    window
+                } else {
+                    self.surface(
+                        &monitor.snapshot,
+                        monitor.snapshot.primary,
+                        index,
+                        &monitor.key,
+                    )?
+                };
+                next.push(window);
+            }
+            self.actions.reconcile_views(&chosen)?;
+            let primary = chosen.iter().position(|m| m.snapshot.primary).unwrap_or(0);
+            let identity = next
+                .get(primary)
+                .and_then(|w| w.widget().get_window())
+                .map(|w| w.native_window().id());
+            self.ownership
+                .as_mut()
+                .ok_or("Desktop ownership disappeared")?
+                .publish(identity)?;
+            Ok(())
+        })();
+        for (_, window) in previous {
+            window.widget().destroy();
+        }
+        if let Err(error) = result {
             for window in next {
                 window.widget().destroy();
             }
-            return Err(error.into());
-        }
-        for window in self.windows.drain(..) {
-            window.widget().destroy();
+            return Err(error);
         }
         self.windows = next;
-        self.active = true;
-        self.load_settings()?;
+        self.monitors = chosen;
+        self.observed = canonical;
+        self.apply_appearance(
+            &DesktopComponentPreferences::load(&DesktopComponentPreferences::path_for(
+                &self.config,
+            ))?
+            .desktop_color,
+        )?;
+        Ok(())
+    }
+    fn place_surface(&self, window: &Window, monitor: &GdkMonitorSnapshot) -> Result<()> {
+        let native = window
+            .widget()
+            .get_window()
+            .ok_or("Desktop surface disappeared")?;
+        native.set_scale_factor(monitor.scale)?;
+        self.runtime.context().wait_future(
+            window
+                .native_adapter()
+                .ok_or("Desktop surface has no native adapter")?
+                .set_physical_bounds(Some(monitor.native_bounds)),
+            WAIT,
+        )??;
         Ok(())
     }
     fn surface(
@@ -110,6 +239,7 @@ impl Host {
         monitor: &GdkMonitorSnapshot,
         primary: bool,
         index: usize,
+        key: &str,
     ) -> Result<Window> {
         let window = Window::with_environment(&self.runtime.window_environment())?;
         window.set_title(Some("Hexdesktop"))?;
@@ -120,7 +250,7 @@ impl Host {
             .widget()
             .get_style_context()?
             .add_class(&format!("hexdesktop-output-{index}"))?;
-        let root = self.actions.view(monitor, primary)?;
+        let root = self.actions.view(key, monitor, primary)?;
         window.set_child(Some(&OwnedWidget::new(root)))?;
         window.widget().realize()?;
         let result = (|| -> Result<()> {
@@ -211,7 +341,7 @@ impl Host {
         result
     }
     fn state(&self) -> Value {
-        json!({"component":"hexdesktop","version":super::VERSION,"backend":"x11","role":"desktop-only","active":self.active&&!self.quitting,"phase":if self.quitting{"stopping"}else if self.active{"active"}else{"waiting-for-wm"},"display":self.display.get_name(),"config":self.config,"debug":self.debug,"warning":self.warning,"surfaces":self.windows.iter().filter_map(|w|w.widget().get_window()).map(|w|json!({"id":w.native_window().id(),"scale":{"numerator":w.get_scale_factor().numerator(),"denominator":w.get_scale_factor().denominator()}})).collect::<Vec<_>>(),"capabilities":{"reload":true,"debug":true,"quit":true,"next":true,"menu":true,"windowlist":true,"arrange":true,"native_wayland":false},"commands":self.commands,"x11_ownership":self.ownership.as_ref().map(DesktopOwner::snapshot),"desktop_actions":self.actions.status()})
+        json!({"component":"hexdesktop","version":super::VERSION,"backend":"x11","role":"desktop-only","active":self.active&&!self.quitting,"phase":if self.quitting{"stopping"}else if self.active{"active"}else{"waiting-for-wm"},"display":self.display.get_name(),"config":self.config,"surface_generation":self.surface_generation,"outputs":self.monitors.iter().map(|m|json!({"key":m.key,"name":m.snapshot.plug_name,"native":m.native,"primary":m.snapshot.primary,"bounds":[m.snapshot.native_bounds.x(),m.snapshot.native_bounds.y(),i64::from(m.snapshot.native_bounds.width()),i64::from(m.snapshot.native_bounds.height())]})).collect::<Vec<_>>(),"observed_outputs":self.observed.len(),"debug":self.debug,"warning":self.warning,"surfaces":self.windows.iter().filter_map(|w|w.widget().get_window()).map(|w|json!({"id":w.native_window().id(),"scale":{"numerator":w.get_scale_factor().numerator(),"denominator":w.get_scale_factor().denominator()}})).collect::<Vec<_>>(),"capabilities":{"reload":true,"debug":true,"quit":true,"next":true,"menu":true,"windowlist":true,"arrange":true,"native_wayland":false},"commands":self.commands,"x11_ownership":self.ownership.as_ref().map(DesktopOwner::snapshot),"desktop_actions":self.actions.status()})
     }
     fn publish(&self) -> Result<()> {
         if let Some(path) = &self.status {
@@ -296,6 +426,15 @@ pub(super) fn run(options: Options, service: Service) -> Result<()> {
         config: config.clone(),
         status: options.status_file,
         windows: vec![],
+        monitors: vec![],
+        observed: vec![],
+        output_wire: X11Connection::connect(
+            X11Display::parse(&name)?,
+            crate::toolkit_init::xauthority_cookie(&name).as_ref(),
+            Duration::from_secs(2),
+        )?,
+        output_poll: Instant::now(),
+        surface_generation: 0,
         ownership: None,
         actions: super::actions::Actions::new(&runtime, &display, &config),
         style,
@@ -344,10 +483,12 @@ pub(super) fn run(options: Options, service: Service) -> Result<()> {
         let (Ok(mut host),Ok(mut service))=(host.try_borrow_mut(),service.try_borrow_mut())else{return true};
         let tick=(||->Result<()> {
             if let Some(owner) = host.ownership.as_mut() { owner.check()?; }
+            if host.active&&!host.quitting { host.refresh_surfaces(false)?; }
             let state=host.state().to_string();service.poll(|action|host.execute(action),&state)?;
             if options.duration.is_some_and(|seconds|start.elapsed()>=Duration::from_secs(seconds)){host.quitting=true;host.runtime.main_loop().main_quit();}
             if host.active&&!host.quitting {
                 service.check_owner()?;
+                host.refresh_surfaces(false)?;
                 if let Some(owner)=host.ownership.as_mut(){owner.check()?;}
                 for action in host.actions.callbacks() {if let Err(error)=host.execute(action){host.warning=Some(error.to_string());}}
             }

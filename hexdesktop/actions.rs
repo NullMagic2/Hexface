@@ -26,6 +26,7 @@ struct FileItem {
     directory: bool,
 }
 struct View {
+    key: String,
     output: String,
     bounds: crate::geometry::PixelRect,
     root: crate::widget_box::WidgetBox,
@@ -90,6 +91,7 @@ impl Actions {
     }
     pub(super) fn view(
         &mut self,
+        key: &str,
         monitor: &GdkMonitorSnapshot,
         primary: bool,
     ) -> Result<crate::widget_box::WidgetBox> {
@@ -109,6 +111,7 @@ impl Actions {
         files.set_row_spacing(8)?;
         root.pack_start(OwnedWidget::new(files.clone()), false, true, 0)?;
         self.views.push(View {
+            key: key.into(),
             output: monitor.plug_name.clone(),
             bounds: monitor.native_bounds,
             root: root.clone(),
@@ -117,6 +120,33 @@ impl Actions {
             primary,
         });
         Ok(root)
+    }
+    pub(super) fn reconcile_views(&mut self, monitors: &[super::monitors::Monitor]) -> Result<()> {
+        self.close();
+        self.views
+            .retain(|view| monitors.iter().any(|m| m.key == view.key));
+        for monitor in monitors {
+            if let Some(view) = self.views.iter_mut().find(|v| v.key == monitor.key) {
+                view.bounds = monitor.snapshot.native_bounds;
+                view.primary = monitor.snapshot.primary;
+                view.files.set_max_children_per_line(
+                    ((monitor.snapshot.geometry.width / 112.0) as u32).clamp(1, 64),
+                )?;
+            }
+        }
+        self.views.sort_by_key(|v| {
+            monitors
+                .iter()
+                .position(|m| m.key == v.key)
+                .unwrap_or(usize::MAX)
+        });
+        // Primary metadata may be absent on a backend; the first admitted desktop owns files.
+        if !self.views.iter().any(|v| v.primary) {
+            if let Some(view) = self.views.first_mut() {
+                view.primary = true;
+            }
+        }
+        self.refresh_icons(false)
     }
     fn files(&self, sorted: bool) -> Result<Vec<FileItem>> {
         let entries = match std::fs::read_dir(&self.directory) {

@@ -58,17 +58,37 @@ struct LayoutDialog {
     choice: LayoutChoice,
     buttons: Vec<(i32, crate::widget::Button)>,
 }
+struct LauncherJob {
+    id: u64,
+    output: String,
+    desktop: PathBuf,
+    directory: PathBuf,
+    point: Option<[f64; 2]>,
+    ticket: Option<u64>,
+    started: bool,
+    retired: bool,
+}
 enum Request {
     Command(u64, Action),
+    Launcher(u64, String, super::launcher::Operation, Option<[f64; 2]>),
     Application(u64, ApplicationEntry),
     Window(u64, DesktopTask),
     Files(u64, String, Vec<super::file_actions::Target>, u32),
+    FileOperation(
+        u64,
+        String,
+        Vec<super::file_actions::Target>,
+        u32,
+        super::file_actions::Operation,
+    ),
     WindowIcon(u64, super::window_icons::Receipt, String, DesktopTaskAction),
 }
 impl Request {
     fn generation(&self) -> u64 {
         match self {
-            Self::Command(g, _)
+            Self::FileOperation(g, _, _, _, _)
+            | Self::Launcher(g, _, _, _)
+            | Self::Command(g, _)
             | Self::Application(g, _)
             | Self::Window(g, _)
             | Self::WindowIcon(g, _, _, _)
@@ -78,6 +98,10 @@ impl Request {
 }
 pub(super) struct Actions {
     dnd: super::dnd_native::Runtime,
+    launcher_worker: super::launcher::Worker,
+    launcher_job: Option<LauncherJob>,
+    launcher_serial: u64,
+    launcher_outcomes: VecDeque<Value>,
     pending_drag: Option<(
         u64,
         super::icon_positions::Document,
@@ -161,6 +185,10 @@ impl Actions {
     ) -> Self {
         Self {
             dnd: super::dnd_native::Runtime::new(runtime, display),
+            launcher_worker: super::launcher::Worker::new(),
+            launcher_job: None,
+            launcher_serial: 0,
+            launcher_outcomes: VecDeque::new(),
             pending_drag: None,
             runtime: runtime.clone(),
             display: display.clone(),
@@ -348,6 +376,7 @@ impl Actions {
             .or_else(|| self.local_backdrop_prefix(output))
     }
     pub(super) fn reload(&mut self, directory: Option<PathBuf>) -> Result<()> {
+        self.launcher_worker.cancel();
         self.pending_drag = None;
         self.dnd.cancel("Layout policy changed");
         self.dnd.cancel("Desktop generation changed");
@@ -448,6 +477,7 @@ impl Actions {
         self.refresh_icons(false)
     }
     pub(super) fn cancel_files(&self) {
+        self.launcher_worker.cancel();
         self.dnd.cancel("Desktop generation changed");
         self.window_worker.enable(false);
         self.file_actions.cancel();
@@ -1474,15 +1504,35 @@ impl Actions {
         self.dnd.refresh(super::dnd_native::Scene {
             mode: self.icon_mode(),
             blocked: self.popup_context.is_some() || self.layout_dialog.is_some(),
+            editor_active: self.launcher_job.is_some(),
             directory: self.directory.clone(),
             outputs,
-            service: self.file_caps.available(),
+            service: self.file_caps.xfce_available(),
             owner: self.file_caps.owner.clone(),
         });
     }
     fn poll_dnd(&mut self) -> Result<()> {
         self.update_dnd_scene();
         self.dnd.tick();
+        for drop in self.dnd.urls() {
+            let ticket = drop.ticket;
+            let op = super::launcher::Operation::Create {
+                kind: super::launcher::Kind::Link,
+                name: drop.value.title,
+                value: drop.value.url,
+            };
+            if let Err(error) = self.start_launcher(
+                drop.output,
+                drop.directory,
+                op,
+                Some(drop.point),
+                Some(ticket),
+            ) {
+                self.dnd
+                    .finish_url(ticket, Err(std::io::Error::other(error.to_string())));
+            }
+        }
+        self.poll_launchers()?;
         for m in self.dnd.moves() {
             match self.commit_drag(&m) {
                 Ok(wait) => {
@@ -1499,6 +1549,194 @@ impl Actions {
         for error in self.dnd.errors() {
             self.input_failure(error);
         }
+        Ok(())
+    }
+    fn launcher_item(
+        &mut self,
+        menu: &Menu,
+        caption: &str,
+        output: String,
+        operation: super::launcher::Operation,
+        point: Option<[f64; 2]>,
+    ) -> Result<()> {
+        let item = MenuItem::new_with_label(caption)?;
+        let enabled = self.launcher_job.is_none() && super::dnd::writable(&self.directory);
+        item.widget().set_sensitive(enabled)?;
+        let queue = self.pending.clone();
+        let generation = self.generation;
+        item.connect_activate(move |_| {
+            Self::queue(
+                &queue,
+                Request::Launcher(generation, output.clone(), operation.clone(), point),
+            )
+        });
+        menu.shell().append(&item)?;
+        self.items
+            .push(json!({"caption":caption,"launcher_editor":true,"enabled":enabled}));
+        Ok(())
+    }
+    fn start_launcher(
+        &mut self,
+        output: String,
+        directory: PathBuf,
+        operation: super::launcher::Operation,
+        point: Option<[f64; 2]>,
+        ticket: Option<u64>,
+    ) -> Result<()> {
+        if self.icon_mode() != 2 || !self.views.iter().any(|v| v.output == output) {
+            return Err("Launcher output/mode retired".into());
+        }
+        if self.launcher_job.is_some() {
+            return Err("A launcher editor is already open".into());
+        }
+        let directory_receipt = super::launcher::Directory::capture(directory.clone())?;
+        self.launcher_serial = self
+            .launcher_serial
+            .checked_add(1)
+            .ok_or("Launcher serial exhausted")?;
+        let id = self.launcher_serial;
+        self.launcher_worker.submit(super::launcher::Request {
+            id,
+            program: super::launcher::configured_program(),
+            directory: directory_receipt,
+            display: self.display.get_name().into(),
+            operation,
+        })?;
+        self.launcher_job = Some(LauncherJob {
+            id,
+            output,
+            desktop: self.directory.clone(),
+            directory,
+            point,
+            ticket,
+            started: false,
+            retired: false,
+        });
+        Ok(())
+    }
+    fn poll_launchers(&mut self) -> Result<()> {
+        if self.launcher_job.as_ref().is_some_and(|j| {
+            !j.retired
+                && (self.icon_mode() != 2
+                    || j.desktop != self.directory
+                    || !self.views.iter().any(|v| v.output == j.output))
+        }) {
+            self.launcher_worker.cancel();
+            if let Some(job) = self.launcher_job.as_mut() {
+                job.retired = true;
+            }
+        }
+        for event in self.launcher_worker.poll() {
+            match event {
+                super::launcher::Event::Started(id) => {
+                    if let Some(job) = self.launcher_job.as_mut().filter(|j| j.id == id) {
+                        job.started = true;
+                        // Upstream acknowledges URL drop admission when the editor starts.
+                        // Saving/cancelling the editor is a separate operation receipt.
+                        if let Some(ticket) = job.ticket.take() {
+                            self.dnd.finish_url(ticket, Ok(()));
+                        }
+                    }
+                }
+                super::launcher::Event::Finished(id, result) => {
+                    let Some(job) = self.launcher_job.take() else {
+                        continue;
+                    };
+                    if job.id != id {
+                        self.launcher_job = Some(job);
+                        continue;
+                    }
+                    if let Some(ticket) = job.ticket {
+                        self.dnd.finish_url(
+                            ticket,
+                            Err(std::io::Error::other("Launcher editor did not start")),
+                        );
+                    }
+                    let mut record = json!({"id":id,"started":job.started,"retired":job.retired,"saved":false,"cancelled":false});
+                    match result {
+                        Ok(Some(saved)) => {
+                            record["saved"] = json!(true);
+                            record["path"] = json!(saved.path);
+                            record["backup"] = json!(saved.backup);
+                            record["warning"] = json!(saved.warning);
+                            if !job.retired && job.directory == self.directory {
+                                if let Some(point) = job.point {
+                                    if let Err(error) =
+                                        self.place_launcher(&job.output, &saved.path, point)
+                                    {
+                                        record["position_error"] = json!(error.to_string());
+                                    }
+                                }
+                            }
+                        }
+                        Ok(None) => record["cancelled"] = json!(true),
+                        Err(error) => {
+                            record["error"] = json!(error);
+                            self.input_failure(error);
+                        }
+                    }
+                    if self.launcher_outcomes.len() >= 32 {
+                        self.launcher_outcomes.pop_front();
+                    }
+                    self.launcher_outcomes.push_back(record);
+                }
+            }
+        }
+        Ok(())
+    }
+    fn place_launcher(&mut self, output: &str, path: &Path, point: [f64; 2]) -> Result<()> {
+        if self.position_read_only {
+            return Err("Saved launcher; position store is read-only".into());
+        }
+        let view = self
+            .views
+            .iter()
+            .find(|v| v.output == output)
+            .ok_or("Launcher output retired")?;
+        let grid = view.grid.as_ref().ok_or("Launcher grid unavailable")?;
+        let offset = view.scroll.offset();
+        let (cell, page) = super::dnd::cell_at(
+            grid,
+            [
+                point[0] - f64::from(grid.area.x) + f64::from(offset[0]),
+                point[1] - f64::from(grid.area.y) + f64::from(offset[1]),
+            ],
+        )
+        .ok_or("Saved launcher; requested position is outside the grid")?;
+        if page != 0
+            || view
+                .icons
+                .iter()
+                .any(|i| i.placement.cell == cell && i.item.path.as_deref() != Some(path))
+        {
+            return Err("Saved launcher; requested position is occupied".into());
+        }
+        let index = *self
+            .assignments
+            .live
+            .get(output)
+            .ok_or("Launcher layout unassigned")?;
+        let mut doc = self
+            .positions
+            .clone()
+            .ok_or("Launcher positions unavailable")?;
+        let key = path.to_str().ok_or("Launcher path encoding")?;
+        let uri = super::policy::file_uri(path)?;
+        for config in &mut doc.configs {
+            config.icons.remove(key);
+            config.icons.remove(&uri);
+        }
+        doc.configs
+            .get_mut(index)
+            .ok_or("Launcher layout retired")?
+            .icons
+            .insert(
+                path.to_str().ok_or("Launcher path encoding")?.into(),
+                super::icon_positions::Position { cell, last_seen: 0 },
+            );
+        self.position_worker.submit(doc.clone())?;
+        self.positions = Some(doc);
+        self.refresh_icons(false)?;
         Ok(())
     }
     fn commit_drag(&mut self, m: &super::dnd_native::MoveDrop) -> Result<bool> {
@@ -2293,6 +2531,8 @@ impl Actions {
                             Ok(targets) => targets,
                             Err(_) => {
                                 caps.file_open = false;
+                                caps.file_reveal = false;
+                                caps.file_operations = false;
                                 vec![]
                             }
                         }
@@ -2338,12 +2578,33 @@ impl Actions {
                                 item.connect_activate(move |_| {
                                     Self::queue(
                                         &pending,
-                                        Request::Files(
-                                            generation,
-                                            output.clone(),
-                                            targets.clone(),
-                                            timestamp,
-                                        ),
+                                        if action == InputAction::Open {
+                                            Request::Files(
+                                                generation,
+                                                output.clone(),
+                                                targets.clone(),
+                                                timestamp,
+                                            )
+                                        } else {
+                                            Request::FileOperation(
+                                                generation,
+                                                output.clone(),
+                                                targets.clone(),
+                                                timestamp,
+                                                match action {
+                                                    InputAction::Reveal => {
+                                                        super::file_actions::Operation::Reveal
+                                                    }
+                                                    InputAction::Properties => {
+                                                        super::file_actions::Operation::Properties
+                                                    }
+                                                    _ => super::file_actions::Operation::OpenWith {
+                                                        open: true,
+                                                        preselect_default: false,
+                                                    },
+                                                },
+                                            )
+                                        },
                                     )
                                 });
                             }
@@ -2351,10 +2612,47 @@ impl Actions {
                         menu.shell().append(&item)?;
                         self.items.push(json!({"caption":caption,"action":action.name(),"enabled":enabled,"uris":targets.iter().map(|t|&t.uri).collect::<Vec<_>>()}));
                     }
+                    if self.icon_mode() == 2 && self.popup_targets.len() == 1 {
+                        let target = &self.popup_targets[0];
+                        if let (Some(path), Some(stamp)) = (&target.path, &target.stamp) {
+                            if path.extension().is_some_and(|s| s == "desktop") {
+                                self.launcher_item(
+                                    &menu,
+                                    "Edit Launcher",
+                                    self.popup_output.clone().unwrap(),
+                                    super::launcher::Operation::Edit {
+                                        path: path.clone(),
+                                        stamp: stamp.clone(),
+                                    },
+                                    None,
+                                )?;
+                            }
+                        }
+                    }
                 } else {
                     self.command_item(&menu, "Arrange desktop icons", Action::Arrange)?;
                     self.command_item(&menu, "Next background", Action::Next)?;
                     self.command_item(&menu, "Reload desktop", Action::Reload)?;
+                    if self.icon_mode() == 2 {
+                        for (kind, caption) in [
+                            (super::launcher::Kind::Application, "Create Launcher"),
+                            (super::launcher::Kind::Link, "Create URL Link"),
+                        ] {
+                            self.launcher_item(
+                                &menu,
+                                caption,
+                                self.popup_output.clone().unwrap(),
+                                super::launcher::Operation::Create {
+                                    kind,
+                                    name: String::new(),
+                                    value: String::new(),
+                                },
+                                supplied
+                                    .as_ref()
+                                    .map(|(_, p, _, _)| [f64::from(p[0]), f64::from(p[1])]),
+                            )?;
+                        }
+                    }
                     let inventory = self.inventory()?;
                     self.app_nodes(&menu, &inventory.model.entries, &inventory, &mut 4096)?;
                 }
@@ -2475,7 +2773,9 @@ impl Actions {
     fn caps(&self) -> super::input::Capabilities {
         super::input::Capabilities {
             file_open: self.file_caps.available(),
-            file_reveal: false,
+            file_reveal: self.file_caps.xfce_available() || self.file_caps.fdo_available(),
+            file_operations: self.file_caps.xfce_available(),
+            file_properties_multi: self.file_caps.fdo_available(),
             windows: true,
         }
     }
@@ -2484,14 +2784,51 @@ impl Actions {
             .file_serial
             .checked_add(1)
             .ok_or("Activation serial exhausted")?;
-        self.file_actions.submit(super::file_actions::Request {
-            serial: self.file_serial,
-            epoch: 0,
-            expected_owner: self.file_caps.owner.clone(),
-            targets,
-            display: self.display.get_name().into(),
-            time,
-        })?;
+        self.file_actions.submit_operation(
+            super::file_actions::Request {
+                serial: self.file_serial,
+                epoch: 0,
+                expected_owner: self.file_caps.owner.clone(),
+                targets,
+                display: self.display.get_name().into(),
+                time,
+            },
+            super::file_actions::Operation::Open,
+        )?;
+        Ok(())
+    }
+    fn dispatch_file_operation(
+        &mut self,
+        output: &str,
+        targets: Vec<super::file_actions::Target>,
+        time: u32,
+        operation: super::file_actions::Operation,
+    ) -> Result<()> {
+        if self.icon_mode() != 2 {
+            return Err("File icon manager retired".into());
+        }
+        let current = self.file_targets(
+            output,
+            &targets.iter().map(|t| t.id.to_string()).collect::<Vec<_>>(),
+        )?;
+        if current != targets {
+            return Err("Selected files changed before dispatch".into());
+        }
+        self.file_serial = self
+            .file_serial
+            .checked_add(1)
+            .ok_or("Activation serial exhausted")?;
+        self.file_actions.submit_operation(
+            super::file_actions::Request {
+                serial: self.file_serial,
+                epoch: 0,
+                expected_owner: self.file_caps.owner.clone(),
+                targets,
+                display: self.display.get_name().into(),
+                time,
+            },
+            operation,
+        )?;
         Ok(())
     }
     fn file_targets(
@@ -2631,6 +2968,27 @@ impl Actions {
                         Request::Files(self.generation, output, targets, intent.time),
                     );
                 }
+                InputAction::Reveal | InputAction::Properties | InputAction::OpenWith => {
+                    let targets = self.file_targets(&output, &intent.ids)?;
+                    let operation = match intent.action {
+                        InputAction::Reveal => super::file_actions::Operation::Reveal,
+                        InputAction::Properties => super::file_actions::Operation::Properties,
+                        _ => super::file_actions::Operation::OpenWith {
+                            open: true,
+                            preselect_default: false,
+                        },
+                    };
+                    Self::queue(
+                        &self.pending,
+                        Request::FileOperation(
+                            self.generation,
+                            output,
+                            targets,
+                            intent.time,
+                            operation,
+                        ),
+                    );
+                }
                 InputAction::HomeFolder => {
                     let home = std::env::var_os("HOME")
                         .map(PathBuf::from)
@@ -2700,6 +3058,16 @@ impl Actions {
             }
             let result = (|| -> Result<()> {
                 match request {
+                    Request::Launcher(_, output, operation, point) => {
+                        let directory = match &operation {
+                            super::launcher::Operation::Edit { path, .. } => path
+                                .parent()
+                                .ok_or("Launcher parent unavailable")?
+                                .to_path_buf(),
+                            _ => self.directory.clone(),
+                        };
+                        self.start_launcher(output, directory, operation, point, None)
+                    }
                     Request::Command(_, action) => {
                         commands.push(action);
                         Ok(())
@@ -2719,6 +3087,9 @@ impl Actions {
                             &self.display.get_name(),
                         )?;
                         Ok(())
+                    }
+                    Request::FileOperation(_, output, targets, time, operation) => {
+                        self.dispatch_file_operation(&output, targets, time, operation)
                     }
                     Request::Files(_, output, targets, time) => {
                         if self.icon_mode() != 2 {
@@ -2797,9 +3168,11 @@ impl Actions {
         commands
     }
     pub(super) fn status(&self) -> Value {
-        json!({"drag_drop":self.dnd.status(),"input":{"error":self.input_error,"actions":super::input::capabilities_json(self.icon_mode(),self.views.iter().map(|v|v.scroll.selected().len()).sum(),self.caps())},"activation":{"owner":self.file_caps.owner,"available":self.file_caps.available(),"outcomes":self.file_outcomes.iter().map(|o|json!({"serial":o.serial,"accepted":o.accepted,"error":o.error,"uncertain":o.uncertain})).collect::<Vec<_>>()},"layouts":self.layout_status(),"icon_mode":self.icon_mode(),"window_icons":{"error":self.window_error,"records":self.window_model.records.values().map(|r|json!({"id":r.identity,"window":r.window.id,"title":r.window.title,"workspace":r.window.workspace,"minimized":r.window.minimized,"skip":r.window.skip})).collect::<Vec<_>>()},"cycling":self.cycles.borrow().status(),"wallpaper":self.renderer.status(),"spanning":{"controller":self.span_controller.key(),"prefix":self.span_prefix()},"profile":self.path,"workspace_generation":self.workspace_generation,"workspaces":{"numbers":self.workspaces.workspaces,"active":self.workspaces.active,"fallback":self.workspaces.fallback},"backdrop_keys":self.views.iter().map(|v|json!({"output":v.output,"prefix":self.backdrop_prefix(&v.output)})).collect::<Vec<_>>(),"backdrops":self.policy.value()["backdrops"],"menu":{"context":self.popup_context,"output":self.popup_output,"focus_returned":self.focus_returned,"target_ids":self.popup_ids.iter().map(|(id,_)|id).collect::<Vec<_>>(),"primary":self.kind,"open":self.menus.first().is_some_and(|m|m.widget().get_mapped()),"window":self.menus.first().and_then(|m|m.widget().get_window()).map(|w|w.native_window().id()),"items":self.items},"positions":{"loaded":self.positions.is_some(),"read_only":self.position_read_only,"error":self.position_error,"warning":self.position_warning,"layout_error":self.layout_error,"configs":self.positions.as_ref().map(|p|p.configs.len())},"file_model":{"directory":self.directory,"generation":self.file_generation,"records":self.file_items.iter().map(|i|i.status()).collect::<Vec<_>>(),"error":self.file_error,"diagnostics":self.file_diagnostics,"events":self.file_events.iter().map(|e|json!({"kind":e.kind,"id":e.id,"old_uri":e.old_uri,"uri":e.uri})).collect::<Vec<_>>()},"icons":self.views.iter().map(|v|json!({"output":v.output,"grid":v.grid.as_ref().map(|g|json!({"workarea":[g.area.x,g.area.y,g.area.width,g.area.height],"rows":g.rows,"cols":g.cols,"slot":g.slot,"gravity":g.gravity})),"scroll_y":v.scroll.status()["offset"][1],"scroll":v.scroll.status(),"items":v.icons.iter().map(|c|{let w=c.cell.widget();let a=w.allocation();let (x,y)=w.translate_coordinates(&v.root.widget(),0,0).ok().flatten().unwrap_or((a.x,a.y));let mut item=c.item.status();item["regular"]=json!(matches!(c.item.kind,super::icon_policy::Kind::File{..}));item["resolved_icon"]=json!(c.icon);item["tooltip_enabled"]=json!(c.tooltip);item["theme_revision"]=json!(c.theme);item["bounds"]=json!([x,y,a.width,a.height]);item["cell"]=json!([c.placement.cell.row,c.placement.cell.col]);item["page"]=json!(c.placement.page);item}).collect::<Vec<_>>()})).collect::<Vec<_>>(),"error":self.error})
+        json!({"launcher_editor":{"busy":self.launcher_job.is_some(),"outcomes":self.launcher_outcomes},"drag_drop":self.dnd.status(),"input":{"error":self.input_error,"actions":super::input::capabilities_json(self.icon_mode(),self.views.iter().map(|v|v.scroll.selected().len()).sum(),self.caps())},"activation":{"owner":self.file_caps.owner,"fdo_owner":self.file_caps.fdo_owner,"available":self.file_caps.available(),"outcomes":self.file_outcomes.iter().map(|o|json!({"serial":o.serial,"accepted":o.accepted,"error":o.error,"uncertain":o.uncertain})).collect::<Vec<_>>()},"layouts":self.layout_status(),"icon_mode":self.icon_mode(),"window_icons":{"error":self.window_error,"records":self.window_model.records.values().map(|r|json!({"id":r.identity,"window":r.window.id,"title":r.window.title,"workspace":r.window.workspace,"minimized":r.window.minimized,"skip":r.window.skip})).collect::<Vec<_>>()},"cycling":self.cycles.borrow().status(),"wallpaper":self.renderer.status(),"spanning":{"controller":self.span_controller.key(),"prefix":self.span_prefix()},"profile":self.path,"workspace_generation":self.workspace_generation,"workspaces":{"numbers":self.workspaces.workspaces,"active":self.workspaces.active,"fallback":self.workspaces.fallback},"backdrop_keys":self.views.iter().map(|v|json!({"output":v.output,"prefix":self.backdrop_prefix(&v.output)})).collect::<Vec<_>>(),"backdrops":self.policy.value()["backdrops"],"menu":{"context":self.popup_context,"output":self.popup_output,"focus_returned":self.focus_returned,"target_ids":self.popup_ids.iter().map(|(id,_)|id).collect::<Vec<_>>(),"primary":self.kind,"open":self.menus.first().is_some_and(|m|m.widget().get_mapped()),"window":self.menus.first().and_then(|m|m.widget().get_window()).map(|w|w.native_window().id()),"items":self.items},"positions":{"loaded":self.positions.is_some(),"read_only":self.position_read_only,"error":self.position_error,"warning":self.position_warning,"layout_error":self.layout_error,"configs":self.positions.as_ref().map(|p|p.configs.len())},"file_model":{"directory":self.directory,"generation":self.file_generation,"records":self.file_items.iter().map(|i|i.status()).collect::<Vec<_>>(),"error":self.file_error,"diagnostics":self.file_diagnostics,"events":self.file_events.iter().map(|e|json!({"kind":e.kind,"id":e.id,"old_uri":e.old_uri,"uri":e.uri})).collect::<Vec<_>>()},"icons":self.views.iter().map(|v|json!({"output":v.output,"grid":v.grid.as_ref().map(|g|json!({"workarea":[g.area.x,g.area.y,g.area.width,g.area.height],"rows":g.rows,"cols":g.cols,"slot":g.slot,"gravity":g.gravity})),"scroll_y":v.scroll.status()["offset"][1],"scroll":v.scroll.status(),"items":v.icons.iter().map(|c|{let w=c.cell.widget();let a=w.allocation();let (x,y)=w.translate_coordinates(&v.root.widget(),0,0).ok().flatten().unwrap_or((a.x,a.y));let mut item=c.item.status();item["regular"]=json!(matches!(c.item.kind,super::icon_policy::Kind::File{..}));item["resolved_icon"]=json!(c.icon);item["tooltip_enabled"]=json!(c.tooltip);item["theme_revision"]=json!(c.theme);item["bounds"]=json!([x,y,a.width,a.height]);item["cell"]=json!([c.placement.cell.row,c.placement.cell.col]);item["page"]=json!(c.placement.page);item}).collect::<Vec<_>>()})).collect::<Vec<_>>(),"error":self.error})
     }
     pub(super) fn retire_views(&mut self) {
+        self.launcher_worker.shutdown();
+        let _ = self.poll_launchers();
         self.dnd.shutdown();
         self.close();
         self.views.clear();

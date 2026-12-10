@@ -11,6 +11,7 @@ use std::{
     path::{Path, PathBuf},
 };
 pub const INTERNAL: &str = "application/x-hex-desktop-icons";
+pub const URL: &str = "_NETSCAPE_URL";
 pub const URI: &str = "text/uri-list";
 pub const XDS: &str = "XdndDirectSave0";
 pub const STREAM: &str = "application/octet-stream";

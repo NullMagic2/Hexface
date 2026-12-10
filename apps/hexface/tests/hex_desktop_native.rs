@@ -103,6 +103,9 @@ impl Scene {
             .env("XDG_RUNTIME_DIR", self.root.join("runtime"))
             .env("LP_NUM_THREADS", "2")
             .env("LIBGL_ALWAYS_SOFTWARE", "1");
+        if self.root.join("editor.py").is_file() {
+            command.env("HEX_DESKTOP_LAUNCHER_EDITOR", self.root.join("editor.py"));
+        }
         command
     }
     fn run(&self, args: &[&str]) -> Output {
@@ -5644,6 +5647,22 @@ impl NativeFileManager {
                         assert_eq!(element_signature, "s");
                         serde_json::json!({"method":"LaunchFiles","cwd":strings(cwd),"uris":values.iter().map(strings).collect::<Vec<_>>(),"display":strings(display),"time":strings(time)})
                     }
+                    Some(
+                        method @ ("DisplayFileProperties"
+                        | "DisplayFolderAndSelect"
+                        | "DisplayApplicationChooserDialog"),
+                    ) => {
+                        let body = m
+                            .body
+                            .iter()
+                            .map(|v| match v {
+                                B::String(s) => serde_json::json!(s),
+                                B::Bool(b) => serde_json::json!(b),
+                                _ => panic!("File-manager UI argument type"),
+                            })
+                            .collect::<Vec<_>>();
+                        serde_json::json!({"method":method,"body":body})
+                    }
                     Some("DisplayFolder") => {
                         let [uri, display, time] = m.body.as_slice() else {
                             panic!("DisplayFolder signature")
@@ -5829,14 +5848,31 @@ fn native_click_activation_honors_single_double_hover_and_literal_backend_receip
             .is_some_and(|s| s["desktop_actions"]["icons"][0]["scroll"]["single_click"] == true)
     });
     pointer(&scene, "clicks", 750, 550);
-    let b = &file["bounds"];
-    pointer(
-        &scene,
-        "clicks",
-        b[0].as_i64().unwrap() + 10,
-        b[1].as_i64().unwrap() + 10,
-    );
+    // Live settings may rebuild the label/grid after font metrics resolve.
+    // Probe the current cell, rather than retaining its pre-change allocation.
+    let mut moved = 0;
     scene.until("Native label hover underline", || {
+        moved += 1;
+        let file = visible_files(&scene, "clicks")[0].1.clone();
+        let b = &file["bounds"];
+        let x = b[0].as_i64().unwrap() + b[2].as_i64().unwrap() / 2 + (moved % 2);
+        let y = b[1].as_i64().unwrap() + b[3].as_i64().unwrap() / 2;
+        good(
+            scene
+                .command("xdotool")
+                .args([
+                    "mousemove",
+                    "--window",
+                    &scene.state("clicks").unwrap()["surfaces"][0]["id"]
+                        .as_u64()
+                        .unwrap()
+                        .to_string(),
+                    &x.to_string(),
+                    &y.to_string(),
+                ])
+                .output()
+                .unwrap(),
+        );
         scene
             .state("clicks")
             .is_some_and(|s| s["desktop_actions"]["icons"][0]["scroll"]["underlined"] == true)
@@ -5972,7 +6008,7 @@ fn native_context_menus_keep_targets_cancel_stale_files_and_return_desktop_focus
             .as_array()
             .unwrap()
             .iter()
-            .any(|i| i["action"] == "properties" && i["enabled"] == false)
+            .any(|i| i["action"] == "properties" && i["enabled"] == true)
     );
     key(&scene, &["Escape"]);
     scene.until("Popup dismissal returns focus", || {
@@ -6932,13 +6968,21 @@ fn native_icon_drag_between_outputs_preserves_ownership_and_restart_positions() 
             .is_some_and(|s| !s["desktop_actions"]["drag_drop"]["source"].is_null())
     });
     motion(900, 180);
-    scene.until("Receiving output sees current native motion", || {
-        motion(901, 180);
-        scene
-            .state("cross-drag")
-            .is_some_and(|s| s["desktop_actions"]["drag_drop"]["incoming"]["output"] == "DUMMY1")
-    });
-    std::thread::sleep(Duration::from_millis(180));
+    let target = output_window(&scene, "cross-drag", "DUMMY1").unwrap();
+    let mut step = 0;
+    scene.until(
+        "Receiving output and source acknowledge current move action",
+        || {
+            step += 1;
+            motion(900 + step % 2, 180);
+            scene.state("cross-drag").is_some_and(|s| {
+                let d = &s["desktop_actions"]["drag_drop"];
+                d["incoming"]["output"] == "DUMMY1"
+                    && d["source"]["destination"] == target
+                    && d["source"]["action"] == "move"
+            })
+        },
+    );
     good(
         scene
             .command("xdotool")
@@ -7080,6 +7124,407 @@ fn native_ask_drop_revalidates_source_owner_and_replaced_destination() {
     assert!(service.calls().is_empty());
     assert_eq!(std::fs::read(&outside).unwrap(), b"unchanged");
     assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 0);
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+
+fn install_editor(scene: &Scene, config: Value) {
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::write(
+        scene.root.join("editor.py"),
+        include_str!("fixtures/hex-desktop-editor.py"),
+    )
+    .unwrap();
+    std::fs::set_permissions(
+        scene.root.join("editor.py"),
+        std::fs::Permissions::from_mode(0o700),
+    )
+    .unwrap();
+    std::fs::write(
+        scene.root.join("config.json"),
+        serde_json::to_vec(&config).unwrap(),
+    )
+    .unwrap();
+    std::fs::create_dir_all(scene.root.join("data/mime")).unwrap();
+    std::fs::write(
+        scene.root.join("data/mime/globs2"),
+        "100:application/x-desktop:*.desktop\n",
+    )
+    .unwrap();
+}
+fn choose_caption(scene: &Scene, label: &str, caption: &str) {
+    let menu = menu_ready(scene, label);
+    let index = menu["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|i| i["enabled"] != false)
+        .position(|i| i["caption"] == caption)
+        .unwrap_or_else(|| panic!("Missing {caption}: {menu}"));
+    key(scene, &["Home"]);
+    for _ in 0..index {
+        key(scene, &["Down"]);
+    }
+    key(scene, &["Return"]);
+}
+#[test]
+fn native_browser_url_drop_creates_literal_link_at_saved_cell_then_activates_separately() {
+    let mut scene = Scene::new();
+    input_settings(&mut scene);
+    let desktop = scene.root.join("Desktop");
+    std::fs::create_dir(&desktop).unwrap();
+    let title = "é ' $(literal)";
+    let url = "https://example.com/a%20b?q=$(literal)#é";
+    let document = format!("[Desktop Entry]\nType=Link\nName={title}\nURL={url}\n");
+    install_editor(
+        &scene,
+        serde_json::json!({"filename":"literal link.desktop","document":document}),
+    );
+    let backend = NativeFileManager::start(&scene);
+    scene.start("url-launcher", true);
+    input_ready(&scene, "url-launcher", 0);
+    let peer = DropPeer::start(
+        &scene,
+        vec![
+            ("_NETSCAPE_URL", format!("{url}\n{title}").into_bytes()),
+            ("text/uri-list", format!("{url}\r\n").into_bytes()),
+        ],
+        vec!["XdndActionCopy"],
+        None,
+        b'E',
+        false,
+    );
+    let dest = peer.enter(&scene, "url-launcher", 400, 300);
+    scene.until("URL receives Copy admission", || peer.accepted());
+    peer.tx.send(DropPeerCommand::Drop(dest)).unwrap();
+    scene.until("Source observes editor-start admission", || {
+        peer.finish().is_some()
+    });
+    assert_eq!(peer.finish().unwrap()["success"], true);
+    scene.until("Editor receipt publishes the saved link", || {
+        scene.state("url-launcher").is_some_and(|s| {
+            s["desktop_actions"]["launcher_editor"]["outcomes"]
+                .as_array()
+                .is_some_and(|a| a.iter().any(|v| v["saved"] == true))
+        })
+    });
+    assert_eq!(
+        std::fs::read_to_string(desktop.join("literal link.desktop")).unwrap(),
+        document
+    );
+    let calls = std::fs::read_to_string(scene.root.join("calls.jsonl")).unwrap();
+    assert!(calls.contains("--url"));
+    assert!(calls.contains("$(literal)"));
+    assert!(backend.calls().is_empty());
+    scene.until("New launcher adopts requested source cell", || {
+        visible_files(&scene, "url-launcher").iter().any(|(_, i)| {
+            i["name"] == "literal link.desktop" && i["cell"] == serde_json::json!([3, 5])
+        })
+    });
+    input_ready(&scene, "url-launcher", 1);
+    let item = visible_files(&scene, "url-launcher")[0].1.clone();
+    click_icon(&scene, "url-launcher", &item, None);
+    key(&scene, &["Return"]);
+    scene.until("Explicit later activation reaches the backend", || {
+        !backend.calls().is_empty()
+    });
+    assert_eq!(backend.calls()[0]["method"], "Execute");
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+#[test]
+fn native_launcher_create_edit_cancel_and_stale_entry_menus_have_real_effects() {
+    let mut scene = Scene::new();
+    input_settings(&mut scene);
+    let desktop = scene.root.join("Desktop");
+    std::fs::create_dir(&desktop).unwrap();
+    let original = "[Desktop Entry]\nType=Application\nName=Original\nName[pt]=Original PT\nExec=/bin/true\nX-Custom=keep\n# preserved\n";
+    install_editor(&scene, serde_json::json!({"document":original}));
+    let backend = NativeFileManager::start(&scene);
+    scene.start("launcher-menu", true);
+    input_ready(&scene, "launcher-menu", 0);
+    good(scene.run(&["--menu"]));
+    choose_caption(&scene, "launcher-menu", "Create Launcher");
+    scene.until("Create Launcher writes a new entry", || {
+        desktop.join("saved.desktop").exists()
+    });
+    scene.until("Creation releases its editor receipt", || {
+        scene
+            .state("launcher-menu")
+            .is_some_and(|s| s["desktop_actions"]["launcher_editor"]["busy"] == false)
+    });
+    scene.until("Created icon is displayed", || {
+        visible_files(&scene, "launcher-menu").len() == 1
+    });
+    let changed = original.replace("Name=Original\n", "Name=Changed\n");
+    install_editor(&scene, serde_json::json!({"document":changed}));
+    let open_edit = |scene: &Scene| {
+        input_ready(scene, "launcher-menu", 1);
+        good(
+            scene
+                .command("xdotool")
+                .args(["mousemove", "700", "500"])
+                .output()
+                .unwrap(),
+        );
+        let item = visible_files(scene, "launcher-menu")[0].1.clone();
+        click_icon(scene, "launcher-menu", &item, None);
+        good(
+            scene
+                .command("xdotool")
+                .args(["click", "3"])
+                .output()
+                .unwrap(),
+        );
+        choose_caption(scene, "launcher-menu", "Edit Launcher");
+    };
+    open_edit(&scene);
+    scene.until("Edit publishes changed entry", || {
+        std::fs::read_to_string(desktop.join("saved.desktop")).is_ok_and(|s| s == changed)
+    });
+    scene.until("Editor returns an explicit save receipt", || {
+        scene.state("launcher-menu").is_some_and(|s| {
+            s["desktop_actions"]["launcher_editor"]["outcomes"]
+                .as_array()
+                .is_some_and(|a| a.len() == 2)
+        })
+    });
+    assert!(
+        std::fs::read_dir(&desktop).unwrap().any(|p| p
+            .unwrap()
+            .file_name()
+            .to_string_lossy()
+            .contains("backup"))
+    );
+    install_editor(&scene, serde_json::json!({"mode":"cancel"}));
+    open_edit(&scene);
+    scene.until("Cancel is a separate editor outcome", || {
+        scene.state("launcher-menu").is_some_and(|s| {
+            s["desktop_actions"]["launcher_editor"]["outcomes"]
+                .as_array()
+                .is_some_and(|a| a.last().is_some_and(|v| v["cancelled"] == true))
+        })
+    });
+    assert_eq!(
+        std::fs::read_to_string(desktop.join("saved.desktop")).unwrap(),
+        changed
+    );
+    install_editor(
+        &scene,
+        serde_json::json!({"mode":"stale","original":desktop.join("saved.desktop"),"document":original}),
+    );
+    open_edit(&scene);
+    scene.until("Changed source refuses editor publication", || {
+        scene.state("launcher-menu").is_some_and(|s| {
+            s["desktop_actions"]["launcher_editor"]["outcomes"]
+                .as_array()
+                .is_some_and(|a| {
+                    a.last().is_some_and(|v| {
+                        v["error"]
+                            .as_str()
+                            .is_some_and(|e| e.contains("changed while editing"))
+                    })
+                })
+        })
+    });
+    assert!(
+        std::fs::read_to_string(desktop.join("saved.desktop"))
+            .unwrap()
+            .contains("Name=Newer")
+    );
+    assert!(backend.calls().is_empty());
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+#[test]
+fn native_url_cancel_refusal_and_reload_preserve_editor_outcomes_and_original_files() {
+    let mut scene = Scene::new();
+    input_settings(&mut scene);
+    let desktop = scene.root.join("Desktop");
+    std::fs::create_dir(&desktop).unwrap();
+    install_editor(&scene, serde_json::json!({"mode":"cancel"}));
+    let _backend = NativeFileManager::start(&scene);
+    scene.start("url-refusal", true);
+    input_ready(&scene, "url-refusal", 0);
+    for (bytes, accepted) in [
+        (b"https://example.com/\nTitle".to_vec(), true),
+        (b"malformed\nTitle".to_vec(), false),
+    ] {
+        let peer = DropPeer::start(
+            &scene,
+            vec![("_NETSCAPE_URL", bytes)],
+            vec!["XdndActionCopy"],
+            None,
+            b'E',
+            false,
+        );
+        let dest = peer.enter(&scene, "url-refusal", 400, 300);
+        peer.tx.send(DropPeerCommand::Drop(dest)).unwrap();
+        scene.until("URL drop returns explicit admission/refusal", || {
+            peer.finish().is_some()
+        });
+        assert_eq!(peer.finish().unwrap()["success"], accepted);
+        if accepted {
+            scene.until("URL editor cancel is observed separately", || {
+                scene.state("url-refusal").is_some_and(|s| {
+                    s["desktop_actions"]["launcher_editor"]["outcomes"]
+                        .as_array()
+                        .is_some_and(|a| a.last().is_some_and(|v| v["cancelled"] == true))
+                })
+            });
+        }
+    }
+    install_editor(&scene, serde_json::json!({"mode":"sleep"}));
+    good(scene.run(&["--menu"]));
+    choose_caption(&scene, "url-refusal", "Create URL Link");
+    scene.until("Owned editor starts", || {
+        scene.root.join("started").exists()
+    });
+    good(scene.run(&["--reload"]));
+    scene.until("Reload retires the editor and clears staged files", || {
+        scene
+            .state("url-refusal")
+            .is_some_and(|s| s["desktop_actions"]["launcher_editor"]["busy"] == false)
+    });
+    assert_eq!(std::fs::read_dir(&desktop).unwrap().count(), 0);
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+
+#[test]
+fn native_file_context_reveal_properties_and_open_with_use_typed_source_clients() {
+    let mut scene = Scene::new();
+    input_settings(&mut scene);
+    let desktop = scene.root.join("Desktop");
+    std::fs::create_dir(&desktop).unwrap();
+    let path = desktop.join("literal ' $(file).txt");
+    std::fs::write(&path, b"unchanged").unwrap();
+    let backend = NativeFileManager::start(&scene);
+    scene.start("file-clients", true);
+    input_ready(&scene, "file-clients", 1);
+    for (index, (caption, method)) in [
+        ("Show in File Manager", "DisplayFolderAndSelect"),
+        ("Properties", "DisplayFileProperties"),
+        (
+            "Open with another application",
+            "DisplayApplicationChooserDialog",
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        good(
+            scene
+                .command("xdotool")
+                .args(["mousemove", "700", "500"])
+                .output()
+                .unwrap(),
+        );
+        let item = visible_files(&scene, "file-clients")[0].1.clone();
+        click_icon(&scene, "file-clients", &item, None);
+        good(
+            scene
+                .command("xdotool")
+                .args(["click", "3"])
+                .output()
+                .unwrap(),
+        );
+        choose_caption(&scene, "file-clients", caption);
+        scene.until(
+            "One chosen context operation reaches the qualified service",
+            || backend.calls().len() == index + 1,
+        );
+        assert_eq!(backend.calls()[index]["method"], method);
+        scene.until("Context popup closes before the next gesture", || {
+            scene
+                .state("file-clients")
+                .is_some_and(|s| s["desktop_actions"]["menu"]["open"] == false)
+        });
+    }
+    let calls = backend.calls();
+    assert_eq!(calls[0]["body"][1], "literal ' $(file).txt");
+    assert_eq!(
+        calls[1]["body"][0],
+        hexface::hex_desktop::policy::file_uri(&path).unwrap()
+    );
+    assert_eq!(calls[2]["body"][1], true);
+    assert_eq!(calls[2]["body"][2], false);
+    assert_eq!(std::fs::read(path).unwrap(), b"unchanged");
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+
+#[test]
+fn native_installed_editor_creates_link_through_its_real_private_dialog() {
+    let mut scene = Scene::new();
+    input_settings(&mut scene);
+    let desktop = scene.root.join("Desktop");
+    std::fs::create_dir(&desktop).unwrap();
+    let _service = NativeFileManager::start(&scene);
+    scene.start("installed-editor", true);
+    input_ready(&scene, "installed-editor", 0);
+    let peer = DropPeer::start(
+        &scene,
+        vec![(
+            "_NETSCAPE_URL",
+            b"https://example.com/native%20link\nNative URL".to_vec(),
+        )],
+        vec!["XdndActionCopy"],
+        None,
+        b'E',
+        false,
+    );
+    let dest = peer.enter(&scene, "installed-editor", 400, 300);
+    scene.until("Real editor source admitted", || peer.accepted());
+    peer.tx.send(DropPeerCommand::Drop(dest)).unwrap();
+    scene.until("Installed editor starts", || peer.finish().is_some());
+    assert_eq!(peer.finish().unwrap()["success"], true);
+    let mut editor = None;
+    scene.until(
+        "Installed editor dialog maps on the private display",
+        || {
+            let result = scene
+                .command("xdotool")
+                .args([
+                    "search",
+                    "--onlyvisible",
+                    "--class",
+                    "exo-desktop-item-edit",
+                ])
+                .output()
+                .unwrap();
+            editor = String::from_utf8_lossy(&result.stdout)
+                .lines()
+                .find_map(|s| s.parse::<u64>().ok());
+            editor.is_some()
+        },
+    );
+    good(
+        scene
+            .command("xdotool")
+            .args(["windowfocus", &editor.unwrap().to_string(), "key", "alt+r"])
+            .output()
+            .unwrap(),
+    );
+    scene.until(
+        "Native Create button completes the saved-URI contract",
+        || {
+            scene.state("installed-editor").is_some_and(|s| {
+                s["desktop_actions"]["launcher_editor"]["outcomes"]
+                    .as_array()
+                    .is_some_and(|a| a.iter().any(|v| v["saved"] == true))
+            })
+        },
+    );
+    let file = std::fs::read_dir(&desktop)
+        .unwrap()
+        .map(|p| p.unwrap().path())
+        .find(|p| p.extension().is_some_and(|s| s == "desktop"))
+        .unwrap();
+    let content = std::fs::read_to_string(file).unwrap();
+    assert!(content.contains("Name=Native URL"));
+    assert!(content.contains("URL=https://example.com/native%20link"));
+    assert!(content.contains("Type=Link"));
     good(scene.run(&["--quit"]));
     assert!(scene.wait_exit(1).success());
 }

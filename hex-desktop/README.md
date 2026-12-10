@@ -516,3 +516,60 @@ failure is a committed warning, not a false rollback. Shutdown cancels pending w
 the worker. Already-issued backend operations may complete; they cannot be undone by
 retiring the desktop receipt. These local-only, bounded, staged rules are deliberate limits
 relative to upstream; remote URI transfers and URL/launcher creation remain separate work.
+
+## Launcher and URL editing
+
+XD32 ports xfdesktop's external editor client. `/usr/bin/exo-desktop-item-edit` supplies
+its launcher/link editor; `HEX_DESKTOP_LAUNCHER_EDITOR` can select another absolute,
+executable, non-group/world-writable program with the same CLI contract. Rust qualifies
+`--print-saved-uri` with a bounded two-second help probe, pins executable metadata, and
+passes literal arguments without a shell. No GTK binding or editor source is imported.
+Missing or incompatible editors produce visible unavailable results. This client is a
+Rust port of the desktop integration, not a Rust port of Exo's editor UI.
+
+Native `_NETSCAPE_URL` drops preserve bounded UTF-8 URL/title metadata and prefer that
+format when a browser also offers a URI list. Link URLs require a valid absolute scheme;
+malformed escapes, control characters, missing hosts and extra payload lines are refused.
+Native completion acknowledges editor startup, matching upstream; saving, cancellation
+and failure have separate editor receipts. Creating an entry never activates it. The
+Create Launcher, Create URL Link and Edit Launcher menus use the same joined editor worker.
+
+The helper receives a private staging directory or a copy of the selected entry. New
+entries are checked for type, bounded regular-file contents and a saved URI confined to
+that directory, then published through the create-only writer. Existing names receive
+collision suffixes; newly created entries receive mode0600 without an executable bit.
+The external editor owns fields, translations, comments and its dialogs. Editing preserves
+its complete returned document and the original permission bits. A fresh original receipt
+is required before atomic replacement, and an independent original-content backup remains
+alongside the entry. POSIX rename is not compare-and-swap: an unrelated writer can still
+race the last receipt check; the backup provides recovery. Extended attributes/trust
+metadata are not copied onto a replacement, so activation may require fresh backend trust.
+
+Each child has bounded output and a ten-minute editing deadline. Cancellation/reload/output
+retirement terminates and waits for the owned child, cleans owned staging and retires queued
+work. A child may have descendants outside that ownership; private staging and the final
+publication receipt prevent a retired helper result from being published by Hexface. An
+already committed entry remains committed if cancellation arrives later. Requested desktop
+positions are recorded only in current, unoccupied admitted cells; failure to save a position
+is reported separately from successful file creation. Direct drops onto folders create the
+entry there without assigning a desktop cell.
+
+## File-manager capabilities and activation
+
+XD33/XD34 use typed installed-SDK D-Bus clients for FileManager1, org.xfce.FileManager,
+org.xfce.Trash and source-selected org.xfce.Thunar methods. Open directories prefer
+FileManager1.ShowFolders, batching folder groups. Definitively missing or unsupported
+folder services can fall back to DisplayFolder, then the fixed preferred FileManager
+launcher. Denial, malformed completion, timeout and owner loss do not trigger a second
+operation. Reveal, Properties and Open With now have native menu/keyboard dispatch and
+preserve current selected identities, literal filenames, display and event startup time.
+Other operation clients remain gated by their separate creation/clipboard/trash UI contracts.
+
+MIME classification uses installed SDK content-type lookup and bounded shared-MIME
+inheritance. Effective kernel execute permission plus executable/shell-script MIME selects
+Execute. Desktop entries use Execute with the literal Path working directory or the user's
+Desktop fallback; regular MIME files use LaunchFiles with their parent directory. Launcher
+Exec/URL fields, trust prompts, conflicts, progress and actual operation execution remain
+backend-owned. No display label or entry command becomes a Hexface shell command. Source
+method admission is recorded separately from completed I/O; unique-owner checks and accepted
+prefix/uncertainty receipts preserve failures without blind retries.

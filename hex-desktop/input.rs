@@ -26,6 +26,7 @@ pub enum Action {
     Trash,
     Delete,
     OpenWith,
+    Reveal,
 }
 impl Action {
     pub fn name(self) -> &'static str {
@@ -52,6 +53,7 @@ impl Action {
             Self::Trash => "trash",
             Self::Delete => "delete",
             Self::OpenWith => "open-with",
+            Self::Reveal => "reveal",
         }
     }
 }
@@ -299,6 +301,8 @@ impl Registry {
 pub struct Capabilities {
     pub file_open: bool,
     pub file_reveal: bool,
+    pub file_operations: bool,
+    pub file_properties_multi: bool,
     pub windows: bool,
 }
 pub fn available(action: Action, mode: u8, count: usize, caps: Capabilities) -> bool {
@@ -309,6 +313,13 @@ pub fn available(action: Action, mode: u8, count: usize, caps: Capabilities) -> 
         Action::Open => count > 0 && ((mode == 1 && caps.windows) || (mode == 2 && caps.file_open)),
         Action::Close => count > 0 && mode == 1 && caps.windows,
         Action::HomeFolder => mode == 2 && caps.file_open,
+        Action::Reveal => mode == 2 && count > 0 && caps.file_reveal,
+        Action::Properties => {
+            mode == 2
+                && count > 0
+                && ((count == 1 && caps.file_operations) || caps.file_properties_multi)
+        }
+        Action::OpenWith => mode == 2 && count == 1 && caps.file_operations,
         Action::ShowHidden => mode == 2,
         _ => false,
     }
@@ -419,6 +430,7 @@ pub fn menu_actions(
     } else if mode == 2 && selected > 0 {
         vec![
             (Action::Open, "Open"),
+            (Action::Reveal, "Show in File Manager"),
             (Action::OpenWith, "Open with another application"),
             (Action::Cut, "Cut"),
             (Action::Copy, "Copy"),
@@ -446,6 +458,8 @@ pub fn capabilities_json(mode: u8, count: usize, caps: Capabilities) -> serde_js
         Action::Open,
         Action::Close,
         Action::HomeFolder,
+        Action::Reveal,
+        Action::OpenWith,
         Action::Properties,
         Action::CreateFolder,
         Action::Rename,

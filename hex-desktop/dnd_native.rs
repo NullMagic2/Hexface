@@ -45,6 +45,7 @@ pub(super) struct Output {
 pub(super) struct Scene {
     pub mode: u8,
     pub blocked: bool,
+    pub editor_active: bool,
     pub directory: PathBuf,
     pub outputs: BTreeMap<String, Output>,
     pub service: bool,
@@ -81,6 +82,7 @@ enum Read {
     Xds,
     Bytes,
     Internal,
+    Url,
 }
 enum Event {
     Data(u64, Read, io::Result<Vec<u8>>),
@@ -116,6 +118,14 @@ struct Incoming {
     dismiss_due: Option<Instant>,
     started: Instant,
     position_pending: bool,
+    editor_pending: bool,
+}
+pub(super) struct UrlDrop {
+    pub ticket: u64,
+    pub output: String,
+    pub directory: PathBuf,
+    pub point: [f64; 2],
+    pub value: super::launcher::Url,
 }
 pub(super) struct MoveDrop {
     pub ticket: u64,
@@ -137,6 +147,7 @@ struct Hub {
     active: u64,
     events: Rc<RefCell<VecDeque<Event>>>,
     moves: Vec<MoveDrop>,
+    urls: Vec<UrlDrop>,
     worker: drop_io::Worker,
     menu: Option<Menu>,
     errors: Vec<String>,
@@ -145,7 +156,7 @@ struct Hub {
 #[derive(Clone)]
 pub(super) struct Runtime(Rc<RefCell<Hub>>);
 fn targets() -> Vec<SelectionTargetEntry> {
-    [dnd::INTERNAL, dnd::URI, dnd::XDS, dnd::STREAM]
+    [dnd::INTERNAL, dnd::URI, dnd::URL, dnd::XDS, dnd::STREAM]
         .iter()
         .enumerate()
         .map(|(i, t)| {
@@ -289,6 +300,7 @@ impl Runtime {
             active: 0,
             events: Rc::new(RefCell::new(VecDeque::new())),
             moves: vec![],
+            urls: vec![],
             worker: drop_io::Worker::new(),
             menu: None,
             errors: vec![],
@@ -505,8 +517,22 @@ impl Runtime {
             return false;
         };
         let mut h = self.0.borrow_mut();
-        if h.scene.blocked || h.scene.mode == 0 || !h.scene.outputs.contains_key(output) {
-            return false;
+        if h.scene.blocked
+            || h.scene.editor_active
+            || h.scene.mode == 0
+            || !h.scene.outputs.contains_key(output)
+        {
+            let c = context.clone();
+            let display = h.display.clone();
+            let time = event.time;
+            h.runtime.context().spawn_local(async move {
+                if dropped {
+                    let _ = finish(&display, &c, false, None, time).await;
+                } else {
+                    let _ = c.drag_status(None, time).await;
+                }
+            });
+            return true;
         }
         if h.incoming.as_ref().is_some_and(|i| i.retired) {
             return false;
@@ -528,6 +554,8 @@ impl Runtime {
             .collect::<Vec<_>>();
         let format = if internal {
             Read::Internal
+        } else if names.iter().any(|t| t == dnd::URL) {
+            Read::Url
         } else if names.iter().any(|t| t == dnd::URI) {
             Read::Uris
         } else if names.iter().any(|t| t == dnd::XDS) {
@@ -593,6 +621,7 @@ impl Runtime {
                 dismiss_due: None,
                 started: Instant::now(),
                 position_pending: false,
+                editor_pending: false,
             });
         }
         let Some(mut i) = h.incoming.take() else {
@@ -669,8 +698,9 @@ impl Runtime {
                 Some(Destination::Directory(_))
             ) && context.get_actions().contains(Action::Copy.native());
             if dropped && valid && !i.reading && i.job.is_none() {
-                if i.format == Read::Name {
-                    Self::request(&self.0, &mut h, &mut i, Read::Name);
+                if matches!(i.format, Read::Name | Read::Url) {
+                    let kind = i.format;
+                    Self::request(&self.0, &mut h, &mut i, kind);
                 } else {
                     Self::prepare(&mut h, &mut i, "Dropped data");
                 }
@@ -738,6 +768,7 @@ impl Runtime {
                 } else {
                     let name = match kind {
                         Read::Uris => dnd::URI,
+                        Read::Url => dnd::URL,
                         Read::Xds => dnd::XDS,
                         Read::Bytes => dnd::STREAM,
                         Read::Internal => dnd::INTERNAL,
@@ -949,7 +980,10 @@ impl Runtime {
             h.events.borrow_mut().clear();
             return;
         };
-        if !i.retired && (i.started.elapsed() > Duration::from_secs(40) || !Self::current(&h, &i)) {
+        if !i.retired
+            && ((!i.editor_pending && i.started.elapsed() > Duration::from_secs(40))
+                || !Self::current(&h, &i))
+        {
             h.worker.cancel();
             if i.job
                 .as_ref()
@@ -1066,6 +1100,33 @@ impl Runtime {
                                 Err(e) => {
                                     Self::complete(&mut h, &mut i, false, None, Some(e.to_string()))
                                 }
+                            },
+                            Read::Url => match super::launcher::decode_url(&bytes) {
+                                Ok(value) => {
+                                    if let Some(Target {
+                                        destination: Destination::Directory(directory),
+                                        ..
+                                    }) = &i.target
+                                    {
+                                        if !i.editor_pending {
+                                            h.urls.push(UrlDrop {
+                                                ticket: i.id,
+                                                output: i.output.clone(),
+                                                directory: directory.clone(),
+                                                point: i.point,
+                                                value,
+                                            });
+                                            i.editor_pending = true;
+                                        }
+                                    }
+                                }
+                                Err(error) => Self::complete(
+                                    &mut h,
+                                    &mut i,
+                                    false,
+                                    None,
+                                    Some(error.to_string()),
+                                ),
                             },
                             Read::Name => match std::str::from_utf8(&bytes)
                                 .map_err(bad)
@@ -1191,8 +1252,9 @@ impl Runtime {
         // for another native Drop event (the protocol sends only one).
         if h.active == i.id
             && i.dropped
-            && matches!(i.format, Read::Name | Read::Bytes)
+            && matches!(i.format, Read::Name | Read::Bytes | Read::Url)
             && !i.reading
+            && !i.editor_pending
             && i.job.is_none()
             && i.stage.is_none()
         {
@@ -1204,8 +1266,9 @@ impl Runtime {
                     None,
                     Some("Source does not offer a copy drop".into()),
                 );
-            } else if i.format == Read::Name {
-                Self::request(&self.0, &mut h, &mut i, Read::Name);
+            } else if matches!(i.format, Read::Name | Read::Url) {
+                let kind = i.format;
+                Self::request(&self.0, &mut h, &mut i, kind);
             } else {
                 Self::prepare(&mut h, &mut i, "Dropped data");
             }
@@ -1340,6 +1403,20 @@ impl Runtime {
             h.incoming = Some(i);
         }
     }
+    pub fn urls(&self) -> Vec<UrlDrop> {
+        std::mem::take(&mut self.0.borrow_mut().urls)
+    }
+    pub fn finish_url(&self, ticket: u64, result: io::Result<()>) {
+        let mut h = self.0.borrow_mut();
+        if let Some(mut i) = h.incoming.take() {
+            if i.id == ticket && i.editor_pending {
+                let error = result.err().map(|e| e.to_string());
+                Self::complete(&mut h, &mut i, error.is_none(), Some(Action::Copy), error);
+            } else {
+                h.incoming = Some(i);
+            }
+        }
+    }
     pub fn moves(&self) -> Vec<MoveDrop> {
         std::mem::take(&mut self.0.borrow_mut().moves)
     }
@@ -1392,6 +1469,7 @@ impl Runtime {
             }
         }
         h.moves.clear();
+        h.urls.clear();
         h.events.borrow_mut().clear();
         if let Some(menu) = h.menu.take() {
             let _ = menu.popdown();
@@ -1445,7 +1523,7 @@ impl Runtime {
     }
     pub fn status(&self) -> serde_json::Value {
         let h = self.0.borrow();
-        serde_json::json!({"source":h.source.as_ref().map(|s|serde_json::json!({"output":s.output,"ids":s.icons.iter().map(|i|i.item.id).collect::<Vec<_>>()})),"incoming":h.incoming.as_ref().map(|i|serde_json::json!({"ticket":i.id,"output":i.output,"point":i.point,"dropped":i.dropped,"format":format!("{:?}",i.format),"reading":i.reading,"job":i.job.as_ref().map(|(k,_)|format!("{k:?}")),"action":i.plan.as_ref().map(|p|p.selected.name()),"allowed":i.plan.as_ref().map(|p|p.allowed.iter().map(|a|a.name()).collect::<Vec<_>>())})),"chooser":h.menu.as_ref().map(|m|serde_json::json!({"window":m.widget().get_window().map(|w|w.native_window().id()),"open":m.widget().get_mapped(),"ready":self.chooser_ready()})),"outcomes":h.outcomes})
+        serde_json::json!({"source":h.source.as_ref().map(|s|serde_json::json!({"output":s.output,"phase":format!("{:?}",s.context.native().phase()),"destination":s.context.native().get_dest_window().map(|w|w.id()),"action":s.context.native().get_selected_action().and_then(Action::from_native).map(Action::name),"ids":s.icons.iter().map(|i|i.item.id).collect::<Vec<_>>()})),"incoming":h.incoming.as_ref().map(|i|serde_json::json!({"ticket":i.id,"output":i.output,"point":i.point,"dropped":i.dropped,"format":format!("{:?}",i.format),"reading":i.reading,"job":i.job.as_ref().map(|(k,_)|format!("{k:?}")),"action":i.plan.as_ref().map(|p|p.selected.name()),"allowed":i.plan.as_ref().map(|p|p.allowed.iter().map(|a|a.name()).collect::<Vec<_>>())})),"chooser":h.menu.as_ref().map(|m|serde_json::json!({"window":m.widget().get_window().map(|w|w.native_window().id()),"open":m.widget().get_mapped(),"ready":self.chooser_ready()})),"outcomes":h.outcomes})
     }
 }
 async fn atom(display: &GdkNativeDisplay, name: &str) -> io::Result<X11Atom> {

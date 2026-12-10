@@ -122,6 +122,9 @@ impl Model {
         let w = &r.window;
         let custom = self.images.get(&w.id).cloned();
         Item {
+            identity: None,
+            device: None,
+            trash: None,
             id: r.identity,
             uri: format!("window://{}/{}", w.id, r.identity),
             path: None,

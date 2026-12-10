@@ -5620,6 +5620,7 @@ impl NativeFileManager {
         let (recorded, ending) = (calls.clone(), stop.clone());
         let rename_config = scene.root.join("rename.json");
         let trash_root = scene.root.join("fixture-trash");
+        let user_trash = scene.root.join("data/Trash/files");
         let thread = std::thread::spawn(move || {
             while !ending.load(Ordering::SeqCst) {
                 let Some(m) = bus.receive(Duration::from_millis(10)).unwrap() else {
@@ -5628,11 +5629,23 @@ impl NativeFileManager {
                 if m.kind != K::MethodCall {
                     continue;
                 }
+                if m.member.as_deref() == Some("QueryTrash") {
+                    assert_eq!(m.interface.as_deref(), Some("org.xfce.Trash"));
+                    let full = [&user_trash, &trash_root]
+                        .iter()
+                        .any(|p| std::fs::read_dir(p).is_ok_and(|mut d| d.next().is_some()));
+                    bus.reply(&m, vec![B::Bool(full)]).unwrap();
+                    continue;
+                }
                 let strings = |b: &B| match b {
                     B::String(s) => s.clone(),
                     _ => panic!("FileManager string signature"),
                 };
                 let value = match m.member.as_deref() {
+                    Some("EmptyTrash") => {
+                        assert_eq!(m.body.len(), 2);
+                        serde_json::json!({"method":"EmptyTrash"})
+                    }
                     Some("RenameFile") => {
                         let [uri, display, time] = m.body.as_slice() else {
                             panic!("RenameFile signature")
@@ -5791,6 +5804,13 @@ impl NativeFileManager {
                             bus.reply_error(&m, "org.xfce.FileManager.Error.Failed", vec![])
                                 .unwrap();
                         }
+                    }
+                    11 if m.member.as_deref() == Some("EmptyTrash") => {
+                        for e in std::fs::read_dir(&user_trash).unwrap() {
+                            let e = e.unwrap();
+                            std::fs::remove_file(e.path()).unwrap();
+                        }
+                        bus.reply(&m, vec![]).unwrap();
                     }
                     8 if m.member.as_deref() == Some("UnlinkFiles") => {
                         let B::Array { values, .. } = &m.body[1] else {
@@ -8381,12 +8401,27 @@ fn native_clipboard_owner_replacement_malformed_content_and_stale_cut_do_not_dis
     });
     std::fs::rename(&file, desktop.join("old.txt")).unwrap();
     std::fs::write(&file, b"replacement").unwrap();
+    scene.until(
+        "Replacement file model is allocated before stale-paste input",
+        || {
+            visible_files(&scene, "clipboard-reject").len() == 2
+                && visible_files(&scene, "clipboard-reject")
+                    .iter()
+                    .all(|(_, i)| {
+                        i["bounds"][0].as_i64().unwrap_or(-1) >= 0
+                            && i["bounds"][3].as_i64().unwrap_or(0) > 20
+                    })
+        },
+    );
+    focus_desktop(&scene, "clipboard-reject");
     key(&scene, &["ctrl+v"]);
     scene.until("Stale cut fails without a backend call", || {
         scene.state("clipboard-reject").is_some_and(|s| {
-            s["desktop_actions"]["error"].as_str().is_some_and(|e| {
-                e.contains("changed") || e.contains("disappeared") || e.contains("Unavailable")
-            })
+            s["desktop_actions"]["clipboard"]["error"]
+                .as_str()
+                .is_some_and(|e| {
+                    e.contains("changed") || e.contains("disappeared") || e.contains("Unavailable")
+                })
         })
     });
     assert!(backend.calls().is_empty());
@@ -8447,6 +8482,262 @@ fn native_trash_and_permanent_delete_preserve_cancellation_denial_and_explicit_m
         std::fs::read(scene.root.join("fixture-trash/delete-me.txt")).unwrap(),
         b"private disposable"
     );
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+
+#[path = "support/media_fixture.rs"]
+mod media_fixture;
+fn enable_special(scene: &Scene, leaf: &str, value: bool) {
+    good(xfconf_query(
+        scene,
+        &[
+            "-c",
+            "xfce4-desktop",
+            "-p",
+            &format!("/desktop-icons/file-icons/{leaf}"),
+            "-s",
+            if value { "true" } else { "false" },
+        ],
+    ));
+}
+fn icon_by_identity(scene: &Scene, label: &str, identity: &str) -> Option<Value> {
+    scene.state(label)?["desktop_actions"]["icons"]
+        .as_array()?
+        .iter()
+        .flat_map(|o| o["items"].as_array().into_iter().flatten())
+        .find(|i| i["identity"] == identity)
+        .cloned()
+}
+fn special_ready(scene: &Scene, label: &str, identity: &str) -> Value {
+    scene.until(
+        "Special icon receives current metadata and an allocation",
+        || {
+            scene.state(label).is_some_and(|s| {
+                s["desktop_actions"]["positions"]["loaded"] == true
+                    && s["desktop_actions"]["layouts"]["assigned"]
+                        .as_object()
+                        .is_some_and(|m| !m.is_empty())
+            }) && icon_by_identity(scene, label, identity).is_some_and(|i| {
+                i["bounds"][0].as_i64().unwrap_or(-1) >= 0
+                    && i["bounds"][1].as_i64().unwrap_or(-1) >= 0
+                    && i["bounds"][2].as_i64().unwrap_or(0) > 20
+                    && i["bounds"][3].as_i64().unwrap_or(0) > 20
+            })
+        },
+    );
+    icon_by_identity(scene, label, identity).unwrap()
+}
+#[test]
+fn native_special_places_live_trash_counts_cancel_confirm_and_location_actions_are_distinct() {
+    let mut scene = Scene::new();
+    input_settings(&mut scene);
+    for leaf in ["show-home", "show-filesystem", "show-trash"] {
+        enable_special(&scene, leaf, true);
+    }
+    let trash = scene.root.join("data/Trash/files");
+    std::fs::create_dir_all(&trash).unwrap();
+    std::fs::write(trash.join("one"), b"retained").unwrap();
+    let backend = NativeFileManager::start(&scene);
+    scene.start("special", true);
+    let item = special_ready(&scene, "special", "trash");
+    assert_eq!(item["trash"]["count"], 1);
+    assert_eq!(item["icon_names"][0], "user-trash-full");
+    let id = item["id"].clone();
+    let cell = item["cell"].clone();
+    click_icon(&scene, "special", &item, None);
+    good(
+        scene
+            .command("xdotool")
+            .args(["click", "3"])
+            .output()
+            .unwrap(),
+    );
+    let menu = menu_ready(&scene, "special");
+    assert!(
+        !menu["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|i| i["action"] == "delete")
+    );
+    choose_caption(&scene, "special", "Empty Trash");
+    scene.until(
+        "Cancelled backend EmptyTrash is admitted without desktop-side deletion",
+        || backend.calls().len() == 1,
+    );
+    assert!(trash.join("one").exists());
+    let item = special_ready(&scene, "special", "trash");
+    click_icon(&scene, "special", &item, None);
+    good(
+        scene
+            .command("xdotool")
+            .args(["click", "3"])
+            .output()
+            .unwrap(),
+    );
+    backend.mode.store(11, Ordering::SeqCst);
+    choose_caption(&scene, "special", "Empty Trash");
+    scene.until(
+        "Confirmed private backend empties Trash and live metadata follows",
+        || {
+            icon_by_identity(&scene, "special", "trash")
+                .is_some_and(|i| i["trash"]["count"] == 0 && i["icon_names"][0] == "user-trash")
+        },
+    );
+    let empty = special_ready(&scene, "special", "trash");
+    assert_eq!(empty["id"], id);
+    assert_eq!(empty["cell"], cell);
+    click_icon(&scene, "special", &empty, None);
+    good(
+        scene
+            .command("xdotool")
+            .args(["click", "3"])
+            .output()
+            .unwrap(),
+    );
+    assert!(
+        menu_ready(&scene, "special")["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|i| i["action"] == "empty-trash" && i["enabled"] == false)
+    );
+    key(&scene, &["Escape"]);
+    backend.mode.store(0, Ordering::SeqCst);
+    for identity in ["home", "filesystem"] {
+        let item = special_ready(&scene, "special", identity);
+        click_icon(&scene, "special", &item, None);
+        key(&scene, &["Return"]);
+    }
+    scene.until(
+        "Home/root activate their qualified distinct locations",
+        || backend.calls().len() == 4,
+    );
+    assert_eq!(backend.calls()[2]["method"], "DisplayFolder");
+    assert_eq!(backend.calls()[3]["method"], "DisplayFolder");
+    assert_ne!(backend.calls()[2]["uris"], backend.calls()[3]["uris"]);
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+#[test]
+fn native_media_mount_open_unmount_eject_keep_stable_identity_and_position() {
+    let mut scene = Scene::new();
+    input_settings(&mut scene);
+    scene.system_address = Some(scene.address.clone());
+    for leaf in ["show-removable", "show-device-removable"] {
+        enable_special(&scene, leaf, true);
+    }
+    let service = media_fixture::Service::start(&scene.address, scene.root.join("media-root"));
+    let backend = NativeFileManager::start(&scene);
+    scene.start("media", true);
+    let item = special_ready(&scene, "media", "volume:uuid:fixture-uuid");
+    assert_eq!(item["media"]["owner"], service.owner);
+    assert!(!service.state.lock().unwrap().mounted);
+    let id = item["id"].clone();
+    let cell = item["cell"].clone();
+    click_icon(&scene, "media", &item, None);
+    key(&scene, &["Return"]);
+    scene.until(
+        "Successful qualified mount opens its admitted root exactly once",
+        || backend.calls().len() == 1,
+    );
+    assert_eq!(service.calls().len(), 1);
+    assert_eq!(service.calls()[0].member.as_deref(), Some("Mount"));
+    assert_eq!(
+        backend.calls()[0]["uris"][0],
+        hexface::hex_desktop::policy::file_uri(&scene.root.join("media-root")).unwrap()
+    );
+    scene.until(
+        "Mounted observation retains the icon identity and position",
+        || {
+            icon_by_identity(&scene, "media", "volume:uuid:fixture-uuid")
+                .is_some_and(|i| i["media"]["unmount"] == true)
+        },
+    );
+    let mounted = special_ready(&scene, "media", "volume:uuid:fixture-uuid");
+    assert_eq!(mounted["id"], id);
+    assert_eq!(mounted["cell"], cell);
+    click_icon(&scene, "media", &mounted, None);
+    good(
+        scene
+            .command("xdotool")
+            .args(["click", "3"])
+            .output()
+            .unwrap(),
+    );
+    choose_caption(&scene, "media", "Unmount");
+    scene.until("Unmount reconciles to an unmounted volume", || {
+        icon_by_identity(&scene, "media", "volume:uuid:fixture-uuid")
+            .is_some_and(|i| i["media"]["mount"] == true)
+    });
+    assert_eq!(backend.calls().len(), 1);
+    let item = special_ready(&scene, "media", "volume:uuid:fixture-uuid");
+    assert_eq!(item["id"], id);
+    assert_eq!(item["cell"], cell);
+    click_icon(&scene, "media", &item, None);
+    good(
+        scene
+            .command("xdotool")
+            .args(["click", "3"])
+            .output()
+            .unwrap(),
+    );
+    choose_caption(&scene, "media", "Eject");
+    scene.until(
+        "Ejected device retires its icon without an additional open",
+        || icon_by_identity(&scene, "media", "volume:uuid:fixture-uuid").is_none(),
+    );
+    assert_eq!(service.calls().len(), 3);
+    assert_eq!(backend.calls().len(), 1);
+    assert_eq!(service.calls()[2].member.as_deref(), Some("Eject"));
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+#[test]
+fn native_media_denial_and_reload_during_mount_never_open_a_retired_target() {
+    let mut scene = Scene::new();
+    input_settings(&mut scene);
+    scene.system_address = Some(scene.address.clone());
+    for leaf in ["show-removable", "show-device-removable"] {
+        enable_special(&scene, leaf, true);
+    }
+    let service = media_fixture::Service::start(&scene.address, scene.root.join("media-root"));
+    let backend = NativeFileManager::start(&scene);
+    service.mode.store(1, Ordering::SeqCst);
+    scene.start("media-cancel", true);
+    let item = special_ready(&scene, "media-cancel", "volume:uuid:fixture-uuid");
+    click_icon(&scene, "media-cancel", &item, None);
+    key(&scene, &["Return"]);
+    scene.until("Denied mount reports failure without opening", || {
+        scene.state("media-cancel").is_some_and(|s| {
+            s["desktop_actions"]["media"]["outcomes"]
+                .as_array()
+                .is_some_and(|v| v.len() == 1)
+        })
+    });
+    assert!(backend.calls().is_empty());
+    service.mode.store(7, Ordering::SeqCst);
+    let item = special_ready(&scene, "media-cancel", "volume:uuid:fixture-uuid");
+    click_icon(&scene, "media-cancel", &item, None);
+    key(&scene, &["Return"]);
+    scene.until("Private authority has one pending mount request", || {
+        service.calls().len() == 2
+    });
+    good(scene.run(&["--reload"]));
+    service.release.store(true, Ordering::SeqCst);
+    scene.until(
+        "Retired mount result is recorded without open-after-success",
+        || {
+            scene.state("media-cancel").is_some_and(|s| {
+                s["desktop_actions"]["media"]["outcomes"]
+                    .as_array()
+                    .is_some_and(|v| v.len() == 2 && v[1]["retired"] == true)
+            })
+        },
+    );
+    assert!(backend.calls().is_empty());
+    assert_eq!(service.calls().len(), 2);
     good(scene.run(&["--quit"]));
     assert!(scene.wait_exit(1).success());
 }

@@ -2,7 +2,7 @@
 //! Purpose: Keep source visibility and monitor ownership separate from icon identity.
 //! Created: 2026-12-09
 //! Architecture: Typed inventories admit unavailable/unknown capabilities explicitly; filtering
-//! never deletes a model record or its retained monitor/order hints. Device actions stay XD42.
+//! never deletes a model record or its retained monitor/order hints. Media authority is carried separately from visibility.
 use std::collections::BTreeSet;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Kind {

@@ -405,7 +405,7 @@ impl Service {
                         conn.reply(
                             &m,
                             if m.member.as_deref() == Some("QueryTrash") {
-                                vec![B::Bool(false)]
+                                vec![B::Bool(reply_mode.load(Ordering::SeqCst) == 6)]
                             } else {
                                 vec![]
                             },
@@ -1078,4 +1078,40 @@ fn deletion_actions_use_entry_receipts_and_do_not_fallback_from_trash_to_unlink(
     assert!(r.error.is_some());
     assert_eq!(service.calls().len(), 4);
     assert_eq!(std::fs::read(f.0.join("broken")).unwrap(), b"replacement");
+}
+
+#[test]
+fn empty_trash_requeries_fullness_and_pins_owner_without_irreversible_fallback() {
+    let bus = Bus::new();
+    let service = Service::new(&bus, actions::SERVICE);
+    let mut conn = bus.connect();
+    let req = request(vec![], Some(service.owner.clone()));
+    let r = actions::execute_operation(&mut conn, &req, &Operation::EmptyTrash, None, || true);
+    assert!(r.error.is_some());
+    assert_eq!(service.calls().len(), 1);
+    assert_eq!(service.calls()[0].member.as_deref(), Some("QueryTrash"));
+    service.mode.store(6, Ordering::SeqCst);
+    let r = actions::execute_operation(&mut conn, &req, &Operation::EmptyTrash, None, || true);
+    assert!(r.error.is_none(), "{:?}", r.error);
+    assert_eq!(service.calls().len(), 3);
+    assert_eq!(service.calls()[2].member.as_deref(), Some("EmptyTrash"));
+    let r = actions::execute_operation(
+        &mut conn,
+        &request(vec![], Some(":retired".into())),
+        &Operation::EmptyTrash,
+        None,
+        || true,
+    );
+    assert!(r.error.is_some());
+    assert_eq!(service.calls().len(), 4);
+    assert_eq!(service.calls()[3].member.as_deref(), Some("QueryTrash"));
+    service.mode.store(2, Ordering::SeqCst);
+    let r = actions::execute_operation(&mut conn, &req, &Operation::EmptyTrash, None, || true);
+    assert!(r.error.is_some());
+    assert_eq!(service.calls().len(), 5);
+    assert!(
+        service.calls()[3..]
+            .iter()
+            .all(|c| c.member.as_deref() == Some("QueryTrash"))
+    );
 }

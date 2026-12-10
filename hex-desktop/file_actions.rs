@@ -414,6 +414,13 @@ pub fn execute_operation(
         } else {
             None
         };
+        if *operation == Operation::EmptyTrash {
+            let (active, full) = super::special_places::query(bus)?
+                .ok_or_else(|| bad("Trash service unavailable"))?;
+            if request.expected_owner.as_deref() != Some(&active) || !full {
+                return Err(bad("Trash owner/state changed before EmptyTrash"));
+            }
+        }
         let classifications = if *operation == Operation::Open {
             let dirs = crate::uri_launcher::DesktopDirectories::from_environment();
             let desktop = super::file_model::Source::environment(

@@ -220,6 +220,9 @@ fn local(v: &BTreeMap<String, String>, key: &str, languages: &[String]) -> Strin
 }
 #[derive(Clone)]
 pub struct Item {
+    pub identity: Option<String>,
+    pub device: Option<super::devices::Device>,
+    pub trash: Option<super::special_places::Trash>,
     pub id: u64,
     pub uri: String,
     pub path: Option<PathBuf>,
@@ -241,14 +244,23 @@ pub struct Item {
     pub error: Option<String>,
 }
 impl Item {
+    pub fn identity_key(&self) -> &str {
+        self.identity.as_deref().unwrap_or(&self.uri)
+    }
     pub fn position_key(&self) -> &str {
+        if let Some(id) = &self.identity {
+            return id;
+        }
         self.path
             .as_deref()
             .and_then(|p| p.to_str())
             .unwrap_or(&self.uri)
     }
     pub fn same(&self, b: &Self) -> bool {
-        self.uri == b.uri
+        self.identity == b.identity
+            && self.device == b.device
+            && self.trash == b.trash
+            && self.uri == b.uri
             && match (&self.custom, &b.custom) {
                 (Some(a), Some(b)) => Arc::ptr_eq(a, b),
                 (None, None) => true,
@@ -280,7 +292,7 @@ impl Item {
             .unwrap_or_else(|| self.uri.clone())
     }
     pub fn status(&self) -> serde_json::Value {
-        serde_json::json!({"id":self.id,"uri":self.uri,"name":self.name,"label":self.label,"kind":format!("{:?}",self.kind),"directory":self.directory,"available":self.available,"mime":self.mime,"icon_names":self.icons,"emblems":self.emblems,"tooltip":self.tooltip,"assigned_monitor":self.assigned,"custom_icon":self.custom.is_some(),"link_target":self.link.as_ref().map(|p|p.to_string_lossy()),"error":self.error})
+        serde_json::json!({"identity":self.identity,"media":self.device.as_ref().map(|d|serde_json::json!({"id":d.id,"owner":d.owner,"mounted":d.mounts,"mount":d.can_mount,"unmount":d.can_unmount,"eject":d.can_eject})),"trash":self.trash.as_ref().map(|t|serde_json::json!({"count":t.count,"full":t.full,"owner":t.owner,"error":t.error})),"id":self.id,"uri":self.uri,"name":self.name,"label":self.label,"kind":format!("{:?}",self.kind),"directory":self.directory,"available":self.available,"mime":self.mime,"icon_names":self.icons,"emblems":self.emblems,"tooltip":self.tooltip,"assigned_monitor":self.assigned,"custom_icon":self.custom.is_some(),"link_target":self.link.as_ref().map(|p|p.to_string_lossy()),"error":self.error})
     }
 }
 pub(super) fn custom_icon(path: &Path) -> io::Result<Arc<ImagePixels>> {
@@ -532,6 +544,9 @@ pub fn observe(
         return Err(bad("Desktop file changed during metadata observation"));
     }
     Ok(Item {
+        identity: None,
+        device: None,
+        trash: None,
         id: 0,
         uri,
         path: Some(path.into()),
@@ -555,6 +570,9 @@ pub fn observe(
 }
 pub fn special(uri: String, name: &str, kind: Kind, icon: &str, path: Option<PathBuf>) -> Item {
     Item {
+        identity: None,
+        device: None,
+        trash: None,
         id: 0,
         uri,
         path,

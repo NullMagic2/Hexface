@@ -82,6 +82,14 @@ struct CreationJob {
     retired: bool,
 }
 enum Request {
+    Media(
+        u64,
+        String,
+        super::devices::Device,
+        u32,
+        super::devices::Operation,
+    ),
+    EmptyTrash(u64, String, String, u32),
     Selection(
         u64,
         String,
@@ -108,7 +116,9 @@ enum Request {
 impl Request {
     fn generation(&self) -> u64 {
         match self {
-            Self::Selection(g, _, _, _, _)
+            Self::Media(g, _, _, _, _)
+            | Self::EmptyTrash(g, _, _, _)
+            | Self::Selection(g, _, _, _, _)
             | Self::Create(g, _, _, _)
             | Self::Rename(g, _, _, _)
             | Self::FileOperation(g, _, _, _, _)
@@ -123,6 +133,8 @@ impl Request {
 }
 pub(super) struct Actions {
     dnd: super::dnd_native::Runtime,
+    media_worker: super::devices::Worker,
+    media_outcomes: VecDeque<Value>,
     clipboard: super::clipboard::Runtime,
     paste_worker: super::transfers::Worker,
     paste_destination: Option<(String, super::file_actions::Target, u32)>,
@@ -225,6 +237,8 @@ impl Actions {
     ) -> Self {
         Self {
             dnd: super::dnd_native::Runtime::new(runtime, display),
+            media_worker: Default::default(),
+            media_outcomes: VecDeque::new(),
             clipboard: super::clipboard::Runtime::new(runtime, display),
             paste_worker: Default::default(),
             paste_destination: None,
@@ -538,6 +552,7 @@ impl Actions {
         self.refresh_icons(false)
     }
     fn cancel_paste(&mut self) {
+        self.media_worker.cancel();
         self.clipboard.cancel();
         self.paste_destination = None;
         self.paste_retired = true;
@@ -1292,7 +1307,10 @@ impl Actions {
             {
                 view.root.move_child(id, left, top)?;
             }
-            let ids = desired.iter().map(|i| i.uri.clone()).collect::<Vec<_>>();
+            let ids = desired
+                .iter()
+                .map(|i| i.identity_key().to_owned())
+                .collect::<Vec<_>>();
             let config = if mode == 2 {
                 self.assignments.live.get(&view.output).copied()
             } else {
@@ -1308,7 +1326,13 @@ impl Actions {
                                     .icons
                                     .get(item.position_key())
                                     .or_else(|| doc.configs[index].icons.get(&item.uri))
-                                    .map(|p| (item.uri.clone(), p.cell))
+                                    .or_else(|| {
+                                        item.path
+                                            .as_deref()
+                                            .and_then(|p| p.to_str())
+                                            .and_then(|p| doc.configs[index].icons.get(p))
+                                    })
+                                    .map(|p| (item.identity_key().to_owned(), p.cell))
                             })
                             .collect()
                     })
@@ -1342,7 +1366,7 @@ impl Actions {
                 for (id, p) in &planned {
                     let key = items
                         .iter()
-                        .find(|item| &item.uri == id)
+                        .find(|item| item.identity_key() == id)
                         .map(|i| i.position_key())
                         .unwrap_or(id);
                     if p.page == 0
@@ -1385,7 +1409,7 @@ impl Actions {
                         && old.size == icon_size
                         && old.theme == revision
                         && old.tooltip == show_tooltips
-                        && planned.get(&item.uri) == Some(&old.placement)
+                        && planned.get(item.identity_key()) == Some(&old.placement)
                 })
             {
                 if let Err(error) = view.scroll.configure_input(
@@ -1410,7 +1434,7 @@ impl Actions {
             }
             let mut old = std::mem::take(&mut view.icons);
             for item in desired {
-                let Some(placement) = planned.get(&item.uri).cloned() else {
+                let Some(placement) = planned.get(item.identity_key()).cloned() else {
                     continue;
                 };
                 let reusable = old.iter().position(|o| {
@@ -1886,6 +1910,202 @@ impl Actions {
                 .catalog(id, super::creation::Source::environment(), limits)?;
             self.creation_catalog_pending = Some(id);
             self.creation_catalog_poll = Instant::now();
+        }
+        Ok(())
+    }
+    fn media_menu(
+        &mut self,
+        menu: &Menu,
+        output: String,
+        device: super::devices::Device,
+        time: u32,
+    ) -> Result<()> {
+        use super::devices::Operation;
+        for (caption, operation, capability) in [
+            (
+                "Open",
+                Operation::Open,
+                device.mounted().is_some() || device.can_mount,
+            ),
+            ("Mount", Operation::Mount, device.can_mount),
+            ("Unmount", Operation::Unmount, device.can_unmount),
+            ("Eject", Operation::Eject, device.can_eject),
+        ] {
+            let item = MenuItem::new_with_label(caption)?;
+            let enabled = capability && !self.media_worker.busy();
+            item.widget().set_sensitive(enabled)?;
+            if enabled {
+                let q = self.pending.clone();
+                let g = self.generation;
+                let d = device.clone();
+                let output = output.clone();
+                item.connect_activate(move |_| {
+                    Self::queue(
+                        &q,
+                        Request::Media(g, output.clone(), d.clone(), time, operation),
+                    )
+                });
+            }
+            menu.shell().append(&item)?;
+            self.items.push(json!({"caption":caption,"action":operation.name(),"enabled":enabled,"media":device.id}));
+        }
+        Ok(())
+    }
+    fn trash_menu(
+        &mut self,
+        menu: &Menu,
+        output: String,
+        trash: super::icon_metadata::Item,
+        time: u32,
+    ) -> Result<()> {
+        let target = super::file_actions::Target::capture(&trash)?;
+        self.popup_targets = vec![target.clone()];
+        let open = MenuItem::new_with_label("Open")?;
+        let enabled = self.file_caps.available();
+        open.widget().set_sensitive(enabled)?;
+        if enabled {
+            let q = self.pending.clone();
+            let g = self.generation;
+            let output = output.clone();
+            open.connect_activate(move |_| {
+                Self::queue(
+                    &q,
+                    Request::Files(g, output.clone(), vec![target.clone()], time),
+                )
+            });
+        }
+        menu.shell().append(&open)?;
+        self.items
+            .push(json!({"caption":"Open","action":"open","enabled":enabled}));
+        let item = MenuItem::new_with_label("Empty Trash")?;
+        let owner = trash
+            .trash
+            .as_ref()
+            .filter(|t| t.full == Some(true))
+            .and_then(|t| t.owner.clone());
+        let enabled = owner.is_some() && self.file_caps.xfce_available();
+        item.widget().set_sensitive(enabled)?;
+        if let Some(owner) = owner.filter(|_| enabled) {
+            let q = self.pending.clone();
+            let g = self.generation;
+            item.connect_activate(move |_| {
+                Self::queue(
+                    &q,
+                    Request::EmptyTrash(g, output.clone(), owner.clone(), time),
+                )
+            });
+        }
+        menu.shell().append(&item)?;
+        self.items
+            .push(json!({"caption":"Empty Trash","action":"empty-trash","enabled":enabled}));
+        Ok(())
+    }
+    fn empty_trash(&mut self, output: &str, owner: String, time: u32) -> Result<()> {
+        if self.icon_mode() != 2
+            || !self.views.iter().any(|v| v.output == output)
+            || !self.file_items.iter().any(|i| {
+                i.trash
+                    .as_ref()
+                    .is_some_and(|t| t.owner.as_deref() == Some(&owner) && t.full == Some(true))
+            })
+        {
+            return Err("Trash state/authority retired".into());
+        }
+        self.file_serial = self
+            .file_serial
+            .checked_add(1)
+            .ok_or("File action serial exhausted")?;
+        self.file_actions.submit_operation(
+            super::file_actions::Request {
+                serial: self.file_serial,
+                epoch: 0,
+                expected_owner: Some(owner),
+                targets: vec![],
+                display: self.display.get_name().into(),
+                time,
+            },
+            super::file_actions::Operation::EmptyTrash,
+        )?;
+        Ok(())
+    }
+    fn start_media(
+        &mut self,
+        output: String,
+        device: super::devices::Device,
+        time: u32,
+        operation: super::devices::Operation,
+    ) -> Result<()> {
+        if self.icon_mode() != 2
+            || !self.views.iter().any(|v| v.output == output)
+            || !self
+                .file_items
+                .iter()
+                .any(|i| i.device.as_ref().is_some_and(|d| d.authority_eq(&device)))
+        {
+            return Err("Media selection/authority retired".into());
+        }
+        let name = device.label.clone();
+        let display = self.display.get_name().to_string();
+        let manager = self.file_caps.owner.clone();
+        let exit = self.session_exit.clone();
+        self.media_worker.submit(move |current| {
+            let current = || current() && !exit.load(std::sync::atomic::Ordering::SeqCst);
+            let open = |target| -> std::io::Result<()> {
+                if !current() {
+                    return Err(std::io::Error::other("Open-after-mount retired"));
+                }
+                let mut bus = crate::desktop_bus::DesktopBusConnection::connect_session()
+                    .map_err(std::io::Error::other)?;
+                let request = super::file_actions::Request {
+                    serial: 0,
+                    epoch: 0,
+                    expected_owner: manager.clone(),
+                    targets: vec![target],
+                    display: display.clone(),
+                    time,
+                };
+                let result = super::file_actions::execute_operation(
+                    &mut bus,
+                    &request,
+                    &super::file_actions::Operation::Open,
+                    None,
+                    &current,
+                );
+                result
+                    .error
+                    .map_or(Ok(()), |e| Err(std::io::Error::other(e)))
+            };
+            if device.fstab.is_some() {
+                return super::devices::execute_fstab(
+                    &device,
+                    operation,
+                    &current,
+                    super::devices::run_helper,
+                    open,
+                );
+            }
+            if device.owner.is_empty() {
+                return super::devices::open_mount(&device, operation, &current, open);
+            }
+            match crate::desktop_bus::DesktopBusConnection::connect_system() {
+                Ok(mut bus) => {
+                    super::devices::execute(&mut bus, &device, operation, &current, open)
+                }
+                Err(e) => super::devices::Outcome {
+                    id: device.id,
+                    operation,
+                    state: "rejected",
+                    error: Some(e.to_string()),
+                    open_attempted: false,
+                    retired: !current(),
+                },
+            }
+        })?;
+        for v in &self.views {
+            let _ = v
+                .notice
+                .set_text(&format!("Media {}: {}…", operation.name(), name));
+            let _ = v.notice.widget().show();
         }
         Ok(())
     }
@@ -3065,154 +3285,187 @@ impl Actions {
             view.scroll.suspend(true);
         }
         let build = (|| -> Result<()> {
-            if primary {
-                if !ids.is_empty() && self.icon_mode() != 0 {
-                    let output = self.popup_output.clone().ok_or("Context output retired")?;
-                    let mut caps = self.caps();
-                    let targets = if self.icon_mode() == 2 {
-                        match self.file_targets(&output, &ids) {
-                            Ok(targets) => targets,
-                            Err(_) => {
-                                caps.file_open = false;
-                                caps.file_reveal = false;
-                                caps.file_operations = false;
-                                caps.file_properties_multi = false;
-                                vec![]
+            let populate = (|| -> Result<()> {
+                if primary && self.icon_mode() == 2 && ids.len() == 1 {
+                    let item = self
+                        .views
+                        .get(index)
+                        .and_then(|v| v.icons.iter().find(|c| c.item.id.to_string() == ids[0]))
+                        .map(|c| c.item.clone());
+                    if let Some(item) = item {
+                        if let Some(device) = item.device {
+                            self.media_menu(
+                                &menu,
+                                self.popup_output.clone().unwrap(),
+                                device,
+                                timestamp,
+                            )?;
+                            return Ok(());
+                        }
+                        if matches!(item.kind, super::icon_policy::Kind::Trash) {
+                            self.trash_menu(
+                                &menu,
+                                self.popup_output.clone().unwrap(),
+                                item,
+                                timestamp,
+                            )?;
+                            return Ok(());
+                        }
+                    }
+                }
+                if primary {
+                    if !ids.is_empty() && self.icon_mode() != 0 {
+                        let output = self.popup_output.clone().ok_or("Context output retired")?;
+                        let mut caps = self.caps();
+                        let targets = if self.icon_mode() == 2 {
+                            match self.file_targets(&output, &ids) {
+                                Ok(targets) => targets,
+                                Err(_) => {
+                                    caps.file_open = false;
+                                    caps.file_reveal = false;
+                                    caps.file_operations = false;
+                                    caps.file_properties_multi = false;
+                                    vec![]
+                                }
                             }
-                        }
-                    } else {
-                        vec![]
-                    };
-                    self.popup_targets = targets.clone();
-                    for (action, caption, enabled) in
-                        super::input::menu_actions(self.icon_mode(), ids.len(), caps)
-                    {
-                        if action == InputAction::Delete
-                            && !self.flag("/desktop-menu/show-delete", true)
+                        } else {
+                            vec![]
+                        };
+                        self.popup_targets = targets.clone();
+                        for (action, caption, enabled) in
+                            super::input::menu_actions(self.icon_mode(), ids.len(), caps)
                         {
-                            continue;
-                        }
-                        let item = MenuItem::new_with_label(caption)?;
-                        let eligible = self.views.get(index).is_some_and(|v| {
-                            v.icons.iter().any(|c| {
-                                ids.contains(&c.item.id.to_string())
-                                    && matches!(c.item.kind, super::icon_policy::Kind::File { .. })
-                                    && (!matches!(
-                                        action,
-                                        InputAction::Cut | InputAction::Trash | InputAction::Delete
-                                    ) || super::transfers::deletable(&c.item))
-                            })
-                        });
-                        let enabled = enabled
-                            && (!matches!(
+                            if action == InputAction::Delete
+                                && !self.flag("/desktop-menu/show-delete", true)
+                            {
+                                continue;
+                            }
+                            let item = MenuItem::new_with_label(caption)?;
+                            let eligible = self.views.get(index).is_some_and(|v| {
+                                v.icons.iter().any(|c| {
+                                    ids.contains(&c.item.id.to_string())
+                                        && matches!(
+                                            c.item.kind,
+                                            super::icon_policy::Kind::File { .. }
+                                        )
+                                        && (!matches!(
+                                            action,
+                                            InputAction::Cut
+                                                | InputAction::Trash
+                                                | InputAction::Delete
+                                        ) || super::transfers::deletable(&c.item))
+                                })
+                            });
+                            let enabled = enabled
+                                && (!matches!(
+                                    action,
+                                    InputAction::Copy
+                                        | InputAction::Cut
+                                        | InputAction::Trash
+                                        | InputAction::Delete
+                                ) || eligible)
+                                && (action != InputAction::Paste
+                                    || (targets.len() == 1
+                                        && targets[0].directory
+                                        && targets[0]
+                                            .path
+                                            .as_deref()
+                                            .is_some_and(super::dnd::writable)));
+                            let enabled = enabled
+                                && (action != InputAction::Rename
+                                    || self.views.get(index).is_some_and(|v| {
+                                        v.icons.iter().any(|c| {
+                                            ids.contains(&c.item.id.to_string())
+                                                && super::rename::eligible(&c.item)
+                                        })
+                                    }));
+                            item.widget().set_sensitive(enabled)?;
+                            if matches!(
                                 action,
-                                InputAction::Copy
-                                    | InputAction::Cut
+                                InputAction::Cut
+                                    | InputAction::Copy
                                     | InputAction::Trash
                                     | InputAction::Delete
-                            ) || eligible)
-                            && (action != InputAction::Paste
-                                || (targets.len() == 1
-                                    && targets[0].directory
-                                    && targets[0]
-                                        .path
-                                        .as_deref()
-                                        .is_some_and(super::dnd::writable)));
-                        let enabled = enabled
-                            && (action != InputAction::Rename
-                                || self.views.get(index).is_some_and(|v| {
-                                    v.icons.iter().any(|c| {
-                                        ids.contains(&c.item.id.to_string())
-                                            && super::rename::eligible(&c.item)
-                                    })
-                                }));
-                        item.widget().set_sensitive(enabled)?;
-                        if matches!(
-                            action,
-                            InputAction::Cut
-                                | InputAction::Copy
-                                | InputAction::Trash
-                                | InputAction::Delete
-                                | InputAction::Paste
-                        ) && enabled
-                        {
-                            let pending = self.pending.clone();
-                            let generation = self.generation;
-                            let output = output.clone();
-                            let targets = targets.clone();
-                            item.connect_activate(move |_| {
-                                Self::queue(
-                                    &pending,
-                                    Request::Selection(
-                                        generation,
-                                        output.clone(),
-                                        targets.clone(),
-                                        timestamp,
-                                        action,
-                                    ),
-                                )
-                            });
-                        } else if action == InputAction::Rename && enabled {
-                            let pending = self.pending.clone();
-                            let generation = self.generation;
-                            let output = output.clone();
-                            let ids = ids
-                                .iter()
-                                .filter_map(|id| id.parse::<u64>().ok())
-                                .collect::<Vec<_>>();
-                            item.connect_activate(move |_| {
-                                Self::queue(
-                                    &pending,
-                                    Request::Rename(
-                                        generation,
-                                        output.clone(),
-                                        ids.clone(),
-                                        timestamp,
-                                    ),
-                                )
-                            });
-                        } else if enabled {
-                            let pending = self.pending.clone();
-                            let generation = self.generation;
-                            if self.icon_mode() == 1 {
-                                let expected = self
-                                    .window_model
-                                    .records
-                                    .values()
-                                    .find(|r| ids.contains(&r.identity.to_string()))
-                                    .cloned()
-                                    .ok_or("Window context target retired")?;
+                                    | InputAction::Paste
+                            ) && enabled
+                            {
+                                let pending = self.pending.clone();
+                                let generation = self.generation;
                                 let output = output.clone();
+                                let targets = targets.clone();
                                 item.connect_activate(move |_| {
                                     Self::queue(
                                         &pending,
-                                        Request::WindowIcon(
+                                        Request::Selection(
                                             generation,
-                                            expected.clone(),
                                             output.clone(),
-                                            if action == InputAction::Open {
-                                                DesktopTaskAction::Activate
-                                            } else {
-                                                DesktopTaskAction::Close
-                                            },
+                                            targets.clone(),
+                                            timestamp,
+                                            action,
                                         ),
                                     )
                                 });
-                            } else {
-                                let targets = targets.clone();
+                            } else if action == InputAction::Rename && enabled {
+                                let pending = self.pending.clone();
+                                let generation = self.generation;
                                 let output = output.clone();
+                                let ids = ids
+                                    .iter()
+                                    .filter_map(|id| id.parse::<u64>().ok())
+                                    .collect::<Vec<_>>();
                                 item.connect_activate(move |_| {
                                     Self::queue(
                                         &pending,
-                                        if action == InputAction::Open {
-                                            Request::Files(
+                                        Request::Rename(
+                                            generation,
+                                            output.clone(),
+                                            ids.clone(),
+                                            timestamp,
+                                        ),
+                                    )
+                                });
+                            } else if enabled {
+                                let pending = self.pending.clone();
+                                let generation = self.generation;
+                                if self.icon_mode() == 1 {
+                                    let expected = self
+                                        .window_model
+                                        .records
+                                        .values()
+                                        .find(|r| ids.contains(&r.identity.to_string()))
+                                        .cloned()
+                                        .ok_or("Window context target retired")?;
+                                    let output = output.clone();
+                                    item.connect_activate(move |_| {
+                                        Self::queue(
+                                            &pending,
+                                            Request::WindowIcon(
                                                 generation,
+                                                expected.clone(),
                                                 output.clone(),
-                                                targets.clone(),
-                                                timestamp,
-                                            )
-                                        } else {
-                                            Request::FileOperation(
+                                                if action == InputAction::Open {
+                                                    DesktopTaskAction::Activate
+                                                } else {
+                                                    DesktopTaskAction::Close
+                                                },
+                                            ),
+                                        )
+                                    });
+                                } else {
+                                    let targets = targets.clone();
+                                    let output = output.clone();
+                                    item.connect_activate(move |_| {
+                                        Self::queue(
+                                            &pending,
+                                            if action == InputAction::Open {
+                                                Request::Files(
+                                                    generation,
+                                                    output.clone(),
+                                                    targets.clone(),
+                                                    timestamp,
+                                                )
+                                            } else {
+                                                Request::FileOperation(
                                                 generation,
                                                 output.clone(),
                                                 targets.clone(),
@@ -3236,147 +3489,151 @@ impl Actions {
                                                     },
                                                 },
                                             )
+                                            },
+                                        )
+                                    });
+                                }
+                            }
+                            menu.shell().append(&item)?;
+                            self.items.push(json!({"caption":caption,"action":action.name(),"enabled":enabled,"uris":targets.iter().map(|t|&t.uri).collect::<Vec<_>>()}));
+                        }
+                        if self.icon_mode() == 2 && self.popup_targets.len() == 1 {
+                            let target = &self.popup_targets[0];
+                            if let (Some(path), Some(stamp)) = (&target.path, &target.stamp) {
+                                if path.extension().is_some_and(|s| s == "desktop") {
+                                    self.launcher_item(
+                                        &menu,
+                                        "Edit Launcher",
+                                        self.popup_output.clone().unwrap(),
+                                        super::launcher::Operation::Edit {
+                                            path: path.clone(),
+                                            stamp: stamp.clone(),
                                         },
+                                        None,
+                                    )?;
+                                }
+                            }
+                        }
+                    } else {
+                        self.command_item(&menu, "Arrange desktop icons", Action::Arrange)?;
+                        self.command_item(&menu, "Next background", Action::Next)?;
+                        self.command_item(&menu, "Reload desktop", Action::Reload)?;
+                        if self.icon_mode() == 2 {
+                            let output = self.popup_output.clone().unwrap();
+                            let paste = MenuItem::new_with_label("Paste")?;
+                            let enabled = self.caps().paste;
+                            paste.widget().set_sensitive(enabled)?;
+                            if enabled {
+                                let q = self.pending.clone();
+                                let g = self.generation;
+                                let o = output.clone();
+                                paste.connect_activate(move |_| {
+                                    Self::queue(
+                                        &q,
+                                        Request::Selection(
+                                            g,
+                                            o.clone(),
+                                            vec![],
+                                            timestamp,
+                                            InputAction::Paste,
+                                        ),
                                     )
                                 });
                             }
-                        }
-                        menu.shell().append(&item)?;
-                        self.items.push(json!({"caption":caption,"action":action.name(),"enabled":enabled,"uris":targets.iter().map(|t|&t.uri).collect::<Vec<_>>()}));
-                    }
-                    if self.icon_mode() == 2 && self.popup_targets.len() == 1 {
-                        let target = &self.popup_targets[0];
-                        if let (Some(path), Some(stamp)) = (&target.path, &target.stamp) {
-                            if path.extension().is_some_and(|s| s == "desktop") {
+                            menu.shell().append(&paste)?;
+                            self.items.push(
+                                json!({"caption":"Paste","action":"paste","enabled":enabled}),
+                            );
+                            let point = supplied
+                                .as_ref()
+                                .map(|(_, p, _, _)| [f64::from(p[0]), f64::from(p[1])]);
+                            self.creation_item(
+                                &menu,
+                                "Create folder",
+                                &output,
+                                super::creation::Kind::Folder,
+                                point,
+                                true,
+                            )?;
+                            let child = self.menu()?;
+                            let nodes = self.creation_catalog.entries.clone();
+                            self.template_nodes(&child, &nodes, &output, point)?;
+                            if nodes.is_empty() {
+                                let empty = MenuItem::new_with_label("No templates installed")?;
+                                empty.widget().set_sensitive(false)?;
+                                child.shell().append(&empty)?;
+                            }
+                            self.creation_item(
+                                &child,
+                                "Empty File",
+                                &output,
+                                super::creation::Kind::Empty,
+                                point,
+                                false,
+                            )?;
+                            child.widget().show_all()?;
+                            let item = MenuItem::new_with_label("Create Document")?;
+                            item.set_submenu(Some(&child))?;
+                            menu.shell().append(&item)?;
+                            self.menus.push(child);
+                            self.items.push(json!({"caption":"Create Document","enabled":self.creation_job.is_none(),"templates":self.creation_catalog.entries.len()}));
+                            for (kind, caption) in [
+                                (super::launcher::Kind::Application, "Create Launcher"),
+                                (super::launcher::Kind::Link, "Create URL Link"),
+                            ] {
                                 self.launcher_item(
                                     &menu,
-                                    "Edit Launcher",
+                                    caption,
                                     self.popup_output.clone().unwrap(),
-                                    super::launcher::Operation::Edit {
-                                        path: path.clone(),
-                                        stamp: stamp.clone(),
+                                    super::launcher::Operation::Create {
+                                        kind,
+                                        name: String::new(),
+                                        value: String::new(),
                                     },
-                                    None,
+                                    supplied
+                                        .as_ref()
+                                        .map(|(_, p, _, _)| [f64::from(p[0]), f64::from(p[1])]),
                                 )?;
                             }
                         }
+                        let inventory = self.inventory()?;
+                        self.app_nodes(&menu, &inventory.model.entries, &inventory, &mut 4096)?;
                     }
                 } else {
-                    self.command_item(&menu, "Arrange desktop icons", Action::Arrange)?;
-                    self.command_item(&menu, "Next background", Action::Next)?;
-                    self.command_item(&menu, "Reload desktop", Action::Reload)?;
-                    if self.icon_mode() == 2 {
-                        let output = self.popup_output.clone().unwrap();
-                        let paste = MenuItem::new_with_label("Paste")?;
-                        let enabled = self.caps().paste;
-                        paste.widget().set_sensitive(enabled)?;
-                        if enabled {
-                            let q = self.pending.clone();
-                            let g = self.generation;
-                            let o = output.clone();
-                            paste.connect_activate(move |_| {
-                                Self::queue(
-                                    &q,
-                                    Request::Selection(
-                                        g,
-                                        o.clone(),
-                                        vec![],
-                                        timestamp,
-                                        InputAction::Paste,
-                                    ),
-                                )
-                            });
-                        }
-                        menu.shell().append(&paste)?;
-                        self.items
-                            .push(json!({"caption":"Paste","action":"paste","enabled":enabled}));
-                        let point = supplied
-                            .as_ref()
-                            .map(|(_, p, _, _)| [f64::from(p[0]), f64::from(p[1])]);
-                        self.creation_item(
-                            &menu,
-                            "Create folder",
-                            &output,
-                            super::creation::Kind::Folder,
-                            point,
-                            true,
-                        )?;
-                        let child = self.menu()?;
-                        let nodes = self.creation_catalog.entries.clone();
-                        self.template_nodes(&child, &nodes, &output, point)?;
-                        if nodes.is_empty() {
-                            let empty = MenuItem::new_with_label("No templates installed")?;
-                            empty.widget().set_sensitive(false)?;
-                            child.shell().append(&empty)?;
-                        }
-                        self.creation_item(
-                            &child,
-                            "Empty File",
-                            &output,
-                            super::creation::Kind::Empty,
-                            point,
-                            false,
-                        )?;
-                        child.widget().show_all()?;
-                        let item = MenuItem::new_with_label("Create Document")?;
-                        item.set_submenu(Some(&child))?;
-                        menu.shell().append(&item)?;
-                        self.menus.push(child);
-                        self.items.push(json!({"caption":"Create Document","enabled":self.creation_job.is_none(),"templates":self.creation_catalog.entries.len()}));
-                        for (kind, caption) in [
-                            (super::launcher::Kind::Application, "Create Launcher"),
-                            (super::launcher::Kind::Link, "Create URL Link"),
-                        ] {
-                            self.launcher_item(
-                                &menu,
-                                caption,
-                                self.popup_output.clone().unwrap(),
-                                super::launcher::Operation::Create {
-                                    kind,
-                                    name: String::new(),
-                                    value: String::new(),
-                                },
-                                supplied
-                                    .as_ref()
-                                    .map(|(_, p, _, _)| [f64::from(p[0]), f64::from(p[1])]),
-                            )?;
-                        }
-                    }
-                    let inventory = self.inventory()?;
-                    self.app_nodes(&menu, &inventory.model.entries, &inventory, &mut 4096)?;
-                }
-            } else {
-                let scene = self
-                    .runtime
-                    .context()
-                    .wait_future(self.backend.snapshot(), WAIT)??;
-                let mut tasks = scene.tasks;
-                tasks.sort_by_key(|t| {
-                    (
-                        t.workspace.unwrap_or(scene.workspace),
-                        t.title.to_lowercase(),
-                        t.window,
-                    )
-                });
-                for task in tasks {
-                    let item = MenuItem::new_with_label(&task.title)?;
-                    let q = self.pending.clone();
-                    let generation = self.generation;
-                    let expected = task.clone();
-                    item.connect_activate(move |_| {
-                        Self::queue(&q, Request::Window(generation, expected.clone()))
+                    let scene = self
+                        .runtime
+                        .context()
+                        .wait_future(self.backend.snapshot(), WAIT)??;
+                    let mut tasks = scene.tasks;
+                    tasks.sort_by_key(|t| {
+                        (
+                            t.workspace.unwrap_or(scene.workspace),
+                            t.title.to_lowercase(),
+                            t.window,
+                        )
                     });
-                    menu.shell().append(&item)?;
-                    self.items
-                        .push(json!({"caption":task.title,"window":task.window}));
+                    for task in tasks {
+                        let item = MenuItem::new_with_label(&task.title)?;
+                        let q = self.pending.clone();
+                        let generation = self.generation;
+                        let expected = task.clone();
+                        item.connect_activate(move |_| {
+                            Self::queue(&q, Request::Window(generation, expected.clone()))
+                        });
+                        menu.shell().append(&item)?;
+                        self.items
+                            .push(json!({"caption":task.title,"window":task.window}));
+                    }
+                    if self.items.is_empty() {
+                        let item = MenuItem::new_with_label("No windows")?;
+                        item.widget().set_sensitive(false)?;
+                        menu.shell().append(&item)?;
+                        self.items.push(json!({"caption":"No windows"}));
+                    }
                 }
-                if self.items.is_empty() {
-                    let item = MenuItem::new_with_label("No windows")?;
-                    item.widget().set_sensitive(false)?;
-                    menu.shell().append(&item)?;
-                    self.items.push(json!({"caption":"No windows"}));
-                }
-            }
+                Ok(())
+            })();
+            populate?;
             menu.widget().show_all()?;
             menu.attach_to_widget(&window.widget(), None)?;
             let native = window
@@ -3620,6 +3877,32 @@ impl Actions {
                 self.popup(intent.action == InputAction::PrimaryMenu, &windows)?;
                 continue;
             }
+            if intent.action == InputAction::Open && self.icon_mode() == 2 && intent.ids.len() == 1
+            {
+                if let Some(device) = self
+                    .views
+                    .iter()
+                    .find(|v| v.output == output)
+                    .and_then(|v| {
+                        v.icons
+                            .iter()
+                            .find(|c| c.item.id.to_string() == intent.ids[0])
+                    })
+                    .and_then(|c| c.item.device.clone())
+                {
+                    Self::queue(
+                        &self.pending,
+                        Request::Media(
+                            self.generation,
+                            output,
+                            device,
+                            intent.time,
+                            super::devices::Operation::Open,
+                        ),
+                    );
+                    continue;
+                }
+            }
             if !super::input::available(
                 intent.action,
                 self.icon_mode(),
@@ -3785,6 +4068,22 @@ impl Actions {
         Ok(())
     }
     pub(super) fn callbacks(&mut self, settings: &super::settings::Worker) -> Vec<Action> {
+        if let Some(outcome) = self.media_worker.poll() {
+            if let Some(e) = &outcome.error {
+                self.input_failure(e.clone());
+            } else {
+                for v in &self.views {
+                    let _ = v
+                        .notice
+                        .set_text(&format!("Media {} completed", outcome.operation.name()));
+                    let _ = v.notice.widget().show();
+                }
+            }
+            self.media_outcomes.push_back(json!({"id":outcome.id,"operation":outcome.operation.name(),"state":outcome.state,"error":outcome.error,"open_attempted":outcome.open_attempted,"retired":outcome.retired}));
+            if self.media_outcomes.len() > TRANSFER_HISTORY_LIMIT {
+                self.media_outcomes.pop_front();
+            }
+        }
         if let Err(e) = self.poll_clipboard() {
             self.input_failure(e.to_string());
         }
@@ -3816,6 +4115,12 @@ impl Actions {
             }
             let result = (|| -> Result<()> {
                 match request {
+                    Request::Media(_, output, device, time, operation) => {
+                        self.start_media(output, device, time, operation)
+                    }
+                    Request::EmptyTrash(_, output, owner, time) => {
+                        self.empty_trash(&output, owner, time)
+                    }
                     Request::Selection(_, output, targets, time, action) => {
                         self.selection_action(&output, targets, time, action)
                     }
@@ -3942,9 +4247,10 @@ impl Actions {
         }).collect::<Vec<_>>())
     }
     pub(super) fn status(&self) -> Value {
-        json!({"clipboard":{"owner":self.clipboard.owner,"can_paste":self.clipboard.can_paste,"busy":self.paste_worker.busy()||self.paste_destination.is_some(),"error":self.clipboard.error,"outcomes":self.transfer_outcomes},"creation":{"prompt":self.creation_prompt.as_ref().map(|p|p.status()),"busy":self.creation_job.is_some(),"catalog":self.creation_catalog_status(),"outcomes":self.creation_outcomes},"launcher_editor":{"busy":self.launcher_job.is_some(),"outcomes":self.launcher_outcomes},"drag_drop":self.dnd.status(),"input":{"error":self.input_error,"actions":super::input::capabilities_json(self.icon_mode(),self.views.iter().map(|v|v.scroll.selected().len()).sum(),self.caps())},"activation":{"owner":self.file_caps.owner,"fdo_owner":self.file_caps.fdo_owner,"available":self.file_caps.available(),"outcomes":self.file_outcomes.iter().map(|o|json!({"serial":o.serial,"accepted":o.accepted,"error":o.error,"uncertain":o.uncertain,"state":if o.uncertain{"uncertain"}else if o.error.is_some(){"rejected"}else{"admitted"},"completed_io":false})).collect::<Vec<_>>()},"layouts":self.layout_status(),"icon_mode":self.icon_mode(),"window_icons":{"error":self.window_error,"records":self.window_model.records.values().map(|r|json!({"id":r.identity,"window":r.window.id,"title":r.window.title,"workspace":r.window.workspace,"minimized":r.window.minimized,"skip":r.window.skip})).collect::<Vec<_>>()},"cycling":self.cycles.borrow().status(),"wallpaper":self.renderer.status(),"spanning":{"controller":self.span_controller.key(),"prefix":self.span_prefix()},"profile":self.path,"workspace_generation":self.workspace_generation,"workspaces":{"numbers":self.workspaces.workspaces,"active":self.workspaces.active,"fallback":self.workspaces.fallback},"backdrop_keys":self.views.iter().map(|v|json!({"output":v.output,"prefix":self.backdrop_prefix(&v.output)})).collect::<Vec<_>>(),"backdrops":self.policy.value()["backdrops"],"menu":{"popups":self.menu_popups_status(),"context":self.popup_context,"output":self.popup_output,"focus_returned":self.focus_returned,"target_ids":self.popup_ids.iter().map(|(id,_)|id).collect::<Vec<_>>(),"primary":self.kind,"open":self.menus.first().is_some_and(|m|m.widget().get_mapped()),"window":self.menus.first().and_then(|m|m.widget().get_window()).map(|w|w.native_window().id()),"items":self.items},"positions":{"loaded":self.positions.is_some(),"read_only":self.position_read_only,"error":self.position_error,"warning":self.position_warning,"layout_error":self.layout_error,"configs":self.positions.as_ref().map(|p|p.configs.len())},"file_model":{"directory":self.directory,"generation":self.file_generation,"records":self.file_items.iter().map(|i|i.status()).collect::<Vec<_>>(),"error":self.file_error,"diagnostics":self.file_diagnostics,"events":self.file_events.iter().map(|e|json!({"kind":e.kind,"id":e.id,"old_uri":e.old_uri,"uri":e.uri})).collect::<Vec<_>>()},"icons":self.views.iter().map(|v|json!({"output":v.output,"grid":v.grid.as_ref().map(|g|json!({"workarea":[g.area.x,g.area.y,g.area.width,g.area.height],"rows":g.rows,"cols":g.cols,"slot":g.slot,"gravity":g.gravity})),"scroll_y":v.scroll.status()["offset"][1],"scroll":v.scroll.status(),"items":v.icons.iter().map(|c|{let w=c.cell.widget();let a=w.allocation();let (x,y)=w.translate_coordinates(&v.root.widget(),0,0).ok().flatten().unwrap_or((a.x,a.y));let mut item=c.item.status();item["opacity"]=json!(c.cell.widget().get_opacity());item["regular"]=json!(matches!(c.item.kind,super::icon_policy::Kind::File{..}));item["resolved_icon"]=json!(c.icon);item["tooltip_enabled"]=json!(c.tooltip);item["theme_revision"]=json!(c.theme);item["bounds"]=json!([x,y,a.width,a.height]);item["cell"]=json!([c.placement.cell.row,c.placement.cell.col]);item["page"]=json!(c.placement.page);item}).collect::<Vec<_>>()})).collect::<Vec<_>>(),"error":self.error})
+        json!({"media":{"busy":self.media_worker.busy(),"notifications":"disabled","outcomes":self.media_outcomes},"clipboard":{"owner":self.clipboard.owner,"can_paste":self.clipboard.can_paste,"busy":self.paste_worker.busy()||self.paste_destination.is_some(),"error":self.clipboard.error,"outcomes":self.transfer_outcomes},"creation":{"prompt":self.creation_prompt.as_ref().map(|p|p.status()),"busy":self.creation_job.is_some(),"catalog":self.creation_catalog_status(),"outcomes":self.creation_outcomes},"launcher_editor":{"busy":self.launcher_job.is_some(),"outcomes":self.launcher_outcomes},"drag_drop":self.dnd.status(),"input":{"error":self.input_error,"actions":super::input::capabilities_json(self.icon_mode(),self.views.iter().map(|v|v.scroll.selected().len()).sum(),self.caps())},"activation":{"owner":self.file_caps.owner,"fdo_owner":self.file_caps.fdo_owner,"available":self.file_caps.available(),"outcomes":self.file_outcomes.iter().map(|o|json!({"serial":o.serial,"accepted":o.accepted,"error":o.error,"uncertain":o.uncertain,"state":if o.uncertain{"uncertain"}else if o.error.is_some(){"rejected"}else{"admitted"},"completed_io":false})).collect::<Vec<_>>()},"layouts":self.layout_status(),"icon_mode":self.icon_mode(),"window_icons":{"error":self.window_error,"records":self.window_model.records.values().map(|r|json!({"id":r.identity,"window":r.window.id,"title":r.window.title,"workspace":r.window.workspace,"minimized":r.window.minimized,"skip":r.window.skip})).collect::<Vec<_>>()},"cycling":self.cycles.borrow().status(),"wallpaper":self.renderer.status(),"spanning":{"controller":self.span_controller.key(),"prefix":self.span_prefix()},"profile":self.path,"workspace_generation":self.workspace_generation,"workspaces":{"numbers":self.workspaces.workspaces,"active":self.workspaces.active,"fallback":self.workspaces.fallback},"backdrop_keys":self.views.iter().map(|v|json!({"output":v.output,"prefix":self.backdrop_prefix(&v.output)})).collect::<Vec<_>>(),"backdrops":self.policy.value()["backdrops"],"menu":{"popups":self.menu_popups_status(),"context":self.popup_context,"output":self.popup_output,"focus_returned":self.focus_returned,"target_ids":self.popup_ids.iter().map(|(id,_)|id).collect::<Vec<_>>(),"primary":self.kind,"open":self.menus.first().is_some_and(|m|m.widget().get_mapped()),"window":self.menus.first().and_then(|m|m.widget().get_window()).map(|w|w.native_window().id()),"items":self.items},"positions":{"loaded":self.positions.is_some(),"read_only":self.position_read_only,"error":self.position_error,"warning":self.position_warning,"layout_error":self.layout_error,"configs":self.positions.as_ref().map(|p|p.configs.len())},"file_model":{"directory":self.directory,"generation":self.file_generation,"records":self.file_items.iter().map(|i|i.status()).collect::<Vec<_>>(),"error":self.file_error,"diagnostics":self.file_diagnostics,"events":self.file_events.iter().map(|e|json!({"kind":e.kind,"id":e.id,"old_uri":e.old_uri,"uri":e.uri})).collect::<Vec<_>>()},"icons":self.views.iter().map(|v|json!({"output":v.output,"grid":v.grid.as_ref().map(|g|json!({"workarea":[g.area.x,g.area.y,g.area.width,g.area.height],"rows":g.rows,"cols":g.cols,"slot":g.slot,"gravity":g.gravity})),"scroll_y":v.scroll.status()["offset"][1],"scroll":v.scroll.status(),"items":v.icons.iter().map(|c|{let w=c.cell.widget();let a=w.allocation();let (x,y)=w.translate_coordinates(&v.root.widget(),0,0).ok().flatten().unwrap_or((a.x,a.y));let mut item=c.item.status();item["opacity"]=json!(c.cell.widget().get_opacity());item["regular"]=json!(matches!(c.item.kind,super::icon_policy::Kind::File{..}));item["resolved_icon"]=json!(c.icon);item["tooltip_enabled"]=json!(c.tooltip);item["theme_revision"]=json!(c.theme);item["bounds"]=json!([x,y,a.width,a.height]);item["cell"]=json!([c.placement.cell.row,c.placement.cell.col]);item["page"]=json!(c.placement.page);item}).collect::<Vec<_>>()})).collect::<Vec<_>>(),"error":self.error})
     }
     pub(super) fn retire_views(&mut self) {
+        self.media_worker.shutdown();
         self.clipboard.shutdown();
         self.paste_worker.shutdown();
         self.cancel_creation();

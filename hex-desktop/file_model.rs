@@ -5,10 +5,7 @@
 //! change batches and revisioned metadata cache. No filesystem enumeration runs on the UI thread.
 //! The installed SDK has no public arbitrary-directory event watcher; observations coalesce
 //! intermediate events into a complete current snapshot, without claiming inotify delivery.
-use super::{
-    icon_metadata::{self as metadata, Hint, Item, Stamp},
-    icon_policy::Kind,
-};
+use super::icon_metadata::{self as metadata, Hint, Item, Stamp};
 use crate::uri_launcher::DesktopDirectories;
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -149,18 +146,23 @@ pub struct Model {
 }
 impl Model {
     pub fn reconcile(&mut self, mut input: Vec<Item>) -> (Vec<Item>, Vec<Event>) {
-        input.sort_by(|a, b| a.uri.cmp(&b.uri));
-        input.dedup_by(|a, b| a.uri == b.uri);
-        let incoming = input.iter().map(|i| i.uri.clone()).collect::<BTreeSet<_>>();
+        input.sort_by(|a, b| a.identity_key().cmp(b.identity_key()));
+        input.dedup_by(|a, b| a.identity_key() == b.identity_key());
+        let incoming = input
+            .iter()
+            .map(|i| i.identity_key().to_owned())
+            .collect::<BTreeSet<_>>();
         let mut claimed = BTreeSet::new();
         let mut next = BTreeMap::new();
         let mut events = vec![];
         for mut item in input {
-            let old = self.items.get(&item.uri).or_else(|| {
+            let old = self.items.get(item.identity_key()).or_else(|| {
                 let stamp = item.stamp.as_ref()?;
                 let mut candidates = self.items.values().filter(|old| {
-                    !incoming.contains(&old.uri)
+                    !incoming.contains(old.identity_key())
                         && !claimed.contains(&old.id)
+                        && item.identity.is_none()
+                        && old.identity.is_none()
                         && old
                             .stamp
                             .as_ref()
@@ -200,7 +202,7 @@ impl Model {
                     uri: item.uri.clone(),
                 });
             }
-            next.insert(item.uri.clone(), item);
+            next.insert(item.identity_key().to_owned(), item);
         }
         for old in self.items.values() {
             if !claimed.contains(&old.id) {
@@ -401,7 +403,18 @@ impl Cache {
                 .places_at
                 .is_none_or(|t| t.elapsed() > Duration::from_secs(2))
             {
-                self.places = places(source)?;
+                let inventory = super::devices::discover(&source.home);
+                if let Some(e) = inventory.error {
+                    diagnostics.push(format!("Optional media discovery: {e}"));
+                }
+                let data = source
+                    .data
+                    .first()
+                    .cloned()
+                    .unwrap_or_else(|| source.home.join(".local/share"));
+                self.places = super::special_places::scan(&source.home, &data, &inventory.devices);
+                self.places
+                    .extend(inventory.devices.iter().map(|d| d.item()));
                 self.places_at = Some(Instant::now());
             }
             items.extend(self.places.clone());
@@ -447,108 +460,6 @@ impl Cache {
             diagnostics,
         })
     }
-}
-fn places(source: &Source) -> io::Result<Vec<Item>> {
-    use crate::places_sidebar::{DesktopPlaces, DesktopVolumeMount};
-    let mut out = vec![];
-    if source.home.is_dir() {
-        if let Ok(uri) = super::policy::file_uri(&source.home) {
-            out.push(metadata::special(
-                uri,
-                "Home",
-                Kind::Home,
-                "user-home",
-                Some(source.home.clone()),
-            ));
-        }
-    }
-    out.push(metadata::special(
-        "file:///".into(),
-        "File System",
-        Kind::Filesystem,
-        "drive-harddisk",
-        Some(PathBuf::from("/")),
-    ));
-    out.push(metadata::special(
-        "trash:///".into(),
-        "Trash",
-        Kind::Trash,
-        "user-trash",
-        None,
-    ));
-    // SDK discovery supplies user-visible mounts and unmounted volume identities. It owns
-    // UDisks/fstab discovery; no mount/eject/launch operation is requested here.
-    let places = DesktopPlaces::discover();
-    if places.mounts.len() + places.volumes.len() > 128 {
-        return Err(bad(
-            "Desktop place inventory exceeds its complete-model bound",
-        ));
-    }
-    for mount in places.mounts {
-        if let Ok(uri) = super::policy::file_uri(&mount.path) {
-            let (local, removable) = mount_kind(&mount.path);
-            out.push(metadata::special(
-                uri,
-                &mount.name,
-                Kind::Mount {
-                    scheme: "file".into(),
-                    removable,
-                    local,
-                },
-                mount.icon_name,
-                Some(mount.path),
-            ));
-        }
-    }
-    for volume in places.volumes {
-        let (key, class, removable) = match volume.mount {
-            DesktopVolumeMount::Fstab(path) => (
-                format!("volume:fstab:{}", path.to_string_lossy()),
-                None,
-                false,
-            ),
-            DesktopVolumeMount::UDisks2(path) => {
-                let block = path.rsplit('/').next().unwrap_or("");
-                let removable = std::fs::read_to_string(
-                    PathBuf::from("/sys/class/block")
-                        .join(block)
-                        .join("removable"),
-                )
-                .ok()
-                .map(|s| s.trim() == "1");
-                (
-                    format!("volume:udisks:{path}"),
-                    removable.map(|_| "device".into()),
-                    removable.unwrap_or(false),
-                )
-            }
-        };
-        out.push(metadata::special(
-            key,
-            &volume.name,
-            Kind::Volume { class, removable },
-            &volume.icon_name,
-            None,
-        ));
-    }
-    Ok(out)
-}
-fn mount_kind(path: &Path) -> (bool, bool) {
-    // Missing device attributes remain non-removable. A mount with no local device is a
-    // source mount-only network/unknown observation, independent of authorization to act.
-    let table = std::fs::read_to_string("/proc/self/mountinfo").unwrap_or_default();
-    for line in table.lines() {
-        let parts = line.split_whitespace().collect::<Vec<_>>();
-        if parts.len() > 6 && parts[4].replace("\\040", " ") == path.to_string_lossy() {
-            let sys = PathBuf::from("/sys/dev/block").join(parts[2]);
-            let local = sys.exists();
-            let removable = [sys.join("removable"), sys.join("../removable")]
-                .iter()
-                .any(|p| std::fs::read_to_string(p).is_ok_and(|s| s.trim() == "1"));
-            return (local, removable);
-        }
-    }
-    (false, false)
 }
 #[derive(Clone)]
 pub struct Snapshot {

@@ -98,3 +98,6 @@ pub mod rename;
 
 pub mod clipboard;
 pub mod transfers;
+
+pub mod devices;
+pub mod special_places;

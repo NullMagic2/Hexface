@@ -657,3 +657,44 @@ links refer to their entries, and stale/replaced selections reject. Backend conf
 cancellation and actual trash/unlink I/O stay delegated. Missing or denied Trash never
 falls back to UnlinkFiles. The desktop does not directly unlink selected files. Trash icon
 state/empty-trash and restore behavior remain their separate contracts.
+
+## Special places and media
+
+Home, Filesystem, Trash and media have semantic identities separate from their target URI.
+They coexist with ordinary entries for the same location; model ids, saved position keys
+and selection survive a volume acquiring or losing a mounted root. Earlier path/URI position
+hints remain readable. Home/root metadata failures mark those locations unavailable rather
+than turning them into ordinary files. Special/device icons cannot enter file deletion,
+rename or clipboard mutation paths.
+
+Trash counts use bounded user-owned local trash directories, including observed mounted
+volumes. A pinned file-manager QueryTrash observes aggregate fullness. A disagreement leaves
+the exact count unknown; denied/malformed/replaced-owner queries never assert an empty
+aggregate. Live polling updates the empty/full icon and tooltip. Empty Trash is enabled only
+for a full observed service, then rechecks the owner and fullness before delegating the
+backend confirmation/I/O. Cancellation remains distinct from successful emptying; Hexface
+never directly deletes the user's trash contents.
+
+Media inventory uses typed, bounded UDisks2 ObjectManager snapshots on the system bus,
+plus bounded kernel mount-table and user-mountable fstab observations. Unique UUIDs provide
+persistent keys; ambiguous UUIDs retain distinct object identities. Block/device/drive/media
+epoch receipts reject replacement. Mounted roots suppress duplicate mount-only observations.
+Removable, fixed, network and unknown-type preferences filter presentation without erasing
+retained identities. Missing optional services produce diagnostics independently of ordinary
+files. Polling coalesces changes; it does not promise every native event history.
+
+UDisks2 owns authorization and Mount/Unmount/Drive.Eject. Operations run on a joined worker,
+with current capabilities, unique-owner checks and a 15-second request bound. An activation
+mounts and opens exactly the verified returned/current root once; explicit Mount does not
+open it. Denial, busy, disappearance, replacement, reload/output/mode retirement and uncertain
+results never open a successor or retry an issued operation. Eject refuses mounted siblings
+and reports a selected pre-eject unmount separately if the later drive operation fails.
+
+User fstab entries use qualified root-owned /usr/bin/mount and /usr/bin/umount, literal
+mount-point arguments after --, no shell or privilege fallback, bounded worker execution,
+and post-operation fstab/kernel-state verification. The OS helper retains its normal user
+permission policy. Other observed mount providers are open-only unless an operation authority
+is available. General GVfs remote providers and encrypted-volume unlock UI remain separate
+adapters. Progress/errors are native desktop notices; optional notification-daemon support is
+explicitly disabled and cannot be mistaken for operation completion. Real hardware, polkit
+agent interactions and the OS helper's actual mounting require separate deployment qualification.

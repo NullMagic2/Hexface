@@ -10466,3 +10466,214 @@ fn native_xd53_managed_session_components_supervise_one_desktop_and_release_its_
     );
     managed.uninstall().unwrap();
 }
+
+#[test]
+fn native_xd56_bus_loss_retires_owned_work_preserves_data_and_allows_a_fresh_generation() {
+    let mut scene = Scene::new();
+    std::fs::create_dir_all(scene.root.join("Desktop")).unwrap();
+    let user = scene.root.join("Desktop/keep.txt");
+    std::fs::write(&user, b"last complete user data").unwrap();
+    scene.start("lost-bus", true);
+    scene.until("Desktop and file model ready", || {
+        scene.state("lost-bus").is_some_and(|s| {
+            s["active"] == true && s["desktop_actions"]["positions"]["loaded"] == true
+        })
+    });
+    let mut x = observe(&scene);
+    scene.bus.kill().unwrap();
+    let _ = scene.bus.wait();
+    assert!(!scene.wait_exit(0).success());
+    let stopped = scene.state("lost-bus").unwrap();
+    assert_eq!(stopped["phase"], "stopped");
+    assert_eq!(stopped["lifecycle"]["cleanup_runs"], 1);
+    assert!(stopped["lifecycle"]["error"].as_str().is_some());
+    assert_eq!(stopped["desktop_actions"]["retirement"]["complete"], true);
+    assert_eq!(
+        stopped["desktop_actions"]["retirement"]["callbacks_fenced"],
+        true
+    );
+    assert_eq!(stopped["surfaces"].as_array().unwrap().len(), 0);
+    assert_eq!(selection(&mut x, "_NET_DESKTOP_MANAGER_S0"), None);
+    assert_eq!(selection(&mut x, "XFDESKTOP_SELECTION_0"), None);
+    assert_eq!(std::fs::read(&user).unwrap(), b"last complete user data");
+    let mut bus = Command::new("dbus-daemon")
+        .args(["--nofork", "--print-address=1"])
+        .arg(format!(
+            "--config-file={}",
+            scene.root.join("bus.conf").display()
+        ))
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap();
+    let mut address = String::new();
+    BufReader::new(bus.stdout.take().unwrap())
+        .read_line(&mut address)
+        .unwrap();
+    scene.bus = bus;
+    scene.address = address.trim().into();
+    scene.start("fresh", true);
+    scene.until("Fresh owner starts after retirement", || {
+        scene.state("fresh").is_some_and(|s| s["active"] == true)
+    });
+    good(scene.run(&["-Q"]));
+    assert!(scene.wait_exit(1).success());
+    assert_eq!(
+        scene.state("fresh").unwrap()["lifecycle"]["cleanup_runs"],
+        1
+    );
+    assert_eq!(std::fs::read(&user).unwrap(), b"last complete user data");
+}
+
+#[test]
+fn native_xd56_display_loss_reports_recoverable_retirement_without_panicking_or_rewriting_user_data()
+ {
+    let mut scene = Scene::new();
+    let user = scene.root.join("preserved-layout-original");
+    std::fs::write(&user, b"preserve even when the display disappears").unwrap();
+    scene.start("display-lost", true);
+    scene.until("Desktop ready", || {
+        scene
+            .state("display-lost")
+            .is_some_and(|s| s["active"] == true)
+    });
+    scene.server.kill().unwrap();
+    let _ = scene.server.wait();
+    assert!(!scene.wait_exit(0).success());
+    let log = std::fs::read_to_string(scene.root.join("display-lost.log")).unwrap();
+    assert!(!log.contains("panicked"), "{log}");
+    let stopped = scene.state("display-lost").unwrap();
+    assert_eq!(stopped["phase"], "stopped");
+    assert_eq!(stopped["lifecycle"]["cleanup_runs"], 1);
+    assert_eq!(stopped["desktop_actions"]["retirement"]["complete"], true);
+    assert_eq!(
+        std::fs::read(user).unwrap(),
+        b"preserve even when the display disappears"
+    );
+}
+
+#[test]
+fn native_xd56_independent_upstream_and_rust_lifecycle_traces_have_explicit_reference_versions() {
+    let upstream =
+        std::env::var("HEX_DESKTOP_REFERENCE").unwrap_or_else(|_| "/usr/bin/xfdesktop".into());
+    assert!(std::path::Path::new(&upstream).is_absolute());
+    let mut traces = vec![];
+    for (engine, program) in [("installed-upstream", upstream.as_str()), ("rust", PROGRAM)] {
+        let mut scene = Scene::new();
+        std::fs::create_dir_all(scene.root.join("Desktop")).unwrap();
+        let sentinel = scene.root.join("Desktop/acceptance.txt");
+        std::fs::write(&sentinel, b"independent user data").unwrap();
+        let hash = Command::new("sha256sum").arg(program).output().unwrap();
+        good(hash.clone());
+        let digest = String::from_utf8(hash.stdout)
+            .unwrap()
+            .split_whitespace()
+            .next()
+            .unwrap()
+            .to_string();
+        let version = scene.command(program).arg("--version").output().unwrap();
+        assert!(version.status.success(), "{}", output_text(&version));
+        let mut headless = vec![];
+        for flag in ["--help", "--version"] {
+            let output = scene
+                .command(program)
+                .arg(flag)
+                .env_remove("DISPLAY")
+                .env(
+                    "DBUS_SESSION_BUS_ADDRESS",
+                    "unix:path=/nonexistent-xd56-private-bus",
+                )
+                .output()
+                .unwrap();
+            headless.push(serde_json::json!({"flag":flag,"success":output.status.success()}));
+        }
+        start_xfconf(&mut scene);
+        let log = std::fs::File::create(scene.root.join("reference.log")).unwrap();
+        scene.children.push(
+            scene
+                .command(program)
+                .arg("--disable-wm-check")
+                .stdout(log.try_clone().unwrap())
+                .stderr(log)
+                .spawn()
+                .unwrap(),
+        );
+        let desktop = scene.children.len() - 1;
+        let mut x = observe(&scene);
+        scene.until("Independent engine claims the desktop", || {
+            scene.has_owner("org.xfce.xfdesktop")
+                && selection(&mut x, "XFDESKTOP_SELECTION_0").is_some()
+        });
+        let owner = selection(&mut x, "XFDESKTOP_SELECTION_0").unwrap();
+        good(scene.command(program).arg("--reload").output().unwrap());
+        assert_eq!(selection(&mut x, "XFDESKTOP_SELECTION_0"), Some(owner));
+        good(scene.command(program).arg("--quit").output().unwrap());
+        assert!(scene.wait_exit(desktop).success());
+        assert_eq!(selection(&mut x, "XFDESKTOP_SELECTION_0"), None);
+        assert_eq!(selection(&mut x, "_NET_DESKTOP_MANAGER_S0"), None);
+        scene.until("Service released", || {
+            !scene.has_owner("org.xfce.xfdesktop")
+        });
+        assert_eq!(std::fs::read(sentinel).unwrap(), b"independent user data");
+        traces.push(serde_json::json!({"engine":engine,"executable":program,"sha256":digest,
+            "version":output_text(&version),"headless_information":headless,
+            "assertions":["one-private-desktop-owner","reload-retains-selection","quit-releases-selections-and-service","user-data-preserved"],
+            "isolation":"private Xvfb, session bus, Xfconf and temporary XDG roots"}));
+    }
+    if let Ok(path) = std::env::var("HEX_DESKTOP_ACCEPTANCE_TRACE") {
+        std::fs::write(path,serde_json::to_vec_pretty(&serde_json::json!({"schema_version":1,"scope":"bounded lifecycle trace; installed upstream version is explicit, not frozen-source executable equivalence","traces":traces})).unwrap()).unwrap();
+    }
+}
+
+#[test]
+fn native_xd56_final_position_failure_is_visible_and_preserves_the_complete_preimage() {
+    let mut scene = Scene::new();
+    std::fs::create_dir_all(scene.root.join("Desktop")).unwrap();
+    std::fs::write(scene.root.join("Desktop/keep.txt"), b"user content").unwrap();
+    let directory = scene.root.join("config/xfce4/desktop");
+    std::fs::create_dir_all(&directory).unwrap();
+    let positions = directory.join("icons.screen0.yaml");
+    let before = hexface::hex_desktop::icon_positions::Document::default()
+        .encode()
+        .unwrap();
+    std::fs::write(&positions, &before).unwrap();
+    let foreign = directory.join(".icons.screen0.yaml.hexface-lock");
+    std::fs::write(&foreign, b"independent writer").unwrap();
+    scene.start("save-failed", true);
+    scene.until("Layout candidate is admitted", || {
+        scene.state("save-failed").is_some_and(|s| {
+            s["desktop_actions"]["positions"]["loaded"] == true
+                && s["desktop_actions"]["icons"][0]["items"]
+                    .as_array()
+                    .is_some_and(|a| a.iter().any(|i| i["name"] == "keep.txt"))
+        })
+    });
+    good(scene.run(&["-Q"]));
+    assert!(scene.wait_exit(0).success());
+    let stopped = scene.state("save-failed").unwrap();
+    assert_eq!(stopped["desktop_actions"]["retirement"]["complete"], true);
+    assert!(
+        stopped["desktop_actions"]["positions"]["error"]
+            .as_str()
+            .is_some()
+    );
+    assert_eq!(stopped["desktop_actions"]["positions"]["read_only"], true);
+    assert_eq!(std::fs::read(&positions).unwrap(), before);
+    assert_eq!(std::fs::read(&foreign).unwrap(), b"independent writer");
+    std::fs::remove_file(foreign).unwrap();
+    scene.start("save-recovered", true);
+    scene.until("Fresh generation recomputes the layout", || {
+        scene.state("save-recovered").is_some_and(|s| {
+            s["desktop_actions"]["icons"][0]["items"]
+                .as_array()
+                .is_some_and(|a| a.iter().any(|i| i["name"] == "keep.txt"))
+        })
+    });
+    good(scene.run(&["-Q"]));
+    assert!(scene.wait_exit(1).success());
+    assert_ne!(std::fs::read(positions).unwrap(), before);
+    assert_eq!(
+        std::fs::read(scene.root.join("Desktop/keep.txt")).unwrap(),
+        b"user content"
+    );
+}

@@ -53,6 +53,7 @@ struct Host {
     reload_generation: u64,
     stop_reason: Option<String>,
     normal_exit: bool,
+    runtime_error: Option<String>,
     session: super::session::Client,
     active: bool,
     warning: Option<String>,
@@ -481,7 +482,7 @@ impl Host {
         result
     }
     fn state(&self) -> Value {
-        json!({"component":"hex-desktop","version":super::VERSION,"backend":"x11","role":"desktop-only","active":self.active&&!self.quitting,"phase":if self.quitting{"stopping"}else if self.active{"active"}else{"waiting-for-wm"},"display":self.display.get_name(),"config":self.config,"settings":self.settings.as_ref().map(|s|s.status()),"settings_error":self.settings_error,"workspace_error":self.workspace_error,"settings_apply_error":self.settings_apply_error,"session":self.session.status(),"lifecycle":{"reload_generation":self.reload_generation,"reason":self.stop_reason,"cleanup_runs":self.cleanup_runs,"stopped":self.stopped},"surface_generation":self.surface_generation,"outputs":self.monitors.iter().map(|m|json!({"key":m.key,"name":m.snapshot.plug_name,"native":m.native,"primary":m.snapshot.primary,"bounds":[m.snapshot.native_bounds.x(),m.snapshot.native_bounds.y(),i64::from(m.snapshot.native_bounds.width()),i64::from(m.snapshot.native_bounds.height())]})).collect::<Vec<_>>(),"observed_outputs":self.observed.len(),"debug":self.debug,"warning":self.warning,"surfaces":self.windows.iter().filter_map(|w|w.widget().get_window()).map(|w|json!({"id":w.native_window().id(),"scale":{"numerator":w.get_scale_factor().numerator(),"denominator":w.get_scale_factor().denominator()}})).collect::<Vec<_>>(),"capability_manifest":self.actions.capability_manifest(self.active&&!self.quitting).value(),"capabilities":{"reload":true,"debug":true,"quit":true,"next":true,"menu":true,"windowlist":true,"arrange":true,"native_wayland":false},"commands":self.commands,"x11_ownership":self.ownership.as_ref().map(DesktopOwner::snapshot),"wallpaper_publication":self.publication.status(),"desktop_actions":self.actions.status()})
+        json!({"component":"hex-desktop","version":super::VERSION,"backend":"x11","role":"desktop-only","active":self.active&&!self.quitting,"phase":if self.stopped{"stopped"}else if self.quitting{"stopping"}else if self.active{"active"}else{"waiting-for-wm"},"display":self.display.get_name(),"config":self.config,"settings":self.settings.as_ref().map(|s|s.status()),"settings_error":self.settings_error,"workspace_error":self.workspace_error,"settings_apply_error":self.settings_apply_error,"session":self.session.status(),"lifecycle":{"reload_generation":self.reload_generation,"reason":self.stop_reason,"cleanup_runs":self.cleanup_runs,"stopped":self.stopped,"error":self.runtime_error},"surface_generation":self.surface_generation,"outputs":self.monitors.iter().map(|m|json!({"key":m.key,"name":m.snapshot.plug_name,"native":m.native,"primary":m.snapshot.primary,"bounds":[m.snapshot.native_bounds.x(),m.snapshot.native_bounds.y(),i64::from(m.snapshot.native_bounds.width()),i64::from(m.snapshot.native_bounds.height())]})).collect::<Vec<_>>(),"observed_outputs":self.observed.len(),"debug":self.debug,"warning":self.warning,"surfaces":self.windows.iter().filter_map(|w|w.widget().get_window()).map(|w|json!({"id":w.native_window().id(),"scale":{"numerator":w.get_scale_factor().numerator(),"denominator":w.get_scale_factor().denominator()}})).collect::<Vec<_>>(),"capability_manifest":self.actions.capability_manifest(self.active&&!self.quitting).value(),"capabilities":{"reload":true,"debug":true,"quit":true,"next":true,"menu":true,"windowlist":true,"arrange":true,"native_wayland":false},"commands":self.commands,"x11_ownership":self.ownership.as_ref().map(DesktopOwner::snapshot),"wallpaper_publication":self.publication.status(),"desktop_actions":self.actions.status()})
     }
     fn publish(&self) -> Result<()> {
         if let Some(path) = &self.status {
@@ -514,11 +515,11 @@ impl Host {
             self.warning = Some(error.to_string());
         }
         self.publication.shutdown();
+        self.actions.retire_views();
         drop(self.ownership.take());
         for window in self.windows.drain(..) {
             window.widget().destroy();
         }
-        self.actions.retire_views();
         self.active = false;
         self.stopped = true;
         let _ = self.publish();
@@ -637,6 +638,7 @@ pub(super) fn run(options: Options, service: Service) -> Result<()> {
         reload_generation: 0,
         stop_reason: None,
         normal_exit: false,
+        runtime_error: None,
         session,
         active: false,
         warning: None,
@@ -709,6 +711,9 @@ pub(super) fn run(options: Options, service: Service) -> Result<()> {
         let tick=(||->Result<()> {
             host.poll_lifecycle();
             if options.duration.is_some_and(|seconds|start.elapsed()>=Duration::from_secs(seconds)){host.request_stop("duration".into(),true);}
+            if host.quitting {return Ok(());}
+            // Observe both authorities before consuming a completed job or a queued callback.
+            service.check_owner()?;
             if let Some(owner) = host.ownership.as_mut() { owner.check()?; }
             if host.active&&!host.quitting { host.refresh_surfaces(false)?; host.refresh_workspaces(false)?; }
             host.poll_settings();
@@ -739,11 +744,16 @@ pub(super) fn run(options: Options, service: Service) -> Result<()> {
             }
             host.publish()?;Ok(())
         })();
-        if let Err(error)=tick{host.poll_lifecycle();if !host.quitting{*result.borrow_mut()=Some(error.to_string());host.request_stop("runtime-error".into(),false);}return false;}
+        if let Err(error)=tick{host.poll_lifecycle();if !host.quitting{host.runtime_error=Some(error.to_string());*result.borrow_mut()=Some(error.to_string());host.request_stop("runtime-error".into(),false);}return false;}
         !host.quitting
     })?;
     let main_result = runtime.main_loop().main();
     runtime.main_loop().source_remove(timer);
+    if let Err(error) = &main_result {
+        let mut h = host.borrow_mut();
+        h.runtime_error = Some(error.to_string());
+        h.request_stop("display-runtime-error".into(), false);
+    }
     host.borrow_mut().poll_lifecycle();
     host.borrow_mut().stop();
     main_result?;

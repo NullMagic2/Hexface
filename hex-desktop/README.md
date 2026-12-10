@@ -856,3 +856,36 @@ Native Wayland, external AT-SPI bridging, unavailable codecs and Thunarx C/GTK b
 are explicit unsupported entries. Installed decoder limits and recoverable image errors from
 XD50–XD52 remain unchanged. Full upstream retained-engine differential and hardware qualification
 are separate from the private routing and ownership fixtures.
+
+## Retirement and acceptance boundary
+
+The desktop checks its bus and X11 ownership before consuming completed jobs or
+queued actions. A stop invalidates callback/render/file generations, joins producers,
+flushes the last accepted position document, and then releases only its own desktop
+windows, root properties and selections. Final status includes `phase: stopped`,
+`lifecycle.error`, and `desktop_actions.retirement`. A failed position save preserves
+the last complete document and reports a read-only/error state; a fresh generation
+can reload after the conflict is resolved. Zero outputs suspend surfaces while
+retaining the desktop service, and reconnecting outputs create a new surface generation.
+These are cooperative generation and ownership checks, without an atomic transaction
+across a bus, an X server and external services.
+
+The fixed acceptance inventory keeps upstream contracts, HexTk extensions,
+implementation status and release qualification separate. Regenerate/check it with:
+
+```sh
+python3 tools/qualify_hex_desktop.py
+python3 tools/qualify_hex_desktop.py --check
+python3 tests/test_hex_desktop_qualification.py
+```
+
+The [acceptance inventory](../reports/hex-desktop-acceptance.json) links every contract
+to verified source/code/test anchors and records remaining release gates. Its
+[independent lifecycle traces](../reports/hex-desktop-acceptance-traces.json) exercise
+native Rust and an explicitly identified installed upstream executable on separate
+private displays, buses, Xfconf instances and XDG roots. They cover ownership,
+reload, quit and user-data preservation. The executed upstream is version 4.20.1;
+the frozen source baseline remains 4.20.3. Upstream information-only queries require
+a display in that installed build; Rust queries work headlessly. No complete frozen
+engine/visual differential, physical-hardware or actual-login qualification is implied.
+Testing never adds implementation credit. Native Wayland remains XD57–XD64.

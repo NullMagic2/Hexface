@@ -343,3 +343,75 @@ fn font_dimensions_workarea_offsets_and_exact_monitor_assignment_remain_independ
     assert!(d.config("DUMMY0").is_err());
     assert_eq!(d.config("new").unwrap(), None);
 }
+
+#[test]
+fn xd56_shutdown_flushes_the_last_accepted_document_and_retired_writers_reject_new_work() {
+    let root = fixture();
+    let path = root.join("icons.screen0.yaml");
+    let mut worker = Worker::new(path.clone());
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        if worker.poll().is_some() {
+            break;
+        }
+        assert!(Instant::now() < deadline);
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    worker.submit(document(2)).unwrap();
+    worker.submit(document(3)).unwrap();
+    worker.shutdown();
+    let result = worker.poll().unwrap();
+    assert!(result.saved && result.error.is_none());
+    assert_eq!(Store::open(path.clone()).unwrap().1, document(3));
+    assert!(worker.submit(document(4)).is_err());
+    worker.reload();
+    worker.recover();
+    worker.shutdown();
+    assert_eq!(Store::open(path).unwrap().1, document(3));
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn xd56_failed_final_flush_preserves_complete_data_and_a_fresh_worker_can_recover() {
+    let root = fixture();
+    let path = root.join("icons.screen0.yaml");
+    Store::open(path.clone())
+        .unwrap()
+        .0
+        .save(&document(1), Fault::None)
+        .unwrap();
+    let before = std::fs::read(&path).unwrap();
+    let mut worker = Worker::new(path.clone());
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        if worker.poll().is_some() {
+            break;
+        }
+        assert!(Instant::now() < deadline);
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    let lock = root.join(".icons.screen0.yaml.hexface-lock");
+    std::fs::write(&lock, b"foreign writer").unwrap();
+    worker.submit(document(2)).unwrap();
+    worker.shutdown();
+    let failed = worker.poll().unwrap();
+    assert!(!failed.saved && failed.read_only && failed.error.is_some());
+    assert_eq!(failed.document, document(1));
+    assert_eq!(std::fs::read(&path).unwrap(), before);
+    assert_eq!(std::fs::read(&lock).unwrap(), b"foreign writer");
+    std::fs::remove_file(lock).unwrap();
+    let mut recovered = Worker::new(path.clone());
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        if recovered.poll().is_some() {
+            break;
+        }
+        assert!(Instant::now() < deadline);
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    recovered.submit(document(2)).unwrap();
+    recovered.shutdown();
+    assert!(recovered.poll().unwrap().saved);
+    assert_eq!(Store::open(path).unwrap().1, document(2));
+    std::fs::remove_dir_all(root).unwrap();
+}

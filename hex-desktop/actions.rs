@@ -249,6 +249,7 @@ pub(super) struct Actions {
     backdrop_outputs: Vec<super::monitors::Monitor>,
     span_controller: super::spanning::Controller,
     cycles: RefCell<super::cycle_runtime::Runtime>,
+    retirement: Option<Value>,
 }
 impl Actions {
     pub(super) fn new(
@@ -375,10 +376,12 @@ impl Actions {
             backdrop_outputs: vec![],
             span_controller: Default::default(),
             cycles: RefCell::new(super::cycle_runtime::Runtime::new()),
+            retirement: None,
         }
     }
     fn current(&self) -> Result<()> {
-        if super::signals::pending().is_some()
+        if self.retirement.is_some()
+            || super::signals::pending().is_some()
             || self.session_exit.load(std::sync::atomic::Ordering::SeqCst)
         {
             return Err("Desktop action generation is stopping".into());
@@ -4733,9 +4736,17 @@ impl Actions {
         Manifest::new(c)
     }
     pub(super) fn status(&self) -> Value {
-        json!({"applications_menu":self.applications_status(),"window_list":self.window_list_status(),"media":{"busy":self.media_worker.busy(),"notifications":"disabled","outcomes":self.media_outcomes},"clipboard":{"owner":self.clipboard.owner,"can_paste":self.clipboard.can_paste,"busy":self.paste_worker.busy()||self.paste_destination.is_some(),"error":self.clipboard.error,"outcomes":self.transfer_outcomes},"creation":{"prompt":self.creation_prompt.as_ref().map(|p|p.status()),"busy":self.creation_job.is_some(),"catalog":self.creation_catalog_status(),"outcomes":self.creation_outcomes},"launcher_editor":{"busy":self.launcher_job.is_some(),"outcomes":self.launcher_outcomes},"drag_drop":self.dnd.status(),"input":{"error":self.input_error,"actions":super::input::capabilities_json(self.icon_mode(),self.views.iter().map(|v|v.scroll.selected().len()).sum(),self.caps())},"activation":{"owner":self.file_caps.owner,"fdo_owner":self.file_caps.fdo_owner,"available":self.file_caps.available(),"outcomes":self.file_outcomes.iter().map(|o|json!({"serial":o.serial,"accepted":o.accepted,"error":o.error,"uncertain":o.uncertain,"state":if o.uncertain{"uncertain"}else if o.error.is_some(){"rejected"}else{"admitted"},"completed_io":false})).collect::<Vec<_>>()},"layouts":self.layout_status(),"icon_mode":self.icon_mode(),"window_icons":{"error":self.window_error,"records":self.window_model.records.values().map(|r|json!({"id":r.identity,"window":r.window.id,"title":r.window.title,"workspace":r.window.workspace,"minimized":r.window.minimized,"skip":r.window.skip})).collect::<Vec<_>>()},"cycling":self.cycles.borrow().status(),"wallpaper":self.renderer.status(),"spanning":{"controller":self.span_controller.key(),"prefix":self.span_prefix()},"profile":self.path,"workspace_generation":self.workspace_generation,"workspaces":{"numbers":self.workspaces.workspaces,"active":self.workspaces.active,"fallback":self.workspaces.fallback},"backdrop_keys":self.views.iter().map(|v|json!({"output":v.output,"prefix":self.backdrop_prefix(&v.output)})).collect::<Vec<_>>(),"backdrops":self.policy.value()["backdrops"],"menu":{"popups":self.menu_popups_status(),"context":self.popup_context,"output":self.popup_output,"focus_returned":self.focus_returned,"target_ids":self.popup_ids.iter().map(|(id,_)|id).collect::<Vec<_>>(),"primary":self.kind,"open":self.menus.first().is_some_and(|m|m.widget().get_mapped()),"window":self.menus.first().and_then(|m|m.widget().get_window()).map(|w|w.native_window().id()),"items":self.items},"positions":{"loaded":self.positions.is_some(),"read_only":self.position_read_only,"error":self.position_error,"warning":self.position_warning,"layout_error":self.layout_error,"configs":self.positions.as_ref().map(|p|p.configs.len())},"file_model":{"directory":self.directory,"generation":self.file_generation,"records":self.file_items.iter().map(|i|i.status()).collect::<Vec<_>>(),"error":self.file_error,"diagnostics":self.file_diagnostics,"events":self.file_events.iter().map(|e|json!({"kind":e.kind,"id":e.id,"old_uri":e.old_uri,"uri":e.uri})).collect::<Vec<_>>()},"icons":self.views.iter().map(|v|json!({"output":v.output,"grid":v.grid.as_ref().map(|g|json!({"workarea":[g.area.x,g.area.y,g.area.width,g.area.height],"rows":g.rows,"cols":g.cols,"slot":g.slot,"gravity":g.gravity})),"scroll_y":v.scroll.status()["offset"][1],"scroll":v.scroll.status(),"items":v.icons.iter().map(|c|{let w=c.cell.widget();let a=w.allocation();let (x,y)=w.translate_coordinates(&v.root.widget(),0,0).ok().flatten().unwrap_or((a.x,a.y));let mut item=c.item.status();item["accessibility"]=super::accessibility::snapshot(&w);item["density"]=json!({"numerator":v.scale.numerator(),"denominator":v.scale.denominator(),"physical_icon_edge":super::assets::physical_edge(c.size as u32,v.scale).ok()});item["opacity"]=json!(c.cell.widget().get_opacity());item["regular"]=json!(matches!(c.item.kind,super::icon_policy::Kind::File{..}));item["resolved_icon"]=json!(c.icon);item["tooltip_enabled"]=json!(c.tooltip);item["theme_revision"]=json!(c.theme);item["bounds"]=json!([x,y,a.width,a.height]);item["cell"]=json!([c.placement.cell.row,c.placement.cell.col]);item["page"]=json!(c.placement.page);item}).collect::<Vec<_>>()})).collect::<Vec<_>>(),"error":self.error})
+        json!({"retirement":self.retirement,"applications_menu":self.applications_status(),"window_list":self.window_list_status(),"media":{"busy":self.media_worker.busy(),"notifications":"disabled","outcomes":self.media_outcomes},"clipboard":{"owner":self.clipboard.owner,"can_paste":self.clipboard.can_paste,"busy":self.paste_worker.busy()||self.paste_destination.is_some(),"error":self.clipboard.error,"outcomes":self.transfer_outcomes},"creation":{"prompt":self.creation_prompt.as_ref().map(|p|p.status()),"busy":self.creation_job.is_some(),"catalog":self.creation_catalog_status(),"outcomes":self.creation_outcomes},"launcher_editor":{"busy":self.launcher_job.is_some(),"outcomes":self.launcher_outcomes},"drag_drop":self.dnd.status(),"input":{"error":self.input_error,"actions":super::input::capabilities_json(self.icon_mode(),self.views.iter().map(|v|v.scroll.selected().len()).sum(),self.caps())},"activation":{"owner":self.file_caps.owner,"fdo_owner":self.file_caps.fdo_owner,"available":self.file_caps.available(),"outcomes":self.file_outcomes.iter().map(|o|json!({"serial":o.serial,"accepted":o.accepted,"error":o.error,"uncertain":o.uncertain,"state":if o.uncertain{"uncertain"}else if o.error.is_some(){"rejected"}else{"admitted"},"completed_io":false})).collect::<Vec<_>>()},"layouts":self.layout_status(),"icon_mode":self.icon_mode(),"window_icons":{"error":self.window_error,"records":self.window_model.records.values().map(|r|json!({"id":r.identity,"window":r.window.id,"title":r.window.title,"workspace":r.window.workspace,"minimized":r.window.minimized,"skip":r.window.skip})).collect::<Vec<_>>()},"cycling":self.cycles.borrow().status(),"wallpaper":self.renderer.status(),"spanning":{"controller":self.span_controller.key(),"prefix":self.span_prefix()},"profile":self.path,"workspace_generation":self.workspace_generation,"workspaces":{"numbers":self.workspaces.workspaces,"active":self.workspaces.active,"fallback":self.workspaces.fallback},"backdrop_keys":self.views.iter().map(|v|json!({"output":v.output,"prefix":self.backdrop_prefix(&v.output)})).collect::<Vec<_>>(),"backdrops":self.policy.value()["backdrops"],"menu":{"popups":self.menu_popups_status(),"context":self.popup_context,"output":self.popup_output,"focus_returned":self.focus_returned,"target_ids":self.popup_ids.iter().map(|(id,_)|id).collect::<Vec<_>>(),"primary":self.kind,"open":self.menus.first().is_some_and(|m|m.widget().get_mapped()),"window":self.menus.first().and_then(|m|m.widget().get_window()).map(|w|w.native_window().id()),"items":self.items},"positions":{"loaded":self.positions.is_some(),"read_only":self.position_read_only,"error":self.position_error,"warning":self.position_warning,"layout_error":self.layout_error,"configs":self.positions.as_ref().map(|p|p.configs.len())},"file_model":{"directory":self.directory,"generation":self.file_generation,"records":self.file_items.iter().map(|i|i.status()).collect::<Vec<_>>(),"error":self.file_error,"diagnostics":self.file_diagnostics,"events":self.file_events.iter().map(|e|json!({"kind":e.kind,"id":e.id,"old_uri":e.old_uri,"uri":e.uri})).collect::<Vec<_>>()},"icons":self.views.iter().map(|v|json!({"output":v.output,"grid":v.grid.as_ref().map(|g|json!({"workarea":[g.area.x,g.area.y,g.area.width,g.area.height],"rows":g.rows,"cols":g.cols,"slot":g.slot,"gravity":g.gravity})),"scroll_y":v.scroll.status()["offset"][1],"scroll":v.scroll.status(),"items":v.icons.iter().map(|c|{let w=c.cell.widget();let a=w.allocation();let (x,y)=w.translate_coordinates(&v.root.widget(),0,0).ok().flatten().unwrap_or((a.x,a.y));let mut item=c.item.status();item["accessibility"]=super::accessibility::snapshot(&w);item["density"]=json!({"numerator":v.scale.numerator(),"denominator":v.scale.denominator(),"physical_icon_edge":super::assets::physical_edge(c.size as u32,v.scale).ok()});item["opacity"]=json!(c.cell.widget().get_opacity());item["regular"]=json!(matches!(c.item.kind,super::icon_policy::Kind::File{..}));item["resolved_icon"]=json!(c.icon);item["tooltip_enabled"]=json!(c.tooltip);item["theme_revision"]=json!(c.theme);item["bounds"]=json!([x,y,a.width,a.height]);item["cell"]=json!([c.placement.cell.row,c.placement.cell.col]);item["page"]=json!(c.placement.page);item}).collect::<Vec<_>>()})).collect::<Vec<_>>(),"error":self.error})
     }
     pub(super) fn retire_views(&mut self) {
+        if self.retirement.is_some() {
+            return;
+        }
+        // Fence callbacks before joining any producer; final writer readback never rebuilds views.
+        self.retirement = Some(json!({"complete":false}));
+        self.cancel_wallpaper();
+        self.cancel_files();
+        self.close();
         self.applications_worker.shutdown();
         self.window_menu_worker.shutdown();
         if let Some(d) = self.workspace_dialog.take() {
@@ -4756,10 +4767,22 @@ impl Actions {
         self.file_actions.shutdown();
         self.window_worker.shutdown();
         self.position_worker.shutdown();
+        let final_save = self.position_worker.poll();
+        if let Some(update) = &final_save {
+            self.positions = Some(update.document.clone());
+            self.position_error = update.error.clone();
+            self.position_warning = update.warning.clone();
+            self.position_read_only = update.read_only;
+            self.position_backup = update.backup.clone();
+        }
         self.layout_loader.shutdown();
         self.dismiss_layout();
         self.cycles.borrow_mut().shutdown();
-        self.renderer.retire();
+        let render_error = self.renderer.retire().err().map(|e| e.to_string());
+        self.retirement = Some(json!({"complete":true,"callbacks_fenced":true,
+            "final_position_update":final_save.as_ref().map(|u|json!({"saved":u.saved,"error":u.error,"warning":u.warning,"read_only":u.read_only})),
+            "render_error":render_error,"position_error":self.position_error,
+            "preservation":"last complete document; failed or foreign targets require reload"}));
     }
     pub(super) fn close(&mut self) {
         for view in &self.views {
@@ -4789,7 +4812,7 @@ impl Actions {
 }
 impl Drop for Actions {
     fn drop(&mut self) {
-        self.close()
+        self.retire_views()
     }
 }
 

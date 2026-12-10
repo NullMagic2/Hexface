@@ -615,21 +615,28 @@ impl Worker {
     }
     pub fn submit(&self, doc: Document) -> io::Result<()> {
         doc.encode()?;
+        let mut state = self.shared.state.lock().map_err(bad)?;
         if self.shared.stop.load(Ordering::SeqCst) {
             return Err(bad("Position writer stopped"));
         }
-        self.shared.state.lock().map_err(bad)?.pending = Some(doc);
+        state.pending = Some(doc);
         self.shared.wake.notify_one();
         Ok(())
     }
     pub fn recover(&self) {
         let mut s = self.shared.state.lock().unwrap();
+        if self.shared.stop.load(Ordering::SeqCst) {
+            return;
+        }
         s.pending = None;
         s.recover = true;
         self.shared.wake.notify_one();
     }
     pub fn reload(&self) {
         let mut s = self.shared.state.lock().unwrap();
+        if self.shared.stop.load(Ordering::SeqCst) {
+            return;
+        }
         s.pending = None;
         s.reload = true;
         self.shared.wake.notify_one();
@@ -638,7 +645,11 @@ impl Worker {
         self.shared.state.lock().ok()?.update.take()
     }
     pub fn shutdown(&mut self) {
-        self.shared.stop.store(true, Ordering::SeqCst);
+        {
+            // Submission and retirement share one admission lock, including the final flush.
+            let _state = self.shared.state.lock().unwrap();
+            self.shared.stop.store(true, Ordering::SeqCst);
+        }
         self.shared.wake.notify_one();
         if let Some(t) = self.thread.take() {
             let _ = t.join();

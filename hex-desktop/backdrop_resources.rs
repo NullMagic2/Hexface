@@ -589,11 +589,12 @@ impl Renderer {
             .find_map(|l| l.take_class_error())
             .map(|e| e.to_string())
     }
-    pub fn retire(&self) {
-        let _ = self.worker.shutdown();
+    pub fn retire(&self) -> Result<()> {
+        let result = self.worker.shutdown();
         self.requested.borrow_mut().take();
         self.provider.0.borrow_mut().clear();
         self.cache.borrow_mut().clear();
         self.layers.borrow_mut().clear();
+        result
     }
 }

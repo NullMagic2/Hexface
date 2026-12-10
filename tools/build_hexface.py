@@ -31,17 +31,42 @@ def metadata():
     return data
 
 
+def sdk_inputs():
+    return {"manifest": hashlib.sha256(SDK_MANIFEST.read_bytes()).hexdigest(),
+            "checksums": hashlib.sha256((SDK_MANIFEST.parent / ".cargo-checksum.json").read_bytes()).hexdigest()}
+
+
+def prepare_sdk_cache(data):
+    inputs = sdk_inputs()
+    marker = Path(data["target_directory"]) / "hexface-installed-sdk.json"
+    try:
+        previous = json.loads(marker.read_text())
+    except (OSError, ValueError):
+        previous = None
+    if previous != inputs:
+        print("Installed SDK source changed; invalidating its Cargo artifacts.", flush=True)
+        subprocess.run(["cargo", "clean", "-p", "hex-toolkit"], cwd=APPLICATION, check=True)
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        temporary = marker.with_suffix(".tmp")
+        temporary.write_text(json.dumps(inputs) + "\n")
+        temporary.replace(marker)
+    return inputs
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--release", action="store_true")
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     data = metadata()
+    inputs = prepare_sdk_cache(data)
     command = ["cargo", "check" if args.check else "build", "--offline", "--locked", "--lib", "--bins"]
     if args.release:
         command.append("--release")
     print("Building against the installed HexTk SDK. After an SDK update, the first build can take several minutes; later launches reuse it.", flush=True)
     subprocess.run(command, cwd=APPLICATION, check=True)
+    if sdk_inputs() != inputs:
+        raise SystemExit("Installed SDK changed during the build; rebuild before using the result")
     if not args.check:
         directory = Path(data["target_directory"]) / ("release" if args.release else "debug")
         receipt = {"version": 2, "sdk_manifest": str(SDK_MANIFEST),

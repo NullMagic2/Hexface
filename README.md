@@ -21,11 +21,11 @@ Install the matching **HexTk 0.5.0 development SDK** (libhextk-dev 0.5.0-1+hexfa
 The Rust workspace requires Rust 1.85 or newer. From this repository:
 
 ```sh
-cargo build --offline
+python3 tools/build_hexface.py
 ./target/debug/hextk-desktop-session --session-capabilities
 ```
 
-The second command prints the build/configuration capability manifest and needs neither a display nor a session bus. A running native manager also exposes current observations:
+The build wrapper invalidates cached SDK artifacts when an installed source revision changes, even when its crate version stays the same. The second command prints the build/configuration capability manifest and needs neither a display nor a session bus. A running native manager also exposes current observations:
 
 ```sh
 ./target/debug/hextk-desktop-session --session-manager-capabilities

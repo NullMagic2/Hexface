@@ -4602,7 +4602,7 @@
     },
     "apps/hexface/tests/default_applications.rs": {
       "path": "apps/hexface/tests/default_applications.rs",
-      "sha256": "84594764729792dc3a6116489a0d801d7a097082de590712747dff5062475f07",
+      "sha256": "41a7914ae2af6c10746e073db2153592f5204441d64eb17e076b1532eb2f4645",
       "anchors": [
         {
           "text": "fn default_association_changes_and_resets_affect_fresh_sdk_file_launches(",
@@ -7627,7 +7627,7 @@
     },
     "reports/hex-desktop-source-baseline.json": {
       "path": "reports/hex-desktop-source-baseline.json",
-      "sha256": "f31d57ff601b6b7f47070cacba329d722bcab84d38c257580fb55612695dce7c",
+      "sha256": "244efc40c336127a0d765493611e6ecfd1c4c5715d5e87235b10b4fbd1c2ab25",
       "anchors": [
         {
           "text": "\"archive_sha256\":",
@@ -7637,7 +7637,7 @@
     },
     "reports/hex-desktop-milestones.json": {
       "path": "reports/hex-desktop-milestones.json",
-      "sha256": "f4be282d6159da5e5937bd3a365a93e6e5926692a0cec4d71a4cc81daec942b1",
+      "sha256": "ee29e131665a415f4c7135d861abf2086770ec2b07636a429ce00cafe39c8a04",
       "anchors": [
         {
           "text": "\"scope\":",
@@ -16220,7 +16220,7 @@
       "edge_cases": "Native Wayland remains unimplemented (XD57–XD64). Unique ownership/remote commands do not imply wallpaper, icon, file-manager or menu parity; delegated library qualification remains pending.",
       "status": "partial",
       "priority": "P1",
-      "rust_plan": "hex-desktop implements XD01–XD34 against installed HexTk: desktop/wallpaper/icons/layout/input, all M04 drag contracts, external launcher editor and qualified file-manager/MIME/executable clients. Detailed inventory34 implemented,1 partial(XD39),29 gaps;53.9%. M01–M04 complete; M05 31.25%. Remaining creation/clipboard/trash/device/menu/accessibility UI policy and native Wayland stay open. Editor UI, backend trust/conflicts/progress and actual operation engines remain delegated. Overview coarse partial weight remains50%; testing earns zero implementation credit.",
+      "rust_plan": "hex-desktop implements XD01–XD35 against installed HexTk: desktop/wallpaper/icons/layout/input, all M04 drag contracts, external launcher editor and qualified file-manager/MIME/executable clients with open-with/default-application/properties dialogs. Detailed inventory35 implemented,1 partial(XD39),28 gaps;55.5%. M01–M04 complete; M05 43.75%. Remaining creation/clipboard/trash/device/menu/accessibility UI policy and native Wayland stay open. Editor UI, backend trust/conflicts/progress and actual operation engines remain delegated. Overview coarse partial weight remains50%; testing earns zero implementation credit.",
       "rust_refs": [
         {
           "file": "apps/xfce_session/shell.rs",

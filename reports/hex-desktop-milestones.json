@@ -4,7 +4,7 @@
   "hextk_version": "0.5.0",
   "hextk_git_head": "88cb20b4e681acba2504e4c7022d7960468b95c7",
   "desktop_name": "hex-desktop",
-  "scope": "Track hex-desktop against frozen xfdesktop4.20.3 and installed HexTk0.5.0. The64-contract inventory spans nine milestones: XD01–XD34 implemented; XD39 partial;29 gaps. The current standalone desktop runs on Linux/X11; native Wayland is XD57–XD64. External editor and file-manager clients preserve delegated authority; source acquisition/testing add no implementation credit.",
+  "scope": "Track hex-desktop against frozen xfdesktop4.20.3 and installed HexTk0.5.0. The64-contract inventory spans nine milestones: XD01–XD35 implemented; XD39 partial;28 gaps. The current standalone desktop runs on Linux/X11; native Wayland is XD57–XD64. External editor and file-manager clients preserve delegated authority; source acquisition/testing add no implementation credit.",
   "baseline": [
     {
       "id": "desktop",
@@ -1385,7 +1385,7 @@
     },
     "reports/hex-desktop-source-baseline.json": {
       "path": "reports/hex-desktop-source-baseline.json",
-      "sha256": "f31d57ff601b6b7f47070cacba329d722bcab84d38c257580fb55612695dce7c",
+      "sha256": "244efc40c336127a0d765493611e6ecfd1c4c5715d5e87235b10b4fbd1c2ab25",
       "anchors": [
         {
           "text": "\"archive_sha256\":",
@@ -1535,7 +1535,7 @@
     },
     "apps/hexface/tests/hex_desktop_native.rs": {
       "path": "apps/hexface/tests/hex_desktop_native.rs",
-      "sha256": "0b96820844234d3ed827f28cd125ee9ebd07f9373012e44c1def31897e30e388",
+      "sha256": "7da09f4f2c911eed3746cd8fc7a1a970009c61615e1537a470a414f67e79a47c",
       "anchors": [
         {
           "text": "fn startup_information_and_remote_only_failures_never_claim_a_desktop(",
@@ -1811,7 +1811,7 @@
         },
         {
           "text": "fn native_installed_editor_",
-          "line": 7461
+          "line": 7467
         },
         {
           "text": "fn native_file_context_reveal_",
@@ -1899,7 +1899,7 @@
     },
     "hex-desktop/actions.rs": {
       "path": "hex-desktop/actions.rs",
-      "sha256": "99f39b71bbacf2fd8d20fb807c265f3c5b7479b2a67d401c91b7050e549a44bd",
+      "sha256": "31704edb878de65f48756fe7d2cba66d491dd92b3078b2f41bff984e93c869b5",
       "anchors": [
         {
           "text": "pub(super) fn next(",
@@ -1915,11 +1915,11 @@
         },
         {
           "text": "pub(super) fn callbacks(",
-          "line": 3035
+          "line": 3048
         },
         {
           "text": "grab_info_libgtk_only()",
-          "line": 2741
+          "line": 2747
         },
         {
           "text": "pub(super) fn reconcile_views(",
@@ -1927,7 +1927,7 @@
         },
         {
           "text": "pub(super) fn close(",
-          "line": 3188
+          "line": 3201
         },
         {
           "text": "pub(super) fn apply_settings(",
@@ -1939,7 +1939,7 @@
         },
         {
           "text": "pub(super) fn retire_views(",
-          "line": 3173
+          "line": 3186
         },
         {
           "text": "pub(super) fn update_workspaces(",
@@ -1999,7 +1999,7 @@
         },
         {
           "text": "pub(super) fn status(",
-          "line": 3170
+          "line": 3183
         },
         {
           "text": "fn resolve_layouts(",
@@ -2019,11 +2019,11 @@
         },
         {
           "text": "fn input_intents(",
-          "line": 2895
+          "line": 2901
         },
         {
           "text": "Request::WindowIcon(_, expected, output, action)",
-          "line": 3108
+          "line": 3121
         },
         {
           "text": "view.scroll.selection(",
@@ -2031,19 +2031,19 @@
         },
         {
           "text": "fn input_intents(",
-          "line": 2895
+          "line": 2901
         },
         {
           "text": "fn submit_files(",
-          "line": 2782
+          "line": 2788
         },
         {
           "text": "fn finish_popup(",
-          "line": 2877
+          "line": 2883
         },
         {
           "text": "fn popup_files_current(",
-          "line": 2855
+          "line": 2861
         },
         {
           "text": "fn commit_drag",
@@ -2071,15 +2071,15 @@
         },
         {
           "text": "fn dispatch_file_operation",
-          "line": 2800
+          "line": 2806
         },
         {
           "text": "fn caps",
-          "line": 2773
+          "line": 2779
         },
         {
           "text": "fn submit_files",
-          "line": 2782
+          "line": 2788
         }
       ]
     },
@@ -3353,7 +3353,7 @@
     },
     "hex-desktop/input.rs": {
       "path": "hex-desktop/input.rs",
-      "sha256": "323adc479f151e576687289c959ebd37258b9e1dcbe9408ab0d7a0a626c07525",
+      "sha256": "05c5424a3f5b774632029ff0aaa877297668ba8d4393ebeeceebebf0e83a0e63",
       "anchors": [
         {
           "text": "pub enum Action {",
@@ -3361,23 +3361,23 @@
         },
         {
           "text": "pub struct Registry {",
-          "line": 74
+          "line": 76
         },
         {
           "text": "pub fn available(",
-          "line": 308
+          "line": 310
         },
         {
           "text": "pub struct Search {",
-          "line": 328
+          "line": 331
         },
         {
           "text": "pub struct Activation {",
-          "line": 373
+          "line": 376
         },
         {
           "text": "pub fn menu_actions(",
-          "line": 420
+          "line": 423
         }
       ]
     },
@@ -3749,7 +3749,7 @@
     },
     "apps/hexface/tests/hex_desktop_file_actions.rs": {
       "path": "apps/hexface/tests/hex_desktop_file_actions.rs",
-      "sha256": "0e490507f177b4ee0a5863d2f5b845a30d0b4ede2fdb4fdcce3a07281f14177b",
+      "sha256": "f8a9021532cefe3ea45ccfef9d2474e8b77bedd17a20df12a735bb2153241826",
       "anchors": [
         {
           "text": "fn frozen_wire_",
@@ -3790,6 +3790,46 @@
         {
           "text": "fn directory_receipts_allow_",
           "line": 721
+        },
+        {
+          "text": "fn chooser_preselect_default_flags_",
+          "line": 757
+        }
+      ]
+    },
+    "apps/hexface/src/default_applications.rs": {
+      "path": "apps/hexface/src/default_applications.rs",
+      "sha256": "9d7dc3065b4c9ae071e92aee5461adeff277c27446e5e440ff5412397b9eded9",
+      "anchors": [
+        {
+          "text": "pub struct DefaultApplications",
+          "line": 187
+        },
+        {
+          "text": "pub fn observe(",
+          "line": 251
+        },
+        {
+          "text": "pub fn choose(",
+          "line": 331
+        }
+      ]
+    },
+    "apps/hexface/tests/default_applications.rs": {
+      "path": "apps/hexface/tests/default_applications.rs",
+      "sha256": "41a7914ae2af6c10746e073db2153592f5204441d64eb17e076b1532eb2f4645",
+      "anchors": [
+        {
+          "text": "fn default_association_changes_",
+          "line": 91
+        },
+        {
+          "text": "fn stale_editor_and_missing_",
+          "line": 124
+        },
+        {
+          "text": "fn write_denial_preserves_",
+          "line": 235
         }
       ]
     }
@@ -7746,7 +7786,7 @@
       "edge_cases": "Mixed MIME selection, no associated application, cancelled chooser and owner loss must preserve unrelated defaults.",
       "rust_plan": "Share installed application registry/default-association services with typed file-manager requests and native confirmation/readback where policy is application-owned.",
       "acceptance": "Fake chooser/properties services and temporary association files cover selected/multiple targets, fallback, cancel and write denial.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P1",
       "source_refs": [
         {
@@ -7766,14 +7806,87 @@
           "anchor": 7
         }
       ],
-      "rust_refs": [],
-      "test_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-desktop/input.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-desktop/input.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hex-desktop/input.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hex-desktop/actions.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hex-desktop/actions.rs",
+          "anchor": 29
+        },
+        {
+          "file": "hex-desktop/actions.rs",
+          "anchor": 42
+        },
+        {
+          "file": "hex-desktop/file_actions_policy.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-desktop/file_actions_policy.rs",
+          "anchor": 1
+        },
+        {
+          "file": "apps/hexface/src/default_applications.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/src/default_applications.rs",
+          "anchor": 2
+        }
+      ],
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/hex_desktop_file_actions.rs",
+          "anchor": 2
+        },
+        {
+          "file": "apps/hexface/tests/hex_desktop_file_actions.rs",
+          "anchor": 5
+        },
+        {
+          "file": "apps/hexface/tests/hex_desktop_file_actions.rs",
+          "anchor": 10
+        },
+        {
+          "file": "apps/hexface/tests/hex_desktop_native.rs",
+          "anchor": 69
+        },
+        {
+          "file": "apps/hexface/tests/default_applications.rs",
+          "anchor": 1
+        },
+        {
+          "file": "apps/hexface/tests/default_applications.rs",
+          "anchor": 2
+        }
+      ],
       "depends_on": [
         "XD33",
         "XD34"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked --test hex_desktop_file_actions --test default_applications",
+          "cargo test --offline --locked --test hex_desktop_native -- --test-threads=1"
+        ],
+        "scope": "Scoped private X11/D-Bus fixtures qualify the installed-SDK chooser/properties clients. A recording file-manager service verifies DisplayApplicationChooserDialog preselect/default flags, multi-target refusal before dispatch, denial without retry and owner loss without fallback; FileManager1/legacy properties precedence and folder fallback are covered separately. Temporary association files verify write denial, compare-before-restore rollback and unrelated-default preservation. Full upstream differential, physical hardware, native Wayland and external chooser/properties engine parity remain separate. Testing adds zero implementation credit."
+      }
     },
     {
       "id": "XD36",
@@ -9012,7 +9125,7 @@
     "summary_heading": "Implementation by milestone",
     "section_label": "Milestone",
     "search_placeholder": "Try XD01, wallpaper, clipboard, Thunar, DPI…",
-    "scoring_note": "Code status only: XD01–XD34 implemented (100% each); XD39 partial qualified transfer client (50% fixed coarse weight);29 contracts gap (0%). Equal contract weighting gives M01–M04 100%, M05 31.25%, and the full inventory53.9%. Source acquisition/testing add zero implementation credit. Completed goals remain visible by default; filters preserve full denominators.",
+    "scoring_note": "Code status only: XD01–XD35 implemented (100% each); XD39 partial qualified transfer client (50% fixed coarse weight);28 contracts gap (0%). Equal contract weighting gives M01–M04 100%, M05 43.75%, and the full inventory55.5%. Source acquisition/testing add zero implementation credit. Completed goals remain visible by default; filters preserve full denominators.",
     "focus_cards": [
       {
         "area": "M01 · Foundation and desktop ownership",
@@ -9031,7 +9144,7 @@
   "guidance": {
     "Frozen source and current state": [
       "hex-desktop is the new component name; xfdesktop remains the upstream reference and required protocol/CLI compatibility identity. xfdesktop 4.20.3 is the newest release listed in the official 4.20 archive at review time. The archive is hash-pinned and all 337 regular files are inventoried and compared byte-for-byte; no legacy application/build script was run.",
-      "Rust supplies XD01–XD34, including group/URI/direct-save/URL drops, external launcher editor integration and qualified file-manager/MIME/executable clients. XD39 retains a partial transfer client with external operation I/O. M01–M04 are100%, M05 31.25%, overall53.9% of the fixed64-contract inventory. Remaining creation/clipboard/trash/device/menu/accessibility UI policy and native Wayland remain separate; editor/backend UI and engines retain delegated authority.",
+      "Rust supplies XD01–XD35, including group/URI/direct-save/URL drops, external launcher editor integration and qualified file-manager/MIME/executable clients and open-with/default-application/properties dialogs. XD39 retains a partial transfer client with external operation I/O. M01–M04 are100%, M05 43.75%, overall55.5% of the fixed64-contract inventory. Remaining creation/clipboard/trash/device/menu/accessibility UI policy and native Wayland remain separate; editor/backend UI and engines retain delegated authority.",
       "Native Wayland is an intended Hexface/hex-desktop target. The current runnable implementation and installed SDK integration are X11-based. M09 (XD57–XD64) explicitly tracks missing Wayland SDK/compositor, surface, input/popup, output/scale, data-transfer, window/workspace and color/presentation work. XWayland is compatibility, not native Wayland completion; Thunarx C binary modules are not imported."
     ],
     "Milestone exit criteria": [
@@ -9070,10 +9183,10 @@
   },
   "validation_summary": {
     "date": "2026-12-10",
-    "scope": "Frozen source/report checks plus177 scoped XD01–XD34 native/model/protocol checks. External editor/file-manager clients are qualified separately from their engine/dialog parity. Full upstream differential, arbitrary foreign/system histories, hardware/suspend, legacy XSMP and native Wayland remain separate. Settled native drop negotiation is qualified; the observed managed-source rapid-release/status race remains an installed-SDK limitation.",
+    "scope": "Frozen source/report checks plus178 scoped XD01–XD35 native/model/protocol checks. External editor/file-manager clients are qualified separately from their engine/dialog parity. Full upstream differential, arbitrary foreign/system histories, hardware/suspend, legacy XSMP and native Wayland remain separate. Settled native drop negotiation is qualified; the observed managed-source rapid-release/status race remains an installed-SDK limitation.",
     "testing_counts": false,
     "implementation_credit_from_validation": 0,
-    "passed_scenarios": 177,
+    "passed_scenarios": 178,
     "failed_scenarios": 0,
     "suites": {
       "hex_desktop_options": 3,
@@ -9093,16 +9206,16 @@
       "hex_desktop_input": 6,
       "hex_desktop_dnd": 10,
       "hex_desktop_launchers": 6,
-      "hex_desktop_file_actions": 10
+      "hex_desktop_file_actions": 11
     },
     "checks": [
       "337 regular source-file hashes match the downloaded reference archive",
       "Five bundled XML interfaces have exact typed methods/signals recorded",
-      "64 unique XD contracts in nine milestones; XD01–XD34 implemented, XD39 partial and29 gaps; dependencies remain inside the inventory",
+      "64 unique XD contracts in nine milestones; XD01–XD35 implemented, XD39 partial and28 gaps; dependencies remain inside the inventory",
       "Shared renderer validates source hashes/line anchors/archive membership and report freshness",
       "HTML is standalone; completed-goal visibility, filters, search, dependency reveal and reset are checked separately"
     ],
-    "visual_preview": "Private Xvfb/dummy-Xorg/Xfconf fixtures observe ordered/random directory cycling, catalog mutations, actual startup/seconds schedules, zero/disabled/image-none no-ops, chronological precedence, and one shared spanning choice at mixed fractional DPI. Virtual-clock and authority fixtures qualify calendar/resume/guard conditions without changing the host clock. Existing wallpaper/workspace/session/terminal-cleanup regressions remain included; host desktop/settings/session authority were untouched. Eight XD16 fixtures add independent root pixmap GetImage observations, typed fake system-bus success/failure/replacement, primary/fallback/zero-output scope and successor-safe cleanup. The host system bus and desktop were not used as mutation fixtures. XD17–XD19 add ten independent file/model/filter/cache fixtures and three native live-file/monitor/theme traces. Native xwd samples observe custom and replacement-theme art; hidden records and literal URIs remain distinct from labels. Host desktop and system settings were not mutation fixtures. XD20–XD22 add eight grid/YAML/transaction checks, four private thumbnail protocol fixtures and three native workarea/restart/overflow/preview traces. Real wheel input reaches overflow icons; independent xwd pixels observe producer thumbnails and ordinary-icon restoration. Full backdrop regressions verify windowless clipping preserves wallpaper. Final affected suites also pass after arithmetic and postcommit warning hardening. XD23–XD25 add nine independent assignment/migration/recovery/window/selection model checks and five native chooser/restart/recovery/legacy/pointer/window-mode traces. Actual SDK controls and pointer input select/cancel layouts and bands; independent WM clients observe restore/close messages. All fixtures use private X11/D-Bus/settings and temporary user roots. No host settings, desktop or original user data are mutation fixtures. XD26–XD28 add six input/receipt model checks, four private native input/protocol traces and a rename compatibility check. Native labels use underline attributes, actual IM commits perform search, live source accelerator overrides are read by the SDK, and independent peers observe literal activation calls and errors. Existing user profiles remain readable under the former component name; new writes use hex-desktop. XD29–XD31 add ten pure/filesystem and seven native acceptance fixtures. Actual pointer group/cross-output drags persist/restart, receiving output fractional scaling is observed, and output removal during Ask retires the drop. Independent XDND peers serve URI lists, direct-save S/F/E and 150 kB INCR streams, record exact completion/actions and verify no DELETE conversion. Replaced source owner/directory, cancel/leave, malformed names, oversize and staged write/close/publication failures preserve original files. Backend services record exact typed request admission, not completed operation I/O. All fixture user data and native services are private. A joined-worker cancellation fixture verifies queued creations cannot run after retirement and active work returns its result receipt. XD32–XD34 add six editor policy/process fixtures, ten independent typed file-manager fixtures and five native traces. Native browser formats preserve URL/title and requested cells; actual menus create/edit/cancel entries and refuse changed originals. Source drop admission is separate from saved/cancelled/failed editor receipts. The real installed Exo editor creates a link through its private dialog/Create control. Later explicit activation alone calls Execute. Native Reveal/Properties/Open With reach their distinct methods; MIME/cwd/owner-loss fixtures preserve literal values without executing entry text. All helper/XDG/displays/services are private; no host desktop/settings data are mutation fixtures. Directory receipts permit contents churn while rejecting replacement, permission/type changes and changed symlink identities; the Home shortcut remains usable during status/config writes.",
-    "native_suite_execution": "Serial native suite passed69/70; the cross-output case exposed an installed-SDK release/pending-status race. After the placement fixture was constrained to settled negotiation, that case passed separately. These receipts qualify70 distinct current native scenarios; rapid-release recovery remains explicitly unqualified SDK work. Together with107 model/protocol scenarios,177 scoped scenarios passed. Tests add no implementation credit."
+    "visual_preview": "Private Xvfb/dummy-Xorg/Xfconf fixtures observe ordered/random directory cycling, catalog mutations, actual startup/seconds schedules, zero/disabled/image-none no-ops, chronological precedence, and one shared spanning choice at mixed fractional DPI. Virtual-clock and authority fixtures qualify calendar/resume/guard conditions without changing the host clock. Existing wallpaper/workspace/session/terminal-cleanup regressions remain included; host desktop/settings/session authority were untouched. Eight XD16 fixtures add independent root pixmap GetImage observations, typed fake system-bus success/failure/replacement, primary/fallback/zero-output scope and successor-safe cleanup. The host system bus and desktop were not used as mutation fixtures. XD17–XD19 add ten independent file/model/filter/cache fixtures and three native live-file/monitor/theme traces. Native xwd samples observe custom and replacement-theme art; hidden records and literal URIs remain distinct from labels. Host desktop and system settings were not mutation fixtures. XD20–XD22 add eight grid/YAML/transaction checks, four private thumbnail protocol fixtures and three native workarea/restart/overflow/preview traces. Real wheel input reaches overflow icons; independent xwd pixels observe producer thumbnails and ordinary-icon restoration. Full backdrop regressions verify windowless clipping preserves wallpaper. Final affected suites also pass after arithmetic and postcommit warning hardening. XD23–XD25 add nine independent assignment/migration/recovery/window/selection model checks and five native chooser/restart/recovery/legacy/pointer/window-mode traces. Actual SDK controls and pointer input select/cancel layouts and bands; independent WM clients observe restore/close messages. All fixtures use private X11/D-Bus/settings and temporary user roots. No host settings, desktop or original user data are mutation fixtures. XD26–XD28 add six input/receipt model checks, four private native input/protocol traces and a rename compatibility check. Native labels use underline attributes, actual IM commits perform search, live source accelerator overrides are read by the SDK, and independent peers observe literal activation calls and errors. Existing user profiles remain readable under the former component name; new writes use hex-desktop. XD29–XD31 add ten pure/filesystem and seven native acceptance fixtures. Actual pointer group/cross-output drags persist/restart, receiving output fractional scaling is observed, and output removal during Ask retires the drop. Independent XDND peers serve URI lists, direct-save S/F/E and 150 kB INCR streams, record exact completion/actions and verify no DELETE conversion. Replaced source owner/directory, cancel/leave, malformed names, oversize and staged write/close/publication failures preserve original files. Backend services record exact typed request admission, not completed operation I/O. All fixture user data and native services are private. A joined-worker cancellation fixture verifies queued creations cannot run after retirement and active work returns its result receipt. XD32–XD34 add six editor policy/process fixtures, ten independent typed file-manager fixtures and five native traces. Native browser formats preserve URL/title and requested cells; actual menus create/edit/cancel entries and refuse changed originals. Source drop admission is separate from saved/cancelled/failed editor receipts. The real installed Exo editor creates a link through its private dialog/Create control. Later explicit activation alone calls Execute. Native Reveal/Properties/Open With reach their distinct methods; MIME/cwd/owner-loss fixtures preserve literal values without executing entry text. All helper/XDG/displays/services are private; no host desktop/settings data are mutation fixtures. Directory receipts permit contents churn while rejecting replacement, permission/type changes and changed symlink identities; the Home shortcut remains usable during status/config writes. XD35 adds a recording chooser-service fixture for preselect/default flags, multi-target refusal, denial and owner loss, association write-denial/rollback fixtures that preserve unrelated defaults, and a native menu trace whose Set Default Application request carries the preselect/default wire flags.",
+    "native_suite_execution": "Serial native suite passed70/70; the earlier cross-output release/pending-status race remains an installed-SDK limitation and rapid-release recovery stays explicitly unqualified SDK work. These receipts qualify70 distinct current native scenarios. Together with108 model/protocol scenarios,178 scoped scenarios passed. Tests add no implementation credit."
   }
 }

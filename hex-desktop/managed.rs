@@ -62,7 +62,7 @@ fn current_config(install: &Installation, args: &[String]) -> Result<()> {
     Ok(())
 }
 
-fn owner_free(display: &str) -> Result<()> {
+fn bus_free() -> Result<()> {
     let mut bus = crate::desktop_bus::DesktopBusConnection::connect_session()?;
     for name in [super::SERVICE, "org.hextk.DesktopComponents"] {
         match bus.get_name_owner(name) {
@@ -80,6 +80,10 @@ fn owner_free(display: &str) -> Result<()> {
             Err(e) => return Err(e.into()),
         }
     }
+    Ok(())
+}
+fn owner_free(display: &str) -> Result<()> {
+    bus_free()?;
     let mut x = crate::x11::X11Connection::connect(
         crate::x11::X11Display::parse(display)?,
         crate::toolkit_init::xauthority_cookie(display).as_ref(),
@@ -159,7 +163,14 @@ fn desktop(install: &Installation, args: Vec<String>) -> Result<()> {
         if let super::Invocation::Run(ref o) = parsed {
             super::capabilities::validate_start(o.backend, &o.required)?;
             if o.action.is_none() {
-                owner_free(&display(&args)?)?;
+                if o.backend == Some(super::Backend::Wayland)
+                    || (o.backend.is_none()
+                        && std::env::var("XDG_SESSION_TYPE").as_deref() == Ok("wayland"))
+                {
+                    bus_free()?;
+                } else {
+                    owner_free(&display(&args)?)?;
+                }
             }
         }
         command.args(args);
@@ -217,6 +228,12 @@ fn components(install: &Installation, args: &[String]) -> Result<()> {
     super::capabilities::validate_start(options.backend, &options.required)?;
     if options.action.is_some() {
         return Err("Use xfdesktop for individual desktop actions".into());
+    }
+    if options.backend == Some(super::Backend::Wayland)
+        || (options.backend.is_none()
+            && std::env::var("XDG_SESSION_TYPE").as_deref() == Ok("wayland"))
+    {
+        return Err("Managed panel/session coordinator remains X11; use hex-desktop --backend wayland for the native background/output component".into());
     }
     current_config(install, args)?;
     let name = display(args)?;

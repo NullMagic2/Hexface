@@ -732,7 +732,7 @@ The [menu source baseline](../reports/hex-desktop-menu-baseline.json) pins Garco
 libxfce4windowing 4.20.7 as reference data. Golden cases are source-derived, with independent Rust
 private native/protocol fixtures; they are not an executed comparison against the complete legacy
 engines. No C bindings, legacy fallback, additional dependency or installed SDK change was added.
-Native Wayland remains XD57–XD64. Implementation percentages exclude testing.
+Native Wayland background/output services implement XD57–XD59; seat/data/workspace/settings/color remain XD60–XD64. Implementation percentages exclude testing.
 
 ## Native desktop preferences
 
@@ -888,4 +888,37 @@ reload, quit and user-data preservation. The executed upstream is version 4.20.1
 the frozen source baseline remains 4.20.3. Upstream information-only queries require
 a display in that installed build; Rust queries work headlessly. No complete frozen
 engine/visual differential, physical-hardware or actual-login qualification is implied.
-Testing never adds implementation credit. Native Wayland remains XD57–XD64.
+Testing never adds implementation credit. Native Wayland background/output services implement XD57–XD59; seat/data/workspace/settings/color remain XD60–XD64.
+
+## Native Wayland background and outputs
+
+Install libhextk-dev 0.5.0-1+hexface4 or later. On an admitted layer-shell compositor,
+the standalone component can run without DISPLAY:
+
+```sh
+hex-desktop --backend wayland --config /absolute/path/scales.json
+hex-desktop --backend wayland --capabilities
+```
+
+The installed SDK owns the native connection, protocol/version discovery, background
+layer surfaces, output identities, configure acknowledgement and bounded SHM buffers.
+Logical sizes and physical pixels are distinct; fractional-scale plus viewporter
+negotiation supplies per-output scales in 120ths, with explicit integer fallback when
+optional protocols are absent. Current configure/scale generations gate every commit.
+Output removal, closed surfaces and compositor loss retire receipts. Zero outputs
+suspend surfaces; reappearing outputs receive new surfaces. Compositor reconnection
+requires a fresh process and registry admission. Working sRGB images decode through
+the existing bounded worker and retain recoverable errors for unsupported metadata.
+
+This path currently supplies backgrounds and output negotiation. Its capability
+manifest exposes unavailable seat/popup, file/clipboard/DND, window/workspace, full
+settings-policy and color-management adapters as XD60–XD64. The complete managed
+panel/session coordinator and settings UI still use X11. No X11 windows, root
+properties, GTK bindings, silent XWayland fallback or native Hexface compositor are
+introduced by this adapter.
+
+Private qualification uses `tools/run_wayland_fixture.py` with an explicitly selected
+headless Sway and optional library/Grim paths. The fixture disables XWayland and owns
+a disposable bus/runtime/XDG profile; its ignored native tests require that explicit
+environment. SDK protocol tests include missing globals, integer fallback, stale
+configure/scale receipts, hotplug/closure, malformed frames and disconnect.

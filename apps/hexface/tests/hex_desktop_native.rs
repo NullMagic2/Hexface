@@ -334,9 +334,15 @@ fn startup_information_and_remote_only_failures_never_claim_a_desktop() {
         assert!(output_text(&result).contains("not running"));
         assert!(!scene.has_owner("org.xfce.xfdesktop"));
     }
-    let wayland = scene.run(&["--backend=wayland"]);
+    let wayland = scene
+        .command(PROGRAM)
+        .env_remove("WAYLAND_DISPLAY")
+        .env_remove("WAYLAND_SOCKET")
+        .arg("--backend=wayland")
+        .output()
+        .unwrap();
     assert!(!wayland.status.success());
-    assert!(output_text(&wayland).contains("Native Wayland is not implemented"));
+    assert!(output_text(&wayland).contains("WAYLAND_DISPLAY"));
     let missing = scene
         .command(PROGRAM)
         .env_remove("DISPLAY")
@@ -10375,12 +10381,10 @@ fn native_xd55_manifest_tracks_modes_and_replaced_backends_without_claiming_unkn
         },
     );
     let s = scene.state("capabilities").unwrap();
-    for id in [
-        "wayland",
-        "webp",
-        "thunarx-binary-plugins",
-        "atspi-bus-bridge",
-    ] {
+    assert_eq!(record(s.clone(), "wayland")["implemented"], true);
+    assert_eq!(record(s.clone(), "wayland")["enabled"], false);
+    assert_eq!(record(s.clone(), "wayland")["available"], false);
+    for id in ["webp", "thunarx-binary-plugins", "atspi-bus-bridge"] {
         let r = record(s.clone(), id);
         assert_eq!(r["implemented"], false);
         assert_eq!(r["available"], false);

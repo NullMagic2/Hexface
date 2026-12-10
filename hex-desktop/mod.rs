@@ -47,6 +47,7 @@ pub mod shortcut_settings;
 mod signals;
 pub mod spanning;
 pub mod thumbnails;
+mod wayland;
 pub mod window_icons;
 pub mod window_menu;
 pub mod workspaces;
@@ -70,7 +71,7 @@ Usage: hex-desktop [OPTIONS]\n\
   -e, --enable-debug           Enable desktop diagnostics\n\
   -d, --disable-debug          Disable desktop diagnostics\n\
   -D, --disable-wm-check       Start without waiting for an X11 window manager\n\
-      --backend x11|wayland    Explicit backend; native Wayland is not implemented\n\
+      --backend x11|wayland    Explicit backend; native Wayland background/output backend\n\
       --display DISPLAY       Explicit X11 display\n\
       --config PATH           Shared exact-scale preferences (read, never rewritten)\n\
       --duration SECONDS      Bound this desktop process lifetime\n\
@@ -86,7 +87,7 @@ pub fn command(arguments: impl IntoIterator<Item = String>) -> Result<()> {
         }
         Invocation::Version => {
             println!(
-                "Hex-desktop {VERSION}\nRust / installed HexTk 0.5.0 SDK\nNative backend: Linux/X11\nNative Wayland: not implemented (XD57–XD64)\nDesktop actions: reload, next, menu, windowlist, arrange, debug, quit"
+                "Hex-desktop {VERSION}\nRust / installed HexTk 0.5.0 SDK\nNative backends: Linux/X11 and Wayland background/output\nWayland seat/data/workspace/settings/color adapters remain XD60–XD64\nX11 desktop actions: reload, next, menu, windowlist, arrange, debug, quit\nWayland background actions: reload, quit"
             );
             Ok(())
         }
@@ -95,16 +96,14 @@ pub fn command(arguments: impl IntoIterator<Item = String>) -> Result<()> {
             Ok(())
         }
         Invocation::Run(options) => {
-            capabilities::validate_start(
-                options.backend.or_else(|| {
-                    if std::env::var("XDG_SESSION_TYPE").as_deref() == Ok("wayland") {
-                        Some(Backend::Wayland)
-                    } else {
-                        None
-                    }
-                }),
-                &options.required,
-            )?;
+            let backend = options.backend.or_else(|| {
+                (std::env::var("XDG_SESSION_TYPE").as_deref() == Ok("wayland"))
+                    .then_some(Backend::Wayland)
+            });
+            capabilities::validate_start(backend, &options.required)?;
+            if backend == Some(Backend::Wayland) {
+                wayland::validate(&options)?;
+            }
             match acquire(options)? {
                 Startup::Remote => Ok(()),
                 Startup::Primary { options, service } => {
@@ -113,7 +112,14 @@ pub fn command(arguments: impl IntoIterator<Item = String>) -> Result<()> {
                         .as_ref()
                         .map(|i| i.activity("desktop"))
                         .transpose()?;
-                    native::run(options, service)
+                    if options.backend == Some(Backend::Wayland)
+                        || (options.backend.is_none()
+                            && std::env::var("XDG_SESSION_TYPE").as_deref() == Ok("wayland"))
+                    {
+                        wayland::run(options, service)
+                    } else {
+                        native::run(options, service)
+                    }
                 }
             }
         }

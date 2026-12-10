@@ -52,8 +52,8 @@ const DEFINITIONS: &[Definition] = &[
     Definition {
         feature: Feature::Wayland,
         id: "wayland",
-        supported: false,
-        authority: "XD57–XD64",
+        supported: true,
+        authority: "installed native Wayland background/output backend; XD60–XD64 remain separate",
     },
     Definition {
         feature: Feature::FileIcons,
@@ -273,9 +273,9 @@ pub struct Manifest {
 impl Manifest {
     pub fn new(context: Context) -> Self {
         let features=DEFINITIONS.iter().map(|d|{
-   let implemented=d.supported&&cfg!(target_os="linux");
+   let implemented=d.supported&&cfg!(target_os="linux") && (context.backend!=Some(Backend::Wayland) || matches!(d.feature,Feature::Wayland|Feature::FractionalScale|Feature::Png|Feature::Jpeg|Feature::Svg|Feature::ManagedInstallation));
    let enabled=if !implemented{Some(false)}else{match d.feature{
-    Feature::X11=>context.backend.map(|b|b==Backend::X11),Feature::FileIcons|Feature::Media|Feature::FileBackend|Feature::FileActivation=>context.icon_mode.map(|m|m==2),Feature::WindowIcons=>context.icon_mode.map(|m|m==1),Feature::ApplicationsMenu=>context.applications_menu,Feature::WindowMenu=>context.window_menu,Feature::Thumbnails=>context.thumbnails,_=>None,
+    Feature::X11=>context.backend.map(|b|b==Backend::X11),Feature::Wayland=>context.backend.map(|b|b==Backend::Wayland),Feature::FileIcons|Feature::Media|Feature::FileBackend|Feature::FileActivation=>context.icon_mode.map(|m|m==2),Feature::WindowIcons=>context.icon_mode.map(|m|m==1),Feature::ApplicationsMenu=>context.applications_menu,Feature::WindowMenu=>context.window_menu,Feature::Thumbnails=>context.thumbnails,_=>None,
    }};
    let observation=if !implemented{Observation::local(false,d.authority)}else if enabled==Some(false){Observation::local(false,"Disabled by the selected mode or configuration")}
    else if let Some(o)=context.observations.get(&d.feature){o.clone()}
@@ -349,14 +349,28 @@ impl Manifest {
 }
 
 pub fn validate_start(backend: Option<Backend>, required: &[Feature]) -> Result<()> {
-    if backend == Some(Backend::Wayland) {
-        return Err("Native Wayland is not implemented; see XD57–XD64. An explicit --backend x11 selects X11 compatibility.".into());
-    }
     if !cfg!(target_os = "linux") {
         return Err("Native desktop currently requires Linux/X11".into());
     }
     for feature in required {
         feature.require()?;
+        if backend == Some(Backend::Wayland)
+            && !matches!(
+                feature,
+                Feature::Wayland
+                    | Feature::FractionalScale
+                    | Feature::Png
+                    | Feature::Jpeg
+                    | Feature::Svg
+                    | Feature::ManagedInstallation
+            )
+        {
+            return Err(format!(
+                "{} is unavailable in the Wayland background/output adapter; see XD60–XD64",
+                feature.id()
+            )
+            .into());
+        }
     }
     Ok(())
 }

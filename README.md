@@ -12,11 +12,11 @@ A desktop should feel predictable when you move between monitors, arrange window
 - **Session continuity.** The native session component coordinates application protocols, startup, saving, restore, logout, and optional system services.
 - **Explicit control.** Managed native/retained selection, confirmed session editing, live policy checks, and capability reporting make the current behavior visible.
 
-Hexface is a development project. Its current runnable backend uses **Linux/X11**; **native Wayland is an intended target** with explicit platform/compositor work still to implement. Its behavior matrices track implemented contracts and keep validation and release qualification separate. Native Wayland startup and BSD privileged fallbacks are not currently implemented.
+Hexface is a development project. The complete desktop/session runs on **Linux/X11**. A **native Wayland background/output component** now runs on an admitted layer-shell compositor; seat, data-transfer, workspace, settings and color adapters remain separate work. Its behavior matrices track implemented contracts and keep validation and release qualification separate. A native Hexface Wayland compositor and BSD privileged fallbacks are not currently implemented.
 
 ## Build
 
-Install the matching **HexTk 0.5.0 development SDK** (libhextk-dev 0.5.0-1+hexface2 or later for the menu/tooltip fixes) first. The development package supplies the Rust dependencies under `/usr/share/hextk/rust-vendor`; Hexface builds against that installed SDK. See [HexTk](https://github.com/NullMagic2/HexTk) for the toolkit project.
+Install the matching **HexTk 0.5.0 development SDK** (libhextk-dev 0.5.0-1+hexface4 or later for native Wayland background/output support) first. The development package supplies the Rust dependencies under `/usr/share/hextk/rust-vendor`; Hexface builds against that installed SDK. See [HexTk](https://github.com/NullMagic2/HexTk) for the toolkit project.
 
 The Rust workspace requires Rust 1.85 or newer. From this repository:
 
@@ -94,7 +94,7 @@ These views cover session preferences, saved sessions, application autostart, an
 
 | Folder | Responsibility |
 | --- | --- |
-| `hex-desktop/` | Desktop-only process, command service and X11 selection/root identity ownership |
+| `hex-desktop/` | Desktop-only process, command service, X11 ownership and native Wayland background/output adapters |
 | `hexface-session/` | Native session authority, application protocols, startup, save/restore, system policy, settings, capabilities, and deployment |
 | `apps/hexface/` | Rust application package, desktop policies, compositor, and executable entry points |
 | `apps/xfce_session/` | Native desktop, panel, settings, and window-management interfaces |

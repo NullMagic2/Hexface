@@ -835,3 +835,112 @@ fn chooser_preselect_default_flags_refusals_and_owner_loss_never_retry_or_switch
     assert_eq!(backend.calls().len(), before + 2);
     assert!(fdo.calls().is_empty());
 }
+
+#[test]
+fn chooser_and_legacy_properties_ignore_an_unrelated_replaced_fdo_owner() {
+    let bus = Bus::new();
+    let f = Fixture::new();
+    let backend = Service::new(&bus, actions::SERVICE);
+    let fdo = Service::new(&bus, policy::FDO);
+    let mut conn = bus.connect();
+    let a = f.target("no-association.unknown", b"data");
+    for operation in [
+        Operation::OpenWith {
+            open: true,
+            preselect_default: false,
+        },
+        Operation::OpenWith {
+            open: true,
+            preselect_default: true,
+        },
+        Operation::Properties,
+    ] {
+        let out = actions::execute_operation(
+            &mut conn,
+            &request(vec![a.clone()], Some(backend.owner.clone())),
+            &operation,
+            Some(":retired.unrelated"),
+            || true,
+        );
+        assert!(out.error.is_none(), "{operation:?}: {:?}", out.error);
+        assert_eq!(out.accepted, 1);
+    }
+    assert_eq!(backend.calls().len(), 3);
+    assert!(fdo.calls().is_empty());
+}
+#[test]
+fn multiple_properties_pin_only_the_selected_fdo_service() {
+    let bus = Bus::new();
+    let f = Fixture::new();
+    let backend = Service::new(&bus, actions::SERVICE);
+    let fdo = Service::new(&bus, policy::FDO);
+    let mut conn = bus.connect();
+    let a = f.target("a.txt", b"a");
+    let b = f.target("b.bin", b"b");
+    let req = request(vec![a, b], Some(":retired.unrelated".into()));
+    let out = actions::execute_operation(
+        &mut conn,
+        &req,
+        &Operation::Properties,
+        Some(&fdo.owner),
+        || true,
+    );
+    assert!(out.error.is_none(), "{:?}", out.error);
+    assert_eq!(out.accepted, 2);
+    assert_eq!(fdo.calls().len(), 1);
+    assert!(backend.calls().is_empty());
+    let out = actions::execute_operation(
+        &mut conn,
+        &req,
+        &Operation::Properties,
+        Some(":retired.selected"),
+        || true,
+    );
+    assert!(out.error.is_some());
+    assert!(!out.uncertain);
+    assert_eq!(fdo.calls().len(), 1);
+    assert!(backend.calls().is_empty());
+}
+#[test]
+fn successful_chooser_cancellation_and_denied_properties_preserve_defaults() {
+    let bus = Bus::new();
+    let f = Fixture::new();
+    let backend = Service::new(&bus, actions::SERVICE);
+    let fdo = Service::new(&bus, policy::FDO);
+    let mut conn = bus.connect();
+    let a = f.target("without-handler.unknown", b"a");
+    let b = f.target("mixed.txt", b"b");
+    let associations = f.0.join("mimeapps.list");
+    let original=b"[Default Applications]\ntext/plain=keep.desktop;\napplication/x-unrelated=other.desktop;\n";
+    fs::write(&associations, original).unwrap();
+    // A delegated dialog may return void after cancellation. That acknowledges
+    // the dialog request only and must not cause the desktop to write defaults.
+    for preselect in [false, true] {
+        let out = actions::execute_operation(
+            &mut conn,
+            &request(vec![a.clone()], Some(backend.owner.clone())),
+            &Operation::OpenWith {
+                open: true,
+                preselect_default: preselect,
+            },
+            None,
+            || true,
+        );
+        assert!(out.error.is_none());
+        assert_eq!(fs::read(&associations).unwrap(), original);
+    }
+    fdo.mode.store(2, Ordering::SeqCst);
+    let before = backend.calls().len();
+    let out = actions::execute_operation(
+        &mut conn,
+        &request(vec![a, b], Some(backend.owner.clone())),
+        &Operation::Properties,
+        Some(&fdo.owner),
+        || true,
+    );
+    assert!(out.error.is_some());
+    assert_eq!(out.accepted, 0);
+    assert_eq!(fdo.calls().len(), 1);
+    assert_eq!(backend.calls().len(), before);
+    assert_eq!(fs::read(&associations).unwrap(), original);
+}

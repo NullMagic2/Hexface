@@ -386,27 +386,35 @@ pub fn execute_operation(
         for target in &request.targets {
             target.current()?;
         }
-        let observed = owner(bus)?;
-        if request.expected_owner.is_some() && request.expected_owner != observed {
-            return Err(bad("File manager owner changed before activation"));
-        }
-        let fdo_before = owner_for(bus, policy::FDO)?;
-        if expected_fdo_owner.is_some() && expected_fdo_owner != fdo_before.as_deref() {
-            return Err(bad("FileManager1 owner changed before request"));
-        }
-        let fdo = if matches!(
-            operation,
-            Operation::Open | Operation::Reveal | Operation::Properties
-        ) {
+        // Only qualify services that can handle this operation. A stale or
+        // unavailable FileManager1 must not veto an unrelated Xfce chooser, nor
+        // may an unrelated Xfce owner veto FDO multi-file properties.
+        let prefer_legacy_properties = *operation == Operation::Properties
+            && request.targets.len() == 1
+            && (owner(bus)?.is_some() || activatable(bus)?.iter().any(|s| s == SERVICE));
+        let needs_fdo = match operation {
+            Operation::Open => request.targets.iter().any(|t| t.directory),
+            Operation::Reveal => true,
+            Operation::Properties => !prefer_legacy_properties,
+            _ => false,
+        };
+        let fdo = if needs_fdo {
+            let before = owner_for(bus, policy::FDO)?;
+            if expected_fdo_owner.is_some() && expected_fdo_owner != before.as_deref() {
+                return Err(bad("FileManager1 owner changed before request"));
+            }
             acquire(bus, policy::FDO)?
         } else {
             None
         };
-        let dirs = crate::uri_launcher::DesktopDirectories::from_environment();
-        let desktop =
-            super::file_model::Source::environment(Path::new("/unused/scales.json"), None, false)
-                .resolve()?;
         let classifications = if *operation == Operation::Open {
+            let dirs = crate::uri_launcher::DesktopDirectories::from_environment();
+            let desktop = super::file_model::Source::environment(
+                Path::new("/unused/scales.json"),
+                None,
+                false,
+            )
+            .resolve()?;
             request
                 .targets
                 .iter()
@@ -431,8 +439,7 @@ pub fn execute_operation(
         // Single-item properties prefer the Xfce interface, but FDO is the source fallback when it is absent.
         if *operation == Operation::Properties
             && request.targets.len() == 1
-            && observed.is_none()
-            && !activatable(bus)?.iter().any(|s| s == SERVICE)
+            && !prefer_legacy_properties
             && fdo.is_some()
         {
             wires[0] = WireCall {

@@ -2018,14 +2018,14 @@
   },
   "current_implementation": {
     "date": "2026-12-10",
-    "local_commit": "fde0738",
+    "local_commit": "3ad4005",
     "contracts_total": 64,
-    "implemented": 49,
+    "implemented": 52,
     "partial": 0,
-    "gap": 15,
-    "implementation_percent": 76.5625,
+    "gap": 12,
+    "implementation_percent": 81.25,
     "testing_counts": false,
-    "note": "XD01–XD49 implemented on installed-SDK X11. M01–M06 100%, M07 50%, overall 76.6%. Native Background/Icons/Menus/Shortcuts preferences reuse runtime schema and selected-screen output admission, guarded Xfconf/owned accelerator files and bounded generation-qualified previews. Explicit unavailable consumers, cooperative write races and partial failures remain honest. Full accessibility/mixed-DPI/color/deployment/native Wayland acceptance remains separate. Testing earns zero implementation credit."
+    "note": "XD01–XD52 implemented on installed-SDK X11. M01–M07 100%, full inventory 81.25%. SDK accessible object semantics, exact-density assets/input and shared compositor final-color adoption now connect the desktop/preferences. Unsupported color metadata is recoverable; no process crash or output-profile baking. External AT-SPI transport is unavailable in the installed SDK; full hardware/Wayland/deployment qualification remains separate. Testing earns zero implementation credit."
   },
   "menu_delegate_baseline": "reports/hex-desktop-menu-baseline.json"
 }

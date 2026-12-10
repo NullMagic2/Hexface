@@ -6656,7 +6656,7 @@
     },
     "apps/hexface/tests/color_render_native.rs": {
       "path": "apps/hexface/tests/color_render_native.rs",
-      "sha256": "687fb094ee42c4b39a75f2dc071d2a3ef9e1dcbf65e6b20ff811ece8b93e3a5b",
+      "sha256": "f452f582731ec1545b13003b79130f5ff14157fbb1e01b4c05e2dffdaf99e317",
       "anchors": [
         {
           "text": "fn desktop_final_pixels_match_one_cpu_conversion_and_never_modify_working_drawables()",
@@ -7067,7 +7067,7 @@
     },
     "reports/hexface-session-milestones.json": {
       "path": "reports/hexface-session-milestones.json",
-      "sha256": "fa7f1edc51761c1b8ada497737ca01e5b394e157a4f090eb0f026b80b1dc823d",
+      "sha256": "4ca2e4ee605c57ff855cb5aa7798f05151d5a0cac16a8d7221233173b90dfadc",
       "anchors": [
         {
           "text": "\"id\": \"SM01\"",
@@ -7627,7 +7627,7 @@
     },
     "reports/hex-desktop-source-baseline.json": {
       "path": "reports/hex-desktop-source-baseline.json",
-      "sha256": "62c02b1b1fdf24f5c8787b0eb7d5d3d4116f104a427fe6b2c8f57da1d28db708",
+      "sha256": "caef78cae8678b614510cafc0d22ef3d69f36ca319870cd17b270888d7f9045f",
       "anchors": [
         {
           "text": "\"archive_sha256\":",
@@ -7637,7 +7637,7 @@
     },
     "reports/hex-desktop-milestones.json": {
       "path": "reports/hex-desktop-milestones.json",
-      "sha256": "0d94b94b0dab96a1dfc8f8b99811dcbfde65ef53b9683703ec98ab56e0c03e2f",
+      "sha256": "828ee498cd39c5a717a419d86dbd2904524e35321418e31890e65bbe4044c24e",
       "anchors": [
         {
           "text": "\"scope\":",
@@ -16220,7 +16220,7 @@
       "edge_cases": "Native Wayland remains unimplemented (XD57–XD64). Unique ownership/remote commands do not imply wallpaper, icon, file-manager or menu parity; delegated library qualification remains pending.",
       "status": "partial",
       "priority": "P1",
-      "rust_plan": "hex-desktop implements XD01–XD49 against installed HexTk, including native wallpaper/icon/menu/shortcut preferences over shared runtime schema, guarded Xfconf and accelerator files, selected-screen output admission and bounded previews. Detailed inventory 49 implemented, no partial contracts, 15 gaps; 76.6%. M01–M06 complete; M07 50%. Frozen Garcon/libxfce4windowing qualify desktop menu policy; complete private library/ABI differential equivalence is not claimed. Accessibility, mixed-DPI/color adoption, deployment and native Wayland remain open. Overview coarse partial weight remains 50%; testing adds zero implementation credit.",
+      "rust_plan": "hex-desktop implements XD01–XD52 on installed HexTk: native preferences, accessible object semantics and keyboard/workarea adapters, exact fractional/mixed-density assets/input and one shared compositor output ICC encode. Detailed inventory 52 implemented, no partial contracts, 12 gaps; 81.25%. M01–M07 complete. Unsupported embedded metadata yields recoverable errors and valid same-path replacement recovers without restart. The installed SDK has no external AT-SPI bridge; hardware/colorimeter qualification, deployment and native Wayland remain separate. Frozen Garcon/libxfce4windowing qualify desktop menu policy without full private library/ABI differential equivalence. Overview coarse partial weight stays 50%; testing adds zero credit.",
       "rust_refs": [
         {
           "file": "apps/xfce_session/shell.rs",

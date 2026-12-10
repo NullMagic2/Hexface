@@ -4553,7 +4553,7 @@
     },
     "apps/hexface/tests/color_render_native.rs": {
       "path": "apps/hexface/tests/color_render_native.rs",
-      "sha256": "687fb094ee42c4b39a75f2dc071d2a3ef9e1dcbf65e6b20ff811ece8b93e3a5b",
+      "sha256": "f452f582731ec1545b13003b79130f5ff14157fbb1e01b4c05e2dffdaf99e317",
       "anchors": [
         {
           "text": "fn desktop_final_pixels_match_one_cpu_conversion_and_never_modify_working_drawables()",

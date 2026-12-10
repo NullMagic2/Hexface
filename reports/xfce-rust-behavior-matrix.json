@@ -7627,7 +7627,7 @@
     },
     "reports/hex-desktop-source-baseline.json": {
       "path": "reports/hex-desktop-source-baseline.json",
-      "sha256": "e9f3a4ae1d92dd9a81a0907a4d052b2a0f8663534ee1ebeb85023eb574c473d2",
+      "sha256": "a43285c14676169f44c5f33ff4e5d154e559538c14dfad1a1ca427c0ffe3cc8f",
       "anchors": [
         {
           "text": "\"archive_sha256\":",
@@ -7637,7 +7637,7 @@
     },
     "reports/hex-desktop-milestones.json": {
       "path": "reports/hex-desktop-milestones.json",
-      "sha256": "113b9b7899be92b85c51fe6b39de75109f67fa81caba5615ccc822f5f1a7840b",
+      "sha256": "8d87f06fb354f4c4c176cb216839c44ca02015e1a301c856577ac9af5abad093",
       "anchors": [
         {
           "text": "\"scope\":",
@@ -16220,7 +16220,7 @@
       "edge_cases": "Native Wayland remains unimplemented (XD57–XD64). Unique ownership/remote commands do not imply wallpaper, icon, file-manager or menu parity; delegated library qualification remains pending.",
       "status": "partial",
       "priority": "P1",
-      "rust_plan": "hex-desktop implements XD01–XD28 foundation/session/workspace, wallpaper/cycling/publication, live file/thumbnail presentation, grids/positions, layout migration/recovery, minimized-window modes, stable-ID selection, configured activation, keyboard/IM search and contextual menus. XD33/XD34 contain a documented partial file-manager activation client. Detailed inventory:28 implemented,2 partial,34 gaps;45.3%. M01/M02/M03 complete, M04 50%, M05 12.5%. Interactive DND, remaining file/device/menu/accessibility policy and native Wayland remain open. Full upstream/platform parity is not inferred. Overview coarse partial weight remains50%, not50% full xfdesktop parity.",
+      "rust_plan": "hex-desktop implements XD01–XD31, including native group/cross-output placement, qualified URI action negotiation and direct-save/INCR stream drops on installed HexTk. XD33/XD34/XD39 contain partial file-manager activation/transfer clients. Detailed inventory:31 implemented,3 partial,30 gaps;50.8%. M01/M02/M03 complete, M04 87.5%, M05 18.75%. URL/launcher drops, remaining file/device/menu/accessibility policy and native Wayland remain open. Full upstream/backend/platform parity is not inferred. Overview coarse partial weight remains50%; testing adds no implementation credit.",
       "rust_refs": [
         {
           "file": "apps/xfce_session/shell.rs",

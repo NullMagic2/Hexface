@@ -75,7 +75,7 @@
       "source_files_verified": 337,
       "planned_contracts": 64,
       "milestones": 9,
-      "implementation_percent": 45.3125,
+      "implementation_percent": 50.78125,
       "native_wayland": "Intended target; XD57–XD64 track missing backend/compositor/platform work. Current runnable backend remains X11.",
       "unbaselined_components": [
         "U03",
@@ -113,17 +113,21 @@
         "XD25",
         "XD26",
         "XD27",
-        "XD28"
+        "XD28",
+        "XD29",
+        "XD30",
+        "XD31"
       ],
       "partial_contracts": [
         "XD33",
-        "XD34"
+        "XD34",
+        "XD39"
       ],
-      "gap_contracts": 34,
-      "local_implementation_commit": "1efc19d",
+      "gap_contracts": 30,
+      "local_implementation_commit": "eeb25ae",
       "validation": {
         "hex_desktop_options": 3,
-        "hex_desktop_native": 58,
+        "hex_desktop_native": 65,
         "hex_desktop_policy": 3,
         "hex_desktop_monitors": 1,
         "hex_desktop_settings": 6,
@@ -132,16 +136,17 @@
         "hex_desktop_loader": 8,
         "hex_desktop_spanning": 2,
         "hex_desktop_cycling": 14,
-        "main_and_original_tree": "139 scoped native/model/protocol checks passed in the standalone tree. Changed component/test sources match the original tree byte-for-byte; both application builds completed against installed HexTk. Temporary X11/Xfconf/D-Bus fixtures avoid host mutations.",
+        "main_and_original_tree": "156 scoped native/model/protocol checks passed across the mirrored source trees:65 native and91 model/protocol. Changed component/test sources match byte-for-byte; both application builds use installed HexTk. Temporary X11/Xfconf/D-Bus fixtures avoid host mutations.",
         "testing_counts_as_implementation": false,
         "hex_desktop_files": 10,
         "hex_desktop_layout": 8,
         "hex_desktop_thumbnails": 4,
         "hex_desktop_interactions": 9,
         "hex_desktop_input": 6,
-        "native_suite_execution": "Serial execution respects the private dummy-Xorg harness limit of one fake Xorg per test process. Testing adds zero implementation credit."
+        "native_suite_execution": "Serial execution respects the private dummy-Xorg harness limit of one fake Xorg per test process. Testing adds zero implementation credit.",
+        "hex_desktop_dnd": 10
       },
-      "limitations": "XD01–XD28 are implemented on the current X11 target with explicit native compatibility choices. XD33/XD34 contain a partial file-manager activation client; complete executable/trust/classification/fallback policy and remaining file operations are open. Interactive DND, full device/menu-tree/accessibility behavior and native Wayland remain separate. Owned-user migration and cooperative persistence preserve the documented limits. Issued backend/WM requests can complete after cancellation; admission is not application completion. Testing adds no implementation credit."
+      "limitations": "XD01–XD31 are implemented on the current X11 target with explicit native compatibility choices and local/bounded/staged drag policies. XD33/XD34/XD39 contain partial qualified activation/transfer clients. Full backend trust/conflict/progress policy and completed operation I/O remain external; URL/launcher creation, full device/menu-tree/accessibility and native Wayland remain open. Native metadata monitor pins remain authoritative; position groups come from one overflow page. Issued backend/WM requests and accepted position saves can complete cooperatively after cancellation. Testing adds no implementation credit."
     },
     "menu_caption_assessment": {
       "evidence": "reports/hexface-menu-rendering-assessment.json",
@@ -188,11 +193,11 @@
       "sdk_manifest_sha256": "29f6589695e57e9e25b0b3d12b023a2ff1b11326953d471c88f1f90c85aaec38",
       "cargo_lock_sha256": "7763e3f3346a97becdd83c4f2209349130eb790a5aaf149037ddbab1a3f1f8a0",
       "binaries": {
-        "hextk-desktop-session": "36098cb254337f8d8b0a7157997df0cddfc21ccd0410a897b8a88785ca037d89",
-        "hextk-display-scaling": "8923794cfb67984e7215111bc8f464def3902b2c3881576a2f4c7f8d64cdbbce",
-        "hexface-session-logout": "112e7c2d93e0e21f7a144c9083a62dd83cf3fd33aa229ab48396ef5bb96e2c38",
-        "hexface-session-settings": "de2daadf2cfae2a32d88dc9eca5617fbc3393766dbac94a9059cc89866292dfe",
-        "hex-desktop": "80cb240dfef1d7d6349b3158ba543daa4df1ac1e235ca38a901c69f6ee5a7e0a"
+        "hextk-desktop-session": "861ec2ec866e4321e6973f1273662c0fcf49e0460467826fc64f6704811a5d5f",
+        "hextk-display-scaling": "73857f45e28c6bd464fce4dc2bc3d7e83499c199f968e3dfaccc5536e32ef488",
+        "hexface-session-logout": "773f519471edc6f02ba7334dd523c432bc622251ea136c63d4dfdc060c0850dc",
+        "hexface-session-settings": "23cd43a0b475719eb8afbfeec63236924ab144a936314df29df6b09915a2d8ce",
+        "hex-desktop": "adb144081f5a81469f2f086fc26b97ea2484471dc5b763dd7021432a3e1ce960"
       }
     },
     "release_size": {

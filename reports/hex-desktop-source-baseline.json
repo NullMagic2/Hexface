@@ -2018,13 +2018,13 @@
   },
   "current_implementation": {
     "date": "2026-12-09",
-    "local_commit": "1efc19d",
+    "local_commit": "eeb25ae",
     "contracts_total": 64,
-    "implemented": 28,
-    "partial": 2,
-    "gap": 34,
-    "implementation_percent": 45.3125,
+    "implemented": 31,
+    "partial": 3,
+    "gap": 30,
+    "implementation_percent": 50.78125,
     "testing_counts": false,
-    "note": "XD01–XD28 implemented on the installed-SDK X11 target; XD33/XD34 contain a partial qualified activation client. M01/M02/M03 100%, M04 50%, overall45.3%. Interactive DND, remaining file/device/menu/accessibility policy and native Wayland remain separate. Testing adds no implementation credit."
+    "note": "XD01–XD31 implemented on the installed-SDK X11 target; XD33/XD34/XD39 contain partial qualified file-manager clients. M01/M02/M03 100%, M04 87.5%, M05 18.75%, overall50.8%. URL/launcher drops, remaining file/device/menu/accessibility policy and native Wayland remain separate. Testing adds no implementation credit."
   }
 }

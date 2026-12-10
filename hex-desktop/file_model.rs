@@ -35,6 +35,8 @@ pub struct Source {
     pub languages: Vec<String>,
     pub thumbnails: bool,
     pub places: bool,
+    pub raster_edge: u32,
+    pub raster_epoch: u64,
 }
 impl Source {
     pub fn environment(
@@ -64,6 +66,8 @@ impl Source {
             ),
             thumbnails,
             places: true,
+            raster_edge: super::assets::DEFAULT_ICON_EDGE,
+            raster_epoch: 0,
         }
     }
     pub fn resolve(&self) -> io::Result<PathBuf> {
@@ -221,6 +225,7 @@ impl Model {
 #[derive(Default)]
 pub struct Cache {
     items: BTreeMap<PathBuf, Item>,
+    raster: Option<(u32, u64)>,
     hint_values: BTreeMap<String, Hint>,
     hint_stamp: Option<Stamp>,
     hint_initialized: bool,
@@ -253,6 +258,14 @@ impl Cache {
         check: impl Fn() -> io::Result<()>,
     ) -> io::Result<Scan> {
         check()?;
+        if source.raster_edge == 0 || source.raster_edge > super::assets::MAX_ICON_RASTER_EDGE {
+            return Err(bad("Desktop icon raster outside budget"));
+        }
+        if self.raster != Some((source.raster_edge, source.raster_epoch)) {
+            self.items.clear();
+            self.thumbnailer = None;
+            self.raster = Some((source.raster_edge, source.raster_epoch));
+        }
         let directory = source.resolve()?;
         let mut recreated = false;
         match std::fs::metadata(&directory) {
@@ -350,12 +363,13 @@ impl Cache {
             let mut item = if let Some(item) = cached {
                 item.clone()
             } else {
-                metadata::observe(
+                metadata::observe_at_edge(
                     &path,
                     &dirs,
                     &source.languages,
                     &self.hidden,
                     source.thumbnails,
+                    source.raster_edge,
                 )?
             };
             // Hints are applied to a clone; removing a hint cannot leave a cached decoration.
@@ -445,6 +459,7 @@ impl Cache {
             let client = self.thumbnailer.get_or_insert_with(|| {
                 super::thumbnails::Client::new(source.home.clone(), cache_root)
             });
+            client.raster_edge(source.raster_edge)?;
             let requested = items
                 .iter()
                 .filter_map(super::thumbnails::Input::from_item)

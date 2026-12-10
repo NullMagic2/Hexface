@@ -304,7 +304,22 @@ impl Renderer {
                 .filter(|i| i.image_style != ImageStyle::None)
                 .filter_map(|i| i.image.clone())
                 .collect();
-            self.worker.submit(paths)?;
+            let edge = if inputs
+                .iter()
+                .any(|i| matches!(i.image_style, ImageStyle::Centered | ImageStyle::Tiled))
+            {
+                None
+            } else {
+                inputs
+                    .iter()
+                    .map(|i| {
+                        i.canvas[0]
+                            .max(i.canvas[1])
+                            .min(super::assets::MAX_RASTER_EDGE)
+                    })
+                    .max()
+            };
+            self.worker.submit_at_edge(paths, edge)?;
             *requested = Some((inputs, extra));
         }
         drop(requested);
@@ -344,7 +359,7 @@ impl Renderer {
     }
     pub fn status(&self) -> serde_json::Value {
         let [generation, requested, completed, cancelled, invalidated] = self.worker.status();
-        serde_json::json!({"generation":generation,"published_generation":self.published.get(),"pending":self.requested.borrow().is_some() && generation!=self.published.get(),"requested":requested,"completed":completed,"cancelled":cancelled,"file_invalidations":invalidated,"images":*self.diagnostics.borrow(),"codecs":super::backdrop_loader::CODECS,"unsupported_codecs":["WebP","BMP","TIFF","HEIF"],"animated_images":"first frame","cancellation":"cooperative between bounded reads and codec calls"})
+        serde_json::json!({"generation":generation,"published_generation":self.published.get(),"pending":self.requested.borrow().is_some() && generation!=self.published.get(),"requested":requested,"completed":completed,"cancelled":cancelled,"file_invalidations":invalidated,"images":*self.diagnostics.borrow(),"working_color":"sRGB","output_encode":"shared compositor final pass only","codecs":super::backdrop_loader::CODECS,"unsupported_codecs":["WebP","BMP","TIFF","HEIF"],"animated_images":"first frame","cancellation":"cooperative between bounded reads and codec calls"})
     }
     pub fn prepare(
         &self,
@@ -403,7 +418,7 @@ impl Renderer {
                                     }
                                     active_bytes.set(total);
                                 }
-                                diagnostics.push(serde_json::json!({"output":input.key,"selection":input.selection,"path":path,"state":"loaded","error":null,"revision":format!("{:?}",result.revision),"canvas":input.canvas,"crop":input.crop}));
+                                diagnostics.push(serde_json::json!({"output":input.key,"selection":input.selection,"path":path,"state":"loaded","working_color":format!("{:?}",pixels.profile()),"raster":[pixels.dimensions().width(),pixels.dimensions().height()],"error":null,"revision":format!("{:?}",result.revision),"canvas":input.canvas,"crop":input.crop}));
                                 self.image_layers(input, pixels)?
                             }
                             Err(error) => {

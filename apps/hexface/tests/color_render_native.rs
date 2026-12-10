@@ -664,6 +664,13 @@ fn composed_surface(f: &mut Fixture) -> CpuSurface {
 
 #[test]
 fn real_panel_desktop_notification_settings_and_wm_scene_receive_one_final_encode() {
+    native_scene_encode(false);
+}
+#[test]
+fn native_xd52_hex_desktop_icons_wallpaper_and_preferences_receive_one_final_encode() {
+    native_scene_encode(true);
+}
+fn native_scene_encode(hex_desktop: bool) {
     use hexface::desktop_bus::BusValue as V;
     use std::process::Stdio;
     let mut f = setup();
@@ -679,7 +686,10 @@ fn real_panel_desktop_notification_settings_and_wm_scene_receive_one_final_encod
     p.reconcile().unwrap();
     f.start(90);
     let mut roles = Vec::new();
-    for role in ["--panel", "--desktop", "--notifications", "--appearance"] {
+    for role in ["--panel", "--desktop", "--notifications", "--appearance"]
+        .into_iter()
+        .filter(|r| !hex_desktop || *r != "--desktop")
+    {
         roles.push(Process(
             f.application(role)
                 .args(["--duration", "90"])
@@ -688,6 +698,108 @@ fn real_panel_desktop_notification_settings_and_wm_scene_receive_one_final_encod
                 .spawn()
                 .unwrap(),
         ));
+    }
+    if hex_desktop {
+        use hexface::xfconf::{XfconfChannel, XfconfValue as V};
+        let path = f.directory.join("wallpaper.png");
+        fs::write(&path, include_bytes!("fixtures/hex-desktop-linear-icc.png")).unwrap();
+        let desktop = f.directory.join("Desktop");
+        fs::create_dir_all(&desktop).unwrap();
+        let art = f.directory.join("icon.svg");
+        fs::write(&art,br##"<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="#80c040"/></svg>"##).unwrap();
+        fs::write(
+            desktop.join("Color.desktop"),
+            format!(
+                "[Desktop Entry]\nType=Application\nName=Color asset\nIcon={}\nExec=true\n",
+                art.display()
+            ),
+        )
+        .unwrap();
+        let mut channel = XfconfChannel::connect(f.bus(), "xfce4-desktop").unwrap();
+        channel
+            .set(
+                "/backdrop/screen0/monitorDUMMY0/workspace0/last-image",
+                V::String(path.to_str().unwrap().into()),
+            )
+            .unwrap();
+        channel
+            .set(
+                "/backdrop/screen0/monitorDUMMY0/workspace0/image-style",
+                V::I32(3),
+            )
+            .unwrap();
+        for (binary, label) in [
+            (env!("CARGO_BIN_EXE_hex-desktop"), "Hex-desktop"),
+            (
+                env!("CARGO_BIN_EXE_hex-desktop-settings"),
+                "Hex-desktop Settings",
+            ),
+        ] {
+            let environment = f.application("--panel");
+            let mut command = std::process::Command::new(binary);
+            for (k, v) in environment.get_envs() {
+                if let Some(v) = v {
+                    command.env(k, v);
+                } else {
+                    command.env_remove(k);
+                }
+            }
+            command.env("XDG_SESSION_TYPE", "x11");
+            command
+                .args([
+                    "--display",
+                    &f.server.name(),
+                    "--duration",
+                    "90",
+                    "--status-file",
+                ])
+                .arg(f.directory.join(format!("{label}.json")));
+            if label == "Hex-desktop" {
+                command
+                    .args(["--config"])
+                    .arg(f.directory.join("scales.json"))
+                    .arg("--disable-wm-check");
+            }
+            roles.push(Process(
+                command
+                    .stdout(Stdio::null())
+                    .stderr(fs::File::create(f.directory.join(format!("{label}.log"))).unwrap())
+                    .spawn()
+                    .unwrap(),
+            ));
+        }
+        let wait = Instant::now();
+        let mut diagnosed = false;
+        f.until("Desktop decoded ICC wallpaper and visible icon", |f| {
+            if wait.elapsed() > Duration::from_secs(8) && !diagnosed {
+                diagnosed = true;
+                eprintln!(
+                    "Desktop log: {}\nSettings log: {}\nStatus: {}",
+                    fs::read_to_string(f.directory.join("Hex-desktop.log")).unwrap_or_default(),
+                    fs::read_to_string(f.directory.join("Hex-desktop Settings.log"))
+                        .unwrap_or_default(),
+                    fs::read_to_string(f.directory.join("Hex-desktop.json")).unwrap_or_default()
+                );
+            }
+            fs::read(f.directory.join("Hex-desktop.json"))
+                .ok()
+                .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
+                .is_some_and(|s| {
+                    s["desktop_actions"]["wallpaper"]["images"]
+                        .as_array()
+                        .is_some_and(|a| a.iter().any(|i| i["state"] == "loaded"))
+                        && s["desktop_actions"]["icons"].as_array().is_some_and(|a| {
+                            a.iter()
+                                .any(|v| v["items"].as_array().is_some_and(|i| !i.is_empty()))
+                        })
+                })
+        });
+        f.until("Preferences decoded color-managed preview", |f| {
+            fs::read(f.directory.join("Hex-desktop Settings.json"))
+                .ok()
+                .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
+                .is_some_and(|s| s["preview"]["ready"] == true)
+        });
     }
     f.until("notification service", |f| {
         f.bus()
@@ -724,7 +836,11 @@ fn real_panel_desktop_notification_settings_and_wm_scene_receive_one_final_encod
     };
     for title in [
         "Hexface Panel".to_string(),
-        "Hexface Desktop".to_string(),
+        if hex_desktop {
+            "Hex-desktop".to_string()
+        } else {
+            "Hexface Desktop".to_string()
+        },
         "Appearance — Hexface".to_string(),
         format!("Notification {id} — Hexface"),
     ] {

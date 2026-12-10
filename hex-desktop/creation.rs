@@ -713,6 +713,9 @@ impl Prompt {
             dialog.window().widget().destroy();
         });
         dialog.window().widget().show_all()?;
+        if let Some(display) = runtime.display_manager().get_default_display() {
+            super::accessibility::dialog(runtime, &display, &dialog.window())?;
+        }
         entry.widget().grab_focus()?;
         let selected = prefill
             .rfind('.')

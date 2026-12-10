@@ -40,6 +40,8 @@ impl Fixture {
             languages: vec!["pt_BR".into(), "pt".into()],
             thumbnails: true,
             places: false,
+            raster_edge: 64,
+            raster_epoch: 0,
         }
     }
     fn path(&self, n: &str) -> PathBuf {

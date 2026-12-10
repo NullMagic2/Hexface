@@ -20,6 +20,8 @@ struct State {
     error: Option<String>,
     selection: super::selection::Selection,
     widgets: Vec<(String, crate::widget::WeakWidgetState)>,
+    accessible_root: Option<crate::widget::WeakWidgetState>,
+    accessible_cursor: Option<crate::accessibility::Accessible>,
     actions: Vec<Intent>,
     labels: Vec<(String, crate::Label)>,
     names: Vec<(String, String)>,
@@ -51,7 +53,15 @@ pub(super) struct Viewport {
 impl Viewport {
     pub fn new() -> Result<Self> {
         let files = Fixed::new();
-        let state = Rc::new(RefCell::new(State::default()));
+        super::accessibility::name(
+            &files.widget(),
+            "Desktop icons",
+            crate::accessibility::AccessibleRole::LAYERED_PANE,
+        )?;
+        let state = Rc::new(RefCell::new(State {
+            accessible_root: Some(files.widget().downgrade()),
+            ..State::default()
+        }));
         let weak = files.downgrade();
         let drawn = state.clone();
         files.widget().connect_draw(move |event| {
@@ -464,7 +474,30 @@ impl Viewport {
         Ok(())
     }
     fn paint_selection(state: &RefCell<State>) {
-        let state = state.borrow();
+        let mut state = state.borrow_mut();
+        let cursor = state.selection.cursor();
+        let descendant = state
+            .widgets
+            .iter()
+            .find(|(id, _)| Some(id.as_str()) == cursor)
+            .and_then(|(_, w)| w.upgrade())
+            .and_then(|w| w.get_accessible().ok());
+        let same = match (&state.accessible_cursor, &descendant) {
+            (Some(a), Some(b)) => a.same_object(b),
+            (None, None) => true,
+            _ => false,
+        };
+        if !same {
+            if let Some(root) = state
+                .accessible_root
+                .as_ref()
+                .and_then(|w| w.upgrade())
+                .and_then(|w| w.get_accessible().ok())
+            {
+                root.notify_active_descendant(descendant.as_ref());
+            }
+            state.accessible_cursor = descendant;
+        }
         for (id, label) in &state.labels {
             let underline = state.single && state.underline && state.hover.as_ref() == Some(id);
             let already = label.attributes().is_some();
@@ -491,6 +524,7 @@ impl Viewport {
         }
         for (id, weak) in &state.widgets {
             if let Some(widget) = weak.upgrade() {
+                let _ = super::accessibility::selected(&widget, state.selection.selected(id));
                 if let Ok(style) = widget.get_style_context() {
                     if state.selection.cursor() == Some(id.as_str()) {
                         let _ = style.add_class("desktop-cursor");
@@ -660,6 +694,6 @@ impl Viewport {
     }
     pub fn status(&self) -> serde_json::Value {
         let state = self.state.borrow();
-        serde_json::json!({"shortcuts":self.registry.borrow().bindings().iter().map(|b|serde_json::json!({"path":b.path,"key":super::shortcut_settings::key_text(b.key)})).collect::<Vec<_>>(),"offset":state.offset,"content":state.content,"viewport":state.page,"error":state.error,"selection":state.selection.status(),"search":state.search.status(),"hover":state.hover,"underlined":state.single&&state.underline&&state.hover.is_some(),"single_click":state.single,"suspended":state.suspended})
+        serde_json::json!({"shortcuts":self.registry.borrow().bindings().iter().map(|b|serde_json::json!({"path":b.path,"key":super::shortcut_settings::key_text(b.key)})).collect::<Vec<_>>(),"active_descendant":state.accessible_cursor.as_ref().and_then(|a|a.get_name()),"offset":state.offset,"content":state.content,"viewport":state.page,"error":state.error,"selection":state.selection.status(),"search":state.search.status(),"hover":state.hover,"underlined":state.single&&state.underline&&state.hover.is_some(),"single_click":state.single,"suspended":state.suspended})
     }
 }

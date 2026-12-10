@@ -9748,3 +9748,363 @@ fn native_xd47_preferences_monitor_binding_and_hotplug_share_runtime_output_admi
     settings_press(&scene, "monitor-prefs", "close");
     assert!(scene.wait_exit(child).success());
 }
+
+#[test]
+fn native_xd50_accessible_selection_menu_states_and_tiny_preferences_keyboard_focus() {
+    let mut scene = Scene::new();
+    input_settings(&mut scene);
+    let desktop = scene.root.join("Desktop");
+    std::fs::create_dir(&desktop).unwrap();
+    for name in ["Résumé very long desktop label.txt", "Zulu.txt"] {
+        std::fs::write(desktop.join(name), b"x").unwrap();
+    }
+    scene.start("access", true);
+    scene.until("Named icon accessible objects", || {
+        let files = visible_files(&scene, "access");
+        files.len() == 2
+            && files.iter().all(|(_, i)| {
+                i["accessibility"]["name"] == i["label"] && i["accessibility"]["role"] == 25
+            })
+    });
+    input_ready(&scene, "access", 2);
+    focus_desktop(&scene, "access");
+    std::thread::sleep(Duration::from_millis(200));
+    key(&scene, &["Home"]);
+    scene.until(
+        "Keyboard selection appears in SDK accessibility state",
+        || {
+            visible_files(&scene, "access")
+                .iter()
+                .filter(|(_, i)| i["accessibility"]["selected"] == true)
+                .count()
+                == 1
+        },
+    );
+    key(&scene, &["ctrl+a"]);
+    scene.until(
+        "Accessible multi-selection follows native selection",
+        || {
+            visible_files(&scene, "access")
+                .iter()
+                .filter(|(_, i)| i["accessibility"]["selected"] == true)
+                .count()
+                == 2
+        },
+    );
+    std::fs::remove_file(desktop.join("Zulu.txt")).unwrap();
+    scene.until("Removed accessible target retires with file model", || {
+        visible_files(&scene, "access").len() == 1
+    });
+    good(scene.run(&["--menu"]));
+    menu_ready(&scene, "access");
+    scene.until(
+        "Menu accessible names and roles reflect actual captions",
+        || {
+            scene.state("access").is_some_and(|s| {
+                s["desktop_actions"]["menu"]["popups"][0]["items"]
+                    .as_array()
+                    .is_some_and(|items| {
+                        items
+                            .iter()
+                            .filter(|i| i["caption"].as_str().is_some_and(|s| !s.is_empty()))
+                            .all(|i| {
+                                i["accessibility"]["name"] == i["caption"]
+                                    && i["accessibility"]["role"] == 34
+                                    && i["accessibility"]["sensitive"] == i["sensitive"]
+                            })
+                    })
+            })
+        },
+    );
+    key(&scene, &["Escape"]);
+    let mut wire = observe(&scene);
+    let _wm = menu_wm(&mut wire, 1);
+    let area = atom(&mut wire, "_NET_WORKAREA").id();
+    root_set(
+        &mut wire,
+        "_NET_SUPPORTED",
+        "ATOM",
+        X11PropertyData::from_words(vec![area]).unwrap(),
+    );
+    root_set(
+        &mut wire,
+        "_NET_WORKAREA",
+        "CARDINAL",
+        X11PropertyData::from_words(vec![0, 0, 320, 240]).unwrap(),
+    );
+    let prefs = start_desktop_preferences(&mut scene, "tiny-prefs", "icons");
+    scene.until("Preferences fits tiny native workarea", || {
+        let Some(s) = scene.state("tiny-prefs") else {
+            return false;
+        };
+        let Some(id) = s["window"].as_u64() else {
+            return false;
+        };
+        let g = wire
+            .query_window_geometry(wire.peer_window(id as u32).unwrap())
+            .unwrap()
+            .geometry;
+        g.width <= 320 && g.height <= 240
+    });
+    settings_focus(&scene, "tiny-prefs", "property");
+    settings_choose(&scene, "tiny-prefs", "section", 2);
+    settings_focus(&scene, "tiny-prefs", "close");
+    let s = scene.state("tiny-prefs").unwrap();
+    assert_eq!(s["controls"]["close"]["accessibility"]["name"], "Close");
+    let b = s["controls"]["close"]["bounds"].as_array().unwrap();
+    assert!(
+        b[1].as_i64().unwrap() >= 0 && b[1].as_i64().unwrap() < 240,
+        "Focused control revealed: {s}"
+    );
+    settings_press(&scene, "tiny-prefs", "close");
+    assert!(scene.wait_exit(prefs).success());
+    focus_desktop(&scene, "access");
+    key(&scene, &["Home"]);
+    scene.until(
+        "Desktop keyboard cursor remains reachable after dialog closes",
+        || {
+            visible_files(&scene, "access")
+                .iter()
+                .any(|(_, i)| i["accessibility"]["selected"] == true)
+        },
+    );
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+
+#[test]
+fn native_xd51_five_exact_scales_mixed_outputs_keep_logical_cells_pixels_and_hit_targets() {
+    let mut scene = Scene::new();
+    input_settings(&mut scene);
+    let server = fakes::FakeXorg::start_with_root(
+        &[
+            fakes::FakeXorgDevice::Keyboard,
+            fakes::FakeXorgDevice::Mouse,
+        ],
+        &scene.root.join("xorg"),
+    );
+    scene.display = server.name();
+    server.tool_ok("xrandr", &["--addmode", "DUMMY1", "640x480"]);
+    server.tool_ok(
+        "xrandr",
+        &[
+            "--output",
+            "DUMMY0",
+            "--mode",
+            "640x480",
+            "--pos",
+            "0x0",
+            "--primary",
+            "--output",
+            "DUMMY1",
+            "--mode",
+            "640x480",
+            "--pos",
+            "640x0",
+            "--fb",
+            "1280x480",
+        ],
+    );
+    let desktop = scene.root.join("Desktop");
+    std::fs::create_dir(&desktop).unwrap();
+    let svg = scene.root.join("asset.svg");
+    std::fs::write(&svg,br##"<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="#80c040"/></svg>"##).unwrap();
+    std::fs::write(
+        desktop.join("Density.desktop"),
+        format!(
+            "[Desktop Entry]\nType=Application\nName=Density\nExec=true\nIcon={}\n",
+            svg.display()
+        ),
+    )
+    .unwrap();
+    let mut wire = observe(&scene);
+    let outputs = wire.discover_outputs(&Default::default()).unwrap().outputs;
+    let first = outputs.iter().find(|o| o.name == "DUMMY0").unwrap().id;
+    let second = outputs.iter().find(|o| o.name == "DUMMY1").unwrap().id;
+    wire.set_output_scale(second, hexface::ScaleFactor::new(5, 4).unwrap())
+        .unwrap();
+    wire.synchronize().unwrap();
+    scene.start("density", true);
+    let mut logical = None;
+    let mut identity: Option<String> = None;
+    for (n, d) in [(1, 1), (5, 4), (3, 2), (7, 4), (2, 1), (1, 1)] {
+        let scale = hexface::ScaleFactor::new(n, d).unwrap();
+        wire.set_output_scale(first, scale).unwrap();
+        wire.synchronize().unwrap();
+        scene.until("Exact output scale and icon density converge", || {
+            scene.state("density").is_some_and(|s| {
+                s["surfaces"].as_array().is_some_and(|a| {
+                    a.len() == 2
+                        && a[0]["scale"]["numerator"] == n
+                        && a[0]["scale"]["denominator"] == d
+                        && a[1]["scale"]["numerator"] == 5
+                        && a[1]["scale"]["denominator"] == 4
+                }) && visible_files(&scene, "density").iter().any(|(_, i)| {
+                    i["density"]["numerator"] == n && i["density"]["denominator"] == d
+                })
+            })
+        });
+        if let Some(id) = &identity {
+            scene.until("Density changes preserve keyboard selection", || {
+                selected(&scene, "density") == vec![id.clone()]
+            });
+        }
+        let (output, item) = visible_files(&scene, "density").into_iter().next().unwrap();
+        assert_eq!(output, "DUMMY0");
+        let b = item["bounds"].as_array().unwrap();
+        let size = [b[2].as_i64().unwrap(), b[3].as_i64().unwrap()];
+        if let Some(expected) = logical {
+            assert_eq!(size, expected);
+        } else {
+            logical = Some(size);
+        }
+        let expected = (32u32 * n).div_ceil(d);
+        assert_eq!(item["density"]["physical_icon_edge"], expected);
+        let s = scene.state("density").unwrap();
+        let window = s["surfaces"][0]["id"].as_u64().unwrap();
+        let x = scale
+            .snap_edge(b[0].as_i64().unwrap() + b[2].as_i64().unwrap() / 2)
+            .unwrap() as i32;
+        let y = scale.snap_edge(b[1].as_i64().unwrap() + 12).unwrap() as i32;
+        let px = scale.snap_edge(b[0].as_i64().unwrap() + 12).unwrap() as u32;
+        scene.until(&format!("Current vector pixels at {n}/{d}"), || {
+            scene
+                .samples(window, &[(px, y as u32)])
+                .is_some_and(|v| v[0] == [128, 192, 64])
+        });
+        good(
+            scene
+                .command("xdotool")
+                .args([
+                    "mousemove",
+                    "--window",
+                    &window.to_string(),
+                    &x.to_string(),
+                    &y.to_string(),
+                    "click",
+                    "1",
+                ])
+                .output()
+                .unwrap(),
+        );
+        scene.until("Physical pointer resolves the same logical icon", || {
+            selected(&scene, "density") == vec![item["id"].as_u64().unwrap().to_string()]
+        });
+        focus_desktop(&scene, "density");
+        identity = Some(item["id"].as_u64().unwrap().to_string());
+    }
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+
+#[test]
+fn native_xd52_unsupported_color_metadata_is_recoverable_in_desktop_and_preview() {
+    let mut scene = Scene::new();
+    start_xfconf(&mut scene);
+    std::fs::create_dir(scene.root.join("Desktop")).unwrap();
+    let image = scene.root.join("bad-profile.jpg");
+    // Recognizable APP2 ICC marker: the installed JPEG decoder cannot transform it.
+    std::fs::write(
+        &image,
+        b"\xff\xd8\xff\xe2\0\x10ICC_PROFILE\0\x01\x01\xff\xd9",
+    )
+    .unwrap();
+    let property = "/backdrop/screen0/monitorscreen/workspace0/last-image";
+    good(xfconf_query(
+        &scene,
+        &[
+            "-p",
+            property,
+            "-n",
+            "-t",
+            "string",
+            "-s",
+            image.to_str().unwrap(),
+        ],
+    ));
+    good(xfconf_query(
+        &scene,
+        &[
+            "-p",
+            "/backdrop/screen0/monitorscreen/workspace0/image-style",
+            "-n",
+            "-t",
+            "int",
+            "-s",
+            "3",
+        ],
+    ));
+    scene.start("bad-color", true);
+    scene.until(
+        "Unsupported profile produces a color canvas without terminating desktop",
+        || {
+            scene.state("bad-color").is_some_and(|s| {
+                s["active"] == true
+                    && s["desktop_actions"]["wallpaper"]["images"]
+                        .as_array()
+                        .is_some_and(|a| {
+                            a.iter().any(|i| {
+                                i["state"] == "color-canvas"
+                                    && i["error"]
+                                        .as_str()
+                                        .is_some_and(|e| e.contains("JPEG embedded ICC"))
+                            })
+                        })
+            })
+        },
+    );
+    let prefs = start_desktop_preferences(&mut scene, "bad-preview", "background");
+    scene.until(
+        "Preferences reports rejected metadata without terminating",
+        || {
+            scene.state("bad-preview").is_some_and(|s| {
+                s["preview"]["ready"] == false
+                    && s["error"]
+                        .as_str()
+                        .is_some_and(|e| e.contains("JPEG embedded ICC"))
+            })
+        },
+    );
+    assert!(scene.children[prefs].try_wait().unwrap().is_none());
+    png(&image, [80, 120, 160]);
+    scene.until(
+        "Valid replacement recovers wallpaper without restart",
+        || {
+            scene.state("bad-color").is_some_and(|s| {
+                s["desktop_actions"]["wallpaper"]["images"]
+                    .as_array()
+                    .is_some_and(|a| a.iter().any(|i| i["state"] == "loaded"))
+            })
+        },
+    );
+    scene.until(
+        "Valid replacement recovers native preview without restart",
+        || {
+            scene
+                .state("bad-preview")
+                .is_some_and(|s| s["preview"]["ready"] == true)
+        },
+    );
+    std::fs::write(
+        &image,
+        include_bytes!("fixtures/hex-desktop-unsupported-icc.png"),
+    )
+    .unwrap();
+    scene.until("Unsupported PNG intent is an inline preview error", || {
+        scene.state("bad-preview").is_some_and(|s| {
+            s["preview"]["ready"] == false && s["error"].as_str().is_some_and(|e| e.contains("ICC"))
+        })
+    });
+    assert!(scene.children[prefs].try_wait().unwrap().is_none());
+    assert!(scene.children[1].try_wait().unwrap().is_none());
+    png(&image, [80, 120, 160]);
+    scene.until("Preview recovers again after rejected PNG metadata", || {
+        scene
+            .state("bad-preview")
+            .is_some_and(|s| s["preview"]["ready"] == true)
+    });
+    settings_press(&scene, "bad-preview", "close");
+    assert!(scene.wait_exit(prefs).success());
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}

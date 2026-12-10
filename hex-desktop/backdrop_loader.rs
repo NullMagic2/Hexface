@@ -21,6 +21,8 @@ use std::{
     time::{Duration, Instant},
 };
 pub const MAX_BYTES: usize = crate::png::MAX_PNG_BYTES;
+pub const MAX_DECODED_BYTES: usize =
+    super::assets::MAX_RASTER_EDGE as usize * super::assets::MAX_RASTER_EDGE as usize * 4;
 const MAX_CACHE: usize = 128 * 1024 * 1024;
 const MAX_ACTIVE: usize = 256 * 1024 * 1024;
 const OBSERVE: Duration = Duration::from_millis(100);
@@ -134,6 +136,14 @@ fn check_file(file: &File, expected: &Stamp) -> std::result::Result<(), LoadErro
     Ok(())
 }
 pub fn decode(path: &Path, revision: &Revision, cancel: &Cancellation) -> Loaded {
+    decode_at_edge(path, revision, cancel, None)
+}
+fn decode_at_edge(
+    path: &Path,
+    revision: &Revision,
+    cancel: &Cancellation,
+    edge: Option<u32>,
+) -> Loaded {
     cancel.check()?;
     let Revision::File(expected) = revision else {
         return Err(fail(
@@ -199,7 +209,7 @@ pub fn decode(path: &Path, revision: &Revision, cancel: &Cancellation) -> Loaded
         }
         let dims = backdrop::dimensions(w.round().max(1.0) as u32, h.round().max(1.0) as u32)
             .map_err(|e| fail(FailureKind::Bounds, e))?;
-        if dims.pixel_count() > MAX_BYTES as u64 / 4 {
+        if dims.pixel_count() > MAX_DECODED_BYTES as u64 / 4 {
             return Err(fail(
                 FailureKind::Bounds,
                 "SVG raster exceeds the installed decoded-image budget",
@@ -207,16 +217,16 @@ pub fn decode(path: &Path, revision: &Revision, cancel: &Cancellation) -> Loaded
         }
     }
     let orientation = backdrop::orientation(&bytes).map_err(|e| fail(FailureKind::Malformed, e))?;
-    let pixels = crate::image::decode_image_bytes(
+    let pixels = super::assets::decode(
         &bytes,
         crate::png::PngDecodeOptions {
             max_bytes: MAX_BYTES,
-            max_decoded_bytes: MAX_BYTES,
+            max_decoded_bytes: MAX_DECODED_BYTES,
             ..Default::default()
         },
+        edge,
     )
-    .map_err(|e| fail(FailureKind::Malformed, e))?
-    .first_frame();
+    .map_err(|e| fail(FailureKind::Malformed, e))?;
     cancel.check()?;
     backdrop::dimensions(pixels.dimensions().width(), pixels.dimensions().height())
         .map_err(|e| fail(FailureKind::Bounds, e))?;
@@ -250,6 +260,7 @@ pub struct Completion {
     pub images: Vec<ImageResult>,
 }
 struct Desired {
+    edge: Option<u32>,
     paths: Vec<PathBuf>,
     revisions: Vec<Revision>,
     pending: bool,
@@ -350,7 +361,13 @@ impl Worker {
             generation,
         }
     }
-    pub fn submit(&self, mut paths: Vec<PathBuf>) -> Result<u64> {
+    pub fn submit(&self, paths: Vec<PathBuf>) -> Result<u64> {
+        self.submit_at_edge(paths, None)
+    }
+    pub fn submit_at_edge(&self, mut paths: Vec<PathBuf>, edge: Option<u32>) -> Result<u64> {
+        if edge.is_some_and(|e| e == 0 || e > super::assets::MAX_RASTER_EDGE) {
+            return Err("Wallpaper raster outside budget".into());
+        }
         paths.sort();
         paths.dedup();
         if paths.len() > 64 || paths.iter().any(|p| !p.is_absolute()) {
@@ -366,6 +383,7 @@ impl Worker {
         }
         let generation = self.shared.epoch.fetch_add(1, Ordering::SeqCst) + 1;
         state.desired = Some(Desired {
+            edge,
             paths,
             revisions: vec![],
             pending: true,
@@ -479,6 +497,7 @@ impl Drop for Worker {
     }
 }
 struct Cache {
+    edge: Option<u32>,
     entries: VecDeque<ImageResult>,
     bytes: usize,
 }
@@ -489,8 +508,14 @@ impl Cache {
         revision: &Revision,
         cancel: &Cancellation,
         decoder: &Decoder,
+        edge: Option<u32>,
     ) -> Loaded {
         cancel.check()?;
+        if self.edge != edge {
+            self.entries.clear();
+            self.bytes = 0;
+            self.edge = edge;
+        }
         if let Some(i) = self
             .entries
             .iter()
@@ -501,7 +526,11 @@ impl Cache {
             self.entries.push_back(item);
             return result;
         }
-        let result = decoder(path, revision, cancel);
+        let result = if edge.is_some() {
+            decode_at_edge(path, revision, cancel, edge)
+        } else {
+            decoder(path, revision, cancel)
+        };
         cancel.check()?;
         let stored = match &result {
             Ok(p) => Ok(p.clone()),
@@ -511,7 +540,7 @@ impl Cache {
         let cost = stored
             .as_ref()
             .map_or(0, |p| p.surface().pixels().len() * 4);
-        if cost > MAX_BYTES {
+        if cost > MAX_DECODED_BYTES {
             return Err(fail(
                 FailureKind::Bounds,
                 "Decoded wallpaper exceeds its cache admission budget",
@@ -556,6 +585,7 @@ fn invalidate(shared: &Shared, state: &mut State, revisions: Vec<Revision>) {
 }
 fn run(shared: Arc<Shared>, decoder: Arc<Decoder>) {
     let mut cache = Cache {
+        edge: None,
         entries: VecDeque::new(),
         bytes: 0,
     };
@@ -583,7 +613,7 @@ fn run(shared: Arc<Shared>, decoder: Arc<Decoder>) {
                     ));
                     break;
                 }
-                match cache.get(path, &rev, &cancel, decoder.as_ref()) {
+                match cache.get(path, &rev, &cancel, decoder.as_ref(), None) {
                     Ok(_) => (),
                     Err(LoadError::Failed(f)) => {
                         result = Err(LoadError::Failed(f));
@@ -616,6 +646,7 @@ fn run(shared: Arc<Shared>, decoder: Arc<Decoder>) {
         if pending {
             let generation = shared.epoch.load(Ordering::SeqCst);
             let paths = state.desired.as_ref().unwrap().paths.clone();
+            let edge = state.desired.as_ref().unwrap().edge;
             state.desired.as_mut().unwrap().pending = false;
             drop(state);
             let revisions = paths
@@ -632,7 +663,7 @@ fn run(shared: Arc<Shared>, decoder: Arc<Decoder>) {
             let mut bytes = 0usize;
             let mut cancelled = false;
             for (path, revision) in paths.iter().zip(&revisions) {
-                let result = match cache.get(path, revision, &cancel, decoder.as_ref()) {
+                let result = match cache.get(path, revision, &cancel, decoder.as_ref(), edge) {
                     Ok(p) => {
                         bytes += p.surface().pixels().len() * 4;
                         if bytes > MAX_ACTIVE {

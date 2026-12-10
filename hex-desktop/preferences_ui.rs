@@ -106,6 +106,8 @@ struct State {
     scan_key: Option<String>,
     catalog_paths: Vec<PathBuf>,
     preview_generation: Option<u64>,
+    density_epoch: Rc<std::cell::Cell<u64>>,
+    density_observed: u64,
     preview_path: Option<PathBuf>,
     preview_child: Option<(crate::widget_box::WidgetBoxChildId, crate::Image)>,
     shortcuts: Option<shortcut_settings::Document>,
@@ -440,6 +442,8 @@ impl State {
             scan_key: None,
             catalog_paths: vec![],
             preview_generation: None,
+            density_epoch: Rc::new(std::cell::Cell::new(0)),
+            density_observed: 0,
             preview_path: None,
             preview_child: None,
             shortcuts: None,
@@ -852,7 +856,11 @@ impl State {
         }
         self.preview_snapshot = self.snapshot.clone();
         self.preview_revision = None;
-        self.preview_generation = Some(self.loader.submit(vec![path.clone()])?);
+        let edge = super::assets::physical_edge(
+            PREVIEW_EDGE,
+            self.view.window.widget().get_scale_factor()?,
+        )?;
+        self.preview_generation = Some(self.loader.submit_at_edge(vec![path.clone()], Some(edge))?);
         self.preview_path = Some(path);
         Ok(())
     }
@@ -1088,6 +1096,12 @@ impl State {
         Ok(())
     }
     fn poll(&mut self) -> Result<()> {
+        if self.density_observed != self.density_epoch.get() {
+            self.density_observed = self.density_epoch.get();
+            if let Some(path) = self.preview_path.clone() {
+                self.preview(path)?;
+            }
+        }
         self.topology(false)?;
         if self.control().is_some() && self.value()? != self.loaded {
             self.dirty = true;
@@ -1185,7 +1199,8 @@ impl State {
             }
         }
         if let Some(completion) = self.loader.poll() {
-            if self.preview_generation == Some(completion.generation) {
+            if self.preview_path.is_some() && completion.generation == self.loader.status()[0] {
+                self.preview_generation = Some(completion.generation);
                 for image in completion.images {
                     if self.preview_path.as_ref() != Some(&image.path) {
                         continue;
@@ -1219,6 +1234,11 @@ impl State {
                         }
                         Err(e) => {
                             self.preview_generation = None;
+                            self.preview_revision = None;
+                            if let Some((id, image)) = self.preview_child.take() {
+                                self.view.preview.remove(id)?;
+                                image.widget().destroy();
+                            }
                             self.fail(e);
                         }
                     }
@@ -1288,7 +1308,7 @@ impl State {
     }
     fn status(&self) -> Value {
         let root = self.view.window.widget();
-        json!({"window":root.get_window().map(|w|w.native_window().id()),"section":self.section.label(),"outputs":self.monitors.iter().map(|m|json!({"connector":m.connector,"index":m.index,"screen":m.screen})).collect::<Vec<_>>(),"workspaces":self.spaces,"context":self.context.as_ref().map(|c|json!({"screen":c.screen,"connector":c.connector,"workspace":c.workspace})),"property":self.control().map(|c|&c.path),"properties":self.rows.iter().map(|c|json!({"path":c.path,"label":c.label,"choices":c.choices})).collect::<Vec<_>>(),"bindings":self.bindings.iter().map(|b|json!({"path":b.path,"scope":b.scope,"key":shortcut_settings::key_text(b.key)})).collect::<Vec<_>>(),"value":self.value().ok(),"dirty":self.dirty,"busy":self.ticket.is_some(),"settings":self.snapshot.as_ref().map(|s|s.status()),"folder":self.view.folder.get_text().ok(),"catalog":self.catalog_paths,"preview":{"generation":self.preview_generation,"path":self.preview_path,"ready":self.preview_child.is_some()},"shortcut":self.shortcut_current().map(|b|json!({"path":b.path,"scope":b.scope,"key":shortcut_settings::key_text(b.key),"available":shortcut_settings::active(b.scope,self.mode())})),"error":self.last_error,"result":self.last_result,"controls":self.view.widgets.iter().map(|(id,w)|{let a=w.allocation();let (x,y)=w.translate_coordinates(&root,0,0).ok().flatten().unwrap_or((a.x,a.y));(id.clone(),json!({"visible":w.is_visible(),"sensitive":w.is_sensitive(),"focus":w.is_focus()||self.view.window.get_focus().is_some_and(|f|f.widget_state().is_ancestor(w).unwrap_or(false)),"bounds":[x,y,a.width,a.height]}))}).collect::<BTreeMap<_,_>>()})
+        json!({"window":root.get_window().map(|w|w.native_window().id()),"section":self.section.label(),"outputs":self.monitors.iter().map(|m|json!({"connector":m.connector,"index":m.index,"screen":m.screen})).collect::<Vec<_>>(),"workspaces":self.spaces,"context":self.context.as_ref().map(|c|json!({"screen":c.screen,"connector":c.connector,"workspace":c.workspace})),"property":self.control().map(|c|&c.path),"properties":self.rows.iter().map(|c|json!({"path":c.path,"label":c.label,"choices":c.choices})).collect::<Vec<_>>(),"bindings":self.bindings.iter().map(|b|json!({"path":b.path,"scope":b.scope,"key":shortcut_settings::key_text(b.key)})).collect::<Vec<_>>(),"value":self.value().ok(),"dirty":self.dirty,"busy":self.ticket.is_some(),"settings":self.snapshot.as_ref().map(|s|s.status()),"folder":self.view.folder.get_text().ok(),"catalog":self.catalog_paths,"preview":{"generation":self.preview_generation,"path":self.preview_path,"ready":self.preview_child.is_some()},"shortcut":self.shortcut_current().map(|b|json!({"path":b.path,"scope":b.scope,"key":shortcut_settings::key_text(b.key),"available":shortcut_settings::active(b.scope,self.mode())})),"error":self.last_error,"result":self.last_result,"controls":self.view.widgets.iter().map(|(id,w)|{let a=w.allocation();let (x,y)=w.translate_coordinates(&root,0,0).ok().flatten().unwrap_or((a.x,a.y));(id.clone(),json!({"accessibility":super::accessibility::snapshot(w),"visible":w.is_visible(),"sensitive":w.is_sensitive(),"focus":w.is_focus()||self.view.window.get_focus().is_some_and(|f|f.widget_state().is_ancestor(w).unwrap_or(false)),"bounds":[x,y,a.width,a.height]}))}).collect::<BTreeMap<_,_>>()})
     }
 }
 impl Drop for State {
@@ -1353,6 +1373,10 @@ pub fn command(arguments: impl IntoIterator<Item = String>) -> Result<()> {
         return Err("Desktop settings display unavailable".into());
     }
     let mut state = State::new(runtime.clone(), &display, section)?;
+    let density = state.density_epoch.clone();
+    state.view.window.widget().connect_scale_changed(move |_| {
+        density.set(density.get().wrapping_add(1));
+    });
     let start = Instant::now();
     let mut poll = Instant::now() - POLL;
     while !state.view.window.widget().is_destroyed() && duration.is_none_or(|d| start.elapsed() < d)

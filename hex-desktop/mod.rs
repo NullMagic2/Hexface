@@ -6,8 +6,10 @@
 //! Provenance: xfdesktop 4.20.3 main.c and xfdesktop-application.c, GPL-2.0-or-later;
 //! independently implemented Rust command ordering and desktop startup boundary.
 
+pub mod accessibility;
 mod actions;
 pub mod applications_menu;
+pub mod assets;
 pub mod backdrop;
 pub mod backdrop_loader;
 mod backdrop_resources;

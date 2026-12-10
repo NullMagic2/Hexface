@@ -769,3 +769,33 @@ publish with readback. External file changes refresh an unedited selection; dirt
 visible and must be reloaded. The running desktop imports the changed accelerator file. This is
 application-owned settings/shortcut policy, not a replacement for every libxfce4kbd-private API,
 Xfconf server persistence, a legacy ABI or native Wayland.
+
+
+## Accessible desktop and display integration
+
+Icon cells publish their full labels, icon roles, selected state and active cursor through
+installed HexTk accessible objects. Menus expose captions, menu roles and actual unavailable
+states. Model replacement retires old descendants even when a logical icon ID survives.
+Creation, workspace and layout dialogs use the same keyboard navigation, focus revelation
+and workarea fitting as preferences. This adopts the SDK object services; the installed SDK
+does not supply an external AT-SPI bus bridge, so screen-reader bus interoperability is not
+claimed by these local object checks.
+
+The SDK owns output scale, native backing, popup placement and physical input transforms.
+Desktop vector assets request physical detail at the current exact scale while widget/grid
+sizes stay logical. Native scale notifications retire queued drag/drop and raster work,
+including a round trip between application polls. Density-only model updates preserve icon
+identity and selection. Thumbnail requests choose an advertised standard flavor for the
+physical target; unsupported flavors fall back to the largest available, with bounded
+original-image/vector decode where possible. File reads remain bounded at 16 MiB; wallpaper
+vector rasters have a separate 64 MiB decoded limit (bitmap codecs retain their installed
+16 MiB decoded limit) and shared cache/active budgets.
+
+Wallpapers, custom icons and previews share declared sRGB working assets. Supported embedded
+PNG ICC metadata is decoded once by the installed SDK; alpha survives import. Output profiles
+are applied only by the existing Hexface compositor, after composition, including spanning
+and mixed-output windows. Source caches contain working pixels and never baked output pixels.
+JPEG ICC and unsupported PNG intents are explicit recoverable image errors: the desktop paints
+the configured color canvas, preferences clears an obsolete preview and shows a diagnostic,
+and a valid file replacement recovers without restarting. No decoder failure is a panic or
+process-exit policy. Full accessibility-bus and hardware/Wayland qualification remain separate.

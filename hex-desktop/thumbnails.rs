@@ -122,6 +122,7 @@ pub struct Client {
     owner: Option<String>,
     supported: BTreeSet<(String, String)>,
     flavor: String,
+    raster_edge: u32,
     scheduler: String,
     desired: BTreeMap<String, Input>,
     jobs: BTreeMap<u32, BTreeSet<String>>,
@@ -147,6 +148,7 @@ impl Client {
             owner: None,
             supported: BTreeSet::new(),
             flavor: "normal".into(),
+            raster_edge: super::assets::DEFAULT_ICON_EDGE,
             scheduler: "default".into(),
             desired: BTreeMap::new(),
             jobs: BTreeMap::new(),
@@ -166,6 +168,17 @@ impl Client {
         let mut client = Self::new(home, cache);
         client.address = Some(address);
         client
+    }
+    pub fn raster_edge(&mut self, edge: u32) -> io::Result<()> {
+        if edge == 0 || edge > super::assets::MAX_ICON_RASTER_EDGE {
+            return Err(bad("Thumbnail raster outside budget"));
+        }
+        if edge != self.raster_edge {
+            self.reset();
+            self.raster_edge = edge;
+            self.retry = Instant::now();
+        }
+        Ok(())
     }
     fn reset(&mut self) {
         self.dequeue();
@@ -220,14 +233,26 @@ impl Client {
             return Err(bad("Thumbnail GetFlavors reply"));
         };
         let flavors = strings(flavors)?;
-        self.flavor = if flavors.iter().any(|s| s == "large") {
-            "large"
-        } else if flavors.iter().any(|s| s == "normal") {
-            "normal"
-        } else {
-            return Err(bad("No supported standard thumbnail flavor"));
-        }
-        .into();
+        let sizes = [
+            ("normal", 128),
+            ("large", 256),
+            ("x-large", 512),
+            ("xx-large", 1024),
+        ];
+        self.flavor = sizes
+            .iter()
+            .find(|(name, edge)| {
+                *edge >= self.raster_edge.max(256) && flavors.iter().any(|f| f == name)
+            })
+            .or_else(|| {
+                sizes
+                    .iter()
+                    .rev()
+                    .find(|(name, _)| flavors.iter().any(|f| f == name))
+            })
+            .ok_or_else(|| bad("No supported standard thumbnail flavor"))?
+            .0
+            .into();
         let result = call(&mut bus, &target, PATH, SERVICE, "GetSchedulers", vec![])?;
         let [schedulers] = result.as_slice() else {
             return Err(bad("Thumbnail GetSchedulers reply"));
@@ -497,10 +522,17 @@ impl Client {
             .filter(|_| self.desired.get(&item.uri).is_some_and(Input::current))
         {
             // Source SVG previews use the original vector file, not a stale raster cache.
-            let pixels = if item.mime == "image/svg+xml" {
+            let pixels = if item.mime == "image/svg+xml"
+                || (item.mime.starts_with("image/")
+                    && c.pixels
+                        .dimensions()
+                        .width()
+                        .max(c.pixels.dimensions().height())
+                        < self.raster_edge)
+            {
                 item.path
                     .as_ref()
-                    .and_then(|p| metadata::custom_icon(p).ok())
+                    .and_then(|p| metadata::custom_icon_at_edge(p, self.raster_edge).ok())
             } else {
                 Some(c.pixels.clone())
             };
@@ -512,7 +544,7 @@ impl Client {
         }
     }
     pub fn status(&self) -> serde_json::Value {
-        serde_json::json!({"owner":self.owner,"flavor":self.flavor,"scheduler":self.scheduler,"pending_handles":self.jobs.len(),"ready":self.images.len(),"queues":self.queues,"dequeues":self.dequeues,"cache_deletions":self.deletions,"ignored_signals":self.ignored,"error":self.error})
+        serde_json::json!({"owner":self.owner,"flavor":self.flavor,"raster_edge":self.raster_edge,"scheduler":self.scheduler,"pending_handles":self.jobs.len(),"ready":self.images.len(),"queues":self.queues,"dequeues":self.dequeues,"cache_deletions":self.deletions,"ignored_signals":self.ignored,"error":self.error})
     }
 }
 impl Drop for Client {
@@ -521,7 +553,10 @@ impl Drop for Client {
     }
 }
 pub fn cache_paths(home: &Path, cache: &Path, flavor: &str, uri: &str) -> io::Result<[PathBuf; 2]> {
-    if !["normal", "large"].contains(&flavor) || !home.is_absolute() || !cache.is_absolute() {
+    if !["normal", "large", "x-large", "xx-large"].contains(&flavor)
+        || !home.is_absolute()
+        || !cache.is_absolute()
+    {
         return Err(bad("Thumbnail cache roots/flavor"));
     }
     let name = format!("{}.png", md5(uri.as_bytes()));

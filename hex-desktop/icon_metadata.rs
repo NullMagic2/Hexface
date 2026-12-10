@@ -296,6 +296,9 @@ impl Item {
     }
 }
 pub(super) fn custom_icon(path: &Path) -> io::Result<Arc<ImagePixels>> {
+    custom_icon_at_edge(path, super::assets::DEFAULT_ICON_EDGE)
+}
+pub(super) fn custom_icon_at_edge(path: &Path, edge: u32) -> io::Result<Arc<ImagePixels>> {
     let bytes = read(path, MAX_ICON_BYTES)?;
     if crate::svg::is_svg(&bytes) {
         let document = crate::svg::SvgDocument::parse(&bytes).map_err(|e| bad(&e.to_string()))?;
@@ -311,16 +314,16 @@ pub(super) fn custom_icon(path: &Path) -> io::Result<Arc<ImagePixels>> {
             return Err(bad("Custom SVG icon raster bound"));
         }
     }
-    let image = crate::image::decode_image_bytes(
+    let image = super::assets::decode(
         &bytes,
         crate::png::PngDecodeOptions {
             max_bytes: MAX_ICON_BYTES,
             max_decoded_bytes: 4 * 1024 * 1024,
             ..Default::default()
         },
+        Some(edge),
     )
-    .map_err(|e| bad(&e.to_string()))?
-    .first_frame();
+    .map_err(|e| bad(&e.to_string()))?;
     if image.dimensions().pixel_count() > 1024 * 1024 {
         return Err(bad("Custom icon raster bound"));
     }
@@ -357,6 +360,23 @@ pub fn observe(
     languages: &[String],
     hidden_names: &BTreeSet<Vec<u8>>,
     thumbnails: bool,
+) -> io::Result<Item> {
+    observe_at_edge(
+        path,
+        dirs,
+        languages,
+        hidden_names,
+        thumbnails,
+        super::assets::DEFAULT_ICON_EDGE,
+    )
+}
+pub fn observe_at_edge(
+    path: &Path,
+    dirs: &DesktopDirectories,
+    languages: &[String],
+    hidden_names: &BTreeSet<Vec<u8>>,
+    thumbnails: bool,
+    edge: u32,
 ) -> io::Result<Item> {
     let meta = std::fs::symlink_metadata(path)?;
     let target = std::fs::metadata(path).ok();
@@ -418,7 +438,7 @@ pub fn observe(
         let path = PathBuf::from(&icon);
         if path.is_absolute() {
             dependency(&path, &mut dependencies);
-            match custom_icon(&path) {
+            match custom_icon_at_edge(&path, edge) {
                 Ok(p) => custom = Some(p),
                 Err(e) => error = Some(e.to_string()),
             }
@@ -460,7 +480,7 @@ pub fn observe(
             let stamp = Stamp::at(&file);
             dependency(&file, &mut dependencies);
             if stamp.is_some() {
-                if let Ok(pixels) = custom_icon(&file) {
+                if let Ok(pixels) = custom_icon_at_edge(&file, edge) {
                     custom = Some(pixels);
                     break;
                 }

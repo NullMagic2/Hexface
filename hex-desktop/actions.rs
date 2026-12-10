@@ -210,6 +210,7 @@ pub(super) struct Actions {
     file_diagnostics: Vec<String>,
     file_events: Vec<super::file_model::Event>,
     file_generation: u64,
+    file_source: Option<super::file_model::Source>,
     position_worker: super::icon_positions::Worker,
     positions: Option<super::icon_positions::Document>,
     position_error: Option<String>,
@@ -220,6 +221,8 @@ pub(super) struct Actions {
     layout_loader: super::layout_migration::Worker,
     layout_request: Option<super::layout_migration::Request>,
     layout_epoch: u64,
+    density_epoch: Rc<std::cell::Cell<u64>>,
+    density_observed: u64,
     layout_loaded: Option<super::layout_migration::Update>,
     layout_dialog: Option<LayoutDialog>,
     layout_answers: Rc<RefCell<VecDeque<(LayoutChoice, i32)>>>,
@@ -320,6 +323,7 @@ impl Actions {
             file_diagnostics: vec![],
             file_events: vec![],
             file_generation: 0,
+            file_source: None,
             position_worker: super::icon_positions::Worker::new({
                 let roots = crate::uri_launcher::DesktopDirectories::from_environment();
                 roots
@@ -341,6 +345,8 @@ impl Actions {
             layout_loader: super::layout_migration::Worker::new(),
             layout_request: None,
             layout_epoch: 0,
+            density_epoch: Rc::new(std::cell::Cell::new(0)),
+            density_observed: 0,
             layout_loaded: None,
             layout_dialog: None,
             layout_answers: Rc::new(RefCell::new(VecDeque::new())),
@@ -523,6 +529,10 @@ impl Actions {
             8,
             (monitor.geometry.height as i32 - 64).max(8),
         )?;
+        let epoch = self.density_epoch.clone();
+        window.widget().connect_scale_changed(move |_| {
+            epoch.set(epoch.get().wrapping_add(1));
+        });
         self.views.push(View {
             key: key.into(),
             output: monitor.plug_name.clone(),
@@ -572,6 +582,7 @@ impl Actions {
                 view.primary = true;
             }
         }
+        self.watch_files()?;
         self.refresh_icons(false)
     }
     fn cancel_paste(&mut self) {
@@ -608,18 +619,47 @@ impl Actions {
         // Source hints are adjacent to the action profile, independent of display scaling.
         let source = super::file_model::Source {
             hints: self.path.with_extension("metadata.json"),
+            raster_edge: self
+                .views
+                .iter()
+                .map(|v| super::assets::physical_edge(self.icon_size() as u32, v.scale))
+                .collect::<Result<Vec<_>>>()?
+                .into_iter()
+                .max()
+                .unwrap_or(super::assets::DEFAULT_ICON_EDGE),
+            raster_epoch: self.density_epoch.get(),
             ..source
         };
+        let density_only = self.file_source.as_ref().is_some_and(|old| {
+            let mut same = source.clone();
+            same.raster_edge = old.raster_edge;
+            same.raster_epoch = old.raster_epoch;
+            same == *old
+        });
+        self.file_source = Some(source.clone());
         let generation = self.file_worker.submit(source)?;
         if self.file_generation != generation {
             self.file_generation = generation;
-            self.file_items.clear();
+            if !density_only {
+                self.file_items.clear();
+            }
             self.file_error = None;
         }
         Ok(())
     }
     pub(super) fn poll_files(&mut self) -> Result<()> {
         self.current()?;
+        if self.density_observed != self.density_epoch.get() {
+            self.density_observed = self.density_epoch.get();
+            self.dnd.cancel("Desktop density changed");
+            self.close();
+            for view in &mut self.views {
+                view.scale = view.window.widget().get_scale_factor()?;
+                view.scroll.cancel();
+            }
+            self.watch_files()?;
+            self.refresh_icons(false)?;
+        }
         let mut changed = false;
         let caps = self.file_actions.status();
         if caps.revision != self.file_caps.revision {
@@ -1074,6 +1114,7 @@ impl Actions {
             dialog.window().widget().destroy();
         });
         dialog.window().widget().show_all()?;
+        super::accessibility::dialog(&self.runtime, &self.display, &dialog.window())?;
         self.layout_dialog = Some(LayoutDialog {
             dialog,
             choice,
@@ -1483,6 +1524,14 @@ impl Actions {
                     );
                     cell.widget()
                         .set_name(Some(&format!("hex-desktop-icon-{}", item.id)))?;
+                    super::accessibility::name(
+                        &cell.widget(),
+                        &item.label,
+                        crate::accessibility::AccessibleRole::ICON,
+                    )?;
+                    cell.widget()
+                        .get_accessible()?
+                        .set_description(Some(&item.tooltip));
                     cell.widget().set_size_request(
                         placement.bounds.width as i32,
                         placement.bounds.height as i32,
@@ -3409,6 +3458,7 @@ impl Actions {
             d.window().widget().destroy();
         });
         dialog.window().widget().show_all()?;
+        super::accessibility::dialog(&self.runtime, &self.display, &dialog.window())?;
         self.workspace_dialog = Some(WorkspaceDialog {
             dialog,
             buttons: vec![
@@ -3921,6 +3971,9 @@ impl Actions {
                         .push(json!({"caption":"Desktop Settings","enabled":true}));
                 }
             }
+            for popup in &self.menus {
+                super::accessibility::menu(popup)?;
+            }
             menu.widget().show_all()?;
             menu.attach_to_widget(&window.widget(), None)?;
             let native = window
@@ -4355,6 +4408,11 @@ impl Actions {
         Ok(())
     }
     pub(super) fn callbacks(&mut self, settings: &super::settings::Worker) -> Vec<Action> {
+        for popup in &self.menus {
+            if let Err(e) = super::accessibility::menu(popup) {
+                self.error = Some(e.to_string());
+            }
+        }
         if self.popup_app_revision.is_some_and(|r| {
             self.applications_worker
                 .snapshot()
@@ -4588,12 +4646,12 @@ impl Actions {
             let widget=menu.widget();
             json!({"window":widget.get_window().map(|w|w.native_window().id()),"mapped":widget.get_mapped(),"items":menu.shell().items().iter().map(|item|{
                 let w=item.widget();let a=w.allocation();let (x,y)=w.translate_coordinates(&widget,0,0).ok().flatten().unwrap_or((a.x,a.y));
-                json!({"caption":item.get_label().ok().flatten(),"sensitive":w.is_sensitive(),"selected":item.is_selected(),"image":item.button().image().is_some(),"bounds":[x,y,a.width,a.height]})
+                json!({"accessibility":super::accessibility::snapshot(&w),"caption":item.get_label().ok().flatten(),"sensitive":w.is_sensitive(),"selected":item.is_selected(),"image":item.button().image().is_some(),"bounds":[x,y,a.width,a.height]})
             }).collect::<Vec<_>>()})
         }).collect::<Vec<_>>())
     }
     pub(super) fn status(&self) -> Value {
-        json!({"applications_menu":self.applications_status(),"window_list":self.window_list_status(),"media":{"busy":self.media_worker.busy(),"notifications":"disabled","outcomes":self.media_outcomes},"clipboard":{"owner":self.clipboard.owner,"can_paste":self.clipboard.can_paste,"busy":self.paste_worker.busy()||self.paste_destination.is_some(),"error":self.clipboard.error,"outcomes":self.transfer_outcomes},"creation":{"prompt":self.creation_prompt.as_ref().map(|p|p.status()),"busy":self.creation_job.is_some(),"catalog":self.creation_catalog_status(),"outcomes":self.creation_outcomes},"launcher_editor":{"busy":self.launcher_job.is_some(),"outcomes":self.launcher_outcomes},"drag_drop":self.dnd.status(),"input":{"error":self.input_error,"actions":super::input::capabilities_json(self.icon_mode(),self.views.iter().map(|v|v.scroll.selected().len()).sum(),self.caps())},"activation":{"owner":self.file_caps.owner,"fdo_owner":self.file_caps.fdo_owner,"available":self.file_caps.available(),"outcomes":self.file_outcomes.iter().map(|o|json!({"serial":o.serial,"accepted":o.accepted,"error":o.error,"uncertain":o.uncertain,"state":if o.uncertain{"uncertain"}else if o.error.is_some(){"rejected"}else{"admitted"},"completed_io":false})).collect::<Vec<_>>()},"layouts":self.layout_status(),"icon_mode":self.icon_mode(),"window_icons":{"error":self.window_error,"records":self.window_model.records.values().map(|r|json!({"id":r.identity,"window":r.window.id,"title":r.window.title,"workspace":r.window.workspace,"minimized":r.window.minimized,"skip":r.window.skip})).collect::<Vec<_>>()},"cycling":self.cycles.borrow().status(),"wallpaper":self.renderer.status(),"spanning":{"controller":self.span_controller.key(),"prefix":self.span_prefix()},"profile":self.path,"workspace_generation":self.workspace_generation,"workspaces":{"numbers":self.workspaces.workspaces,"active":self.workspaces.active,"fallback":self.workspaces.fallback},"backdrop_keys":self.views.iter().map(|v|json!({"output":v.output,"prefix":self.backdrop_prefix(&v.output)})).collect::<Vec<_>>(),"backdrops":self.policy.value()["backdrops"],"menu":{"popups":self.menu_popups_status(),"context":self.popup_context,"output":self.popup_output,"focus_returned":self.focus_returned,"target_ids":self.popup_ids.iter().map(|(id,_)|id).collect::<Vec<_>>(),"primary":self.kind,"open":self.menus.first().is_some_and(|m|m.widget().get_mapped()),"window":self.menus.first().and_then(|m|m.widget().get_window()).map(|w|w.native_window().id()),"items":self.items},"positions":{"loaded":self.positions.is_some(),"read_only":self.position_read_only,"error":self.position_error,"warning":self.position_warning,"layout_error":self.layout_error,"configs":self.positions.as_ref().map(|p|p.configs.len())},"file_model":{"directory":self.directory,"generation":self.file_generation,"records":self.file_items.iter().map(|i|i.status()).collect::<Vec<_>>(),"error":self.file_error,"diagnostics":self.file_diagnostics,"events":self.file_events.iter().map(|e|json!({"kind":e.kind,"id":e.id,"old_uri":e.old_uri,"uri":e.uri})).collect::<Vec<_>>()},"icons":self.views.iter().map(|v|json!({"output":v.output,"grid":v.grid.as_ref().map(|g|json!({"workarea":[g.area.x,g.area.y,g.area.width,g.area.height],"rows":g.rows,"cols":g.cols,"slot":g.slot,"gravity":g.gravity})),"scroll_y":v.scroll.status()["offset"][1],"scroll":v.scroll.status(),"items":v.icons.iter().map(|c|{let w=c.cell.widget();let a=w.allocation();let (x,y)=w.translate_coordinates(&v.root.widget(),0,0).ok().flatten().unwrap_or((a.x,a.y));let mut item=c.item.status();item["opacity"]=json!(c.cell.widget().get_opacity());item["regular"]=json!(matches!(c.item.kind,super::icon_policy::Kind::File{..}));item["resolved_icon"]=json!(c.icon);item["tooltip_enabled"]=json!(c.tooltip);item["theme_revision"]=json!(c.theme);item["bounds"]=json!([x,y,a.width,a.height]);item["cell"]=json!([c.placement.cell.row,c.placement.cell.col]);item["page"]=json!(c.placement.page);item}).collect::<Vec<_>>()})).collect::<Vec<_>>(),"error":self.error})
+        json!({"applications_menu":self.applications_status(),"window_list":self.window_list_status(),"media":{"busy":self.media_worker.busy(),"notifications":"disabled","outcomes":self.media_outcomes},"clipboard":{"owner":self.clipboard.owner,"can_paste":self.clipboard.can_paste,"busy":self.paste_worker.busy()||self.paste_destination.is_some(),"error":self.clipboard.error,"outcomes":self.transfer_outcomes},"creation":{"prompt":self.creation_prompt.as_ref().map(|p|p.status()),"busy":self.creation_job.is_some(),"catalog":self.creation_catalog_status(),"outcomes":self.creation_outcomes},"launcher_editor":{"busy":self.launcher_job.is_some(),"outcomes":self.launcher_outcomes},"drag_drop":self.dnd.status(),"input":{"error":self.input_error,"actions":super::input::capabilities_json(self.icon_mode(),self.views.iter().map(|v|v.scroll.selected().len()).sum(),self.caps())},"activation":{"owner":self.file_caps.owner,"fdo_owner":self.file_caps.fdo_owner,"available":self.file_caps.available(),"outcomes":self.file_outcomes.iter().map(|o|json!({"serial":o.serial,"accepted":o.accepted,"error":o.error,"uncertain":o.uncertain,"state":if o.uncertain{"uncertain"}else if o.error.is_some(){"rejected"}else{"admitted"},"completed_io":false})).collect::<Vec<_>>()},"layouts":self.layout_status(),"icon_mode":self.icon_mode(),"window_icons":{"error":self.window_error,"records":self.window_model.records.values().map(|r|json!({"id":r.identity,"window":r.window.id,"title":r.window.title,"workspace":r.window.workspace,"minimized":r.window.minimized,"skip":r.window.skip})).collect::<Vec<_>>()},"cycling":self.cycles.borrow().status(),"wallpaper":self.renderer.status(),"spanning":{"controller":self.span_controller.key(),"prefix":self.span_prefix()},"profile":self.path,"workspace_generation":self.workspace_generation,"workspaces":{"numbers":self.workspaces.workspaces,"active":self.workspaces.active,"fallback":self.workspaces.fallback},"backdrop_keys":self.views.iter().map(|v|json!({"output":v.output,"prefix":self.backdrop_prefix(&v.output)})).collect::<Vec<_>>(),"backdrops":self.policy.value()["backdrops"],"menu":{"popups":self.menu_popups_status(),"context":self.popup_context,"output":self.popup_output,"focus_returned":self.focus_returned,"target_ids":self.popup_ids.iter().map(|(id,_)|id).collect::<Vec<_>>(),"primary":self.kind,"open":self.menus.first().is_some_and(|m|m.widget().get_mapped()),"window":self.menus.first().and_then(|m|m.widget().get_window()).map(|w|w.native_window().id()),"items":self.items},"positions":{"loaded":self.positions.is_some(),"read_only":self.position_read_only,"error":self.position_error,"warning":self.position_warning,"layout_error":self.layout_error,"configs":self.positions.as_ref().map(|p|p.configs.len())},"file_model":{"directory":self.directory,"generation":self.file_generation,"records":self.file_items.iter().map(|i|i.status()).collect::<Vec<_>>(),"error":self.file_error,"diagnostics":self.file_diagnostics,"events":self.file_events.iter().map(|e|json!({"kind":e.kind,"id":e.id,"old_uri":e.old_uri,"uri":e.uri})).collect::<Vec<_>>()},"icons":self.views.iter().map(|v|json!({"output":v.output,"grid":v.grid.as_ref().map(|g|json!({"workarea":[g.area.x,g.area.y,g.area.width,g.area.height],"rows":g.rows,"cols":g.cols,"slot":g.slot,"gravity":g.gravity})),"scroll_y":v.scroll.status()["offset"][1],"scroll":v.scroll.status(),"items":v.icons.iter().map(|c|{let w=c.cell.widget();let a=w.allocation();let (x,y)=w.translate_coordinates(&v.root.widget(),0,0).ok().flatten().unwrap_or((a.x,a.y));let mut item=c.item.status();item["accessibility"]=super::accessibility::snapshot(&w);item["density"]=json!({"numerator":v.scale.numerator(),"denominator":v.scale.denominator(),"physical_icon_edge":super::assets::physical_edge(c.size as u32,v.scale).ok()});item["opacity"]=json!(c.cell.widget().get_opacity());item["regular"]=json!(matches!(c.item.kind,super::icon_policy::Kind::File{..}));item["resolved_icon"]=json!(c.icon);item["tooltip_enabled"]=json!(c.tooltip);item["theme_revision"]=json!(c.theme);item["bounds"]=json!([x,y,a.width,a.height]);item["cell"]=json!([c.placement.cell.row,c.placement.cell.col]);item["page"]=json!(c.placement.page);item}).collect::<Vec<_>>()})).collect::<Vec<_>>(),"error":self.error})
     }
     pub(super) fn retire_views(&mut self) {
         self.applications_worker.shutdown();

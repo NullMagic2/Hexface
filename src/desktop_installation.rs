@@ -432,6 +432,14 @@ impl DesktopComponentInstallation {
                 let _ = std::fs::remove_file(temporary);
                 return Err(error.into());
             }
+            if let Ok(staged) = std::fs::symlink_metadata(&temporary) {
+                use std::os::unix::fs::MetadataExt;
+                let image = std::fs::metadata(&self.executable)?;
+                if !staged.is_file() || staged.dev() != image.dev() || staged.ino() != image.ino() {
+                    return Err(Error::Invalid("desktop staging link changed"));
+                }
+                std::fs::remove_file(&temporary)?;
+            }
         }
         Ok(())
     }

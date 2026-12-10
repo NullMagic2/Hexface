@@ -497,6 +497,7 @@ impl Cache {
 #[derive(Clone)]
 pub struct Snapshot {
     pub generation: u64,
+    pub thumbnail: Option<super::capabilities::Observation>,
     pub directory: Option<PathBuf>,
     pub items: Vec<Item>,
     pub events: Vec<Event>,
@@ -636,6 +637,14 @@ fn run(shared: Arc<Shared>) {
                     published_epoch = epoch;
                     state.completion = Some(Snapshot {
                         generation: epoch,
+                        thumbnail: if error.is_none() {
+                            cache
+                                .thumbnailer
+                                .as_ref()
+                                .map(super::thumbnails::Client::observation)
+                        } else {
+                            None
+                        },
                         directory,
                         items,
                         events,

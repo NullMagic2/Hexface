@@ -295,11 +295,19 @@ impl Service {
             {
                 let args = arguments(args)?;
                 let outcome = match parse(args.into_iter().skip(1)) {
-                    Ok(Invocation::Run(options)) => match options.action {
-                        Some(action) => execute(action).map(|_| String::new()),
-                        None => Err("hex-desktop is already running".into()),
-                    },
+                    Ok(Invocation::Run(options)) => {
+                        super::capabilities::validate_start(options.backend, &options.required)
+                            .and_then(|_| match options.action {
+                                Some(action) => execute(action).map(|_| String::new()),
+                                None => Err("hex-desktop is already running".into()),
+                            })
+                    }
                     Ok(Invocation::Help) => Ok(super::HELP.to_owned()),
+                    Ok(Invocation::Capabilities(backend)) => {
+                        Ok(super::capabilities::Manifest::pure(backend)
+                            .value()
+                            .to_string())
+                    }
                     Ok(Invocation::Version) => Ok(format!(
                         "Hex-desktop {}\nNative backend: Linux/X11; native Wayland not implemented\n",
                         super::VERSION

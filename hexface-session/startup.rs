@@ -523,8 +523,12 @@ impl StartupPlan {
         environment: &SessionEnvironment,
         bootstrap: &[ChildSpec],
     ) -> io::Result<()> {
+        let component = executable.parent().map(|p| p.join("hex-desktop"));
         let mut roles = BTreeSet::new();
         for child in bootstrap {
+            if component.as_deref() == Some(child.program.as_path()) {
+                roles.insert("--desktop".to_string());
+            }
             if same_program(&child.program, executable) {
                 if child.arguments.iter().any(|a| a == "--session") {
                     roles.insert("--panel".into());
@@ -560,12 +564,16 @@ impl StartupPlan {
                     continue;
                 }
             }
-            let role = match program {
-                "xfwm4" => Some("--window-manager"),
-                "xfsettingsd" => Some("--settings-daemon"),
-                "xfce4-panel" => Some("--panel"),
-                "xfdesktop" => Some("--desktop"),
-                _ => None,
+            let role = if component.as_deref() == Some(Path::new(&client.command[0])) {
+                Some("--desktop")
+            } else {
+                match program {
+                    "xfwm4" => Some("--window-manager"),
+                    "xfsettingsd" => Some("--settings-daemon"),
+                    "xfce4-panel" => Some("--panel"),
+                    "xfdesktop" => Some("--desktop"),
+                    _ => None,
+                }
             };
             if let Some(role) = role {
                 if !roles.insert(role.into()) {

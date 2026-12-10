@@ -61,6 +61,7 @@ struct View {
     text: Entry,
     detail: Label,
     notice: Label,
+    capabilities: Label,
     apply: Button,
     reset: Button,
     folder: Entry,
@@ -225,6 +226,14 @@ impl State {
         let output = combo(&root, "Display", "output", &mut widgets)?;
         let workspace = combo(&root, "Workspace", "workspace", &mut widgets)?;
         let property = combo(&root, "Setting", "property", &mut widgets)?;
+        let capabilities = Label::new("Checking feature availability…");
+        capabilities.set_line_wrap(true)?;
+        super::accessibility::name(
+            &capabilities.widget(),
+            "Desktop feature availability",
+            crate::accessibility::AccessibleRole::STATUSBAR,
+        )?;
+        pack(&root, OwnedWidget::new(capabilities.clone()))?;
         let detail = Label::new("");
         detail.set_line_wrap(true)?;
         pack(&root, OwnedWidget::new(detail.clone()))?;
@@ -399,6 +408,7 @@ impl State {
                 text,
                 detail,
                 notice,
+                capabilities,
                 apply,
                 reset,
                 folder,
@@ -1096,6 +1106,10 @@ impl State {
         Ok(())
     }
     fn poll(&mut self) -> Result<()> {
+        let notice = super::capabilities::Manifest::settings(self.snapshot.as_ref());
+        if self.view.capabilities.text() != notice.settings_notice() {
+            self.view.capabilities.set_text(notice.settings_notice())?;
+        }
         if self.density_observed != self.density_epoch.get() {
             self.density_observed = self.density_epoch.get();
             if let Some(path) = self.preview_path.clone() {
@@ -1308,7 +1322,7 @@ impl State {
     }
     fn status(&self) -> Value {
         let root = self.view.window.widget();
-        json!({"window":root.get_window().map(|w|w.native_window().id()),"section":self.section.label(),"outputs":self.monitors.iter().map(|m|json!({"connector":m.connector,"index":m.index,"screen":m.screen})).collect::<Vec<_>>(),"workspaces":self.spaces,"context":self.context.as_ref().map(|c|json!({"screen":c.screen,"connector":c.connector,"workspace":c.workspace})),"property":self.control().map(|c|&c.path),"properties":self.rows.iter().map(|c|json!({"path":c.path,"label":c.label,"choices":c.choices})).collect::<Vec<_>>(),"bindings":self.bindings.iter().map(|b|json!({"path":b.path,"scope":b.scope,"key":shortcut_settings::key_text(b.key)})).collect::<Vec<_>>(),"value":self.value().ok(),"dirty":self.dirty,"busy":self.ticket.is_some(),"settings":self.snapshot.as_ref().map(|s|s.status()),"folder":self.view.folder.get_text().ok(),"catalog":self.catalog_paths,"preview":{"generation":self.preview_generation,"path":self.preview_path,"ready":self.preview_child.is_some()},"shortcut":self.shortcut_current().map(|b|json!({"path":b.path,"scope":b.scope,"key":shortcut_settings::key_text(b.key),"available":shortcut_settings::active(b.scope,self.mode())})),"error":self.last_error,"result":self.last_result,"controls":self.view.widgets.iter().map(|(id,w)|{let a=w.allocation();let (x,y)=w.translate_coordinates(&root,0,0).ok().flatten().unwrap_or((a.x,a.y));(id.clone(),json!({"accessibility":super::accessibility::snapshot(w),"visible":w.is_visible(),"sensitive":w.is_sensitive(),"focus":w.is_focus()||self.view.window.get_focus().is_some_and(|f|f.widget_state().is_ancestor(w).unwrap_or(false)),"bounds":[x,y,a.width,a.height]}))}).collect::<BTreeMap<_,_>>()})
+        json!({"capability_manifest":super::capabilities::Manifest::settings(self.snapshot.as_ref()).value(),"window":root.get_window().map(|w|w.native_window().id()),"section":self.section.label(),"outputs":self.monitors.iter().map(|m|json!({"connector":m.connector,"index":m.index,"screen":m.screen})).collect::<Vec<_>>(),"workspaces":self.spaces,"context":self.context.as_ref().map(|c|json!({"screen":c.screen,"connector":c.connector,"workspace":c.workspace})),"property":self.control().map(|c|&c.path),"properties":self.rows.iter().map(|c|json!({"path":c.path,"label":c.label,"choices":c.choices})).collect::<Vec<_>>(),"bindings":self.bindings.iter().map(|b|json!({"path":b.path,"scope":b.scope,"key":shortcut_settings::key_text(b.key)})).collect::<Vec<_>>(),"value":self.value().ok(),"dirty":self.dirty,"busy":self.ticket.is_some(),"settings":self.snapshot.as_ref().map(|s|s.status()),"folder":self.view.folder.get_text().ok(),"catalog":self.catalog_paths,"preview":{"generation":self.preview_generation,"path":self.preview_path,"ready":self.preview_child.is_some()},"shortcut":self.shortcut_current().map(|b|json!({"path":b.path,"scope":b.scope,"key":shortcut_settings::key_text(b.key),"available":shortcut_settings::active(b.scope,self.mode())})),"error":self.last_error,"result":self.last_result,"controls":self.view.widgets.iter().map(|(id,w)|{let a=w.allocation();let (x,y)=w.translate_coordinates(&root,0,0).ok().flatten().unwrap_or((a.x,a.y));(id.clone(),json!({"accessibility":super::accessibility::snapshot(w),"visible":w.is_visible(),"sensitive":w.is_sensitive(),"focus":w.is_focus()||self.view.window.get_focus().is_some_and(|f|f.widget_state().is_ancestor(w).unwrap_or(false)),"bounds":[x,y,a.width,a.height]}))}).collect::<BTreeMap<_,_>>()})
     }
 }
 impl Drop for State {
@@ -1327,9 +1341,13 @@ pub fn command(arguments: impl IntoIterator<Item = String>) -> Result<()> {
     let mut duration = None;
     while let Some(arg) = args.next() {
         match arg.as_str() {
+            "--capabilities" => {
+                println!("{}", super::capabilities::Manifest::pure(None).value());
+                return Ok(());
+            }
             "--help" | "-h" => {
                 println!(
-                    "Hex-desktop Settings\n--display DISPLAY --section background|icons|menus|shortcuts --status-file PATH --duration SECONDS"
+                    "Hex-desktop Settings (HexTk)\n--capabilities: read support without opening a display\n--display DISPLAY --section background|icons|menus|shortcuts --status-file PATH --duration SECONDS"
                 );
                 return Ok(());
             }
@@ -1359,6 +1377,11 @@ pub fn command(arguments: impl IntoIterator<Item = String>) -> Result<()> {
     if std::env::var("XDG_SESSION_TYPE").as_deref() == Ok("wayland") {
         return Err("Native Wayland settings transport remains XD57–XD64".into());
     }
+    let installed = super::installation::Installation::from_current()?;
+    let _activity = installed
+        .as_ref()
+        .map(|i| i.activity("settings"))
+        .transpose()?;
     let runtime = ApplicationRuntime::default();
     let init = GtkInitialization::new(&runtime);
     let mut gui = vec![

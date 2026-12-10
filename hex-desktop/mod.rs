@@ -13,6 +13,7 @@ pub mod assets;
 pub mod backdrop;
 pub mod backdrop_loader;
 mod backdrop_resources;
+pub mod capabilities;
 pub mod cycle_catalog;
 mod cycle_runtime;
 pub mod cycling;
@@ -24,8 +25,10 @@ pub mod icon_policy;
 pub mod icon_positions;
 mod icon_viewport;
 pub mod input;
+pub mod installation;
 pub mod layout_assignment;
 pub mod layout_migration;
+pub mod managed;
 pub mod monitors;
 pub mod names;
 mod native;
@@ -52,10 +55,12 @@ pub use service::{INTERFACE, PATH, SERVICE, Service, Startup, acquire};
 
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
-pub const HELP: &str = "Hex-desktop — native Rust desktop component\n\
+pub const HELP: &str = "Hex-desktop — native Rust desktop using HexTk\n\
 Usage: hex-desktop [OPTIONS]\n\
   -h, --help                   Show this help without starting a desktop\n\
   -V, --version                Show version and backend capabilities\n\
+      --capabilities           Pure support/intent/availability inventory\n\
+      --require-feature ID     Require compiled support before startup mutation\n\
   -Q, --quit                   Quit the current desktop\n\
   -R, --reload                 Reload desktop settings\n\
   -N, --next                   Advance enabled wallpaper cycles\n\
@@ -85,10 +90,33 @@ pub fn command(arguments: impl IntoIterator<Item = String>) -> Result<()> {
             );
             Ok(())
         }
-        Invocation::Run(options) => match acquire(options)? {
-            Startup::Remote => Ok(()),
-            Startup::Primary { options, service } => native::run(options, service),
-        },
+        Invocation::Capabilities(backend) => {
+            println!("{}", capabilities::Manifest::pure(backend).value());
+            Ok(())
+        }
+        Invocation::Run(options) => {
+            capabilities::validate_start(
+                options.backend.or_else(|| {
+                    if std::env::var("XDG_SESSION_TYPE").as_deref() == Ok("wayland") {
+                        Some(Backend::Wayland)
+                    } else {
+                        None
+                    }
+                }),
+                &options.required,
+            )?;
+            match acquire(options)? {
+                Startup::Remote => Ok(()),
+                Startup::Primary { options, service } => {
+                    let installed = installation::Installation::from_current()?;
+                    let _lease = installed
+                        .as_ref()
+                        .map(|i| i.activity("desktop"))
+                        .transpose()?;
+                    native::run(options, service)
+                }
+            }
+        }
     }
 }
 

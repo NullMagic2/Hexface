@@ -15,6 +15,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .file_name()
             .map(|s| s.to_string_lossy().into_owned())
     });
+    if let Some(result) =
+        hexface::hex_desktop::managed::dispatch(alias.as_deref(), session_arguments.clone())
+    {
+        return result;
+    }
     if matches!(
         alias.as_deref(),
         Some("hexface-session-settings" | "xfce4-session-settings")

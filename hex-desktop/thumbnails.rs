@@ -543,6 +543,9 @@ impl Client {
             }
         }
     }
+    pub fn observation(&self) -> super::capabilities::Observation {
+        super::capabilities::Observation {available:if self.error.is_some(){Some(false)}else if self.owner.is_some() && !self.supported.is_empty(){Some(true)}else{None},owner:self.owner.clone(),reason:self.error.clone().unwrap_or_else(||if self.owner.is_some(){"Observed supported types, flavor and scheduler; current owner and per-file receipts still qualify every request".into()}else{"Thumbnail service has not been qualified".into()})}
+    }
     pub fn status(&self) -> serde_json::Value {
         serde_json::json!({"owner":self.owner,"flavor":self.flavor,"raster_edge":self.raster_edge,"scheduler":self.scheduler,"pending_handles":self.jobs.len(),"ready":self.images.len(),"queues":self.queues,"dequeues":self.dequeues,"cache_deletions":self.deletions,"ignored_signals":self.ignored,"error":self.error})
     }

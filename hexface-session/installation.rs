@@ -64,6 +64,9 @@ impl ManagedSessionInstallation {
     pub fn desktop(&self) -> &DesktopComponentInstallation {
         &self.desktop
     }
+    pub fn desktop_deployment(&self) -> crate::hex_desktop::installation::Installation {
+        crate::hex_desktop::installation::Installation::new(self.desktop.clone())
+    }
     fn bin(&self) -> &Path {
         self.desktop.executable().parent().unwrap()
     }
@@ -170,6 +173,11 @@ impl ManagedSessionInstallation {
             .collect::<Vec<_>>();
         p.extend(self.commands());
         p.push(self.receipt());
+        p.extend(
+            self.desktop_deployment()
+                .paths()
+                .map_err(crate::hex_desktop::installation::install_error)?,
+        );
         Ok(p)
     }
     fn record(&self, backend: SessionBackend, previous: Value) -> Result<Value, Error> {
@@ -193,6 +201,9 @@ impl ManagedSessionInstallation {
             ancestors(&path)?;
         }
         self.desktop.preflight()?;
+        self.desktop_deployment()
+            .preflight()
+            .map_err(crate::hex_desktop::installation::install_error)?;
         let existing = read(&self.receipt())?;
         if let Some(bytes) = existing {
             let actual: Value = serde_json::from_slice(&bytes)?;
@@ -260,6 +271,10 @@ impl ManagedSessionInstallation {
     }
     pub fn preflight(&self) -> Result<(), Error> {
         let _lease = self.lock()?;
+        let _desktop = self
+            .desktop_deployment()
+            .mutation()
+            .map_err(crate::hex_desktop::installation::install_error)?;
         self.preflight_locked()
     }
     pub fn install(
@@ -268,6 +283,10 @@ impl ManagedSessionInstallation {
         controller: Option<(&OutputScaleInstallation, &Path)>,
     ) -> Result<(), Error> {
         let _lease = self.lock()?;
+        let _desktop = self
+            .desktop_deployment()
+            .mutation()
+            .map_err(crate::hex_desktop::installation::install_error)?;
         self.preflight_locked()?;
         let backend = self.selected_backend()?;
         let previous = if let Some(bytes) = read(&self.receipt())? {
@@ -309,6 +328,9 @@ impl ManagedSessionInstallation {
             } else {
                 previous
             };
+            self.desktop_deployment()
+                .install_files(source)
+                .map_err(crate::hex_desktop::installation::install_error)?;
             for (path, text) in self.records(backend)? {
                 replace_private_file(&path, text.as_bytes())?;
             }
@@ -320,6 +342,12 @@ impl ManagedSessionInstallation {
                     let _ = std::fs::remove_file(temp);
                     return Err(e.into());
                 }
+                if std::fs::symlink_metadata(&temp).is_ok() {
+                    if identity(&temp)? != identity(self.desktop.executable())? {
+                        return Err(Error::Invalid("session staging link changed"));
+                    }
+                    std::fs::remove_file(&temp)?;
+                }
             }
             replace_private_file(
                 &self.receipt(),
@@ -328,8 +356,34 @@ impl ManagedSessionInstallation {
         })();
         transaction.finish(result)
     }
+    pub fn select_desktop_backend(
+        &self,
+        backend: crate::hex_desktop::installation::DesktopBackend,
+        retained: Option<&Path>,
+        settings: Option<&Path>,
+    ) -> Result<(), Error> {
+        let _lease = self.lock()?;
+        let deployment = self.desktop_deployment();
+        let _active = deployment
+            .mutation()
+            .map_err(crate::hex_desktop::installation::install_error)?;
+        self.preflight_locked()?;
+        if read(&self.receipt())?.is_none() {
+            return Err(Error::Invalid("Install the managed session first"));
+        }
+        let mut tx = InstallationTransaction::begin(vec![deployment.receipt()])?;
+        tx.finish(
+            deployment
+                .select_locked(backend, retained, settings)
+                .map_err(crate::hex_desktop::installation::install_error),
+        )
+    }
     pub fn select_backend(&self, backend: SessionBackend) -> Result<(), Error> {
         let _lease = self.lock()?;
+        let _desktop = self
+            .desktop_deployment()
+            .mutation()
+            .map_err(crate::hex_desktop::installation::install_error)?;
         self.preflight_locked()?;
         let bytes = read(&self.receipt())?.ok_or(Error::Invalid(
             "install the managed native session entries first",
@@ -353,6 +407,10 @@ impl ManagedSessionInstallation {
     }
     pub fn uninstall(&self) -> Result<(), Error> {
         let _lease = self.lock()?;
+        let _desktop = self
+            .desktop_deployment()
+            .mutation()
+            .map_err(crate::hex_desktop::installation::install_error)?;
         self.preflight_locked()?;
         let mut paths = self.desktop.owned_paths()?;
         paths.extend(self.paths()?);
@@ -373,7 +431,13 @@ impl ManagedSessionInstallation {
             if let Some(bytes) = read(&self.receipt())? {
                 let v: Value = serde_json::from_slice(&bytes)?;
                 for path in self.paths()? {
-                    if path == self.selected_entry() {
+                    if path == self.selected_entry()
+                        || self
+                            .desktop_deployment()
+                            .paths()
+                            .map_err(crate::hex_desktop::installation::install_error)?
+                            .contains(&path)
+                    {
                         continue;
                     }
                     remove(&path)?;
@@ -384,6 +448,9 @@ impl ManagedSessionInstallation {
                     remove(&self.selected_entry())?;
                 }
             }
+            self.desktop_deployment()
+                .uninstall_files()
+                .map_err(crate::hex_desktop::installation::install_error)?;
             self.desktop.uninstall()?;
             if let Some(bytes) = preserve {
                 replace_private_file(&xml, &bytes)?;

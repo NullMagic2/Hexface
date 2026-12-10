@@ -182,7 +182,8 @@ impl Scene {
             }
             assert!(
                 Instant::now() < deadline,
-                "Desktop process did not exit: {}",
+                "Desktop process {index} (PID {}) did not exit: {}",
+                self.children[index].id(),
                 std::fs::read_dir(&self.root)
                     .unwrap()
                     .filter_map(|p| p.ok())
@@ -9295,7 +9296,16 @@ fn settings_focus(scene: &Scene, label: &str, id: &str) {
     for _ in 0..80 {
         let s = scene.state(label).unwrap();
         if s["controls"][id]["focus"] == true {
-            return;
+            // The shared adapter processes queued Tab navigation on its audit timer.
+            // Require a quiet focused target before sending an activating key.
+            std::thread::sleep(Duration::from_millis(250));
+            if scene
+                .state(label)
+                .is_some_and(|s| s["controls"][id]["focus"] == true)
+            {
+                return;
+            }
+            continue;
         }
         assert_eq!(
             s["controls"][id]["visible"], true,
@@ -10107,4 +10117,352 @@ fn native_xd52_unsupported_color_metadata_is_recoverable_in_desktop_and_preview(
     assert!(scene.wait_exit(prefs).success());
     good(scene.run(&["--quit"]));
     assert!(scene.wait_exit(1).success());
+}
+
+fn managed_desktop_fixture(scene: &Scene) -> hexface::session_manager::ManagedSessionInstallation {
+    use hexface::{
+        desktop_installation::DesktopComponentInstallation,
+        session_manager::ManagedSessionInstallation,
+    };
+    let managed = ManagedSessionInstallation::new(
+        DesktopComponentInstallation::new(
+            &scene.root.join("prefix space"),
+            &scene.root.join("config"),
+            &scene.root.join("data"),
+            &scene.root.join("scales.json"),
+        )
+        .unwrap(),
+    );
+    managed
+        .install(
+            std::path::Path::new(env!("CARGO_BIN_EXE_hextk-desktop-session")),
+            None,
+        )
+        .unwrap();
+    managed
+}
+#[test]
+fn native_xd53_managed_alias_launches_one_desktop_and_native_settings_and_queries_are_headless() {
+    let mut scene = Scene::new();
+    input_settings(&mut scene);
+    std::fs::create_dir(scene.root.join("Desktop")).unwrap();
+    let managed = managed_desktop_fixture(&scene);
+    let bin = managed.desktop_deployment().bin().to_owned();
+    for flag in ["--help", "--version", "--capabilities"] {
+        let out = scene
+            .command(bin.join("xfdesktop").to_str().unwrap())
+            .arg(flag)
+            .env_remove("DISPLAY")
+            .env_remove("DBUS_SESSION_BUS_ADDRESS")
+            .output()
+            .unwrap();
+        good(out);
+    }
+    assert!(!scene.has_owner("org.xfce.xfdesktop"));
+    let path = scene.root.join("managed-desktop.json");
+    let child = scene
+        .command(bin.join("xfdesktop").to_str().unwrap())
+        .args([
+            "--display",
+            &scene.display,
+            "--duration",
+            "60",
+            "--status-file",
+        ])
+        .arg(&path)
+        .stdout(Stdio::null())
+        .stderr(std::fs::File::create(scene.root.join("managed-desktop.log")).unwrap())
+        .spawn()
+        .unwrap();
+    let desktop_index = scene.children.len();
+    scene.children.push(child);
+    scene.until("Managed alias starts the new desktop component", || {
+        scene.state("managed-desktop").is_some_and(|s| {
+            s["active"] == true && s["surfaces"].as_array().is_some_and(|a| a.len() == 1)
+        })
+    });
+    assert!(
+        !scene
+            .command(bin.join("xfdesktop").to_str().unwrap())
+            .args(["--display", &scene.display])
+            .output()
+            .unwrap()
+            .status
+            .success()
+    );
+    assert!(managed.uninstall().is_err());
+    let child = scene
+        .command(bin.join("xfdesktop-settings").to_str().unwrap())
+        .args([
+            "--display",
+            &scene.display,
+            "--duration",
+            "60",
+            "--status-file",
+        ])
+        .arg(scene.root.join("managed-settings.json"))
+        .stdout(Stdio::null())
+        .stderr(std::fs::File::create(scene.root.join("managed-settings.log")).unwrap())
+        .spawn()
+        .unwrap();
+    let settings_index = scene.children.len();
+    scene.children.push(child);
+    scene.until(
+        "Managed settings alias opens the new preferences with shared capabilities",
+        || {
+            scene.state("managed-settings").is_some_and(|s| {
+                s["window"].as_u64().is_some()
+                    && s["settings"]["owner"]
+                        .as_str()
+                        .is_some_and(|o| o.starts_with(':'))
+                    && s["properties"].as_array().is_some_and(|p| !p.is_empty())
+                    && s["capability_manifest"]["features"].is_array()
+            })
+        },
+    );
+    settings_press(&scene, "managed-settings", "close");
+    scene.until("Native settings close response destroys its window", || {
+        let s = scene.state("managed-settings").unwrap();
+        let Some(id) = s["window"].as_u64() else {
+            return true;
+        };
+        let mut x = observe(&scene);
+        x.query_window_geometry(x.peer_window(id as u32).unwrap())
+            .is_err()
+    });
+    assert!(scene.wait_exit(settings_index).success());
+    good(
+        scene
+            .command(bin.join("xfdesktop").to_str().unwrap())
+            .args(["--quit", "--display", &scene.display])
+            .output()
+            .unwrap(),
+    );
+    assert!(scene.wait_exit(desktop_index).success());
+    scene.until("Managed desktop releases ownership", || {
+        !scene.has_owner("org.xfce.xfdesktop")
+    });
+    managed.uninstall().unwrap();
+}
+#[test]
+fn native_xd53_retained_selection_is_explicit_refuses_current_owner_and_preserves_remote_commands()
+{
+    use hexface::hex_desktop::installation::DesktopBackend;
+    let mut scene = Scene::new();
+    input_settings(&mut scene);
+    std::fs::create_dir(scene.root.join("Desktop")).unwrap();
+    let managed = managed_desktop_fixture(&scene);
+    let bin = managed.desktop_deployment().bin().to_owned();
+    // An external executable fixture implements xfdesktop's owner/command protocol; this tests
+    // routing and ownership, without claiming a full upstream-engine differential comparison.
+    let retained = scene.root.join("external-desktop");
+    std::fs::copy(PROGRAM, &retained).unwrap();
+    managed
+        .select_desktop_backend(DesktopBackend::Retained, Some(&retained), None)
+        .unwrap();
+    let mut wire = observe(&scene);
+    let foreign = peer(&mut wire);
+    root_set(
+        &mut wire,
+        "NAUTILUS_DESKTOP_WINDOW_ID",
+        "WINDOW",
+        X11PropertyData::from_words(vec![foreign.id()]).unwrap(),
+    );
+    assert!(
+        !scene
+            .command(bin.join("xfdesktop").to_str().unwrap())
+            .args(["--display", &scene.display])
+            .output()
+            .unwrap()
+            .status
+            .success()
+    );
+    root_set(
+        &mut wire,
+        "NAUTILUS_DESKTOP_WINDOW_ID",
+        "WINDOW",
+        X11PropertyData::from_words(vec![0]).unwrap(),
+    );
+    scene.start("native-owner", true);
+    scene.until("Native owner active", || {
+        scene
+            .state("native-owner")
+            .is_some_and(|s| s["active"] == true)
+    });
+
+    assert!(
+        !scene
+            .command(bin.join("xfdesktop").to_str().unwrap())
+            .args(["--display", &scene.display])
+            .output()
+            .unwrap()
+            .status
+            .success()
+    );
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+    let run = || {
+        scene
+            .command(bin.join("xfdesktop").to_str().unwrap())
+            .args([
+                "--display",
+                &scene.display,
+                "--duration",
+                "60",
+                "--status-file",
+            ])
+            .arg(scene.root.join("retained-role.json"))
+            .stdout(Stdio::null())
+            .stderr(std::fs::File::create(scene.root.join("retained-role.log")).unwrap())
+            .spawn()
+            .unwrap()
+    };
+    let child = run();
+    let index = scene.children.len();
+    scene.children.push(child);
+    scene.until(
+        "Selected external desktop obtains its own current owner",
+        || {
+            scene
+                .state("retained-role")
+                .is_some_and(|s| s["active"] == true)
+        },
+    );
+    good(
+        scene
+            .command(bin.join("xfdesktop").to_str().unwrap())
+            .args(["--quit", "--display", &scene.display])
+            .output()
+            .unwrap(),
+    );
+    assert!(scene.wait_exit(index).success());
+    managed
+        .select_desktop_backend(DesktopBackend::Native, None, None)
+        .unwrap();
+    managed.uninstall().unwrap();
+}
+#[test]
+fn native_xd55_manifest_tracks_modes_and_replaced_backends_without_claiming_unknown_support() {
+    let mut scene = Scene::new();
+    input_settings(&mut scene);
+    std::fs::create_dir(scene.root.join("Desktop")).unwrap();
+    let backend = NativeFileManager::start(&scene);
+    scene.start("capabilities", true);
+    let record = |s: Value, id: &str| {
+        s["capability_manifest"]["features"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["id"] == id)
+            .unwrap()
+            .clone()
+    };
+    scene.until(
+        "Typed runtime inventory admits current local surfaces",
+        || {
+            scene
+                .state("capabilities")
+                .is_some_and(|s| record(s, "x11")["available"] == true)
+        },
+    );
+    scene.until(
+        "File backend owner presence remains unqualified availability",
+        || {
+            scene.state("capabilities").is_some_and(|s| {
+                let r = record(s, "file-manager");
+                r["owner"].as_str().is_some() && r["available"].is_null()
+            })
+        },
+    );
+    let s = scene.state("capabilities").unwrap();
+    for id in [
+        "wayland",
+        "webp",
+        "thunarx-binary-plugins",
+        "atspi-bus-bridge",
+    ] {
+        let r = record(s.clone(), id);
+        assert_eq!(r["implemented"], false);
+        assert_eq!(r["available"], false);
+    }
+    good(xfconf_query(
+        &scene,
+        &["-p", "/desktop-icons/style", "-n", "-t", "int", "-s", "0"],
+    ));
+    scene.until(
+        "Mode intent disables file features independently of implementation",
+        || {
+            scene.state("capabilities").is_some_and(|s| {
+                let r = record(s, "file-icons");
+                r["implemented"] == true && r["enabled"] == false && r["available"] == false
+            })
+        },
+    );
+    drop(backend);
+    good(xfconf_query(
+        &scene,
+        &["-p", "/desktop-icons/style", "-s", "2"],
+    ));
+    scene.until("Retired backend owner is not retained as available", || {
+        scene.state("capabilities").is_some_and(|s| {
+            let r = record(s, "file-manager");
+            r["owner"].is_null() && r["available"] != true
+        })
+    });
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+
+#[test]
+fn native_xd53_managed_session_components_supervise_one_desktop_and_release_its_lease() {
+    let mut scene = Scene::new();
+    input_settings(&mut scene);
+    std::fs::create_dir(scene.root.join("Desktop")).unwrap();
+    let managed = managed_desktop_fixture(&scene);
+    let child = scene
+        .command(managed.desktop().executable().to_str().unwrap())
+        .args(["--session", "--display", &scene.display, "--config"])
+        .arg(scene.root.join("scales.json"))
+        .args(["--duration", "60", "--status-file"])
+        .arg(scene.root.join("coordinated.json"))
+        .stdout(Stdio::null())
+        .stderr(std::fs::File::create(scene.root.join("coordinated.log")).unwrap())
+        .spawn()
+        .unwrap();
+    let index = scene.children.len();
+    scene.children.push(child);
+    scene.until(
+        "Managed login coordinator starts a single new desktop",
+        || {
+            scene.state("coordinated").is_some_and(|s| {
+                s["active"] == true && s["surfaces"].as_array().is_some_and(|a| a.len() == 1)
+            })
+        },
+    );
+    assert!(scene.has_owner("org.freedesktop.Notifications"));
+    assert!(managed.uninstall().is_err());
+    good(scene.run(&["--quit"]));
+    scene.until(
+        "Desktop quit keeps the independent notifications component alive",
+        || {
+            !scene.has_owner("org.xfce.xfdesktop")
+                && scene.has_owner("org.freedesktop.Notifications")
+        },
+    );
+    assert!(scene.children[index].try_wait().unwrap().is_none());
+    let status = scene
+        .command("kill")
+        .args(["-TERM", &scene.children[index].id().to_string()])
+        .output()
+        .unwrap();
+    good(status);
+    assert!(scene.wait_exit(index).success());
+    scene.until(
+        "Coordinated teardown retires the desktop and notification owners",
+        || {
+            !scene.has_owner("org.xfce.xfdesktop")
+                && !scene.has_owner("org.freedesktop.Notifications")
+        },
+    );
+    managed.uninstall().unwrap();
 }

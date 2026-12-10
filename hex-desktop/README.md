@@ -799,3 +799,60 @@ JPEG ICC and unsupported PNG intents are explicit recoverable image errors: the 
 the configured color canvas, preferences clears an obsolete preview and shows a diagnostic,
 and a valid file replacement recovers without restarting. No decoder failure is a panic or
 process-exit policy. Full accessibility-bus and hardware/Wayland qualification remain separate.
+
+
+## Managed deployment and desktop selection
+
+The managed Hexface installer now publishes `hex-desktop`, `hex-desktop-settings`, an owned
+`xfdesktop` compatibility alias, and a Desktop settings entry. The existing
+`xfdesktop-settings` alias opens the selected desktop's settings. The native desktop is the
+default for a new deployment; upgrading preserves an explicit desktop selection. The session
+manager's native/retained choice remains independent from the desktop choice.
+
+Use the installed `hextk-desktop-session` to select the next managed login:
+
+```sh
+hextk-desktop-session --select-desktop-backend native
+hextk-desktop-session --select-desktop-backend retained --retained-desktop /usr/bin/xfdesktop --retained-desktop-settings /usr/bin/xfdesktop-settings
+hextk-desktop-session --desktop-selection
+```
+
+A build-tree command can use `--prefix /absolute/managed/prefix` with these selection/query
+actions. Retained commands must be explicit absolute regular executables outside the managed
+bin directory. Their observed identities are checked again before launch; missing/changed
+optional settings never fall back to an unrelated PATH command. `xfdesktop` preserves the
+ported command precedence and remote-only actions. Information queries acquire no desktop.
+Current D-Bus, X11 selections and live desktop identity properties refuse a second desktop;
+external retained programs still own their final protocol claim.
+
+The managed login coordinator owns independent panel, notification, color-policy and desktop
+children. Normal desktop quit leaves the other components running. Session teardown forwards
+termination and joins owned children, with a bounded forced-stop fallback. Restored commands
+for the owned native desktop route through the selected role and deduplicate with managed
+bootstrap; a foreign absolute `hex-desktop` path is preserved.
+
+Companion images, aliases, one settings entry and a strict deployment receipt extend the
+existing installation transaction. Exact owned record/executable metadata preimages and
+separate desktop/settings/coordinator activity leases guard upgrade, selection and removal.
+Returned failures restore prior owned targets; interrupted or changed deployments are refused
+for explicit recovery. This cooperative protocol is not crash-atomic or an OS compare-and-swap.
+Desktop directories, Xfconf values, scale preferences, imported layout originals and saved
+layout/session data are outside removal ownership. User-edited launchers/binaries are refused
+and preserved. Reinstalling from the installed image cleans only its own staging links.
+
+## Capability inventory
+
+`hex-desktop --capabilities` and `hex-desktop-settings --capabilities` return the same typed
+support inventory without a display, bus connection or service activation. `--require-feature
+ID` requires compiled support before desktop startup can acquire ownership. Live desktop
+status and native settings expose that inventory with their own admitted configuration and
+observations. Implemented support, enabled intent and observed availability are separate;
+unknown stays unknown. Backend name ownership/activation intent does not prove that a file
+operation works. Thumbnail support is qualified through advertised types/flavors/scheduler,
+and owner replacement retires the observation. Every actual operation retains its own fresh
+owner, lock and target receipts; the manifest is never mutation authorization.
+
+Native Wayland, external AT-SPI bridging, unavailable codecs and Thunarx C/GTK binary plugins
+are explicit unsupported entries. Installed decoder limits and recoverable image errors from
+XD50–XD52 remain unchanged. Full upstream retained-engine differential and hardware qualification
+are separate from the private routing and ownership fixtures.

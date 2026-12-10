@@ -208,8 +208,10 @@ pub(super) struct Actions {
     file_items: Vec<super::icon_metadata::Item>,
     file_error: Option<String>,
     file_diagnostics: Vec<String>,
+    thumbnail_observation: Option<super::capabilities::Observation>,
     file_events: Vec<super::file_model::Event>,
     file_generation: u64,
+    file_observed_generation: u64,
     file_source: Option<super::file_model::Source>,
     position_worker: super::icon_positions::Worker,
     positions: Option<super::icon_positions::Document>,
@@ -321,8 +323,10 @@ impl Actions {
             file_items: vec![],
             file_error: None,
             file_diagnostics: vec![],
+            thumbnail_observation: None,
             file_events: vec![],
             file_generation: 0,
+            file_observed_generation: 0,
             file_source: None,
             position_worker: super::icon_positions::Worker::new({
                 let roots = crate::uri_launcher::DesktopDirectories::from_environment();
@@ -792,9 +796,11 @@ impl Actions {
                     Err(error) => self.position_warning = Some(error.to_string()),
                 }
             }
+            self.file_observed_generation = snapshot.generation;
             self.file_items = snapshot.items;
             self.file_error = snapshot.error;
             self.file_diagnostics = snapshot.diagnostics;
+            self.thumbnail_observation = snapshot.thumbnail;
             self.file_events = snapshot.events;
             changed = true;
         }
@@ -4649,6 +4655,82 @@ impl Actions {
                 json!({"accessibility":super::accessibility::snapshot(&w),"caption":item.get_label().ok().flatten(),"sensitive":w.is_sensitive(),"selected":item.is_selected(),"image":item.button().image().is_some(),"bounds":[x,y,a.width,a.height]})
             }).collect::<Vec<_>>()})
         }).collect::<Vec<_>>())
+    }
+    pub(super) fn capability_manifest(&self, active: bool) -> super::capabilities::Manifest {
+        use super::capabilities::{Context, Feature, Manifest, Observation};
+        let mut c = Context {
+            runtime: true,
+            backend: Some(super::Backend::X11),
+            active: Some(active),
+            icon_mode: Some(self.icon_mode()),
+            applications_menu: Some(self.flag("/desktop-menu/show", self.policy.menu)),
+            window_menu: Some(self.flag("/windowlist-menu/show", self.policy.windowlist)),
+            thumbnails: Some(self.flag("/desktop-icons/show-thumbnails", true)),
+            ..Default::default()
+        };
+        c.observations.insert(
+            Feature::FileIcons,
+            Observation::local(
+                active
+                    && (self.file_generation > 0
+                        && self.file_generation == self.file_observed_generation)
+                    && self.file_error.is_none(),
+                self.file_error.clone().unwrap_or_else(|| {
+                    "Current file model; each action requalifies its targets".into()
+                }),
+            ),
+        );
+        c.observations.insert(
+            Feature::FileBackend,
+            Observation::owner(
+                self.file_caps
+                    .owner
+                    .clone()
+                    .or(self.file_caps.fdo_owner.clone()),
+                self.file_caps.error.clone(),
+            ),
+        );
+        c.observations.insert(
+            Feature::FileActivation,
+            Observation::unknown("URI handler intent is distinct from a completed launch"),
+        );
+        if let Some(o) = &self.thumbnail_observation {
+            c.observations.insert(Feature::Thumbnails, o.clone());
+        }
+        let apps = self.applications_worker.snapshot();
+        c.observations.insert(
+            Feature::ApplicationsMenu,
+            if let Some(error) = apps.error {
+                Observation::local(false, error)
+            } else if apps.inventory.is_some() {
+                Observation::local(
+                    true,
+                    "Current bounded application catalog; launch revalidates entry",
+                )
+            } else {
+                Observation::unknown("Application catalog not observed")
+            },
+        );
+        if self.window_menu_worker.snapshot().scene.is_some() {
+            c.observations.insert(
+                Feature::WindowMenu,
+                Observation::local(
+                    true,
+                    "Current WM/window-list scene; operation receipts remain authoritative",
+                ),
+            );
+        }
+        if let Some(s) = &self.settings {
+            c.observations.insert(
+                Feature::Settings,
+                Observation {
+                    available: Some(true),
+                    owner: Some(s.owner.clone()),
+                    reason: "Observed settings owner; individual locks apply".into(),
+                },
+            );
+        }
+        Manifest::new(c)
     }
     pub(super) fn status(&self) -> Value {
         json!({"applications_menu":self.applications_status(),"window_list":self.window_list_status(),"media":{"busy":self.media_worker.busy(),"notifications":"disabled","outcomes":self.media_outcomes},"clipboard":{"owner":self.clipboard.owner,"can_paste":self.clipboard.can_paste,"busy":self.paste_worker.busy()||self.paste_destination.is_some(),"error":self.clipboard.error,"outcomes":self.transfer_outcomes},"creation":{"prompt":self.creation_prompt.as_ref().map(|p|p.status()),"busy":self.creation_job.is_some(),"catalog":self.creation_catalog_status(),"outcomes":self.creation_outcomes},"launcher_editor":{"busy":self.launcher_job.is_some(),"outcomes":self.launcher_outcomes},"drag_drop":self.dnd.status(),"input":{"error":self.input_error,"actions":super::input::capabilities_json(self.icon_mode(),self.views.iter().map(|v|v.scroll.selected().len()).sum(),self.caps())},"activation":{"owner":self.file_caps.owner,"fdo_owner":self.file_caps.fdo_owner,"available":self.file_caps.available(),"outcomes":self.file_outcomes.iter().map(|o|json!({"serial":o.serial,"accepted":o.accepted,"error":o.error,"uncertain":o.uncertain,"state":if o.uncertain{"uncertain"}else if o.error.is_some(){"rejected"}else{"admitted"},"completed_io":false})).collect::<Vec<_>>()},"layouts":self.layout_status(),"icon_mode":self.icon_mode(),"window_icons":{"error":self.window_error,"records":self.window_model.records.values().map(|r|json!({"id":r.identity,"window":r.window.id,"title":r.window.title,"workspace":r.window.workspace,"minimized":r.window.minimized,"skip":r.window.skip})).collect::<Vec<_>>()},"cycling":self.cycles.borrow().status(),"wallpaper":self.renderer.status(),"spanning":{"controller":self.span_controller.key(),"prefix":self.span_prefix()},"profile":self.path,"workspace_generation":self.workspace_generation,"workspaces":{"numbers":self.workspaces.workspaces,"active":self.workspaces.active,"fallback":self.workspaces.fallback},"backdrop_keys":self.views.iter().map(|v|json!({"output":v.output,"prefix":self.backdrop_prefix(&v.output)})).collect::<Vec<_>>(),"backdrops":self.policy.value()["backdrops"],"menu":{"popups":self.menu_popups_status(),"context":self.popup_context,"output":self.popup_output,"focus_returned":self.focus_returned,"target_ids":self.popup_ids.iter().map(|(id,_)|id).collect::<Vec<_>>(),"primary":self.kind,"open":self.menus.first().is_some_and(|m|m.widget().get_mapped()),"window":self.menus.first().and_then(|m|m.widget().get_window()).map(|w|w.native_window().id()),"items":self.items},"positions":{"loaded":self.positions.is_some(),"read_only":self.position_read_only,"error":self.position_error,"warning":self.position_warning,"layout_error":self.layout_error,"configs":self.positions.as_ref().map(|p|p.configs.len())},"file_model":{"directory":self.directory,"generation":self.file_generation,"records":self.file_items.iter().map(|i|i.status()).collect::<Vec<_>>(),"error":self.file_error,"diagnostics":self.file_diagnostics,"events":self.file_events.iter().map(|e|json!({"kind":e.kind,"id":e.id,"old_uri":e.old_uri,"uri":e.uri})).collect::<Vec<_>>()},"icons":self.views.iter().map(|v|json!({"output":v.output,"grid":v.grid.as_ref().map(|g|json!({"workarea":[g.area.x,g.area.y,g.area.width,g.area.height],"rows":g.rows,"cols":g.cols,"slot":g.slot,"gravity":g.gravity})),"scroll_y":v.scroll.status()["offset"][1],"scroll":v.scroll.status(),"items":v.icons.iter().map(|c|{let w=c.cell.widget();let a=w.allocation();let (x,y)=w.translate_coordinates(&v.root.widget(),0,0).ok().flatten().unwrap_or((a.x,a.y));let mut item=c.item.status();item["accessibility"]=super::accessibility::snapshot(&w);item["density"]=json!({"numerator":v.scale.numerator(),"denominator":v.scale.denominator(),"physical_icon_edge":super::assets::physical_edge(c.size as u32,v.scale).ok()});item["opacity"]=json!(c.cell.widget().get_opacity());item["regular"]=json!(matches!(c.item.kind,super::icon_policy::Kind::File{..}));item["resolved_icon"]=json!(c.icon);item["tooltip_enabled"]=json!(c.tooltip);item["theme_revision"]=json!(c.theme);item["bounds"]=json!([x,y,a.width,a.height]);item["cell"]=json!([c.placement.cell.row,c.placement.cell.col]);item["page"]=json!(c.placement.page);item}).collect::<Vec<_>>()})).collect::<Vec<_>>(),"error":self.error})

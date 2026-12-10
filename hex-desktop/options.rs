@@ -50,11 +50,13 @@ pub struct Options {
     pub status_file: Option<PathBuf>,
     pub disable_wm_check: bool,
     pub action: Option<Action>,
+    pub required: Vec<super::capabilities::Feature>,
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Invocation {
     Help,
     Version,
+    Capabilities(Option<Backend>),
     Run(Options),
 }
 pub fn parse(arguments: impl IntoIterator<Item = String>) -> Result<Invocation> {
@@ -72,7 +74,12 @@ pub fn parse(arguments: impl IntoIterator<Item = String>) -> Result<Invocation> 
             let (name, value) = argument.split_once('=').unwrap();
             if matches!(
                 name,
-                "--backend" | "--display" | "--config" | "--status-file" | "--duration"
+                "--backend"
+                    | "--display"
+                    | "--config"
+                    | "--status-file"
+                    | "--duration"
+                    | "--require-feature"
             ) {
                 expanded.extend([name.to_owned(), value.to_owned()]);
             } else {
@@ -99,10 +106,12 @@ pub fn parse(arguments: impl IntoIterator<Item = String>) -> Result<Invocation> 
         status_file: None,
         disable_wm_check: false,
         action: None,
+        required: vec![],
     };
     let mut actions = [false; 8];
     let mut help = false;
     let mut version = false;
+    let mut capabilities = false;
     let mut arguments = arguments.into_iter();
     while let Some(argument) = arguments.next() {
         let mut value = || {
@@ -112,6 +121,10 @@ pub fn parse(arguments: impl IntoIterator<Item = String>) -> Result<Invocation> 
         };
         match argument.as_str() {
             "--help" | "-h" => help = true,
+            "--capabilities" => capabilities = true,
+            "--require-feature" => options
+                .required
+                .push(super::capabilities::Feature::parse(&value()?)?),
             "--version" | "-V" => version = true,
             "--quit" | "-Q" => actions[0] = true,
             "--reload" | "-R" => actions[1] = true,
@@ -165,6 +178,9 @@ pub fn parse(arguments: impl IntoIterator<Item = String>) -> Result<Invocation> 
     }
     if version {
         return Ok(Invocation::Version);
+    }
+    if capabilities {
+        return Ok(Invocation::Capabilities(options.backend));
     }
     options.action = actions.iter().position(|a| *a).map(|i| {
         [

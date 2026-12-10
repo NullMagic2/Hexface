@@ -39,3 +39,7 @@ path = "src/hex_desktop_main.rs"
 [features]
 default = ["desktop-applications-menu"]
 desktop-applications-menu = []
+
+[[bin]]
+name = "hex-desktop-settings"
+path = "src/desktop_preferences_main.rs"

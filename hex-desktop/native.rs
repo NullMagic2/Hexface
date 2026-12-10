@@ -182,67 +182,11 @@ impl Host {
             return Ok(());
         }
         self.output_poll = Instant::now();
-        // The SDK deliberately provides a whole-root fallback even when all RandR outputs
-        // are off. A desktop must distinguish that case from a server without RandR.
-        let observed = match self.output_wire.discover_outputs(&Default::default()) {
-            Ok(snapshot) if !snapshot.stable_topology => return Ok(()),
-            Ok(snapshot) => Some(
-                snapshot
-                    .outputs
-                    .into_iter()
-                    .map(|o| o.id.native_id())
-                    .collect::<Vec<_>>(),
-            ),
-            Err(crate::x11::X11Error::Invalid("RandR screen size records")) => {
-                // An all-off RandR server legitimately reports zero legacy screen sizes.
-                // The installed SDK rejects that record, so independently qualify the
-                // zero-output case through the existing Rust RandR resource observer.
-                let mut probe = crate::display_modes::Randr::connect(&self.display.get_name())?;
-                let snapshot = probe.snapshot()?;
-                if snapshot
-                    .crtcs
-                    .iter()
-                    .any(|c| c.mode != 0 && !c.outputs.is_empty())
-                {
-                    return Err("Invalid RandR screen information while outputs are active".into());
-                }
-                Some(vec![])
-            }
-            Err(crate::x11::X11Error::Unsupported(_)) => None,
-            Err(error) => return Err(error.into()),
+        let Some(monitors) =
+            super::monitors::observe(&self.runtime, &self.display, &mut self.output_wire)?
+        else {
+            return Ok(());
         };
-        if !observed.as_ref().is_some_and(Vec::is_empty) {
-            match self
-                .runtime
-                .context()
-                .wait_future(self.display.refresh_outputs(Default::default()), WAIT)?
-            {
-                Ok(()) => (),
-                Err(crate::gdk_desktop::GdkNativeDesktopError::Stale) => return Ok(()),
-                Err(error) => return Err(error.into()),
-            }
-        }
-        let screen = self.display.get_default_screen().get_number();
-        let monitors = (0..self.display.get_n_monitors())
-            .filter_map(|index| {
-                let monitor = self.display.get_monitor(index)?;
-                let native = monitor.native_output().native_id();
-                let admitted = match &observed {
-                    Some(outputs) => outputs.contains(&native),
-                    None => index == screen as usize,
-                };
-                if !admitted || !monitor.is_valid() {
-                    return None;
-                }
-                let snapshot = monitor.snapshot();
-                Some(super::monitors::Monitor {
-                    key: format!("{screen}:{native}:{}", snapshot.plug_name),
-                    native,
-                    index,
-                    snapshot,
-                })
-            })
-            .collect::<Vec<_>>();
         // Compare identities/geometry/scale/primary, not enumeration positions.
         let mut canonical = monitors.clone();
         canonical.sort_by(|a, b| a.key.cmp(&b.key));

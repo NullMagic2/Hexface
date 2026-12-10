@@ -35,6 +35,7 @@ pub struct Observation {
 pub struct Snapshot {
     pub owner: String,
     pub values: BTreeMap<String, Observation>,
+    pub raw_values: BTreeMap<String, V>,
     pub unsupported: Vec<String>,
     pub errors: Vec<String>,
 }
@@ -304,6 +305,14 @@ impl<B: Backend> Configuration<B> {
         }
     }
     pub fn refresh(&mut self, monitors: &[MonitorName], workspaces: u32) -> Result<Snapshot> {
+        self.refresh_scoped(monitors, workspaces, &[])
+    }
+    pub fn refresh_scoped(
+        &mut self,
+        monitors: &[MonitorName],
+        workspaces: u32,
+        paths: &[String],
+    ) -> Result<Snapshot> {
         if monitors.len() > 64 || workspaces > 64 {
             return Err("Desktop configuration topology exceeds its budget".into());
         }
@@ -320,6 +329,17 @@ impl<B: Backend> Configuration<B> {
             return Err("Desktop settings exceed their property budget".into());
         }
         let mut schema = global_schema();
+        schema.extend(delegated_schema());
+        if paths.len() > MAX_PROPERTIES {
+            return Err("Desktop settings scope exceeds its budget".into());
+        }
+        for path in paths {
+            schema.insert(
+                path.clone(),
+                property_spec(path).ok_or("Unsupported scoped desktop property")?,
+            );
+        }
+
         for monitor in monitors {
             if monitor.connector.len() > 249
                 || monitor.connector.contains('/')
@@ -348,6 +368,7 @@ impl<B: Backend> Configuration<B> {
         let mut next = Snapshot {
             owner: self.backend.owner(),
             values: BTreeMap::new(),
+            raw_values: all.clone(),
             unsupported: vec![],
             errors,
         };
@@ -444,6 +465,54 @@ impl<B: Backend> Configuration<B> {
         // A reset may reveal a system default, so only direct writes require exact readback.
         if value.is_some() && actual != value {
             return Err("Desktop property readback differs; an external edit may have won".into());
+        }
+        Ok(())
+    }
+    /// Preflight all selected controls before the first write. Xfconf has no transaction;
+    /// later failure reports the committed prefix and never claims rollback.
+    pub fn edit_batch(
+        &mut self,
+        owner: &str,
+        edits: &[Edit],
+        guards: &[(String, Option<V>)],
+        current: &impl Fn() -> bool,
+    ) -> Result<()> {
+        if edits.is_empty() || edits.len() > 16 {
+            return Err("Desktop edit batch bound".into());
+        }
+        let mut seen = std::collections::BTreeSet::new();
+        if self.backend.owner() != owner || !current() {
+            return Err("Desktop edit owner/generation retired".into());
+        }
+        for edit in edits {
+            if !seen.insert(&edit.path) {
+                return Err("Duplicate desktop batch property".into());
+            }
+            let rule = property_spec(&edit.path).ok_or("Unsupported desktop property")?;
+            if let Some(value) = &edit.value {
+                rule.validate(value)?;
+            }
+            if self.backend.locked(&edit.path)? || self.backend.get(&edit.path)? != edit.expected {
+                return Err(format!("Desktop property locked or changed: {}", edit.path).into());
+            }
+        }
+        let mut guards = guards.to_vec();
+        for (done, edit) in edits.iter().enumerate() {
+            if let Err(e) = self.guarded_edit(
+                owner,
+                &edit.path,
+                edit.expected.as_ref(),
+                edit.value.clone(),
+                &guards,
+                current,
+            ) {
+                return Err(format!("Applied {done}/{} settings; {e}. Reload current values; no rollback was claimed.",edits.len()).into());
+            }
+            for (key, value) in &mut guards {
+                if *key == edit.path {
+                    *value = self.backend.get(key)?;
+                }
+            }
         }
         Ok(())
     }
@@ -658,7 +727,21 @@ impl Backend for LiveChannel {
         self.current()
     }
 }
+#[derive(Clone, Debug, PartialEq)]
+pub struct Edit {
+    pub path: String,
+    pub expected: Option<V>,
+    pub value: Option<V>,
+}
 enum Request {
+    Scope(Vec<String>),
+    Batch {
+        owner: String,
+        edits: Vec<Edit>,
+        guards: Vec<(String, Option<V>)>,
+        reply: SyncSender<std::result::Result<(), String>>,
+        cancellation: Arc<AtomicBool>,
+    },
     Topology(Vec<MonitorName>, u32),
     Edit {
         owner: String,
@@ -689,11 +772,32 @@ impl Worker {
             let mut config: Option<Configuration<LiveChannel>> = None;
             let mut monitors = vec![];
             let mut workspaces = 1;
+            let mut paths = vec![];
             loop {
                 if stopping.load(Ordering::SeqCst) {
                     break;
                 }
                 match rx.recv_timeout(Duration::from_millis(350)) {
+                    Ok(Request::Scope(next)) => paths = next,
+                    Ok(Request::Batch {
+                        owner,
+                        edits,
+                        guards,
+                        reply,
+                        cancellation,
+                    }) => {
+                        let result = config
+                            .as_mut()
+                            .ok_or("Desktop configuration unavailable".into())
+                            .and_then(|c| {
+                                c.edit_batch(&owner, &edits, &guards, &|| {
+                                    !stopping.load(Ordering::SeqCst)
+                                        && !cancellation.load(Ordering::SeqCst)
+                                })
+                                .map_err(|e| e.to_string())
+                            });
+                        let _ = reply.try_send(result);
+                    }
                     Ok(Request::Topology(next, count)) => {
                         monitors = next;
                         workspaces = count;
@@ -747,7 +851,10 @@ impl Worker {
                             session: session.clone(),
                         }));
                     }
-                    config.as_mut().unwrap().refresh(&monitors, workspaces)
+                    config
+                        .as_mut()
+                        .unwrap()
+                        .refresh_scoped(&monitors, workspaces, &paths)
                 })()
                 .map_err(|e| e.to_string());
                 if result.is_err() {
@@ -783,6 +890,30 @@ impl Worker {
         self.requests
             .try_send(Request::Topology(monitors, workspaces))
             .map_err(|_| "Desktop configuration worker queue is busy".into())
+    }
+    pub fn scope(&self, paths: Vec<String>) -> Result<()> {
+        self.requests
+            .try_send(Request::Scope(paths))
+            .map_err(|_| "Desktop settings queue busy".into())
+    }
+    pub fn batch(
+        &self,
+        owner: String,
+        edits: Vec<Edit>,
+        guards: Vec<(String, Option<V>)>,
+    ) -> Result<EditTicket> {
+        let (reply, result) = mpsc::sync_channel(1);
+        let cancel = Arc::new(AtomicBool::new(false));
+        self.requests
+            .try_send(Request::Batch {
+                owner,
+                edits,
+                guards,
+                reply,
+                cancellation: cancel.clone(),
+            })
+            .map_err(|_| "Desktop settings queue busy")?;
+        Ok(EditTicket { result, cancel })
     }
     pub fn poll(&self) -> Option<std::result::Result<Snapshot, String>> {
         self.updates.try_iter().last()

@@ -214,7 +214,7 @@ impl Scene {
                     .filter_map(|p|std::fs::read(p.path()).ok().and_then(|b|serde_json::from_slice::<Value>(&b).ok()))
                     .map(|v|{
                         let pixels=v["surfaces"][0]["id"].as_u64().and_then(|w|self.samples(w,&[(0,70),(200,70),(400,70),(600,70),(799,70)]));
-                        serde_json::json!({"active":v["active"],"warning":v["warning"],"settings_error":v["settings_error"],"apply_error":v["settings_apply_error"],"publication":v["wallpaper_publication"],"layouts":v["desktop_actions"]["layouts"],"positions":v["desktop_actions"]["positions"],"creation":v["desktop_actions"]["creation"],"drag_drop":v["desktop_actions"]["drag_drop"],"actions_error":v["desktop_actions"]["error"],"input":v["desktop_actions"]["input"],"activation":v["desktop_actions"]["activation"],"menu":v["desktop_actions"]["menu"],"icons":v["desktop_actions"]["icons"],"properties":v["settings"]["properties"],"samples":pixels}).to_string()
+                        serde_json::json!({"active":v["active"],"warning":v["warning"],"settings_error":v["settings_error"],"apply_error":v["settings_apply_error"],"publication":v["wallpaper_publication"],"layouts":v["desktop_actions"]["layouts"],"positions":v["desktop_actions"]["positions"],"creation":v["desktop_actions"]["creation"],"drag_drop":v["desktop_actions"]["drag_drop"],"preferences":{ "section":v["section"],"property":v["property"],"error":v["error"],"result":v["result"],"catalog":v["catalog"],"preview":v["preview"],"folder":v["folder"],"focus":v["controls"].as_object().map(|m|m.iter().filter(|(_,v)|v["focus"]==true).map(|(k,_)|k).collect::<Vec<_>>())},"actions_error":v["desktop_actions"]["error"],"input":v["desktop_actions"]["input"],"activation":v["desktop_actions"]["activation"],"menu":v["desktop_actions"]["menu"],"icons":v["desktop_actions"]["icons"],"properties":v["settings"]["properties"],"samples":pixels}).to_string()
                     }).collect::<Vec<_>>().join("\n")
             );
             std::thread::sleep(Duration::from_millis(20));
@@ -9246,4 +9246,505 @@ fn native_xd45_applications_submenu_tree_visibility_icons_live_refresh_and_file_
     key(&scene, &["Escape"]);
     good(scene.run(&["--quit"]));
     assert!(scene.wait_exit(1).success());
+}
+
+// XD47–XD49 native settings use the same private Xvfb/Xfconf fixture as the desktop.
+const PREFERENCES_PROGRAM: &str = env!("CARGO_BIN_EXE_hex-desktop-settings");
+fn start_desktop_preferences(scene: &mut Scene, label: &str, section: &str) -> usize {
+    let log = std::fs::File::create(scene.root.join(format!("{label}.log"))).unwrap();
+    let child = scene
+        .command(PREFERENCES_PROGRAM)
+        .args([
+            "--display",
+            &scene.display,
+            "--section",
+            section,
+            "--status-file",
+        ])
+        .arg(scene.root.join(format!("{label}.json")))
+        .args(["--duration", "300"])
+        .stdout(log.try_clone().unwrap())
+        .stderr(log)
+        .spawn()
+        .unwrap();
+    let index = scene.children.len();
+    scene.children.push(child);
+    scene.until(
+        "Native desktop preferences are mapped with observed settings",
+        || {
+            scene.state(label).is_some_and(|s| {
+                s["window"].is_u64()
+                    && s["settings"]["owner"].is_string()
+                    && s["controls"]["section"]["bounds"][2].as_i64().unwrap_or(0) > 0
+            })
+        },
+    );
+    index
+}
+fn settings_focus(scene: &Scene, label: &str, id: &str) {
+    let state = scene.state(label).unwrap();
+    let window = state["window"].as_u64().unwrap();
+    good(
+        scene
+            .command("xdotool")
+            .args(["windowfocus", "--sync", &window.to_string()])
+            .output()
+            .unwrap(),
+    );
+    std::thread::sleep(Duration::from_millis(200));
+    for _ in 0..80 {
+        let s = scene.state(label).unwrap();
+        if s["controls"][id]["focus"] == true {
+            return;
+        }
+        assert_eq!(
+            s["controls"][id]["visible"], true,
+            "Hidden settings control {id}: {s}"
+        );
+        assert_eq!(
+            s["controls"][id]["sensitive"], true,
+            "Insensitive settings control {id}: {s}"
+        );
+        key(scene, &["Tab"]);
+        std::thread::sleep(Duration::from_millis(200));
+    }
+    panic!(
+        "Keyboard could not reach settings control {id}: {}",
+        scene.state(label).unwrap()
+    );
+}
+fn settings_choose(scene: &Scene, label: &str, id: &str, index: usize) {
+    settings_focus(scene, label, id);
+    key(scene, &["Home"]);
+    for _ in 0..index {
+        key(scene, &["Down"]);
+    }
+    std::thread::sleep(Duration::from_millis(120));
+}
+fn settings_property(scene: &Scene, label: &str, path: &str) {
+    let state = scene.state(label).unwrap();
+    let i = state["properties"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .position(|r| r["path"] == path)
+        .unwrap_or_else(|| panic!("Missing {path}: {state}"));
+    settings_choose(scene, label, "property", i);
+    let end = Instant::now() + DEADLINE;
+    loop {
+        let s = scene.state(label).unwrap();
+        if s["property"] == path && s["controls"]["apply"]["sensitive"] == true {
+            return;
+        }
+        assert!(
+            Instant::now() < end,
+            "Selected setting {path} never became bound: {s}"
+        );
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
+fn settings_text(scene: &Scene, label: &str, id: &str, value: &str) {
+    settings_focus(scene, label, id);
+    key(scene, &["ctrl+a"]);
+    good(
+        scene
+            .command("xdotool")
+            .args(["type", "--clearmodifiers", "--delay", "1", value])
+            .output()
+            .unwrap(),
+    );
+    std::thread::sleep(Duration::from_millis(100));
+}
+fn settings_press(scene: &Scene, label: &str, id: &str) {
+    settings_focus(scene, label, id);
+    key(scene, &["Return"]);
+    std::thread::sleep(Duration::from_millis(100));
+}
+fn settings_applied(scene: &Scene, label: &str) {
+    scene.until("Settings edit is read back", || {
+        scene.state(label).is_some_and(|s| {
+            s["busy"] == false
+                && s["result"]
+                    .as_str()
+                    .is_some_and(|m| m.contains("independently read back"))
+        })
+    });
+}
+fn settings_shortcut(scene: &Scene, label: &str, path: &str) {
+    let s = scene.state(label).unwrap();
+    let index = s["bindings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .position(|b| b["path"] == path)
+        .unwrap();
+    settings_choose(scene, label, "shortcut", index);
+    let end = Instant::now() + DEADLINE;
+    loop {
+        let s = scene.state(label).unwrap();
+        if s["shortcut"]["path"] == path {
+            return;
+        }
+        assert!(
+            Instant::now() < end,
+            "Shortcut {path} was not selected: {s}"
+        );
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
+#[test]
+fn native_xd48_icon_and_xd49_menu_controls_keyboard_apply_reset_stale_draft() {
+    let mut scene = Scene::new();
+    input_settings(&mut scene);
+    std::fs::create_dir_all(scene.root.join("Desktop")).unwrap();
+    std::fs::write(scene.root.join("Desktop/file.txt"), b"private").unwrap();
+    scene.start("prefs-desktop", true);
+    input_ready(&scene, "prefs-desktop", 1);
+    good(xfconf_query(
+        &scene,
+        &["-p", "/unrelated", "-n", "-t", "string", "-s", "preserve"],
+    ));
+    let child = start_desktop_preferences(&mut scene, "icon-prefs", "icons");
+    settings_property(&scene, "icon-prefs", "/desktop-icons/icon-size");
+    settings_text(&scene, "icon-prefs", "number", "96");
+    key(&scene, &["Return"]);
+    settings_press(&scene, "icon-prefs", "apply");
+    settings_applied(&scene, "icon-prefs");
+    assert!(output_text(&xfconf_query(&scene, &["-p", "/desktop-icons/icon-size"])).contains("96"));
+    scene.until(
+        "Runtime desktop consumes icon size from preferences",
+        || {
+            scene.state("prefs-desktop").is_some_and(|s| {
+                s["settings"]["properties"]["/desktop-icons/icon-size"]["value"] == 96
+            })
+        },
+    );
+    settings_text(&scene, "icon-prefs", "number", "112");
+    key(&scene, &["Return"]);
+    good(xfconf_query(
+        &scene,
+        &["-p", "/desktop-icons/icon-size", "-s", "80"],
+    ));
+    std::thread::sleep(Duration::from_millis(600));
+    settings_press(&scene, "icon-prefs", "apply");
+    scene.until("Dirty external edit is refused without overwriting", || {
+        scene
+            .state("icon-prefs")
+            .is_some_and(|s| s["error"].as_str().is_some_and(|e| e.contains("changed")))
+    });
+    assert!(output_text(&xfconf_query(&scene, &["-p", "/desktop-icons/icon-size"])).contains("80"));
+    settings_press(&scene, "icon-prefs", "reload");
+    settings_press(&scene, "icon-prefs", "reset");
+    scene.until("Per-setting reset removes the user value", || {
+        !xfconf_query(&scene, &["-p", "/desktop-icons/icon-size"])
+            .status
+            .success()
+    });
+    assert!(output_text(&xfconf_query(&scene, &["-p", "/unrelated"])).contains("preserve"));
+    settings_choose(&scene, "icon-prefs", "section", 2);
+    scene.until("Menus section selected", || {
+        scene
+            .state("icon-prefs")
+            .is_some_and(|s| s["section"] == "Menus")
+    });
+    settings_property(&scene, "icon-prefs", "/windowlist-menu/show-all-workspaces");
+    settings_focus(&scene, "icon-prefs", "boolean");
+    key(&scene, &["space"]);
+    settings_press(&scene, "icon-prefs", "apply");
+    scene.until("Window list preference publishes a typed boolean", || {
+        output_text(&xfconf_query(
+            &scene,
+            &["-p", "/windowlist-menu/show-all-workspaces"],
+        ))
+        .contains("false")
+    });
+    settings_press(&scene, "icon-prefs", "close");
+    assert!(scene.wait_exit(child).success());
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+#[test]
+fn native_xd47_folder_preview_apply_all_workspace_switch_cancel_and_removed_binding() {
+    let mut scene = Scene::new();
+    input_settings(&mut scene);
+    std::fs::create_dir_all(scene.root.join("Desktop")).unwrap();
+    let mut wire = observe(&scene);
+    root_set(
+        &mut wire,
+        "_NET_NUMBER_OF_DESKTOPS",
+        "CARDINAL",
+        X11PropertyData::from_words(vec![3]).unwrap(),
+    );
+    root_set(
+        &mut wire,
+        "_NET_CURRENT_DESKTOP",
+        "CARDINAL",
+        X11PropertyData::from_words(vec![0]).unwrap(),
+    );
+    let folder = scene.root.join("Wallpapers");
+    std::fs::create_dir(&folder).unwrap();
+    let red = folder.join("01 red.png");
+    let blue = folder.join("02 blue.png");
+    png(&red, [210, 20, 40]);
+    png(&blue, [20, 40, 210]);
+    let first = "/backdrop/screen0/monitorscreen/workspace0/last-image";
+    good(xfconf_query(
+        &scene,
+        &[
+            "-p",
+            first,
+            "-n",
+            "-t",
+            "string",
+            "-s",
+            red.to_str().unwrap(),
+        ],
+    ));
+    let child = start_desktop_preferences(&mut scene, "wallpaper-prefs", "background");
+    scene.until("Current wallpaper is a real decoded native preview", || {
+        scene.state("wallpaper-prefs").is_some_and(|s| {
+            s["preview"]["ready"] == true && s["preview"]["path"] == red.to_str().unwrap()
+        })
+    });
+    settings_text(
+        &scene,
+        "wallpaper-prefs",
+        "folder",
+        folder.to_str().unwrap(),
+    );
+    settings_press(&scene, "wallpaper-prefs", "scan");
+    scene.until("Folder catalog uses source-supported image files", || {
+        scene
+            .state("wallpaper-prefs")
+            .is_some_and(|s| s["catalog"].as_array().is_some_and(|v| v.len() == 2))
+    });
+    settings_choose(&scene, "wallpaper-prefs", "images", 1);
+    scene.until("Selected folder image preview finishes", || {
+        scene.state("wallpaper-prefs").is_some_and(|s| {
+            s["preview"]["ready"] == true && s["preview"]["path"] == blue.to_str().unwrap()
+        })
+    });
+    settings_press(&scene, "wallpaper-prefs", "apply-image");
+    scene.until(
+        "Selected image publishes to the exact source binding",
+        || output_text(&xfconf_query(&scene, &["-p", first])).contains(blue.to_str().unwrap()),
+    );
+    settings_choose(&scene, "wallpaper-prefs", "workspace", 2);
+    scene.until(
+        "Workspace binding changes without rewriting another workspace",
+        || {
+            scene
+                .state("wallpaper-prefs")
+                .is_some_and(|s| s["context"]["workspace"] == 2)
+        },
+    );
+    settings_text(
+        &scene,
+        "wallpaper-prefs",
+        "folder",
+        folder.to_str().unwrap(),
+    );
+    settings_press(&scene, "wallpaper-prefs", "scan");
+    scene.until("Second binding catalog ready", || {
+        scene
+            .state("wallpaper-prefs")
+            .is_some_and(|s| s["catalog"].as_array().is_some_and(|v| v.len() == 2))
+    });
+    settings_choose(&scene, "wallpaper-prefs", "images", 0);
+    scene.until("Second binding preview ready", || {
+        scene
+            .state("wallpaper-prefs")
+            .is_some_and(|s| s["preview"]["ready"] == true)
+    });
+    settings_press(&scene, "wallpaper-prefs", "cancel-preview");
+    assert!(output_text(&xfconf_query(&scene, &["-p", first])).contains(blue.to_str().unwrap()));
+    assert!(
+        !xfconf_query(
+            &scene,
+            &[
+                "-p",
+                "/backdrop/screen0/monitorscreen/workspace2/last-image"
+            ]
+        )
+        .status
+        .success()
+    );
+    settings_press(&scene, "wallpaper-prefs", "all-workspaces");
+    scene.until("Apply-to-all uses shared workspace number and mode", || {
+        output_text(&xfconf_query(
+            &scene,
+            &["-p", "/backdrop/single-workspace-number"],
+        ))
+        .contains("2")
+            && output_text(&xfconf_query(
+                &scene,
+                &["-p", "/backdrop/single-workspace-mode"],
+            ))
+            .contains("true")
+    });
+    root_set(
+        &mut wire,
+        "_NET_NUMBER_OF_DESKTOPS",
+        "CARDINAL",
+        X11PropertyData::from_words(vec![1]).unwrap(),
+    );
+    scene.until("Removed selected workspace revokes its binding", || {
+        scene.state("wallpaper-prefs").is_some_and(|s| {
+            s["context"].is_null() && s["controls"]["apply-image"]["sensitive"] == false
+        })
+    });
+    assert!(output_text(&xfconf_query(&scene, &["-p", first])).contains(blue.to_str().unwrap()));
+    settings_press(&scene, "wallpaper-prefs", "close");
+    assert!(scene.wait_exit(child).success());
+}
+#[test]
+fn native_xd49_shortcut_editor_conflicts_cancel_external_changes_and_live_runtime() {
+    let mut scene = Scene::new();
+    input_settings(&mut scene);
+    std::fs::create_dir_all(scene.root.join("Desktop")).unwrap();
+    scene.start("shortcut-desktop", true);
+    input_ready(&scene, "shortcut-desktop", 0);
+    let child = start_desktop_preferences(&mut scene, "shortcut-prefs", "shortcuts");
+    let path = "<Actions>/XfdesktopFileIconManager/create-folder";
+    settings_shortcut(&scene, "shortcut-prefs", path);
+    settings_text(&scene, "shortcut-prefs", "shortcut-text", "F9");
+    settings_press(&scene, "shortcut-prefs", "save-shortcut");
+    let file = scene.root.join("config/xfce4/desktop/accels.scm");
+    scene.until("Literal source shortcut is atomically saved", || {
+        std::fs::read_to_string(&file).is_ok_and(|s| s.contains(path) && s.contains("F9"))
+    });
+    let before = std::fs::read(&file).unwrap();
+    settings_text(&scene, "shortcut-prefs", "shortcut-text", "F5");
+    settings_press(&scene, "shortcut-prefs", "save-shortcut");
+    scene.until("Conflicting shortcut preserves all old bindings", || {
+        scene
+            .state("shortcut-prefs")
+            .is_some_and(|s| s["error"].as_str().is_some_and(|e| e.contains("conflict")))
+    });
+    assert_eq!(std::fs::read(&file).unwrap(), before);
+    settings_text(&scene, "shortcut-prefs", "shortcut-text", "F10");
+    let mut external = before.clone();
+    external.extend_from_slice(b"(gtk_accel_path \"<Actions>/Other/untouched\" \"F8\")\n");
+    std::fs::write(&file, &external).unwrap();
+    std::thread::sleep(Duration::from_millis(1100));
+    settings_press(&scene, "shortcut-prefs", "save-shortcut");
+    scene.until("Changed-on-disk shortcut draft is rejected", || {
+        scene
+            .state("shortcut-prefs")
+            .is_some_and(|s| s["error"].as_str().is_some_and(|e| e.contains("changed")))
+    });
+    assert_eq!(std::fs::read(&file).unwrap(), external);
+    settings_press(&scene, "shortcut-prefs", "reload");
+    settings_shortcut(&scene, "shortcut-prefs", path);
+    settings_text(&scene, "shortcut-prefs", "shortcut-text", "");
+    settings_press(&scene, "shortcut-prefs", "reload");
+    assert_eq!(std::fs::read(&file).unwrap(), external);
+    settings_press(&scene, "shortcut-prefs", "close");
+    assert!(scene.wait_exit(child).success());
+    scene.until(
+        "Live desktop imports the exact source accelerator written by preferences",
+        || {
+            scene.state("shortcut-desktop").is_some_and(|s| {
+                s["desktop_actions"]["icons"][0]["scroll"]["shortcuts"]
+                    .as_array()
+                    .is_some_and(|a| a.iter().any(|b| b["path"] == path && b["key"] == "F9"))
+            })
+        },
+    );
+    focus_desktop(&scene, "shortcut-desktop");
+    pointer(&scene, "shortcut-desktop", 400, 300);
+    good(
+        scene
+            .command("xdotool")
+            .args(["click", "1"])
+            .output()
+            .unwrap(),
+    );
+    std::thread::sleep(Duration::from_millis(250));
+    // Match earlier native accelerator tests: Xvfb repeats F-key symbols at Alt levels.
+    // Keycode 75 is the unmodified physical F9; xdotool's symbolic F9 may add Alt.
+    key(&scene, &["75"]);
+    creation_prompt_ready(&scene, "shortcut-desktop");
+    key(&scene, &["Escape"]);
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+#[test]
+fn native_xd47_preferences_monitor_binding_and_hotplug_share_runtime_output_admission() {
+    let mut scene = Scene::new();
+    input_settings(&mut scene);
+    let server = fakes::FakeXorg::start_with_root(
+        &[
+            fakes::FakeXorgDevice::Keyboard,
+            fakes::FakeXorgDevice::Mouse,
+        ],
+        &scene.root.join("xorg"),
+    );
+    scene.display = server.name();
+    server.tool_ok("xrandr", &["--addmode", "DUMMY1", "640x480"]);
+    server.tool_ok(
+        "xrandr",
+        &[
+            "--output",
+            "DUMMY0",
+            "--mode",
+            "640x480",
+            "--pos",
+            "0x0",
+            "--primary",
+            "--output",
+            "DUMMY1",
+            "--mode",
+            "640x480",
+            "--pos",
+            "640x0",
+            "--fb",
+            "1280x480",
+        ],
+    );
+    let child = start_desktop_preferences(&mut scene, "monitor-prefs", "background");
+    scene.until("Settings sees both selected-screen outputs", || {
+        scene
+            .state("monitor-prefs")
+            .is_some_and(|s| s["outputs"].as_array().is_some_and(|v| v.len() == 2))
+    });
+    let state = scene.state("monitor-prefs").unwrap();
+    let index = state["outputs"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .position(|m| m["connector"] == "DUMMY1")
+        .unwrap();
+    settings_choose(&scene, "monitor-prefs", "output", index);
+    scene.until("Display selection binds literal connector identity", || {
+        scene
+            .state("monitor-prefs")
+            .is_some_and(|s| s["context"]["connector"] == "DUMMY1")
+    });
+    let path = "/backdrop/screen0/monitorDUMMY1/workspace0/image-style";
+    settings_property(&scene, "monitor-prefs", path);
+    settings_choose(&scene, "monitor-prefs", "choice", 6);
+    settings_press(&scene, "monitor-prefs", "apply");
+    scene.until("Spanning is refused on a non-controller display", || {
+        scene
+            .state("monitor-prefs")
+            .is_some_and(|s| s["error"].as_str().is_some_and(|e| e.contains("Spanning")))
+    });
+    assert!(!xfconf_query(&scene, &["-p", path]).status.success());
+    server.tool_ok("xrandr", &["--output", "DUMMY1", "--off"]);
+    scene.until(
+        "Removed display revokes settings binding and preview apply",
+        || {
+            scene.state("monitor-prefs").is_some_and(|s| {
+                s["context"].is_null()
+                    && s["controls"]["apply"]["sensitive"] == false
+                    && s["controls"]["apply-image"]["sensitive"] == false
+            })
+        },
+    );
+    assert!(!xfconf_query(&scene, &["-p", path]).status.success());
+    settings_press(&scene, "monitor-prefs", "close");
+    assert!(scene.wait_exit(child).success());
 }

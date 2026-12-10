@@ -102,6 +102,7 @@ enum Request {
     Command(u64, Action),
     Launcher(u64, String, super::launcher::Operation, Option<[f64; 2]>),
     Application(u64, u64, ApplicationEntry, u32),
+    Preferences(u64),
     WindowMenu(
         u64,
         std::sync::Arc<super::window_menu::Scene>,
@@ -129,6 +130,7 @@ impl Request {
             | Self::FileOperation(g, _, _, _, _)
             | Self::Launcher(g, _, _, _)
             | Self::Command(g, _)
+            | Self::Preferences(g)
             | Self::Application(g, _, _, _)
             | Self::WindowMenu(g, _, _, _)
             | Self::WindowIcon(g, _, _, _)
@@ -3909,6 +3911,15 @@ impl Actions {
             populate?;
             if primary {
                 self.applications_populate(&menu, timestamp)?;
+                if ids.is_empty() && self.icon_mode() == 2 {
+                    let item = MenuItem::new_with_label("Desktop Settings")?;
+                    let q = self.pending.clone();
+                    let g = self.generation;
+                    item.connect_activate(move |_| Self::queue(&q, Request::Preferences(g)));
+                    menu.shell().append(&item)?;
+                    self.items
+                        .push(json!({"caption":"Desktop Settings","enabled":true}));
+                }
             }
             menu.widget().show_all()?;
             menu.attach_to_widget(&window.widget(), None)?;
@@ -4451,6 +4462,21 @@ impl Actions {
                     }
                     Request::Command(_, action) => {
                         commands.push(action);
+                        Ok(())
+                    }
+                    Request::Preferences(_) => {
+                        let binary = std::env::current_exe()?
+                            .parent()
+                            .ok_or("Desktop binary directory unavailable")?
+                            .join("hex-desktop-settings");
+                        let mut child = std::process::Command::new(binary)
+                            .env("DISPLAY", self.display.get_name())
+                            .spawn()?;
+                        std::thread::Builder::new()
+                            .name("hex-desktop-preferences-reaper".into())
+                            .spawn(move || {
+                                let _ = child.wait();
+                            })?;
                         Ok(())
                     }
                     Request::Application(_, revision, expected, time) => {

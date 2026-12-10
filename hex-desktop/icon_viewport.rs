@@ -660,6 +660,6 @@ impl Viewport {
     }
     pub fn status(&self) -> serde_json::Value {
         let state = self.state.borrow();
-        serde_json::json!({"offset":state.offset,"content":state.content,"viewport":state.page,"error":state.error,"selection":state.selection.status(),"search":state.search.status(),"hover":state.hover,"underlined":state.single&&state.underline&&state.hover.is_some(),"single_click":state.single,"suspended":state.suspended})
+        serde_json::json!({"shortcuts":self.registry.borrow().bindings().iter().map(|b|serde_json::json!({"path":b.path,"key":super::shortcut_settings::key_text(b.key)})).collect::<Vec<_>>(),"offset":state.offset,"content":state.content,"viewport":state.page,"error":state.error,"selection":state.selection.status(),"search":state.search.status(),"hover":state.hover,"underlined":state.single&&state.underline&&state.hover.is_some(),"single_click":state.single,"suspended":state.suspended})
     }
 }

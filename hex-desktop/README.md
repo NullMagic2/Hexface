@@ -733,3 +733,39 @@ libxfce4windowing 4.20.7 as reference data. Golden cases are source-derived, wit
 private native/protocol fixtures; they are not an executed comparison against the complete legacy
 engines. No C bindings, legacy fallback, additional dependency or installed SDK change was added.
 Native Wayland remains XD57–XD64. Implementation percentages exclude testing.
+
+## Native desktop preferences
+
+Run `target/debug/hex-desktop-settings` in the standalone checkout, or choose **Desktop Settings**
+on a blank file-icon desktop. `--section background|icons|menus|shortcuts` opens a particular page.
+The window uses installed HexTk controls, named keyboard navigation and a focus-following scroller;
+Tab/Shift+Tab moves between controls, arrows select choices, and Enter/Space activates them.
+
+The Background, Icons and Menus pages select one setting at a time. **Apply setting** publishes that
+control immediately to the running desktop; **Reset this setting** removes only its user override.
+**Reload / cancel draft** discards its uncommitted draft. Types, ranges, enum values and parent/mode
+availability come from the runtime schema. Fresh locks, service owners and raw stored preimages
+fence writes, including repair of malformed imported values. A dirty draft survives a concurrent
+change and is refused until reload. Nothing saves an entire settings page or rewrites unrelated
+properties. Multi-setting shared-workspace changes preflight all selected controls; Xfconf has no
+transaction, so a later failure reports the applied prefix without claiming rollback.
+
+Background controls bind the selected screen, connector and workspace. Preferences and runtime
+share selected-screen/RandR/all-off output admission. Removing a selected binding cancels pending
+preview/edit authority. Folder catalogs and image decoding use the same joined, bounded workers
+as runtime; optional thumbnail services are not required. Selecting a folder image previews it
+without changing the desktop until **Apply selected image**. Cancel retires the catalog/codec
+generation and preserves the saved image. Revision checks reject replaced preview files. Colors,
+placement and cycling controls use the existing runtime values, and sharing a background writes
+the source single-workspace mode plus selected workspace number. Spanning is available for the
+first display of a multiple-display layout.
+
+Keyboard shortcuts use the runtime source action IDs/defaults and installed SDK accelerator
+parser. Source sections show their availability for the current icon mode; actions without a
+shortcut consumer are explicitly unavailable. Conflicts are refused without silently clearing
+other actions. Individual saves/resets preserve literal unrelated/unknown file entries and
+comments, compare the owned file preimage, acquire a cooperative editor lease and atomically
+publish with readback. External file changes refresh an unedited selection; dirty drafts remain
+visible and must be reloaded. The running desktop imports the changed accelerator file. This is
+application-owned settings/shortcut policy, not a replacement for every libxfce4kbd-private API,
+Xfconf server persistence, a legacy ABI or native Wayland.

@@ -73,6 +73,13 @@ pub enum Key {
     Action(Action),
     Move(Direction),
 }
+#[derive(Clone, Debug)]
+pub struct Binding {
+    pub scope: u8,
+    pub path: String,
+    pub action: Action,
+    pub key: AcceleratorKey,
+}
 pub struct Registry {
     map: AcceleratorMap,
     paths: Vec<(u8, String, Action)>,
@@ -245,6 +252,9 @@ impl Registry {
                 "<Alt>KP_Enter",
                 Action::Properties,
             ),
+            (2, "XfdesktopFileIconManager/cut-2", "", Action::Cut),
+            (2, "XfdesktopFileIconManager/trash-3", "", Action::Trash),
+            (2, "XfdesktopFileIconManager/delete-3", "", Action::Delete),
         ]) {
             let path = format!("<Actions>/{path}");
             let key = policy
@@ -262,6 +272,25 @@ impl Registry {
                 .map_err(io::Error::other)?;
         }
         Ok(Self { map, paths, policy })
+    }
+    pub fn all_entries(&self) -> Vec<(String, AcceleratorKey)> {
+        let mut entries = vec![];
+        self.map
+            .foreach_unfiltered(|e| entries.push((e.path.clone(), e.key)));
+        entries
+    }
+    pub fn bindings(&self) -> Vec<Binding> {
+        self.paths
+            .iter()
+            .filter_map(|(scope, path, action)| {
+                self.map.lookup_entry(path).ok().flatten().map(|e| Binding {
+                    scope: *scope,
+                    path: path.clone(),
+                    action: *action,
+                    key: e.key,
+                })
+            })
+            .collect()
     }
     pub fn resolve(&self, mode: u8, keyval: u32, state: u32) -> Option<Key> {
         let mods = state & self.policy.get_default_mod_mask();

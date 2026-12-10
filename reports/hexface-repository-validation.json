@@ -75,7 +75,7 @@
       "source_files_verified": 337,
       "planned_contracts": 64,
       "milestones": 9,
-      "implementation_percent": 50.78125,
+      "implementation_percent": 53.90625,
       "native_wayland": "Intended target; XD57–XD64 track missing backend/compositor/platform work. Current runnable backend remains X11.",
       "unbaselined_components": [
         "U03",
@@ -116,18 +116,19 @@
         "XD28",
         "XD29",
         "XD30",
-        "XD31"
+        "XD31",
+        "XD32",
+        "XD33",
+        "XD34"
       ],
       "partial_contracts": [
-        "XD33",
-        "XD34",
         "XD39"
       ],
-      "gap_contracts": 30,
-      "local_implementation_commit": "eeb25ae",
+      "gap_contracts": 29,
+      "local_implementation_commit": "154e205",
       "validation": {
         "hex_desktop_options": 3,
-        "hex_desktop_native": 65,
+        "hex_desktop_native": 70,
         "hex_desktop_policy": 3,
         "hex_desktop_monitors": 1,
         "hex_desktop_settings": 6,
@@ -136,17 +137,24 @@
         "hex_desktop_loader": 8,
         "hex_desktop_spanning": 2,
         "hex_desktop_cycling": 14,
-        "main_and_original_tree": "156 scoped native/model/protocol checks passed across the mirrored source trees:65 native and91 model/protocol. Changed component/test sources match byte-for-byte; both application builds use installed HexTk. Temporary X11/Xfconf/D-Bus fixtures avoid host mutations.",
+        "main_and_original_tree": "177 scoped checks passed across the mirrored trees:70 native and107 model/protocol. The actual installed editor creates a link via its private dialog; source copies are byte-identical and both builds use installed HexTk. Private X11/Xfconf/D-Bus/editor roots avoid host desktop/settings mutation.",
         "testing_counts_as_implementation": false,
         "hex_desktop_files": 10,
         "hex_desktop_layout": 8,
         "hex_desktop_thumbnails": 4,
         "hex_desktop_interactions": 9,
         "hex_desktop_input": 6,
-        "native_suite_execution": "Serial execution respects the private dummy-Xorg harness limit of one fake Xorg per test process. Testing adds zero implementation credit.",
-        "hex_desktop_dnd": 10
+        "native_suite_execution": "Serial native suite passed69/70; the cross-output case exposed an installed-SDK release/pending-status race. After the placement fixture was constrained to settled negotiation, that case passed separately. These receipts qualify70 distinct current native scenarios; rapid-release recovery remains explicitly unqualified SDK work. Together with107 model/protocol scenarios,177 scoped scenarios passed. Tests add no implementation credit.",
+        "hex_desktop_dnd": 10,
+        "hex_desktop_launchers": 6,
+        "hex_desktop_file_actions": 10
       },
-      "limitations": "XD01–XD31 are implemented on the current X11 target with explicit native compatibility choices and local/bounded/staged drag policies. XD33/XD34/XD39 contain partial qualified activation/transfer clients. Full backend trust/conflict/progress policy and completed operation I/O remain external; URL/launcher creation, full device/menu-tree/accessibility and native Wayland remain open. Native metadata monitor pins remain authoritative; position groups come from one overflow page. Issued backend/WM requests and accepted position saves can complete cooperatively after cancellation. Testing adds no implementation credit."
+      "limitations": "XD01–XD34 are implemented on the current installed-SDK X11 target. XD32 is a Rust client of the qualified external Exo editor; its UI remains external. Creation uses bounded private staging/create-only publication; edits preserve returned fields/mode, retain original-content backups, and can still race an unrelated writer at the final POSIX rename check. Extended trust metadata is not copied. Native URL completion acknowledges editor startup; final save/cancel/failure is separate. XD33/XD34 own typed file/MIME/executable clients, leaving backend trust/conflict/progress and operation engines delegated. Fallback never retries uncertain issuance. XD39 remains partial; remaining file/device/clipboard/menu/accessibility UI and native Wayland stay open. Testing adds no implementation credit. Observed installed-SDK limitation: managed source release can overtake a pending XDND status reply and remain Dragging after grab retirement. Native placement checks qualify settled negotiated drops; rapid-release recovery and exhaustive source timing parity remain SDK work. XD32 receiving/editor integration does not replace that state machine.",
+      "launcher_editor_capability": {
+        "binary": "/usr/bin/exo-desktop-item-edit",
+        "override": "HEX_DESKTOP_LAUNCHER_EDITOR absolute executable path",
+        "qualification": "Bounded --help checks --print-saved-uri; executable receipt checks; real installed private dialog/Create button trace passes. Rust owns staging and saved-entry verification; Exo owns fields and editor UI."
+      }
     },
     "menu_caption_assessment": {
       "evidence": "reports/hexface-menu-rendering-assessment.json",
@@ -193,11 +201,11 @@
       "sdk_manifest_sha256": "29f6589695e57e9e25b0b3d12b023a2ff1b11326953d471c88f1f90c85aaec38",
       "cargo_lock_sha256": "7763e3f3346a97becdd83c4f2209349130eb790a5aaf149037ddbab1a3f1f8a0",
       "binaries": {
-        "hextk-desktop-session": "861ec2ec866e4321e6973f1273662c0fcf49e0460467826fc64f6704811a5d5f",
-        "hextk-display-scaling": "73857f45e28c6bd464fce4dc2bc3d7e83499c199f968e3dfaccc5536e32ef488",
-        "hexface-session-logout": "773f519471edc6f02ba7334dd523c432bc622251ea136c63d4dfdc060c0850dc",
-        "hexface-session-settings": "23cd43a0b475719eb8afbfeec63236924ab144a936314df29df6b09915a2d8ce",
-        "hex-desktop": "adb144081f5a81469f2f086fc26b97ea2484471dc5b763dd7021432a3e1ce960"
+        "hextk-desktop-session": "5e831c0dc471ff4a672a087eeb6e95814dfbf13640f715603a2be6138999ac55",
+        "hextk-display-scaling": "d49207725832697fb89aa3c1c57709527b07bf6dd8c27635b6150681e97396da",
+        "hexface-session-logout": "873e634762e20812278fbf7387955e880dca33adb38109071b5a0f06a85c15fc",
+        "hexface-session-settings": "a1ae5ab7264324b0be6254d45a030e61864fb5695d1d56dade65703d370e0bea",
+        "hex-desktop": "2b2f0fb61d599a1f2d68cf9073a4fd2dd2f28b938c06620ab11a547abba8b383"
       }
     },
     "release_size": {

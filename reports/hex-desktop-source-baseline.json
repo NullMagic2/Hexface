@@ -2018,13 +2018,13 @@
   },
   "current_implementation": {
     "date": "2026-12-10",
-    "local_commit": "7e87ff8",
+    "local_commit": "a234894",
     "contracts_total": 64,
-    "implemented": 40,
+    "implemented": 43,
     "partial": 0,
-    "gap": 24,
-    "implementation_percent": 62.5,
+    "gap": 21,
+    "implementation_percent": 67.1875,
     "testing_counts": false,
-    "note": "XD01–XD40 implemented on installed-SDK X11. M01–M05 100%, overall 62.5%. Backend editor/file-manager dialogs and I/O remain delegated. Bounded local clipboard/creation, typed transfer results and distinct Trash/unlink clients are implemented; special/device/trash state, menus/accessibility/deployment and native Wayland stay separate. Testing earns zero implementation credit."
+    "note": "XD01–XD43 implemented on installed-SDK X11. M01–M05 100%, M06 50%, overall 67.2%. Special/Trash/media identities and qualified UDisks2/fstab operations are implemented; backend dialogs, authorization and I/O remain delegated. General GVfs/crypto adapters, hardware/polkit qualification and native Wayland remain separate. Testing earns zero implementation credit."
   }
 }

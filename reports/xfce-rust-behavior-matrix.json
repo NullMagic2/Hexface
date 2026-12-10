@@ -7627,7 +7627,7 @@
     },
     "reports/hex-desktop-source-baseline.json": {
       "path": "reports/hex-desktop-source-baseline.json",
-      "sha256": "fe0dfcd9913e0dc550c643e318cb86338d31f23c739ac95140b5a3f91ecde194",
+      "sha256": "6669fcb67c9d3cc9013d2c6ea31be5d96a0120a87a7e091658c653a46a5b857f",
       "anchors": [
         {
           "text": "\"archive_sha256\":",
@@ -7637,7 +7637,7 @@
     },
     "reports/hex-desktop-milestones.json": {
       "path": "reports/hex-desktop-milestones.json",
-      "sha256": "b4fd448e1d05b602ed4e97533606d2edd4fdc86da3e0d6d64d92508e3c780541",
+      "sha256": "90434c90170632c37b5fa2327a7f064549f07279a048511f2943ce0d007126c3",
       "anchors": [
         {
           "text": "\"scope\":",
@@ -16220,7 +16220,7 @@
       "edge_cases": "Native Wayland remains unimplemented (XD57–XD64). Unique ownership/remote commands do not imply wallpaper, icon, file-manager or menu parity; delegated library qualification remains pending.",
       "status": "partial",
       "priority": "P1",
-      "rust_plan": "hex-desktop implements XD01–XD40 against installed HexTk, including bounded native creation, delegated rename, owner-qualified copy/cut/paste and shared transfer results, and separate Trash/permanent-delete clients. Detailed inventory 40 implemented, no partial contracts, 24 gaps; 62.5%. M01–M05 complete. Special/device/trash state, menus/accessibility/deployment and native Wayland remain open; backend editor/file-manager dialogs and I/O retain authority. Overview coarse partial weight remains 50%; testing adds zero implementation credit.",
+      "rust_plan": "hex-desktop implements XD01–XD43 against installed HexTk, including semantic special/live Trash icons, bounded UDisks2/kernel/fstab media discovery and qualified mount/open/unmount/eject clients with stable positions. Detailed inventory 43 implemented, no partial contracts, 21 gaps; 67.2%. M01–M05 complete; M06 50%. Desktop menus/accessibility/deployment and native Wayland remain open; file-manager/system device authorities retain dialogs, authorization and I/O. Unsupported general GVfs/crypto adapters remain explicit. Overview coarse partial weight remains 50%; testing adds zero implementation credit.",
       "rust_refs": [
         {
           "file": "apps/xfce_session/shell.rs",

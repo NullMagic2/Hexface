@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "date": "2026-12-09",
+  "date": "2026-12-10",
   "repository": "https://github.com/NullMagic2/Hexface",
   "workspace": "Root Cargo workspace; one application package at apps/hexface",
   "session_component": "hexface-session/",
@@ -75,7 +75,7 @@
       "source_files_verified": 337,
       "planned_contracts": 64,
       "milestones": 9,
-      "implementation_percent": 67.1875,
+      "implementation_percent": 71.875,
       "native_wayland": "Intended target; XD57–XD64 track missing backend/compositor/platform work. Current runnable backend remains X11.",
       "unbaselined_components": [
         "U03",
@@ -128,14 +128,17 @@
         "XD40",
         "XD41",
         "XD42",
-        "XD43"
+        "XD43",
+        "XD44",
+        "XD45",
+        "XD46"
       ],
       "partial_contracts": [],
-      "gap_contracts": 21,
-      "local_implementation_commit": "a234894",
+      "gap_contracts": 18,
+      "local_implementation_commit": "ad099a5",
       "validation": {
         "hex_desktop_options": 3,
-        "hex_desktop_native": 78,
+        "hex_desktop_native": 81,
         "hex_desktop_policy": 3,
         "hex_desktop_monitors": 1,
         "hex_desktop_settings": 6,
@@ -144,35 +147,52 @@
         "hex_desktop_loader": 8,
         "hex_desktop_spanning": 2,
         "hex_desktop_cycling": 14,
-        "main_and_original_tree": "Mirrored sources/tests match. Recorded inventory is 229 scoped scenarios (78 native and 151 model/protocol) across prior receipts and this follow-up. Latest focused run: 67 model/protocol plus eight private native workflows passed. Unrelated complete suites were not rerun. Both builds resolve installed HexTk; fixtures avoid actual mount/eject, live clipboard/desktop/settings and host user-trash mutation.",
+        "main_and_original_tree": "74 mirrored source/test/docs files match. Recorded inventory contains 246 scoped scenarios (81 native and 165 model/protocol, including no-menu branch) across receipts. Latest run passed 77 executions across configuration variants and eight private native workflows; six model cases overlap configurations. Both builds resolve the installed SDK; all 300 SDK checksum entries and both binary receipts verified. Full unrelated suites/upstream engine differential tests were not run. Fixtures do not mutate the live desktop, settings, user trash or workspaces.",
         "testing_counts_as_implementation": false,
         "hex_desktop_files": 10,
         "hex_desktop_layout": 8,
         "hex_desktop_thumbnails": 4,
         "hex_desktop_interactions": 9,
         "hex_desktop_input": 6,
-        "native_suite_execution": "Prior receipts cover 75 scoped native scenarios; XD41–XD43 add three special/media workflows, bringing the inventory to 78. The latest run exercised eight focused native workflows, not the complete suite or exhaustive installed-SDK source timing histories.",
+        "native_suite_execution": "Prior receipts cover 78 native scenarios. XD45–XD46 add three source-qualified menu traces, giving 81 in the inventory. Latest run exercised eight new/affected native workflows, not the complete suite.",
         "hex_desktop_dnd": 10,
         "hex_desktop_launchers": 6,
-        "hex_desktop_file_actions": 18,
+        "hex_desktop_file_actions": 21,
         "default_applications": 8,
         "hex_desktop_creation": 6,
         "hex_desktop_rename": 5,
         "latest_focused_run": {
-          "model_and_protocol": 67,
+          "model_and_protocol_default": 62,
+          "no_default_feature_checks": 7,
           "private_native_workflows": 8,
-          "passed": 75,
-          "scope": "XD41–XD43 special/media and affected chooser/clipboard/rename/DND traces; testing earns zero implementation credit."
+          "passed": 77,
+          "unique_scenarios": 71,
+          "scope": "XD44–XD46 and affected menu/Xfconf/special-Trash/file-context regression checks; six pure model cases overlap the two feature configurations. Testing earns zero implementation credit."
         },
         "hex_desktop_clipboard": 6,
-        "hex_desktop_media": 11
+        "hex_desktop_media": 11,
+        "hex_desktop_menus": 11,
+        "xd44_xd46_followup": {
+          "new_model_and_protocol_scenarios": 14,
+          "new_native_workflows": 3,
+          "menu_source_baseline": "reports/hex-desktop-menu-baseline.json",
+          "native_regression_names": [
+            "primary_menu_launches_current_application_and_rejects_a_stale_entry",
+            "window_list_maps_current_clients_and_activation_sends_a_real_ewmh_request",
+            "real_xfconf_migrates_live_values_updates_native_views_and_reconnects_without_restarting_desktop",
+            "native_special_places_live_trash_counts_cancel_confirm_and_location_actions_are_distinct",
+            "native_context_menus_keep_targets_cancel_stale_files_and_return_desktop_focus"
+          ],
+          "scope": "Exact no-body TrashChanged and owner transitions, real menu backend/no-menu build, source visibility/layout/separators/launch context, source window grouping preferences, WM/topology/client fences, native workspace removal confirmation and literal nested application launch. Source-derived golden cases, not an executed upstream C-engine differential. The existing bound/capability scenario also covers pinned-window expansion at the workspace limit; no extra implementation or test credit is added."
+        }
       },
-      "limitations": "XD01–XD43 are implemented on installed-SDK X11. Native Wayland remains XD57–XD64. Editor/file-manager/system device authorities own delegated dialogs, trust/conflicts/progress, authorization and I/O; admission never proves completed file operations, and errors may follow partial I/O. Rust owns bounded clipboard/creation policy, transfer clients, rename/special/media identity and positions, live qualified Trash and UDisks2/user-fstab media clients. Fixed OS mount helpers use literal mount-point arguments and normal OS user policy, with post-state verification; other mounted providers are open-only. General GVfs/crypto unlock adapters, notification-daemon support, physical media/polkit interaction and actual mount-helper deployment qualification remain separate. Optional notifications are explicitly disabled; native progress cannot imply operation completion. The existing installed-SDK rapid-release/pending-XDND-status race remains documented; placement fixtures qualify settled negotiation. Remaining desktop menus/accessibility/deployment and native Wayland stay open. Testing adds no implementation credit.",
+      "limitations": "XD01–XD46 implemented on installed-SDK X11. Native Wayland remains XD57–XD64. Source-qualified desktop menu policy uses Garcon/libxfce4windowing only as read-only references, with source-derived golden cases and private native/protocol traces; no full legacy-engine/event-history differential is claimed. Application catalogs refresh off-thread; WM/topology/client and Trash owner receipts fence actions. Lost aggregate Trash authority becomes unknown, preserves last-known artwork and cannot authorize EmptyTrash. Workspace removal is explicitly confirmed and requalified; EWMH issuance does not prove WM completion. Editor/file-manager/system authorities retain dialogs, trust/conflicts/progress, authorization and I/O. General GVfs/crypto adapters, physical hardware/polkit/deployment qualification and the installed-SDK rapid-release XDND timing issue remain separately documented. Testing adds no implementation credit.",
       "launcher_editor_capability": {
         "binary": "/usr/bin/exo-desktop-item-edit",
         "override": "HEX_DESKTOP_LAUNCHER_EDITOR absolute executable path",
         "qualification": "Bounded --help checks --print-saved-uri; executable receipt checks; real installed private dialog/Create button trace passes. Rust owns staging and saved-entry verification; Exo owns fields and editor UI."
-      }
+      },
+      "menu_delegate_baseline": "reports/hex-desktop-menu-baseline.json"
     },
     "menu_caption_assessment": {
       "evidence": "reports/hexface-menu-rendering-assessment.json",
@@ -219,11 +239,11 @@
       "sdk_manifest_sha256": "29f6589695e57e9e25b0b3d12b023a2ff1b11326953d471c88f1f90c85aaec38",
       "cargo_lock_sha256": "7763e3f3346a97becdd83c4f2209349130eb790a5aaf149037ddbab1a3f1f8a0",
       "binaries": {
-        "hextk-desktop-session": "4b3d0e0aa22670ea6fa7ea7864f7164bacc35f137a8580a82786b8a03b682a96",
-        "hextk-display-scaling": "a2c66b30bb8b630baebdc9109f968b30de0ab3073881c3b8b977370c9e5ed224",
-        "hexface-session-logout": "2c9502c47631ede3c019b759ec1f8da290d5660849498a402f394c98eb080f61",
-        "hexface-session-settings": "de854221664fada00edf076dd4f863fbe8ff18fb363b6c25891bee0a05097a00",
-        "hex-desktop": "41006517aa231beae70afaa139634330d1f30cabfd38ad71476d0354c47796ff"
+        "hextk-desktop-session": "53736bef5f8ecf2280ce8e2646f9e220416c0bd8cc403dd4937f975f57200af7",
+        "hextk-display-scaling": "e432ac3fb43bf163cbd044035018fe17cb6ea1f28f792150ddbb5efc6d12d59c",
+        "hexface-session-logout": "5be37cf61d9ca75bb64201b1a78033b79ccb4057992c8b54edb6d31a2a1b2a8b",
+        "hexface-session-settings": "a88b66e14576808c8ec053804d28f5c304e85d74b6b70369fdf73eaeb70f471a",
+        "hex-desktop": "f2218b8e3bcc2ceb7bb6cd44cdc542653ca5433454e50c0cde38b466802bd06c"
       }
     },
     "release_size": {
@@ -231,6 +251,21 @@
       "source_commit": "d05f93d",
       "release_total_bytes": 121171864,
       "note": "Read the measurement JSON for exact bytes and profile. This frozen XD01/XD02 baseline excludes XD03, shared OS libraries and RAM. Development and release executable totals are not a package-closure comparison with XFCE."
+    },
+    "hex_desktop_runnable_tree_build": {
+      "version": 2,
+      "sdk_manifest": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/Cargo.toml",
+      "sdk_checksum_manifest": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/.cargo-checksum.json",
+      "sdk_checksum_manifest_sha256": "d378f32716485503bc9b6fb61f56476f241a4faf0a2c661c005fbeba967ae8ff",
+      "sdk_manifest_sha256": "29f6589695e57e9e25b0b3d12b023a2ff1b11326953d471c88f1f90c85aaec38",
+      "cargo_lock_sha256": "7763e3f3346a97becdd83c4f2209349130eb790a5aaf149037ddbab1a3f1f8a0",
+      "binaries": {
+        "hextk-desktop-session": "a2787ff1cc4a098059fc917b7fd54f20da870a205993b789cac906acbf745c89",
+        "hextk-display-scaling": "4cd9b874cb811191bb6212f27ee1bb39c61fc3b7b6f8eb1fe263ec52b054bd3b",
+        "hexface-session-logout": "510af788fe93918b7a354a86d1ccb6de56eef4c21a1d0ed67862dbcfa8b05394",
+        "hexface-session-settings": "8ae17acce158b95484fddf846c458eca24185d6e97ac2afa361b730ab42e8c7f",
+        "hex-desktop": "1187590dbb1da596ebcdb36be59ec2bb73e3fcc2fabc4612d2a20c37f046064e"
+      }
     }
   },
   "historical_validation_note": "The original build hashes, 354 development acceptance passes and 22 relocation checks below predate the native menu/UI follow-up. They were not all rerun for that follow-up; current scoped checks are recorded separately."

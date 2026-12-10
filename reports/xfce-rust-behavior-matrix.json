@@ -1793,7 +1793,7 @@
     },
     "apps/hexface/Cargo.toml": {
       "path": "apps/hexface/Cargo.toml",
-      "sha256": "655d22216bf4f325021e5e59b8ab771fbb6cb207d2c50d7a0445452a4954a042",
+      "sha256": "9b23a1264a734525c915761cbb4dbc71e7ff7c481fe6f6f1a263d628372d30ec",
       "anchors": [
         {
           "text": "hextk = { package = \"hex-toolkit\", version = \"=0.5.0\" }",
@@ -3181,27 +3181,27 @@
     },
     "apps/hexface/src/panel_applications.rs": {
       "path": "apps/hexface/src/panel_applications.rs",
-      "sha256": "9bb0ef69e179057e583906257b12c1838e2e2e7b2d59ec76a2505f957a2b5efc",
+      "sha256": "2fb9e9b341cd25779dd4b0bf6598ce34b4c9fa08b455e30c860cf123eb775c92",
       "anchors": [
         {
           "text": "impl MenuInventory {",
-          "line": 507
+          "line": 508
         },
         {
           "text": "fn render(",
-          "line": 707
+          "line": 708
         },
         {
           "text": "fn apply_moves(",
-          "line": 891
+          "line": 899
         },
         {
           "text": "pub fn launch_plan(",
-          "line": 1133
+          "line": 1141
         },
         {
           "text": "pub fn execute_plan(",
-          "line": 1293
+          "line": 1301
         }
       ]
     },
@@ -7067,7 +7067,7 @@
     },
     "reports/hexface-session-milestones.json": {
       "path": "reports/hexface-session-milestones.json",
-      "sha256": "20d2a6679adf0b828c332378e0a97fecc1fbc1f6224e079da342dafdab88a7a4",
+      "sha256": "fa7f1edc51761c1b8ada497737ca01e5b394e157a4f090eb0f026b80b1dc823d",
       "anchors": [
         {
           "text": "\"id\": \"SM01\"",
@@ -7627,7 +7627,7 @@
     },
     "reports/hex-desktop-source-baseline.json": {
       "path": "reports/hex-desktop-source-baseline.json",
-      "sha256": "6669fcb67c9d3cc9013d2c6ea31be5d96a0120a87a7e091658c653a46a5b857f",
+      "sha256": "3aa5050279f19a2c4e2d5a8bb1db15e3d22bfa60350febb1aff609c8866daad3",
       "anchors": [
         {
           "text": "\"archive_sha256\":",
@@ -7637,7 +7637,7 @@
     },
     "reports/hex-desktop-milestones.json": {
       "path": "reports/hex-desktop-milestones.json",
-      "sha256": "90434c90170632c37b5fa2327a7f064549f07279a048511f2943ce0d007126c3",
+      "sha256": "56c2b4462e237264161cbcce6b0c5daf8c70371571a8cc3634e51a33fd9641f0",
       "anchors": [
         {
           "text": "\"scope\":",
@@ -16220,7 +16220,7 @@
       "edge_cases": "Native Wayland remains unimplemented (XD57–XD64). Unique ownership/remote commands do not imply wallpaper, icon, file-manager or menu parity; delegated library qualification remains pending.",
       "status": "partial",
       "priority": "P1",
-      "rust_plan": "hex-desktop implements XD01–XD43 against installed HexTk, including semantic special/live Trash icons, bounded UDisks2/kernel/fstab media discovery and qualified mount/open/unmount/eject clients with stable positions. Detailed inventory 43 implemented, no partial contracts, 21 gaps; 67.2%. M01–M05 complete; M06 50%. Desktop menus/accessibility/deployment and native Wayland remain open; file-manager/system device authorities retain dialogs, authorization and I/O. Unsupported general GVfs/crypto adapters remain explicit. Overview coarse partial weight remains 50%; testing adds zero implementation credit.",
+      "rust_plan": "hex-desktop implements XD01–XD46 against installed HexTk, including source-qualified desktop applications/window menus, workspace action confirmation and owner-qualified Trash notifications. Detailed inventory 46 implemented, no partial contracts, 18 gaps; 71.9%. M01–M06 complete. Garcon 4.20.0/libxfce4windowing 4.20.7 menu policies were source-discovered and frozen in the menu baseline; source-derived golden fixtures do not claim complete legacy-engine differential equivalence. Accessibility/deployment and native Wayland remain open; file-manager/system authorities retain dialogs, authorization and I/O. Overview coarse partial weight remains 50%; testing adds zero implementation credit.",
       "rust_refs": [
         {
           "file": "apps/xfce_session/shell.rs",
@@ -16311,7 +16311,7 @@
       "edge_cases": "A narrow D-Bus client does not replace xfconfd or all libxfce contracts.",
       "status": "source-needed",
       "priority": "P0",
-      "rust_plan": "The native typed Xfconf client is implemented under F03. Freeze xfconf/libxfce4util/libxfce4ui/garcon/libxfce4windowing as needed before replacing their servers/shared contracts; client access does not replace xfconfd persistence or the C ABI.",
+      "rust_plan": "The native typed Xfconf client is implemented under F03. Garcon 4.20.0/libxfce4windowing 4.20.7 are now frozen as reference data for the desktop-facing XD45–XD46 menu policies; this does not port every shared-library API. Xfconf/libxfce4util/libxfce4ui server/shared contracts still need source qualification before replacing them. Client access does not replace xfconfd persistence or the legacy C ABI.",
       "rust_refs": [
         {
           "file": "reference/sdk-review/src/desktop_scale_bridge.rs",

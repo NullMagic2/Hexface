@@ -2663,15 +2663,15 @@
     },
     "apps/hexface/src/panel_applications.rs": {
       "path": "apps/hexface/src/panel_applications.rs",
-      "sha256": "9bb0ef69e179057e583906257b12c1838e2e2e7b2d59ec76a2505f957a2b5efc",
+      "sha256": "2fb9e9b341cd25779dd4b0bf6598ce34b4c9fa08b455e30c860cf123eb775c92",
       "anchors": [
         {
           "text": "pub fn launch_plan(",
-          "line": 1133
+          "line": 1141
         },
         {
           "text": "pub fn terminal_argv(",
-          "line": 1268
+          "line": 1276
         }
       ]
     },

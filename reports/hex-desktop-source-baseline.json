@@ -2018,13 +2018,14 @@
   },
   "current_implementation": {
     "date": "2026-12-10",
-    "local_commit": "a234894",
+    "local_commit": "ad099a5",
     "contracts_total": 64,
-    "implemented": 43,
+    "implemented": 46,
     "partial": 0,
-    "gap": 21,
-    "implementation_percent": 67.1875,
+    "gap": 18,
+    "implementation_percent": 71.875,
     "testing_counts": false,
-    "note": "XD01–XD43 implemented on installed-SDK X11. M01–M05 100%, M06 50%, overall 67.2%. Special/Trash/media identities and qualified UDisks2/fstab operations are implemented; backend dialogs, authorization and I/O remain delegated. General GVfs/crypto adapters, hardware/polkit qualification and native Wayland remain separate. Testing earns zero implementation credit."
-  }
+    "note": "XD01–XD46 implemented on installed-SDK X11. M01–M06 100%, overall 71.9%; native Wayland/accessibility/deployment remain separate. XD44–XD46 complete owner-qualified Trash notifications and source-qualified application/window menus/workspace clients; backend dialog/I/O and WM completion are distinct from request admission. Garcon/libxfce4windowing references qualify desktop menu policy without legacy bindings or a full engine differential. Testing earns zero implementation credit."
+  },
+  "menu_delegate_baseline": "reports/hex-desktop-menu-baseline.json"
 }

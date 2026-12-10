@@ -86,6 +86,6 @@
   "boundaries": [
     "Rust reuses the shared bounded XDG loader and installed HexTk widgets/launch transport. XFCE environment, explicit Layout reservations, separator/icon preferences, real backend availability and event launch context are desktop policy.",
     "Rust window menus use the source defaults, stacking/workspace/pinned/urgent/skip policy, EWMH capability checks, a selection/self-proof WM receipt and fresh window/topology receipts. Workspace removal needs native confirmation.",
-    "Current runnable transport is X11; native Wayland remains XD57\u2013XD64. EWMH request admission is not proof of WM completion. Exact upstream engine/timing parity and release qualification remain separate."
+    "Current runnable transport is X11; native Wayland remains XD57–XD64. EWMH request admission is not proof of WM completion. Exact upstream engine/timing parity and release qualification remain separate."
   ]
 }

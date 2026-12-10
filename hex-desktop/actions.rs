@@ -104,7 +104,7 @@ enum Request {
     Application(u64, u64, ApplicationEntry, u32),
     WindowMenu(
         u64,
-        super::window_menu::Scene,
+        std::sync::Arc<super::window_menu::Scene>,
         super::window_menu::Operation,
         u32,
     ),
@@ -142,7 +142,7 @@ struct WorkspaceDialog {
 }
 pub(super) struct Actions {
     popup_app_revision: Option<u64>,
-    popup_window_scene: Option<super::window_menu::Scene>,
+    popup_window_scene: Option<std::sync::Arc<super::window_menu::Scene>>,
     applications_worker: super::applications_menu::Worker,
     window_menu_worker: super::window_menu::Worker,
     workspace_dialog: Option<WorkspaceDialog>,
@@ -3251,7 +3251,8 @@ impl Actions {
             self.popup_window_scene = Some(scene.clone());
             let settings = self.window_settings();
             let nodes = super::window_menu::nodes(&scene, &settings);
-            self.window_nodes(menu, &nodes, &scene, settings.icons, time)?;
+            let mut images = std::collections::BTreeMap::new();
+            self.window_nodes(menu, &nodes, &scene, settings.icons, time, &mut images)?;
         } else {
             let item = MenuItem::new_with_label("Window list unavailable")?;
             item.widget().set_sensitive(false)?;
@@ -3266,9 +3267,13 @@ impl Actions {
         &mut self,
         menu: &Menu,
         nodes: &[super::window_menu::Node],
-        scene: &super::window_menu::Scene,
+        scene: &std::sync::Arc<super::window_menu::Scene>,
         icons: bool,
         time: u32,
+        images: &mut std::collections::BTreeMap<
+            u32,
+            Option<std::sync::Arc<crate::image::ImagePixels>>,
+        >,
     ) -> Result<()> {
         use super::window_menu::{Node as N, Operation as O};
         for node in nodes {
@@ -3289,7 +3294,7 @@ impl Actions {
                     children,
                 } => {
                     let child = self.menu()?;
-                    self.window_nodes(&child, children, scene, icons, time)?;
+                    self.window_nodes(&child, children, scene, icons, time, images)?;
                     child.widget().show_all()?;
                     let item = MenuItem::new_with_label(caption)?;
                     if *active {
@@ -3312,7 +3317,19 @@ impl Actions {
                     let item = self.menu_item(caption, icon.as_deref(), icons)?;
                     if icons {
                         if let O::Activate(w) = operation {
-                            if let Ok(pixels) = super::window_icons::icon_pixels(&w.client.icon) {
+                            let pixels = images
+                                .entry(w.client.id)
+                                .or_insert_with(|| {
+                                    scene
+                                        .windows
+                                        .iter()
+                                        .find(|v| v.client.id == w.client.id)
+                                        .and_then(|v| {
+                                            super::window_icons::icon_pixels(&v.client.icon).ok()
+                                        })
+                                })
+                                .clone();
+                            if let Some(pixels) = pixels {
                                 // Full raster retained; the SDK chooses physical density for the menu.
                                 let art = Image::new_from_scaled_pixels(
                                     pixels,
@@ -4521,9 +4538,9 @@ impl Actions {
                             return Err("Window list retired".into());
                         }
                         if matches!(op, super::window_menu::Operation::Remove) {
-                            self.confirm_workspace(scene, time)
+                            self.confirm_workspace((*scene).clone(), time)
                         } else {
-                            self.window_menu_worker.submit(scene, op, time)?;
+                            self.window_menu_worker.submit((*scene).clone(), op, time)?;
                             Ok(())
                         }
                     }

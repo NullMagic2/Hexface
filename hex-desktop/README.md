@@ -723,7 +723,9 @@ clients follow sticky policy, skip-pager/tasklist clients are omitted, and minim
 or active clients retain distinct captions/style. Native icons keep their source raster for DPI
 scaling. Activation requests the selected workspace before the window. Workspace removal targets
 the last workspace and requires a native Cancel/Remove confirmation. Fresh WM selection/self-proof,
-capabilities, workspace topology and selected-client receipts fence every native action. Workers
+capabilities, workspace topology and selected-client receipts fence every native action. One immutable window snapshot is shared by menu callbacks, action receipts exclude decorative
+ARGB arrays, and each window raster is decoded once per popup. A 4096-item bound refuses oversized
+menu graphs explicitly. Workers
 are joined on exit and retired requests are never retried. EWMH issuance is not WM completion.
 
 The [menu source baseline](../reports/hex-desktop-menu-baseline.json) pins Garcon 4.20.0 and

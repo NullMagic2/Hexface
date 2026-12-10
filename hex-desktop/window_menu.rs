@@ -17,6 +17,7 @@ const REFRESH: Duration = Duration::from_millis(500);
 const IO_WAIT: Duration = Duration::from_millis(500);
 const MAX_CLIENTS: u32 = 1024;
 const MAX_PENDING: usize = 16;
+const MAX_MENU_ITEMS: usize = 4096;
 const CARDINAL: u32 = 6;
 const WINDOW: u32 = 33;
 const ATOM: u32 = 4;
@@ -103,6 +104,26 @@ fn name(scene: &Scene, n: u32) -> String {
         .cloned()
         .unwrap_or_else(|| format!("Workspace {}", n + 1))
 }
+// Icons are presentation data, not action authority. Do not replicate large ARGB arrays
+// for each workspace occurrence or captured callback.
+fn receipt(w: &Window) -> Window {
+    Window {
+        client: window_icons::Window {
+            id: w.client.id,
+            title: w.client.title.clone(),
+            class: w.client.class.clone(),
+            pid: w.client.pid,
+            workspace: w.client.workspace,
+            minimized: w.client.minimized,
+            skip: w.client.skip,
+            bounds: w.client.bounds,
+            icon: vec![],
+        },
+        urgent: w.urgent,
+        shaded: w.shaded,
+        skip_pager: w.skip_pager,
+    }
+}
 fn window_node(scene: &Scene, w: &Window) -> Node {
     let title = super::icon_metadata::text(&w.client.title);
     let caption = if w.client.minimized {
@@ -115,7 +136,7 @@ fn window_node(scene: &Scene, w: &Window) -> Node {
     Node::Item {
         caption,
         icon: Some(w.client.class.to_lowercase()),
-        operation: Operation::Activate(w.clone()),
+        operation: Operation::Activate(receipt(w)),
         enabled: scene.authority.is_some()
             && scene.activate
             && (w.client.workspace.is_none_or(|n| n == scene.current) || scene.switch),
@@ -124,6 +145,31 @@ fn window_node(scene: &Scene, w: &Window) -> Node {
     }
 }
 pub fn nodes(scene: &Scene, s: &Settings) -> Vec<Node> {
+    if !(1..=crate::workspaces::MAX_WORKSPACES).contains(&scene.count)
+        || scene.current >= scene.count
+    {
+        return vec![Node::Header("Invalid workspace topology".into())];
+    }
+
+    let groups = if s.all { scene.count as usize } else { 1 };
+    let mut count = groups.saturating_mul(2).saturating_add(4);
+    for w in scene
+        .windows
+        .iter()
+        .filter(|w| !w.client.skip && !w.skip_pager)
+    {
+        count = count.saturating_add(if w.client.workspace.is_none() {
+            if s.sticky_once { 1 } else { groups }
+        } else {
+            usize::from(s.all || w.client.workspace == Some(scene.current))
+        });
+        if s.urgent && w.urgent && w.client.workspace.is_some_and(|n| n != scene.current) {
+            count = count.saturating_add(1);
+        }
+    }
+    if count > MAX_MENU_ITEMS {
+        return vec![Node::Header("Window list exceeds menu item limit".into())];
+    }
     let mut out = vec![];
     for n in 0..scene.count {
         if !s.all && n != scene.current {
@@ -355,7 +401,7 @@ pub fn qualify(expected: &Scene, current: &Scene, op: &Operation) -> io::Result<
             if !current.activate
                 || w.client.skip
                 || w.skip_pager
-                || !current.windows.contains(w)
+                || !current.windows.iter().any(|v| receipt(v) == receipt(w))
                 || w.client
                     .workspace
                     .is_some_and(|n| n != current.current && !current.switch)
@@ -442,7 +488,7 @@ pub fn execute(
 }
 #[derive(Clone)]
 pub struct Snapshot {
-    pub scene: Option<Scene>,
+    pub scene: Option<Arc<Scene>>,
     pub error: Option<String>,
 }
 struct Pending {
@@ -521,7 +567,7 @@ impl Worker {
                     })();
                     let snapshot = match result {
                         Ok(scene) => Snapshot {
-                            scene: Some(scene),
+                            scene: Some(Arc::new(scene)),
                             error: None,
                         },
                         Err(e) => {
@@ -540,6 +586,12 @@ impl Worker {
                         }
                     };
                     let mut state = s.0.lock().unwrap();
+                    let mut snapshot = snapshot;
+                    if let (Some(old), Some(new)) = (&state.snapshot.scene, &snapshot.scene) {
+                        if old == new {
+                            snapshot.scene = Some(old.clone());
+                        }
+                    }
                     state.snapshot = snapshot;
                     if state.stop {
                         break;

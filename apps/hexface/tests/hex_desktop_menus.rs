@@ -173,6 +173,14 @@ fn unsupported_wm_actions_and_single_workspace_removal_never_become_enabled() {
     assert!(wm::qualify(&s, &s, &wm::Operation::Remove).is_err());
     s.count = hexface::workspaces::MAX_WORKSPACES;
     assert!(wm::qualify(&s, &s, &wm::Operation::Add).is_err());
+    s.current = 0;
+    s.windows = (0..100).map(|id| w(id + 100, None)).collect();
+    assert_eq!(
+        wm::nodes(&s, &Default::default()),
+        vec![wm::Node::Header(
+            "Window list exceeds menu item limit".into()
+        )]
+    );
 }
 #[test]
 fn receipt_rejects_replaced_wm_topology_target_and_missing_capability() {

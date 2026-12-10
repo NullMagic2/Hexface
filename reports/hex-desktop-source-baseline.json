@@ -2018,14 +2018,14 @@
   },
   "current_implementation": {
     "date": "2026-12-10",
-    "local_commit": "ad099a5",
+    "local_commit": "fde0738",
     "contracts_total": 64,
-    "implemented": 46,
+    "implemented": 49,
     "partial": 0,
-    "gap": 18,
-    "implementation_percent": 71.875,
+    "gap": 15,
+    "implementation_percent": 76.5625,
     "testing_counts": false,
-    "note": "XD01–XD46 implemented on installed-SDK X11. M01–M06 100%, overall 71.9%; native Wayland/accessibility/deployment remain separate. XD44–XD46 complete owner-qualified Trash notifications and source-qualified application/window menus/workspace clients; backend dialog/I/O and WM completion are distinct from request admission. Garcon/libxfce4windowing references qualify desktop menu policy without legacy bindings or a full engine differential. Testing earns zero implementation credit."
+    "note": "XD01–XD49 implemented on installed-SDK X11. M01–M06 100%, M07 50%, overall 76.6%. Native Background/Icons/Menus/Shortcuts preferences reuse runtime schema and selected-screen output admission, guarded Xfconf/owned accelerator files and bounded generation-qualified previews. Explicit unavailable consumers, cooperative write races and partial failures remain honest. Full accessibility/mixed-DPI/color/deployment/native Wayland acceptance remains separate. Testing earns zero implementation credit."
   },
   "menu_delegate_baseline": "reports/hex-desktop-menu-baseline.json"
 }

@@ -7,11 +7,10 @@ use super::input::Action as InputAction;
 use super::policy::Policy;
 use super::{Action, Result};
 use crate::application::ApplicationRuntime;
-use crate::desktop_shell::{DesktopShell, DesktopTask, DesktopTaskAction};
+use crate::desktop_shell::{DesktopShell, DesktopTaskAction};
 use crate::gdk_desktop::{GdkMonitorSnapshot, GdkNativeDisplay};
 use crate::menu::{Menu, MenuEnvironment, MenuItem};
-use crate::panel_applications::{self, ApplicationEntry, ApplicationsSettings, MenuInventory};
-use crate::uri_launcher::DesktopDirectories;
+use crate::panel_applications::{self, ApplicationEntry, MenuInventory};
 use crate::{Image, Label, OwnedWidget, Window};
 use serde_json::{Value, json};
 use std::cell::{Cell, RefCell};
@@ -22,8 +21,9 @@ use std::time::{Duration, Instant};
 const WAIT: Duration = Duration::from_secs(10);
 const TRANSFER_HISTORY_LIMIT: usize = 32;
 const CUT_OPACITY: f64 = 0.5;
+const MENU_ICON_EDGE: u32 = 16;
 const OPACITY_QUANTUM: f64 = 1.0 / 255.0;
-pub(super) const STYLE: &str = "#hex-desktop-surface box, #hex-desktop-surface flowbox, #hex-desktop-surface flowboxchild, #hex-desktop-surface fixed, #hex-desktop-surface image, #hex-desktop-surface label { background-color: transparent; } #hex-desktop-surface label { color: white; font-size: 14px; } #hex-desktop-surface .desktop-selected { background-color: rgba(55,123,220,0.45); } #hex-desktop-surface .desktop-cursor {border-color:#9cc9ff;} menu, tooltip { background-color: #f9fafb; color: #17202e; font-size: 14px; border: 1px solid #c9d1dc; padding: 4px; } menuitem { color: #17202e; min-height: 24px; padding: 6px 10px; } menuitem:hover { background-color: #dce8f7; }";
+pub(super) const STYLE: &str = "#hex-desktop-surface box, #hex-desktop-surface flowbox, #hex-desktop-surface flowboxchild, #hex-desktop-surface fixed, #hex-desktop-surface image, #hex-desktop-surface label { background-color: transparent; } #hex-desktop-surface label { color: white; font-size: 14px; } #hex-desktop-surface .desktop-selected { background-color: rgba(55,123,220,0.45); } #hex-desktop-surface .desktop-cursor {border-color:#9cc9ff;} menu, tooltip { background-color: #f9fafb; color: #17202e; font-size: 14px; border: 1px solid #c9d1dc; padding: 4px; } menuitem { color: #17202e; min-height: 24px; padding: 6px 10px; } menuitem:hover { background-color: #dce8f7; } menuitem.desktop-active label {font-weight:bold;font-style:italic;} menuitem.desktop-urgent label {font-weight:bold;}";
 struct IconCell {
     item: super::icon_metadata::Item,
     cell: crate::widget_box::WidgetBox,
@@ -101,8 +101,13 @@ enum Request {
     Rename(u64, String, Vec<u64>, u32),
     Command(u64, Action),
     Launcher(u64, String, super::launcher::Operation, Option<[f64; 2]>),
-    Application(u64, ApplicationEntry),
-    Window(u64, DesktopTask),
+    Application(u64, u64, ApplicationEntry, u32),
+    WindowMenu(
+        u64,
+        super::window_menu::Scene,
+        super::window_menu::Operation,
+        u32,
+    ),
     Files(u64, String, Vec<super::file_actions::Target>, u32),
     FileOperation(
         u64,
@@ -124,14 +129,24 @@ impl Request {
             | Self::FileOperation(g, _, _, _, _)
             | Self::Launcher(g, _, _, _)
             | Self::Command(g, _)
-            | Self::Application(g, _)
-            | Self::Window(g, _)
+            | Self::Application(g, _, _, _)
+            | Self::WindowMenu(g, _, _, _)
             | Self::WindowIcon(g, _, _, _)
             | Self::Files(g, _, _, _) => *g,
         }
     }
 }
+struct WorkspaceDialog {
+    dialog: crate::dialog::DialogWindow,
+    buttons: Vec<(i32, crate::widget::Button)>,
+}
 pub(super) struct Actions {
+    popup_app_revision: Option<u64>,
+    popup_window_scene: Option<super::window_menu::Scene>,
+    applications_worker: super::applications_menu::Worker,
+    window_menu_worker: super::window_menu::Worker,
+    workspace_dialog: Option<WorkspaceDialog>,
+    workspace_answers: Rc<RefCell<VecDeque<(super::window_menu::Scene, u32, bool)>>>,
     dnd: super::dnd_native::Runtime,
     media_worker: super::devices::Worker,
     media_outcomes: VecDeque<Value>,
@@ -236,6 +251,12 @@ impl Actions {
         session_exit: std::sync::Arc<std::sync::atomic::AtomicBool>,
     ) -> Self {
         Self {
+            popup_app_revision: None,
+            popup_window_scene: None,
+            applications_worker: super::applications_menu::Worker::new(),
+            window_menu_worker: super::window_menu::Worker::new(display.get_name().to_owned()),
+            workspace_dialog: None,
+            workspace_answers: Default::default(),
             dnd: super::dnd_native::Runtime::new(runtime, display),
             media_worker: Default::default(),
             media_outcomes: VecDeque::new(),
@@ -552,6 +573,11 @@ impl Actions {
         self.refresh_icons(false)
     }
     fn cancel_paste(&mut self) {
+        self.window_menu_worker.cancel();
+        if let Some(d) = self.workspace_dialog.take() {
+            d.dialog.window().widget().destroy();
+        }
+        self.workspace_answers.borrow_mut().clear();
         self.media_worker.cancel();
         self.clipboard.cancel();
         self.paste_destination = None;
@@ -3122,19 +3148,6 @@ impl Actions {
         self.current()?;
         self.renderer.publish(style, source, prepared)
     }
-    fn inventory(&self) -> Result<MenuInventory> {
-        let languages = std::env::var("LANGUAGE")
-            .or_else(|_| std::env::var("LANG"))
-            .unwrap_or_else(|_| "C".into())
-            .split(':')
-            .map(str::to_owned)
-            .collect::<Vec<_>>();
-        Ok(MenuInventory::load(
-            &DesktopDirectories::from_environment(),
-            &languages,
-            &ApplicationsSettings::default(),
-        )?)
-    }
     fn menu(&self) -> Result<Menu> {
         let env = MenuEnvironment::default();
         env.set_window_environment(&self.runtime.window_environment());
@@ -3156,12 +3169,252 @@ impl Actions {
             .push(json!({"caption":caption,"action":action.name()}));
         Ok(())
     }
+    fn menu_item(&self, caption: &str, icon: Option<&str>, show: bool) -> Result<MenuItem> {
+        if !show {
+            return Ok(MenuItem::new_with_label(caption)?);
+        }
+        let image = crate::menu::ImageMenuItem::new_with_label(caption)?;
+        if let Some(icon) = icon.filter(|s| !s.is_empty()) {
+            let art = if Path::new(icon).is_absolute() {
+                Image::new_from_file(icon, Default::default())
+            } else {
+                Image::new_from_icon_name(
+                    Some(icon),
+                    crate::IconSize::MENU,
+                    Rc::new(self.runtime.window_environment().icon_theme()),
+                )
+            };
+            if let Ok(art) = art {
+                image.set_image(Some(&art))?;
+                image.set_always_show_image(true)?;
+            }
+        }
+        Ok(image.item())
+    }
+    fn applications_populate(&mut self, menu: &Menu, time: u32) -> Result<()> {
+        if !cfg!(feature = "desktop-applications-menu")
+            || !self.flag("/desktop-menu/show", self.policy.menu)
+        {
+            return Ok(());
+        }
+        let snapshot = self.applications_worker.snapshot();
+        let target = if self.icon_mode() == 0 {
+            menu.clone()
+        } else {
+            self.menu()?
+        };
+        if let Some(inventory) = snapshot.inventory {
+            self.popup_app_revision = Some(inventory.model.revision);
+            let mut budget = panel_applications::MAX_ENTRIES;
+            self.app_nodes(
+                &target,
+                &inventory.model.entries,
+                &inventory,
+                &mut budget,
+                time,
+            )?;
+        } else {
+            let item = MenuItem::new_with_label("Applications unavailable")?;
+            item.widget().set_sensitive(false)?;
+            target.shell().append(&item)?;
+            self.items.push(json!({"caption":"Applications unavailable","enabled":false,"error":snapshot.error}));
+        }
+        if self.icon_mode() != 0 {
+            target.widget().show_all()?;
+            let item = self.menu_item(
+                "Applications",
+                Some("applications-other"),
+                self.flag("/desktop-menu/show-icons", true),
+            )?;
+            item.set_submenu(Some(&target))?;
+            menu.shell()
+                .append(&crate::menu::SeparatorMenuItem::new()?.menu_item())?;
+            menu.shell().append(&item)?;
+            self.menus.push(target);
+        }
+        Ok(())
+    }
+    fn window_settings(&self) -> super::window_menu::Settings {
+        super::window_menu::Settings {
+            icons: self.flag("/windowlist-menu/show-icons", true),
+            names: self.flag("/windowlist-menu/show-workspace-names", true),
+            submenus: self.flag("/windowlist-menu/show-submenus", false),
+            sticky_once: self.flag("/windowlist-menu/show-sticky-once", false),
+            urgent: self.flag("/windowlist-menu/show-urgent-windows-section", false),
+            actions: self.flag("/windowlist-menu/show-add-remove-workspaces", true),
+            all: self.flag("/windowlist-menu/show-all-workspaces", true),
+        }
+    }
+    fn window_nodes_current(&mut self, menu: &Menu, time: u32) -> Result<()> {
+        let snapshot = self.window_menu_worker.snapshot();
+        if let Some(scene) = snapshot.scene {
+            self.popup_window_scene = Some(scene.clone());
+            let settings = self.window_settings();
+            let nodes = super::window_menu::nodes(&scene, &settings);
+            self.window_nodes(menu, &nodes, &scene, settings.icons, time)?;
+        } else {
+            let item = MenuItem::new_with_label("Window list unavailable")?;
+            item.widget().set_sensitive(false)?;
+            menu.shell().append(&item)?;
+            self.items.push(
+                json!({"caption":"Window list unavailable","enabled":false,"error":snapshot.error}),
+            );
+        }
+        Ok(())
+    }
+    fn window_nodes(
+        &mut self,
+        menu: &Menu,
+        nodes: &[super::window_menu::Node],
+        scene: &super::window_menu::Scene,
+        icons: bool,
+        time: u32,
+    ) -> Result<()> {
+        use super::window_menu::{Node as N, Operation as O};
+        for node in nodes {
+            match node {
+                N::Separator => {
+                    menu.shell()
+                        .append(&crate::menu::SeparatorMenuItem::new()?.menu_item())?;
+                }
+                N::Header(caption) => {
+                    let item = MenuItem::new_with_label(caption)?;
+                    item.widget().set_sensitive(false)?;
+                    menu.shell().append(&item)?;
+                    self.items.push(json!({"caption":caption,"enabled":false}));
+                }
+                N::Submenu {
+                    caption,
+                    active,
+                    children,
+                } => {
+                    let child = self.menu()?;
+                    self.window_nodes(&child, children, scene, icons, time)?;
+                    child.widget().show_all()?;
+                    let item = MenuItem::new_with_label(caption)?;
+                    if *active {
+                        item.widget()
+                            .get_style_context()?
+                            .add_class("desktop-active")?;
+                    }
+                    item.set_submenu(Some(&child))?;
+                    menu.shell().append(&item)?;
+                    self.menus.push(child);
+                }
+                N::Item {
+                    caption,
+                    icon,
+                    operation,
+                    enabled,
+                    active,
+                    urgent,
+                } => {
+                    let item = self.menu_item(caption, icon.as_deref(), icons)?;
+                    if icons {
+                        if let O::Activate(w) = operation {
+                            if let Ok(pixels) = super::window_icons::icon_pixels(&w.client.icon) {
+                                // Full raster retained; the SDK chooses physical density for the menu.
+                                let art = Image::new_from_scaled_pixels(
+                                    pixels,
+                                    crate::geometry::PixelDimensions::new(
+                                        MENU_ICON_EDGE,
+                                        MENU_ICON_EDGE,
+                                    )?,
+                                )?;
+                                item.button().set_image(Some(&art))?;
+                                item.button().set_always_show_image(true)?;
+                            }
+                        }
+                    }
+                    let style = item.widget().get_style_context()?;
+                    if *active {
+                        style.add_class("desktop-active")?;
+                    }
+                    if *urgent {
+                        style.add_class("desktop-urgent")?;
+                    }
+                    item.widget().set_sensitive(*enabled)?;
+                    if *enabled {
+                        let q = self.pending.clone();
+                        let g = self.generation;
+                        let scene = scene.clone();
+                        let op = operation.clone();
+                        item.connect_activate(move |_| {
+                            Self::queue(&q, Request::WindowMenu(g, scene.clone(), op.clone(), time))
+                        });
+                    }
+                    menu.shell().append(&item)?;
+                    self.items.push(json!({"caption":caption,"enabled":enabled,"window":match operation{O::Activate(w)=>Some(w.client.id),_=>None},"active":active,"urgent":urgent,"icon":if icons{icon.clone()}else{None}}));
+                }
+            }
+        }
+        Ok(())
+    }
+    fn confirm_workspace(&mut self, scene: super::window_menu::Scene, time: u32) -> Result<()> {
+        use crate::dialog::{DialogWindow, ResponseId};
+        if self.workspace_dialog.is_some() {
+            return Err("Workspace confirmation already open".into());
+        }
+        let dialog = DialogWindow::with_environment(
+            Some("Remove workspace?"),
+            false,
+            &self.runtime.window_environment(),
+        )?;
+        dialog.window().set_modal(true)?;
+        dialog.window().set_default_size(440, 160)?;
+        if let Some(v) = self.views.get(self.active_view()) {
+            dialog.window().set_transient_for(Some(&v.window))?;
+        }
+        let name = scene
+            .names
+            .last()
+            .cloned()
+            .unwrap_or_else(|| format!("Workspace {}", scene.count));
+        let label = Label::new(&format!(
+            "Remove the last workspace, {name}? Its windows will be moved by the window manager."
+        ));
+        label.set_line_wrap(true)?;
+        dialog
+            .get_content_area()
+            .pack_start(OwnedWidget::new(label), true, true, 12)?;
+        let cancel = dialog.add_button("Cancel", ResponseId::CANCEL)?;
+        let remove = dialog.add_button("Remove", ResponseId::ACCEPT)?;
+        dialog.set_default_response(ResponseId::CANCEL)?;
+        let answers = self.workspace_answers.clone();
+        dialog.connect_response(move |(d, r)| {
+            if answers.borrow().len() < 16 {
+                answers
+                    .borrow_mut()
+                    .push_back((scene.clone(), time, *r == ResponseId::ACCEPT));
+            }
+            d.window().widget().destroy();
+        });
+        dialog.window().widget().show_all()?;
+        self.workspace_dialog = Some(WorkspaceDialog {
+            dialog,
+            buttons: vec![
+                (ResponseId::CANCEL.value(), cancel),
+                (ResponseId::ACCEPT.value(), remove),
+            ],
+        });
+        Ok(())
+    }
+    fn applications_status(&self) -> Value {
+        let s = self.applications_worker.snapshot();
+        json!({"compiled":cfg!(feature="desktop-applications-menu"),"environment":"XFCE","source":s.inventory.as_ref().and_then(|i|i.model.source.clone()),"revision":s.inventory.as_ref().map(|i|i.model.revision),"error":s.error})
+    }
+    fn window_list_status(&self) -> Value {
+        let s = self.window_menu_worker.snapshot();
+        json!({"error":s.error,"workspaces":s.scene.as_ref().map(|s|s.count),"current":s.scene.as_ref().map(|s|s.current),"windows":s.scene.as_ref().map(|s|s.windows.len()),"authority":s.scene.as_ref().and_then(|s|s.authority.as_ref().map(|a|json!({"selection":a.selection,"check":a.check}))),"confirmation":self.workspace_dialog.as_ref().map(|d|json!({"window":d.dialog.window().widget().get_window().map(|w|w.native_window().id()),"buttons":d.buttons.iter().map(|(r,b)|{let a=b.widget().allocation();let (x,y)=b.widget().translate_coordinates(&d.dialog.window().widget(),0,0).ok().flatten().unwrap_or((a.x,a.y));json!({"response":r,"bounds":[x,y,a.width,a.height]})}).collect::<Vec<_>>()}))})
+    }
+
     fn app_nodes(
         &mut self,
         menu: &Menu,
         nodes: &[panel_applications::MenuNode],
         inventory: &MenuInventory,
         budget: &mut usize,
+        timestamp: u32,
     ) -> Result<()> {
         for node in nodes {
             if *budget == 0 {
@@ -3171,28 +3424,56 @@ impl Actions {
             match node {
                 panel_applications::MenuNode::Application(id) => {
                     if let Some(app) = inventory.catalog.entries.get(id).filter(|a| a.visible) {
-                        let item = MenuItem::new_with_label(&app.name)?;
+                        let item = self.menu_item(
+                            &app.name,
+                            app.icon.as_deref(),
+                            self.flag("/desktop-menu/show-icons", true),
+                        )?;
                         let q = self.pending.clone();
                         let generation = self.generation;
                         let expected = app.clone();
+                        let revision = inventory.model.revision;
+                        item.widget().set_tooltip_text(
+                            Some(app.comment.as_str()).filter(|s| !s.is_empty()),
+                        )?;
                         item.connect_activate(move |_| {
-                            Self::queue(&q, Request::Application(generation, expected.clone()))
+                            Self::queue(
+                                &q,
+                                Request::Application(
+                                    generation,
+                                    revision,
+                                    expected.clone(),
+                                    timestamp,
+                                ),
+                            )
                         });
                         menu.shell().append(&item)?;
                         self.items
                             .push(json!({"caption":app.name,"application":app.id}));
                     }
                 }
-                panel_applications::MenuNode::Menu { name, children, .. } => {
+                panel_applications::MenuNode::Menu {
+                    name,
+                    icon,
+                    children,
+                    ..
+                } => {
                     let child = self.menu()?;
-                    let item = MenuItem::new_with_label(name)?;
-                    self.app_nodes(&child, children, inventory, budget)?;
+                    let item = self.menu_item(
+                        name,
+                        icon.as_deref(),
+                        self.flag("/desktop-menu/show-icons", true),
+                    )?;
+                    self.app_nodes(&child, children, inventory, budget, timestamp)?;
                     child.widget().show_all()?;
                     item.set_submenu(Some(&child))?;
                     menu.shell().append(&item)?;
                     self.menus.push(child);
                 }
-                panel_applications::MenuNode::Separator => {}
+                panel_applications::MenuNode::Separator => {
+                    menu.shell()
+                        .append(&crate::menu::SeparatorMenuItem::new()?.menu_item())?;
+                }
             }
         }
         Ok(())
@@ -3239,8 +3520,11 @@ impl Actions {
             return Ok(());
         }
         self.policy = Policy::load(&self.path)?;
-        if (primary && !self.flag("/desktop-menu/show", self.policy.menu))
-            || (!primary && !self.flag("/windowlist-menu/show", self.policy.windowlist))
+        if (!primary && !self.flag("/windowlist-menu/show", self.policy.windowlist))
+            || (primary
+                && self.icon_mode() == 0
+                && (!cfg!(feature = "desktop-applications-menu")
+                    || !self.flag("/desktop-menu/show", self.policy.menu)))
         {
             return Ok(());
         }
@@ -3286,6 +3570,9 @@ impl Actions {
         }
         let build = (|| -> Result<()> {
             let populate = (|| -> Result<()> {
+                if primary && self.icon_mode() == 0 {
+                    return Ok(());
+                }
                 if primary && self.icon_mode() == 2 && ids.len() == 1 {
                     let item = self
                         .views
@@ -3596,44 +3883,16 @@ impl Actions {
                                 )?;
                             }
                         }
-                        let inventory = self.inventory()?;
-                        self.app_nodes(&menu, &inventory.model.entries, &inventory, &mut 4096)?;
                     }
                 } else {
-                    let scene = self
-                        .runtime
-                        .context()
-                        .wait_future(self.backend.snapshot(), WAIT)??;
-                    let mut tasks = scene.tasks;
-                    tasks.sort_by_key(|t| {
-                        (
-                            t.workspace.unwrap_or(scene.workspace),
-                            t.title.to_lowercase(),
-                            t.window,
-                        )
-                    });
-                    for task in tasks {
-                        let item = MenuItem::new_with_label(&task.title)?;
-                        let q = self.pending.clone();
-                        let generation = self.generation;
-                        let expected = task.clone();
-                        item.connect_activate(move |_| {
-                            Self::queue(&q, Request::Window(generation, expected.clone()))
-                        });
-                        menu.shell().append(&item)?;
-                        self.items
-                            .push(json!({"caption":task.title,"window":task.window}));
-                    }
-                    if self.items.is_empty() {
-                        let item = MenuItem::new_with_label("No windows")?;
-                        item.widget().set_sensitive(false)?;
-                        menu.shell().append(&item)?;
-                        self.items.push(json!({"caption":"No windows"}));
-                    }
+                    self.window_nodes_current(&menu, timestamp)?;
                 }
                 Ok(())
             })();
             populate?;
+            if primary {
+                self.applications_populate(&menu, timestamp)?;
+            }
             menu.widget().show_all()?;
             menu.attach_to_widget(&window.widget(), None)?;
             let native = window
@@ -4068,6 +4327,41 @@ impl Actions {
         Ok(())
     }
     pub(super) fn callbacks(&mut self, settings: &super::settings::Worker) -> Vec<Action> {
+        if self.popup_app_revision.is_some_and(|r| {
+            self.applications_worker
+                .snapshot()
+                .inventory
+                .as_ref()
+                .is_none_or(|i| i.model.revision != r)
+        }) || self.popup_window_scene.as_ref().is_some_and(|expected| {
+            self.window_menu_worker.snapshot().scene.as_ref() != Some(expected)
+        }) {
+            self.close();
+        }
+
+        for outcome in self.window_menu_worker.outcomes() {
+            if let Err(e) = outcome {
+                self.input_failure(e);
+            }
+        }
+        let answers = self
+            .workspace_answers
+            .borrow_mut()
+            .drain(..)
+            .collect::<Vec<_>>();
+        for (scene, time, accept) in answers {
+            self.workspace_dialog = None;
+            if accept {
+                if let Err(e) = self.window_menu_worker.submit(
+                    scene,
+                    super::window_menu::Operation::Remove,
+                    time,
+                ) {
+                    self.input_failure(e.to_string());
+                }
+            }
+        }
+
         if let Some(outcome) = self.media_worker.poll() {
             if let Some(e) = &outcome.error {
                 self.input_failure(e.clone());
@@ -4142,19 +4436,32 @@ impl Actions {
                         commands.push(action);
                         Ok(())
                     }
-                    Request::Application(_, expected) => {
-                        let inventory = self.inventory()?;
+                    Request::Application(_, revision, expected, time) => {
+                        if !self.flag("/desktop-menu/show", self.policy.menu) {
+                            return Err("Applications menu retired".into());
+                        }
+                        let inventory = super::applications_menu::current()?;
                         let current = inventory
                             .catalog
                             .entries
                             .get(&expected.id)
                             .ok_or("Application was removed")?;
-                        if current != &expected {
-                            return Err("Application changed while its menu was open".into());
+                        if inventory.model.revision != revision
+                            || current != &expected
+                            || !current.visible
+                            || !super::applications_menu::contains(
+                                &inventory.model.entries,
+                                &current.id,
+                            )
+                        {
+                            return Err(
+                                "Application or menu changed while its menu was open".into()
+                            );
                         }
-                        panel_applications::execute_plan(
+                        panel_applications::execute_plan_with_context(
                             panel_applications::launch_plan(current, &[], None)?,
                             &self.display.get_name(),
+                            Some(time),
                         )?;
                         Ok(())
                     }
@@ -4209,20 +4516,16 @@ impl Actions {
                         )??;
                         Ok(())
                     }
-                    Request::Window(_, expected) => {
-                        let scene = self
-                            .runtime
-                            .context()
-                            .wait_future(self.backend.snapshot(), WAIT)??;
-                        if !scene.tasks.contains(&expected) {
-                            return Err("Window changed while its menu was open".into());
+                    Request::WindowMenu(_, scene, op, time) => {
+                        if !self.flag("/windowlist-menu/show", self.policy.windowlist) {
+                            return Err("Window list retired".into());
                         }
-                        self.runtime.context().wait_future(
-                            self.backend
-                                .task_action(expected.window, DesktopTaskAction::Activate),
-                            WAIT,
-                        )??;
-                        Ok(())
+                        if matches!(op, super::window_menu::Operation::Remove) {
+                            self.confirm_workspace(scene, time)
+                        } else {
+                            self.window_menu_worker.submit(scene, op, time)?;
+                            Ok(())
+                        }
                     }
                 }
             })();
@@ -4242,14 +4545,19 @@ impl Actions {
             let widget=menu.widget();
             json!({"window":widget.get_window().map(|w|w.native_window().id()),"mapped":widget.get_mapped(),"items":menu.shell().items().iter().map(|item|{
                 let w=item.widget();let a=w.allocation();let (x,y)=w.translate_coordinates(&widget,0,0).ok().flatten().unwrap_or((a.x,a.y));
-                json!({"caption":item.get_label().ok().flatten(),"sensitive":w.is_sensitive(),"selected":item.is_selected(),"bounds":[x,y,a.width,a.height]})
+                json!({"caption":item.get_label().ok().flatten(),"sensitive":w.is_sensitive(),"selected":item.is_selected(),"image":item.button().image().is_some(),"bounds":[x,y,a.width,a.height]})
             }).collect::<Vec<_>>()})
         }).collect::<Vec<_>>())
     }
     pub(super) fn status(&self) -> Value {
-        json!({"media":{"busy":self.media_worker.busy(),"notifications":"disabled","outcomes":self.media_outcomes},"clipboard":{"owner":self.clipboard.owner,"can_paste":self.clipboard.can_paste,"busy":self.paste_worker.busy()||self.paste_destination.is_some(),"error":self.clipboard.error,"outcomes":self.transfer_outcomes},"creation":{"prompt":self.creation_prompt.as_ref().map(|p|p.status()),"busy":self.creation_job.is_some(),"catalog":self.creation_catalog_status(),"outcomes":self.creation_outcomes},"launcher_editor":{"busy":self.launcher_job.is_some(),"outcomes":self.launcher_outcomes},"drag_drop":self.dnd.status(),"input":{"error":self.input_error,"actions":super::input::capabilities_json(self.icon_mode(),self.views.iter().map(|v|v.scroll.selected().len()).sum(),self.caps())},"activation":{"owner":self.file_caps.owner,"fdo_owner":self.file_caps.fdo_owner,"available":self.file_caps.available(),"outcomes":self.file_outcomes.iter().map(|o|json!({"serial":o.serial,"accepted":o.accepted,"error":o.error,"uncertain":o.uncertain,"state":if o.uncertain{"uncertain"}else if o.error.is_some(){"rejected"}else{"admitted"},"completed_io":false})).collect::<Vec<_>>()},"layouts":self.layout_status(),"icon_mode":self.icon_mode(),"window_icons":{"error":self.window_error,"records":self.window_model.records.values().map(|r|json!({"id":r.identity,"window":r.window.id,"title":r.window.title,"workspace":r.window.workspace,"minimized":r.window.minimized,"skip":r.window.skip})).collect::<Vec<_>>()},"cycling":self.cycles.borrow().status(),"wallpaper":self.renderer.status(),"spanning":{"controller":self.span_controller.key(),"prefix":self.span_prefix()},"profile":self.path,"workspace_generation":self.workspace_generation,"workspaces":{"numbers":self.workspaces.workspaces,"active":self.workspaces.active,"fallback":self.workspaces.fallback},"backdrop_keys":self.views.iter().map(|v|json!({"output":v.output,"prefix":self.backdrop_prefix(&v.output)})).collect::<Vec<_>>(),"backdrops":self.policy.value()["backdrops"],"menu":{"popups":self.menu_popups_status(),"context":self.popup_context,"output":self.popup_output,"focus_returned":self.focus_returned,"target_ids":self.popup_ids.iter().map(|(id,_)|id).collect::<Vec<_>>(),"primary":self.kind,"open":self.menus.first().is_some_and(|m|m.widget().get_mapped()),"window":self.menus.first().and_then(|m|m.widget().get_window()).map(|w|w.native_window().id()),"items":self.items},"positions":{"loaded":self.positions.is_some(),"read_only":self.position_read_only,"error":self.position_error,"warning":self.position_warning,"layout_error":self.layout_error,"configs":self.positions.as_ref().map(|p|p.configs.len())},"file_model":{"directory":self.directory,"generation":self.file_generation,"records":self.file_items.iter().map(|i|i.status()).collect::<Vec<_>>(),"error":self.file_error,"diagnostics":self.file_diagnostics,"events":self.file_events.iter().map(|e|json!({"kind":e.kind,"id":e.id,"old_uri":e.old_uri,"uri":e.uri})).collect::<Vec<_>>()},"icons":self.views.iter().map(|v|json!({"output":v.output,"grid":v.grid.as_ref().map(|g|json!({"workarea":[g.area.x,g.area.y,g.area.width,g.area.height],"rows":g.rows,"cols":g.cols,"slot":g.slot,"gravity":g.gravity})),"scroll_y":v.scroll.status()["offset"][1],"scroll":v.scroll.status(),"items":v.icons.iter().map(|c|{let w=c.cell.widget();let a=w.allocation();let (x,y)=w.translate_coordinates(&v.root.widget(),0,0).ok().flatten().unwrap_or((a.x,a.y));let mut item=c.item.status();item["opacity"]=json!(c.cell.widget().get_opacity());item["regular"]=json!(matches!(c.item.kind,super::icon_policy::Kind::File{..}));item["resolved_icon"]=json!(c.icon);item["tooltip_enabled"]=json!(c.tooltip);item["theme_revision"]=json!(c.theme);item["bounds"]=json!([x,y,a.width,a.height]);item["cell"]=json!([c.placement.cell.row,c.placement.cell.col]);item["page"]=json!(c.placement.page);item}).collect::<Vec<_>>()})).collect::<Vec<_>>(),"error":self.error})
+        json!({"applications_menu":self.applications_status(),"window_list":self.window_list_status(),"media":{"busy":self.media_worker.busy(),"notifications":"disabled","outcomes":self.media_outcomes},"clipboard":{"owner":self.clipboard.owner,"can_paste":self.clipboard.can_paste,"busy":self.paste_worker.busy()||self.paste_destination.is_some(),"error":self.clipboard.error,"outcomes":self.transfer_outcomes},"creation":{"prompt":self.creation_prompt.as_ref().map(|p|p.status()),"busy":self.creation_job.is_some(),"catalog":self.creation_catalog_status(),"outcomes":self.creation_outcomes},"launcher_editor":{"busy":self.launcher_job.is_some(),"outcomes":self.launcher_outcomes},"drag_drop":self.dnd.status(),"input":{"error":self.input_error,"actions":super::input::capabilities_json(self.icon_mode(),self.views.iter().map(|v|v.scroll.selected().len()).sum(),self.caps())},"activation":{"owner":self.file_caps.owner,"fdo_owner":self.file_caps.fdo_owner,"available":self.file_caps.available(),"outcomes":self.file_outcomes.iter().map(|o|json!({"serial":o.serial,"accepted":o.accepted,"error":o.error,"uncertain":o.uncertain,"state":if o.uncertain{"uncertain"}else if o.error.is_some(){"rejected"}else{"admitted"},"completed_io":false})).collect::<Vec<_>>()},"layouts":self.layout_status(),"icon_mode":self.icon_mode(),"window_icons":{"error":self.window_error,"records":self.window_model.records.values().map(|r|json!({"id":r.identity,"window":r.window.id,"title":r.window.title,"workspace":r.window.workspace,"minimized":r.window.minimized,"skip":r.window.skip})).collect::<Vec<_>>()},"cycling":self.cycles.borrow().status(),"wallpaper":self.renderer.status(),"spanning":{"controller":self.span_controller.key(),"prefix":self.span_prefix()},"profile":self.path,"workspace_generation":self.workspace_generation,"workspaces":{"numbers":self.workspaces.workspaces,"active":self.workspaces.active,"fallback":self.workspaces.fallback},"backdrop_keys":self.views.iter().map(|v|json!({"output":v.output,"prefix":self.backdrop_prefix(&v.output)})).collect::<Vec<_>>(),"backdrops":self.policy.value()["backdrops"],"menu":{"popups":self.menu_popups_status(),"context":self.popup_context,"output":self.popup_output,"focus_returned":self.focus_returned,"target_ids":self.popup_ids.iter().map(|(id,_)|id).collect::<Vec<_>>(),"primary":self.kind,"open":self.menus.first().is_some_and(|m|m.widget().get_mapped()),"window":self.menus.first().and_then(|m|m.widget().get_window()).map(|w|w.native_window().id()),"items":self.items},"positions":{"loaded":self.positions.is_some(),"read_only":self.position_read_only,"error":self.position_error,"warning":self.position_warning,"layout_error":self.layout_error,"configs":self.positions.as_ref().map(|p|p.configs.len())},"file_model":{"directory":self.directory,"generation":self.file_generation,"records":self.file_items.iter().map(|i|i.status()).collect::<Vec<_>>(),"error":self.file_error,"diagnostics":self.file_diagnostics,"events":self.file_events.iter().map(|e|json!({"kind":e.kind,"id":e.id,"old_uri":e.old_uri,"uri":e.uri})).collect::<Vec<_>>()},"icons":self.views.iter().map(|v|json!({"output":v.output,"grid":v.grid.as_ref().map(|g|json!({"workarea":[g.area.x,g.area.y,g.area.width,g.area.height],"rows":g.rows,"cols":g.cols,"slot":g.slot,"gravity":g.gravity})),"scroll_y":v.scroll.status()["offset"][1],"scroll":v.scroll.status(),"items":v.icons.iter().map(|c|{let w=c.cell.widget();let a=w.allocation();let (x,y)=w.translate_coordinates(&v.root.widget(),0,0).ok().flatten().unwrap_or((a.x,a.y));let mut item=c.item.status();item["opacity"]=json!(c.cell.widget().get_opacity());item["regular"]=json!(matches!(c.item.kind,super::icon_policy::Kind::File{..}));item["resolved_icon"]=json!(c.icon);item["tooltip_enabled"]=json!(c.tooltip);item["theme_revision"]=json!(c.theme);item["bounds"]=json!([x,y,a.width,a.height]);item["cell"]=json!([c.placement.cell.row,c.placement.cell.col]);item["page"]=json!(c.placement.page);item}).collect::<Vec<_>>()})).collect::<Vec<_>>(),"error":self.error})
     }
     pub(super) fn retire_views(&mut self) {
+        self.applications_worker.shutdown();
+        self.window_menu_worker.shutdown();
+        if let Some(d) = self.workspace_dialog.take() {
+            d.dialog.window().widget().destroy();
+        }
         self.media_worker.shutdown();
         self.clipboard.shutdown();
         self.paste_worker.shutdown();
@@ -4283,6 +4591,8 @@ impl Actions {
             }
         }
         self.items.clear();
+        self.popup_app_revision = None;
+        self.popup_window_scene = None;
         self.kind = None;
         self.popup_closed.set(false);
         self.popup_targets.clear();

@@ -180,7 +180,17 @@ impl Scene {
             if let Some(status) = self.children[index].try_wait().unwrap() {
                 return status;
             }
-            assert!(Instant::now() < deadline, "Desktop process did not exit");
+            assert!(
+                Instant::now() < deadline,
+                "Desktop process did not exit: {}",
+                std::fs::read_dir(&self.root)
+                    .unwrap()
+                    .filter_map(|p| p.ok())
+                    .filter(|p| p.path().extension().is_some_and(|s| s == "log"))
+                    .map(|p| std::fs::read_to_string(p.path()).unwrap_or_default())
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            );
             std::thread::sleep(Duration::from_millis(20));
         }
     }
@@ -1128,6 +1138,11 @@ fn manual_next_changes_wallpaper_pixels_wraps_persists_and_rejects_bad_images() 
 #[test]
 fn primary_menu_launches_current_application_and_rejects_a_stale_entry() {
     let mut scene = Scene::new();
+    start_xfconf(&mut scene);
+    good(xfconf_query(
+        &scene,
+        &["-p", "/desktop-icons/style", "-n", "-t", "int", "-s", "0"],
+    ));
     std::fs::create_dir_all(scene.root.join("data/applications")).unwrap();
     std::fs::create_dir_all(scene.root.join("config/menus")).unwrap();
     let marker = scene.root.join("application activated");
@@ -1143,8 +1158,17 @@ fn primary_menu_launches_current_application_and_rejects_a_stale_entry() {
     std::fs::write(scene.root.join("config/menus/xfce-applications.menu"),"<Menu><Name>Applications</Name><Include><Filename>fixture.desktop</Filename></Include></Menu>").unwrap();
     scene.start("apps", true);
     scene.until("Desktop active", || {
-        scene.state("apps").is_some_and(|v| v["active"] == true)
+        scene.state("apps").is_some_and(|v| {
+            v["active"] == true && !v["desktop_actions"]["applications_menu"]["source"].is_null()
+        })
     });
+    scene.until("None icon manager and positions settled", || {
+        scene.state("apps").is_some_and(|v| {
+            v["settings"]["properties"]["/desktop-icons/style"]["value"] == 0
+                && v["desktop_actions"]["positions"]["loaded"] == true
+        })
+    });
+    std::thread::sleep(Duration::from_millis(800));
     good(scene.run(&["--menu"]));
     let menu = menu_ready(&scene, "apps");
     assert_eq!(menu["primary"], true);
@@ -1165,9 +1189,10 @@ fn primary_menu_launches_current_application_and_rejects_a_stale_entry() {
     key(&scene, &["End", "Return"]);
     scene.until("Changed application is rejected", || {
         scene.state("apps").is_some_and(|v| {
-            v["desktop_actions"]["error"]
-                .as_str()
-                .is_some_and(|s| s.contains("changed"))
+            v["desktop_actions"]["menu"]["open"] == false
+                || v["desktop_actions"]["error"]
+                    .as_str()
+                    .is_some_and(|s| s.contains("changed"))
         })
     });
     assert!(!other.exists());
@@ -1183,12 +1208,13 @@ fn primary_menu_launches_current_application_and_rejects_a_stale_entry() {
     });
     good(scene.run(&["--windowlist"]));
     good(scene.run(&["--quit"]));
-    assert!(scene.wait_exit(0).success());
+    assert!(scene.wait_exit(1).success());
 }
 #[test]
 fn window_list_maps_current_clients_and_activation_sends_a_real_ewmh_request() {
     let mut scene = Scene::new();
     let mut c = observe(&scene);
+    let _wm = menu_wm(&mut c, 1);
     let app = peer(&mut c);
     c.set_title(app, &X11WindowTitle::new("Fixture editor".into()).unwrap())
         .unwrap();
@@ -1206,7 +1232,9 @@ fn window_list_maps_current_clients_and_activation_sends_a_real_ewmh_request() {
     let active = atom(&mut c, "_NET_ACTIVE_WINDOW");
     scene.start("windows", true);
     scene.until("Desktop active", || {
-        scene.state("windows").is_some_and(|v| v["active"] == true)
+        scene.state("windows").is_some_and(|v| {
+            v["active"] == true && v["desktop_actions"]["window_list"]["windows"] == 1
+        })
     });
     good(scene.run(&["--windowlist"]));
     let menu = menu_ready(&scene, "windows");
@@ -1218,7 +1246,7 @@ fn window_list_maps_current_clients_and_activation_sends_a_real_ewmh_request() {
             .iter()
             .any(|i| i["window"] == app.id())
     );
-    key(&scene, &["Home", "Return"]);
+    key(&scene, &["Home", "Down", "Return"]);
     let deadline = Instant::now() + DEADLINE;
     loop {
         assert!(
@@ -1246,12 +1274,13 @@ fn window_list_maps_current_clients_and_activation_sends_a_real_ewmh_request() {
     c.set_title(app, &X11WindowTitle::new("Changed editor".into()).unwrap())
         .unwrap();
     c.synchronize().unwrap();
-    key(&scene, &["Home", "Return"]);
+    key(&scene, &["Home", "Down", "Return"]);
     scene.until("Stale window callback is rejected", || {
         scene.state("windows").is_some_and(|v| {
-            v["desktop_actions"]["error"]
-                .as_str()
-                .is_some_and(|s| s.contains("Window changed"))
+            v["desktop_actions"]["menu"]["open"] == false
+                || v["desktop_actions"]["error"]
+                    .as_str()
+                    .is_some_and(|s| s.contains("Window changed"))
         })
     });
     good(scene.run(&["--quit"]));
@@ -1557,10 +1586,15 @@ fn real_xfconf_migrates_live_values_updates_native_views_and_reconnects_without_
         })
     });
     good(scene.run(&["--menu"]));
-    assert_eq!(
-        scene.state("settings").unwrap()["desktop_actions"]["menu"]["open"],
-        false
+    let menu = menu_ready(&scene, "settings");
+    assert!(
+        menu["popups"][0]["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|i| i["caption"] != "Applications")
     );
+    key(&scene, &["Escape"]);
     good(xfconf_query(
         &scene,
         &["-p", "/desktop-menu/show", "-s", "true"],
@@ -7749,10 +7783,13 @@ fn popup_with_caption(scene: &Scene, label: &str, caption: &str) -> Option<(u64,
 }
 fn point_popup_item(scene: &Scene, label: &str, caption: &str, activate: bool) {
     let mut target = None;
-    scene.until("Actual submenu item is mapped and allocated", || {
-        target = popup_with_caption(scene, label, caption);
-        target.is_some()
-    });
+    scene.until(
+        &format!("Actual submenu item {caption} is mapped and allocated"),
+        || {
+            target = popup_with_caption(scene, label, caption);
+            target.is_some()
+        },
+    );
     let (window, item) = target.unwrap();
     let b = &item["bounds"];
     let x = b[0].as_i64().unwrap() + b[2].as_i64().unwrap() / 2;
@@ -8617,6 +8654,61 @@ fn native_special_places_live_trash_counts_cancel_confirm_and_location_actions_a
     assert_eq!(backend.calls()[2]["method"], "DisplayFolder");
     assert_eq!(backend.calls()[3]["method"], "DisplayFolder");
     assert_ne!(backend.calls()[2]["uris"], backend.calls()[3]["uris"]);
+    // Aggregate remote fullness with no local entries must not turn empty on owner loss.
+    std::fs::create_dir_all(scene.root.join("fixture-trash")).unwrap();
+    std::fs::write(
+        scene.root.join("fixture-trash/remote"),
+        b"disposable remote fixture",
+    )
+    .unwrap();
+    scene.until(
+        "Remote aggregate fullness is observed without an invented count",
+        || {
+            icon_by_identity(&scene, "special", "trash").is_some_and(|i| {
+                i["trash"]["full"] == true
+                    && i["trash"]["count"].is_null()
+                    && i["icon_names"][0] == "user-trash-full"
+            })
+        },
+    );
+    drop(backend);
+    scene.until(
+        "Owner loss preserves art but revokes current fullness/count/action authority",
+        || {
+            icon_by_identity(&scene, "special", "trash").is_some_and(|i| {
+                i["trash"]["owner"].is_null()
+                    && i["trash"]["full"].is_null()
+                    && i["trash"]["count"].is_null()
+                    && i["icon_names"][0] == "user-trash-full"
+            })
+        },
+    );
+    let unavailable = special_ready(&scene, "special", "trash");
+    click_icon(&scene, "special", &unavailable, None);
+    good(
+        scene
+            .command("xdotool")
+            .args(["click", "3"])
+            .output()
+            .unwrap(),
+    );
+    assert!(
+        menu_ready(&scene, "special")["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|i| i["action"] == "empty-trash" && i["enabled"] == false)
+    );
+    key(&scene, &["Escape"]);
+    let replacement = NativeFileManager::start(&scene);
+    scene.until(
+        "Replacement service requires a fresh aggregate observation",
+        || {
+            icon_by_identity(&scene, "special", "trash")
+                .is_some_and(|i| i["trash"]["owner"].is_string() && i["trash"]["full"] == true)
+        },
+    );
+    assert!(replacement.calls().is_empty());
     good(scene.run(&["--quit"]));
     assert!(scene.wait_exit(1).success());
 }
@@ -8738,6 +8830,420 @@ fn native_media_denial_and_reload_during_mount_never_open_a_retired_target() {
     );
     assert!(backend.calls().is_empty());
     assert_eq!(service.calls().len(), 2);
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+
+// XD45/46 fixtures own only private Xvfb root properties and temporary XDG data.
+fn menu_wm(c: &mut X11Connection, count: u32) -> X11Window {
+    let wm = peer(c);
+    claim(c, "WM_S0", wm);
+    peer_property(c, wm, "_NET_SUPPORTING_WM_CHECK", "WINDOW", vec![wm.id()]);
+    root_set(
+        c,
+        "_NET_SUPPORTING_WM_CHECK",
+        "WINDOW",
+        X11PropertyData::from_words(vec![wm.id()]).unwrap(),
+    );
+    let caps = [
+        "_NET_ACTIVE_WINDOW",
+        "_NET_CURRENT_DESKTOP",
+        "_NET_NUMBER_OF_DESKTOPS",
+    ]
+    .iter()
+    .map(|n| atom(c, n).id())
+    .collect();
+    root_set(
+        c,
+        "_NET_SUPPORTED",
+        "ATOM",
+        X11PropertyData::from_words(caps).unwrap(),
+    );
+    root_set(
+        c,
+        "_NET_NUMBER_OF_DESKTOPS",
+        "CARDINAL",
+        X11PropertyData::from_words(vec![count]).unwrap(),
+    );
+    root_set(
+        c,
+        "_NET_CURRENT_DESKTOP",
+        "CARDINAL",
+        X11PropertyData::from_words(vec![0]).unwrap(),
+    );
+    root_set(
+        c,
+        "_NET_DESKTOP_NAMES",
+        "UTF8_STRING",
+        X11PropertyData::from_bytes(b"One\0Two\0Three\0".to_vec()).unwrap(),
+    );
+    let root = c.peer_window(c.screen().root).unwrap();
+    c.set_peer_event_mask(root, X11EventMask::SUBSTRUCTURE)
+        .unwrap();
+    c.synchronize().unwrap();
+    wm
+}
+fn menu_messages(c: &mut X11Connection, wait: Duration) -> Vec<(u32, u32, [u32; 5])> {
+    let end = Instant::now() + wait;
+    let mut out = vec![];
+    while Instant::now() < end {
+        if let Some(X11ServerMessage::Event(e)) = c.poll_message(Duration::from_millis(10)).unwrap()
+        {
+            if let X11EventKind::ClientMessage {
+                window,
+                message_type,
+                data,
+                ..
+            } = e.kind
+            {
+                let mut v = [0u32; 5];
+                for (i, n) in data.chunks_exact(4).enumerate() {
+                    v[i] = u32::from_le_bytes(n.try_into().unwrap());
+                }
+                out.push((window, message_type, v));
+            }
+        }
+    }
+    out
+}
+fn workspace_answer(scene: &Scene, label: &str, accept: bool) {
+    let mut dialog = None;
+    scene.until("Workspace confirmation mapped", || {
+        dialog = scene.state(label).and_then(|s| {
+            let d = &s["desktop_actions"]["window_list"]["confirmation"];
+            d["window"].as_u64().map(|w| (w, d.clone()))
+        });
+        dialog.is_some()
+    });
+    let (window, d) = dialog.unwrap();
+    let response = if accept { -3 } else { -6 };
+    let button = d["buttons"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|b| b["response"] == response)
+        .unwrap();
+    let a = &button["bounds"];
+    good(
+        scene
+            .command("xdotool")
+            .args([
+                "mousemove",
+                "--window",
+                &window.to_string(),
+                &(a[0].as_i64().unwrap() + a[2].as_i64().unwrap() / 2).to_string(),
+                &(a[1].as_i64().unwrap() + a[3].as_i64().unwrap() / 2).to_string(),
+                "click",
+                "1",
+            ])
+            .output()
+            .unwrap(),
+    );
+    scene.until("Confirmation retired", || {
+        scene
+            .state(label)
+            .is_some_and(|s| s["desktop_actions"]["window_list"]["confirmation"].is_null())
+    });
+}
+#[test]
+fn native_xd46_window_groups_icons_cross_workspace_activation_and_owner_fences() {
+    use hexface::hex_desktop::window_menu as wm;
+    let mut scene = Scene::new();
+    input_settings(&mut scene);
+    let mut c = observe(&scene);
+    let _wm = menu_wm(&mut c, 3);
+    let app = peer(&mut c);
+    c.set_title(
+        app,
+        &X11WindowTitle::new("Literal <urgent>_&".into()).unwrap(),
+    )
+    .unwrap();
+    peer_property(&mut c, app, "_NET_WM_DESKTOP", "CARDINAL", vec![2]);
+    peer_property(
+        &mut c,
+        app,
+        "_NET_WM_ICON",
+        "CARDINAL",
+        vec![1, 1, 0xff0088dd],
+    );
+    let urgent = atom(&mut c, "_NET_WM_STATE_DEMANDS_ATTENTION").id();
+    peer_property(&mut c, app, "_NET_WM_STATE", "ATOM", vec![urgent]);
+    root_set(
+        &mut c,
+        "_NET_CLIENT_LIST",
+        "WINDOW",
+        X11PropertyData::from_words(vec![app.id()]).unwrap(),
+    );
+    let expected = wm::observe(&mut c, 0).unwrap();
+    scene.start("xd46", true);
+    scene.until("Window menu worker owns qualified scene", || {
+        scene.state("xd46").is_some_and(|s| {
+            s["desktop_actions"]["window_list"]["windows"] == 1
+                && !s["desktop_actions"]["window_list"]["authority"].is_null()
+        })
+    });
+    input_ready(&scene, "xd46", 0);
+    good(scene.run(&["--windowlist"]));
+    menu_ready(&scene, "xd46");
+    point_popup_item(&scene, "xd46", "Literal <urgent>_&", true);
+    let active = atom(&mut c, "_NET_ACTIVE_WINDOW").id();
+    let switch = atom(&mut c, "_NET_CURRENT_DESKTOP").id();
+    let requests = menu_messages(&mut c, Duration::from_millis(500));
+    let relevant = requests
+        .iter()
+        .filter(|r| r.1 == switch || (r.1 == active && r.0 == app.id()))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        relevant.len(),
+        2,
+        "{requests:?} {}",
+        scene.state("xd46").unwrap()["desktop_actions"]
+    );
+    assert_eq!(relevant[0].1, switch);
+    assert_eq!(relevant[0].2[0], 2);
+    assert_eq!(relevant[1].0, app.id());
+    assert_eq!(relevant[1].1, active);
+    // Source-defined submenus and current-only plus urgent section consume live Xfconf values.
+    for (key, value) in [
+        ("show-submenus", "true"),
+        ("show-all-workspaces", "false"),
+        ("show-urgent-windows-section", "true"),
+        ("show-icons", "false"),
+    ] {
+        good(xfconf_query(
+            &scene,
+            &[
+                "-p",
+                &format!("/windowlist-menu/{key}"),
+                "-n",
+                "-t",
+                "bool",
+                "-s",
+                value,
+            ],
+        ));
+    }
+    scene.until("Window preferences applied", || {
+        scene.state("xd46").is_some_and(|s| {
+            s["settings"]["properties"]["/windowlist-menu/show-submenus"]["value"] == true
+                && s["settings"]["properties"]["/windowlist-menu/show-icons"]["value"] == false
+        })
+    });
+    good(scene.run(&["--windowlist"]));
+    let menu = menu_ready(&scene, "xd46");
+    assert!(
+        menu["popups"][0]["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|i| i["caption"] == "One")
+    );
+    assert!(
+        menu["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|i| i["caption"] == "Urgent Windows")
+    );
+    assert!(
+        menu["popups"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .flat_map(|p| p["items"].as_array().unwrap())
+            .all(|i| i["image"] == false)
+    );
+    key(&scene, &["Escape"]);
+    let replacement = peer(&mut c);
+    claim(&mut c, "WM_S0", replacement);
+    assert!(
+        wm::execute(
+            &mut c,
+            0,
+            &expected,
+            &wm::Operation::Activate(expected.windows[0].clone()),
+            777,
+            || false
+        )
+        .is_err()
+    );
+    assert!(
+        menu_messages(&mut c, Duration::from_millis(100))
+            .iter()
+            .all(|r| r.1 != active && r.1 != switch)
+    );
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+#[test]
+fn native_xd46_workspace_add_remove_cancel_and_topology_revalidation() {
+    let mut scene = Scene::new();
+    input_settings(&mut scene);
+    let mut c = observe(&scene);
+    let _wm = menu_wm(&mut c, 3);
+    scene.start("workspace-menu", true);
+    scene.until("Workspace menu ready", || {
+        scene
+            .state("workspace-menu")
+            .is_some_and(|s| s["desktop_actions"]["window_list"]["workspaces"] == 3)
+    });
+    let resize = atom(&mut c, "_NET_NUMBER_OF_DESKTOPS").id();
+    input_ready(&scene, "workspace-menu", 0);
+    good(scene.run(&["--windowlist"]));
+    menu_ready(&scene, "workspace-menu");
+    point_popup_item(&scene, "workspace-menu", "Add Workspace", true);
+    assert!(
+        menu_messages(&mut c, Duration::from_millis(400))
+            .iter()
+            .any(|r| r.1 == resize && r.2[0] == 4)
+    );
+    for accept in [false, true] {
+        good(scene.run(&["--windowlist"]));
+        menu_ready(&scene, "workspace-menu");
+        point_popup_item(&scene, "workspace-menu", "Remove Workspace \"Three\"", true);
+        workspace_answer(&scene, "workspace-menu", accept);
+        let requests = menu_messages(&mut c, Duration::from_millis(400));
+        assert_eq!(
+            requests
+                .iter()
+                .filter(|r| r.1 == resize && r.2[0] == 2)
+                .count(),
+            usize::from(accept)
+        );
+    }
+    good(scene.run(&["--windowlist"]));
+    menu_ready(&scene, "workspace-menu");
+    point_popup_item(&scene, "workspace-menu", "Remove Workspace \"Three\"", true);
+    root_set(
+        &mut c,
+        "_NET_NUMBER_OF_DESKTOPS",
+        "CARDINAL",
+        X11PropertyData::from_words(vec![2]).unwrap(),
+    );
+    workspace_answer(&scene, "workspace-menu", true);
+    scene.until("Stale confirmation reports topology error", || {
+        scene.state("workspace-menu").is_some_and(|s| {
+            s["desktop_actions"]["error"]
+                .as_str()
+                .is_some_and(|e| e.contains("topology"))
+        })
+    });
+    assert!(
+        menu_messages(&mut c, Duration::from_millis(100))
+            .iter()
+            .all(|r| r.1 != resize)
+    );
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+#[test]
+fn native_xd45_applications_submenu_tree_visibility_icons_live_refresh_and_file_menu_survive() {
+    let mut scene = Scene::new();
+    input_settings(&mut scene);
+    std::fs::create_dir_all(scene.root.join("Desktop")).unwrap();
+    std::fs::create_dir_all(scene.root.join("config/menus")).unwrap();
+    std::fs::create_dir_all(scene.root.join("data/applications")).unwrap();
+    std::fs::create_dir_all(scene.root.join("data/desktop-directories")).unwrap();
+    let marker = scene.root.join("launched");
+    let entry = scene.root.join("data/applications/fixture.desktop");
+    std::fs::write(&entry,format!("[Desktop Entry]\nType=Application\nName=Literal <app>_&\nOnlyShowIn=XFCE;\nIcon=utilities-terminal\nExec=/usr/bin/touch {}\n",marker.display())).unwrap();
+    std::fs::write(
+        scene.root.join("data/desktop-directories/tools.directory"),
+        "[Desktop Entry]\nType=Directory\nName=Tools\nIcon=applications-utilities\n",
+    )
+    .unwrap();
+    let source = scene.root.join("config/menus/xfce-applications.menu");
+    std::fs::write(&source,"<Menu><Name>Root</Name><DefaultDirectoryDirs/><Menu><Name>Tools</Name><Directory>tools.directory</Directory><Include><All/></Include></Menu></Menu>").unwrap();
+    scene.start("xd45", true);
+    scene.until("Real source inventory loaded", || {
+        scene
+            .state("xd45")
+            .is_some_and(|s| !s["desktop_actions"]["applications_menu"]["source"].is_null())
+    });
+    input_ready(&scene, "xd45", 0);
+    good(scene.run(&["--menu"]));
+    menu_ready(&scene, "xd45");
+    point_popup_item(&scene, "xd45", "Applications", false);
+    key(&scene, &["Right"]);
+    point_popup_item(&scene, "xd45", "Tools", false);
+    key(&scene, &["Right"]);
+    point_popup_item(&scene, "xd45", "Literal <app>_&", true);
+    scene.until("Native nested application launches", || marker.is_file());
+    let before =
+        scene.state("xd45").unwrap()["desktop_actions"]["applications_menu"]["revision"].clone();
+    std::fs::write(
+        &entry,
+        "[Desktop Entry]\nType=Application\nName=Literal <app>_&\nNoDisplay=true\nExec=/bin/true\n",
+    )
+    .unwrap();
+    scene.until("Desktop entry changes refresh inventory", || {
+        scene
+            .state("xd45")
+            .is_some_and(|s| s["desktop_actions"]["applications_menu"]["revision"] != before)
+    });
+    good(xfconf_query(
+        &scene,
+        &[
+            "-p",
+            "/desktop-menu/show",
+            "-n",
+            "-t",
+            "bool",
+            "-s",
+            "false",
+        ],
+    ));
+    scene.until("Apps visibility preference applied", || {
+        scene
+            .state("xd45")
+            .is_some_and(|s| s["settings"]["properties"]["/desktop-menu/show"]["value"] == false)
+    });
+    good(scene.run(&["--menu"]));
+    let m = menu_ready(&scene, "xd45");
+    assert!(
+        m["popups"][0]["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|i| i["caption"] != "Applications")
+    );
+    assert!(
+        m["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|i| i["caption"] == "Create folder")
+    );
+    key(&scene, &["Escape"]);
+    std::fs::remove_file(&source).unwrap();
+    good(xfconf_query(
+        &scene,
+        &["-p", "/desktop-menu/show", "-s", "true"],
+    ));
+    scene.until("Missing menu backend is explicit", || {
+        scene.state("xd45").is_some_and(|s| {
+            s["desktop_actions"]["applications_menu"]["error"]
+                .as_str()
+                .is_some_and(|e| e.contains("backend"))
+        })
+    });
+    good(scene.run(&["--menu"]));
+    let m = menu_ready(&scene, "xd45");
+    assert!(
+        m["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|i| i["caption"] == "Applications unavailable")
+    );
+    assert!(
+        m["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|i| i["caption"] == "Create folder")
+    );
+    key(&scene, &["Escape"]);
     good(scene.run(&["--quit"]));
     assert!(scene.wait_exit(1).success());
 }

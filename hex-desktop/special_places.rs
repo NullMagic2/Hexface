@@ -18,6 +18,8 @@ use std::{
 };
 const MAX_TRASH_ENTRIES: usize = 8192;
 const WAIT: Duration = Duration::from_millis(750);
+const SIGNAL_BUDGET: usize = 64;
+const TRASH_INTERFACE: &str = "org.xfce.Trash";
 fn bad(s: impl ToString) -> io::Error {
     io::Error::other(s.to_string())
 }
@@ -66,10 +68,11 @@ pub fn qualify(count: io::Result<u64>, remote: io::Result<Option<(String, bool)>
             error: None,
         },
         (Ok(count), Ok(None)) => Trash {
-            count: Some(count),
-            full: Some(count > 0),
+            // Local entries prove nonempty; an absent aggregate authority cannot prove empty.
+            count: (count > 0).then_some(count),
+            full: (count > 0).then_some(true),
             owner: None,
-            error: None,
+            error: Some("Trash service unavailable; aggregate empty state unknown".into()),
         },
         (Err(e), Ok(Some((owner, full)))) => Trash {
             count: None,
@@ -115,6 +118,61 @@ pub fn query(bus: &mut DesktopBusConnection) -> io::Result<Option<(String, bool)
         return Err(bad("Trash owner replaced"));
     }
     Ok(Some((owner, *full)))
+}
+
+/// The frozen XML declares TrashChanged with no arguments, despite its older bool comment.
+/// Signals invalidate an observation; only a new pinned QueryTrash may establish fullness.
+pub fn trash_signal(message: &crate::desktop_bus::BusMessage, owner: Option<&str>) -> bool {
+    message.kind == K::Signal
+        && message.sender.as_deref() == owner
+        && owner.is_some()
+        && message.path.as_deref() == Some(file_actions::PATH)
+        && message.interface.as_deref() == Some(TRASH_INTERFACE)
+        && message.member.as_deref() == Some("TrashChanged")
+        && message.body.is_empty()
+}
+pub struct Watcher {
+    bus: DesktopBusConnection,
+    owner: Option<String>,
+}
+impl Watcher {
+    pub fn connect(bus: DesktopBusConnection) -> io::Result<Self> {
+        let mut watcher = Self { bus, owner: None };
+        watcher.bus.add_match("type='signal',interface='org.xfce.Trash',path='/org/xfce/FileManager',member='TrashChanged'").map_err(bad)?;
+        watcher.bus.add_match("type='signal',sender='org.freedesktop.DBus',interface='org.freedesktop.DBus',member='NameOwnerChanged',arg0='org.xfce.FileManager'").map_err(bad)?;
+        watcher.owner = file_actions::owner(&mut watcher.bus)?;
+        Ok(watcher)
+    }
+    pub fn session() -> io::Result<Self> {
+        Self::connect(DesktopBusConnection::connect_session().map_err(bad)?)
+    }
+    pub fn poll(&mut self) -> io::Result<bool> {
+        let mut dirty = false;
+        for _ in 0..SIGNAL_BUDGET {
+            let Some(m) = self.bus.receive(Duration::ZERO).map_err(bad)? else {
+                break;
+            };
+            if m.kind == K::Signal
+                && m.sender.as_deref() == Some("org.freedesktop.DBus")
+                && m.path.as_deref() == Some("/org/freedesktop/DBus")
+                && m.interface.as_deref() == Some("org.freedesktop.DBus")
+                && m.member.as_deref() == Some("NameOwnerChanged")
+            {
+                if let [B::String(name), B::String(_), B::String(_)] = m.body.as_slice() {
+                    if name == file_actions::SERVICE {
+                        self.owner = file_actions::owner(&mut self.bus)?;
+                        dirty = true;
+                    }
+                }
+            } else if trash_signal(&m, self.owner.as_deref()) {
+                // Reconcile the daemon's actual owner before accepting a queued old signal.
+                let current = file_actions::owner(&mut self.bus)?;
+                self.owner = current;
+                dirty = true;
+            }
+        }
+        Ok(dirty)
+    }
 }
 pub fn items(home: &Path, state: Trash) -> Vec<Item> {
     let mut out = vec![];
@@ -172,6 +230,21 @@ pub fn items(home: &Path, state: Trash) -> Vec<Item> {
     out
 }
 
+/// Retain the last known artwork on loss of authority, while the current count/full/owner
+/// remain unknown. Presentation history never becomes an EmptyTrash authorization receipt.
+pub fn retain_last_art(previous: &[Item], current: &mut [Item]) {
+    for item in current
+        .iter_mut()
+        .filter(|i| i.trash.as_ref().is_some_and(|t| t.full.is_none()))
+    {
+        if let Some(old) = previous
+            .iter()
+            .find(|old| old.identity == item.identity && old.trash.is_some())
+        {
+            item.icons = old.icons.clone();
+        }
+    }
+}
 pub fn scan(home: &Path, data: &Path, devices: &[super::devices::Device]) -> Vec<Item> {
     let uid = std::fs::metadata("/proc/self")
         .map(|m| m.uid())
@@ -192,8 +265,7 @@ pub fn scan(home: &Path, data: &Path, devices: &[super::devices::Device]) -> Vec
         }
     }
     let count = local_count(&roots, uid);
-    // No service is a supported local-count-only observation. A present-but-denied service
-    // is unknown rather than a falsely empty remote/GVfs aggregate.
+    // Local entries establish nonempty; missing/denied aggregate authorities never prove empty.
     let remote = DesktopBusConnection::connect_session()
         .map_err(bad)
         .and_then(|mut b| query(&mut b));

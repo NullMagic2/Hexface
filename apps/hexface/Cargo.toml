@@ -35,3 +35,7 @@ unsafe_code = "deny"
 [[bin]]
 name = "hex-desktop"
 path = "src/hex_desktop_main.rs"
+
+[features]
+default = ["desktop-applications-menu"]
+desktop-applications-menu = []

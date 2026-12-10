@@ -1115,3 +1115,107 @@ fn empty_trash_requeries_fullness_and_pins_owner_without_irreversible_fallback()
             .all(|c| c.member.as_deref() == Some("QueryTrash"))
     );
 }
+
+#[test]
+fn trash_changed_is_an_empty_owner_qualified_invalidation_not_supplied_fullness() {
+    use hexface::hex_desktop::special_places as sp;
+    let mut message = BusMessage::new(K::Signal, vec![]);
+    message.path = Some(actions::PATH.into());
+    message.interface = Some("org.xfce.Trash".into());
+    message.member = Some("TrashChanged".into());
+    message.sender = Some(":owner".into());
+    assert!(sp::trash_signal(&message, Some(":owner")));
+    assert!(!sp::trash_signal(&message, None));
+    for mode in 0..6 {
+        let mut m = message.clone();
+        match mode {
+            0 => m.sender = Some(":old".into()),
+            1 => m.path = Some("/wrong".into()),
+            2 => m.interface = Some("org.xfce.FileManager".into()),
+            3 => m.member = Some("changed".into()),
+            4 => m.body = vec![B::Bool(false)],
+            _ => m.kind = K::MethodReturn,
+        };
+        assert!(!sp::trash_signal(&m, Some(":owner")));
+    }
+}
+#[test]
+fn trash_watcher_observes_real_signals_and_owner_replacement_without_accepting_spoofers() {
+    use hexface::hex_desktop::special_places as sp;
+    let bus = Bus::new();
+    let mut owner = bus.connect();
+    assert_eq!(owner.request_name(actions::SERVICE, 4).unwrap(), 1);
+    let mut watcher = sp::Watcher::connect(bus.connect()).unwrap();
+    let _ = watcher.poll().unwrap();
+    let signal = || {
+        let mut m = BusMessage::new(K::Signal, vec![]);
+        m.path = Some(actions::PATH.into());
+        m.interface = Some("org.xfce.Trash".into());
+        m.member = Some("TrashChanged".into());
+        m
+    };
+    let mut stranger = bus.connect();
+    stranger.send(signal()).unwrap();
+    std::thread::sleep(Duration::from_millis(20));
+    assert!(!watcher.poll().unwrap());
+    owner.send(signal()).unwrap();
+    let end = Instant::now() + Duration::from_secs(2);
+    while !watcher.poll().unwrap() {
+        assert!(Instant::now() < end);
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    owner
+        .call_timeout(
+            "org.freedesktop.DBus",
+            "/org/freedesktop/DBus",
+            "org.freedesktop.DBus",
+            "ReleaseName",
+            vec![s(actions::SERVICE)],
+            Duration::from_secs(1),
+        )
+        .unwrap();
+    assert_eq!(stranger.request_name(actions::SERVICE, 4).unwrap(), 1);
+    let end = Instant::now() + Duration::from_secs(2);
+    while !watcher.poll().unwrap() {
+        assert!(Instant::now() < end);
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    let _ = watcher.poll().unwrap();
+    owner.send(signal()).unwrap();
+    std::thread::sleep(Duration::from_millis(20));
+    assert!(!watcher.poll().unwrap());
+    stranger.send(signal()).unwrap();
+    let end = Instant::now() + Duration::from_secs(2);
+    while !watcher.poll().unwrap() {
+        assert!(Instant::now() < end);
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+#[test]
+fn trash_query_malformed_denied_and_retired_owner_never_claims_empty() {
+    use hexface::hex_desktop::special_places as sp;
+    let bus = Bus::new();
+    let service = Service::new(&bus, actions::SERVICE);
+    let mut conn = bus.connect();
+    for mode in [2, 4, 5] {
+        service.mode.store(mode, Ordering::SeqCst);
+        assert!(sp::query(&mut conn).is_err(), "mode {mode}");
+    }
+    assert!(sp::query(&mut conn).unwrap().is_none());
+    let previous = sp::items(
+        Path::new("/"),
+        sp::qualify(Ok(0), Ok(Some((":retired".into(), true)))),
+    );
+    for state in [
+        sp::qualify(Ok(0), Ok(None)),
+        sp::qualify(Ok(0), Err(std::io::Error::other("denied"))),
+    ] {
+        assert!(state.count.is_none() && state.full.is_none() && state.owner.is_none());
+        let mut current = sp::items(Path::new("/"), state);
+        sp::retain_last_art(&previous, &mut current);
+        let trash = current.iter().find(|i| i.trash.is_some()).unwrap();
+        assert_eq!(trash.icons[0], "user-trash-full");
+        assert!(trash.trash.as_ref().unwrap().owner.is_none());
+        assert_eq!(trash.tooltip, "Trash state unavailable");
+    }
+}

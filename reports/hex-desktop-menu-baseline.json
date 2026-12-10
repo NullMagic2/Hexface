@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "component": "hex-desktop",
+  "date": "2026-12-10",
+  "purpose": "Qualify the desktop-facing delegated menu policies for XD45 and XD46. This is not an implementation claim for every Garcon/libxfce4windowing API.",
+  "packages": [
+    {
+      "id": "garcon",
+      "directory": "garcon-4.20.0",
+      "version": "4.20.0",
+      "root": "reference/upstream/garcon-4.20.0",
+      "archive": "reference/downloads/garcon-4.20.0.tar.bz2",
+      "archive_sha256": "7fb8517c12309ca4ddf8b42c34bc0c315e38ea077b5442bfcc4509415feada8f",
+      "url": "https://archive.xfce.org/src/xfce/garcon/4.20/garcon-4.20.0.tar.bz2"
+    },
+    {
+      "id": "libxfce4windowing",
+      "directory": "libxfce4windowing-4.20.7",
+      "version": "4.20.7",
+      "root": "reference/upstream/libxfce4windowing-4.20.7",
+      "archive": "reference/downloads/libxfce4windowing-4.20.7.tar.bz2",
+      "archive_sha256": "01320b279648ab5b13263f8d260bc5958be599e1eaac77c4503598dfcf96c8bb",
+      "url": "https://archive.xfce.org/src/xfce/libxfce4windowing/4.20/libxfce4windowing-4.20.7.tar.bz2"
+    }
+  ],
+  "files": [
+    {
+      "package": "garcon",
+      "relative_path": "garcon/garcon-menu.c",
+      "path": "reference/upstream/garcon-4.20.0/garcon/garcon-menu.c",
+      "bytes": 74333,
+      "sha256": "472da5aa782a7346c13228f0a25c933863522fc92ba0662f26413f17c3ca5848"
+    },
+    {
+      "package": "garcon",
+      "relative_path": "garcon/garcon-menu-item.c",
+      "path": "reference/upstream/garcon-4.20.0/garcon/garcon-menu-item.c",
+      "bytes": 62491,
+      "sha256": "9549451238542a6931dd6c706202e43c9979e7aacc4c82af3ad7fd45dc051064"
+    },
+    {
+      "package": "garcon",
+      "relative_path": "garcon/garcon-menu-directory.c",
+      "path": "reference/upstream/garcon-4.20.0/garcon/garcon-menu-directory.c",
+      "bytes": 19564,
+      "sha256": "a3fcf32be11be622b41b34473b9894bcefe2d964e29de780d7ae9a4be4c64154"
+    },
+    {
+      "package": "garcon",
+      "relative_path": "garcon-gtk/garcon-gtk-menu.c",
+      "path": "reference/upstream/garcon-4.20.0/garcon-gtk/garcon-gtk-menu.c",
+      "bytes": 39786,
+      "sha256": "0a28ab3770537a87b3e0bb22e61c1c10764286607f0ff1e6a97345db7c1a6bb0"
+    },
+    {
+      "package": "garcon",
+      "relative_path": "COPYING",
+      "path": "reference/upstream/garcon-4.20.0/COPYING",
+      "bytes": 40296,
+      "sha256": "1831caabf4993e5efcd270b5b9f701153cc00305e545da522c6cb1efabc6f8ab"
+    },
+    {
+      "package": "libxfce4windowing",
+      "relative_path": "libxfce4windowingui/xfw-window-list-menu.c",
+      "path": "reference/upstream/libxfce4windowing-4.20.7/libxfce4windowingui/xfw-window-list-menu.c",
+      "bytes": 37015,
+      "sha256": "3b4d0fecfb596d8b2e53a94fbb6f97dd77bc4f536fe68bf8fa8837cc0f304825"
+    },
+    {
+      "package": "libxfce4windowing",
+      "relative_path": "libxfce4windowing/xfw-window.h",
+      "path": "reference/upstream/libxfce4windowing-4.20.7/libxfce4windowing/xfw-window.h",
+      "bytes": 9703,
+      "sha256": "1aad188aae528078b9a06622fe1e55c50c763b36a602ffc5bb7aaf039f00c937"
+    },
+    {
+      "package": "libxfce4windowing",
+      "relative_path": "COPYING",
+      "path": "reference/upstream/libxfce4windowing-4.20.7/COPYING",
+      "bytes": 24478,
+      "sha256": "b3aa400aca6d2ba1f0bd03bd98d03d1fe7489a3bbb26969d72016360af8a5c9d"
+    }
+  ],
+  "acquisition": "Official HTTPS Xfce 4.20 archives; SHA-256 pins the downloaded bytes. Detached signatures not verified. Sources extracted as reference data; no upstream build scripts or legacy implementation executed.",
+  "qualification": "Source-derived golden rules and private Rust X11/widget/protocol workflows, not a C-runtime differential comparison. The Garcon GI namespace is unavailable locally; no legacy binding was added.",
+  "boundaries": [
+    "Rust reuses the shared bounded XDG loader and installed HexTk widgets/launch transport. XFCE environment, explicit Layout reservations, separator/icon preferences, real backend availability and event launch context are desktop policy.",
+    "Rust window menus use the source defaults, stacking/workspace/pinned/urgent/skip policy, EWMH capability checks, a selection/self-proof WM receipt and fresh window/topology receipts. Workspace removal needs native confirmation.",
+    "Current runnable transport is X11; native Wayland remains XD57\u2013XD64. EWMH request admission is not proof of WM completion. Exact upstream engine/timing parity and release qualification remain separate."
+  ]
+}

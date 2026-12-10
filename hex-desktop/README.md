@@ -284,7 +284,7 @@ trash and network/removable/fixed/unknown device inventories, including source m
 exceptions and ignored gphoto2/mtp/cdda schemes. Missing availability stays explicit. SDK
 places discovery supplies read-only native mount/volume observations; attributes absent from
 that SDK inventory stay unknown rather than implying an authorization or device capability.
-Complete special/trash/device behavior and operations remain XD41–XD43.
+XD41–XD44 now supply typed special/trash/device behavior and qualified operations.
 
 Unassigned icons belong to the primary desktop; URI-keyed connector hints may assign another
 admitted monitor. Primary-only mode overrides that placement without erasing the hint. Missing
@@ -488,7 +488,7 @@ receipts cancel it. Accepted saves may finish cooperatively during later reconfi
 Literal local `file:` URI lists are bounded to 512 entries and 1 MiB. Source offers, effective
 kernel permissions, same filesystem, self/descendant paths, writable source parents and trash
 constraints determine Copy/Move/Link/Ask. Mounted local directories use directory policy;
-unmounted device discovery and mounting remain XD41. Executable drops delegate trust and
+unmounted device discovery and mounting are supplied by XD42–XD43. Executable drops delegate trust and
 execution to the file manager. Ask rechecks selection ownership, supported actions and file
 receipts after the user chooses. Root desktop drops are suspended while an ordinary desktop
 menu or layout chooser owns interaction. The X11 adapter reads the source action list because
@@ -698,3 +698,36 @@ is available. General GVfs remote providers and encrypted-volume unlock UI remai
 adapters. Progress/errors are native desktop notices; optional notification-daemon support is
 explicitly disabled and cannot be mistaken for operation completion. Real hardware, polkit
 agent interactions and the OS helper's actual mounting require separate deployment qualification.
+
+## Trash and desktop menus
+
+XD44–XD46 implement the desktop-facing Trash, applications and window-list policy. TrashChanged
+has an empty body in the frozen XML. Only the current FileManager owner's signal invalidates the
+cache; a new owner-qualified QueryTrash establishes aggregate fullness. Owner changes also
+invalidate cached observations. If aggregate authority is lost, last-known artwork is retained with
+an unavailable-state emblem; current count/fullness/owner stay unknown and cannot authorize emptying. EmptyTrash still rechecks owner/fullness and delegates confirmation
+and filesystem effects to the backend. A successful request never fabricates a zero count.
+
+Application inventories refresh off the UI thread using the shared bounded Rust XDG loader, forced
+to Garcon's XFCE visibility environment. Blank no-icons desktops use the applications root; icon
+context menus append an Applications submenu with separators and the configured icons. Hiding
+applications leaves file context actions available. Missing menu data is explicit, and
+`--no-default-features` disables the desktop applications backend. Catalog/tree revision and entry
+membership are rechecked before launch; literal argv, working directory, display and the event's
+startup timestamp survive dispatch. Application changes retire an open stale menu.
+
+Window menus use stacking order and the discovered libxfce4windowing defaults: icons, workspace
+names, workspace actions and all workspaces enabled; submenus, sticky-once and the urgent section
+disabled. All seven preferences have live consumers. Empty workspaces remain visible, pinned
+clients follow sticky policy, skip-pager/tasklist clients are omitted, and minimized/shaded/urgent
+or active clients retain distinct captions/style. Native icons keep their source raster for DPI
+scaling. Activation requests the selected workspace before the window. Workspace removal targets
+the last workspace and requires a native Cancel/Remove confirmation. Fresh WM selection/self-proof,
+capabilities, workspace topology and selected-client receipts fence every native action. Workers
+are joined on exit and retired requests are never retried. EWMH issuance is not WM completion.
+
+The [menu source baseline](../reports/hex-desktop-menu-baseline.json) pins Garcon 4.20.0 and
+libxfce4windowing 4.20.7 as reference data. Golden cases are source-derived, with independent Rust
+private native/protocol fixtures; they are not an executed comparison against the complete legacy
+engines. No C bindings, legacy fallback, additional dependency or installed SDK change was added.
+Native Wayland remains XD57–XD64. Implementation percentages exclude testing.

@@ -210,7 +210,7 @@ pub fn icon_pixels(words: &[u32]) -> io::Result<Arc<ImagePixels>> {
         crate::color::RgbProfile::Srgb,
     )))
 }
-fn atom(c: &mut X11Connection, name: &str) -> io::Result<X11Atom> {
+pub(super) fn atom(c: &mut X11Connection, name: &str) -> io::Result<X11Atom> {
     c.intern_atom(
         &X11AtomName::new(name.as_bytes().to_vec()).map_err(bad)?,
         false,
@@ -218,7 +218,7 @@ fn atom(c: &mut X11Connection, name: &str) -> io::Result<X11Atom> {
     .map_err(bad)?
     .ok_or_else(|| bad("Window atom missing"))
 }
-fn property(
+pub(super) fn property(
     c: &mut X11Connection,
     id: u32,
     name: &str,
@@ -239,7 +239,7 @@ fn property(
     }
     Ok(p.data.map(|d| d.encoded().to_vec()).unwrap_or_default())
 }
-fn words(
+pub(super) fn words(
     c: &mut X11Connection,
     id: u32,
     name: &str,

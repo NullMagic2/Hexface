@@ -228,6 +228,7 @@ pub struct Cache {
     hidden_stamp: Option<Stamp>,
     mime_stamp: Vec<(PathBuf, Option<Stamp>)>,
     places: Vec<Item>,
+    trash_watcher: Option<super::special_places::Watcher>,
     places_at: Option<Instant>,
     thumbnailer: Option<super::thumbnails::Client>,
 }
@@ -399,6 +400,20 @@ impl Cache {
         }
         self.items.retain(|p, _| paths.contains(p));
         if source.places {
+            if self.trash_watcher.is_none() {
+                self.trash_watcher = super::special_places::Watcher::session().ok();
+            }
+            if let Some(watcher) = &mut self.trash_watcher {
+                match watcher.poll() {
+                    Ok(true) => self.places_at = None,
+                    Ok(false) => (),
+                    Err(e) => {
+                        diagnostics.push(format!("Optional Trash notifications: {e}"));
+                        self.trash_watcher = None;
+                        self.places_at = None;
+                    }
+                }
+            }
             if self
                 .places_at
                 .is_none_or(|t| t.elapsed() > Duration::from_secs(2))
@@ -412,7 +427,10 @@ impl Cache {
                     .first()
                     .cloned()
                     .unwrap_or_else(|| source.home.join(".local/share"));
-                self.places = super::special_places::scan(&source.home, &data, &inventory.devices);
+                let mut places =
+                    super::special_places::scan(&source.home, &data, &inventory.devices);
+                super::special_places::retain_last_art(&self.places, &mut places);
+                self.places = places;
                 self.places
                     .extend(inventory.devices.iter().map(|d| d.item()));
                 self.places_at = Some(Instant::now());

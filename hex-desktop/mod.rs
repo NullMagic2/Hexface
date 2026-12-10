@@ -7,6 +7,8 @@
 //! independently implemented Rust command ordering and desktop startup boundary.
 
 mod actions;
+pub mod applications_menu;
+pub mod window_menu;
 pub mod backdrop;
 pub mod backdrop_loader;
 mod backdrop_resources;

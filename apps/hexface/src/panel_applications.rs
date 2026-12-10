@@ -500,6 +500,7 @@ fn unescape_xml(s: &str) -> io::Result<String> {
     Ok(out)
 }
 
+#[derive(Clone)]
 pub struct MenuInventory {
     pub catalog: ApplicationCatalog,
     pub model: MenuModel,
@@ -829,10 +830,17 @@ impl MenuLoader<'_> {
                         let kind = order.attrs.get("type").map(String::as_str).unwrap_or("all");
                         let mut i = 0;
                         while i < children.len() {
-                            if kind == "all"
-                                || kind == "menus" && matches!(children[i], MenuNode::Menu { .. })
-                                || kind == "files"
-                                    && matches!(children[i], MenuNode::Application(_))
+                            let reserved = layout.children.iter().any(|n| match &children[i] {
+                                MenuNode::Application(id) => n.tag == "Filename" && n.text == *id,
+                                MenuNode::Menu { id, .. } => n.tag == "Menuname" && n.text == *id,
+                                _ => false,
+                            });
+                            if !reserved
+                                && (kind == "all"
+                                    || kind == "menus"
+                                        && matches!(children[i], MenuNode::Menu { .. })
+                                    || kind == "files"
+                                        && matches!(children[i], MenuNode::Application(_)))
                             {
                                 output.push(children.remove(i));
                             } else {
@@ -1291,6 +1299,14 @@ pub fn terminal_argv(
 }
 
 pub fn execute_plan(plan: LaunchPlan, display: &str) -> io::Result<()> {
+    execute_plan_with_context(plan, display, None)
+}
+
+pub fn execute_plan_with_context(
+    plan: LaunchPlan,
+    display: &str,
+    time: Option<u32>,
+) -> io::Result<()> {
     match plan {
         LaunchPlan::Commands(commands) => {
             for plan in commands {
@@ -1300,6 +1316,9 @@ pub fn execute_plan(plan: LaunchPlan, display: &str) -> io::Result<()> {
                 }
                 let mut command = std::process::Command::new(&argv[0]);
                 command.args(&argv[1..]).env("DISPLAY", display);
+                if let Some(time) = time {
+                    command.env("DESKTOP_STARTUP_ID", format!("_TIME{time}"));
+                }
                 if let Some(directory) = plan.directory {
                     command.current_dir(directory);
                 }
@@ -1332,7 +1351,17 @@ pub fn execute_plan(plan: LaunchPlan, display: &str) -> io::Result<()> {
             };
             body.push(BusValue::Array {
                 element_signature: "{sv}".into(),
-                values: Vec::new(),
+                values: time
+                    .into_iter()
+                    .map(|t| {
+                        BusValue::DictEntry(
+                            Box::new(BusValue::String("desktop-startup-id".into())),
+                            Box::new(BusValue::Variant(Box::new(BusValue::String(format!(
+                                "_TIME{t}"
+                            ))))),
+                        )
+                    })
+                    .collect(),
             });
             let mut message = BusMessage::new(BusMessageKind::MethodCall, body);
             message.path = Some(format!("/{}", name.replace('.', "/").replace('-', "_")));

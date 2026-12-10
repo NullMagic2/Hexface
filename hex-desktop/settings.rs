@@ -209,16 +209,16 @@ pub fn backdrop_schema() -> BTreeMap<String, Spec> {
 }
 pub fn delegated_schema() -> BTreeMap<String, Spec> {
     let mut values = BTreeMap::new();
-    for path in [
-        "/windowlist-menu/show-icons",
-        "/windowlist-menu/show-workspace-names",
-        "/windowlist-menu/show-sticky-once",
-        "/windowlist-menu/show-submenus",
-        "/windowlist-menu/show-add-remove-workspaces",
-        "/windowlist-menu/show-urgent-windows-section",
-        "/windowlist-menu/show-all-workspaces",
+    for (path, default) in [
+        ("/windowlist-menu/show-icons", true),
+        ("/windowlist-menu/show-workspace-names", true),
+        ("/windowlist-menu/show-sticky-once", false),
+        ("/windowlist-menu/show-submenus", false),
+        ("/windowlist-menu/show-add-remove-workspaces", true),
+        ("/windowlist-menu/show-urgent-windows-section", false),
+        ("/windowlist-menu/show-all-workspaces", true),
     ] {
-        values.insert(path.into(), spec(V::Bool(true), 0.0, 1.0));
+        values.insert(path.into(), spec(V::Bool(default), 0.0, 1.0));
     }
     // These optional/legacy values have no source application default to write or invent.
     values.insert(

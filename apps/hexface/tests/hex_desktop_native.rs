@@ -5619,6 +5619,7 @@ impl NativeFileManager {
         let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
         let (recorded, ending) = (calls.clone(), stop.clone());
         let rename_config = scene.root.join("rename.json");
+        let trash_root = scene.root.join("fixture-trash");
         let thread = std::thread::spawn(move || {
             while !ending.load(Ordering::SeqCst) {
                 let Some(m) = bus.receive(Duration::from_millis(10)).unwrap() else {
@@ -5694,7 +5695,8 @@ impl NativeFileManager {
                         serde_json::json!({"method":"DisplayFolder","uris":[strings(uri)],"display":strings(display),"time":strings(time)})
                     }
                     Some(
-                        method @ ("CopyTo" | "MoveInto" | "LinkInto" | "Execute" | "MoveToTrash"),
+                        method @ ("CopyTo" | "MoveInto" | "LinkInto" | "Execute" | "MoveToTrash"
+                        | "UnlinkFiles"),
                     ) => {
                         let stringify = |v: &B| match v {
                             B::String(s) => serde_json::json!(s),
@@ -5707,7 +5709,11 @@ impl NativeFileManager {
                             }
                             _ => panic!("Drop wire type"),
                         };
-                        let expected = if method == "MoveToTrash" { 3 } else { 5 };
+                        let expected = match method {
+                            "MoveToTrash" => 3,
+                            "UnlinkFiles" => 4,
+                            _ => 5,
+                        };
                         assert_eq!(m.body.len(), expected);
                         let body = m.body.iter().map(stringify).collect::<Vec<_>>();
                         serde_json::json!({"method":method,"body":body})
@@ -5734,6 +5740,81 @@ impl NativeFileManager {
                             .unwrap();
                     }
                     3 => (),
+                    7 if matches!(
+                        m.member.as_deref(),
+                        Some("CopyTo" | "MoveInto" | "LinkInto")
+                    ) =>
+                    {
+                        let B::Array {
+                            values: sources, ..
+                        } = &m.body[1]
+                        else {
+                            unreachable!()
+                        };
+                        let from = sources
+                            .iter()
+                            .map(|v| hexface::uri_launcher::file_uri_path(&strings(v)).unwrap())
+                            .collect::<Vec<_>>();
+                        let to = if m.member.as_deref() == Some("CopyTo") {
+                            let B::Array { values, .. } = &m.body[2] else {
+                                unreachable!()
+                            };
+                            values
+                                .iter()
+                                .map(|v| hexface::uri_launcher::file_uri_path(&strings(v)).unwrap())
+                                .collect::<Vec<_>>()
+                        } else {
+                            let dir =
+                                hexface::uri_launcher::file_uri_path(&strings(&m.body[2])).unwrap();
+                            from.iter()
+                                .map(|p| dir.join(p.file_name().unwrap()))
+                                .collect::<Vec<_>>()
+                        };
+                        let result = (|| -> std::io::Result<()> {
+                            for (a, b) in from.iter().zip(&to) {
+                                if std::fs::symlink_metadata(b).is_ok() {
+                                    return Err(std::io::Error::other("fixture conflict"));
+                                }
+                                match m.member.as_deref().unwrap() {
+                                    "CopyTo" => {
+                                        std::fs::copy(a, b)?;
+                                    }
+                                    "MoveInto" => std::fs::rename(a, b)?,
+                                    _ => std::os::unix::fs::symlink(a, b)?,
+                                }
+                            }
+                            Ok(())
+                        })();
+                        if result.is_ok() {
+                            bus.reply(&m, vec![]).unwrap();
+                        } else {
+                            bus.reply_error(&m, "org.xfce.FileManager.Error.Failed", vec![])
+                                .unwrap();
+                        }
+                    }
+                    8 if m.member.as_deref() == Some("UnlinkFiles") => {
+                        let B::Array { values, .. } = &m.body[1] else {
+                            unreachable!()
+                        };
+                        for v in values {
+                            std::fs::remove_file(
+                                hexface::uri_launcher::file_uri_path(&strings(v)).unwrap(),
+                            )
+                            .unwrap();
+                        }
+                        bus.reply(&m, vec![]).unwrap();
+                    }
+                    9 if m.member.as_deref() == Some("MoveToTrash") => {
+                        std::fs::create_dir_all(&trash_root).unwrap();
+                        let B::Array { values, .. } = &m.body[0] else {
+                            unreachable!()
+                        };
+                        for v in values {
+                            let p = hexface::uri_launcher::file_uri_path(&strings(v)).unwrap();
+                            std::fs::rename(&p, trash_root.join(p.file_name().unwrap())).unwrap();
+                        }
+                        bus.reply(&m, vec![]).unwrap();
+                    }
                     6 if matches!(m.member.as_deref(), Some("RenameFile" | "BulkRename")) => {
                         let mapping: Value =
                             serde_json::from_slice(&std::fs::read(&rename_config).unwrap())
@@ -7965,4 +8046,407 @@ fn native_single_bulk_and_broken_link_rename_reconcile_saved_positions_without_d
     );
     good(scene.run(&["--quit"]));
     assert!(scene.wait_exit(2).success());
+}
+
+/// Independent wire client: offers actual CLIPBOARD targets without using the SDK Clipboard.
+struct ClipboardPeer {
+    stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    thread: Option<std::thread::JoinHandle<()>>,
+    window: u32,
+}
+impl ClipboardPeer {
+    fn start(scene: &Scene, bytes: Vec<u8>, replace_on_read: bool) -> Self {
+        Self::options(scene, bytes, replace_on_read, false)
+    }
+    fn options(scene: &Scene, bytes: Vec<u8>, replace_on_read: bool, stall_targets: bool) -> Self {
+        let mut c = observe(scene);
+        let window = peer(&mut c);
+        claim(&mut c, "CLIPBOARD", window);
+        let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let ending = stop.clone();
+        let id = window.id();
+        let thread = std::thread::spawn(move || {
+            while !ending.load(Ordering::SeqCst) {
+                let Some(X11ServerMessage::Event(event)) =
+                    c.poll_message(Duration::from_millis(10)).unwrap()
+                else {
+                    continue;
+                };
+                if let X11EventKind::SelectionRequested(r) = event.kind {
+                    let target = c.observed_atom(r.target).unwrap();
+                    let name = String::from_utf8_lossy(c.get_atom_name(target).unwrap().as_bytes())
+                        .to_string();
+                    let requestor = c.peer_window(r.requestor_window).unwrap();
+                    let property = r.property.unwrap_or(r.target);
+                    let prop = c.observed_atom(property).unwrap();
+                    if stall_targets && name == "TARGETS" {
+                        continue;
+                    }
+                    let supported = if name == "TARGETS" {
+                        let names = ["TARGETS", "x-special/gnome-copied-files"];
+                        let ids = names.map(|n| atom(&mut c, n).id());
+                        let kind = atom(&mut c, "ATOM");
+                        c.change_peer_property(
+                            requestor,
+                            prop,
+                            kind,
+                            &X11PropertyData::from_words(ids.to_vec()).unwrap(),
+                        )
+                        .unwrap();
+                        true
+                    } else if name == "x-special/gnome-copied-files" {
+                        if replace_on_read {
+                            let replacement = peer(&mut c);
+                            claim(&mut c, "CLIPBOARD", replacement);
+                        }
+                        c.change_peer_property(
+                            requestor,
+                            prop,
+                            target,
+                            &X11PropertyData::from_bytes(bytes.clone()).unwrap(),
+                        )
+                        .unwrap();
+                        true
+                    } else {
+                        false
+                    };
+                    c.send_selection_notify(
+                        requestor,
+                        X11SelectionNotifyEvent {
+                            time_ms: r.time_ms,
+                            requestor_window: r.requestor_window,
+                            selection: r.selection,
+                            target: r.target,
+                            property: supported.then_some(property),
+                        },
+                    )
+                    .unwrap();
+                    c.synchronize().unwrap();
+                }
+            }
+        });
+        Self {
+            stop,
+            thread: Some(thread),
+            window: id,
+        }
+    }
+}
+impl Drop for ClipboardPeer {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::SeqCst);
+        if let Some(t) = self.thread.take() {
+            t.join().unwrap();
+        }
+    }
+}
+fn clipboard_read(scene: &Scene, name: &str) -> Vec<u8> {
+    let mut c = observe(scene);
+    let w = peer(&mut c);
+    let selection = atom(&mut c, "CLIPBOARD");
+    let target = atom(&mut c, name);
+    let prop = atom(&mut c, "_HEX_TEST_CLIPBOARD");
+    c.convert_selection(w, selection, target, Some(prop), 0)
+        .unwrap();
+    let deadline = Instant::now() + DEADLINE;
+    loop {
+        assert!(Instant::now() < deadline, "Clipboard response for {name}");
+        if let Some(X11ServerMessage::Event(e)) = c.poll_message(Duration::from_millis(20)).unwrap()
+        {
+            if let X11EventKind::SelectionNotified(n) = e.kind {
+                assert!(
+                    n.property.is_some(),
+                    "Selection conversion refused for {name}"
+                );
+                let p = c.peer_window(w.id()).unwrap();
+                let r = c.get_property(p, prop, None, 0, 4096, true).unwrap();
+                assert_eq!(r.property_type, Some(target));
+                assert_eq!(r.format, 8);
+                assert_eq!(r.bytes_after, 0);
+                return r.data.unwrap().encoded().to_vec();
+            }
+        }
+    }
+}
+fn clipboard_state(scene: &Scene, label: &str) -> Value {
+    scene.state(label).unwrap()["desktop_actions"]["clipboard"].clone()
+}
+fn paste_outcome(scene: &Scene, label: &str, count: usize) -> Value {
+    scene.until("Paste publishes an explicit operation result", || {
+        clipboard_state(scene, label)["outcomes"]
+            .as_array()
+            .is_some_and(|v| v.len() == count)
+    });
+    clipboard_state(scene, label)["outcomes"][count - 1].clone()
+}
+fn context_folder_paste(scene: &Scene, label: &str, name: &str) {
+    let item = visible_files(scene, label)
+        .into_iter()
+        .find(|(_, i)| i["label"] == name)
+        .unwrap()
+        .1;
+    click_icon(scene, label, &item, None);
+    good(
+        scene
+            .command("xdotool")
+            .args(["click", "3"])
+            .output()
+            .unwrap(),
+    );
+    choose_caption(scene, label, "Paste Into Folder");
+}
+#[test]
+fn native_clipboard_three_formats_cut_owner_loss_and_paste_results_preserve_intent() {
+    use hexface::hex_desktop::{clipboard as cb, policy::file_uri};
+    let mut scene = Scene::new();
+    input_settings(&mut scene);
+    let desktop = scene.root.join("Desktop");
+    std::fs::create_dir(&desktop).unwrap();
+    let original = desktop.join("literal ' $(file).txt");
+    std::fs::write(&original, b"clipboard contents").unwrap();
+    for n in ["copy-folder", "move-folder"] {
+        std::fs::create_dir(desktop.join(n)).unwrap();
+    }
+    let backend = NativeFileManager::start(&scene);
+    scene.start("clipboard", true);
+    input_ready(&scene, "clipboard", 3);
+    let item = visible_files(&scene, "clipboard")
+        .into_iter()
+        .find(|(_, i)| i["label"] == "literal ' $(file).txt")
+        .unwrap()
+        .1;
+    click_icon(&scene, "clipboard", &item, None);
+    key(&scene, &["ctrl+c"]);
+    scene.until("Copy claims the native clipboard", || {
+        clipboard_state(&scene, "clipboard")["can_paste"] == true
+    });
+    let uri = file_uri(&original).unwrap();
+    assert_eq!(
+        cb::parse(&clipboard_read(&scene, cb::COPIED)).unwrap().uris,
+        vec![uri.clone()]
+    );
+    assert_eq!(
+        clipboard_read(&scene, cb::URI_LIST),
+        format!("{uri}\r\n").as_bytes()
+    );
+    assert_eq!(
+        clipboard_read(&scene, cb::UTF8),
+        original.to_str().unwrap().as_bytes()
+    );
+    backend.mode.store(7, Ordering::SeqCst);
+    context_folder_paste(&scene, "clipboard", "copy-folder");
+    assert_eq!(paste_outcome(&scene, "clipboard", 1)["state"], "admitted");
+    assert_eq!(backend.calls()[0]["method"], "CopyTo");
+    assert_eq!(
+        std::fs::read(desktop.join("copy-folder/literal ' $(file).txt")).unwrap(),
+        b"clipboard contents"
+    );
+    assert!(original.exists());
+    let item = visible_files(&scene, "clipboard")
+        .into_iter()
+        .find(|(_, i)| i["label"] == "literal ' $(file).txt")
+        .unwrap()
+        .1;
+    click_icon(&scene, "clipboard", &item, None);
+    key(&scene, &["ctrl+x"]);
+    scene.until("Cut dims the selected identity", || {
+        visible_files(&scene, "clipboard")
+            .into_iter()
+            .any(|(_, i)| {
+                i["label"] == "literal ' $(file).txt"
+                    && i["opacity"]
+                        .as_f64()
+                        .is_some_and(|v| (v - 0.5).abs() < 0.01)
+            })
+    });
+    backend.mode.store(1, Ordering::SeqCst);
+    context_folder_paste(&scene, "clipboard", "move-folder");
+    assert_eq!(paste_outcome(&scene, "clipboard", 2)["state"], "rejected");
+    assert!(cb::parse(&clipboard_read(&scene, cb::COPIED)).unwrap().cut);
+    assert!(original.exists());
+    backend.mode.store(7, Ordering::SeqCst);
+    context_folder_paste(&scene, "clipboard", "move-folder");
+    assert_eq!(paste_outcome(&scene, "clipboard", 3)["state"], "admitted");
+    assert_eq!(backend.calls()[2]["method"], "MoveInto");
+    scene.until("Admitted local cut clears only its owned offer", || {
+        clipboard_state(&scene, "clipboard")["can_paste"] == false
+    });
+    assert!(!original.exists());
+    assert_eq!(
+        std::fs::read(desktop.join("move-folder/literal ' $(file).txt")).unwrap(),
+        b"clipboard contents"
+    );
+    let incoming = scene.root.join("incoming.txt");
+    std::fs::write(&incoming, b"external").unwrap();
+    let peer = ClipboardPeer::start(
+        &scene,
+        format!("copy\n{}", file_uri(&incoming).unwrap()).into_bytes(),
+        false,
+    );
+    scene.until("External owner advertises copied-files", || {
+        clipboard_state(&scene, "clipboard")["owner"] == peer.window
+            && clipboard_state(&scene, "clipboard")["can_paste"] == true
+    });
+    key(&scene, &["ctrl+v"]);
+    assert_eq!(paste_outcome(&scene, "clipboard", 4)["state"], "admitted");
+    assert!(incoming.exists());
+    assert_eq!(
+        std::fs::read(desktop.join("incoming.txt")).unwrap(),
+        b"external"
+    );
+    let mut observer = observe(&scene);
+    assert_eq!(selection(&mut observer, "CLIPBOARD"), Some(peer.window));
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+#[test]
+fn native_clipboard_owner_replacement_malformed_content_and_stale_cut_do_not_dispatch() {
+    let mut scene = Scene::new();
+    input_settings(&mut scene);
+    let desktop = scene.root.join("Desktop");
+    std::fs::create_dir(&desktop).unwrap();
+    let file = desktop.join("source.txt");
+    std::fs::write(&file, b"original").unwrap();
+    let backend = NativeFileManager::start(&scene);
+    scene.start("clipboard-reject", true);
+    input_ready(&scene, "clipboard-reject", 1);
+    let item = visible_files(&scene, "clipboard-reject")[0].1.clone();
+    click_icon(&scene, "clipboard-reject", &item, None);
+    key(&scene, &["ctrl+x"]);
+    scene.until("Owned cut dims", || {
+        visible_files(&scene, "clipboard-reject")[0].1["opacity"]
+            .as_f64()
+            .is_some_and(|v| (v - 0.5).abs() < 0.01)
+    });
+    let stalled = ClipboardPeer::options(&scene, b"copy\nfile:///ignored".to_vec(), false, true);
+    scene.until("Stalled new owner still restores cut opacity", || {
+        visible_files(&scene, "clipboard-reject")[0].1["opacity"] == 1.0
+            && clipboard_state(&scene, "clipboard-reject")["owner"] == stalled.window
+    });
+    scene.until("Stalled target discovery expires without dispatch", || {
+        clipboard_state(&scene, "clipboard-reject")["error"]
+            .as_str()
+            .is_some_and(|e| e.contains("timed out"))
+    });
+    assert!(backend.calls().is_empty());
+    drop(stalled);
+    let malformed = ClipboardPeer::start(
+        &scene,
+        b"move\nfile:///tmp/should-not-dispatch".to_vec(),
+        false,
+    );
+    scene.until("Owner replacement restores cut opacity", || {
+        visible_files(&scene, "clipboard-reject")[0].1["opacity"] == 1.0
+            && clipboard_state(&scene, "clipboard-reject")["owner"] == malformed.window
+            && clipboard_state(&scene, "clipboard-reject")["can_paste"] == true
+    });
+    key(&scene, &["ctrl+v"]);
+    scene.until("Malformed copied-files reports failure", || {
+        clipboard_state(&scene, "clipboard-reject")["error"]
+            .as_str()
+            .is_some_and(|e| e.contains("header"))
+    });
+    assert!(backend.calls().is_empty());
+    drop(malformed);
+    let changed = ClipboardPeer::start(
+        &scene,
+        format!(
+            "cut\n{}",
+            hexface::hex_desktop::policy::file_uri(&file).unwrap()
+        )
+        .into_bytes(),
+        true,
+    );
+    scene.until("Replacement fixture offers files", || {
+        clipboard_state(&scene, "clipboard-reject")["owner"] == changed.window
+            && clipboard_state(&scene, "clipboard-reject")["can_paste"] == true
+    });
+    key(&scene, &["ctrl+v"]);
+    scene.until("Mid-read owner replacement is rejected", || {
+        scene.state("clipboard-reject").is_some_and(|s| {
+            s["desktop_actions"]["error"]
+                .as_str()
+                .is_some_and(|e| e.contains("owner changed"))
+        })
+    });
+    assert!(backend.calls().is_empty());
+    drop(changed);
+    let item = visible_files(&scene, "clipboard-reject")[0].1.clone();
+    click_icon(&scene, "clipboard-reject", &item, None);
+    key(&scene, &["ctrl+x"]);
+    scene.until("Cut is claimed again", || {
+        visible_files(&scene, "clipboard-reject")[0].1["opacity"]
+            .as_f64()
+            .is_some_and(|v| (v - 0.5).abs() < 0.01)
+    });
+    std::fs::rename(&file, desktop.join("old.txt")).unwrap();
+    std::fs::write(&file, b"replacement").unwrap();
+    key(&scene, &["ctrl+v"]);
+    scene.until("Stale cut fails without a backend call", || {
+        scene.state("clipboard-reject").is_some_and(|s| {
+            s["desktop_actions"]["error"].as_str().is_some_and(|e| {
+                e.contains("changed") || e.contains("disappeared") || e.contains("Unavailable")
+            })
+        })
+    });
+    assert!(backend.calls().is_empty());
+    assert_eq!(std::fs::read(file).unwrap(), b"replacement");
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+#[test]
+fn native_trash_and_permanent_delete_preserve_cancellation_denial_and_explicit_method() {
+    let mut scene = Scene::new();
+    input_settings(&mut scene);
+    let desktop = scene.root.join("Desktop");
+    std::fs::create_dir(&desktop).unwrap();
+    let path = desktop.join("delete-me.txt");
+    std::fs::write(&path, b"private disposable").unwrap();
+    let backend = NativeFileManager::start(&scene);
+    scene.start("deletion", true);
+    input_ready(&scene, "deletion", 1);
+    let item = visible_files(&scene, "deletion")[0].1.clone();
+    click_icon(&scene, "deletion", &item, None);
+    key(&scene, &["shift+Delete"]);
+    scene.until(
+        "Permanent deletion is delegated for backend confirmation",
+        || backend.calls().len() == 1,
+    );
+    assert_eq!(backend.calls()[0]["method"], "UnlinkFiles");
+    assert!(path.exists());
+    backend.mode.store(1, Ordering::SeqCst);
+    key(&scene, &["Delete"]);
+    scene.until("Trash denial has exactly one request", || {
+        backend.calls().len() == 2
+    });
+    assert_eq!(backend.calls()[1]["method"], "MoveToTrash");
+    assert!(path.exists());
+    backend.mode.store(9, Ordering::SeqCst);
+    key(&scene, &["Delete"]);
+    scene.until("Trash backend moves only the selected entry", || {
+        scene.root.join("fixture-trash/delete-me.txt").exists()
+    });
+    assert_eq!(backend.calls().len(), 3);
+    assert!(!path.exists());
+    scene.until("Model observes removal", || {
+        visible_files(&scene, "deletion").is_empty()
+    });
+    std::fs::write(&path, b"second private disposable").unwrap();
+    input_ready(&scene, "deletion", 1);
+    let item = visible_files(&scene, "deletion")[0].1.clone();
+    click_icon(&scene, "deletion", &item, None);
+    backend.mode.store(8, Ordering::SeqCst);
+    key(&scene, &["shift+Delete"]);
+    scene.until(
+        "Confirmed fixture unlink removes only the new entry",
+        || !path.exists(),
+    );
+    assert_eq!(backend.calls().len(), 4);
+    assert_eq!(backend.calls()[3]["method"], "UnlinkFiles");
+    assert_eq!(
+        std::fs::read(scene.root.join("fixture-trash/delete-me.txt")).unwrap(),
+        b"private disposable"
+    );
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
 }

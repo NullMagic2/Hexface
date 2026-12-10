@@ -944,3 +944,138 @@ fn successful_chooser_cancellation_and_denied_properties_preserve_defaults() {
     assert_eq!(backend.calls().len(), before);
     assert_eq!(fs::read(&associations).unwrap(), original);
 }
+
+#[test]
+fn transfer_results_distinguish_admission_rejection_uncertainty_and_never_retry() {
+    use hexface::hex_desktop::{dnd::Action, transfers};
+    let bus = Bus::new();
+    let f = Fixture::new();
+    let service = Service::new(&bus, actions::SERVICE);
+    let mut conn = bus.connect();
+    let a = f.target("a", b"original");
+    std::fs::create_dir(f.0.join("destination")).unwrap();
+    let p = transfers::Plan::new(
+        vec![a.clone()],
+        Target::directory(f.0.join("destination")).unwrap(),
+        Action::Copy,
+    )
+    .unwrap();
+    let w = p.wire(":fixture", 77).unwrap();
+    for (i, (mode, state)) in [
+        (0, "admitted"),
+        (2, "rejected"),
+        (4, "uncertain"),
+        (3, "uncertain"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        service.mode.store(mode, Ordering::SeqCst);
+        let r = transfers::dispatch(&mut conn, Some(&service.owner), &w, || p.current());
+        assert_eq!(r.state, state, "{:?}", r.error);
+        assert_eq!(service.calls().len(), i + 1);
+        assert_eq!(
+            std::fs::read(a.path.as_ref().unwrap()).unwrap(),
+            b"original"
+        );
+    }
+    let count = service.calls().len();
+    let r = transfers::dispatch(&mut conn, Some(":retired"), &w, || Ok(()));
+    assert_eq!(r.state, "rejected");
+    assert_eq!(service.calls().len(), count);
+    let r = transfers::dispatch(&mut conn, Some(&service.owner), &w, || {
+        Err(std::io::Error::other("Clipboard owner changed"))
+    });
+    assert_eq!(r.state, "rejected");
+    assert_eq!(service.calls().len(), count);
+}
+#[test]
+fn transfer_owner_loss_after_return_is_explicit_uncertainty_without_fallback() {
+    use hexface::hex_desktop::{dnd::Action, transfers};
+    let bus = Bus::new();
+    let f = Fixture::new();
+    let service = Service::new(&bus, actions::SERVICE);
+    service.mode.store(5, Ordering::SeqCst);
+    let mut conn = bus.connect();
+    let a = f.target("a", b"a");
+    std::fs::create_dir(f.0.join("dest")).unwrap();
+    let p = transfers::Plan::new(
+        vec![a],
+        Target::directory(f.0.join("dest")).unwrap(),
+        Action::Move,
+    )
+    .unwrap();
+    let r = transfers::dispatch(
+        &mut conn,
+        Some(&service.owner),
+        &p.wire(":fixture", 77).unwrap(),
+        || p.current(),
+    );
+    assert_eq!(r.state, "uncertain");
+    assert_eq!(service.calls().len(), 1);
+}
+#[test]
+fn deletion_actions_use_entry_receipts_and_do_not_fallback_from_trash_to_unlink() {
+    let bus = Bus::new();
+    let f = Fixture::new();
+    let service = Service::new(&bus, actions::SERVICE);
+    let mut conn = bus.connect();
+    let a = f.target("a", b"original");
+    for (index, op) in [Operation::Trash, Operation::Delete]
+        .into_iter()
+        .enumerate()
+    {
+        let req = request(vec![a.clone()], Some(service.owner.clone()));
+        let r = actions::execute_operation(&mut conn, &req, &op, None, || true);
+        assert!(r.error.is_none());
+        assert_eq!(
+            service.calls()[index].member.as_deref(),
+            Some(if op == Operation::Trash {
+                "MoveToTrash"
+            } else {
+                "UnlinkFiles"
+            })
+        );
+        assert!(a.path.as_ref().unwrap().exists());
+    }
+    service.mode.store(2, Ordering::SeqCst);
+    let r = actions::execute_operation(
+        &mut conn,
+        &request(vec![a.clone()], Some(service.owner.clone())),
+        &Operation::Trash,
+        None,
+        || true,
+    );
+    assert!(r.error.is_some());
+    assert_eq!(service.calls().len(), 3);
+    assert_eq!(service.calls()[2].member.as_deref(), Some("MoveToTrash"));
+    assert_eq!(
+        std::fs::read(a.path.as_ref().unwrap()).unwrap(),
+        b"original"
+    );
+    std::os::unix::fs::symlink("missing", f.0.join("broken")).unwrap();
+    let t =
+        hexface::hex_desktop::transfers::capture(&file_uri(&f.0.join("broken")).unwrap()).unwrap();
+    service.mode.store(0, Ordering::SeqCst);
+    let r = actions::execute_operation(
+        &mut conn,
+        &request(vec![t.clone()], Some(service.owner.clone())),
+        &Operation::Delete,
+        None,
+        || true,
+    );
+    assert!(r.error.is_none(), "{:?}", r.error);
+    assert_eq!(service.calls().len(), 4);
+    std::fs::remove_file(t.path.as_ref().unwrap()).unwrap();
+    std::fs::write(t.path.as_ref().unwrap(), b"replacement").unwrap();
+    let r = actions::execute_operation(
+        &mut conn,
+        &request(vec![t], Some(service.owner.clone())),
+        &Operation::Delete,
+        None,
+        || true,
+    );
+    assert!(r.error.is_some());
+    assert_eq!(service.calls().len(), 4);
+    assert_eq!(std::fs::read(f.0.join("broken")).unwrap(), b"replacement");
+}

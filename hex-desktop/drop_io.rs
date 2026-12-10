@@ -3,7 +3,7 @@ use super::{
     dnd::{self, Action, Destination, Qualified},
     icon_metadata::Stamp,
 };
-use crate::desktop_bus::{BusMessageKind as K, BusValue as B, DesktopBusConnection};
+use crate::desktop_bus::{BusValue as B, DesktopBusConnection};
 use std::{
     fs::{DirBuilder, File, OpenOptions},
     io::{self, Write},
@@ -315,35 +315,24 @@ pub fn transfer(
         return Err(bad("Move source parent is no longer writable"));
     }
     let (_service, path, interface, method, body) = wire(plan, action, display, time)?;
-    let owner =
-        super::file_actions::owner(bus)?.ok_or_else(|| bad("Drop service owner disappeared"))?;
-    if owner != expected_owner {
-        return Err(bad("Drop service owner changed"));
+    let wire = super::file_actions::WireCall {
+        service: _service,
+        path,
+        interface,
+        member: method,
+        body,
+        boolean_reply: false,
+    };
+    let report = super::transfers::dispatch(bus, Some(expected_owner), &wire, || {
+        if !current() {
+            return Err(bad("Drop generation retired"));
+        }
+        plan.current()
+    });
+    if let Some(error) = report.error {
+        return Err(bad(format!("{}: {error}", report.state)));
     }
-    if !current() {
-        return Err(bad("Drop generation retired"));
-    }
-    let result = bus
-        .call_timeout(
-            &owner,
-            path,
-            interface,
-            method,
-            body,
-            Duration::from_millis(750),
-        )
-        .map_err(|e| bad(format!("Drop request outcome uncertain; no retry: {e}")))?;
-    if result.kind != K::MethodReturn || !result.body.is_empty() {
-        return Err(bad(format!(
-            "Drop backend rejected or returned malformed completion: {:?}",
-            result.error_name
-        )));
-    }
-    if super::file_actions::owner(bus)?.as_deref() != Some(owner.as_str()) {
-        return Err(bad(
-            "Drop admitted by retired owner; completion uncertain, no retry",
-        ));
-    }
+
     Ok(())
 }
 pub fn wire(

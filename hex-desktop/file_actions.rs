@@ -216,7 +216,7 @@ fn activatable(bus: &mut DesktopBusConnection) -> io::Result<Vec<String>> {
         _ => Err(bad("Invalid activation names")),
     }
 }
-fn acquire(bus: &mut DesktopBusConnection, service: &str) -> io::Result<Option<String>> {
+pub fn acquire(bus: &mut DesktopBusConnection, service: &str) -> io::Result<Option<String>> {
     if let Some(owner) = owner_for(bus, service)? {
         return Ok(Some(owner));
     }
@@ -384,7 +384,10 @@ pub fn execute_operation(
             return Err(bad("File request bound or generation retired"));
         }
         for target in &request.targets {
-            if matches!(operation, Operation::Rename | Operation::BulkRename) {
+            if matches!(
+                operation,
+                Operation::Rename | Operation::BulkRename | Operation::Trash | Operation::Delete
+            ) {
                 super::rename::current(target)?;
             } else {
                 target.current()?;
@@ -470,7 +473,13 @@ pub fn execute_operation(
                 return Err(bad("File request generation retired"));
             }
             for target in &request.targets {
-                if matches!(operation, Operation::Rename | Operation::BulkRename) {
+                if matches!(
+                    operation,
+                    Operation::Rename
+                        | Operation::BulkRename
+                        | Operation::Trash
+                        | Operation::Delete
+                ) {
                     super::rename::current(target)?;
                 } else {
                     target.current()?;
@@ -547,7 +556,13 @@ pub fn execute_operation(
                 if !current() {
                     return Err(bad("Folder fallback generation retired"));
                 }
-                if matches!(operation, Operation::Rename | Operation::BulkRename) {
+                if matches!(
+                    operation,
+                    Operation::Rename
+                        | Operation::BulkRename
+                        | Operation::Trash
+                        | Operation::Delete
+                ) {
                     super::rename::current(target)?;
                 } else {
                     target.current()?;

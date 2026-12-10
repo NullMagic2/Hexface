@@ -62,6 +62,20 @@ fn source_accelerators_are_mode_specific_and_unimplemented_actions_never_become_
     ] {
         assert!(!input::available(action, 2, 1, caps));
     }
+    let file_caps = Capabilities {
+        file_operations: true,
+        clipboard: true,
+        paste: true,
+        ..Default::default()
+    };
+    for action in [Action::Copy, Action::Cut, Action::Trash, Action::Delete] {
+        assert!(input::available(action, 2, 1, file_caps));
+        assert!(!input::available(action, 1, 1, file_caps));
+        assert!(!input::available(action, 2, 0, file_caps));
+    }
+    assert!(input::available(Action::Paste, 2, 0, file_caps));
+    assert_eq!(r.resolve(2, 0xffff, 0), Some(Key::Action(Action::Trash)));
+    assert_eq!(r.resolve(2, 0xffff, 1), Some(Key::Action(Action::Delete)));
     assert!(!input::available(Action::Open, 2, 0, caps));
     assert!(!input::available(
         Action::Open,

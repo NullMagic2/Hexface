@@ -624,3 +624,36 @@ retargeted destination. Backend admission is not a completed rename. File observ
 retains stable inode identities and moves saved position keys from a preimage, including
 batch swaps; unrelated saved destination keys reject the whole hint update. Read-only or
 failed position publication is explicit and does not undo an admitted backend rename.
+
+## Clipboard, transfer results and deletion
+
+Copy and Cut publish immutable selected local entries through the installed SDK clipboard,
+with `text/uri-list`, `UTF8_STRING` (literal local paths), and
+`x-special/gnome-copied-files` (`copy`/`cut` header) representations. The copied-files parser
+bounds data to 1 MiB and 512 distinct local URIs; it rejects NULs, malformed headers,
+remote providers and path traversal. File representations recheck entry receipts, including
+broken symlink entries. Cut opacity follows the owned offer and current model identities;
+owner replacement restores normal opacity even when the new owner stalls target discovery.
+Hexface does not request clipboard-manager persistence for cuts.
+
+Ctrl+V and Shift+Insert paste into the desktop; Paste Into Folder uses the captured selected
+writable directory. Retrieval is asynchronous and has a three-second UI request deadline.
+A joined worker checks the clipboard owner again immediately before dispatch, along with
+source/destination receipts and the current desktop generation. Explicit copy intent stays
+CopyTo on the same filesystem; Cut uses MoveInto. CopyTo receives full target URI arrays;
+MoveInto/LinkInto receive a destination directory. DND and paste share qualified dispatch
+and distinguish admission, explicit service error and uncertain transport/owner outcomes.
+No issued request is retried or redirected. A backend error can follow partial I/O; an
+admitted void return also does not prove completed filesystem operations. Backend dialogs,
+conflict/progress policy and cross-filesystem I/O remain file-manager-owned, as upstream.
+Only an admitted local cut consumes its still-owned offer; failed paste keeps it, and an
+external owner's clipboard is never cleared. Reload, mode/output retirement and shutdown
+cancel pending work; an already issued request may still complete in the backend.
+
+Delete/KP_Delete routes to MoveToTrash. Shift+Delete/Shift+KP_Delete and the configured Delete
+menu route to UnlinkFiles. Only eligible local file entries with writable parents are
+admitted; Home, Filesystem, Trash and device icons cannot become deletion targets. Broken
+links refer to their entries, and stale/replaced selections reject. Backend confirmation,
+cancellation and actual trash/unlink I/O stay delegated. Missing or denied Trash never
+falls back to UnlinkFiles. The desktop does not directly unlink selected files. Trash icon
+state/empty-trash and restore behavior remain their separate contracts.

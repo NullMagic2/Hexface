@@ -119,6 +119,7 @@ struct Incoming {
     started: Instant,
     position_pending: bool,
     editor_pending: bool,
+    delegated: bool,
 }
 pub(super) struct UrlDrop {
     pub ticket: u64,
@@ -622,6 +623,7 @@ impl Runtime {
                 started: Instant::now(),
                 position_pending: false,
                 editor_pending: false,
+                delegated: false,
             });
         }
         let Some(mut i) = h.incoming.take() else {
@@ -895,6 +897,7 @@ impl Runtime {
             );
             return;
         }
+        i.delegated = true;
         let owner = h.scene.owner.clone();
         let display = h.display.get_name().to_string();
         let time = i.time;
@@ -963,7 +966,8 @@ impl Runtime {
         if h.outcomes.len() >= 64 {
             h.outcomes.pop_front();
         }
-        h.outcomes.push_back(serde_json::json!({"ticket":i.id,"success":success,"action":action.map(Action::name),"output":i.output,"error":error}));
+        let operation_result=i.delegated.then(||serde_json::json!({"state":if success{"admitted"}else if error.as_ref().is_some_and(|e|e.contains("uncertain")){"uncertain"}else{"rejected"},"completed_io":false}));
+        h.outcomes.push_back(serde_json::json!({"operation_result":operation_result,"ticket":i.id,"success":success,"action":action.map(Action::name),"output":i.output,"error":error}));
         let (c, display, time) = (i.context.clone(), h.display.clone(), i.time);
         let xds = i.format == Read::Name;
         h.runtime.context().spawn_local(async move {

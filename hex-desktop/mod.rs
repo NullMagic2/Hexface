@@ -95,3 +95,6 @@ pub mod launcher;
 
 pub mod creation;
 pub mod rename;
+
+pub mod clipboard;
+pub mod transfers;

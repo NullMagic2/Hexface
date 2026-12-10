@@ -306,6 +306,8 @@ pub struct Capabilities {
     pub file_operations: bool,
     pub file_properties_multi: bool,
     pub creation: bool,
+    pub clipboard: bool,
+    pub paste: bool,
     pub windows: bool,
 }
 pub fn available(action: Action, mode: u8, count: usize, caps: Capabilities) -> bool {
@@ -326,8 +328,10 @@ pub fn available(action: Action, mode: u8, count: usize, caps: Capabilities) -> 
         Action::SetDefaultApp => mode == 2 && count == 1 && caps.file_operations,
         Action::Rename => mode == 2 && count > 0 && caps.file_operations,
         Action::CreateFolder | Action::CreateDocument => mode == 2 && caps.creation,
+        Action::Copy | Action::Cut => mode == 2 && count > 0 && caps.clipboard,
+        Action::Paste => mode == 2 && caps.paste,
+        Action::Trash | Action::Delete => mode == 2 && count > 0 && caps.file_operations,
         Action::ShowHidden => mode == 2,
-        _ => false,
     }
 }
 #[derive(Default)]
@@ -441,8 +445,10 @@ pub fn menu_actions(
             (Action::SetDefaultApp, "Set Default Application..."),
             (Action::Cut, "Cut"),
             (Action::Copy, "Copy"),
+            (Action::Paste, "Paste Into Folder"),
             (Action::Rename, "Rename"),
             (Action::Trash, "Move to Trash"),
+            (Action::Delete, "Delete"),
             (Action::Properties, "Properties"),
         ]
     } else {

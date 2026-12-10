@@ -20,6 +20,9 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 const WAIT: Duration = Duration::from_secs(10);
+const TRANSFER_HISTORY_LIMIT: usize = 32;
+const CUT_OPACITY: f64 = 0.5;
+const OPACITY_QUANTUM: f64 = 1.0 / 255.0;
 pub(super) const STYLE: &str = "#hex-desktop-surface box, #hex-desktop-surface flowbox, #hex-desktop-surface flowboxchild, #hex-desktop-surface fixed, #hex-desktop-surface image, #hex-desktop-surface label { background-color: transparent; } #hex-desktop-surface label { color: white; font-size: 14px; } #hex-desktop-surface .desktop-selected { background-color: rgba(55,123,220,0.45); } #hex-desktop-surface .desktop-cursor {border-color:#9cc9ff;} menu, tooltip { background-color: #f9fafb; color: #17202e; font-size: 14px; border: 1px solid #c9d1dc; padding: 4px; } menuitem { color: #17202e; min-height: 24px; padding: 6px 10px; } menuitem:hover { background-color: #dce8f7; }";
 struct IconCell {
     item: super::icon_metadata::Item,
@@ -79,6 +82,13 @@ struct CreationJob {
     retired: bool,
 }
 enum Request {
+    Selection(
+        u64,
+        String,
+        Vec<super::file_actions::Target>,
+        u32,
+        InputAction,
+    ),
     Create(u64, String, super::creation::Kind, Option<[f64; 2]>),
     Rename(u64, String, Vec<u64>, u32),
     Command(u64, Action),
@@ -98,7 +108,8 @@ enum Request {
 impl Request {
     fn generation(&self) -> u64 {
         match self {
-            Self::Create(g, _, _, _)
+            Self::Selection(g, _, _, _, _)
+            | Self::Create(g, _, _, _)
             | Self::Rename(g, _, _, _)
             | Self::FileOperation(g, _, _, _, _)
             | Self::Launcher(g, _, _, _)
@@ -112,6 +123,12 @@ impl Request {
 }
 pub(super) struct Actions {
     dnd: super::dnd_native::Runtime,
+    clipboard: super::clipboard::Runtime,
+    paste_worker: super::transfers::Worker,
+    paste_destination: Option<(String, super::file_actions::Target, u32)>,
+    paste_receipt: Option<super::clipboard::Paste>,
+    paste_retired: bool,
+    transfer_outcomes: VecDeque<Value>,
     creation_worker: super::creation::Worker,
     creation_catalog: super::creation::Catalog,
     creation_catalog_pending: Option<u64>,
@@ -208,6 +225,12 @@ impl Actions {
     ) -> Self {
         Self {
             dnd: super::dnd_native::Runtime::new(runtime, display),
+            clipboard: super::clipboard::Runtime::new(runtime, display),
+            paste_worker: Default::default(),
+            paste_destination: None,
+            paste_receipt: None,
+            paste_retired: false,
+            transfer_outcomes: VecDeque::new(),
             creation_worker: super::creation::Worker::new(),
             creation_catalog: Default::default(),
             creation_catalog_pending: None,
@@ -331,6 +354,7 @@ impl Actions {
         Ok(true)
     }
     pub(super) fn apply_settings(&mut self, settings: super::settings::Snapshot) -> Result<()> {
+        self.cancel_paste();
         // Retire the old receipt before admitting replacement settings, including a
         // replacement whose geometry/color validation will refuse publication.
         self.renderer.invalidate();
@@ -408,6 +432,7 @@ impl Actions {
             .or_else(|| self.local_backdrop_prefix(output))
     }
     pub(super) fn reload(&mut self, directory: Option<PathBuf>) -> Result<()> {
+        self.cancel_paste();
         self.cancel_creation();
         self.creation_catalog_pending = None;
         self.creation_catalog_poll = Instant::now() - Duration::from_secs(2);
@@ -480,6 +505,7 @@ impl Actions {
         Ok(outer)
     }
     pub(super) fn reconcile_views(&mut self, monitors: &[super::monitors::Monitor]) -> Result<()> {
+        self.cancel_paste();
         self.dnd.cancel("Desktop generation changed");
         self.file_actions.cancel();
         self.close();
@@ -511,7 +537,14 @@ impl Actions {
         }
         self.refresh_icons(false)
     }
+    fn cancel_paste(&mut self) {
+        self.clipboard.cancel();
+        self.paste_destination = None;
+        self.paste_retired = true;
+        self.paste_worker.cancel();
+    }
     pub(super) fn cancel_files(&mut self) {
+        self.cancel_paste();
         self.cancel_creation();
         self.launcher_worker.cancel();
         self.dnd.cancel("Desktop generation changed");
@@ -1470,6 +1503,11 @@ impl Actions {
                     }
                 };
                 cell.cell.widget().show_all()?;
+                let cut = super::file_actions::Target::capture(&cell.item)
+                    .is_ok_and(|t| self.clipboard.cut(&t));
+                cell.cell
+                    .widget()
+                    .set_opacity(if cut { CUT_OPACITY } else { 1.0 })?;
                 view.scroll.add(
                     &OwnedWidget::new(cell.cell.clone()),
                     placement.bounds.x,
@@ -1848,6 +1886,189 @@ impl Actions {
                 .catalog(id, super::creation::Source::environment(), limits)?;
             self.creation_catalog_pending = Some(id);
             self.creation_catalog_poll = Instant::now();
+        }
+        Ok(())
+    }
+    fn selection_action(
+        &mut self,
+        output: &str,
+        targets: Vec<super::file_actions::Target>,
+        time: u32,
+        action: InputAction,
+    ) -> Result<()> {
+        if self.icon_mode() != 2 || !self.views.iter().any(|v| v.output == output) {
+            return Err("File selection/output retired".into());
+        }
+        let current = self.file_targets(
+            output,
+            &targets.iter().map(|t| t.id.to_string()).collect::<Vec<_>>(),
+        )?;
+        if current != targets {
+            return Err("Selected files changed before dispatch".into());
+        }
+        if action == InputAction::Paste {
+            if self.paste_worker.busy() || self.paste_destination.is_some() {
+                return Err("A paste is already pending".into());
+            }
+            let destination = if targets.is_empty() {
+                super::transfers::destination(self.directory.clone())?
+            } else if targets.len() == 1 && targets[0].directory {
+                targets[0].clone()
+            } else {
+                return Err("Paste needs one writable folder".into());
+            };
+            destination.current()?;
+            if !destination
+                .path
+                .as_deref()
+                .is_some_and(super::dnd::writable)
+            {
+                return Err("Paste folder is not writable".into());
+            }
+            self.clipboard.paste()?;
+            self.paste_destination = Some((output.into(), destination, time));
+            self.paste_retired = false;
+            return Ok(());
+        }
+        let targets = targets
+            .into_iter()
+            .filter(|t| {
+                self.file_items.iter().any(|i| {
+                    i.id == t.id
+                        && matches!(i.kind, super::icon_policy::Kind::File { .. })
+                        && (!matches!(
+                            action,
+                            InputAction::Cut | InputAction::Trash | InputAction::Delete
+                        ) || super::transfers::deletable(i))
+                })
+            })
+            .collect::<Vec<_>>();
+        if targets.is_empty() {
+            return Err("None of the selected icons support this file action".into());
+        }
+        match action {
+            InputAction::Copy | InputAction::Cut => {
+                if self.paste_worker.busy() {
+                    return Err("Paste is pending".into());
+                }
+                self.clipboard.offer(super::clipboard::Offer::new(
+                    targets,
+                    action == InputAction::Cut,
+                )?)?;
+                Ok(())
+            }
+            InputAction::Trash | InputAction::Delete => self.dispatch_file_operation(
+                output,
+                targets,
+                time,
+                if action == InputAction::Trash {
+                    super::file_actions::Operation::Trash
+                } else {
+                    super::file_actions::Operation::Delete
+                },
+            ),
+            _ => Err("Unsupported selection action".into()),
+        }
+    }
+    fn poll_clipboard(&mut self) -> Result<()> {
+        if let Some(result) = self.clipboard.tick() {
+            match result {
+                Err(e) => {
+                    self.paste_destination = None;
+                    self.input_failure(e.to_string());
+                }
+                Ok(paste) => {
+                    if let Some((output, destination, time)) = self.paste_destination.take() {
+                        if self.icon_mode() != 2 || !self.views.iter().any(|v| v.output == output) {
+                            return Err("Paste destination retired".into());
+                        }
+                        let receipt = paste.clone();
+                        let expected = self.file_caps.owner.clone();
+                        let display = self.display.get_name().to_string();
+                        let worker = self.display.worker();
+                        self.paste_worker.submit(move |current| {
+                            let result = (|| -> std::io::Result<super::transfers::Report> {
+                                let sources = match receipt.owned {
+                                    Some(v) => v,
+                                    None => receipt
+                                        .contents
+                                        .uris
+                                        .iter()
+                                        .map(|u| super::transfers::capture(u))
+                                        .collect::<std::io::Result<_>>()?,
+                                };
+                                let plan = super::transfers::Plan::new(
+                                    sources,
+                                    destination,
+                                    if receipt.contents.cut {
+                                        super::dnd::Action::Move
+                                    } else {
+                                        super::dnd::Action::Copy
+                                    },
+                                )?;
+                                let wire = plan.wire(&display, time)?;
+                                let context = crate::context::MainContext::new();
+                                let mut bus =
+                                    crate::desktop_bus::DesktopBusConnection::connect_session()
+                                        .map_err(std::io::Error::other)?;
+                                Ok(super::transfers::dispatch(
+                                    &mut bus,
+                                    expected.as_deref(),
+                                    &wire,
+                                    || {
+                                        if !current() {
+                                            return Err(std::io::Error::other(
+                                                "Paste generation retired",
+                                            ));
+                                        }
+                                        let owner = context
+                                            .wait_future(
+                                                super::clipboard::owner(&worker),
+                                                super::clipboard::NATIVE_TIMEOUT,
+                                            )
+                                            .map_err(std::io::Error::other)??;
+                                        if owner != Some(receipt.owner) {
+                                            return Err(std::io::Error::other(
+                                                "Clipboard owner replaced before paste dispatch",
+                                            ));
+                                        }
+                                        plan.current()
+                                    },
+                                ))
+                            })();
+                            result.unwrap_or_else(super::transfers::Report::failed)
+                        })?;
+                        self.paste_receipt = Some(paste);
+                    }
+                }
+            }
+        }
+        if let Some(report) = self.paste_worker.poll() {
+            let receipt = self.paste_receipt.take();
+            if report.admitted() && !self.paste_retired {
+                if let Some(r) = receipt {
+                    if let Err(e) = self.clipboard.consume_cut(&r) {
+                        self.input_failure(e.to_string());
+                    }
+                }
+            }
+            if let Some(e) = &report.error {
+                self.input_failure(e.clone());
+            }
+            self.transfer_outcomes.push_back(json!({"state":report.state,"error":report.error,"completed_io":false,"retired":self.paste_retired}));
+            if self.transfer_outcomes.len() > TRANSFER_HISTORY_LIMIT {
+                self.transfer_outcomes.pop_front();
+            }
+        }
+        for view in &self.views {
+            for c in &view.icons {
+                let cut = super::file_actions::Target::capture(&c.item)
+                    .is_ok_and(|t| self.clipboard.cut(&t));
+                let opacity = if cut { CUT_OPACITY } else { 1.0 };
+                if (c.cell.widget().get_opacity() - opacity).abs() > OPACITY_QUANTUM {
+                    c.cell.widget().set_opacity(opacity)?;
+                }
+            }
         }
         Ok(())
     }
@@ -2866,8 +3087,37 @@ impl Actions {
                     for (action, caption, enabled) in
                         super::input::menu_actions(self.icon_mode(), ids.len(), caps)
                     {
+                        if action == InputAction::Delete
+                            && !self.flag("/desktop-menu/show-delete", true)
+                        {
+                            continue;
+                        }
                         let item = MenuItem::new_with_label(caption)?;
-                        item.widget().set_sensitive(enabled)?;
+                        let eligible = self.views.get(index).is_some_and(|v| {
+                            v.icons.iter().any(|c| {
+                                ids.contains(&c.item.id.to_string())
+                                    && matches!(c.item.kind, super::icon_policy::Kind::File { .. })
+                                    && (!matches!(
+                                        action,
+                                        InputAction::Cut | InputAction::Trash | InputAction::Delete
+                                    ) || super::transfers::deletable(&c.item))
+                            })
+                        });
+                        let enabled = enabled
+                            && (!matches!(
+                                action,
+                                InputAction::Copy
+                                    | InputAction::Cut
+                                    | InputAction::Trash
+                                    | InputAction::Delete
+                            ) || eligible)
+                            && (action != InputAction::Paste
+                                || (targets.len() == 1
+                                    && targets[0].directory
+                                    && targets[0]
+                                        .path
+                                        .as_deref()
+                                        .is_some_and(super::dnd::writable)));
                         let enabled = enabled
                             && (action != InputAction::Rename
                                 || self.views.get(index).is_some_and(|v| {
@@ -2877,7 +3127,32 @@ impl Actions {
                                     })
                                 }));
                         item.widget().set_sensitive(enabled)?;
-                        if action == InputAction::Rename && enabled {
+                        if matches!(
+                            action,
+                            InputAction::Cut
+                                | InputAction::Copy
+                                | InputAction::Trash
+                                | InputAction::Delete
+                                | InputAction::Paste
+                        ) && enabled
+                        {
+                            let pending = self.pending.clone();
+                            let generation = self.generation;
+                            let output = output.clone();
+                            let targets = targets.clone();
+                            item.connect_activate(move |_| {
+                                Self::queue(
+                                    &pending,
+                                    Request::Selection(
+                                        generation,
+                                        output.clone(),
+                                        targets.clone(),
+                                        timestamp,
+                                        action,
+                                    ),
+                                )
+                            });
+                        } else if action == InputAction::Rename && enabled {
                             let pending = self.pending.clone();
                             let generation = self.generation;
                             let output = output.clone();
@@ -2992,6 +3267,29 @@ impl Actions {
                     self.command_item(&menu, "Reload desktop", Action::Reload)?;
                     if self.icon_mode() == 2 {
                         let output = self.popup_output.clone().unwrap();
+                        let paste = MenuItem::new_with_label("Paste")?;
+                        let enabled = self.caps().paste;
+                        paste.widget().set_sensitive(enabled)?;
+                        if enabled {
+                            let q = self.pending.clone();
+                            let g = self.generation;
+                            let o = output.clone();
+                            paste.connect_activate(move |_| {
+                                Self::queue(
+                                    &q,
+                                    Request::Selection(
+                                        g,
+                                        o.clone(),
+                                        vec![],
+                                        timestamp,
+                                        InputAction::Paste,
+                                    ),
+                                )
+                            });
+                        }
+                        menu.shell().append(&paste)?;
+                        self.items
+                            .push(json!({"caption":"Paste","action":"paste","enabled":enabled}));
                         let point = supplied
                             .as_ref()
                             .map(|(_, p, _, _)| [f64::from(p[0]), f64::from(p[1])]);
@@ -3170,6 +3468,14 @@ impl Actions {
             creation: self.creation_job.is_none()
                 && self.launcher_job.is_none()
                 && super::dnd::writable(&self.directory),
+            clipboard: self.clipboard.available()
+                && !self.paste_worker.busy()
+                && self.paste_destination.is_none(),
+            paste: self.clipboard.available()
+                && self.clipboard.can_paste
+                && self.file_caps.xfce_available()
+                && !self.paste_worker.busy()
+                && self.paste_destination.is_none(),
             windows: true,
         }
     }
@@ -3390,6 +3696,27 @@ impl Actions {
                         ),
                     );
                 }
+                InputAction::Copy
+                | InputAction::Cut
+                | InputAction::Paste
+                | InputAction::Trash
+                | InputAction::Delete => {
+                    let targets = if intent.action == InputAction::Paste {
+                        vec![]
+                    } else {
+                        self.file_targets(&output, &intent.ids)?
+                    };
+                    Self::queue(
+                        &self.pending,
+                        Request::Selection(
+                            self.generation,
+                            output,
+                            targets,
+                            intent.time,
+                            intent.action,
+                        ),
+                    );
+                }
                 InputAction::CreateFolder | InputAction::CreateDocument => {
                     Self::queue(
                         &self.pending,
@@ -3458,6 +3785,9 @@ impl Actions {
         Ok(())
     }
     pub(super) fn callbacks(&mut self, settings: &super::settings::Worker) -> Vec<Action> {
+        if let Err(e) = self.poll_clipboard() {
+            self.input_failure(e.to_string());
+        }
         if let Err(e) = self.poll_creation(true) {
             self.input_failure(e.to_string());
         }
@@ -3486,6 +3816,9 @@ impl Actions {
             }
             let result = (|| -> Result<()> {
                 match request {
+                    Request::Selection(_, output, targets, time, action) => {
+                        self.selection_action(&output, targets, time, action)
+                    }
                     Request::Create(_, output, kind, point) => {
                         self.start_creation(output, kind, point)
                     }
@@ -3609,9 +3942,11 @@ impl Actions {
         }).collect::<Vec<_>>())
     }
     pub(super) fn status(&self) -> Value {
-        json!({"creation":{"prompt":self.creation_prompt.as_ref().map(|p|p.status()),"busy":self.creation_job.is_some(),"catalog":self.creation_catalog_status(),"outcomes":self.creation_outcomes},"launcher_editor":{"busy":self.launcher_job.is_some(),"outcomes":self.launcher_outcomes},"drag_drop":self.dnd.status(),"input":{"error":self.input_error,"actions":super::input::capabilities_json(self.icon_mode(),self.views.iter().map(|v|v.scroll.selected().len()).sum(),self.caps())},"activation":{"owner":self.file_caps.owner,"fdo_owner":self.file_caps.fdo_owner,"available":self.file_caps.available(),"outcomes":self.file_outcomes.iter().map(|o|json!({"serial":o.serial,"accepted":o.accepted,"error":o.error,"uncertain":o.uncertain})).collect::<Vec<_>>()},"layouts":self.layout_status(),"icon_mode":self.icon_mode(),"window_icons":{"error":self.window_error,"records":self.window_model.records.values().map(|r|json!({"id":r.identity,"window":r.window.id,"title":r.window.title,"workspace":r.window.workspace,"minimized":r.window.minimized,"skip":r.window.skip})).collect::<Vec<_>>()},"cycling":self.cycles.borrow().status(),"wallpaper":self.renderer.status(),"spanning":{"controller":self.span_controller.key(),"prefix":self.span_prefix()},"profile":self.path,"workspace_generation":self.workspace_generation,"workspaces":{"numbers":self.workspaces.workspaces,"active":self.workspaces.active,"fallback":self.workspaces.fallback},"backdrop_keys":self.views.iter().map(|v|json!({"output":v.output,"prefix":self.backdrop_prefix(&v.output)})).collect::<Vec<_>>(),"backdrops":self.policy.value()["backdrops"],"menu":{"popups":self.menu_popups_status(),"context":self.popup_context,"output":self.popup_output,"focus_returned":self.focus_returned,"target_ids":self.popup_ids.iter().map(|(id,_)|id).collect::<Vec<_>>(),"primary":self.kind,"open":self.menus.first().is_some_and(|m|m.widget().get_mapped()),"window":self.menus.first().and_then(|m|m.widget().get_window()).map(|w|w.native_window().id()),"items":self.items},"positions":{"loaded":self.positions.is_some(),"read_only":self.position_read_only,"error":self.position_error,"warning":self.position_warning,"layout_error":self.layout_error,"configs":self.positions.as_ref().map(|p|p.configs.len())},"file_model":{"directory":self.directory,"generation":self.file_generation,"records":self.file_items.iter().map(|i|i.status()).collect::<Vec<_>>(),"error":self.file_error,"diagnostics":self.file_diagnostics,"events":self.file_events.iter().map(|e|json!({"kind":e.kind,"id":e.id,"old_uri":e.old_uri,"uri":e.uri})).collect::<Vec<_>>()},"icons":self.views.iter().map(|v|json!({"output":v.output,"grid":v.grid.as_ref().map(|g|json!({"workarea":[g.area.x,g.area.y,g.area.width,g.area.height],"rows":g.rows,"cols":g.cols,"slot":g.slot,"gravity":g.gravity})),"scroll_y":v.scroll.status()["offset"][1],"scroll":v.scroll.status(),"items":v.icons.iter().map(|c|{let w=c.cell.widget();let a=w.allocation();let (x,y)=w.translate_coordinates(&v.root.widget(),0,0).ok().flatten().unwrap_or((a.x,a.y));let mut item=c.item.status();item["regular"]=json!(matches!(c.item.kind,super::icon_policy::Kind::File{..}));item["resolved_icon"]=json!(c.icon);item["tooltip_enabled"]=json!(c.tooltip);item["theme_revision"]=json!(c.theme);item["bounds"]=json!([x,y,a.width,a.height]);item["cell"]=json!([c.placement.cell.row,c.placement.cell.col]);item["page"]=json!(c.placement.page);item}).collect::<Vec<_>>()})).collect::<Vec<_>>(),"error":self.error})
+        json!({"clipboard":{"owner":self.clipboard.owner,"can_paste":self.clipboard.can_paste,"busy":self.paste_worker.busy()||self.paste_destination.is_some(),"error":self.clipboard.error,"outcomes":self.transfer_outcomes},"creation":{"prompt":self.creation_prompt.as_ref().map(|p|p.status()),"busy":self.creation_job.is_some(),"catalog":self.creation_catalog_status(),"outcomes":self.creation_outcomes},"launcher_editor":{"busy":self.launcher_job.is_some(),"outcomes":self.launcher_outcomes},"drag_drop":self.dnd.status(),"input":{"error":self.input_error,"actions":super::input::capabilities_json(self.icon_mode(),self.views.iter().map(|v|v.scroll.selected().len()).sum(),self.caps())},"activation":{"owner":self.file_caps.owner,"fdo_owner":self.file_caps.fdo_owner,"available":self.file_caps.available(),"outcomes":self.file_outcomes.iter().map(|o|json!({"serial":o.serial,"accepted":o.accepted,"error":o.error,"uncertain":o.uncertain,"state":if o.uncertain{"uncertain"}else if o.error.is_some(){"rejected"}else{"admitted"},"completed_io":false})).collect::<Vec<_>>()},"layouts":self.layout_status(),"icon_mode":self.icon_mode(),"window_icons":{"error":self.window_error,"records":self.window_model.records.values().map(|r|json!({"id":r.identity,"window":r.window.id,"title":r.window.title,"workspace":r.window.workspace,"minimized":r.window.minimized,"skip":r.window.skip})).collect::<Vec<_>>()},"cycling":self.cycles.borrow().status(),"wallpaper":self.renderer.status(),"spanning":{"controller":self.span_controller.key(),"prefix":self.span_prefix()},"profile":self.path,"workspace_generation":self.workspace_generation,"workspaces":{"numbers":self.workspaces.workspaces,"active":self.workspaces.active,"fallback":self.workspaces.fallback},"backdrop_keys":self.views.iter().map(|v|json!({"output":v.output,"prefix":self.backdrop_prefix(&v.output)})).collect::<Vec<_>>(),"backdrops":self.policy.value()["backdrops"],"menu":{"popups":self.menu_popups_status(),"context":self.popup_context,"output":self.popup_output,"focus_returned":self.focus_returned,"target_ids":self.popup_ids.iter().map(|(id,_)|id).collect::<Vec<_>>(),"primary":self.kind,"open":self.menus.first().is_some_and(|m|m.widget().get_mapped()),"window":self.menus.first().and_then(|m|m.widget().get_window()).map(|w|w.native_window().id()),"items":self.items},"positions":{"loaded":self.positions.is_some(),"read_only":self.position_read_only,"error":self.position_error,"warning":self.position_warning,"layout_error":self.layout_error,"configs":self.positions.as_ref().map(|p|p.configs.len())},"file_model":{"directory":self.directory,"generation":self.file_generation,"records":self.file_items.iter().map(|i|i.status()).collect::<Vec<_>>(),"error":self.file_error,"diagnostics":self.file_diagnostics,"events":self.file_events.iter().map(|e|json!({"kind":e.kind,"id":e.id,"old_uri":e.old_uri,"uri":e.uri})).collect::<Vec<_>>()},"icons":self.views.iter().map(|v|json!({"output":v.output,"grid":v.grid.as_ref().map(|g|json!({"workarea":[g.area.x,g.area.y,g.area.width,g.area.height],"rows":g.rows,"cols":g.cols,"slot":g.slot,"gravity":g.gravity})),"scroll_y":v.scroll.status()["offset"][1],"scroll":v.scroll.status(),"items":v.icons.iter().map(|c|{let w=c.cell.widget();let a=w.allocation();let (x,y)=w.translate_coordinates(&v.root.widget(),0,0).ok().flatten().unwrap_or((a.x,a.y));let mut item=c.item.status();item["opacity"]=json!(c.cell.widget().get_opacity());item["regular"]=json!(matches!(c.item.kind,super::icon_policy::Kind::File{..}));item["resolved_icon"]=json!(c.icon);item["tooltip_enabled"]=json!(c.tooltip);item["theme_revision"]=json!(c.theme);item["bounds"]=json!([x,y,a.width,a.height]);item["cell"]=json!([c.placement.cell.row,c.placement.cell.col]);item["page"]=json!(c.placement.page);item}).collect::<Vec<_>>()})).collect::<Vec<_>>(),"error":self.error})
     }
     pub(super) fn retire_views(&mut self) {
+        self.clipboard.shutdown();
+        self.paste_worker.shutdown();
         self.cancel_creation();
         self.creation_worker.shutdown();
         let _ = self.poll_creation(false);

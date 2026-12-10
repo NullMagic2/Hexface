@@ -8,7 +8,6 @@
 
 mod actions;
 pub mod applications_menu;
-pub mod window_menu;
 pub mod backdrop;
 pub mod backdrop_loader;
 mod backdrop_resources;
@@ -41,6 +40,7 @@ mod signals;
 pub mod spanning;
 pub mod thumbnails;
 pub mod window_icons;
+pub mod window_menu;
 pub mod workspaces;
 pub use options::{Action, Backend, Invocation, Options, parse};
 pub use service::{INTERFACE, PATH, SERVICE, Service, Startup, acquire};

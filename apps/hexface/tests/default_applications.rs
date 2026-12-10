@@ -231,3 +231,63 @@ fn reset_clears_selected_legacy_user_data_overrides_without_writing_system_defau
         system
     );
 }
+#[test]
+fn write_denial_preserves_unrelated_defaults_and_restores_committed_files() {
+    use std::os::unix::fs::PermissionsExt;
+    // A refused first publication leaves every association byte-identical.
+    let f = Fixture::new();
+    std::fs::write(f.root.join("user-config/.hexface-mimeapps.lock"), "").unwrap();
+    let types = [MIME.into(), "text/plain".into()];
+    let before = f.editor().observe(&types).unwrap();
+    assert_eq!(before.current[MIME].as_deref(), Some("system.desktop"));
+    std::fs::set_permissions(
+        f.root.join("user-config"),
+        std::fs::Permissions::from_mode(0o555),
+    )
+    .unwrap();
+    let outcome = f.editor().choose(&before, Some("chosen.desktop"));
+    std::fs::set_permissions(
+        f.root.join("user-config"),
+        std::fs::Permissions::from_mode(0o755),
+    )
+    .unwrap();
+    assert!(outcome.is_err());
+    assert!(!f.root.join("user-config/mimeapps.list").exists());
+    let after = f.editor().observe(&types).unwrap();
+    assert_eq!(after.current[MIME].as_deref(), Some("system.desktop"));
+    assert_eq!(
+        after.current["text/plain"].as_deref(),
+        Some("system.desktop")
+    );
+    // A later denial restores the already-published file and keeps unrelated types.
+    let f = Fixture::new();
+    let generic = f.root.join("user-config/mimeapps.list");
+    let generic_bytes =
+        format!("[Default Applications]\n{MIME}=chosen.desktop;\ntext/plain=chosen.desktop;\n");
+    std::fs::write(&generic, &generic_bytes).unwrap();
+    let legacy = f.root.join("user-data/applications/mimeapps.list");
+    let legacy_bytes = format!("[Default Applications]\n{MIME}=chosen.desktop;\n");
+    std::fs::write(&legacy, &legacy_bytes).unwrap();
+    let before = f.editor().observe(&types).unwrap();
+    assert_eq!(before.current[MIME].as_deref(), Some("chosen.desktop"));
+    std::fs::set_permissions(
+        f.root.join("user-data/applications"),
+        std::fs::Permissions::from_mode(0o555),
+    )
+    .unwrap();
+    let outcome = f.editor().choose(&before, None);
+    std::fs::set_permissions(
+        f.root.join("user-data/applications"),
+        std::fs::Permissions::from_mode(0o755),
+    )
+    .unwrap();
+    assert!(outcome.is_err());
+    assert_eq!(std::fs::read_to_string(&generic).unwrap(), generic_bytes);
+    assert_eq!(std::fs::read_to_string(&legacy).unwrap(), legacy_bytes);
+    let after = f.editor().observe(&types).unwrap();
+    assert_eq!(after.current[MIME].as_deref(), Some("chosen.desktop"));
+    assert_eq!(
+        after.current["text/plain"].as_deref(),
+        Some("chosen.desktop")
+    );
+}

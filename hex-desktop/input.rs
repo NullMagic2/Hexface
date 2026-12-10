@@ -26,6 +26,7 @@ pub enum Action {
     Trash,
     Delete,
     OpenWith,
+    SetDefaultApp,
     Reveal,
 }
 impl Action {
@@ -53,6 +54,7 @@ impl Action {
             Self::Trash => "trash",
             Self::Delete => "delete",
             Self::OpenWith => "open-with",
+            Self::SetDefaultApp => "set-default-app",
             Self::Reveal => "reveal",
         }
     }
@@ -320,6 +322,7 @@ pub fn available(action: Action, mode: u8, count: usize, caps: Capabilities) -> 
                 && ((count == 1 && caps.file_operations) || caps.file_properties_multi)
         }
         Action::OpenWith => mode == 2 && count == 1 && caps.file_operations,
+        Action::SetDefaultApp => mode == 2 && count == 1 && caps.file_operations,
         Action::ShowHidden => mode == 2,
         _ => false,
     }
@@ -432,6 +435,7 @@ pub fn menu_actions(
             (Action::Open, "Open"),
             (Action::Reveal, "Show in File Manager"),
             (Action::OpenWith, "Open with another application"),
+            (Action::SetDefaultApp, "Set Default Application..."),
             (Action::Cut, "Cut"),
             (Action::Copy, "Copy"),
             (Action::Rename, "Rename"),
@@ -460,6 +464,7 @@ pub fn capabilities_json(mode: u8, count: usize, caps: Capabilities) -> serde_js
         Action::HomeFolder,
         Action::Reveal,
         Action::OpenWith,
+        Action::SetDefaultApp,
         Action::Properties,
         Action::CreateFolder,
         Action::Rename,

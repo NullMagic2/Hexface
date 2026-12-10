@@ -7412,6 +7412,10 @@ fn native_file_context_reveal_properties_and_open_with_use_typed_source_clients(
             "Open with another application",
             "DisplayApplicationChooserDialog",
         ),
+        (
+            "Set Default Application...",
+            "DisplayApplicationChooserDialog",
+        ),
     ]
     .into_iter()
     .enumerate()
@@ -7452,6 +7456,8 @@ fn native_file_context_reveal_properties_and_open_with_use_typed_source_clients(
     );
     assert_eq!(calls[2]["body"][1], true);
     assert_eq!(calls[2]["body"][2], false);
+    assert_eq!(calls[3]["body"][1], true);
+    assert_eq!(calls[3]["body"][2], true);
     assert_eq!(std::fs::read(path).unwrap(), b"unchanged");
     good(scene.run(&["--quit"]));
     assert!(scene.wait_exit(1).success());

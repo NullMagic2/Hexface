@@ -753,3 +753,85 @@ fn directory_receipts_allow_contents_churn_but_reject_identity_mode_and_link_cha
     fs::write(file.path.as_ref().unwrap(), b"new").unwrap();
     assert!(file.current().is_err());
 }
+#[test]
+fn chooser_preselect_default_flags_refusals_and_owner_loss_never_retry_or_switch_services() {
+    let bus = Bus::new();
+    let f = Fixture::new();
+    let backend = Service::new(&bus, actions::SERVICE);
+    let fdo = Service::new(&bus, policy::FDO);
+    let mut conn = bus.connect();
+    let a = f.target("a.txt", b"a");
+    let b = f.target("b.txt", b"b");
+    // The preselected "Set Default Application" chooser carries both source flags.
+    let out = actions::execute_operation(
+        &mut conn,
+        &request(vec![a.clone()], Some(backend.owner.clone())),
+        &Operation::OpenWith {
+            open: true,
+            preselect_default: true,
+        },
+        None,
+        || true,
+    );
+    assert!(out.error.is_none(), "{:?}", out.error);
+    assert_eq!(out.accepted, 1);
+    let chooser_calls = backend.calls();
+    let chooser = chooser_calls.last().unwrap();
+    assert_eq!(
+        chooser.member.as_deref(),
+        Some("DisplayApplicationChooserDialog")
+    );
+    assert_eq!(chooser.interface.as_deref(), Some("org.xfce.FileManager"));
+    assert_eq!(chooser.body[0], B::String(a.uri.clone()));
+    assert_eq!(&chooser.body[1..3], &[B::Bool(true), B::Bool(true)]);
+    assert_eq!(chooser.body[3], B::String(":fixture".into()));
+    assert_eq!(chooser.body[4], B::String("_TIME77".into()));
+    // A mixed selection has no single chooser target and is refused before dispatch.
+    let before = backend.calls().len();
+    let out = actions::execute_operation(
+        &mut conn,
+        &request(vec![a.clone(), b], Some(backend.owner.clone())),
+        &Operation::OpenWith {
+            open: true,
+            preselect_default: false,
+        },
+        None,
+        || true,
+    );
+    assert!(out.error.is_some());
+    assert!(!out.uncertain);
+    assert_eq!(backend.calls().len(), before);
+    // A refused or cancelled chooser is reported once and never retried or delegated.
+    backend.mode.store(2, Ordering::SeqCst);
+    let out = actions::execute_operation(
+        &mut conn,
+        &request(vec![a.clone()], Some(backend.owner.clone())),
+        &Operation::OpenWith {
+            open: true,
+            preselect_default: true,
+        },
+        None,
+        || true,
+    );
+    assert!(out.error.is_some());
+    assert_eq!(out.accepted, 0);
+    assert_eq!(backend.calls().len(), before + 1);
+    assert!(fdo.calls().is_empty());
+    // Owner loss during the chooser stays uncertain and never falls back.
+    backend.mode.store(5, Ordering::SeqCst);
+    let out = actions::execute_operation(
+        &mut conn,
+        &request(vec![a], None),
+        &Operation::OpenWith {
+            open: true,
+            preselect_default: true,
+        },
+        None,
+        || true,
+    );
+    assert!(out.error.is_some());
+    assert!(out.uncertain);
+    assert_eq!(out.accepted, 0);
+    assert_eq!(backend.calls().len(), before + 2);
+    assert!(fdo.calls().is_empty());
+}

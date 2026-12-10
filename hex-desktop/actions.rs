@@ -2598,6 +2598,12 @@ impl Actions {
                                                     InputAction::Properties => {
                                                         super::file_actions::Operation::Properties
                                                     }
+                                                    InputAction::SetDefaultApp => {
+                                                        super::file_actions::Operation::OpenWith {
+                                                            open: true,
+                                                            preselect_default: true,
+                                                        }
+                                                    }
                                                     _ => super::file_actions::Operation::OpenWith {
                                                         open: true,
                                                         preselect_default: false,
@@ -2968,11 +2974,18 @@ impl Actions {
                         Request::Files(self.generation, output, targets, intent.time),
                     );
                 }
-                InputAction::Reveal | InputAction::Properties | InputAction::OpenWith => {
+                InputAction::Reveal
+                | InputAction::Properties
+                | InputAction::OpenWith
+                | InputAction::SetDefaultApp => {
                     let targets = self.file_targets(&output, &intent.ids)?;
                     let operation = match intent.action {
                         InputAction::Reveal => super::file_actions::Operation::Reveal,
                         InputAction::Properties => super::file_actions::Operation::Properties,
+                        InputAction::SetDefaultApp => super::file_actions::Operation::OpenWith {
+                            open: true,
+                            preselect_default: true,
+                        },
                         _ => super::file_actions::Operation::OpenWith {
                             open: true,
                             preselect_default: false,

@@ -6983,6 +6983,9 @@ fn native_icon_drag_between_outputs_preserves_ownership_and_restart_positions() 
             })
         },
     );
+    // Selected action is retained while the SDK exchanges status for a newer
+    // motion. Stop moving before releasing; this fixture tests a settled drop.
+    std::thread::sleep(Duration::from_millis(250));
     good(
         scene
             .command("xdotool")

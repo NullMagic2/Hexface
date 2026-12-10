@@ -573,3 +573,10 @@ Exec/URL fields, trust prompts, conflicts, progress and actual operation executi
 backend-owned. No display label or entry command becomes a Hexface shell command. Source
 method admission is recorded separately from completed I/O; unique-owner checks and accepted
 prefix/uncertainty receipts preserve failures without blind retries.
+
+The installed SDK's managed source can retain `Dragging` if release overtakes a pending
+XDND status reply: its terminal path retires the grab before `drop()` refuses that pending
+status. Native placement fixtures therefore qualify a settled, negotiated drop. Rapid-release
+recovery remains an SDK timing limitation; successful scoped tests do not establish parity
+for every source timing history. URL/editor receiving contracts do not replace that source
+state machine.

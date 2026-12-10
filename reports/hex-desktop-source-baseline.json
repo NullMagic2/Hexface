@@ -2018,14 +2018,14 @@
   },
   "current_implementation": {
     "date": "2026-12-10",
-    "local_commit": "3ad4005",
+    "local_commit": "6e5d25a",
     "contracts_total": 64,
-    "implemented": 52,
+    "implemented": 55,
     "partial": 0,
-    "gap": 12,
-    "implementation_percent": 81.25,
+    "gap": 9,
+    "implementation_percent": 85.9375,
     "testing_counts": false,
-    "note": "XD01–XD52 implemented on installed-SDK X11. M01–M07 100%, full inventory 81.25%. SDK accessible object semantics, exact-density assets/input and shared compositor final-color adoption now connect the desktop/preferences. Unsupported color metadata is recoverable; no process crash or output-profile baking. External AT-SPI transport is unavailable in the installed SDK; full hardware/Wayland/deployment qualification remains separate. Testing earns zero implementation credit."
+    "note": "XD01–XD55 implemented on installed-SDK X11. M01–M07 100%, M08 75%, full inventory 85.9375%. Managed companion images/aliases and next-login desktop selection reuse owned rollback/activity guards; typed capabilities separate support, intent and observations. User desktop/settings/layout originals remain outside removal ownership. Cooperative rollback is not crash atomic. Release qualification, unsupported SDK transports/ABI/codecs and native Wayland remain separate. Testing earns zero implementation credit."
   },
   "menu_delegate_baseline": "reports/hex-desktop-menu-baseline.json"
 }

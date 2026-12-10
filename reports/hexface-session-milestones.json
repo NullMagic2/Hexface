@@ -568,7 +568,7 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "1db262418a729a4ec56eb94838ba3d75c3de49603fc60b6cc19dbe3def3b106e",
+      "sha256": "315ce7094346d5940c98bdf30b6667cfa7425950cc5e6d6315f3a670b7abd95b",
       "anchors": [
         {
           "text": "app.session_application.connect_query_end(move |_| {",
@@ -915,7 +915,7 @@
     },
     "src/desktop_installation.rs": {
       "path": "src/desktop_installation.rs",
-      "sha256": "3b211bceae3cb7d77e8fbefed8f2beab12f1f60ab0a403b45660459627f6135f",
+      "sha256": "8b61c66f8b88e505fe1f14c168fcaab089f906664336eb66159b7a7210897e82",
       "anchors": [
         {
           "text": "pub struct DesktopComponentInstallation",
@@ -927,7 +927,7 @@
         },
         {
           "text": "pub fn uninstall(",
-          "line": 444
+          "line": 452
         }
       ]
     },
@@ -1438,7 +1438,7 @@
     },
     "apps/hexface/src/main.rs": {
       "path": "apps/hexface/src/main.rs",
-      "sha256": "11a74a4f5fa2412c98ad2f4d7785444bd9e5300e6bc21c430295b028b9ef4207",
+      "sha256": "22bf7ca65b02e0d59eb0802c42c9b644716a56cbe983b9cd0704e6fdb4395d72",
       "anchors": [
         {
           "text": "let mut session_arguments =",
@@ -1446,15 +1446,15 @@
         },
         {
           "text": "SessionExit",
-          "line": 100
+          "line": 105
         },
         {
           "text": "--session-manager-list-sessions",
-          "line": 44
+          "line": 49
         },
         {
           "text": "Some(\"xfce4-session-logout\" | \"hexface-session-logout\")",
-          "line": 70
+          "line": 75
         }
       ]
     },
@@ -2322,7 +2322,7 @@
     },
     "hexface-session/startup.rs": {
       "path": "hexface-session/startup.rs",
-      "sha256": "b9db1bdd526ace9c412b765f20393989c3813b4c16365df7e980e1c0fd918f20",
+      "sha256": "06df916b53bb0463cb77a0271d17fd9c809e21feb40529fab65bd117eb645e0b",
       "anchors": [
         {
           "text": "pub struct StartupConfig",
@@ -2354,7 +2354,7 @@
         },
         {
           "text": "pub fn session_cache_path(",
-          "line": 635
+          "line": 643
         },
         {
           "text": "fn scalar(",
@@ -2362,87 +2362,87 @@
         },
         {
           "text": "pub struct LaunchTicket",
-          "line": 695
+          "line": 703
         },
         {
           "text": "pub enum StartupPhase",
-          "line": 701
+          "line": 709
         },
         {
           "text": "pub struct StartupScheduler",
-          "line": 721
+          "line": 729
         },
         {
           "text": "pub fn advance(",
-          "line": 778
+          "line": 786
         },
         {
           "text": "pub fn spawned(",
-          "line": 812
+          "line": 820
         },
         {
           "text": "pub fn registered(",
-          "line": 891
+          "line": 899
         },
         {
           "text": "pub fn exited(",
-          "line": 910
+          "line": 918
         },
         {
           "text": "pub fn take_complete(",
-          "line": 925
+          "line": 933
         },
         {
           "text": "pub struct StartupExecutor",
-          "line": 958
+          "line": 966
         },
         {
           "text": "impl Drop for StartupChild",
-          "line": 949
+          "line": 957
         },
         {
           "text": "fn replacement(",
-          "line": 872
+          "line": 880
         },
         {
           "text": "fn failed(",
-          "line": 1012
+          "line": 1020
         },
         {
           "text": "pub fn update_restart_hint(",
-          "line": 1258
+          "line": 1266
         },
         {
           "text": "pub fn terminate(",
-          "line": 1287
+          "line": 1295
         },
         {
           "text": "pub fn quiesce(",
-          "line": 1332
+          "line": 1340
         },
         {
           "text": "pub(super) fn registration_slots(",
-          "line": 1139
+          "line": 1147
         },
         {
           "text": "pub(super) fn update_properties(",
-          "line": 1208
+          "line": 1216
         },
         {
           "text": "} else if !self.source.starts_with(\"restored:\")",
-          "line": 591
+          "line": 599
         },
         {
           "text": "fn spawn(",
-          "line": 1035
+          "line": 1043
         },
         {
           "text": "pub fn finish_shutdown(",
-          "line": 1312
+          "line": 1320
         },
         {
           "text": "pub(super) fn suppress_restart(",
-          "line": 1278
+          "line": 1286
         }
       ]
     },
@@ -4563,7 +4563,7 @@
     },
     "hexface-session/installation.rs": {
       "path": "hexface-session/installation.rs",
-      "sha256": "790cf8ad2b7d662e18a886c49ea2c80d364f4b0958ff3a21801fb5229f1c6407",
+      "sha256": "dd2aa80fbbcb806f462c389b851005f9a6233bb742d793a6ee81453bbec0fa3b",
       "anchors": [
         {
           "text": "pub struct ManagedSessionInstallation",
@@ -4571,11 +4571,11 @@
         },
         {
           "text": "pub fn select_backend(",
-          "line": 331
+          "line": 381
         },
         {
           "text": "pub fn initialize_managed_profile(",
-          "line": 461
+          "line": 528
         }
       ]
     },

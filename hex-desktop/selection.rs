@@ -378,6 +378,12 @@ impl Selection {
     pub fn mode(&self) -> Mode {
         self.mode
     }
+    pub fn drag_candidate(&self) -> Option<String> {
+        let g = self.gesture.as_ref()?;
+        (g.button == 1 && g.moved && g.band.is_none())
+            .then(|| g.hit.clone())
+            .flatten()
+    }
     pub fn context_target(&self, point: [f64; 2]) -> Option<String> {
         let g = self.gesture.as_ref()?;
         (!g.moved && g.button == 3 && self.hit(point) == g.hit)

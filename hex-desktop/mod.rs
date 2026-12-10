@@ -84,3 +84,9 @@ pub fn command(arguments: impl IntoIterator<Item = String>) -> Result<()> {
         },
     }
 }
+
+pub mod dnd;
+pub mod drop_io;
+mod dnd_native;
+
+mod drop_unix;

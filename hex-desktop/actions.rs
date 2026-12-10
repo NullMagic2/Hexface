@@ -77,6 +77,12 @@ impl Request {
     }
 }
 pub(super) struct Actions {
+    dnd: super::dnd_native::Runtime,
+    pending_drag: Option<(
+        u64,
+        super::icon_positions::Document,
+        super::icon_positions::Document,
+    )>,
     runtime: ApplicationRuntime,
     display: GdkNativeDisplay,
     backend: DesktopShell,
@@ -154,6 +160,8 @@ impl Actions {
         session_exit: std::sync::Arc<std::sync::atomic::AtomicBool>,
     ) -> Self {
         Self {
+            dnd: super::dnd_native::Runtime::new(runtime, display),
+            pending_drag: None,
             runtime: runtime.clone(),
             display: display.clone(),
             backend: DesktopShell::new(display),
@@ -340,6 +348,9 @@ impl Actions {
             .or_else(|| self.local_backdrop_prefix(output))
     }
     pub(super) fn reload(&mut self, directory: Option<PathBuf>) -> Result<()> {
+        self.pending_drag = None;
+        self.dnd.cancel("Layout policy changed");
+        self.dnd.cancel("Desktop generation changed");
         self.close();
         self.renderer.invalidate();
         self.file_actions.cancel();
@@ -369,6 +380,8 @@ impl Actions {
         let outer = crate::fixed::Fixed::new();
         let scroll = super::icon_viewport::Viewport::new()?;
         scroll.bind(&window.widget())?;
+        self.dnd
+            .bind_view(&monitor.plug_name, &window.widget(), &scroll)?;
         let files = scroll.files.clone();
         let notice = Label::new("");
         notice.widget().set_name(Some("hex-desktop-notice"))?;
@@ -403,6 +416,7 @@ impl Actions {
         Ok(outer)
     }
     pub(super) fn reconcile_views(&mut self, monitors: &[super::monitors::Monitor]) -> Result<()> {
+        self.dnd.cancel("Desktop generation changed");
         self.file_actions.cancel();
         self.close();
         self.dismiss_layout();
@@ -434,6 +448,7 @@ impl Actions {
         self.refresh_icons(false)
     }
     pub(super) fn cancel_files(&self) {
+        self.dnd.cancel("Desktop generation changed");
         self.window_worker.enable(false);
         self.file_actions.cancel();
         self.file_worker.pause();
@@ -509,6 +524,45 @@ impl Actions {
             changed = true;
         }
         if let Some(update) = self.position_worker.poll() {
+            if let Some((ticket, before, expected)) = self.pending_drag.take() {
+                let drag_changed = drag_keys(&before, &expected);
+                if update.saved
+                    && drag_changed.iter().all(|key| {
+                        drag_locations(&update.document, key) == drag_locations(&expected, key)
+                    })
+                {
+                    self.dnd.finish_move(ticket, Ok(()));
+                } else if update.read_only || update.error.is_some() {
+                    if let Some(current) = &mut self.positions {
+                        for c in &mut current.configs {
+                            for key in &drag_changed {
+                                c.icons.remove(key);
+                            }
+                        }
+                        for (index, c) in before.configs.iter().enumerate() {
+                            if let Some(target) = current.configs.get_mut(index) {
+                                for key in &drag_changed {
+                                    if let Some(pos) = c.icons.get(key) {
+                                        target.icons.insert(key.clone(), *pos);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    self.dnd.finish_move(
+                        ticket,
+                        Err(std::io::Error::other(
+                            update
+                                .error
+                                .clone()
+                                .unwrap_or_else(|| "Position save failed".into()),
+                        )),
+                    );
+                    changed = true;
+                } else {
+                    self.pending_drag = Some((ticket, before, expected));
+                }
+            }
             self.position_backup = update.backup;
             self.position_error = update.error;
             self.position_warning = update.warning;
@@ -949,6 +1003,7 @@ impl Actions {
     fn refresh_icons(&mut self, sorted: bool) -> Result<()> {
         let mode = self.icon_mode();
         if self.current_mode != mode {
+            self.dnd.cancel("Desktop icon mode changed");
             self.file_actions.cancel();
             self.close();
             self.window_positions.clear();
@@ -1389,9 +1444,162 @@ impl Actions {
                 }
             }
         }
+        self.update_dnd_scene();
         Ok(())
     }
+    fn update_dnd_scene(&self) {
+        let outputs = self
+            .views
+            .iter()
+            .filter_map(|v| {
+                v.grid.clone().map(|grid| {
+                    (
+                        v.output.clone(),
+                        super::dnd_native::Output {
+                            grid,
+                            offset: v.scroll.offset(),
+                            icons: v
+                                .icons
+                                .iter()
+                                .map(|c| super::dnd_native::CellIcon {
+                                    item: c.item.clone(),
+                                    placement: c.placement.clone(),
+                                })
+                                .collect(),
+                        },
+                    )
+                })
+            })
+            .collect();
+        self.dnd.refresh(super::dnd_native::Scene {
+            mode: self.icon_mode(),
+            blocked: self.popup_context.is_some() || self.layout_dialog.is_some(),
+            directory: self.directory.clone(),
+            outputs,
+            service: self.file_caps.available(),
+            owner: self.file_caps.owner.clone(),
+        });
+    }
+    fn poll_dnd(&mut self) -> Result<()> {
+        self.update_dnd_scene();
+        self.dnd.tick();
+        for m in self.dnd.moves() {
+            match self.commit_drag(&m) {
+                Ok(wait) => {
+                    if !wait {
+                        self.dnd.finish_move(m.ticket, Ok(()));
+                    }
+                }
+                Err(e) => self
+                    .dnd
+                    .finish_move(m.ticket, Err(std::io::Error::other(e.to_string()))),
+            }
+            self.refresh_icons(false)?;
+        }
+        for error in self.dnd.errors() {
+            self.input_failure(error);
+        }
+        Ok(())
+    }
+    fn commit_drag(&mut self, m: &super::dnd_native::MoveDrop) -> Result<bool> {
+        if self.icon_mode() != m.mode {
+            return Err("Drag icon mode retired".into());
+        }
+        let source = self
+            .views
+            .iter()
+            .find(|v| v.output == m.origin)
+            .ok_or("Drag source output retired")?;
+        if !m.icons.iter().all(|old| {
+            source.icons.iter().any(|c| {
+                c.item.id == old.item.id
+                    && c.item.uri == old.item.uri
+                    && c.item.stamp == old.item.stamp
+                    && c.placement.cell == old.placement.cell
+                    && c.placement.page == old.placement.page
+                    && c.placement.bounds == old.placement.bounds
+            })
+        }) {
+            return Err("Dragged file/layout changed".into());
+        }
+        for i in &m.icons {
+            if let (Some(path), Some(stamp)) = (&i.item.path, &i.item.stamp) {
+                if super::icon_metadata::Stamp::at(path).as_ref() != Some(stamp) {
+                    return Err("Dragged file changed before placement".into());
+                }
+            }
+        }
+        let target = self
+            .views
+            .iter()
+            .find(|v| v.output == m.output)
+            .ok_or("Drag target output retired")?;
+        if m.mode == 1 {
+            let outputs = self.views.iter().map(|v| v.output.clone()).collect();
+            for i in &m.icons {
+                let record = self
+                    .window_model
+                    .records
+                    .values()
+                    .find(|r| r.identity == i.item.id)
+                    .ok_or("Dragged window retired")?
+                    .clone();
+                self.window_model
+                    .monitor_override(record.window.id, Some(&m.output), &outputs)?;
+                for map in self.window_positions.values_mut() {
+                    map.remove(&i.item.uri);
+                }
+                self.window_positions
+                    .entry(m.output.clone())
+                    .or_default()
+                    .insert(i.item.uri.clone(), m.cells[&i.item.id]);
+            }
+        } else {
+            if self.position_read_only {
+                return Err("Desktop positions are read-only".into());
+            }
+            let index = *self
+                .assignments
+                .live
+                .get(&target.output)
+                .ok_or("Target layout has no admitted assignment")?;
+            let mut doc = self
+                .positions
+                .clone()
+                .ok_or("Desktop positions are not loaded")?;
+            for i in &m.icons {
+                for c in &mut doc.configs {
+                    c.icons.remove(i.item.position_key());
+                    c.icons.remove(&i.item.uri);
+                }
+                doc.configs
+                    .get_mut(index)
+                    .ok_or("Target layout retired")?
+                    .icons
+                    .insert(
+                        i.item.position_key().into(),
+                        super::icon_positions::Position {
+                            cell: m.cells[&i.item.id],
+                            last_seen: 0,
+                        },
+                    );
+            }
+            if self.pending_drag.is_some() {
+                return Err("Another position transaction is pending".into());
+            }
+            let before = self.positions.clone().ok_or("Position receipt retired")?;
+            if before == doc {
+                return Ok(false);
+            }
+            self.position_worker.submit(doc.clone())?;
+            self.pending_drag = Some((m.ticket, before, doc.clone()));
+            self.positions = Some(doc);
+        }
+        Ok(m.mode == 2)
+    }
     pub(super) fn arrange(&mut self) -> Result<()> {
+        self.pending_drag = None;
+        self.dnd.cancel("Layout policy changed");
         self.current()?;
         if self.views.is_empty() {
             return Ok(());
@@ -2008,6 +2216,7 @@ impl Actions {
         0
     }
     pub(super) fn popup(&mut self, primary: bool, windows: &[Window]) -> Result<()> {
+        self.dnd.cancel("Desktop context menu opened");
         self.current()?;
         let supplied = self.popup_override.take();
         let index = supplied
@@ -2466,6 +2675,9 @@ impl Actions {
         Ok(())
     }
     pub(super) fn callbacks(&mut self, settings: &super::settings::Worker) -> Vec<Action> {
+        if let Err(e) = self.poll_dnd() {
+            self.input_failure(e.to_string());
+        }
         if let Err(e) = self.input_intents(settings) {
             self.input_failure(e.to_string());
         }
@@ -2585,9 +2797,10 @@ impl Actions {
         commands
     }
     pub(super) fn status(&self) -> Value {
-        json!({"input":{"error":self.input_error,"actions":super::input::capabilities_json(self.icon_mode(),self.views.iter().map(|v|v.scroll.selected().len()).sum(),self.caps())},"activation":{"owner":self.file_caps.owner,"available":self.file_caps.available(),"outcomes":self.file_outcomes.iter().map(|o|json!({"serial":o.serial,"accepted":o.accepted,"error":o.error,"uncertain":o.uncertain})).collect::<Vec<_>>()},"layouts":self.layout_status(),"icon_mode":self.icon_mode(),"window_icons":{"error":self.window_error,"records":self.window_model.records.values().map(|r|json!({"id":r.identity,"window":r.window.id,"title":r.window.title,"workspace":r.window.workspace,"minimized":r.window.minimized,"skip":r.window.skip})).collect::<Vec<_>>()},"cycling":self.cycles.borrow().status(),"wallpaper":self.renderer.status(),"spanning":{"controller":self.span_controller.key(),"prefix":self.span_prefix()},"profile":self.path,"workspace_generation":self.workspace_generation,"workspaces":{"numbers":self.workspaces.workspaces,"active":self.workspaces.active,"fallback":self.workspaces.fallback},"backdrop_keys":self.views.iter().map(|v|json!({"output":v.output,"prefix":self.backdrop_prefix(&v.output)})).collect::<Vec<_>>(),"backdrops":self.policy.value()["backdrops"],"menu":{"context":self.popup_context,"output":self.popup_output,"focus_returned":self.focus_returned,"target_ids":self.popup_ids.iter().map(|(id,_)|id).collect::<Vec<_>>(),"primary":self.kind,"open":self.menus.first().is_some_and(|m|m.widget().get_mapped()),"window":self.menus.first().and_then(|m|m.widget().get_window()).map(|w|w.native_window().id()),"items":self.items},"positions":{"loaded":self.positions.is_some(),"read_only":self.position_read_only,"error":self.position_error,"warning":self.position_warning,"layout_error":self.layout_error,"configs":self.positions.as_ref().map(|p|p.configs.len())},"file_model":{"directory":self.directory,"generation":self.file_generation,"records":self.file_items.iter().map(|i|i.status()).collect::<Vec<_>>(),"error":self.file_error,"diagnostics":self.file_diagnostics,"events":self.file_events.iter().map(|e|json!({"kind":e.kind,"id":e.id,"old_uri":e.old_uri,"uri":e.uri})).collect::<Vec<_>>()},"icons":self.views.iter().map(|v|json!({"output":v.output,"grid":v.grid.as_ref().map(|g|json!({"workarea":[g.area.x,g.area.y,g.area.width,g.area.height],"rows":g.rows,"cols":g.cols,"slot":g.slot,"gravity":g.gravity})),"scroll_y":v.scroll.status()["offset"][1],"scroll":v.scroll.status(),"items":v.icons.iter().map(|c|{let w=c.cell.widget();let a=w.allocation();let (x,y)=w.translate_coordinates(&v.root.widget(),0,0).ok().flatten().unwrap_or((a.x,a.y));let mut item=c.item.status();item["regular"]=json!(matches!(c.item.kind,super::icon_policy::Kind::File{..}));item["resolved_icon"]=json!(c.icon);item["tooltip_enabled"]=json!(c.tooltip);item["theme_revision"]=json!(c.theme);item["bounds"]=json!([x,y,a.width,a.height]);item["cell"]=json!([c.placement.cell.row,c.placement.cell.col]);item["page"]=json!(c.placement.page);item}).collect::<Vec<_>>()})).collect::<Vec<_>>(),"error":self.error})
+        json!({"drag_drop":self.dnd.status(),"input":{"error":self.input_error,"actions":super::input::capabilities_json(self.icon_mode(),self.views.iter().map(|v|v.scroll.selected().len()).sum(),self.caps())},"activation":{"owner":self.file_caps.owner,"available":self.file_caps.available(),"outcomes":self.file_outcomes.iter().map(|o|json!({"serial":o.serial,"accepted":o.accepted,"error":o.error,"uncertain":o.uncertain})).collect::<Vec<_>>()},"layouts":self.layout_status(),"icon_mode":self.icon_mode(),"window_icons":{"error":self.window_error,"records":self.window_model.records.values().map(|r|json!({"id":r.identity,"window":r.window.id,"title":r.window.title,"workspace":r.window.workspace,"minimized":r.window.minimized,"skip":r.window.skip})).collect::<Vec<_>>()},"cycling":self.cycles.borrow().status(),"wallpaper":self.renderer.status(),"spanning":{"controller":self.span_controller.key(),"prefix":self.span_prefix()},"profile":self.path,"workspace_generation":self.workspace_generation,"workspaces":{"numbers":self.workspaces.workspaces,"active":self.workspaces.active,"fallback":self.workspaces.fallback},"backdrop_keys":self.views.iter().map(|v|json!({"output":v.output,"prefix":self.backdrop_prefix(&v.output)})).collect::<Vec<_>>(),"backdrops":self.policy.value()["backdrops"],"menu":{"context":self.popup_context,"output":self.popup_output,"focus_returned":self.focus_returned,"target_ids":self.popup_ids.iter().map(|(id,_)|id).collect::<Vec<_>>(),"primary":self.kind,"open":self.menus.first().is_some_and(|m|m.widget().get_mapped()),"window":self.menus.first().and_then(|m|m.widget().get_window()).map(|w|w.native_window().id()),"items":self.items},"positions":{"loaded":self.positions.is_some(),"read_only":self.position_read_only,"error":self.position_error,"warning":self.position_warning,"layout_error":self.layout_error,"configs":self.positions.as_ref().map(|p|p.configs.len())},"file_model":{"directory":self.directory,"generation":self.file_generation,"records":self.file_items.iter().map(|i|i.status()).collect::<Vec<_>>(),"error":self.file_error,"diagnostics":self.file_diagnostics,"events":self.file_events.iter().map(|e|json!({"kind":e.kind,"id":e.id,"old_uri":e.old_uri,"uri":e.uri})).collect::<Vec<_>>()},"icons":self.views.iter().map(|v|json!({"output":v.output,"grid":v.grid.as_ref().map(|g|json!({"workarea":[g.area.x,g.area.y,g.area.width,g.area.height],"rows":g.rows,"cols":g.cols,"slot":g.slot,"gravity":g.gravity})),"scroll_y":v.scroll.status()["offset"][1],"scroll":v.scroll.status(),"items":v.icons.iter().map(|c|{let w=c.cell.widget();let a=w.allocation();let (x,y)=w.translate_coordinates(&v.root.widget(),0,0).ok().flatten().unwrap_or((a.x,a.y));let mut item=c.item.status();item["regular"]=json!(matches!(c.item.kind,super::icon_policy::Kind::File{..}));item["resolved_icon"]=json!(c.icon);item["tooltip_enabled"]=json!(c.tooltip);item["theme_revision"]=json!(c.theme);item["bounds"]=json!([x,y,a.width,a.height]);item["cell"]=json!([c.placement.cell.row,c.placement.cell.col]);item["page"]=json!(c.placement.page);item}).collect::<Vec<_>>()})).collect::<Vec<_>>(),"error":self.error})
     }
     pub(super) fn retire_views(&mut self) {
+        self.dnd.shutdown();
         self.close();
         self.views.clear();
         self.file_worker.shutdown();
@@ -2627,4 +2840,26 @@ impl Drop for Actions {
     fn drop(&mut self) {
         self.close()
     }
+}
+
+fn drag_locations(
+    doc: &super::icon_positions::Document,
+    key: &str,
+) -> Vec<(usize, super::icon_positions::Position)> {
+    doc.configs
+        .iter()
+        .enumerate()
+        .filter_map(|(i, c)| c.icons.get(key).map(|p| (i, *p)))
+        .collect()
+}
+fn drag_keys(
+    a: &super::icon_positions::Document,
+    b: &super::icon_positions::Document,
+) -> std::collections::BTreeSet<String> {
+    a.configs
+        .iter()
+        .chain(&b.configs)
+        .flat_map(|c| c.icons.keys().cloned())
+        .filter(|key| drag_locations(a, key) != drag_locations(b, key))
+        .collect()
 }

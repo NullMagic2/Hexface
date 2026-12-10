@@ -627,6 +627,27 @@ impl Viewport {
             .search
             .expire(self.clock.elapsed().as_millis() as u64);
     }
+    pub fn drag_candidate(&self) -> Option<String> {
+        let state = self.state.borrow();
+        if state.suspended {
+            return None;
+        }
+        state.selection.drag_candidate()
+    }
+    pub fn prepare_drag(&self, id: &str) -> Vec<String> {
+        self.cancel();
+        let mut state = self.state.borrow_mut();
+        if !state.selection.selected(id) {
+            state.selection.choose(id, 0, false);
+        }
+        let ids = state.selection.ids();
+        drop(state);
+        Self::paint_selection(&self.state);
+        ids
+    }
+    pub fn offset(&self) -> [i32; 2] {
+        self.state.borrow().offset
+    }
     pub fn selected(&self) -> Vec<String> {
         self.state.borrow().selection.ids()
     }

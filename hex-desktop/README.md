@@ -472,3 +472,47 @@ Public source, binary, report and build paths use `hex-desktop`; Rust identifier
 `hex_desktop`. Existing action profiles and metadata retain a read-only old-name fallback
 when the new path is absent. All new writes use the new name. Frozen upstream source and
 standard Xfce protocol identities retain their compatibility names.
+
+## Drag and drop
+
+XD29–XD31 use installed public HexTk drag contexts, native selection transport, menus and
+X11 operations. Stable source IDs, file stamps and group offsets qualify each placement;
+occupied cells or out-of-grid groups reject the whole move. Groups must come from one
+visible overflow page. A native metadata monitor pin remains authoritative. File placements
+move to the destination's assigned YAML layout and acknowledge success after the existing
+transactional position writer confirms the save. Window-icon placements use live window
+identity and monitor ownership; they are not persisted as permanent window identities.
+Leaving one output preserves the source drag; output retirement, mode changes and stale
+receipts cancel it. Accepted saves may finish cooperatively during later reconfiguration.
+
+Literal local `file:` URI lists are bounded to 512 entries and 1 MiB. Source offers, effective
+kernel permissions, same filesystem, self/descendant paths, writable source parents and trash
+constraints determine Copy/Move/Link/Ask. Mounted local directories use directory policy;
+unmounted device discovery and mounting remain XD41. Executable drops delegate trust and
+execution to the file manager. Ask rechecks selection ownership, supported actions and file
+receipts after the user chooses. Root desktop drops are suspended while an ordinary desktop
+menu or layout chooser owns interaction. The X11 adapter reads the source action list because
+the installed SDK's foreign context exposes only the suggested action. It also supplies typed
+Private status and post-Ask completion through public native APIs. No SDK files are patched.
+
+The typed backend client pins the current unique owner and sends exactly one CopyTo,
+MoveInto, LinkInto, Execute or MoveToTrash call with literal URI arrays, display and source
+event time. Backend admission acknowledges the request, not completed filesystem I/O.
+Timeouts, malformed replies and owner loss are reported without retry. The external file
+manager retains conflict, trust, progress, mount and operation policy. No source DELETE
+conversion is requested: the move backend owns source deletion. This is a client contract,
+not a Rust port of Thunar's file-operation engine.
+
+XdndDirectSave0 negotiates a validated UTF-8 basename and a private staging URI inside the
+chosen directory. `S` verifies the producer's bounded regular file; `F` requests the octet-stream
+fallback; refusal or malformed status clears the negotiated property. Standalone octet-stream
+drops are also accepted. Native INCR selection transport is bounded to 1 MiB and 35 seconds;
+the whole receipt expires after 40 seconds. Stream writes run off the UI thread in 64 KiB
+chunks. Sync and checked close precede atomic create-only publication; existing files are
+never overwritten. Collision names are bounded, and cancellation/failure removes only this
+receipt's staged file and empty private directory. Pinned directory/file descriptors reject
+replaced parents and symlink results. Once publication succeeds, a later close/directory-sync
+failure is a committed warning, not a false rollback. Shutdown cancels pending work and joins
+the worker. Already-issued backend operations may complete; they cannot be undone by
+retiring the desktop receipt. These local-only, bounded, staged rules are deliberate limits
+relative to upstream; remote URI transfers and URL/launcher creation remain separate work.

@@ -138,7 +138,7 @@ fn call(
     }
     Ok(m.body)
 }
-fn owner(bus: &mut DesktopBusConnection) -> io::Result<Option<String>> {
+pub(super) fn owner(bus: &mut DesktopBusConnection) -> io::Result<Option<String>> {
     let m = bus
         .call_timeout(
             "org.freedesktop.DBus",

@@ -201,7 +201,7 @@ impl Scene {
                     .filter_map(|p|std::fs::read(p.path()).ok().and_then(|b|serde_json::from_slice::<Value>(&b).ok()))
                     .map(|v|{
                         let pixels=v["surfaces"][0]["id"].as_u64().and_then(|w|self.samples(w,&[(0,70),(200,70),(400,70),(600,70),(799,70)]));
-                        serde_json::json!({"active":v["active"],"warning":v["warning"],"settings_error":v["settings_error"],"apply_error":v["settings_apply_error"],"publication":v["wallpaper_publication"],"layouts":v["desktop_actions"]["layouts"],"positions":v["desktop_actions"]["positions"],"actions_error":v["desktop_actions"]["error"],"input":v["desktop_actions"]["input"],"activation":v["desktop_actions"]["activation"],"menu":v["desktop_actions"]["menu"],"icons":v["desktop_actions"]["icons"],"properties":v["settings"]["properties"],"samples":pixels}).to_string()
+                        serde_json::json!({"active":v["active"],"warning":v["warning"],"settings_error":v["settings_error"],"apply_error":v["settings_apply_error"],"publication":v["wallpaper_publication"],"layouts":v["desktop_actions"]["layouts"],"positions":v["desktop_actions"]["positions"],"drag_drop":v["desktop_actions"]["drag_drop"],"actions_error":v["desktop_actions"]["error"],"input":v["desktop_actions"]["input"],"activation":v["desktop_actions"]["activation"],"menu":v["desktop_actions"]["menu"],"icons":v["desktop_actions"]["icons"],"properties":v["settings"]["properties"],"samples":pixels}).to_string()
                     }).collect::<Vec<_>>().join("\n")
             );
             std::thread::sleep(Duration::from_millis(20));
@@ -5650,10 +5650,32 @@ impl NativeFileManager {
                         };
                         serde_json::json!({"method":"DisplayFolder","uris":[strings(uri)],"display":strings(display),"time":strings(time)})
                     }
+                    Some(
+                        method @ ("CopyTo" | "MoveInto" | "LinkInto" | "Execute" | "MoveToTrash"),
+                    ) => {
+                        let stringify = |v: &B| match v {
+                            B::String(s) => serde_json::json!(s),
+                            B::Array {
+                                element_signature,
+                                values,
+                            } => {
+                                assert_eq!(element_signature, "s");
+                                serde_json::json!(values.iter().map(strings).collect::<Vec<_>>())
+                            }
+                            _ => panic!("Drop wire type"),
+                        };
+                        let expected = if method == "MoveToTrash" { 3 } else { 5 };
+                        assert_eq!(m.body.len(), expected);
+                        let body = m.body.iter().map(stringify).collect::<Vec<_>>();
+                        serde_json::json!({"method":method,"body":body})
+                    }
                     _ => panic!("Unexpected FileManager method: {:?}", m.member),
                 };
                 assert_eq!(m.path.as_deref(), Some("/org/xfce/FileManager"));
-                assert_eq!(m.interface.as_deref(), Some("org.xfce.FileManager"));
+                assert!(matches!(
+                    m.interface.as_deref(),
+                    Some("org.xfce.FileManager" | "org.xfce.Trash")
+                ));
                 recorded.lock().unwrap().push(value);
                 match reply_mode.load(Ordering::SeqCst) {
                     1 => {
@@ -6047,4 +6069,1017 @@ fn native_file_activation_protocol_rejects_stale_owners_targets_denials_and_unce
     assert!(result.error.is_some());
     assert_eq!(result.accepted, 0);
     assert!(replacement.calls().is_empty());
+}
+
+enum DropPeerCommand {
+    Enter(u32, i16, i16),
+    Drop(u32),
+    Leave(u32),
+    Stop,
+}
+struct DropPeer {
+    tx: std::sync::mpsc::Sender<DropPeerCommand>,
+    state: std::sync::Arc<std::sync::Mutex<Value>>,
+    thread: Option<std::thread::JoinHandle<()>>,
+}
+impl DropPeer {
+    fn start(
+        scene: &Scene,
+        offers: Vec<(&str, Vec<u8>)>,
+        actions: Vec<&str>,
+        name: Option<&str>,
+        xds_reply: u8,
+        incr: bool,
+    ) -> Self {
+        let (mut wire, offers, actions, name) = (
+            observe(scene),
+            offers
+                .into_iter()
+                .map(|(n, b)| (n.to_owned(), b))
+                .collect::<std::collections::BTreeMap<_, _>>(),
+            actions.into_iter().map(str::to_owned).collect::<Vec<_>>(),
+            name.map(str::to_owned),
+        );
+        let source = peer(&mut wire);
+        let source_peer = wire.peer_window(source.id()).unwrap();
+        claim(&mut wire, "XdndSelection", source);
+        let list = atom(&mut wire, "XdndActionList");
+        let atom_type = atom(&mut wire, "ATOM");
+        let action_ids = actions
+            .iter()
+            .map(|s| atom(&mut wire, s).id())
+            .collect::<Vec<_>>();
+        wire.change_peer_property(
+            source_peer,
+            list,
+            atom_type,
+            &X11PropertyData::from_words(action_ids).unwrap(),
+        )
+        .unwrap();
+        if let Some(name) = &name {
+            let property = atom(&mut wire, "XdndDirectSave0");
+            let kind = atom(&mut wire, "text/plain");
+            wire.change_peer_property(
+                source_peer,
+                property,
+                kind,
+                &X11PropertyData::from_bytes(name.as_bytes().to_vec()).unwrap(),
+            )
+            .unwrap();
+        }
+        let mut target_names = offers.keys().cloned().collect::<Vec<_>>();
+        if name.is_some() {
+            target_names.push("XdndDirectSave0".into());
+        }
+        target_names.sort();
+        target_names.dedup();
+        let offered = target_names
+            .iter()
+            .map(|s| atom(&mut wire, s).id())
+            .collect::<Vec<_>>();
+        let state = std::sync::Arc::new(std::sync::Mutex::new(
+            serde_json::json!({"statuses":[],"finished":[],"requests":[],"xds_uris":[]}),
+        ));
+        let record = state.clone();
+        let (tx, rx) = std::sync::mpsc::channel();
+        let thread = std::thread::spawn(move || {
+            let mut pending: std::collections::BTreeMap<(u32, u32), (String, Vec<u8>, usize)> =
+                Default::default();
+            let send = |wire: &mut X11Connection, dest: u32, kind: &str, payload: [u32; 5]| {
+                let message_type = atom(wire, kind);
+                let dest = wire.peer_window(dest).unwrap();
+                wire.desktop_operation(X11DesktopOperation::ClientMessage {
+                    destination: dest,
+                    window: dest,
+                    message_type,
+                    payload,
+                })
+                .unwrap();
+            };
+            loop {
+                while let Ok(cmd) = rx.try_recv() {
+                    match cmd {
+                        DropPeerCommand::Stop => return,
+                        DropPeerCommand::Enter(dest, x, y) => {
+                            let mut values = [source.id(), 5 << 24, 0, 0, 0];
+                            for (a, b) in values[2..].iter_mut().zip(&offered) {
+                                *a = *b;
+                            }
+                            send(&mut wire, dest, "XdndEnter", values);
+                            let suggested = atom(
+                                &mut wire,
+                                actions
+                                    .first()
+                                    .map(String::as_str)
+                                    .unwrap_or("XdndActionCopy"),
+                            )
+                            .id();
+                            send(
+                                &mut wire,
+                                dest,
+                                "XdndPosition",
+                                [
+                                    source.id(),
+                                    0,
+                                    ((x as u16 as u32) << 16) | (y as u16 as u32),
+                                    0,
+                                    suggested,
+                                ],
+                            );
+                        }
+                        DropPeerCommand::Drop(dest) => {
+                            send(&mut wire, dest, "XdndDrop", [source.id(), 0, 0, 0, 0])
+                        }
+                        DropPeerCommand::Leave(dest) => {
+                            send(&mut wire, dest, "XdndLeave", [source.id(), 0, 0, 0, 0])
+                        }
+                    }
+                }
+                let Some(message) = wire.poll_message(Duration::from_millis(10)).unwrap() else {
+                    continue;
+                };
+                let X11ServerMessage::Event(event) = message else {
+                    continue;
+                };
+                match event.kind {
+                    X11EventKind::ClientMessage {
+                        message_type, data, ..
+                    } => {
+                        let message_type = wire.observed_atom(message_type).unwrap();
+                        let kind = wire.get_atom_name(message_type).unwrap();
+                        let kind = String::from_utf8_lossy(kind.as_bytes()).to_string();
+                        let words = data
+                            .chunks_exact(4)
+                            .map(|b| u32::from_le_bytes(b.try_into().unwrap()))
+                            .collect::<Vec<_>>();
+                        if kind == "XdndStatus" {
+                            record.lock().unwrap()["statuses"]
+                                .as_array_mut()
+                                .unwrap()
+                                .push(
+                                    serde_json::json!({"accept":words[1]&1!=0,"action":words[4]}),
+                                );
+                        }
+                        if kind == "XdndFinished" {
+                            let action = if words[2] != 0 {
+                                let a = wire.observed_atom(words[2]).unwrap();
+                                String::from_utf8_lossy(wire.get_atom_name(a).unwrap().as_bytes())
+                                    .to_string()
+                            } else {
+                                "none".into()
+                            };
+                            record.lock().unwrap()["finished"]
+                                .as_array_mut()
+                                .unwrap()
+                                .push(serde_json::json!({"success":words[1]&1!=0,"action":action}));
+                        }
+                    }
+                    X11EventKind::SelectionRequested(request) => {
+                        let target = wire.observed_atom(request.target).unwrap();
+                        let target_name =
+                            String::from_utf8_lossy(wire.get_atom_name(target).unwrap().as_bytes())
+                                .to_string();
+                        record.lock().unwrap()["requests"]
+                            .as_array_mut()
+                            .unwrap()
+                            .push(serde_json::json!(target_name));
+                        let peer = wire.peer_window(request.requestor_window).unwrap();
+                        let property = request.property.unwrap_or(request.target);
+                        let property_atom = wire.observed_atom(property).unwrap();
+                        let bytes = if target_name == "XdndDirectSave0" {
+                            let xds = atom(&mut wire, "XdndDirectSave0");
+                            let p = wire
+                                .get_property(source_peer, xds, None, 0, 4096, false)
+                                .unwrap();
+                            let uri =
+                                String::from_utf8(p.data.unwrap().encoded().to_vec()).unwrap();
+                            record.lock().unwrap()["xds_uris"]
+                                .as_array_mut()
+                                .unwrap()
+                                .push(serde_json::json!(uri));
+                            if xds_reply == b'S' {
+                                let tail = uri.strip_prefix("file://").unwrap();
+                                let raw = tail.as_bytes();
+                                let mut bytes = vec![];
+                                let mut n = 0;
+                                while n < raw.len() {
+                                    if raw[n] == b'%' {
+                                        bytes.push(
+                                            u8::from_str_radix(&tail[n + 1..n + 3], 16).unwrap(),
+                                        );
+                                        n += 3
+                                    } else {
+                                        bytes.push(raw[n]);
+                                        n += 1
+                                    }
+                                }
+                                let path = PathBuf::from(String::from_utf8(bytes).unwrap());
+                                let bytes = offers
+                                    .get("application/octet-stream")
+                                    .cloned()
+                                    .unwrap_or_else(|| b"direct-save bytes".to_vec());
+                                std::fs::write(path, bytes).unwrap();
+                            }
+                            Some(vec![xds_reply])
+                        } else {
+                            offers.get(&target_name).cloned()
+                        };
+                        if let Some(bytes) = bytes {
+                            if incr && bytes.len() > 32768 {
+                                wire.set_peer_event_mask(peer, X11EventMask::PROPERTY_CHANGED)
+                                    .unwrap();
+                                let kind = atom(&mut wire, "INCR");
+                                wire.change_peer_property(
+                                    peer,
+                                    property_atom,
+                                    kind,
+                                    &X11PropertyData::from_words(vec![bytes.len() as u32]).unwrap(),
+                                )
+                                .unwrap();
+                                pending.insert((peer.id(), property), (target_name, bytes, 0));
+                            } else {
+                                wire.change_peer_property(
+                                    peer,
+                                    property_atom,
+                                    target,
+                                    &X11PropertyData::from_bytes(bytes).unwrap(),
+                                )
+                                .unwrap();
+                            }
+                            wire.send_selection_notify(
+                                peer,
+                                X11SelectionNotifyEvent {
+                                    time_ms: request.time_ms,
+                                    requestor_window: request.requestor_window,
+                                    selection: request.selection,
+                                    target: request.target,
+                                    property: Some(property),
+                                },
+                            )
+                            .unwrap();
+                        } else {
+                            wire.send_selection_notify(
+                                peer,
+                                X11SelectionNotifyEvent {
+                                    time_ms: request.time_ms,
+                                    requestor_window: request.requestor_window,
+                                    selection: request.selection,
+                                    target: request.target,
+                                    property: None,
+                                },
+                            )
+                            .unwrap();
+                        }
+                    }
+                    X11EventKind::PropertyChanged {
+                        window,
+                        atom: property,
+                        state: X11PropertyState::Deleted,
+                        ..
+                    } => {
+                        if let Some((kind, bytes, offset)) = pending.get_mut(&(window, property)) {
+                            let next = (*offset + 16384).min(bytes.len());
+                            let target = atom(&mut wire, kind);
+                            let prop = wire.observed_atom(property).unwrap();
+                            let peer = wire.peer_window(window).unwrap();
+                            let data =
+                                X11PropertyData::from_bytes(bytes[*offset..next].to_vec()).unwrap();
+                            let _ = wire.change_peer_property(peer, prop, target, &data);
+                            let finished = *offset == bytes.len();
+                            *offset = next;
+                            if finished {
+                                pending.remove(&(window, property));
+                            }
+                        }
+                    }
+                    _ => (),
+                }
+            }
+        });
+        Self {
+            tx,
+            state,
+            thread: Some(thread),
+        }
+    }
+    fn enter(&self, scene: &Scene, label: &str, x: i16, y: i16) -> u32 {
+        let target = scene.state(label).unwrap()["surfaces"][0]["id"]
+            .as_u64()
+            .unwrap() as u32;
+        self.tx.send(DropPeerCommand::Enter(target, x, y)).unwrap();
+        target
+    }
+    fn accepted(&self) -> bool {
+        self.state.lock().unwrap()["statuses"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|s| s["accept"] == true)
+    }
+    fn finish(&self) -> Option<Value> {
+        self.state.lock().unwrap()["finished"]
+            .as_array()
+            .unwrap()
+            .last()
+            .cloned()
+    }
+}
+impl Drop for DropPeer {
+    fn drop(&mut self) {
+        let _ = self.tx.send(DropPeerCommand::Stop);
+        if let Some(t) = self.thread.take() {
+            t.join().unwrap();
+        }
+    }
+}
+#[test]
+fn native_icon_group_drag_commits_positions_once_cancels_escape_and_survives_restart() {
+    let mut scene = Scene::new();
+    input_settings(&mut scene);
+    let desktop = scene.root.join("Desktop");
+    std::fs::create_dir(&desktop).unwrap();
+    for name in ["a", "b"] {
+        std::fs::write(desktop.join(name), b"x").unwrap();
+    }
+    let _service = NativeFileManager::start(&scene);
+    scene.start("drag-icons", true);
+    input_ready(&scene, "drag-icons", 2);
+    let items = visible_files(&scene, "drag-icons");
+    let a = items
+        .iter()
+        .find(|(_, i)| i["name"] == "a")
+        .unwrap()
+        .1
+        .clone();
+    let b = items
+        .iter()
+        .find(|(_, i)| i["name"] == "b")
+        .unwrap()
+        .1
+        .clone();
+    click_icon(&scene, "drag-icons", &a, None);
+    click_icon(&scene, "drag-icons", &b, Some("ctrl"));
+    let grid = scene.state("drag-icons").unwrap()["desktop_actions"]["icons"][0]["grid"].clone();
+    let width = grid["slot"][0].as_i64().unwrap();
+    let a_bounds = a["bounds"].clone();
+    let startx = a_bounds[0].as_i64().unwrap() + 20;
+    let starty = a_bounds[1].as_i64().unwrap() + 20;
+    pointer(&scene, "drag-icons", startx, starty);
+    good(
+        scene
+            .command("xdotool")
+            .args(["mousedown", "1"])
+            .output()
+            .unwrap(),
+    );
+    pointer(&scene, "drag-icons", startx + width * 2, starty + 10);
+    std::thread::sleep(Duration::from_millis(150));
+    pointer(&scene, "drag-icons", startx + width * 2, starty + 10);
+    std::thread::sleep(Duration::from_millis(150));
+    good(
+        scene
+            .command("xdotool")
+            .args(["mouseup", "1"])
+            .output()
+            .unwrap(),
+    );
+    scene.until("Group drag persists a new pair of cells", || {
+        scene.state("drag-icons").is_some_and(|s| {
+            s["desktop_actions"]["drag_drop"]["outcomes"]
+                .as_array()
+                .is_some_and(|a| a.iter().any(|v| v["success"] == true))
+        })
+    });
+    let after = visible_files(&scene, "drag-icons");
+    assert!(
+        after
+            .iter()
+            .all(|(_, i)| i["cell"][1].as_u64().unwrap() >= 1)
+    );
+    let positions = scene.root.join("config/xfce4/desktop/icons.screen0.yaml");
+    scene.until("Drag positions reach the source YAML store", || {
+        std::fs::read_to_string(&positions).is_ok_and(|s| s.contains("col: 2"))
+    });
+    let saved = std::fs::read(&positions).unwrap();
+    let first = after[0].1.clone();
+    click_icon(&scene, "drag-icons", &first, None);
+    let bounds = &first["bounds"];
+    pointer(
+        &scene,
+        "drag-icons",
+        bounds[0].as_i64().unwrap() + 20,
+        bounds[1].as_i64().unwrap() + 20,
+    );
+    good(
+        scene
+            .command("xdotool")
+            .args(["mousedown", "1"])
+            .output()
+            .unwrap(),
+    );
+    pointer(&scene, "drag-icons", 700, 400);
+    key(&scene, &["Escape"]);
+    good(
+        scene
+            .command("xdotool")
+            .args(["mouseup", "1"])
+            .output()
+            .unwrap(),
+    );
+    std::thread::sleep(Duration::from_millis(300));
+    assert_eq!(std::fs::read(&positions).unwrap(), saved);
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+    scene.start("drag-restart", true);
+    input_ready(&scene, "drag-restart", 2);
+    assert!(
+        visible_files(&scene, "drag-restart")
+            .iter()
+            .all(|(_, i)| i["cell"][1].as_u64().unwrap() >= 1)
+    );
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(2).success());
+}
+#[test]
+fn native_uri_drop_negotiates_typed_move_and_ask_copy_without_source_delete() {
+    let mut scene = Scene::new();
+    input_settings(&mut scene);
+    let desktop = scene.root.join("Desktop");
+    std::fs::create_dir(&desktop).unwrap();
+    let src = scene.root.join("outside");
+    std::fs::write(&src, b"x").unwrap();
+    let service = NativeFileManager::start(&scene);
+    scene.start("uri-drop", true);
+    input_ready(&scene, "uri-drop", 0);
+    for ask in [false, true] {
+        let peer = DropPeer::start(
+            &scene,
+            vec![(
+                "text/uri-list",
+                format!(
+                    "{}\r\n",
+                    hexface::hex_desktop::policy::file_uri(&src).unwrap()
+                )
+                .into_bytes(),
+            )],
+            if ask {
+                vec![
+                    "XdndActionAsk",
+                    "XdndActionCopy",
+                    "XdndActionMove",
+                    "XdndActionLink",
+                ]
+            } else {
+                vec!["XdndActionCopy", "XdndActionMove"]
+            },
+            None,
+            b'E',
+            false,
+        );
+        let dest = peer.enter(&scene, "uri-drop", 400, 300);
+        scene.until("Independent URI source receives an admitted action", || {
+            peer.accepted()
+        });
+        peer.tx.send(DropPeerCommand::Drop(dest)).unwrap();
+        if ask {
+            scene.until("Drop asks which supported action to perform", || {
+                scene
+                    .state("uri-drop")
+                    .is_some_and(|s| s["desktop_actions"]["drag_drop"]["chooser"]["ready"] == true)
+            });
+            key(&scene, &["Home", "Return"]);
+        }
+        scene.until("One XDND completion reaches the independent source", || {
+            peer.finish().is_some()
+        });
+        let finish = peer.finish().unwrap();
+        assert_eq!(
+            finish["success"],
+            true,
+            "ask={ask} state={} backend={:?}",
+            scene.state("uri-drop").unwrap()["desktop_actions"],
+            service.calls()
+        );
+        assert_eq!(
+            finish["action"],
+            if ask {
+                "XdndActionCopy"
+            } else {
+                "XdndActionMove"
+            }
+        );
+        assert!(
+            !peer.state.lock().unwrap()["requests"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|v| v == "DELETE")
+        );
+    }
+    scene.until("Backend sees exactly one chosen transfer per drop", || {
+        service.calls().len() == 2
+    });
+    assert_eq!(service.calls()[0]["method"], "MoveInto");
+    assert_eq!(service.calls()[1]["method"], "CopyTo");
+    assert!(src.exists());
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+#[test]
+fn native_direct_save_and_incr_fallback_publish_complete_create_only_files() {
+    let mut scene = Scene::new();
+    input_settings(&mut scene);
+    let desktop = scene.root.join("Desktop");
+    std::fs::create_dir(&desktop).unwrap();
+    let _service = NativeFileManager::start(&scene);
+    scene.start("stream-drop", true);
+    input_ready(&scene, "stream-drop", 0);
+    for (reply, name, expected) in [
+        (b'S', Some("direct.bin"), "direct.bin"),
+        (b'F', Some("stream.bin"), "stream.bin"),
+        (b'E', None, "Dropped data"),
+    ] {
+        let bytes = vec![0xa5; 150_000];
+        let peer = DropPeer::start(
+            &scene,
+            vec![("application/octet-stream", bytes.clone())],
+            vec!["XdndActionCopy"],
+            name,
+            reply,
+            true,
+        );
+        let dest = peer.enter(&scene, "stream-drop", 500, 300);
+        scene.until("Direct-save source receives admission", || peer.accepted());
+        peer.tx.send(DropPeerCommand::Drop(dest)).unwrap();
+        scene.until(
+            "Independent source receives a truthful save completion",
+            || peer.finish().is_some(),
+        );
+        assert_eq!(peer.finish().unwrap()["success"], true);
+        assert_eq!(std::fs::read(desktop.join(expected)).unwrap(), bytes);
+        if name.is_some() {
+            let uri = peer.state.lock().unwrap()["xds_uris"][0]
+                .as_str()
+                .unwrap()
+                .to_owned();
+            assert!(uri.contains(".hex-desktop-drop-"));
+        }
+    }
+    assert!(std::fs::read_dir(&desktop).unwrap().all(|p| {
+        !p.unwrap()
+            .file_name()
+            .to_string_lossy()
+            .starts_with(".hex-desktop-drop-")
+    }));
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+
+#[test]
+fn native_drop_leave_cancel_errors_malformed_names_and_oversized_streams_do_not_mutate_files() {
+    let mut scene = Scene::new();
+    input_settings(&mut scene);
+    let desktop = scene.root.join("Desktop");
+    std::fs::create_dir(&desktop).unwrap();
+    let outside = scene.root.join("outside");
+    std::fs::write(&outside, b"keep").unwrap();
+    let service = NativeFileManager::start(&scene);
+    scene.start("drop-errors", true);
+    input_ready(&scene, "drop-errors", 0);
+    let uri = format!(
+        "{}\r\n",
+        hexface::hex_desktop::policy::file_uri(&outside).unwrap()
+    )
+    .into_bytes();
+    {
+        let peer = DropPeer::start(
+            &scene,
+            vec![("text/uri-list", uri.clone())],
+            vec!["XdndActionCopy", "XdndActionMove"],
+            None,
+            b'E',
+            false,
+        );
+        let dest = peer.enter(&scene, "drop-errors", 400, 300);
+        scene.until("Leaving source was first admitted", || peer.accepted());
+        peer.tx.send(DropPeerCommand::Leave(dest)).unwrap();
+        scene.until("Leave retires cached URI qualification", || {
+            scene
+                .state("drop-errors")
+                .is_some_and(|s| s["desktop_actions"]["drag_drop"]["incoming"].is_null())
+        });
+        assert!(peer.finish().is_none());
+    }
+    {
+        let peer = DropPeer::start(
+            &scene,
+            vec![("text/uri-list", uri.clone())],
+            vec!["XdndActionAsk", "XdndActionCopy", "XdndActionMove"],
+            None,
+            b'E',
+            false,
+        );
+        let dest = peer.enter(&scene, "drop-errors", 400, 300);
+        scene.until("Ask source admitted", || peer.accepted());
+        peer.tx.send(DropPeerCommand::Drop(dest)).unwrap();
+        scene.until("Ask chooser grabs are ready", || {
+            scene
+                .state("drop-errors")
+                .is_some_and(|s| s["desktop_actions"]["drag_drop"]["chooser"]["ready"] == true)
+        });
+        key(&scene, &["Escape"]);
+        scene.until("Escape returns a negative completion", || {
+            peer.finish().is_some()
+        });
+        assert_eq!(peer.finish().unwrap()["success"], false);
+    }
+    for (offers, name, reply, incr) in [
+        (
+            vec![("text/uri-list", b"file:///bad%00name".to_vec())],
+            None,
+            b'E',
+            false,
+        ),
+        (
+            vec![("application/octet-stream", b"no save".to_vec())],
+            Some("../escape"),
+            b'S',
+            false,
+        ),
+        (
+            vec![("application/octet-stream", b"no save".to_vec())],
+            Some("error.bin"),
+            b'E',
+            false,
+        ),
+        (
+            vec![("application/octet-stream", vec![0; 1024 * 1024 + 1])],
+            None,
+            b'E',
+            true,
+        ),
+    ] {
+        let peer = DropPeer::start(&scene, offers, vec!["XdndActionCopy"], name, reply, incr);
+        let dest = peer.enter(&scene, "drop-errors", 400, 300);
+        peer.tx.send(DropPeerCommand::Drop(dest)).unwrap();
+        scene.until("Invalid drop receives one negative completion", || {
+            peer.finish().is_some()
+        });
+        assert_eq!(peer.finish().unwrap()["success"], false);
+        assert_eq!(
+            peer.state.lock().unwrap()["finished"]
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
+    }
+    assert!(service.calls().is_empty());
+    assert_eq!(std::fs::read(&outside).unwrap(), b"keep");
+    assert_eq!(std::fs::read_dir(&desktop).unwrap().count(), 0);
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+#[test]
+fn native_link_executable_and_trash_drops_use_distinct_qualified_backend_methods() {
+    let mut scene = Scene::new();
+    input_settings(&mut scene);
+    let desktop = scene.root.join("Desktop");
+    std::fs::create_dir(&desktop).unwrap();
+    std::fs::write(
+        desktop.join("receiver.desktop"),
+        b"[Desktop Entry]\nType=Application\nName=Receiver\nExec=/usr/bin/true\n",
+    )
+    .unwrap();
+    let outside = scene.root.join("outside");
+    std::fs::write(&outside, b"keep").unwrap();
+    let service = NativeFileManager::start(&scene);
+    scene.start("drop-targets", true);
+    input_ready(&scene, "drop-targets", 1);
+    for (action, point, method) in [
+        ("XdndActionLink", [400, 300], "LinkInto"),
+        (
+            "XdndActionPrivate",
+            {
+                let item = visible_files(&scene, "drop-targets")[0].1.clone();
+                [
+                    item["bounds"][0].as_i64().unwrap() as i16 + 20,
+                    item["bounds"][1].as_i64().unwrap() as i16 + 20,
+                ]
+            },
+            "Execute",
+        ),
+    ] {
+        let peer = DropPeer::start(
+            &scene,
+            vec![(
+                "text/uri-list",
+                format!(
+                    "{}\r\n",
+                    hexface::hex_desktop::policy::file_uri(&outside).unwrap()
+                )
+                .into_bytes(),
+            )],
+            vec![action],
+            None,
+            b'E',
+            false,
+        );
+        let dest = peer.enter(&scene, "drop-targets", point[0], point[1]);
+        scene.until("Typed drop target is admitted", || peer.accepted());
+        peer.tx.send(DropPeerCommand::Drop(dest)).unwrap();
+        scene.until("Typed drop completes", || peer.finish().is_some());
+        assert_eq!(
+            peer.finish().unwrap()["success"],
+            true,
+            "{}",
+            scene.state("drop-targets").unwrap()["desktop_actions"]["drag_drop"]
+        );
+        assert_eq!(peer.finish().unwrap()["action"], action);
+        assert_eq!(service.calls().last().unwrap()["method"], method);
+    }
+    good(xfconf_query(
+        &scene,
+        &["-p", "/desktop-icons/file-icons/show-trash", "-s", "true"],
+    ));
+    scene.until("Trash target appears", || {
+        icon_items(&scene, "drop-targets")
+            .iter()
+            .any(|i| i["uri"] == "trash:///" && i["bounds"][2].as_i64().unwrap_or(0) > 20)
+    });
+    let trash = icon_items(&scene, "drop-targets")
+        .into_iter()
+        .find(|i| i["uri"] == "trash:///")
+        .unwrap();
+    let peer = DropPeer::start(
+        &scene,
+        vec![(
+            "text/uri-list",
+            format!(
+                "{}\r\n",
+                hexface::hex_desktop::policy::file_uri(&outside).unwrap()
+            )
+            .into_bytes(),
+        )],
+        vec!["XdndActionMove"],
+        None,
+        b'E',
+        false,
+    );
+    let dest = peer.enter(
+        &scene,
+        "drop-targets",
+        trash["bounds"][0].as_i64().unwrap() as i16 + 20,
+        trash["bounds"][1].as_i64().unwrap() as i16 + 20,
+    );
+    scene.until("Trash move is admitted", || peer.accepted());
+    peer.tx.send(DropPeerCommand::Drop(dest)).unwrap();
+    scene.until("Trash request completes", || peer.finish().is_some());
+    assert_eq!(peer.finish().unwrap()["success"], true);
+    assert_eq!(service.calls().last().unwrap()["method"], "MoveToTrash");
+    assert!(outside.exists());
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+
+#[test]
+fn native_icon_drag_between_outputs_preserves_ownership_and_restart_positions() {
+    let mut scene = Scene::new();
+    let server = fakes::FakeXorg::start_with_root(
+        &[
+            fakes::FakeXorgDevice::Keyboard,
+            fakes::FakeXorgDevice::Mouse,
+        ],
+        &scene.root.join("drag-xorg"),
+    );
+    scene.display = server.name();
+    server.tool_ok("xrandr", &["--addmode", "DUMMY1", "640x480"]);
+    server.tool_ok(
+        "xrandr",
+        &[
+            "--output",
+            "DUMMY0",
+            "--mode",
+            "640x480",
+            "--pos",
+            "0x0",
+            "--primary",
+            "--output",
+            "DUMMY1",
+            "--mode",
+            "640x480",
+            "--pos",
+            "640x0",
+            "--fb",
+            "1280x480",
+        ],
+    );
+    input_settings(&mut scene);
+    let desktop = scene.root.join("Desktop");
+    std::fs::create_dir(&desktop).unwrap();
+    std::fs::write(desktop.join("moving"), b"untouched").unwrap();
+    let _service = NativeFileManager::start(&scene);
+    scene.start("cross-drag", true);
+    input_ready(&scene, "cross-drag", 1);
+    let mut native = observe(&scene);
+    let output = native
+        .discover_outputs(&Default::default())
+        .unwrap()
+        .outputs
+        .into_iter()
+        .find(|o| o.name == "DUMMY1")
+        .unwrap();
+    native
+        .set_output_scale(output.id, hexface::ScaleFactor::new(5, 4).unwrap())
+        .unwrap();
+    native.synchronize().unwrap();
+    scene.until("Receiving desktop adopts fractional scale", || {
+        scene.state("cross-drag").is_some_and(|s| {
+            s["surfaces"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|v| v["scale"]["numerator"] == 5 && v["scale"]["denominator"] == 4)
+        })
+    });
+    let original = visible_files(&scene, "cross-drag");
+    assert_eq!(original[0].0, "DUMMY0");
+    let bounds = &original[0].1["bounds"];
+    let x = bounds[0].as_i64().unwrap() + 20;
+    let y = bounds[1].as_i64().unwrap() + 20;
+    let motion = |x: i64, y: i64| {
+        good(
+            scene
+                .command("xdotool")
+                .args(["mousemove", &x.to_string(), &y.to_string()])
+                .output()
+                .unwrap(),
+        );
+    };
+    motion(x, y);
+    good(
+        scene
+            .command("xdotool")
+            .args(["mousedown", "1"])
+            .output()
+            .unwrap(),
+    );
+    motion(x + 40, y + 10);
+    std::thread::sleep(Duration::from_millis(180));
+    scene.until("Native source drag is active", || {
+        scene
+            .state("cross-drag")
+            .is_some_and(|s| !s["desktop_actions"]["drag_drop"]["source"].is_null())
+    });
+    motion(900, 180);
+    scene.until("Receiving output sees current native motion", || {
+        motion(901, 180);
+        scene
+            .state("cross-drag")
+            .is_some_and(|s| s["desktop_actions"]["drag_drop"]["incoming"]["output"] == "DUMMY1")
+    });
+    std::thread::sleep(Duration::from_millis(180));
+    good(
+        scene
+            .command("xdotool")
+            .args(["mouseup", "1"])
+            .output()
+            .unwrap(),
+    );
+    scene.until("Cross-output placement is saved and acknowledged", || {
+        let items = visible_files(&scene, "cross-drag");
+        items.len() == 1
+            && items[0].0 == "DUMMY1"
+            && scene.state("cross-drag").is_some_and(|s| {
+                s["desktop_actions"]["drag_drop"]["outcomes"]
+                    .as_array()
+                    .is_some_and(|a| a.iter().any(|v| v["success"] == true))
+            })
+    });
+    let cell = visible_files(&scene, "cross-drag")[0].1["cell"].clone();
+    assert_eq!(std::fs::read(desktop.join("moving")).unwrap(), b"untouched");
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+    scene.start("cross-restart", true);
+    input_ready(&scene, "cross-restart", 1);
+    let items = visible_files(&scene, "cross-restart");
+    assert_eq!(items[0].0, "DUMMY1");
+    assert_eq!(items[0].1["cell"], cell);
+    // Removing the receiving output during Ask retires the receipt and its popup.
+    let outside = scene.root.join("external-drop");
+    std::fs::write(&outside, b"preserved").unwrap();
+    let peer = DropPeer::start(
+        &scene,
+        vec![(
+            "text/uri-list",
+            format!(
+                "{}\r\n",
+                hexface::hex_desktop::policy::file_uri(&outside).unwrap()
+            )
+            .into_bytes(),
+        )],
+        vec!["XdndActionAsk", "XdndActionCopy", "XdndActionMove"],
+        None,
+        b'E',
+        false,
+    );
+    let target = output_window(&scene, "cross-restart", "DUMMY1").unwrap() as u32;
+    peer.tx
+        .send(DropPeerCommand::Enter(target, 1100, 300))
+        .unwrap();
+    scene.until("Secondary output admits Ask", || peer.accepted());
+    peer.tx.send(DropPeerCommand::Drop(target)).unwrap();
+    scene.until("Secondary Ask popup is ready", || {
+        scene
+            .state("cross-restart")
+            .is_some_and(|s| s["desktop_actions"]["drag_drop"]["chooser"]["ready"] == true)
+    });
+    server.tool_ok("xrandr", &["--output", "DUMMY1", "--off"]);
+    scene.until("Removed output refuses the pending drop", || {
+        peer.finish().is_some()
+    });
+    assert_eq!(peer.finish().unwrap()["success"], false);
+    assert_eq!(std::fs::read(&outside).unwrap(), b"preserved");
+    scene.until("Existing icon survives output removal exactly once", || {
+        visible_files(&scene, "cross-restart").len() == 1
+    });
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(2).success());
+}
+
+#[test]
+fn native_ask_drop_revalidates_source_owner_and_replaced_destination() {
+    let mut scene = Scene::new();
+    input_settings(&mut scene);
+    let desktop = scene.root.join("Desktop");
+    std::fs::create_dir(&desktop).unwrap();
+    let folder = desktop.join("folder");
+    std::fs::create_dir(&folder).unwrap();
+    let outside = scene.root.join("outside");
+    std::fs::write(&outside, b"unchanged").unwrap();
+    let service = NativeFileManager::start(&scene);
+    scene.start("ask-revalidate", true);
+    input_ready(&scene, "ask-revalidate", 1);
+    let offers = || {
+        vec![(
+            "text/uri-list",
+            format!(
+                "{}\r\n",
+                hexface::hex_desktop::policy::file_uri(&outside).unwrap()
+            )
+            .into_bytes(),
+        )]
+    };
+    for replace_owner in [true, false] {
+        let peer = DropPeer::start(
+            &scene,
+            offers(),
+            vec!["XdndActionAsk", "XdndActionCopy", "XdndActionMove"],
+            None,
+            b'E',
+            false,
+        );
+        let point = if replace_owner {
+            [400, 300]
+        } else {
+            let item = visible_files(&scene, "ask-revalidate")[0].1.clone();
+            [
+                item["bounds"][0].as_i64().unwrap() as i16 + 20,
+                item["bounds"][1].as_i64().unwrap() as i16 + 20,
+            ]
+        };
+        let dest = peer.enter(&scene, "ask-revalidate", point[0], point[1]);
+        scene.until("Ask action admitted", || peer.accepted());
+        peer.tx.send(DropPeerCommand::Drop(dest)).unwrap();
+        scene.until("Ask chooser ready", || {
+            scene
+                .state("ask-revalidate")
+                .is_some_and(|s| s["desktop_actions"]["drag_drop"]["chooser"]["ready"] == true)
+        });
+        let successor = if replace_owner {
+            Some(DropPeer::start(
+                &scene,
+                offers(),
+                vec!["XdndActionCopy"],
+                None,
+                b'E',
+                false,
+            ))
+        } else {
+            std::fs::rename(&folder, desktop.join("retired-folder")).unwrap();
+            std::fs::create_dir(&folder).unwrap();
+            None
+        };
+        key(&scene, &["Home", "Return"]);
+        scene.until("Stale Ask receipt receives a negative completion", || {
+            peer.finish().is_some()
+        });
+        assert_eq!(peer.finish().unwrap()["success"], false);
+        drop(successor);
+    }
+    assert!(service.calls().is_empty());
+    assert_eq!(std::fs::read(&outside).unwrap(), b"unchanged");
+    assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 0);
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
 }

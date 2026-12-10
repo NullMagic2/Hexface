@@ -2018,13 +2018,13 @@
   },
   "current_implementation": {
     "date": "2026-12-10",
-    "local_commit": "23937a4",
+    "local_commit": "383072d",
     "contracts_total": 64,
-    "implemented": 35,
+    "implemented": 37,
     "partial": 1,
-    "gap": 28,
-    "implementation_percent": 55.46875,
+    "gap": 26,
+    "implementation_percent": 58.59375,
     "testing_counts": false,
-    "note": "XD01–XD35 implemented on installed-SDK X11; XD39 partial transfer client. M01–M04 100%, M05 43.75%, overall55.5%. External launcher/editor and file-manager UI/engines retain separate authority; remaining creation/clipboard/trash/device/menu/accessibility UI and native Wayland stay separate. Testing adds no implementation credit."
+    "note": "XD01–XD37 implemented on installed-SDK X11; XD39 partial. M01–M04 100%, M05 68.75%, overall 58.6%. Editor/file-manager UI and engines remain delegated; remaining clipboard/trash/device/menu/accessibility policy and native Wayland stay separate. Local creation is bounded. Testing earns zero implementation credit."
   }
 }

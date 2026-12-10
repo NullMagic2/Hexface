@@ -75,7 +75,7 @@
       "source_files_verified": 337,
       "planned_contracts": 64,
       "milestones": 9,
-      "implementation_percent": 53.90625,
+      "implementation_percent": 58.59375,
       "native_wayland": "Intended target; XD57–XD64 track missing backend/compositor/platform work. Current runnable backend remains X11.",
       "unbaselined_components": [
         "U03",
@@ -119,16 +119,19 @@
         "XD31",
         "XD32",
         "XD33",
-        "XD34"
+        "XD34",
+        "XD35",
+        "XD36",
+        "XD37"
       ],
       "partial_contracts": [
         "XD39"
       ],
-      "gap_contracts": 29,
-      "local_implementation_commit": "154e205",
+      "gap_contracts": 26,
+      "local_implementation_commit": "383072d",
       "validation": {
         "hex_desktop_options": 3,
-        "hex_desktop_native": 70,
+        "hex_desktop_native": 72,
         "hex_desktop_policy": 3,
         "hex_desktop_monitors": 1,
         "hex_desktop_settings": 6,
@@ -137,19 +140,28 @@
         "hex_desktop_loader": 8,
         "hex_desktop_spanning": 2,
         "hex_desktop_cycling": 14,
-        "main_and_original_tree": "177 scoped checks passed across the mirrored trees:70 native and107 model/protocol. The actual installed editor creates a link via its private dialog; source copies are byte-identical and both builds use installed HexTk. Private X11/Xfconf/D-Bus/editor roots avoid host desktop/settings mutation.",
+        "main_and_original_tree": "Mirrored sources match. Recorded inventory is 202 scoped scenarios (72 native and 130 model/protocol) across prior receipts and the latest follow-up. Latest focused run: 39 model/protocol plus three private native workflows passed. Unrelated full suites were not rerun. Both builds resolve installed HexTk; private fixtures avoid host desktop/settings mutation.",
         "testing_counts_as_implementation": false,
         "hex_desktop_files": 10,
         "hex_desktop_layout": 8,
         "hex_desktop_thumbnails": 4,
         "hex_desktop_interactions": 9,
         "hex_desktop_input": 6,
-        "native_suite_execution": "Serial native suite passed69/70; the cross-output case exposed an installed-SDK release/pending-status race. After the placement fixture was constrained to settled negotiation, that case passed separately. These receipts qualify70 distinct current native scenarios; rapid-release recovery remains explicitly unqualified SDK work. Together with107 model/protocol scenarios,177 scoped scenarios passed. Tests add no implementation credit.",
+        "native_suite_execution": "Prior native receipt: 69 serial scenarios passed; the source cross-output case passed separately after its fixture was constrained to settled negotiation. XD36/XD37 add two focused native workflows. These receipts cover 72 current scoped native scenarios, not exhaustive SDK source timing parity.",
         "hex_desktop_dnd": 10,
         "hex_desktop_launchers": 6,
-        "hex_desktop_file_actions": 10
+        "hex_desktop_file_actions": 14,
+        "default_applications": 8,
+        "hex_desktop_creation": 6,
+        "hex_desktop_rename": 5,
+        "latest_focused_run": {
+          "model_and_protocol": 39,
+          "private_native_workflows": 3,
+          "passed": 42,
+          "scope": "XD35 service-isolation audit plus XD36 creation and XD37 rename; these focused checks exclude testing from implementation credit."
+        }
       },
-      "limitations": "XD01–XD34 are implemented on the current installed-SDK X11 target. XD32 is a Rust client of the qualified external Exo editor; its UI remains external. Creation uses bounded private staging/create-only publication; edits preserve returned fields/mode, retain original-content backups, and can still race an unrelated writer at the final POSIX rename check. Extended trust metadata is not copied. Native URL completion acknowledges editor startup; final save/cancel/failure is separate. XD33/XD34 own typed file/MIME/executable clients, leaving backend trust/conflict/progress and operation engines delegated. Fallback never retries uncertain issuance. XD39 remains partial; remaining file/device/clipboard/menu/accessibility UI and native Wayland stay open. Testing adds no implementation credit. Observed installed-SDK limitation: managed source release can overtake a pending XDND status reply and remain Dragging after grab retirement. Native placement checks qualify settled negotiated drops; rapid-release recovery and exhaustive source timing parity remain SDK work. XD32 receiving/editor integration does not replace that state machine.",
+      "limitations": "XD01–XD37 are implemented on the current installed-SDK X11 target. XD32 is a Rust client of the qualified external Exo editor; its UI remains external. Creation uses bounded private staging/create-only publication; edits preserve returned fields/mode, retain original-content backups, and can still race an unrelated writer at the final POSIX rename check. Extended trust metadata is not copied. Native URL completion acknowledges editor startup; final save/cancel/failure is separate. XD33/XD34 own typed file/MIME/executable clients, leaving backend trust/conflict/progress and operation engines delegated. Fallback never retries uncertain issuance. XD39 remains partial; remaining clipboard/trash/device/menu/accessibility UI and native Wayland stay open. Testing adds no implementation credit. Observed installed-SDK limitation: managed source release can overtake a pending XDND status reply and remain Dragging after grab retirement. Native placement checks qualify settled negotiated drops; rapid-release recovery and exhaustive source timing parity remain SDK work. XD32 receiving/editor integration does not replace that state machine. XD35 delegates chooser/default/properties dialogs to qualified services and never infers persisted defaults from admission. XD36 implements bounded local creation, honoring kernel umask/default ACLs for new folders/empty files. XD37 delegates rename dialogs/I/O and reconciles observed stable identities and saved position keys. Read-only/failed position publication is separate from backend operation admission.",
       "launcher_editor_capability": {
         "binary": "/usr/bin/exo-desktop-item-edit",
         "override": "HEX_DESKTOP_LAUNCHER_EDITOR absolute executable path",
@@ -201,11 +213,11 @@
       "sdk_manifest_sha256": "29f6589695e57e9e25b0b3d12b023a2ff1b11326953d471c88f1f90c85aaec38",
       "cargo_lock_sha256": "7763e3f3346a97becdd83c4f2209349130eb790a5aaf149037ddbab1a3f1f8a0",
       "binaries": {
-        "hextk-desktop-session": "5e831c0dc471ff4a672a087eeb6e95814dfbf13640f715603a2be6138999ac55",
-        "hextk-display-scaling": "d49207725832697fb89aa3c1c57709527b07bf6dd8c27635b6150681e97396da",
-        "hexface-session-logout": "873e634762e20812278fbf7387955e880dca33adb38109071b5a0f06a85c15fc",
-        "hexface-session-settings": "a1ae5ab7264324b0be6254d45a030e61864fb5695d1d56dade65703d370e0bea",
-        "hex-desktop": "2b2f0fb61d599a1f2d68cf9073a4fd2dd2f28b938c06620ab11a547abba8b383"
+        "hextk-desktop-session": "5371efc4ab3c4432b33ba57abd2ef75a0d28f3e45a1dcfd5a6d151ecde1e08eb",
+        "hextk-display-scaling": "f16834f7e35b2db69ce8a8c49b685f7dbbe8605eac16d88f9ccb1e85546b6a55",
+        "hexface-session-logout": "60e27108bde58cfdbb68f71db7c1364f7f9d9228d12c7b16bca8846380c6db69",
+        "hexface-session-settings": "cc1638a19a8b5cd8735e831533362030efa055efe336d3217d98697dbf5b4d5a",
+        "hex-desktop": "d1f49be4f4a3e395a3d975f1c22eb69f19aaa959eedcc2ca99f364d6410d2202"
       }
     },
     "release_size": {

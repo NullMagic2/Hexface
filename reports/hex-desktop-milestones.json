@@ -4,7 +4,7 @@
   "hextk_version": "0.5.0",
   "hextk_git_head": "88cb20b4e681acba2504e4c7022d7960468b95c7",
   "desktop_name": "hex-desktop",
-  "scope": "Track hex-desktop against frozen xfdesktop4.20.3 and installed HexTk0.5.0. The64-contract inventory spans nine milestones: XD01–XD35 implemented; XD39 partial;28 gaps. The current standalone desktop runs on Linux/X11; native Wayland is XD57–XD64. External editor and file-manager clients preserve delegated authority; source acquisition/testing add no implementation credit.",
+  "scope": "Track hex-desktop against frozen xfdesktop 4.20.3 and installed HexTk 0.5.0. The 64-contract inventory spans nine milestones: XD01–XD37 implemented; XD39 partial; 26 gaps. The current runnable backend is Linux/X11; native Wayland is XD57–XD64. Qualified editor/file-manager clients retain delegated authority; source acquisition and testing earn zero implementation credit.",
   "baseline": [
     {
       "id": "desktop",
@@ -1385,7 +1385,7 @@
     },
     "reports/hex-desktop-source-baseline.json": {
       "path": "reports/hex-desktop-source-baseline.json",
-      "sha256": "244efc40c336127a0d765493611e6ecfd1c4c5715d5e87235b10b4fbd1c2ab25",
+      "sha256": "89dfca25cc94b327e3d5985f4387d758ea9d997d3c8080e312f2bd1d02d5f9cc",
       "anchors": [
         {
           "text": "\"archive_sha256\":",
@@ -1417,7 +1417,7 @@
     },
     "hex-desktop/mod.rs": {
       "path": "hex-desktop/mod.rs",
-      "sha256": "dcdc2557a5411e2349ac95835a813238c04ef00bf857e0beadb630e128099f90",
+      "sha256": "8ef2b783c0aa717101e2e48dd4b893e28460e13bd8b101261f1f65811402442a",
       "anchors": [
         {
           "text": "pub fn command(",
@@ -1535,7 +1535,7 @@
     },
     "apps/hexface/tests/hex_desktop_native.rs": {
       "path": "apps/hexface/tests/hex_desktop_native.rs",
-      "sha256": "7da09f4f2c911eed3746cd8fc7a1a970009c61615e1537a470a414f67e79a47c",
+      "sha256": "1c1b570cca1c3430626c04f7f9f88d216e9a12e57c56b0b55a2f5f87582fd68c",
       "anchors": [
         {
           "text": "fn startup_information_and_remote_only_failures_never_claim_a_desktop(",
@@ -1755,79 +1755,87 @@
         },
         {
           "text": "fn native_click_activation_honors_single_double_hover_and_literal_backend_receipts",
-          "line": 5795
+          "line": 5855
         },
         {
           "text": "fn native_keyboard_search_accel_overrides_and_multi_open_follow_selected_ids",
-          "line": 5895
+          "line": 5955
         },
         {
           "text": "fn native_context_menus_keep_targets_cancel_stale_files_and_return_desktop_focus",
-          "line": 5980
+          "line": 6040
         },
         {
           "text": "fn native_file_activation_protocol_rejects_stale_owners_targets_denials_and_uncertain_retries",
-          "line": 6044
+          "line": 6104
         },
         {
           "text": "fn native_icon_group_drag_commits_positions_once_cancels_escape_and_survives_restart",
-          "line": 6432
+          "line": 6492
         },
         {
           "text": "fn native_icon_drag_between_outputs_preserves_ownership_and_restart_positions",
-          "line": 6882
+          "line": 6942
         },
         {
           "text": "fn native_uri_drop_negotiates_typed_move_and_ask_copy_without_source_delete",
-          "line": 6540
+          "line": 6600
         },
         {
           "text": "fn native_link_executable_and_trash_drops_use_distinct_qualified_backend_methods",
-          "line": 6780
+          "line": 6840
         },
         {
           "text": "fn native_ask_drop_revalidates_source_owner_and_replaced_destination",
-          "line": 7058
+          "line": 7118
         },
         {
           "text": "fn native_drop_leave_cancel_errors_malformed_names_and_oversized_streams_do_not_mutate_files",
-          "line": 6675
+          "line": 6735
         },
         {
           "text": "fn native_direct_save_and_incr_fallback_publish_complete_create_only_files",
-          "line": 6625
+          "line": 6685
         },
         {
           "text": "fn native_browser_url_drop_",
-          "line": 7174
+          "line": 7234
         },
         {
           "text": "fn native_launcher_create_edit_",
-          "line": 7239
+          "line": 7299
         },
         {
           "text": "fn native_url_cancel_refusal_",
-          "line": 7343
+          "line": 7403
         },
         {
           "text": "fn native_installed_editor_",
-          "line": 7467
+          "line": 7527
         },
         {
           "text": "fn native_file_context_reveal_",
-          "line": 7398
+          "line": 7458
         },
         {
           "text": "fn native_file_activation_protocol_",
-          "line": 6044
+          "line": 6104
         },
         {
           "text": "fn native_click_activation_",
-          "line": 5795
+          "line": 5855
         },
         {
           "text": "fn native_keyboard_search_",
-          "line": 5895
+          "line": 5955
+        },
+        {
+          "text": "fn native_creation_prompt_",
+          "line": 7698
+        },
+        {
+          "text": "fn native_single_bulk_",
+          "line": 7855
         }
       ]
     },
@@ -1899,187 +1907,215 @@
     },
     "hex-desktop/actions.rs": {
       "path": "hex-desktop/actions.rs",
-      "sha256": "31704edb878de65f48756fe7d2cba66d491dd92b3078b2f41bff984e93c869b5",
+      "sha256": "234c66e936b9e1eb806189b4eceecfa2745a3afb5433b7e268ccda2091cdad7a",
       "anchors": [
         {
           "text": "pub(super) fn next(",
-          "line": 2019
+          "line": 2341
         },
         {
           "text": "pub(super) fn arrange(",
-          "line": 1838
+          "line": 2160
         },
         {
           "text": "pub(super) fn popup(",
-          "line": 2456
+          "line": 2778
         },
         {
           "text": "pub(super) fn callbacks(",
-          "line": 3048
+          "line": 3460
         },
         {
           "text": "grab_info_libgtk_only()",
-          "line": 2747
+          "line": 3132
         },
         {
           "text": "pub(super) fn reconcile_views(",
-          "line": 447
+          "line": 482
         },
         {
           "text": "pub(super) fn close(",
-          "line": 3201
+          "line": 3632
         },
         {
           "text": "pub(super) fn apply_settings(",
-          "line": 301
+          "line": 333
         },
         {
           "text": "fn cycle_specs(",
-          "line": 1899
+          "line": 2221
         },
         {
           "text": "pub(super) fn retire_views(",
-          "line": 3186
+          "line": 3614
         },
         {
           "text": "pub(super) fn update_workspaces(",
-          "line": 286
+          "line": 318
         },
         {
           "text": "fn backdrop_prefix(",
-          "line": 374
+          "line": 406
         },
         {
           "text": "pub(super) fn wallpaper_style(",
-          "line": 2240
+          "line": 2562
         },
         {
           "text": "fn span_prefix(",
-          "line": 365
+          "line": 397
         },
         {
           "text": "pub(super) fn observe_backdrop_outputs(",
-          "line": 354
+          "line": 386
         },
         {
           "text": "pub(super) fn finished_wallpaper(",
-          "line": 2231
+          "line": 2553
         },
         {
           "text": "fn publish_cycle(",
-          "line": 2077
+          "line": 2399
         },
         {
           "text": "fn qualify_cycle(",
-          "line": 1989
+          "line": 2311
         },
         {
           "text": "pub(super) fn poll_cycles(",
-          "line": 2060
+          "line": 2382
         },
         {
           "text": "fn watch_files(",
-          "line": 486
+          "line": 522
         },
         {
           "text": "pub(super) fn poll_files(",
-          "line": 509
+          "line": 545
         },
         {
           "text": "fn visibility(",
-          "line": 640
+          "line": 703
         },
         {
           "text": "fn refresh_icons(",
-          "line": 1033
+          "line": 1096
         },
         {
           "text": "theme.rescan_if_needed()?;",
-          "line": 624
+          "line": 687
         },
         {
           "text": "pub(super) fn status(",
-          "line": 3183
+          "line": 3611
         },
         {
           "text": "fn resolve_layouts(",
-          "line": 734
+          "line": 797
         },
         {
           "text": "fn open_layout(",
-          "line": 846
+          "line": 909
         },
         {
           "text": "fn layout_responses(",
-          "line": 951
+          "line": 1014
         },
         {
           "text": "fn icon_mode(",
-          "line": 325
+          "line": 357
         },
         {
           "text": "fn input_intents(",
-          "line": 2901
+          "line": 3289
         },
         {
           "text": "Request::WindowIcon(_, expected, output, action)",
-          "line": 3121
+          "line": 3540
         },
         {
           "text": "view.scroll.selection(",
-          "line": 1421
+          "line": 1484
         },
         {
           "text": "fn input_intents(",
-          "line": 2901
+          "line": 3289
         },
         {
           "text": "fn submit_files(",
-          "line": 2788
+          "line": 3176
         },
         {
           "text": "fn finish_popup(",
-          "line": 2883
+          "line": 3271
         },
         {
           "text": "fn popup_files_current(",
-          "line": 2861
+          "line": 3249
         },
         {
           "text": "fn commit_drag",
-          "line": 1742
+          "line": 2064
         },
         {
           "text": "if let Some((ticket, before, expected))",
-          "line": 557
+          "line": 593
         },
         {
           "text": "fn launcher_item",
-          "line": 1554
+          "line": 1876
         },
         {
           "text": "fn start_launcher",
-          "line": 1578
+          "line": 1900
         },
         {
           "text": "fn poll_launchers",
-          "line": 1617
+          "line": 1939
         },
         {
           "text": "fn place_launcher",
-          "line": 1687
+          "line": 2009
         },
         {
           "text": "fn dispatch_file_operation",
-          "line": 2806
+          "line": 3194
         },
         {
           "text": "fn caps",
-          "line": 2779
+          "line": 3164
         },
         {
           "text": "fn submit_files",
-          "line": 2788
+          "line": 3176
+        },
+        {
+          "text": "InputAction::SetDefaultApp =>",
+          "line": 2952
+        },
+        {
+          "text": "fn start_creation",
+          "line": 1684
+        },
+        {
+          "text": "fn template_nodes",
+          "line": 1655
+        },
+        {
+          "text": "fn poll_creation",
+          "line": 1749
+        },
+        {
+          "text": "fn record_creation",
+          "line": 1725
+        },
+        {
+          "text": "fn start_rename",
+          "line": 1854
+        },
+        {
+          "text": "super::rename::carry_positions",
+          "line": 653
         }
       ]
     },
@@ -3353,7 +3389,7 @@
     },
     "hex-desktop/input.rs": {
       "path": "hex-desktop/input.rs",
-      "sha256": "05c5424a3f5b774632029ff0aaa877297668ba8d4393ebeeceebebf0e83a0e63",
+      "sha256": "3e33cb98cf5808035ddf77d21c610183260d6c1dbd46d090ad148387afb49bb9",
       "anchors": [
         {
           "text": "pub enum Action {",
@@ -3365,25 +3401,37 @@
         },
         {
           "text": "pub fn available(",
-          "line": 310
+          "line": 311
         },
         {
           "text": "pub struct Search {",
-          "line": 331
+          "line": 334
         },
         {
           "text": "pub struct Activation {",
-          "line": 376
+          "line": 379
         },
         {
           "text": "pub fn menu_actions(",
-          "line": 423
+          "line": 426
+        },
+        {
+          "text": "pub enum Action",
+          "line": 6
+        },
+        {
+          "text": "pub fn available",
+          "line": 311
+        },
+        {
+          "text": "pub fn menu_actions",
+          "line": 426
         }
       ]
     },
     "hex-desktop/file_actions.rs": {
       "path": "hex-desktop/file_actions.rs",
-      "sha256": "2f549f75d3b84eb4756b1bde404d37fc4f44294b415ed23570478355543733a2",
+      "sha256": "d3e49e69fd76a5fd23e9ba212b39823bbf226aeb68182054572f89d479b6fef0",
       "anchors": [
         {
           "text": "pub struct Target {",
@@ -3399,7 +3447,7 @@
         },
         {
           "text": "pub struct Worker {",
-          "line": 582
+          "line": 601
         },
         {
           "text": "fn owner_for",
@@ -3411,7 +3459,7 @@
         },
         {
           "text": "pub fn submit_operation",
-          "line": 712
+          "line": 731
         },
         {
           "text": "fn invoke",
@@ -3424,6 +3472,14 @@
         {
           "text": "pub struct Target",
           "line": 26
+        },
+        {
+          "text": "let prefer_legacy_properties",
+          "line": 396
+        },
+        {
+          "text": "let needs_fdo",
+          "line": 399
         }
       ]
     },
@@ -3744,12 +3800,28 @@
         {
           "text": "fn is_a",
           "line": 414
+        },
+        {
+          "text": "Operation::Properties =>",
+          "line": 217
+        },
+        {
+          "text": "Operation::OpenWith {",
+          "line": 232
+        },
+        {
+          "text": "Operation::Rename =>",
+          "line": 248
+        },
+        {
+          "text": "Operation::BulkRename =>",
+          "line": 255
         }
       ]
     },
     "apps/hexface/tests/hex_desktop_file_actions.rs": {
       "path": "apps/hexface/tests/hex_desktop_file_actions.rs",
-      "sha256": "f8a9021532cefe3ea45ccfef9d2474e8b77bedd17a20df12a735bb2153241826",
+      "sha256": "eef49edf634e9abc8afb1a5d7399f992b15c35c775553bccb24c4d79c4363d36",
       "anchors": [
         {
           "text": "fn frozen_wire_",
@@ -3794,6 +3866,22 @@
         {
           "text": "fn chooser_preselect_default_flags_",
           "line": 757
+        },
+        {
+          "text": "fn chooser_preselect_",
+          "line": 757
+        },
+        {
+          "text": "fn chooser_and_legacy_",
+          "line": 840
+        },
+        {
+          "text": "fn multiple_properties_pin_",
+          "line": 872
+        },
+        {
+          "text": "fn successful_chooser_cancellation_",
+          "line": 905
         }
       ]
     },
@@ -3830,6 +3918,130 @@
         {
           "text": "fn write_denial_preserves_",
           "line": 235
+        },
+        {
+          "text": "fn write_denial_",
+          "line": 235
+        },
+        {
+          "text": "fn stale_editor_",
+          "line": 124
+        },
+        {
+          "text": "fn desktop_specific_",
+          "line": 103
+        }
+      ]
+    },
+    "hex-desktop/creation.rs": {
+      "path": "hex-desktop/creation.rs",
+      "sha256": "f7055b9e5684d24398eda4092c60ad6fe48ac884b754586d28c7a116765c78f3",
+      "anchors": [
+        {
+          "text": "pub struct Source",
+          "line": 30
+        },
+        {
+          "text": "pub fn catalog",
+          "line": 181
+        },
+        {
+          "text": "pub fn suggested_name",
+          "line": 333
+        },
+        {
+          "text": "pub struct Destination",
+          "line": 352
+        },
+        {
+          "text": "pub fn create",
+          "line": 417
+        },
+        {
+          "text": "pub struct Worker",
+          "line": 553
+        },
+        {
+          "text": "pub struct Prompt",
+          "line": 648
+        }
+      ]
+    },
+    "apps/hexface/tests/hex_desktop_creation.rs": {
+      "path": "apps/hexface/tests/hex_desktop_creation.rs",
+      "sha256": "673efb45171d6a44c9e88abb6aa1c166b667026f9a08156567012255da54f516",
+      "anchors": [
+        {
+          "text": "fn xdg_template_",
+          "line": 55
+        },
+        {
+          "text": "fn catalog_orders_",
+          "line": 82
+        },
+        {
+          "text": "fn names_and_",
+          "line": 133
+        },
+        {
+          "text": "fn native_filesystem_",
+          "line": 167
+        },
+        {
+          "text": "fn collisions_stale_",
+          "line": 231
+        },
+        {
+          "text": "fn unsafe_template_",
+          "line": 257
+        }
+      ]
+    },
+    "hex-desktop/rename.rs": {
+      "path": "hex-desktop/rename.rs",
+      "sha256": "c05f2caad94c1ed525b3988bb595cebe6909d34174f2de978b0b3ba8669864e9",
+      "anchors": [
+        {
+          "text": "pub fn eligible",
+          "line": 17
+        },
+        {
+          "text": "pub fn current",
+          "line": 27
+        },
+        {
+          "text": "pub fn plan",
+          "line": 58
+        },
+        {
+          "text": "pub fn carry_positions",
+          "line": 87
+        }
+      ]
+    },
+    "apps/hexface/tests/hex_desktop_rename.rs": {
+      "path": "apps/hexface/tests/hex_desktop_rename.rs",
+      "sha256": "f3531fd37468e9d95deec7ce7f1b2455f7b56e0c28f80bc2027f2bc033eda4d2",
+      "anchors": [
+        {
+          "text": "fn rename_filters_",
+          "line": 75
+        },
+        {
+          "text": "fn stale_entries_",
+          "line": 99
+        },
+        {
+          "text": "fn broken_and_",
+          "line": 114
+        },
+        {
+          "text": "fn real_rename_",
+          "line": 132
+        },
+        {
+          "text": "fn position_collisions_",
+          "line": 154
         }
       ]
     }
@@ -7784,7 +7996,7 @@
       "trigger": "Choose another application, set a default or inspect properties.",
       "expected": "Use current selected file identities with the source chooser/default behavior and FileManager1/legacy properties fallback.",
       "edge_cases": "Mixed MIME selection, no associated application, cancelled chooser and owner loss must preserve unrelated defaults.",
-      "rust_plan": "Share installed application registry/default-association services with typed file-manager requests and native confirmation/readback where policy is application-owned.",
+      "rust_plan": "Implemented native Open With, Set Default Application and Properties actions over current selected identities. Chooser flags match source: open=true with preselect_default=false/true respectively; multiple chooser targets are refused before dispatch. Single-file properties prefer the available legacy service; multiple targets or absence of that service use FileManager1. Owner qualification and activation now apply only to the selected service: unrelated FileManager1 replacement cannot veto a legacy chooser/properties request, and unrelated legacy replacement cannot veto FDO multi-properties. No fallback follows an issued denial, malformed reply, timeout or owner loss. Void replies acknowledge dialog admission; cancellation/choice/default persistence remain backend-owned, and Hexface does not infer saved defaults or write associations from that reply. The shared default-application settings editor is tested independently for guarded writes/rollback. The audit also restored these code changes to the parent working tree and repaired its missing/out-of-range report references.",
       "acceptance": "Fake chooser/properties services and temporary association files cover selected/multiple targets, fallback, cancel and write denial.",
       "status": "existing",
       "priority": "P1",
@@ -7809,69 +8021,85 @@
       "rust_refs": [
         {
           "file": "hex-desktop/input.rs",
-          "anchor": 0
+          "anchor": 6
         },
         {
           "file": "hex-desktop/input.rs",
-          "anchor": 2
+          "anchor": 7
         },
         {
           "file": "hex-desktop/input.rs",
-          "anchor": 5
+          "anchor": 8
         },
         {
           "file": "hex-desktop/actions.rs",
-          "anchor": 2
-        },
-        {
-          "file": "hex-desktop/actions.rs",
-          "anchor": 29
+          "anchor": 45
         },
         {
           "file": "hex-desktop/actions.rs",
           "anchor": 42
         },
         {
-          "file": "hex-desktop/file_actions_policy.rs",
-          "anchor": 0
+          "file": "hex-desktop/file_actions.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hex-desktop/file_actions.rs",
+          "anchor": 10
+        },
+        {
+          "file": "hex-desktop/file_actions.rs",
+          "anchor": 11
         },
         {
           "file": "hex-desktop/file_actions_policy.rs",
-          "anchor": 1
+          "anchor": 5
         },
         {
-          "file": "apps/hexface/src/default_applications.rs",
-          "anchor": 0
-        },
-        {
-          "file": "apps/hexface/src/default_applications.rs",
-          "anchor": 2
+          "file": "hex-desktop/file_actions_policy.rs",
+          "anchor": 6
         }
       ],
       "test_refs": [
         {
           "file": "apps/hexface/tests/hex_desktop_file_actions.rs",
+          "anchor": 11
+        },
+        {
+          "file": "apps/hexface/tests/hex_desktop_file_actions.rs",
+          "anchor": 12
+        },
+        {
+          "file": "apps/hexface/tests/hex_desktop_file_actions.rs",
+          "anchor": 13
+        },
+        {
+          "file": "apps/hexface/tests/hex_desktop_file_actions.rs",
+          "anchor": 14
+        },
+        {
+          "file": "apps/hexface/tests/hex_desktop_file_actions.rs",
           "anchor": 2
         },
         {
           "file": "apps/hexface/tests/hex_desktop_file_actions.rs",
-          "anchor": 5
+          "anchor": 4
         },
         {
-          "file": "apps/hexface/tests/hex_desktop_file_actions.rs",
-          "anchor": 10
+          "file": "apps/hexface/tests/default_applications.rs",
+          "anchor": 3
+        },
+        {
+          "file": "apps/hexface/tests/default_applications.rs",
+          "anchor": 4
+        },
+        {
+          "file": "apps/hexface/tests/default_applications.rs",
+          "anchor": 5
         },
         {
           "file": "apps/hexface/tests/hex_desktop_native.rs",
           "anchor": 69
-        },
-        {
-          "file": "apps/hexface/tests/default_applications.rs",
-          "anchor": 1
-        },
-        {
-          "file": "apps/hexface/tests/default_applications.rs",
-          "anchor": 2
         }
       ],
       "depends_on": [
@@ -7882,10 +8110,10 @@
       "verification": "scoped-passed",
       "validation": {
         "commands": [
-          "cargo test --offline --locked --test hex_desktop_file_actions --test default_applications",
-          "cargo test --offline --locked --test hex_desktop_native -- --test-threads=1"
+          "cargo test --offline --locked --test hex_desktop_file_actions --test default_applications --test hex_desktop_input",
+          "cargo test --offline --locked --test hex_desktop_native native_file_context_reveal_properties_and_open_with_use_typed_source_clients -- --nocapture"
         ],
-        "scope": "Scoped private X11/D-Bus fixtures qualify the installed-SDK chooser/properties clients. A recording file-manager service verifies DisplayApplicationChooserDialog preselect/default flags, multi-target refusal before dispatch, denial without retry and owner loss without fallback; FileManager1/legacy properties precedence and folder fallback are covered separately. Temporary association files verify write denial, compare-before-restore rollback and unrelated-default preservation. Full upstream differential, physical hardware, native Wayland and external chooser/properties engine parity remain separate. Testing adds zero implementation credit."
+        "scope": "XD35 audit: 14 private D-Bus client tests, 8 temporary default-association tests, 6 input-policy tests and 1 native menu trace passed (29 focused checks). Regression reproduced unrelated FDO-owner rejection before the fix. Dialog cancellation with a successful void reply preserves association files; denial/owner loss never dispatches another service. A private native backend observes correct Set Default flags. The external backend owns its chooser/properties UI and association writes; dialog admission is not a saved-default receipt. Full desktop/hardware/backend-dialog differential was not rerun for this audit. Testing adds no implementation credit."
       }
     },
     {
@@ -7895,9 +8123,9 @@
       "trigger": "Use a desktop creation action or template submenu.",
       "expected": "Enumerate source template locations within configured menu limits, prompt for a name and create the selected folder/file/template at the admitted desktop location.",
       "edge_cases": "Empty template directories, recursive nesting limits, name collisions, write denial and cancelled prompts must leave originals intact.",
-      "rust_plan": "Implement native creation dialogs and a bounded template catalog; separate menu discovery from create-only filesystem publication.",
+      "rust_plan": "Implemented native folder/empty/template creation prompts and keyboard/menu dispatch. A joined worker discovers literal XDG template configuration and nested directories, skips hidden/backup/symlink entries, and admits bounded regular templates (64 MiB, 64 KiB copy chunks). Discovery bounds are depth 8, 2048 entries, default 256 files; explicit positive limits cap at 512, an extension to a source preference declared but unused. Source-style numbered-space names prefill the prompt; invalid names remain visible in the prompt, and the final publication is atomic/create-only. Kernel umask/default ACLs control folder and empty-file modes; template ordinary mode bits are preserved without execution. Pinned parent/template receipts, cooperative cancellation and owned staging cleanup protect originals; already committed creations retain explicit durability/position warnings. Prompt/worker lifetime follows reload, mode/output retirement and shutdown. New positions use current unoccupied cells. Remote/VFS and unbounded source-directory parity remain separate.",
       "acceptance": "Temporary template/desktop roots exercise order, nested menu bounds, collision naming, successful creation and cancelled/failed operations.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P0",
       "source_refs": [
         {
@@ -7917,15 +8145,97 @@
           "anchor": 9
         }
       ],
-      "rust_refs": [],
-      "test_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-desktop/creation.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-desktop/creation.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hex-desktop/creation.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hex-desktop/creation.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hex-desktop/creation.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hex-desktop/creation.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hex-desktop/creation.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hex-desktop/actions.rs",
+          "anchor": 46
+        },
+        {
+          "file": "hex-desktop/actions.rs",
+          "anchor": 47
+        },
+        {
+          "file": "hex-desktop/actions.rs",
+          "anchor": 48
+        },
+        {
+          "file": "hex-desktop/actions.rs",
+          "anchor": 49
+        }
+      ],
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/hex_desktop_creation.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/tests/hex_desktop_creation.rs",
+          "anchor": 1
+        },
+        {
+          "file": "apps/hexface/tests/hex_desktop_creation.rs",
+          "anchor": 2
+        },
+        {
+          "file": "apps/hexface/tests/hex_desktop_creation.rs",
+          "anchor": 3
+        },
+        {
+          "file": "apps/hexface/tests/hex_desktop_creation.rs",
+          "anchor": 4
+        },
+        {
+          "file": "apps/hexface/tests/hex_desktop_creation.rs",
+          "anchor": 5
+        },
+        {
+          "file": "apps/hexface/tests/hex_desktop_native.rs",
+          "anchor": 73
+        }
+      ],
       "depends_on": [
         "XD17",
         "XD28",
         "XD33"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked --test hex_desktop_creation --test hex_desktop_rename --test hex_desktop_file_actions --test default_applications --test hex_desktop_input",
+          "cargo test --offline --locked --test hex_desktop_native native_creation_prompt_keyboard_catalog_and_create_only_failures_preserve_originals -- --nocapture",
+          "cargo test --offline --locked --test hex_desktop_native native_single_bulk_and_broken_link_rename_reconcile_saved_positions_without_duplicate_dispatch -- --nocapture"
+        ],
+        "scope": "Six creation and five rename model/filesystem fixtures plus two private native workflows qualify prompts, actual hierarchical menu keyboard/pointer traversal, source name collisions, template copying, cancellation/reload, single/bulk/broken-link rename and position/restart reconciliation. Isolated child umask 077/002 tests protect creation permissions. Backend operation/dialog internals, physical hardware, remote/VFS providers and native Wayland remain separate. Testing adds zero implementation credit."
+      }
     },
     {
       "id": "XD37",
@@ -7934,9 +8244,9 @@
       "trigger": "Rename one or several selected files.",
       "expected": "Route single rename and source Thunar BulkRename with correct selected URIs and startup context, then reconcile resulting model identities/positions.",
       "edge_cases": "A target renamed or removed after selection, unavailable bulk service, collision or cancellation must not redirect another file.",
-      "rust_plan": "Use current selection receipts and typed backend requests; qualify backend conflict semantics independently from desktop action admission.",
+      "rust_plan": "Implemented F2/context Rename over eligible current directory entries, choosing one RenameFile or source Thunar BulkRename call with literal filenames, cwd/display/startup context. Backend dialogs own chosen names, conflicts and actual filesystem operations; method admission does not prove rename completion. Operation-specific receipts validate symlink directory entries without following broken or retargeted destinations, while stale/replaced entries and unwritable parents reject. File observation reconciles stable id/dev/inode renames and carries saved position keys from a preimage, preserving monitor layouts and unrelated positions; swaps are atomic and destination hint collisions reject the whole update. Read-only/failed position publication is diagnosed separately. Missing services, cancellation/denial and owner loss do not issue duplicate requests or redirect another file.",
       "acceptance": "Fake rename services and harmless real temporary files cover one/many, conflict, late replacement and successful position carryover.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P0",
       "source_refs": [
         {
@@ -7956,15 +8266,81 @@
           "anchor": 0
         }
       ],
-      "rust_refs": [],
-      "test_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-desktop/rename.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-desktop/rename.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hex-desktop/rename.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hex-desktop/rename.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hex-desktop/actions.rs",
+          "anchor": 50
+        },
+        {
+          "file": "hex-desktop/actions.rs",
+          "anchor": 51
+        },
+        {
+          "file": "hex-desktop/file_actions_policy.rs",
+          "anchor": 7
+        },
+        {
+          "file": "hex-desktop/file_actions_policy.rs",
+          "anchor": 8
+        }
+      ],
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/hex_desktop_rename.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/tests/hex_desktop_rename.rs",
+          "anchor": 1
+        },
+        {
+          "file": "apps/hexface/tests/hex_desktop_rename.rs",
+          "anchor": 2
+        },
+        {
+          "file": "apps/hexface/tests/hex_desktop_rename.rs",
+          "anchor": 3
+        },
+        {
+          "file": "apps/hexface/tests/hex_desktop_rename.rs",
+          "anchor": 4
+        },
+        {
+          "file": "apps/hexface/tests/hex_desktop_native.rs",
+          "anchor": 74
+        }
+      ],
       "depends_on": [
         "XD17",
         "XD22",
         "XD33"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked --test hex_desktop_creation --test hex_desktop_rename --test hex_desktop_file_actions --test default_applications --test hex_desktop_input",
+          "cargo test --offline --locked --test hex_desktop_native native_creation_prompt_keyboard_catalog_and_create_only_failures_preserve_originals -- --nocapture",
+          "cargo test --offline --locked --test hex_desktop_native native_single_bulk_and_broken_link_rename_reconcile_saved_positions_without_duplicate_dispatch -- --nocapture"
+        ],
+        "scope": "Six creation and five rename model/filesystem fixtures plus two private native workflows qualify prompts, actual hierarchical menu keyboard/pointer traversal, source name collisions, template copying, cancellation/reload, single/bulk/broken-link rename and position/restart reconciliation. Isolated child umask 077/002 tests protect creation permissions. Backend operation/dialog internals, physical hardware, remote/VFS providers and native Wayland remain separate. Testing adds zero implementation credit."
+      }
     },
     {
       "id": "XD38",
@@ -9125,7 +9501,7 @@
     "summary_heading": "Implementation by milestone",
     "section_label": "Milestone",
     "search_placeholder": "Try XD01, wallpaper, clipboard, Thunar, DPI…",
-    "scoring_note": "Code status only: XD01–XD35 implemented (100% each); XD39 partial qualified transfer client (50% fixed coarse weight);28 contracts gap (0%). Equal contract weighting gives M01–M04 100%, M05 43.75%, and the full inventory55.5%. Source acquisition/testing add zero implementation credit. Completed goals remain visible by default; filters preserve full denominators.",
+    "scoring_note": "Code status only: XD01–XD37 implemented (100% each); XD39 partial qualified transfer client (50% fixed coarse weight); 26 contracts gap (0%). Equal contract weighting gives M01–M04 100%, M05 68.75%, and the full inventory 58.6%. Source acquisition/testing add zero implementation credit. Completed goals remain visible by default; filters preserve full denominators.",
     "focus_cards": [
       {
         "area": "M01 · Foundation and desktop ownership",
@@ -9144,7 +9520,7 @@
   "guidance": {
     "Frozen source and current state": [
       "hex-desktop is the new component name; xfdesktop remains the upstream reference and required protocol/CLI compatibility identity. xfdesktop 4.20.3 is the newest release listed in the official 4.20 archive at review time. The archive is hash-pinned and all 337 regular files are inventoried and compared byte-for-byte; no legacy application/build script was run.",
-      "Rust supplies XD01–XD35, including group/URI/direct-save/URL drops, external launcher editor integration and qualified file-manager/MIME/executable clients and open-with/default-application/properties dialogs. XD39 retains a partial transfer client with external operation I/O. M01–M04 are100%, M05 43.75%, overall55.5% of the fixed64-contract inventory. Remaining creation/clipboard/trash/device/menu/accessibility UI policy and native Wayland remain separate; editor/backend UI and engines retain delegated authority.",
+      "Rust supplies XD01–XD37, including qualified chooser/default/properties clients, native bounded folder/empty/template creation and delegated single/bulk rename with position reconciliation. XD39 retains a partial transfer client with external operation I/O. M01–M04 are 100%, M05 68.75%, overall 58.6% of the fixed 64-contract inventory. Remaining clipboard/trash/device/menu/accessibility policy and native Wayland remain separate; external editor/file-manager engines retain their authority.",
       "Native Wayland is an intended Hexface/hex-desktop target. The current runnable implementation and installed SDK integration are X11-based. M09 (XD57–XD64) explicitly tracks missing Wayland SDK/compositor, surface, input/popup, output/scale, data-transfer, window/workspace and color/presentation work. XWayland is compatibility, not native Wayland completion; Thunarx C binary modules are not imported."
     ],
     "Milestone exit criteria": [
@@ -9183,14 +9559,14 @@
   },
   "validation_summary": {
     "date": "2026-12-10",
-    "scope": "Frozen source/report checks plus178 scoped XD01–XD35 native/model/protocol checks. External editor/file-manager clients are qualified separately from their engine/dialog parity. Full upstream differential, arbitrary foreign/system histories, hardware/suspend, legacy XSMP and native Wayland remain separate. Settled native drop negotiation is qualified; the observed managed-source rapid-release/status race remains an installed-SDK limitation.",
+    "scope": "Recorded suite inventory contains 202 scoped scenarios from the existing receipts plus the XD35 audit and XD36/XD37 follow-up. The latest focused run qualifies the changed model/protocol/native paths; unrelated full suites were not rerun. External dialog/operation engines, remote/VFS, physical hardware and native Wayland remain separate. The installed-SDK rapid-release/status race remains documented.",
     "testing_counts": false,
     "implementation_credit_from_validation": 0,
-    "passed_scenarios": 178,
+    "passed_scenarios": 202,
     "failed_scenarios": 0,
     "suites": {
       "hex_desktop_options": 3,
-      "hex_desktop_native": 70,
+      "hex_desktop_native": 72,
       "hex_desktop_policy": 3,
       "hex_desktop_monitors": 1,
       "hex_desktop_settings": 6,
@@ -9206,16 +9582,41 @@
       "hex_desktop_input": 6,
       "hex_desktop_dnd": 10,
       "hex_desktop_launchers": 6,
-      "hex_desktop_file_actions": 11
+      "hex_desktop_file_actions": 14,
+      "default_applications": 8,
+      "hex_desktop_creation": 6,
+      "hex_desktop_rename": 5
     },
     "checks": [
       "337 regular source-file hashes match the downloaded reference archive",
       "Five bundled XML interfaces have exact typed methods/signals recorded",
-      "64 unique XD contracts in nine milestones; XD01–XD35 implemented, XD39 partial and28 gaps; dependencies remain inside the inventory",
+      "64 unique XD contracts in nine milestones; XD01–XD37 implemented, XD39 partial and 26 gaps; dependencies remain inside the inventory",
       "Shared renderer validates source hashes/line anchors/archive membership and report freshness",
       "HTML is standalone; completed-goal visibility, filters, search, dependency reveal and reset are checked separately"
     ],
-    "visual_preview": "Private Xvfb/dummy-Xorg/Xfconf fixtures observe ordered/random directory cycling, catalog mutations, actual startup/seconds schedules, zero/disabled/image-none no-ops, chronological precedence, and one shared spanning choice at mixed fractional DPI. Virtual-clock and authority fixtures qualify calendar/resume/guard conditions without changing the host clock. Existing wallpaper/workspace/session/terminal-cleanup regressions remain included; host desktop/settings/session authority were untouched. Eight XD16 fixtures add independent root pixmap GetImage observations, typed fake system-bus success/failure/replacement, primary/fallback/zero-output scope and successor-safe cleanup. The host system bus and desktop were not used as mutation fixtures. XD17–XD19 add ten independent file/model/filter/cache fixtures and three native live-file/monitor/theme traces. Native xwd samples observe custom and replacement-theme art; hidden records and literal URIs remain distinct from labels. Host desktop and system settings were not mutation fixtures. XD20–XD22 add eight grid/YAML/transaction checks, four private thumbnail protocol fixtures and three native workarea/restart/overflow/preview traces. Real wheel input reaches overflow icons; independent xwd pixels observe producer thumbnails and ordinary-icon restoration. Full backdrop regressions verify windowless clipping preserves wallpaper. Final affected suites also pass after arithmetic and postcommit warning hardening. XD23–XD25 add nine independent assignment/migration/recovery/window/selection model checks and five native chooser/restart/recovery/legacy/pointer/window-mode traces. Actual SDK controls and pointer input select/cancel layouts and bands; independent WM clients observe restore/close messages. All fixtures use private X11/D-Bus/settings and temporary user roots. No host settings, desktop or original user data are mutation fixtures. XD26–XD28 add six input/receipt model checks, four private native input/protocol traces and a rename compatibility check. Native labels use underline attributes, actual IM commits perform search, live source accelerator overrides are read by the SDK, and independent peers observe literal activation calls and errors. Existing user profiles remain readable under the former component name; new writes use hex-desktop. XD29–XD31 add ten pure/filesystem and seven native acceptance fixtures. Actual pointer group/cross-output drags persist/restart, receiving output fractional scaling is observed, and output removal during Ask retires the drop. Independent XDND peers serve URI lists, direct-save S/F/E and 150 kB INCR streams, record exact completion/actions and verify no DELETE conversion. Replaced source owner/directory, cancel/leave, malformed names, oversize and staged write/close/publication failures preserve original files. Backend services record exact typed request admission, not completed operation I/O. All fixture user data and native services are private. A joined-worker cancellation fixture verifies queued creations cannot run after retirement and active work returns its result receipt. XD32–XD34 add six editor policy/process fixtures, ten independent typed file-manager fixtures and five native traces. Native browser formats preserve URL/title and requested cells; actual menus create/edit/cancel entries and refuse changed originals. Source drop admission is separate from saved/cancelled/failed editor receipts. The real installed Exo editor creates a link through its private dialog/Create control. Later explicit activation alone calls Execute. Native Reveal/Properties/Open With reach their distinct methods; MIME/cwd/owner-loss fixtures preserve literal values without executing entry text. All helper/XDG/displays/services are private; no host desktop/settings data are mutation fixtures. Directory receipts permit contents churn while rejecting replacement, permission/type changes and changed symlink identities; the Home shortcut remains usable during status/config writes. XD35 adds a recording chooser-service fixture for preselect/default flags, multi-target refusal, denial and owner loss, association write-denial/rollback fixtures that preserve unrelated defaults, and a native menu trace whose Set Default Application request carries the preselect/default wire flags.",
-    "native_suite_execution": "Serial native suite passed70/70; the earlier cross-output release/pending-status race remains an installed-SDK limitation and rapid-release recovery stays explicitly unqualified SDK work. These receipts qualify70 distinct current native scenarios. Together with108 model/protocol scenarios,178 scoped scenarios passed. Tests add no implementation credit."
+    "visual_preview": "Private Xvfb/dummy-Xorg/Xfconf fixtures observe ordered/random directory cycling, catalog mutations, actual startup/seconds schedules, zero/disabled/image-none no-ops, chronological precedence, and one shared spanning choice at mixed fractional DPI. Virtual-clock and authority fixtures qualify calendar/resume/guard conditions without changing the host clock. Existing wallpaper/workspace/session/terminal-cleanup regressions remain included; host desktop/settings/session authority were untouched. Eight XD16 fixtures add independent root pixmap GetImage observations, typed fake system-bus success/failure/replacement, primary/fallback/zero-output scope and successor-safe cleanup. The host system bus and desktop were not used as mutation fixtures. XD17–XD19 add ten independent file/model/filter/cache fixtures and three native live-file/monitor/theme traces. Native xwd samples observe custom and replacement-theme art; hidden records and literal URIs remain distinct from labels. Host desktop and system settings were not mutation fixtures. XD20–XD22 add eight grid/YAML/transaction checks, four private thumbnail protocol fixtures and three native workarea/restart/overflow/preview traces. Real wheel input reaches overflow icons; independent xwd pixels observe producer thumbnails and ordinary-icon restoration. Full backdrop regressions verify windowless clipping preserves wallpaper. Final affected suites also pass after arithmetic and postcommit warning hardening. XD23–XD25 add nine independent assignment/migration/recovery/window/selection model checks and five native chooser/restart/recovery/legacy/pointer/window-mode traces. Actual SDK controls and pointer input select/cancel layouts and bands; independent WM clients observe restore/close messages. All fixtures use private X11/D-Bus/settings and temporary user roots. No host settings, desktop or original user data are mutation fixtures. XD26–XD28 add six input/receipt model checks, four private native input/protocol traces and a rename compatibility check. Native labels use underline attributes, actual IM commits perform search, live source accelerator overrides are read by the SDK, and independent peers observe literal activation calls and errors. Existing user profiles remain readable under the former component name; new writes use hex-desktop. XD29–XD31 add ten pure/filesystem and seven native acceptance fixtures. Actual pointer group/cross-output drags persist/restart, receiving output fractional scaling is observed, and output removal during Ask retires the drop. Independent XDND peers serve URI lists, direct-save S/F/E and 150 kB INCR streams, record exact completion/actions and verify no DELETE conversion. Replaced source owner/directory, cancel/leave, malformed names, oversize and staged write/close/publication failures preserve original files. Backend services record exact typed request admission, not completed operation I/O. All fixture user data and native services are private. A joined-worker cancellation fixture verifies queued creations cannot run after retirement and active work returns its result receipt. XD32–XD34 add six editor policy/process fixtures, ten independent typed file-manager fixtures and five native traces. Native browser formats preserve URL/title and requested cells; actual menus create/edit/cancel entries and refuse changed originals. Source drop admission is separate from saved/cancelled/failed editor receipts. The real installed Exo editor creates a link through its private dialog/Create control. Later explicit activation alone calls Execute. Native Reveal/Properties/Open With reach their distinct methods; MIME/cwd/owner-loss fixtures preserve literal values without executing entry text. All helper/XDG/displays/services are private; no host desktop/settings data are mutation fixtures. Directory receipts permit contents churn while rejecting replacement, permission/type changes and changed symlink identities; the Home shortcut remains usable during status/config writes.",
+    "native_suite_execution": "Prior native receipt: 69 serial scenarios passed; the source cross-output case passed separately after its fixture was constrained to settled negotiation. XD36/XD37 add two focused native workflows. These receipts cover 72 current scoped native scenarios, not exhaustive SDK source timing parity.",
+    "xd35_audit": {
+      "focused_passes": 29,
+      "code_commit": "3dc5fc6",
+      "findings": [
+        "Parent working tree lacked the canonical XD35 code",
+        "Parent XD35 report used missing evidence and line numbers as anchor indexes",
+        "Unrelated service-owner qualification could block a valid selected-service action"
+      ],
+      "result": "Fixed; chooser/default flags and source properties precedence remain correct. Backend owns dialog completion/default persistence. Parent source/report mirrors repaired."
+    },
+    "latest_focused_run": {
+      "model_and_protocol": 39,
+      "private_native_workflows": 3,
+      "passed": 42,
+      "scope": "XD35 service-isolation audit plus XD36 creation and XD37 rename; these focused checks exclude testing from implementation credit."
+    },
+    "xd36_xd37_followup": {
+      "creation_model": 6,
+      "rename_model": 5,
+      "native_workflows": 2,
+      "scope": "Private native filename prompts, real hierarchical menus, local filesystem copy/creation and delegated rename observation; no host user data/settings were mutation fixtures."
+    }
   }
 }

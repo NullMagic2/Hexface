@@ -7627,7 +7627,7 @@
     },
     "reports/hex-desktop-source-baseline.json": {
       "path": "reports/hex-desktop-source-baseline.json",
-      "sha256": "b30a68254dbed1ce3e0c79d1550d7de5145b6062e8db2221f303e5fdfbbe51fd",
+      "sha256": "265468e4f604098d119ee1eb780c8bface257a097fa8e7ea6c74349915c76fde",
       "anchors": [
         {
           "text": "\"archive_sha256\":",
@@ -7637,7 +7637,7 @@
     },
     "reports/hex-desktop-milestones.json": {
       "path": "reports/hex-desktop-milestones.json",
-      "sha256": "8db66633514055744485483bb281ee308e2bf43f76de30b8fbf717b02cd86721",
+      "sha256": "d4b2c9bd8bdfab3f3b2ffde9d8309ffd08c07518a987488b4173797a3ad67776",
       "anchors": [
         {
           "text": "\"scope\":",
@@ -16220,7 +16220,7 @@
       "edge_cases": "Native Wayland remains unimplemented (XD57–XD64). Unique ownership/remote commands do not imply wallpaper, icon, file-manager or menu parity; delegated library qualification remains pending.",
       "status": "partial",
       "priority": "P1",
-      "rust_plan": "hex-desktop implements XD01–XD55 on installed HexTk, including managed native/retained desktop selection and aliases/settings launchers, companion installation with owned rollback/activity guards, preserved user data and a shared typed capability inventory. Detailed inventory 55 implemented, zero partial, nine gaps; 85.9375%. M01–M07 complete, M08 75%. Native settings/accessibility-object/density/color adoption and recoverable image errors remain in place. Release qualification and native Wayland stay open; unsupported transports, codecs and C-plugin ABI are explicit. Frozen Garcon/libxfce4windowing qualify desktop menu policy without full retained library/engine equivalence. Overview coarse partial weight remains 50%; testing adds zero credit.",
+      "rust_plan": "hex-desktop implements XD01–XD56 on installed HexTk: native desktop policy/UI, managed deployment/selection, owned retirement/recovery with final-save diagnostics and a verified acceptance inventory. Detailed inventory 56 implemented, zero partial, eight native Wayland gaps; 87.5%. M01–M08 complete. Independent bounded lifecycle traces use installed upstream 4.20.1 separately from frozen source 4.20.3. Full frozen-engine/physical/actual-login qualification remains open, release_qualified false. Unsupported SDK transports/codecs/C ABI are explicit. Overview coarse partial weight remains 50%; testing adds zero implementation credit.",
       "rust_refs": [
         {
           "file": "apps/xfce_session/shell.rs",

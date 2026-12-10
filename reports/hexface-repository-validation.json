@@ -75,7 +75,7 @@
       "source_files_verified": 337,
       "planned_contracts": 64,
       "milestones": 9,
-      "implementation_percent": 85.9375,
+      "implementation_percent": 87.5,
       "native_wayland": "Intended target; XD57–XD64 track missing backend/compositor/platform work. Current runnable backend remains X11.",
       "unbaselined_components": [
         "U03",
@@ -140,14 +140,15 @@
         "XD52",
         "XD53",
         "XD54",
-        "XD55"
+        "XD55",
+        "XD56"
       ],
       "partial_contracts": [],
-      "gap_contracts": 9,
-      "local_implementation_commit": "6e5d25a",
+      "gap_contracts": 8,
+      "local_implementation_commit": "88431df",
       "validation": {
         "hex_desktop_options": 3,
-        "hex_desktop_native": 92,
+        "hex_desktop_native": 96,
         "hex_desktop_policy": 3,
         "hex_desktop_monitors": 1,
         "hex_desktop_settings": 6,
@@ -156,14 +157,14 @@
         "hex_desktop_loader": 8,
         "hex_desktop_spanning": 2,
         "hex_desktop_cycling": 14,
-        "main_and_original_tree": "94 mirrored source/test/docs files match. Recorded inventory contains 291 scoped scenarios (93 native and 198 model/protocol, including no-menu branch) across receipts. Latest run passed 80 distinct scenarios: 68 model/protocol checks and 12 private native workflows (four new and eight affected regressions), plus three repeated model checks in the no-menu build. Both builds resolve the installed SDK; all 300 SDK checksum entries and both binary receipts verified. Full unrelated suites/upstream engine differential tests were not run. Fixtures do not mutate the live desktop, settings, user trash or workspaces.",
+        "main_and_original_tree": "96 mirrored source/test/docs files match. Recorded inventory contains 301 scoped scenarios (97 native and 204 model/protocol/tool) across receipts. Latest run passed 69 distinct scenarios: 53 model/protocol checks, four qualification-tool checks and 12 private native workflows (four new and eight affected regressions). Both builds resolve the installed SDK; all 300 SDK checksum entries and both binary receipts verified. Full unrelated suites/upstream engine differential tests were not run. Fixtures do not mutate the live desktop, settings, user trash or workspaces.",
         "testing_counts_as_implementation": false,
         "hex_desktop_files": 10,
-        "hex_desktop_layout": 8,
+        "hex_desktop_layout": 10,
         "hex_desktop_thumbnails": 4,
         "hex_desktop_interactions": 9,
         "hex_desktop_input": 6,
-        "native_suite_execution": "Recorded inventory contains 92 hex_desktop_native scenarios and one real-desktop compositor scenario. New and affected workflows were rerun; full unrelated suites, upstream retained-engine differential, physical hardware and release qualification were not claimed.",
+        "native_suite_execution": "Recorded inventory contains 96 hex_desktop_native scenarios and one additional real-desktop compositor scenario. Latest run exercised four new and eight affected native workflows; unrelated full suites and physical hardware were not rerun. One new workflow executes installed upstream 4.20.1 and Rust independently; frozen-source 4.20.3 engine differential remains unqualified.",
         "hex_desktop_dnd": 10,
         "hex_desktop_launchers": 6,
         "hex_desktop_file_actions": 21,
@@ -171,13 +172,12 @@
         "hex_desktop_creation": 6,
         "hex_desktop_rename": 5,
         "latest_focused_run": {
-          "model_and_protocol_distinct": 68,
+          "model_and_protocol_distinct": 53,
+          "qualification_tool_scenarios": 4,
           "new_private_native_workflows": 4,
           "affected_private_native_workflows": 8,
-          "no_menu_variant_rechecks": 3,
-          "distinct_scenarios": 80,
-          "executions_including_variant_rechecks": 83,
-          "scope": "Twelve new deployment checks plus seven base installation, six session installation, sixteen startup, eight layout, three CLI options, twelve preferences and four private thumbnail protocol cases. Four new native workflows plus seven affected desktop/UI/ownership/registration/image scenarios and the existing managed-manager alias lifetime scenario. Three existing model cases additionally qualify the no-menu build. Testing earns zero implementation credit."
+          "distinct_scenarios": 69,
+          "scope": "Ten layout, eight loader, twelve deployment, ten DND, nine interaction and four thumbnail cases; four Python qualification-tool checks; four new native workflows plus eight affected ownership, zero-output, session, stale publication/thumbnail/media, menu and managed-coordinator regressions. Default all-targets and no-menu library/binary checks pass. Testing adds zero implementation credit."
         },
         "hex_desktop_clipboard": 6,
         "hex_desktop_media": 11,
@@ -214,9 +214,18 @@
           "new_model_deployment_scenarios": 12,
           "new_private_native_workflows": 4,
           "scope": "Disposable owned prefixes and explicit external command receipts; private alias/settings/coordinator/owner fixtures and dynamic mode/backend capability observation. No host installation or login selection was changed."
+        },
+        "hex_desktop_qualification": 4,
+        "xd56_followup": {
+          "new_persistence_scenarios": 2,
+          "new_qualification_tool_scenarios": 4,
+          "new_private_native_workflows": 4,
+          "executed_upstream_version": "4.20.1",
+          "frozen_source_version": "4.20.3",
+          "scope": "Bus/display loss, orderly fresh restart, final-flush conflict and preserved complete data, and separately isolated upstream/Rust lifecycle traces. No host mutation or full release-readiness claim."
         }
       },
-      "limitations": "XD01–XD55 implemented on installed-SDK X11. Native Wayland remains XD57–XD64. Source-qualified desktop menu policy uses Garcon/libxfce4windowing only as read-only references, with source-derived golden cases and private native/protocol traces; no full legacy-engine/event-history differential is claimed. Application catalogs refresh off-thread; WM/topology/client and Trash owner receipts fence actions. Lost aggregate Trash authority becomes unknown, preserves last-known artwork and cannot authorize EmptyTrash. Workspace removal is explicitly confirmed and requalified; EWMH issuance does not prove WM completion. Editor/file-manager/system authorities retain dialogs, trust/conflicts/progress, authorization and I/O. General GVfs/crypto adapters, physical hardware/polkit/deployment qualification and the installed-SDK rapid-release XDND timing issue remain separately documented. Testing adds no implementation credit.",
+      "limitations": "XD01–XD56 implemented on installed-SDK X11. Native Wayland remains XD57–XD64. Source-qualified desktop menu policy uses Garcon/libxfce4windowing only as read-only references, with source-derived golden cases and private native/protocol traces; no full legacy-engine/event-history differential is claimed. Application catalogs refresh off-thread; WM/topology/client and Trash owner receipts fence actions. Lost aggregate Trash authority becomes unknown, preserves last-known artwork and cannot authorize EmptyTrash. Workspace removal is explicitly confirmed and requalified; EWMH issuance does not prove WM completion. Editor/file-manager/system authorities retain dialogs, trust/conflicts/progress, authorization and I/O. General GVfs/crypto adapters, physical hardware/polkit/deployment qualification and the installed-SDK rapid-release XDND timing issue remain separately documented. Testing adds no implementation credit.",
       "launcher_editor_capability": {
         "binary": "/usr/bin/exo-desktop-item-edit",
         "override": "HEX_DESKTOP_LAUNCHER_EDITOR absolute executable path",
@@ -225,7 +234,10 @@
       "menu_delegate_baseline": "reports/hex-desktop-menu-baseline.json",
       "preferences_scope": "Native Background/Icons/Menus/Shortcuts controls share runtime schema and guarded Xfconf/file authorities. Unsupported shortcut consumers remain explicitly unavailable. Cooperative writer leases do not provide OS compare-and-swap; Xfconf batch failures report partial commits. XD50–XD52 adopt SDK accessible objects, exact-density resources and shared final compositor color. The installed SDK has no external AT-SPI bridge; complete private editor ABI, physical hardware and native Wayland remain separate.",
       "display_scope": "Native SDK accessible names/roles/selection and keyboard dialog fitting, density-qualified vector/thumbnail work, and shared working sRGB assets feed one final compositor ICC encode. Unsupported JPEG ICC/PNG intents are recoverable errors and valid same-path replacement recovers both processes. External AT-SPI transport is unavailable in the installed SDK; full hardware/Wayland qualification remains separate.",
-      "deployment_scope": "Owned companion images/aliases and explicit next-login native/retained desktop selection use the managed session transaction and independent activity leases. Returned errors roll back owned changes; edited/foreign/interrupted resources are preserved/refused. User desktop/settings/layout originals are outside removal ownership. External command receipts and descriptive capabilities are cooperative, not OS compare-and-swap, binary signing, crash atomicity or full retained-engine differential qualification. No live host installation was changed."
+      "deployment_scope": "Owned companion images/aliases and explicit next-login native/retained desktop selection use the managed session transaction and independent activity leases. Returned errors roll back owned changes; edited/foreign/interrupted resources are preserved/refused. User desktop/settings/layout originals are outside removal ownership. External command receipts and descriptive capabilities are cooperative, not OS compare-and-swap, binary signing, crash atomicity or full retained-engine differential qualification. No live host installation was changed.",
+      "retirement_scope": "Bus/display authority is observed before queued completions/actions; idempotent retirement fences and joins producers before owned resource release. Final position saves retain complete preimages and report recoverable errors; fresh generations reload. The acceptance inventory verifies all 64 contracts while release_qualified stays false. Installed upstream 4.20.1 private lifecycle traces are supplemental to frozen source 4.20.3; full frozen-engine/hardware/login differential remains unqualified.",
+      "acceptance_inventory": "reports/hex-desktop-acceptance.json",
+      "independent_lifecycle_traces": "reports/hex-desktop-acceptance-traces.json"
     },
     "menu_caption_assessment": {
       "evidence": "reports/hexface-menu-rendering-assessment.json",
@@ -272,12 +284,12 @@
       "sdk_manifest_sha256": "29f6589695e57e9e25b0b3d12b023a2ff1b11326953d471c88f1f90c85aaec38",
       "cargo_lock_sha256": "7763e3f3346a97becdd83c4f2209349130eb790a5aaf149037ddbab1a3f1f8a0",
       "binaries": {
-        "hextk-desktop-session": "8cce02db42f96ca266c440aa94e0ed27fbdd348273e70a54c85be5e34d890805",
-        "hextk-display-scaling": "bef303893583e4d348a473f3e6ee37c42a8325d9e43e44af21fc3d1ba9ab40a6",
-        "hexface-session-logout": "b51872628f8ba52139bfcf6722e2ca6372db5fe1578cdfbb71c4f6a3f7f78b7d",
-        "hexface-session-settings": "fa821ddecbb6f3abfc80a75417b6eb232db230b4978eb5da0a125d86d9a1bada",
-        "hex-desktop": "a9494ac6071261b25e2c362ad9b96c63c0adf712d0098d1635705dd2b7bd2827",
-        "hex-desktop-settings": "bce8610c89840bda842df4a4caa40dba3d3766768f8729af9828f25e6c0291ac"
+        "hextk-desktop-session": "834cc56016d29e293c491ce2842e25e8140c3281677d5bc759a74e0c1e53ccdf",
+        "hextk-display-scaling": "7679064e0aa24de3d0e6e184cf9a083ab39e81e17dbe316f2487a2edd1aa0f89",
+        "hexface-session-logout": "b5fa9a59b572b3400534845e2ddfd429b11d5d6fe31733f62c74cc6ebc3747ec",
+        "hexface-session-settings": "7e4716bfa0a0db579d35a931e0b34b3e9200ffd693d94d71c64e4cd95a191a77",
+        "hex-desktop": "4c5f63f1a8ce2a71891df61e66f8c510ff0b10b8b0f935f88f63b088e81d7b42",
+        "hex-desktop-settings": "7eede70e23ba1453766146ccefab2f55744ce501968e60e2680ed7207a804108"
       }
     },
     "release_size": {
@@ -294,12 +306,12 @@
       "sdk_manifest_sha256": "29f6589695e57e9e25b0b3d12b023a2ff1b11326953d471c88f1f90c85aaec38",
       "cargo_lock_sha256": "7763e3f3346a97becdd83c4f2209349130eb790a5aaf149037ddbab1a3f1f8a0",
       "binaries": {
-        "hextk-desktop-session": "24e4123b8126964b1f5fb87a596e6259ab7752aac33937b7161b3ff2abba691c",
-        "hextk-display-scaling": "8bd1ef66df4f06aedd566e88ffe29300f7b1926e7ede469a155d430c30977969",
-        "hexface-session-logout": "4786b1cfcb048cbe49652cde8c41f963f19a3c3ec835c9c8e0df148b221865f4",
-        "hexface-session-settings": "ab36a818c326dec0e5e13179de581590693ea454f558d88a4fdd6ccd74269f19",
-        "hex-desktop": "598d02f0a986fac36fa4e35f89137395be903bacf340c6f475f54f391a6f2b38",
-        "hex-desktop-settings": "bbe6ca69bf4c55b01c7e9b50c1a62d2c3d00769c5f1a67eee1a135ae9a3cebed"
+        "hextk-desktop-session": "a6abb3e19d5d137651bd520ad99ccd24b02fdeb170eb6e66e6172f019d97dda4",
+        "hextk-display-scaling": "c877643b38f31a815aefd7837482fd5f60949424e6aa344de9b234f5ba1da922",
+        "hexface-session-logout": "f2b755fb278e931aefd3e5ef893f2322756b48c0a41edd88f28347ef409e1f57",
+        "hexface-session-settings": "99b1c11ef04d4c9159599fc44a21fa791b3ee9707ac315e81a42c8d3a8d718ec",
+        "hex-desktop": "24b6f157a50377cf0f2de9f9130084c9a751d5252fe3926a23c77d8360fdea28",
+        "hex-desktop-settings": "18a2c7645a9c4008a8e61d907e24b06ed6f4d00481e7115b6eb67c288d7d16d0"
       }
     }
   },

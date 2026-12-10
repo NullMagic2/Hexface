@@ -2018,14 +2018,14 @@
   },
   "current_implementation": {
     "date": "2026-12-10",
-    "local_commit": "6e5d25a",
+    "local_commit": "88431df",
     "contracts_total": 64,
-    "implemented": 55,
+    "implemented": 56,
     "partial": 0,
-    "gap": 9,
-    "implementation_percent": 85.9375,
+    "gap": 8,
+    "implementation_percent": 87.5,
     "testing_counts": false,
-    "note": "XD01–XD55 implemented on installed-SDK X11. M01–M07 100%, M08 75%, full inventory 85.9375%. Managed companion images/aliases and next-login desktop selection reuse owned rollback/activity guards; typed capabilities separate support, intent and observations. User desktop/settings/layout originals remain outside removal ownership. Cooperative rollback is not crash atomic. Release qualification, unsupported SDK transports/ABI/codecs and native Wayland remain separate. Testing earns zero implementation credit."
+    "note": "XD01–XD56 implemented on installed-SDK X11. M01–M08 100%; fixed inventory 87.5%. Owned retirement gates late work, joins producers, preserves complete/foreign data and reports final layout-save failures. Read-only acceptance inventory keeps frozen 4.20.3, executed upstream 4.20.1, Rust, tests and release boundaries distinct. release_qualified is false; native Wayland XD57–XD64 and full frozen-engine/physical/deployment qualification remain separate. Testing earns zero credit."
   },
   "menu_delegate_baseline": "reports/hex-desktop-menu-baseline.json"
 }

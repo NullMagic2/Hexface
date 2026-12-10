@@ -287,3 +287,48 @@ fn symlink_receipts_reject_a_replaced_followed_target() {
     fs::write(&target, b"replacement").unwrap();
     assert!(receipt.current().is_err());
 }
+
+#[test]
+fn joined_worker_cancellation_retires_queued_creations_and_returns_active_receipts() {
+    use hexface::hex_desktop::drop_io::{Reply, Worker};
+    use std::{sync::mpsc, time::Duration};
+    let f = Fixture::new();
+    let mut worker = Worker::new();
+    let (started_tx, started_rx) = mpsc::channel();
+    let (resume_tx, resume_rx) = mpsc::channel();
+    let active = worker
+        .submit(move |current| {
+            started_tx.send(()).unwrap();
+            resume_rx.recv().unwrap();
+            if !current() {
+                return Err(std::io::Error::other("cancelled"));
+            }
+            Ok(Reply::Transferred)
+        })
+        .unwrap();
+    started_rx.recv_timeout(Duration::from_secs(1)).unwrap();
+    let parent = f.0.clone();
+    let queued = worker
+        .submit(move |current| {
+            let mut stage = Stage::prepare(&parent, "never-created")?;
+            Ok(Reply::Saved(stage.write(b"data", current, Fault::None)?))
+        })
+        .unwrap();
+    worker.cancel();
+    resume_tx.send(()).unwrap();
+    assert!(
+        active
+            .recv_timeout(Duration::from_secs(1))
+            .unwrap()
+            .is_err()
+    );
+    assert!(
+        queued
+            .recv_timeout(Duration::from_secs(1))
+            .unwrap()
+            .is_err()
+    );
+    worker.shutdown();
+    assert_eq!(fs::read_dir(&f.0).unwrap().count(), 0);
+    assert!(worker.submit(|_| Ok(Reply::Transferred)).is_err());
+}

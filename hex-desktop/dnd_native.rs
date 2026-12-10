@@ -1211,10 +1211,14 @@ impl Runtime {
             }
         }
         if h.active == i.id {
-            let ready = i
-                .job
-                .as_ref()
-                .and_then(|(kind, rx)| rx.try_recv().ok().map(|r| (*kind, r)));
+            let ready = i.job.as_ref().and_then(|(kind, rx)| match rx.try_recv() {
+                Ok(result) => Some((*kind, result)),
+                Err(std::sync::mpsc::TryRecvError::Empty) => None,
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => Some((
+                    *kind,
+                    Err(bad("Drop worker stopped before returning a result")),
+                )),
+            });
             if let Some((kind, result)) = ready {
                 i.job = None;
                 match result {

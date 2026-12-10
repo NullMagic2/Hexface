@@ -305,6 +305,7 @@ pub struct Capabilities {
     pub file_reveal: bool,
     pub file_operations: bool,
     pub file_properties_multi: bool,
+    pub creation: bool,
     pub windows: bool,
 }
 pub fn available(action: Action, mode: u8, count: usize, caps: Capabilities) -> bool {
@@ -323,6 +324,8 @@ pub fn available(action: Action, mode: u8, count: usize, caps: Capabilities) -> 
         }
         Action::OpenWith => mode == 2 && count == 1 && caps.file_operations,
         Action::SetDefaultApp => mode == 2 && count == 1 && caps.file_operations,
+        Action::Rename => mode == 2 && count > 0 && caps.file_operations,
+        Action::CreateFolder | Action::CreateDocument => mode == 2 && caps.creation,
         Action::ShowHidden => mode == 2,
         _ => false,
     }
@@ -467,6 +470,7 @@ pub fn capabilities_json(mode: u8, count: usize, caps: Capabilities) -> serde_js
         Action::SetDefaultApp,
         Action::Properties,
         Action::CreateFolder,
+        Action::CreateDocument,
         Action::Rename,
         Action::Cut,
         Action::Copy,

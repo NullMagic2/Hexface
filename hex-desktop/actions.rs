@@ -68,7 +68,19 @@ struct LauncherJob {
     started: bool,
     retired: bool,
 }
+struct CreationJob {
+    id: u64,
+    output: String,
+    desktop: PathBuf,
+    kind: super::creation::Kind,
+    destination: super::creation::Destination,
+    point: Option<[f64; 2]>,
+    inflight: bool,
+    retired: bool,
+}
 enum Request {
+    Create(u64, String, super::creation::Kind, Option<[f64; 2]>),
+    Rename(u64, String, Vec<u64>, u32),
     Command(u64, Action),
     Launcher(u64, String, super::launcher::Operation, Option<[f64; 2]>),
     Application(u64, ApplicationEntry),
@@ -86,7 +98,9 @@ enum Request {
 impl Request {
     fn generation(&self) -> u64 {
         match self {
-            Self::FileOperation(g, _, _, _, _)
+            Self::Create(g, _, _, _)
+            | Self::Rename(g, _, _, _)
+            | Self::FileOperation(g, _, _, _, _)
             | Self::Launcher(g, _, _, _)
             | Self::Command(g, _)
             | Self::Application(g, _)
@@ -98,6 +112,15 @@ impl Request {
 }
 pub(super) struct Actions {
     dnd: super::dnd_native::Runtime,
+    creation_worker: super::creation::Worker,
+    creation_catalog: super::creation::Catalog,
+    creation_catalog_pending: Option<u64>,
+    creation_catalog_serial: u64,
+    creation_catalog_poll: Instant,
+    creation_prompt: Option<super::creation::Prompt>,
+    creation_job: Option<CreationJob>,
+    creation_serial: u64,
+    creation_outcomes: VecDeque<Value>,
     launcher_worker: super::launcher::Worker,
     launcher_job: Option<LauncherJob>,
     launcher_serial: u64,
@@ -185,6 +208,15 @@ impl Actions {
     ) -> Self {
         Self {
             dnd: super::dnd_native::Runtime::new(runtime, display),
+            creation_worker: super::creation::Worker::new(),
+            creation_catalog: Default::default(),
+            creation_catalog_pending: None,
+            creation_catalog_serial: 0,
+            creation_catalog_poll: Instant::now() - Duration::from_secs(2),
+            creation_prompt: None,
+            creation_job: None,
+            creation_serial: 0,
+            creation_outcomes: VecDeque::new(),
             launcher_worker: super::launcher::Worker::new(),
             launcher_job: None,
             launcher_serial: 0,
@@ -376,6 +408,9 @@ impl Actions {
             .or_else(|| self.local_backdrop_prefix(output))
     }
     pub(super) fn reload(&mut self, directory: Option<PathBuf>) -> Result<()> {
+        self.cancel_creation();
+        self.creation_catalog_pending = None;
+        self.creation_catalog_poll = Instant::now() - Duration::from_secs(2);
         self.launcher_worker.cancel();
         self.pending_drag = None;
         self.dnd.cancel("Layout policy changed");
@@ -476,7 +511,8 @@ impl Actions {
         }
         self.refresh_icons(false)
     }
-    pub(super) fn cancel_files(&self) {
+    pub(super) fn cancel_files(&mut self) {
+        self.cancel_creation();
         self.launcher_worker.cancel();
         self.dnd.cancel("Desktop generation changed");
         self.window_worker.enable(false);
@@ -613,6 +649,33 @@ impl Actions {
         }
         if let Some(snapshot) = self.file_worker.poll() {
             self.directory = snapshot.directory.unwrap_or_default();
+            if let Some(mut candidate) = self.positions.clone() {
+                match super::rename::carry_positions(
+                    &mut candidate,
+                    &self.file_items,
+                    &snapshot.items,
+                ) {
+                    Ok(true) => {
+                        if self.position_read_only {
+                            // Preserve the visible position for this session, while making
+                            // clear that the source position store cannot retain the rename.
+                            self.positions = Some(candidate);
+                            self.position_warning = Some("Renamed icon positions are temporary: the position store is read-only".into());
+                        } else {
+                            match self.position_worker.submit(candidate.clone()) {
+                                Ok(()) => self.positions = Some(candidate),
+                                Err(error) => {
+                                    self.position_error = Some(format!(
+                                        "Renamed icon positions could not be queued: {error}"
+                                    ))
+                                }
+                            }
+                        }
+                    }
+                    Ok(false) => (),
+                    Err(error) => self.position_warning = Some(error.to_string()),
+                }
+            }
             self.file_items = snapshot.items;
             self.file_error = snapshot.error;
             self.file_diagnostics = snapshot.diagnostics;
@@ -1503,7 +1566,9 @@ impl Actions {
             .collect();
         self.dnd.refresh(super::dnd_native::Scene {
             mode: self.icon_mode(),
-            blocked: self.popup_context.is_some() || self.layout_dialog.is_some(),
+            blocked: self.popup_context.is_some()
+                || self.layout_dialog.is_some()
+                || self.creation_prompt.is_some(),
             editor_active: self.launcher_job.is_some(),
             directory: self.directory.clone(),
             outputs,
@@ -1551,6 +1616,263 @@ impl Actions {
         }
         Ok(())
     }
+    fn creation_catalog_status(&self) -> Value {
+        fn nodes(ns: &[super::creation::Node]) -> Value {
+            json!(ns.iter().map(|n|json!({"label":n.label,"path":n.template.as_ref().map(|t|&t.path),"children":nodes(&n.children)})).collect::<Vec<_>>())
+        }
+        json!({"root":self.creation_catalog.root,"entries":nodes(&self.creation_catalog.entries),"truncated":self.creation_catalog.truncated,"diagnostics":self.creation_catalog.diagnostics})
+    }
+    fn creation_item(
+        &mut self,
+        menu: &Menu,
+        caption: &str,
+        output: &str,
+        kind: super::creation::Kind,
+        point: Option<[f64; 2]>,
+        root: bool,
+    ) -> Result<()> {
+        let item = MenuItem::new_with_label(caption)?;
+        let enabled = self.creation_job.is_none()
+            && self.launcher_job.is_none()
+            && super::dnd::writable(&self.directory);
+        item.widget().set_sensitive(enabled)?;
+        let pending = self.pending.clone();
+        let generation = self.generation;
+        let output = output.to_string();
+        item.connect_activate(move |_| {
+            Self::queue(
+                &pending,
+                Request::Create(generation, output.clone(), kind.clone(), point),
+            )
+        });
+        menu.shell().append(&item)?;
+        if root {
+            self.items
+                .push(json!({"caption":caption,"enabled":enabled,"action":"create-folder"}));
+        }
+        Ok(())
+    }
+    fn template_nodes(
+        &mut self,
+        menu: &Menu,
+        nodes: &[super::creation::Node],
+        output: &str,
+        point: Option<[f64; 2]>,
+    ) -> Result<()> {
+        for node in nodes {
+            if let Some(template) = &node.template {
+                self.creation_item(
+                    menu,
+                    &node.label,
+                    output,
+                    super::creation::Kind::Template(template.clone()),
+                    point,
+                    false,
+                )?;
+            } else {
+                let child = self.menu()?;
+                self.template_nodes(&child, &node.children, output, point)?;
+                child.widget().show_all()?;
+                let item = MenuItem::new_with_label(&node.label)?;
+                item.set_submenu(Some(&child))?;
+                menu.shell().append(&item)?;
+                self.menus.push(child);
+            }
+        }
+        Ok(())
+    }
+    fn start_creation(
+        &mut self,
+        output: String,
+        kind: super::creation::Kind,
+        point: Option<[f64; 2]>,
+    ) -> Result<()> {
+        if self.icon_mode() != 2 || self.creation_job.is_some() || self.launcher_job.is_some() {
+            return Err("Desktop creation is unavailable or busy".into());
+        }
+        let parent = self
+            .views
+            .iter()
+            .find(|v| v.output == output)
+            .ok_or("Creation output retired")?
+            .window
+            .clone();
+        let destination = super::creation::Destination::capture(self.directory.clone())?;
+        if let super::creation::Kind::Template(template) = &kind {
+            template.current()?;
+        }
+        let name = super::creation::suggested_name(&self.directory, &kind.default_name()?)?;
+        self.close();
+        self.dnd.cancel("Creation prompt opened");
+        let prompt = super::creation::Prompt::new(&self.runtime, &parent, &kind, &name)?;
+        self.creation_serial = self
+            .creation_serial
+            .checked_add(1)
+            .ok_or("Creation serial exhausted")?;
+        self.creation_job = Some(CreationJob {
+            id: self.creation_serial,
+            output,
+            desktop: self.directory.clone(),
+            kind,
+            destination,
+            point,
+            inflight: false,
+            retired: false,
+        });
+        self.creation_prompt = Some(prompt);
+        Ok(())
+    }
+    fn record_creation(&mut self, record: Value) {
+        if self.creation_outcomes.len() >= 32 {
+            self.creation_outcomes.pop_front();
+        }
+        self.creation_outcomes.push_back(record);
+    }
+    fn cancel_creation(&mut self) {
+        self.creation_worker.cancel();
+        self.creation_catalog_pending = None;
+        self.creation_catalog_poll = Instant::now() - Duration::from_secs(2);
+        if let Some(prompt) = self.creation_prompt.take() {
+            prompt.cancel();
+        }
+        if let Some(job) = self.creation_job.as_mut() {
+            job.retired = true;
+            if !job.inflight {
+                let id = job.id;
+                self.creation_job = None;
+                self.record_creation(
+                    json!({"id":id,"cancelled":true,"retired":true,"created":false}),
+                );
+            }
+        }
+    }
+    fn poll_creation(&mut self, catalog: bool) -> Result<()> {
+        if self.creation_job.as_ref().is_some_and(|j| {
+            !j.retired
+                && (self.icon_mode() != 2
+                    || self.directory != j.desktop
+                    || !self.views.iter().any(|v| v.output == j.output))
+        }) {
+            self.cancel_creation();
+        }
+        if let Some(answer) = self.creation_prompt.as_ref().and_then(|p| p.poll()) {
+            self.creation_prompt = None;
+            if let Some(name) = answer {
+                if let Some(mut job) = self.creation_job.take() {
+                    let result = self.creation_worker.submit(super::creation::Request {
+                        id: job.id,
+                        destination: job.destination.clone(),
+                        kind: job.kind.clone(),
+                        name,
+                    });
+                    match result {
+                        Ok(()) => {
+                            job.inflight = true;
+                            self.creation_job = Some(job);
+                        }
+                        Err(error) => {
+                            self.creation_worker.cancel();
+                            self.creation_catalog_pending = None;
+                            self.record_creation(
+                                json!({"id":job.id,"created":false,"error":error.to_string()}),
+                            );
+                            self.input_failure(error.to_string());
+                        }
+                    }
+                }
+            } else if let Some(job) = self.creation_job.take() {
+                self.record_creation(json!({"id":job.id,"created":false,"cancelled":true}));
+            }
+        }
+        for event in self.creation_worker.poll() {
+            match event {
+                super::creation::Event::Catalog(id, result) => {
+                    if self.creation_catalog_pending == Some(id) {
+                        self.creation_catalog_pending = None;
+                        match result {
+                            Ok(value) => self.creation_catalog = value,
+                            Err(error) => self.creation_catalog.diagnostics = vec![error],
+                        }
+                    }
+                }
+                super::creation::Event::Created(id, result) => {
+                    let Some(job) = self.creation_job.take() else {
+                        continue;
+                    };
+                    if job.id != id {
+                        self.creation_job = Some(job);
+                        continue;
+                    }
+                    let mut record = json!({"id":id,"retired":job.retired,"created":false});
+                    match result {
+                        Ok(saved) => {
+                            record["created"] = json!(true);
+                            record["path"] = json!(saved.path);
+                            record["warning"] = json!(saved.warning);
+                            if !job.retired {
+                                if let Some(point) = job.point {
+                                    if let Err(error) =
+                                        self.place_launcher(&job.output, &saved.path, point)
+                                    {
+                                        record["position_error"] = json!(error.to_string());
+                                    }
+                                }
+                            }
+                        }
+                        Err(error) => {
+                            record["error"] = json!(error);
+                            if !job.retired {
+                                self.input_failure(error);
+                            }
+                        }
+                    }
+                    self.record_creation(record);
+                }
+            }
+        }
+        while self.creation_outcomes.len() > 32 {
+            self.creation_outcomes.pop_front();
+        }
+        if catalog
+            && self.creation_catalog_pending.is_none()
+            && self.creation_catalog_poll.elapsed() > Duration::from_secs(1)
+        {
+            let limit = match self.configured("/desktop-menu/max-template-files") {
+                Some(crate::xfconf::XfconfValue::I32(n)) => Some(*n),
+                _ => None,
+            };
+            let limits = super::creation::Limits::configured(limit)?;
+            self.creation_catalog_serial = self.creation_catalog_serial.wrapping_add(1);
+            let id = self.creation_catalog_serial;
+            self.creation_worker
+                .catalog(id, super::creation::Source::environment(), limits)?;
+            self.creation_catalog_pending = Some(id);
+            self.creation_catalog_poll = Instant::now();
+        }
+        Ok(())
+    }
+    fn start_rename(&mut self, output: &str, ids: &[u64], time: u32) -> Result<()> {
+        if self.icon_mode() != 2 {
+            return Err("Rename icon mode retired".into());
+        }
+        let view = self
+            .views
+            .iter()
+            .find(|v| v.output == output)
+            .ok_or("Rename output retired")?;
+        let items = ids
+            .iter()
+            .map(|id| {
+                view.icons
+                    .iter()
+                    .find(|c| c.item.id == *id)
+                    .map(|c| c.item.clone())
+                    .ok_or("Rename selection changed")
+            })
+            .collect::<std::result::Result<Vec<_>, _>>()?;
+        let plan = super::rename::plan(&items)?;
+        self.dispatch_file_operation(output, plan.targets, time, plan.operation)
+    }
     fn launcher_item(
         &mut self,
         menu: &Menu,
@@ -1586,8 +1908,8 @@ impl Actions {
         if self.icon_mode() != 2 || !self.views.iter().any(|v| v.output == output) {
             return Err("Launcher output/mode retired".into());
         }
-        if self.launcher_job.is_some() {
-            return Err("A launcher editor is already open".into());
+        if self.launcher_job.is_some() || self.creation_job.is_some() {
+            return Err("A desktop creation/editor operation is already open".into());
         }
         let directory_receipt = super::launcher::Directory::capture(directory.clone())?;
         self.launcher_serial = self
@@ -2533,6 +2855,7 @@ impl Actions {
                                 caps.file_open = false;
                                 caps.file_reveal = false;
                                 caps.file_operations = false;
+                                caps.file_properties_multi = false;
                                 vec![]
                             }
                         }
@@ -2545,7 +2868,35 @@ impl Actions {
                     {
                         let item = MenuItem::new_with_label(caption)?;
                         item.widget().set_sensitive(enabled)?;
-                        if enabled {
+                        let enabled = enabled
+                            && (action != InputAction::Rename
+                                || self.views.get(index).is_some_and(|v| {
+                                    v.icons.iter().any(|c| {
+                                        ids.contains(&c.item.id.to_string())
+                                            && super::rename::eligible(&c.item)
+                                    })
+                                }));
+                        item.widget().set_sensitive(enabled)?;
+                        if action == InputAction::Rename && enabled {
+                            let pending = self.pending.clone();
+                            let generation = self.generation;
+                            let output = output.clone();
+                            let ids = ids
+                                .iter()
+                                .filter_map(|id| id.parse::<u64>().ok())
+                                .collect::<Vec<_>>();
+                            item.connect_activate(move |_| {
+                                Self::queue(
+                                    &pending,
+                                    Request::Rename(
+                                        generation,
+                                        output.clone(),
+                                        ids.clone(),
+                                        timestamp,
+                                    ),
+                                )
+                            });
+                        } else if enabled {
                             let pending = self.pending.clone();
                             let generation = self.generation;
                             if self.icon_mode() == 1 {
@@ -2640,6 +2991,40 @@ impl Actions {
                     self.command_item(&menu, "Next background", Action::Next)?;
                     self.command_item(&menu, "Reload desktop", Action::Reload)?;
                     if self.icon_mode() == 2 {
+                        let output = self.popup_output.clone().unwrap();
+                        let point = supplied
+                            .as_ref()
+                            .map(|(_, p, _, _)| [f64::from(p[0]), f64::from(p[1])]);
+                        self.creation_item(
+                            &menu,
+                            "Create folder",
+                            &output,
+                            super::creation::Kind::Folder,
+                            point,
+                            true,
+                        )?;
+                        let child = self.menu()?;
+                        let nodes = self.creation_catalog.entries.clone();
+                        self.template_nodes(&child, &nodes, &output, point)?;
+                        if nodes.is_empty() {
+                            let empty = MenuItem::new_with_label("No templates installed")?;
+                            empty.widget().set_sensitive(false)?;
+                            child.shell().append(&empty)?;
+                        }
+                        self.creation_item(
+                            &child,
+                            "Empty File",
+                            &output,
+                            super::creation::Kind::Empty,
+                            point,
+                            false,
+                        )?;
+                        child.widget().show_all()?;
+                        let item = MenuItem::new_with_label("Create Document")?;
+                        item.set_submenu(Some(&child))?;
+                        menu.shell().append(&item)?;
+                        self.menus.push(child);
+                        self.items.push(json!({"caption":"Create Document","enabled":self.creation_job.is_none(),"templates":self.creation_catalog.entries.len()}));
                         for (kind, caption) in [
                             (super::launcher::Kind::Application, "Create Launcher"),
                             (super::launcher::Kind::Link, "Create URL Link"),
@@ -2782,6 +3167,9 @@ impl Actions {
             file_reveal: self.file_caps.xfce_available() || self.file_caps.fdo_available(),
             file_operations: self.file_caps.xfce_available(),
             file_properties_multi: self.file_caps.fdo_available(),
+            creation: self.creation_job.is_none()
+                && self.launcher_job.is_none()
+                && super::dnd::writable(&self.directory),
             windows: true,
         }
     }
@@ -2910,7 +3298,7 @@ impl Actions {
             })
             .collect::<Vec<_>>();
         for (output, intent) in inputs {
-            if !self.menus.is_empty() {
+            if !self.menus.is_empty() || self.creation_prompt.is_some() {
                 continue;
             }
             if matches!(
@@ -3002,6 +3390,30 @@ impl Actions {
                         ),
                     );
                 }
+                InputAction::CreateFolder | InputAction::CreateDocument => {
+                    Self::queue(
+                        &self.pending,
+                        Request::Create(
+                            self.generation,
+                            output,
+                            if intent.action == InputAction::CreateFolder {
+                                super::creation::Kind::Folder
+                            } else {
+                                super::creation::Kind::Empty
+                            },
+                            None,
+                        ),
+                    );
+                }
+                InputAction::Rename => Self::queue(
+                    &self.pending,
+                    Request::Rename(
+                        self.generation,
+                        output,
+                        intent.ids.iter().filter_map(|id| id.parse().ok()).collect(),
+                        intent.time,
+                    ),
+                ),
                 InputAction::HomeFolder => {
                     let home = std::env::var_os("HOME")
                         .map(PathBuf::from)
@@ -3046,6 +3458,9 @@ impl Actions {
         Ok(())
     }
     pub(super) fn callbacks(&mut self, settings: &super::settings::Worker) -> Vec<Action> {
+        if let Err(e) = self.poll_creation(true) {
+            self.input_failure(e.to_string());
+        }
         if let Err(e) = self.poll_dnd() {
             self.input_failure(e.to_string());
         }
@@ -3071,6 +3486,10 @@ impl Actions {
             }
             let result = (|| -> Result<()> {
                 match request {
+                    Request::Create(_, output, kind, point) => {
+                        self.start_creation(output, kind, point)
+                    }
+                    Request::Rename(_, output, ids, time) => self.start_rename(&output, &ids, time),
                     Request::Launcher(_, output, operation, point) => {
                         let directory = match &operation {
                             super::launcher::Operation::Edit { path, .. } => path
@@ -3180,10 +3599,22 @@ impl Actions {
         }
         commands
     }
+    fn menu_popups_status(&self) -> Value {
+        json!(self.menus.iter().map(|menu|{
+            let widget=menu.widget();
+            json!({"window":widget.get_window().map(|w|w.native_window().id()),"mapped":widget.get_mapped(),"items":menu.shell().items().iter().map(|item|{
+                let w=item.widget();let a=w.allocation();let (x,y)=w.translate_coordinates(&widget,0,0).ok().flatten().unwrap_or((a.x,a.y));
+                json!({"caption":item.get_label().ok().flatten(),"sensitive":w.is_sensitive(),"selected":item.is_selected(),"bounds":[x,y,a.width,a.height]})
+            }).collect::<Vec<_>>()})
+        }).collect::<Vec<_>>())
+    }
     pub(super) fn status(&self) -> Value {
-        json!({"launcher_editor":{"busy":self.launcher_job.is_some(),"outcomes":self.launcher_outcomes},"drag_drop":self.dnd.status(),"input":{"error":self.input_error,"actions":super::input::capabilities_json(self.icon_mode(),self.views.iter().map(|v|v.scroll.selected().len()).sum(),self.caps())},"activation":{"owner":self.file_caps.owner,"fdo_owner":self.file_caps.fdo_owner,"available":self.file_caps.available(),"outcomes":self.file_outcomes.iter().map(|o|json!({"serial":o.serial,"accepted":o.accepted,"error":o.error,"uncertain":o.uncertain})).collect::<Vec<_>>()},"layouts":self.layout_status(),"icon_mode":self.icon_mode(),"window_icons":{"error":self.window_error,"records":self.window_model.records.values().map(|r|json!({"id":r.identity,"window":r.window.id,"title":r.window.title,"workspace":r.window.workspace,"minimized":r.window.minimized,"skip":r.window.skip})).collect::<Vec<_>>()},"cycling":self.cycles.borrow().status(),"wallpaper":self.renderer.status(),"spanning":{"controller":self.span_controller.key(),"prefix":self.span_prefix()},"profile":self.path,"workspace_generation":self.workspace_generation,"workspaces":{"numbers":self.workspaces.workspaces,"active":self.workspaces.active,"fallback":self.workspaces.fallback},"backdrop_keys":self.views.iter().map(|v|json!({"output":v.output,"prefix":self.backdrop_prefix(&v.output)})).collect::<Vec<_>>(),"backdrops":self.policy.value()["backdrops"],"menu":{"context":self.popup_context,"output":self.popup_output,"focus_returned":self.focus_returned,"target_ids":self.popup_ids.iter().map(|(id,_)|id).collect::<Vec<_>>(),"primary":self.kind,"open":self.menus.first().is_some_and(|m|m.widget().get_mapped()),"window":self.menus.first().and_then(|m|m.widget().get_window()).map(|w|w.native_window().id()),"items":self.items},"positions":{"loaded":self.positions.is_some(),"read_only":self.position_read_only,"error":self.position_error,"warning":self.position_warning,"layout_error":self.layout_error,"configs":self.positions.as_ref().map(|p|p.configs.len())},"file_model":{"directory":self.directory,"generation":self.file_generation,"records":self.file_items.iter().map(|i|i.status()).collect::<Vec<_>>(),"error":self.file_error,"diagnostics":self.file_diagnostics,"events":self.file_events.iter().map(|e|json!({"kind":e.kind,"id":e.id,"old_uri":e.old_uri,"uri":e.uri})).collect::<Vec<_>>()},"icons":self.views.iter().map(|v|json!({"output":v.output,"grid":v.grid.as_ref().map(|g|json!({"workarea":[g.area.x,g.area.y,g.area.width,g.area.height],"rows":g.rows,"cols":g.cols,"slot":g.slot,"gravity":g.gravity})),"scroll_y":v.scroll.status()["offset"][1],"scroll":v.scroll.status(),"items":v.icons.iter().map(|c|{let w=c.cell.widget();let a=w.allocation();let (x,y)=w.translate_coordinates(&v.root.widget(),0,0).ok().flatten().unwrap_or((a.x,a.y));let mut item=c.item.status();item["regular"]=json!(matches!(c.item.kind,super::icon_policy::Kind::File{..}));item["resolved_icon"]=json!(c.icon);item["tooltip_enabled"]=json!(c.tooltip);item["theme_revision"]=json!(c.theme);item["bounds"]=json!([x,y,a.width,a.height]);item["cell"]=json!([c.placement.cell.row,c.placement.cell.col]);item["page"]=json!(c.placement.page);item}).collect::<Vec<_>>()})).collect::<Vec<_>>(),"error":self.error})
+        json!({"creation":{"prompt":self.creation_prompt.as_ref().map(|p|p.status()),"busy":self.creation_job.is_some(),"catalog":self.creation_catalog_status(),"outcomes":self.creation_outcomes},"launcher_editor":{"busy":self.launcher_job.is_some(),"outcomes":self.launcher_outcomes},"drag_drop":self.dnd.status(),"input":{"error":self.input_error,"actions":super::input::capabilities_json(self.icon_mode(),self.views.iter().map(|v|v.scroll.selected().len()).sum(),self.caps())},"activation":{"owner":self.file_caps.owner,"fdo_owner":self.file_caps.fdo_owner,"available":self.file_caps.available(),"outcomes":self.file_outcomes.iter().map(|o|json!({"serial":o.serial,"accepted":o.accepted,"error":o.error,"uncertain":o.uncertain})).collect::<Vec<_>>()},"layouts":self.layout_status(),"icon_mode":self.icon_mode(),"window_icons":{"error":self.window_error,"records":self.window_model.records.values().map(|r|json!({"id":r.identity,"window":r.window.id,"title":r.window.title,"workspace":r.window.workspace,"minimized":r.window.minimized,"skip":r.window.skip})).collect::<Vec<_>>()},"cycling":self.cycles.borrow().status(),"wallpaper":self.renderer.status(),"spanning":{"controller":self.span_controller.key(),"prefix":self.span_prefix()},"profile":self.path,"workspace_generation":self.workspace_generation,"workspaces":{"numbers":self.workspaces.workspaces,"active":self.workspaces.active,"fallback":self.workspaces.fallback},"backdrop_keys":self.views.iter().map(|v|json!({"output":v.output,"prefix":self.backdrop_prefix(&v.output)})).collect::<Vec<_>>(),"backdrops":self.policy.value()["backdrops"],"menu":{"popups":self.menu_popups_status(),"context":self.popup_context,"output":self.popup_output,"focus_returned":self.focus_returned,"target_ids":self.popup_ids.iter().map(|(id,_)|id).collect::<Vec<_>>(),"primary":self.kind,"open":self.menus.first().is_some_and(|m|m.widget().get_mapped()),"window":self.menus.first().and_then(|m|m.widget().get_window()).map(|w|w.native_window().id()),"items":self.items},"positions":{"loaded":self.positions.is_some(),"read_only":self.position_read_only,"error":self.position_error,"warning":self.position_warning,"layout_error":self.layout_error,"configs":self.positions.as_ref().map(|p|p.configs.len())},"file_model":{"directory":self.directory,"generation":self.file_generation,"records":self.file_items.iter().map(|i|i.status()).collect::<Vec<_>>(),"error":self.file_error,"diagnostics":self.file_diagnostics,"events":self.file_events.iter().map(|e|json!({"kind":e.kind,"id":e.id,"old_uri":e.old_uri,"uri":e.uri})).collect::<Vec<_>>()},"icons":self.views.iter().map(|v|json!({"output":v.output,"grid":v.grid.as_ref().map(|g|json!({"workarea":[g.area.x,g.area.y,g.area.width,g.area.height],"rows":g.rows,"cols":g.cols,"slot":g.slot,"gravity":g.gravity})),"scroll_y":v.scroll.status()["offset"][1],"scroll":v.scroll.status(),"items":v.icons.iter().map(|c|{let w=c.cell.widget();let a=w.allocation();let (x,y)=w.translate_coordinates(&v.root.widget(),0,0).ok().flatten().unwrap_or((a.x,a.y));let mut item=c.item.status();item["regular"]=json!(matches!(c.item.kind,super::icon_policy::Kind::File{..}));item["resolved_icon"]=json!(c.icon);item["tooltip_enabled"]=json!(c.tooltip);item["theme_revision"]=json!(c.theme);item["bounds"]=json!([x,y,a.width,a.height]);item["cell"]=json!([c.placement.cell.row,c.placement.cell.col]);item["page"]=json!(c.placement.page);item}).collect::<Vec<_>>()})).collect::<Vec<_>>(),"error":self.error})
     }
     pub(super) fn retire_views(&mut self) {
+        self.cancel_creation();
+        self.creation_worker.shutdown();
+        let _ = self.poll_creation(false);
         self.launcher_worker.shutdown();
         let _ = self.poll_launchers();
         self.dnd.shutdown();

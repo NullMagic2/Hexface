@@ -204,7 +204,7 @@ impl Scene {
                     .filter_map(|p|std::fs::read(p.path()).ok().and_then(|b|serde_json::from_slice::<Value>(&b).ok()))
                     .map(|v|{
                         let pixels=v["surfaces"][0]["id"].as_u64().and_then(|w|self.samples(w,&[(0,70),(200,70),(400,70),(600,70),(799,70)]));
-                        serde_json::json!({"active":v["active"],"warning":v["warning"],"settings_error":v["settings_error"],"apply_error":v["settings_apply_error"],"publication":v["wallpaper_publication"],"layouts":v["desktop_actions"]["layouts"],"positions":v["desktop_actions"]["positions"],"drag_drop":v["desktop_actions"]["drag_drop"],"actions_error":v["desktop_actions"]["error"],"input":v["desktop_actions"]["input"],"activation":v["desktop_actions"]["activation"],"menu":v["desktop_actions"]["menu"],"icons":v["desktop_actions"]["icons"],"properties":v["settings"]["properties"],"samples":pixels}).to_string()
+                        serde_json::json!({"active":v["active"],"warning":v["warning"],"settings_error":v["settings_error"],"apply_error":v["settings_apply_error"],"publication":v["wallpaper_publication"],"layouts":v["desktop_actions"]["layouts"],"positions":v["desktop_actions"]["positions"],"creation":v["desktop_actions"]["creation"],"drag_drop":v["desktop_actions"]["drag_drop"],"actions_error":v["desktop_actions"]["error"],"input":v["desktop_actions"]["input"],"activation":v["desktop_actions"]["activation"],"menu":v["desktop_actions"]["menu"],"icons":v["desktop_actions"]["icons"],"properties":v["settings"]["properties"],"samples":pixels}).to_string()
                     }).collect::<Vec<_>>().join("\n")
             );
             std::thread::sleep(Duration::from_millis(20));
@@ -5618,6 +5618,7 @@ impl NativeFileManager {
         let calls = std::sync::Arc::new(std::sync::Mutex::new(vec![]));
         let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
         let (recorded, ending) = (calls.clone(), stop.clone());
+        let rename_config = scene.root.join("rename.json");
         let thread = std::thread::spawn(move || {
             while !ending.load(Ordering::SeqCst) {
                 let Some(m) = bus.receive(Duration::from_millis(10)).unwrap() else {
@@ -5631,6 +5632,29 @@ impl NativeFileManager {
                     _ => panic!("FileManager string signature"),
                 };
                 let value = match m.member.as_deref() {
+                    Some("RenameFile") => {
+                        let [uri, display, time] = m.body.as_slice() else {
+                            panic!("RenameFile signature")
+                        };
+                        serde_json::json!({"method":"RenameFile","body":[strings(uri),strings(display),strings(time)]})
+                    }
+                    Some("BulkRename") => {
+                        let [
+                            cwd,
+                            B::Array {
+                                element_signature,
+                                values,
+                            },
+                            B::Bool(standalone),
+                            display,
+                            time,
+                        ] = m.body.as_slice()
+                        else {
+                            panic!("BulkRename signature")
+                        };
+                        assert_eq!(element_signature, "s");
+                        serde_json::json!({"method":"BulkRename","body":[strings(cwd),values.iter().map(strings).collect::<Vec<_>>(),standalone,strings(display),strings(time)]})
+                    }
                     Some("LaunchFiles") => {
                         let [
                             cwd,
@@ -5693,7 +5717,7 @@ impl NativeFileManager {
                 assert_eq!(m.path.as_deref(), Some("/org/xfce/FileManager"));
                 assert!(matches!(
                     m.interface.as_deref(),
-                    Some("org.xfce.FileManager" | "org.xfce.Trash")
+                    Some("org.xfce.FileManager" | "org.xfce.Trash" | "org.xfce.Thunar")
                 ));
                 recorded.lock().unwrap().push(value);
                 match reply_mode.load(Ordering::SeqCst) {
@@ -5710,6 +5734,42 @@ impl NativeFileManager {
                             .unwrap();
                     }
                     3 => (),
+                    6 if matches!(m.member.as_deref(), Some("RenameFile" | "BulkRename")) => {
+                        let mapping: Value =
+                            serde_json::from_slice(&std::fs::read(&rename_config).unwrap())
+                                .unwrap();
+                        let old = if m.member.as_deref() == Some("RenameFile") {
+                            vec![
+                                hexface::uri_launcher::file_uri_path(&strings(&m.body[0])).unwrap(),
+                            ]
+                        } else {
+                            let cwd = std::path::PathBuf::from(strings(&m.body[0]));
+                            let B::Array { values, .. } = &m.body[1] else {
+                                unreachable!()
+                            };
+                            values.iter().map(|v| cwd.join(strings(v))).collect()
+                        };
+                        let pairs = old
+                            .into_iter()
+                            .map(|p| {
+                                let name = p.file_name().unwrap().to_str().unwrap();
+                                let new = p.parent().unwrap().join(mapping[name].as_str().unwrap());
+                                (p, new)
+                            })
+                            .collect::<Vec<_>>();
+                        if pairs
+                            .iter()
+                            .any(|(_, new)| std::fs::symlink_metadata(new).is_ok())
+                        {
+                            bus.reply_error(&m, "org.xfce.FileManager.Error.Exists", vec![])
+                                .unwrap();
+                        } else {
+                            for (old, new) in pairs {
+                                std::fs::rename(old, new).unwrap();
+                            }
+                            bus.reply(&m, vec![]).unwrap();
+                        }
+                    }
                     _ => {
                         bus.reply(&m, vec![]).unwrap();
                     }
@@ -7536,4 +7596,373 @@ fn native_installed_editor_creates_link_through_its_real_private_dialog() {
     assert!(content.contains("Type=Link"));
     good(scene.run(&["--quit"]));
     assert!(scene.wait_exit(1).success());
+}
+
+fn creation_prompt_ready(scene: &Scene, label: &str) -> u64 {
+    let mut window = None;
+    scene.until("Native filename prompt is mapped", || {
+        window = scene
+            .state(label)
+            .and_then(|s| s["desktop_actions"]["creation"]["prompt"]["window"].as_u64());
+        window.is_some_and(|w| {
+            scene
+                .command("xwininfo")
+                .args(["-id", &w.to_string()])
+                .output()
+                .is_ok_and(|o| String::from_utf8_lossy(&o.stdout).contains("IsViewable"))
+        })
+    });
+    let window = window.unwrap();
+    good(
+        scene
+            .command("xdotool")
+            .args(["windowfocus", "--sync", &window.to_string()])
+            .output()
+            .unwrap(),
+    );
+    window
+}
+fn popup_with_caption(scene: &Scene, label: &str, caption: &str) -> Option<(u64, Value)> {
+    let state = scene.state(label)?;
+    state["desktop_actions"]["menu"]["popups"]
+        .as_array()?
+        .iter()
+        .filter(|p| p["mapped"] == true)
+        .find_map(|p| {
+            let window = p["window"].as_u64()?;
+            let item = p["items"].as_array()?.iter().find(|i| {
+                i["caption"] == caption
+                    && i["sensitive"] == true
+                    && i["bounds"][2].as_i64().unwrap_or(0) > 0
+            })?;
+            let mapped = scene
+                .command("xwininfo")
+                .args(["-id", &window.to_string()])
+                .output()
+                .ok()
+                .is_some_and(|o| {
+                    o.status.success() && String::from_utf8_lossy(&o.stdout).contains("IsViewable")
+                });
+            mapped.then(|| (window, item.clone()))
+        })
+}
+fn point_popup_item(scene: &Scene, label: &str, caption: &str, activate: bool) {
+    let mut target = None;
+    scene.until("Actual submenu item is mapped and allocated", || {
+        target = popup_with_caption(scene, label, caption);
+        target.is_some()
+    });
+    let (window, item) = target.unwrap();
+    let b = &item["bounds"];
+    let x = b[0].as_i64().unwrap() + b[2].as_i64().unwrap() / 2;
+    let y = b[1].as_i64().unwrap() + b[3].as_i64().unwrap() / 2;
+    good(
+        scene
+            .command("xdotool")
+            .args([
+                "mousemove",
+                "--window",
+                &window.to_string(),
+                &x.to_string(),
+                &y.to_string(),
+            ])
+            .output()
+            .unwrap(),
+    );
+    if activate {
+        // HexTk deliberately ignores releases for the first 500ms of a popup.
+        // Exercise a deliberate click, after the native submenu settles.
+        std::thread::sleep(Duration::from_millis(550));
+        good(
+            scene
+                .command("xdotool")
+                .args(["click", "1"])
+                .output()
+                .unwrap(),
+        );
+    }
+}
+fn accept_creation_name(scene: &Scene, label: &str, name: &str) {
+    creation_prompt_ready(scene, label);
+    key(scene, &["ctrl+a"]);
+    good(
+        scene
+            .command("xdotool")
+            .args(["type", "--clearmodifiers", "--delay", "1", "--", name])
+            .output()
+            .unwrap(),
+    );
+    key(scene, &["Return"]);
+}
+#[test]
+fn native_creation_prompt_keyboard_catalog_and_create_only_failures_preserve_originals() {
+    let mut scene = Scene::new();
+    input_settings(&mut scene);
+    let desktop = scene.root.join("Desktop");
+    std::fs::create_dir(&desktop).unwrap();
+    std::fs::create_dir_all(scene.root.join("Templates/Office")).unwrap();
+    std::fs::write(
+        scene.root.join("Templates/Office/letter.txt"),
+        b"template source data",
+    )
+    .unwrap();
+    let _service = NativeFileManager::start(&scene);
+    scene.start("creation-workflow", true);
+    input_ready(&scene, "creation-workflow", 0);
+    scene.until("Template hierarchy is discovered asynchronously", || {
+        scene.state("creation-workflow").is_some_and(|s| {
+            s["desktop_actions"]["creation"]["catalog"]["entries"]
+                .as_array()
+                .is_some_and(|a| a.first().is_some_and(|n| n["label"] == "Office"))
+        })
+    });
+    focus_desktop(&scene, "creation-workflow");
+    key(&scene, &["ctrl+shift+n"]);
+    accept_creation_name(&scene, "creation-workflow", "Folder ' $(literal)");
+    scene.until("Folder is created by the native worker", || {
+        desktop.join("Folder ' $(literal)").is_dir()
+    });
+    scene.until("Creation operation releases its receipt", || {
+        scene
+            .state("creation-workflow")
+            .is_some_and(|s| s["desktop_actions"]["creation"]["busy"] == false)
+    });
+    good(scene.run(&["--menu"]));
+    let menu = menu_ready(&scene, "creation-workflow");
+    let root = menu["popups"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["window"] == menu["window"])
+        .unwrap();
+    let index = root["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|i| i["sensitive"] == true)
+        .position(|i| i["caption"] == "Create Document")
+        .unwrap();
+    key(&scene, &["Home"]);
+    for _ in 0..index {
+        key(&scene, &["Down"]);
+    }
+    key(&scene, &["Right"]);
+    scene.until(
+        "Keyboard Right opens actual Create Document submenu",
+        || popup_with_caption(&scene, "creation-workflow", "Office").is_some(),
+    );
+    key(&scene, &["Escape"]);
+    scene.until("Escape leaves no filename prompt", || {
+        scene.state("creation-workflow").is_some_and(|s| {
+            s["desktop_actions"]["menu"]["open"] == false
+                && s["desktop_actions"]["creation"]["prompt"].is_null()
+        })
+    });
+    good(scene.run(&["--menu"]));
+    menu_ready(&scene, "creation-workflow");
+    point_popup_item(&scene, "creation-workflow", "Create Document", false);
+    point_popup_item(&scene, "creation-workflow", "Office", false);
+    point_popup_item(&scene, "creation-workflow", "letter", true);
+    accept_creation_name(&scene, "creation-workflow", "letter copy.txt");
+    scene.until("Selected template bytes are published create-only", || {
+        std::fs::read(desktop.join("letter copy.txt")).is_ok_and(|b| b == b"template source data")
+    });
+    scene.until("Template creation returns its receipt", || {
+        scene
+            .state("creation-workflow")
+            .is_some_and(|s| s["desktop_actions"]["creation"]["busy"] == false)
+    });
+    good(scene.run(&["--menu"]));
+    menu_ready(&scene, "creation-workflow");
+    point_popup_item(&scene, "creation-workflow", "Create Document", false);
+    point_popup_item(&scene, "creation-workflow", "Empty File", true);
+    accept_creation_name(&scene, "creation-workflow", "empty.dat");
+    scene.until("Empty File publishes a zero-byte regular file", || {
+        std::fs::read(desktop.join("empty.dat")).is_ok_and(|b| b.is_empty())
+    });
+    scene.until("Empty creation returns its receipt", || {
+        scene
+            .state("creation-workflow")
+            .is_some_and(|s| s["desktop_actions"]["creation"]["busy"] == false)
+    });
+    good(scene.run(&["--menu"]));
+    choose_caption(&scene, "creation-workflow", "Create folder");
+    creation_prompt_ready(&scene, "creation-workflow");
+    key(&scene, &["Escape"]);
+    scene.until(
+        "Cancelling the native prompt publishes a cancellation receipt",
+        || {
+            scene.state("creation-workflow").is_some_and(|s| {
+                s["desktop_actions"]["creation"]["outcomes"]
+                    .as_array()
+                    .is_some_and(|a| a.last().is_some_and(|v| v["cancelled"] == true))
+            })
+        },
+    );
+    good(scene.run(&["--menu"]));
+    choose_caption(&scene, "creation-workflow", "Create folder");
+    accept_creation_name(&scene, "creation-workflow", "letter copy.txt");
+    scene.until(
+        "Collision is diagnosed without replacing the original",
+        || {
+            scene.state("creation-workflow").is_some_and(|s| {
+                s["desktop_actions"]["creation"]["outcomes"]
+                    .as_array()
+                    .is_some_and(|a| a.last().is_some_and(|v| v["error"].is_string()))
+            })
+        },
+    );
+    assert_eq!(
+        std::fs::read(desktop.join("letter copy.txt")).unwrap(),
+        b"template source data"
+    );
+    good(scene.run(&["--menu"]));
+    choose_caption(&scene, "creation-workflow", "Create folder");
+    creation_prompt_ready(&scene, "creation-workflow");
+    std::fs::write(
+        scene.root.join("Templates/Office/fresh.txt"),
+        b"fresh template",
+    )
+    .unwrap();
+    good(scene.run(&["--reload"]));
+    scene.until("Reload retires native creation prompt", || {
+        scene.state("creation-workflow").is_some_and(|s| {
+            s["desktop_actions"]["creation"]["prompt"].is_null()
+                && s["desktop_actions"]["creation"]["busy"] == false
+        })
+    });
+    scene.until(
+        "Cancelled catalog work is replaced with a fresh scan",
+        || {
+            scene.state("creation-workflow").is_some_and(|s| {
+                s["desktop_actions"]["creation"]["catalog"]["entries"]
+                    .as_array()
+                    .is_some_and(|entries| {
+                        entries.iter().any(|n| {
+                            n["children"]
+                                .as_array()
+                                .is_some_and(|c| c.iter().any(|t| t["label"] == "fresh"))
+                        })
+                    })
+            })
+        },
+    );
+    assert_eq!(std::fs::read_dir(&desktop).unwrap().count(), 3);
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+}
+#[test]
+fn native_single_bulk_and_broken_link_rename_reconcile_saved_positions_without_duplicate_dispatch()
+{
+    let mut scene = Scene::new();
+    input_settings(&mut scene);
+    let desktop = scene.root.join("Desktop");
+    std::fs::create_dir(&desktop).unwrap();
+    for name in ["a ' $(literal).txt", "b.txt"] {
+        std::fs::write(desktop.join(name), b"data").unwrap();
+    }
+    std::os::unix::fs::symlink("missing-target", desktop.join("broken-link")).unwrap();
+    std::fs::write(scene.root.join("rename.json"),serde_json::to_vec(&serde_json::json!({"a ' $(literal).txt":"renamed.txt","b.txt":"bulk-b.txt","renamed.txt":"bulk-a.txt","broken-link":"renamed-link"})).unwrap()).unwrap();
+    let backend = NativeFileManager::start(&scene);
+    backend.mode.store(6, Ordering::SeqCst);
+    scene.start("rename-workflow", true);
+    input_ready(&scene, "rename-workflow", 3);
+    let original = visible_files(&scene, "rename-workflow")
+        .iter()
+        .find(|(_, i)| i["name"] == "a ' $(literal).txt")
+        .unwrap()
+        .1
+        .clone();
+    let id = original["id"].clone();
+    let cell = original["cell"].clone();
+    let positions = scene.root.join("config/xfce4/desktop/icons.screen0.yaml");
+    scene.until("Original positions are saved before backend rename", || {
+        std::fs::read_to_string(&positions).is_ok_and(|s| s.contains("literal"))
+    });
+    click_icon(&scene, "rename-workflow", &original, None);
+    focus_desktop(&scene, "rename-workflow");
+    // Xvfb repeats F-key keysyms at Alt levels; send the physical F2 keycode.
+    key(&scene, &["68"]);
+    scene.until(
+        "Single rename reconciles same identity and source cell",
+        || {
+            visible_files(&scene, "rename-workflow")
+                .iter()
+                .any(|(_, i)| i["name"] == "renamed.txt" && i["id"] == id && i["cell"] == cell)
+        },
+    );
+    scene.until("Renamed path position persists", || {
+        std::fs::read_to_string(&positions)
+            .is_ok_and(|s| s.contains("renamed.txt") && !s.contains("literal"))
+    });
+    assert_eq!(backend.calls().len(), 1);
+    assert_eq!(backend.calls()[0]["method"], "RenameFile");
+    input_ready(&scene, "rename-workflow", 3);
+    good(
+        scene
+            .command("xdotool")
+            .args(["mousemove", "700", "500"])
+            .output()
+            .unwrap(),
+    );
+    let items = visible_files(&scene, "rename-workflow");
+    let a = items
+        .iter()
+        .find(|(_, i)| i["name"] == "renamed.txt")
+        .unwrap()
+        .1
+        .clone();
+    let b = items
+        .iter()
+        .find(|(_, i)| i["name"] == "b.txt")
+        .unwrap()
+        .1
+        .clone();
+    click_icon(&scene, "rename-workflow", &a, None);
+    click_icon(&scene, "rename-workflow", &b, Some("ctrl"));
+    focus_desktop(&scene, "rename-workflow");
+    key(&scene, &["68"]);
+    scene.until(
+        "Bulk rename preserves both files and all identities",
+        || desktop.join("bulk-a.txt").exists() && desktop.join("bulk-b.txt").exists(),
+    );
+    assert_eq!(backend.calls().len(), 2);
+    assert_eq!(backend.calls()[1]["method"], "BulkRename");
+    assert_eq!(backend.calls()[1]["body"][2], false);
+    input_ready(&scene, "rename-workflow", 3);
+    good(
+        scene
+            .command("xdotool")
+            .args(["mousemove", "700", "500"])
+            .output()
+            .unwrap(),
+    );
+    let link = visible_files(&scene, "rename-workflow")
+        .iter()
+        .find(|(_, i)| i["name"] == "broken-link")
+        .unwrap()
+        .1
+        .clone();
+    click_icon(&scene, "rename-workflow", &link, None);
+    focus_desktop(&scene, "rename-workflow");
+    key(&scene, &["68"]);
+    scene.until("Broken symlink is renamed as a directory entry", || {
+        std::fs::symlink_metadata(desktop.join("renamed-link")).is_ok()
+    });
+    assert_eq!(
+        std::fs::read_link(desktop.join("renamed-link")).unwrap(),
+        std::path::PathBuf::from("missing-target")
+    );
+    assert_eq!(backend.calls().len(), 3);
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(1).success());
+    scene.start("rename-restart", true);
+    input_ready(&scene, "rename-restart", 3);
+    assert!(
+        visible_files(&scene, "rename-restart")
+            .iter()
+            .any(|(_, i)| i["name"] == "bulk-a.txt" && i["cell"] == cell)
+    );
+    good(scene.run(&["--quit"]));
+    assert!(scene.wait_exit(2).success());
 }

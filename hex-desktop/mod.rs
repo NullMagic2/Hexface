@@ -92,3 +92,6 @@ pub mod drop_io;
 mod drop_unix;
 
 pub mod launcher;
+
+pub mod creation;
+pub mod rename;

@@ -384,7 +384,11 @@ pub fn execute_operation(
             return Err(bad("File request bound or generation retired"));
         }
         for target in &request.targets {
-            target.current()?;
+            if matches!(operation, Operation::Rename | Operation::BulkRename) {
+                super::rename::current(target)?;
+            } else {
+                target.current()?;
+            }
         }
         // Only qualify services that can handle this operation. A stale or
         // unavailable FileManager1 must not veto an unrelated Xfce chooser, nor
@@ -466,7 +470,11 @@ pub fn execute_operation(
                 return Err(bad("File request generation retired"));
             }
             for target in &request.targets {
-                target.current()?;
+                if matches!(operation, Operation::Rename | Operation::BulkRename) {
+                    super::rename::current(target)?;
+                } else {
+                    target.current()?;
+                }
             }
             let active = if wire.service == policy::FDO {
                 fdo.clone()
@@ -539,7 +547,11 @@ pub fn execute_operation(
                 if !current() {
                     return Err(bad("Folder fallback generation retired"));
                 }
-                target.current()?;
+                if matches!(operation, Operation::Rename | Operation::BulkRename) {
+                    super::rename::current(target)?;
+                } else {
+                    target.current()?;
+                }
                 if let Some(active) = acquire(bus, SERVICE)? {
                     if request.expected_owner.is_some()
                         && request.expected_owner.as_deref() != Some(active.as_str())

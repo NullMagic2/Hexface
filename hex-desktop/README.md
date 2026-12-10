@@ -580,3 +580,47 @@ status. Native placement fixtures therefore qualify a settled, negotiated drop. 
 recovery remains an SDK timing limitation; successful scoped tests do not establish parity
 for every source timing history. URL/editor receiving contracts do not replace that source
 state machine.
+
+## Chooser and properties dialogs
+
+Open With and Set Default Application send the source's `open=true` chooser request,
+with the default checkbox initially clear or selected respectively. They require one
+current target and the qualified legacy service. A successful void response acknowledges
+the dialog request; it does not establish that the user chose an application or saved a
+default. Dialog cancellation and association persistence remain backend-owned. The desktop
+never writes association files because a chooser request was acknowledged. The shared
+settings editor separately protects its own association edits with readback and rollback.
+
+Single-target Properties prefers the legacy interface; multiple targets, or absence of
+that interface, use FileManager1. Only the selected service is qualified and owner-pinned.
+Replacement of an unrelated service cannot veto a valid operation. Missing/denied/replaced
+services and malformed or uncertain replies are reported without dispatching another
+operation after issuance. Current path/URI/identity receipts remain mandatory.
+
+## Creating files and renaming
+
+The desktop supplies native filename prompts for folders, empty files and XDG templates.
+Template discovery reads literal user-directory configuration without shell evaluation,
+preserves a directory hierarchy and excludes hidden/backup/symlink entries. Discovery is
+bounded to depth 8 and 2048 entries, with a default 256 files; a positive configured template
+limit is capped at 512. The frozen source declares that preference without consuming it;
+using it here is a native extension. Templates are regular files bounded to 64 MiB and copied
+in 64 KiB chunks on a joined worker. Folder/empty-file defaults honor the kernel umask and
+default ACLs; template copies preserve ordinary source mode bits. Creating a file never
+executes its contents.
+
+Suggested names use the source's numbered space suffix. The final create is atomic and
+create-only: a raced collision reports failure and preserves the existing file. Pinned
+parents and template receipts reject replacement, cancellation retires queued work and
+owned prompts, and sync/close/publication failures remove only owned staging. A committed
+creation remains committed if a later durability step or position save fails. Position
+errors are recorded separately from file creation. General remote/VFS providers and
+unbounded source directory behavior are outside this local bounded adapter.
+
+F2 and Rename filter supported current directory entries, then delegate one RenameFile
+or a source BulkRename request. Dialog naming, conflicts and actual rename remain backend
+owned. Symlink rename receipts validate the link entry without following a broken or
+retargeted destination. Backend admission is not a completed rename. File observation
+retains stable inode identities and moves saved position keys from a preimage, including
+batch swaps; unrelated saved destination keys reject the whole hint update. Read-only or
+failed position publication is explicit and does not undo an admitted backend rename.

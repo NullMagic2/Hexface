@@ -88,7 +88,7 @@ impl Desktop {
     fn new(name: &str) -> Self {
         assert_eq!(std::env::var("HEXTK_WAYLAND_PRIVATE").as_deref(), Ok("1"));
         assert!(std::env::var_os("DISPLAY").is_none());
-        let root = PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR").unwrap());
+        let root = private_runtime();
         let status = root.join(format!("{name}.json"));
         let config = root.join("scales.json");
         let log = std::fs::File::create(root.join(format!("{name}.log"))).unwrap();
@@ -163,9 +163,17 @@ fn sway(args: &[&str]) {
         String::from_utf8_lossy(&output.stderr)
     );
 }
+fn private_runtime() -> PathBuf {
+    assert_eq!(std::env::var("HEXTK_WAYLAND_PRIVATE").as_deref(), Ok("1"));
+    assert!(std::env::var_os("DISPLAY").is_none());
+    PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR").unwrap())
+}
 fn screenshot(path: &Path) -> hexface::png::DecodedPng {
+    output_screenshot(path, "HEADLESS-1", "1")
+}
+fn output_screenshot(path: &Path, name: &str, observer_scale: &str) -> hexface::png::DecodedPng {
     let output = Command::new(std::env::var("HEXTK_GRIM").unwrap())
-        .args(["-o", "HEADLESS-1", "-s", "1"])
+        .args(["-o", name, "-s", observer_scale])
         .arg(path)
         .output()
         .unwrap();
@@ -183,7 +191,7 @@ fn screenshot(path: &Path) -> hexface::png::DecodedPng {
 #[test]
 #[ignore = "requires the explicitly provisioned private headless compositor fixture"]
 fn native_wayland_background_pixels_fractional_scales_and_rotations_use_installed_sdk_receipts() {
-    let root = PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR").unwrap());
+    let root = private_runtime();
     let image = root.join("pattern.png");
     use hexface::{
         color::RgbProfile,
@@ -307,4 +315,91 @@ fn native_wayland_output_removal_resumes_with_new_surface_receipts_and_remote_qu
     desktop.quit();
     assert_eq!(desktop.state().unwrap()["phase"], "stopped");
     sway(&["output", "HEADLESS-2", "enable"]);
+}
+
+#[test]
+#[ignore = "requires the explicitly provisioned private headless compositor fixture"]
+fn native_wayland_buffer_backpressure_does_not_starve_later_large_outputs() {
+    private_runtime();
+    struct Restore;
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            if let Ok(program) = std::env::var("HEXTK_SWAYMSG") {
+                for args in [
+                    vec!["output", "HEADLESS-3", "disable"],
+                    vec!["output", "HEADLESS-4", "disable"],
+                    vec![
+                        "output",
+                        "HEADLESS-1",
+                        "mode",
+                        "640x320",
+                        "scale",
+                        "1",
+                        "transform",
+                        "normal",
+                    ],
+                    vec![
+                        "output",
+                        "HEADLESS-2",
+                        "mode",
+                        "800x600",
+                        "scale",
+                        "1.5",
+                        "transform",
+                        "normal",
+                    ],
+                ] {
+                    let _ = Command::new(&program).args(args).output();
+                }
+            }
+        }
+    }
+    let _restore = Restore;
+    sway(&["create_output"]);
+    sway(&["create_output"]);
+    for name in ["HEADLESS-1", "HEADLESS-2", "HEADLESS-3", "HEADLESS-4"] {
+        sway(&[
+            "output",
+            name,
+            "mode",
+            "3072x1830",
+            "scale",
+            "1",
+            "transform",
+            "normal",
+        ]);
+    }
+    let mut desktop = Desktop::new("wayland-backpressure");
+    desktop.until(|s| {
+        s["surfaces"].as_array().is_some_and(|a| a.len() == 4)
+            && s["commits"].as_u64().is_some_and(|n| n >= 4)
+    });
+    let root = private_runtime();
+    let image = root.join("backpressure-blue.png");
+    let blue = hexface::png::encode_png_rgba(
+        hexface::geometry::PixelDimensions::new(1, 1).unwrap(),
+        &[hexface::surface::RgbaPixel::new(0, 0, 255, 255)],
+        hexface::color::RgbProfile::Srgb,
+        hexface::png::PngEncodeOptions::default(),
+    )
+    .unwrap();
+    std::fs::write(&image, blue.bytes()).unwrap();
+    std::fs::write(root.join("scales.hex-desktop.json"),json!({"version":1,"backdrops":{"HEADLESS-4":{"enabled":true,"images":[image],"current":image}}}).to_string()).unwrap();
+    let reload = Command::new(PROGRAM).arg("--reload").output().unwrap();
+    assert!(reload.status.success());
+    let until = Instant::now() + WAIT;
+    loop {
+        let png = output_screenshot(&root.join("fourth-output.png"), "HEADLESS-4", "0.25");
+        let d = png.dimensions();
+        let pixel = png.pixels()[(d.height() / 2 * d.width() + d.width() / 2) as usize];
+        if [pixel.red, pixel.green, pixel.blue] == [0, 0, 255] {
+            break;
+        }
+        assert!(
+            Instant::now() < until,
+            "Fourth output starved by earlier committed buffers: {pixel:?}"
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    desktop.quit();
 }

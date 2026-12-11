@@ -13,7 +13,7 @@ use crate::{
 };
 use serde_json::{Value, json};
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     path::PathBuf,
     time::{Duration, Instant},
 };
@@ -31,6 +31,7 @@ struct Host {
     assigned: BTreeMap<u32, u32>,
     images: BTreeMap<PathBuf, std::sync::Arc<crate::image::ImagePixels>>,
     dirty: bool,
+    pending: BTreeSet<u32>,
     quitting: bool,
     stopped: bool,
     error: Option<String>,
@@ -90,7 +91,7 @@ impl Host {
                 }
             }
         }
-        json!({"component":"hex-desktop","backend":"wayland","role":"background-and-outputs","active":!self.stopped,"phase":if self.stopped{"stopped"}else if self.tickets.is_empty(){"waiting-for-outputs"}else{"active"},"display_dependency":false,"compositor_protocols":self.client.globals().iter().map(|g|json!({"name":g.interface,"version":g.version,"global":g.name})).collect::<Vec<_>>(),"outputs":self.client.outputs().iter().map(|o|json!({"id":o.global,"name":o.name,"logical_position":o.logical_position,"logical_size":o.logical_size,"mode_pixels":o.mode,"integer_scale":o.integer_scale,"transform":o.transform,"complete":o.complete})).collect::<Vec<_>>(),"surfaces":self.tickets.values().filter(|t|self.client.is_current(t)).map(|t|json!({"id":t.surface,"output":t.output,"generation":t.generation,"configure_serial":t.serial,"logical_size":t.geometry.logical,"buffer_pixels":t.geometry.pixels,"scale_120":t.geometry.scale_120,"transform":t.geometry.transform,"fractional":t.geometry.fractional})).collect::<Vec<_>>(),"commits":self.commits,"lifecycle":{"stopped":self.stopped,"error":self.error,"owned_shutdown":self.stopped},"image_errors":self.image_errors,"capability_manifest":manifest,"unavailable":["seat-input-and-popups-XD60","data-transfer-XD61","workspace-window-protocols-XD62","settings-policy-XD63","output-color-XD64"],"workarea_source":"compositor layer configure; no X11 root coordinates","color":"working sRGB; native compositor color protocol remains XD64"})
+        json!({"component":"hex-desktop","backend":"wayland","role":"background-and-outputs","active":!self.stopped,"phase":if self.stopped{"stopped"}else if self.tickets.is_empty(){"waiting-for-outputs"}else if !self.pending.is_empty(){"waiting-for-buffers"}else{"active"},"display_dependency":false,"compositor_protocols":self.client.globals().iter().map(|g|json!({"name":g.interface,"version":g.version,"global":g.name})).collect::<Vec<_>>(),"outputs":self.client.outputs().iter().map(|o|json!({"id":o.global,"name":o.name,"logical_position":o.logical_position,"logical_size":o.logical_size,"mode_pixels":o.mode,"integer_scale":o.integer_scale,"transform":o.transform,"complete":o.complete})).collect::<Vec<_>>(),"surfaces":self.tickets.values().filter(|t|self.client.is_current(t)).map(|t|json!({"id":t.surface,"output":t.output,"generation":t.generation,"configure_serial":t.serial,"logical_size":t.geometry.logical,"buffer_pixels":t.geometry.pixels,"scale_120":t.geometry.scale_120,"transform":t.geometry.transform,"fractional":t.geometry.fractional})).collect::<Vec<_>>(),"commits":self.commits,"pending_buffers":self.pending,"lifecycle":{"stopped":self.stopped,"error":self.error,"owned_shutdown":self.stopped},"image_errors":self.image_errors,"capability_manifest":manifest,"unavailable":["seat-input-and-popups-XD60","data-transfer-XD61","workspace-window-protocols-XD62","settings-policy-XD63","output-color-XD64"],"workarea_source":"compositor layer configure; no X11 root coordinates","color":"working sRGB; native compositor color protocol remains XD64"})
     }
     fn publish(&self) -> Result<()> {
         if let Some(path) = &self.status {
@@ -113,10 +114,12 @@ impl Host {
                 Event::Removed(output) => {
                     self.tickets.retain(|_, t| t.output != output);
                     self.assigned.remove(&output);
+                    self.pending.retain(|id| self.tickets.contains_key(id));
                     self.dirty = true;
                 }
                 Event::Closed(id) => {
                     self.tickets.remove(&id);
+                    self.pending.remove(&id);
                 }
                 Event::Output(_) => (),
             }
@@ -142,9 +145,17 @@ impl Host {
             self.dirty = true;
         }
         if self.dirty {
-            let mut retry = false;
+            self.pending.extend(self.tickets.keys().copied());
+            self.dirty = false;
+        }
+        // Successful outputs leave the queue so buffer backpressure cannot starve later outputs.
+        if !self.pending.is_empty() {
             for ticket in self.tickets.values() {
+                if !self.pending.contains(&ticket.surface) {
+                    continue;
+                }
                 if !self.client.is_current(ticket) {
+                    self.pending.remove(&ticket.surface);
                     continue;
                 }
                 let output = outputs.iter().find(|o| o.global == ticket.output);
@@ -154,12 +165,14 @@ impl Host {
                     .and_then(|path| self.images.get(path));
                 let pixels = render(ticket, self.background, image.map(|p| p.as_ref()))?;
                 match self.client.present(ticket, &pixels) {
-                    Ok(()) => self.commits += 1,
-                    Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => retry = true,
+                    Ok(()) => {
+                        self.commits += 1;
+                        self.pending.remove(&ticket.surface);
+                    }
+                    Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => (),
                     Err(e) => return Err(e.into()),
                 }
             }
-            self.dirty = retry;
         }
         self.publish()
     }
@@ -174,6 +187,7 @@ impl Host {
         }
         self.client.shutdown();
         self.tickets.clear();
+        self.pending.clear();
         self.stopped = true;
         let _ = self.publish();
     }
@@ -266,6 +280,7 @@ pub(super) fn run(options: Options, mut service: Service) -> Result<()> {
         assigned: BTreeMap::new(),
         images: BTreeMap::new(),
         dirty: true,
+        pending: BTreeSet::new(),
         quitting: false,
         stopped: false,
         error: None,

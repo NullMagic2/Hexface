@@ -75,19 +75,22 @@ current manifest and checksum hashes.
 | Application working pixels | `apps/hexface/tests/hex_desktop_wayland_color.rs`: source sRGB preservation, Display P3 conversion, linear-light alpha composition, placement, fractional scales and all output transforms | 4 passed |
 | Application managed platform selection | `apps/hexface/tests/hex_desktop_wayland_platform.rs`: explicit intent, version-one migration, upgrade persistence, activity exclusion, retained-backend refusal, pure query and information options | 4 passed |
 | Application native capability semantics | `apps/hexface/tests/hex_desktop_wayland_capabilities.rs`: compiled support versus fresh protocol observations, disabled or unwired consumers, owner presence, backend authority and startup requirement consistency | 5 passed |
-| Headless native command admission | Ordinary tests in `apps/hexface/tests/hex_desktop_wayland.rs`: pure native inventory and unavailable feature rejection before display/bus acquisition | 2 passed; 3 private-compositor cases remain separate |
+| Headless native command admission | Ordinary tests in `apps/hexface/tests/hex_desktop_wayland.rs`: pure native inventory and unavailable feature rejection before display/bus acquisition | 2 passed |
+| Installed-SDK5 native background application | Three ordinary-gated cases in `hex_desktop_wayland.rs`, executed on private Sway/Grim without DISPLAY or XWayland: independent pixels across fractional scales/rotations, recoverable invalid images, large-output fairness, output removal/new receipts and remote quit | 3 passed |
 | Existing managed desktop deployment | `apps/hexface/tests/hex_desktop_deployment.rs`: ownership, preservation, rollback, explicit retained executables and activity guards | 12 passed |
 
 All three SDK suites were rebuilt and rerun against stable toolkit source: 27 checks passed. The final
 record is the single invocation captured in HexTk work/xd64-stable-final-tests.log. Application helper,
 capability and deployment checks were rebuilt against the installed fifth SDK update: 27 passed
-with three private-compositor application scenarios separately gated. The single application
-record is HexTk work/xd64-installed-sdk5-app-tests.log. The scene and interaction consumers must
+plus three separately executed private-compositor application scenarios. The ordinary application
+record is HexTk work/xd64-installed-sdk5-app-tests.log; native background evidence is in
+HexTk work/xd64-installed-sdk5-native-background.log and its corresponding evidence directory. The scene and interaction consumers must
 still be wired before expanded native support claims are finalized in the report. Tests receive no implementation credit.
 
 The remaining integration gate is to finish wiring the seat, menu, transfer and workspace
-consumers into the native host, then exercise the integrated application inventory on a private
-compositor with DISPLAY absent. SDK installation and the application source build are verified.
+consumers into the native host, then extend the private-compositor application checks to that
+integrated interaction inventory with DISPLAY absent. SDK installation, the source build and the
+current native background/color/lifecycle application path are verified.
 Private protocol peers qualify declared color ownership and opaque mixed-output identities;
 they do not certify a compositor's physical ICC transform or calibrated hardware output.
 
@@ -106,3 +109,11 @@ finish until a MIME and action have been admitted. Expired, oversized and retire
 recoverable errors. Popup requests enforce topmost ordering and never acknowledge a configure on
 a locally retired role. Resolved hexadecimal and Unicode keysyms use the shared semantic names;
 unsupported unquoted non-ASCII keymap tokens return errors without slicing inside UTF-8 scalars.
+
+
+The installed-SDK5 Sway run advertises no color-management protocol. Its captured status therefore
+reports compositor-default-unqualified encoding, unified color unavailable and physical output
+unqualified, while retaining compositor output ownership and disabling client output ICC encoding.
+This is a successful explicit compatibility boundary, rather than evidence of physical profile
+conversion. The independent protocol peer separately qualifies explicit sRGB declarations and
+mixed opaque output-description identities when the color protocol is provided.

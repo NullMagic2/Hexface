@@ -63,8 +63,9 @@ DISPLAY, a Wayland socket or a session bus.
 Readiness checked on 2026-12-11. The application changes are in local commit `a4e1afb`.
 The native host color integration additionally captures an SDK color receipt before rendering,
 uses `present_color`, invalidates presentation on color events and reports observed protocol
-availability. That host integration requires the next installed development SDK; the currently
-installed package is `libhextk-dev 0.5.0-1+hexface4`.
+availability. That host integration now builds against installed
+`libhextk-dev 0.5.0-1+hexface5`; its installed-source build receipt was checked against the
+current manifest and checksum hashes.
 
 | Contract evidence | Independent checks | Result |
 | --- | --- | --- |
@@ -73,18 +74,20 @@ installed package is `libhextk-dev 0.5.0-1+hexface4`.
 | SDK seat, popup and transfer lifetime | `tests/verify_wayland_interaction.rs` in the HexTk source: current proxy and focus ownership, queued descriptor draining, server offer reuse and namespace, cross-client/seat receipts, one-use implicit drag grabs, popup ordering and late configure, accepted MIME before finish, expiry, bounded yielding streams, numeric keysym normalization and non-ASCII no-panic rejection | 19 passed |
 | Application working pixels | `apps/hexface/tests/hex_desktop_wayland_color.rs`: source sRGB preservation, Display P3 conversion, linear-light alpha composition, placement, fractional scales and all output transforms | 4 passed |
 | Application managed platform selection | `apps/hexface/tests/hex_desktop_wayland_platform.rs`: explicit intent, version-one migration, upgrade persistence, activity exclusion, retained-backend refusal, pure query and information options | 4 passed |
+| Application native capability semantics | `apps/hexface/tests/hex_desktop_wayland_capabilities.rs`: compiled support versus fresh protocol observations, disabled or unwired consumers, owner presence, backend authority and startup requirement consistency | 5 passed |
+| Headless native command admission | Ordinary tests in `apps/hexface/tests/hex_desktop_wayland.rs`: pure native inventory and unavailable feature rejection before display/bus acquisition | 2 passed; 3 private-compositor cases remain separate |
 | Existing managed desktop deployment | `apps/hexface/tests/hex_desktop_deployment.rs`: ownership, preservation, rollback, explicit retained executables and activity guards | 12 passed |
 
 All three SDK suites were rebuilt and rerun against stable toolkit source: 27 checks passed. The final
-record is the single invocation captured in HexTk work/xd64-stable-final-tests.log. Application helper
-and deployment checks were built against the installed fourth SDK update before the new host
-APIs were integrated; their existing test binaries were rerun successfully. This is evidence
-for those helpers and installation paths, rather than a claim that the integrated application
-already builds against that older package. Tests receive no implementation credit.
+record is the single invocation captured in HexTk work/xd64-stable-final-tests.log. Application helper,
+capability and deployment checks were rebuilt against the installed fifth SDK update: 27 passed
+with three private-compositor application scenarios separately gated. The single application
+record is HexTk work/xd64-installed-sdk5-app-tests.log. The scene and interaction consumers must
+still be wired before expanded native support claims are finalized in the report. Tests receive no implementation credit.
 
-The remaining integration gate is to install the combined SDK update, rebuild the application
-against that installed package and exercise its native inventory on a private compositor with
-DISPLAY absent. Parent-owned seat, menu, transfer and workspace adapters supply that inventory.
+The remaining integration gate is to finish wiring the seat, menu, transfer and workspace
+consumers into the native host, then exercise the integrated application inventory on a private
+compositor with DISPLAY absent. SDK installation and the application source build are verified.
 Private protocol peers qualify declared color ownership and opaque mixed-output identities;
 they do not certify a compositor's physical ICC transform or calibrated hardware output.
 

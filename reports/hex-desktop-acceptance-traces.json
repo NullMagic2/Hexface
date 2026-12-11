@@ -23,7 +23,7 @@
       ],
       "isolation": "private Xvfb, session bus, Xfconf and temporary XDG roots",
       "sha256": "205887d53b1d93d7d7d7ba6c6ea11a3d4bce7a19fc33e1412d3f5a9b47ce4fb4",
-      "version": "This is xfdesktop version 4.20.1, running on Xfce 4.20.\nBuilt with GTK+ 3.24.50, linked with GTK+ 3.24.52.\nBuild options:\n    Desktop Menu:        enabled\n    Desktop Icons:       enabled\n    Desktop File Icons:  enabled\n\n(xfdesktop:417189): dbind-WARNING **: 19:36:07.975: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files\n"
+      "version": "This is xfdesktop version 4.20.1, running on Xfce 4.20.\nBuilt with GTK+ 3.24.50, linked with GTK+ 3.24.52.\nBuild options:\n    Desktop Menu:        enabled\n    Desktop Icons:       enabled\n    Desktop File Icons:  enabled\n\n(xfdesktop:31842): dbind-WARNING **: 00:38:55.609: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files\n"
     },
     {
       "assertions": [
@@ -45,8 +45,8 @@
         }
       ],
       "isolation": "private Xvfb, session bus, Xfconf and temporary XDG roots",
-      "sha256": "4c5f63f1a8ce2a71891df61e66f8c510ff0b10b8b0f935f88f63b088e81d7b42",
-      "version": "Hex-desktop 0.5.0\nRust / installed HexTk 0.5.0 SDK\nNative backend: Linux/X11\nNative Wayland: not implemented (XD57–XD64)\nDesktop actions: reload, next, menu, windowlist, arrange, debug, quit\n"
+      "sha256": "e8fb47ed5d44357a7a31e8667e7cb3363a16641f4715979299bb255d4ef0e7ae",
+      "version": "Hex-desktop 0.5.0\nRust / installed HexTk 0.5.0 SDK\nNative backends: Linux/X11 and Wayland background/output\nWayland seat/data/workspace/settings/color adapters remain XD60–XD64\nX11 desktop actions: reload, next, menu, windowlist, arrange, debug, quit\nWayland background actions: reload, quit\n"
     }
   ]
 }

@@ -1615,7 +1615,7 @@
     },
     "reports/hexface-sdk-baseline.json": {
       "path": "reports/hexface-sdk-baseline.json",
-      "sha256": "f364516c01a2707057e8ebb813d3b5586bd06ef4c0ff3c64aeeefe59959612ea",
+      "sha256": "26d083b6525f505b4c610e779ed3b370d1e92f8b9e2923674ceee0be6d9fae95",
       "anchors": [
         {
           "text": "\"workspace_toolkit_dependency\": false",
@@ -1623,19 +1623,19 @@
         },
         {
           "text": "\"hidpi_ui_audit\":",
-          "line": 154
-        },
-        {
-          "text": "\"color_policy_audit\":",
           "line": 155
         },
         {
-          "text": "\"color_rendering_audit\":",
+          "text": "\"color_policy_audit\":",
           "line": 156
         },
         {
-          "text": "\"color_settings_audit\":",
+          "text": "\"color_rendering_audit\":",
           "line": 157
+        },
+        {
+          "text": "\"color_settings_audit\":",
+          "line": 158
         }
       ]
     },
@@ -1817,7 +1817,7 @@
     },
     "tools/build_hexface.py": {
       "path": "tools/build_hexface.py",
-      "sha256": "0d82b48fcc4afbada6e6467653d8d4254b8a036a0f97e09c5623e505cdd29dec",
+      "sha256": "b7a9f90ba949f56e15be15ea34e0e2dc5a738bdda3bd3388fe4f6127c8d3d080",
       "anchors": [
         {
           "text": "def metadata():",
@@ -7067,7 +7067,7 @@
     },
     "reports/hexface-session-milestones.json": {
       "path": "reports/hexface-session-milestones.json",
-      "sha256": "fc499891e675a025314f8f4f6eab64c6bc47309aa13675d0bccc6ab2feb9b98d",
+      "sha256": "fa046466d767f2095cd96b826576fe94667949b11573dbb68bbe82b960bb909f",
       "anchors": [
         {
           "text": "\"id\": \"SM01\"",
@@ -7627,7 +7627,7 @@
     },
     "reports/hex-desktop-source-baseline.json": {
       "path": "reports/hex-desktop-source-baseline.json",
-      "sha256": "265468e4f604098d119ee1eb780c8bface257a097fa8e7ea6c74349915c76fde",
+      "sha256": "ffbbb601b8097a71209aee97fe62143ebf29217a4db733205814359c1fc07542",
       "anchors": [
         {
           "text": "\"archive_sha256\":",
@@ -7637,7 +7637,7 @@
     },
     "reports/hex-desktop-milestones.json": {
       "path": "reports/hex-desktop-milestones.json",
-      "sha256": "d4b2c9bd8bdfab3f3b2ffde9d8309ffd08c07518a987488b4173797a3ad67776",
+      "sha256": "6a26ea4c199ec9046861bfb0f3b2b838d52f9d2039489d3ccaaf0cab569f4317",
       "anchors": [
         {
           "text": "\"scope\":",
@@ -16220,7 +16220,7 @@
       "edge_cases": "Native Wayland remains unimplemented (XD57–XD64). Unique ownership/remote commands do not imply wallpaper, icon, file-manager or menu parity; delegated library qualification remains pending.",
       "status": "partial",
       "priority": "P1",
-      "rust_plan": "hex-desktop implements XD01–XD56 on installed HexTk: native desktop policy/UI, managed deployment/selection, owned retirement/recovery with final-save diagnostics and a verified acceptance inventory. Detailed inventory 56 implemented, zero partial, eight native Wayland gaps; 87.5%. M01–M08 complete. Independent bounded lifecycle traces use installed upstream 4.20.1 separately from frozen source 4.20.3. Full frozen-engine/physical/actual-login qualification remains open, release_qualified false. Unsupported SDK transports/codecs/C ABI are explicit. Overview coarse partial weight remains 50%; testing adds zero implementation credit.",
+      "rust_plan": "hex-desktop implements XD01–XD59 using installed HexTk hexface4: full X11 desktop and owned recovery/acceptance plus native Wayland backend admission, background surfaces and logical/fractional/transform output services. Detailed inventory 59 implemented, zero partial, five native Wayland adapter gaps; 92.1875%. M01–M08 complete, M09 37.5%. Native seat/data/workspace/settings/color and a native Hexface compositor remain separate. SDK source is published at HexTk 0078e0c. Full frozen-engine/physical/actual-login qualification remains open; release_qualified false. Overview coarse partial weight stays 50%; testing adds zero credit.",
       "rust_refs": [
         {
           "file": "apps/xfce_session/shell.rs",

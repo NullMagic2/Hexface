@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-10",
+  "component": "native Wayland background/output SDK",
+  "installed_package": "0.5.0-1+hexface4",
+  "package_file": "libhextk-dev_0.5.0-1+hexface4_all.deb",
+  "package_sha256": "29e9cf6ac1e2cf63fb6b1b694c0dcc4425b275c078932c7a590406f0de02ac82",
+  "sources": {
+    "src/wayland.rs": "9f9e22857708b0b33375afd6fbf8467b2bc130d1f59760e23c34265db66f0028",
+    "src/wayland/wire.rs": "ec06e2f6f2e643f9810b2c2ea224f11565752c8e2a7f1c49b3a7c7da522d6666",
+    "src/x11.rs": "fed9014d09772dd85158cb2923f1a6d905b990a959428dcc9e04e21e1979d059",
+    "src/x11/linux_uapi.rs": "7ebb30422825f42498e84a4f9b2e04f517d947e4d8cc998e331049e4c60b4e9a"
+  },
+  "checks": {
+    "sdk_cargo_check": "passed",
+    "independent_protocol_scenarios": 6,
+    "real_headless_sway_scenario": 1,
+    "real_observer": "Grim output screenshots",
+    "real_scales_percent": [
+      100,
+      125,
+      150,
+      175,
+      200
+    ],
+    "real_transforms": [
+      "normal",
+      "90",
+      "180",
+      "270",
+      "flipped-90"
+    ],
+    "native_display_dependency": false,
+    "xwayland": false,
+    "host_session_mutated": false
+  },
+  "limits": [
+    "Linux x86-64 FD transport",
+    "Background/output APIs; general widget, seat/popup, clipboard/DND, window/workspace and color-management APIs remain separate",
+    "Private virtual outputs do not qualify physical hardware",
+    "No automatic reconnection or unqualified X11 fallback",
+    "Testing adds no source implementation credit"
+  ],
+  "hexface_source_commit": "070068b",
+  "sdk_github_commit": "0078e0c",
+  "sdk_github": "https://github.com/NullMagic2/HexTk/commit/0078e0c",
+  "installed_sdk_checksum_manifest_sha256": "fea6f1bd6ac9a2ad49cb16c8a3073bf8e3bedfc0e5abcb1c69777875a84b649a",
+  "installed_sdk_files_verified": 308,
+  "application_scenarios": {
+    "headless_and_required_feature": 2,
+    "native_background_pixels_and_recovery": 3,
+    "native_x11_regressions": 5,
+    "configuration_deployment_options": 15,
+    "qualification_tool": 4,
+    "sdk_cache": 3
+  },
+  "native_scope": "Background/output adapter on an admitted external compositor; complete managed desktop, seat/popups, data transfer, workspace, settings and color adapters remain XD60–XD64. Native Hexface compositor is not delivered.",
+  "working_images": "Existing bounded decoder, premultiplied SHM pixels, recoverable corrupt/unsupported images; compositor color protocol remains XD64.",
+  "application_validation_date": "2026-12-11",
+  "buffer_backpressure": "Four resident 3072×1830 background buffers fit SDK bounds; replacement backpressure preserves per-output retry progress. Oversized/outstanding buffers remain bounded by SDK policy and pending states are explicit."
+}

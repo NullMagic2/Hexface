@@ -2017,15 +2017,15 @@
     "installed_sources_changed": false
   },
   "current_implementation": {
-    "date": "2026-12-10",
-    "local_commit": "88431df",
+    "date": "2026-12-11",
+    "local_commit": "070068b",
     "contracts_total": 64,
-    "implemented": 56,
+    "implemented": 59,
     "partial": 0,
-    "gap": 8,
-    "implementation_percent": 87.5,
+    "gap": 5,
+    "implementation_percent": 92.1875,
     "testing_counts": false,
-    "note": "XD01–XD56 implemented on installed-SDK X11. M01–M08 100%; fixed inventory 87.5%. Owned retirement gates late work, joins producers, preserves complete/foreign data and reports final layout-save failures. Read-only acceptance inventory keeps frozen 4.20.3, executed upstream 4.20.1, Rust, tests and release boundaries distinct. release_qualified is false; native Wayland XD57–XD64 and full frozen-engine/physical/deployment qualification remain separate. Testing earns zero credit."
+    "note": "XD01–XD59 implemented: M01–M08 100%, M09 37.5%, total 92.1875%. Full managed session uses X11; native background/output services run without DISPLAY on admitted Wayland layer compositors through installed HexTk hexface4. Native Hexface compositor and seat/data/workspace/settings/color adapters remain separate (XD60–XD64). Testing and source discovery add zero implementation credit; full release qualification remains false."
   },
   "menu_delegate_baseline": "reports/hex-desktop-menu-baseline.json"
 }

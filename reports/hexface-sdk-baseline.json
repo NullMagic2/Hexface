@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "date": "2026-12-08",
+  "date": "2026-12-10",
   "package": "libhextk-dev",
-  "package_version": "0.5.0-1",
+  "package_version": "0.5.0-1+hexface4",
   "sdk_version": "0.5.0",
   "sdk_manifest": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/Cargo.toml",
   "sdk_manifest_sha256": "29f6589695e57e9e25b0b3d12b023a2ff1b11326953d471c88f1f90c85aaec38",
-  "sdk_checksum_manifest_sha256": "50796dca5987a04ab370056ab4908a90702c43fc9b4f79aa4ab11c53e87db9cb",
+  "sdk_checksum_manifest_sha256": "fea6f1bd6ac9a2ad49cb16c8a3073bf8e3bedfc0e5abcb1c69777875a84b649a",
   "application_manifest": "apps/hexface/Cargo.toml",
   "cargo_lock": "apps/hexface/Cargo.lock",
   "directory_source": "/usr/share/hextk/rust-vendor",
@@ -20,7 +20,8 @@
       "X11",
       "D-Bus transport",
       "snapping and preview geometry primitives",
-      "scale policy primitives"
+      "scale policy primitives",
+      "native Wayland registry, layer surfaces, SHM lifetimes, output/fractional-scale/viewport services"
     ],
     "application": [
       "settings ownership",
@@ -188,5 +189,10 @@
     "github_source": "https://github.com/NullMagic2/HexTk/commit/e05a0de",
     "historical_baseline_preserved": true,
     "note": "Initial 2026-12-08 SDK audit remains historical. Caption and tooltip integration corrections are identified separately; no Cargo dependency was added."
+  },
+  "wayland_platform": {
+    "sdk_github_commit": "0078e0c",
+    "scope": "Linux x86-64 native background/output services; general widget/input/compositor adapters remain separate",
+    "files_verified": 308
   }
 }

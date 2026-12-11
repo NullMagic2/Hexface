@@ -4,7 +4,7 @@
   "hextk_version": "0.5.0",
   "hextk_git_head": "88cb20b4e681acba2504e4c7022d7960468b95c7",
   "desktop_name": "hex-desktop",
-  "scope": "Fixed 64-contract inventory against frozen xfdesktop 4.20.3 and installed HexTk 0.5.0: XD01–XD56 implemented; eight native Wayland gaps remain. Owned shutdown/recovery and an explicitly scoped independent acceptance inventory are implemented. Supplemental executed upstream is installed 4.20.1; full frozen-engine/hardware/deployment qualification remains separate. Source acquisition and testing earn zero implementation credit.",
+  "scope": "Fixed 64-contract inventory against frozen xfdesktop 4.20.3 and installed HexTk 0.5.0-1+hexface4: XD01–XD59 implemented; five native Wayland adapter gaps remain. The full session uses X11; native Wayland backgrounds/output negotiation run on an admitted external layer-shell compositor without DISPLAY. General seat/data/workspace/settings/color adapters and a native Hexface compositor remain separate. Source discovery and testing earn zero implementation credit.",
   "baseline": [
     {
       "id": "desktop",
@@ -1415,7 +1415,7 @@
     },
     "reports/hex-desktop-source-baseline.json": {
       "path": "reports/hex-desktop-source-baseline.json",
-      "sha256": "265468e4f604098d119ee1eb780c8bface257a097fa8e7ea6c74349915c76fde",
+      "sha256": "ffbbb601b8097a71209aee97fe62143ebf29217a4db733205814359c1fc07542",
       "anchors": [
         {
           "text": "\"archive_sha256\":",
@@ -1447,15 +1447,23 @@
     },
     "hex-desktop/mod.rs": {
       "path": "hex-desktop/mod.rs",
-      "sha256": "60c26cdec1687fe293e70c0c677e6950d73d9b43cdb6f68c64f584d5f48f00f7",
+      "sha256": "01a55f11a157e52722703d5dc0b8476d65351c39f4b1747900ec21afbd755383",
       "anchors": [
         {
           "text": "pub fn command(",
-          "line": 81
+          "line": 82
         },
         {
           "text": "capabilities::validate_start",
-          "line": 98
+          "line": 103
+        },
+        {
+          "text": "wayland::validate",
+          "line": 105
+        },
+        {
+          "text": "wayland::run",
+          "line": 119
         }
       ]
     },
@@ -1601,7 +1609,7 @@
     },
     "apps/hexface/tests/hex_desktop_native.rs": {
       "path": "apps/hexface/tests/hex_desktop_native.rs",
-      "sha256": "f942aeaa3a6eb75c29d04a781fbaa17aa925d5fc13b75a7a30c2fb848b66cd84",
+      "sha256": "8380ec3fa8056b6fcf884d812856ec9cbe90f400730efd5504e41668eeeadc23",
       "anchors": [
         {
           "text": "fn startup_information_and_remote_only_failures_never_claim_a_desktop(",
@@ -1609,431 +1617,431 @@
         },
         {
           "text": "fn bounded_duration_ends_the_component_and_releases_its_surface(",
-          "line": 597
+          "line": 603
         },
         {
           "text": "fn desktop_surfaces_and_real_remote_actions_are_independent_of_panel_wm_and_session(",
-          "line": 357
+          "line": 363
         },
         {
           "text": "fn quit_cancels_wm_wait_and_simultaneous_startups_keep_one_owner(",
-          "line": 552
+          "line": 558
         },
         {
           "text": "fn x11_selection_announcement_root_identity_reload_and_release_are_observable(",
-          "line": 689
+          "line": 695
         },
         {
           "text": "fn x11_competitors_are_refused_without_partial_claims_or_root_changes(",
-          "line": 770
+          "line": 776
         },
         {
           "text": "fn x11_successor_selections_and_replaced_root_properties_survive_old_cleanup(",
-          "line": 804
+          "line": 810
         },
         {
           "text": "fn x11_wait_checks_all_screens_and_cancellation_never_claims_the_desktop(",
-          "line": 881
+          "line": 887
         },
         {
           "text": "fn x11_wm_timeout_falls_through_and_separate_buses_cannot_race_the_selections(",
-          "line": 924
+          "line": 930
         },
         {
           "text": "fn x11_selected_screen_identity_does_not_mutate_another_screen_root(",
-          "line": 966
+          "line": 972
         },
         {
           "text": "fn x11_duration_cancellation_during_wm_wait_leaves_no_late_identity(",
-          "line": 1000
+          "line": 1006
         },
         {
           "text": "fn manual_next_changes_wallpaper_pixels_wraps_persists_and_rejects_bad_images(",
-          "line": 1085
+          "line": 1091
         },
         {
           "text": "fn primary_menu_launches_current_application_and_rejects_a_stale_entry(",
-          "line": 1140
+          "line": 1146
         },
         {
           "text": "fn window_list_maps_current_clients_and_activation_sends_a_real_ewmh_request(",
-          "line": 1215
+          "line": 1221
         },
         {
           "text": "fn arrange_reorders_actual_desktop_cells_and_persists_the_sorted_layout(",
-          "line": 1291
+          "line": 1297
         },
         {
           "text": "fn live_output_reconciliation_preserves_survivors_groups_clones_and_resumes_after_zero_outputs(",
-          "line": 1379
+          "line": 1385
         },
         {
           "text": "fn real_xfconf_migrates_live_values_updates_native_views_and_reconnects_without_restarting_desktop(",
-          "line": 1516
+          "line": 1522
         },
         {
           "text": "fn real_xfconf_kiosk_locks_prevent_wallpaper_publication_and_preserve_intent(",
-          "line": 1667
+          "line": 1673
         },
         {
           "text": "fn native_session_registration_survives_reload_and_explicit_quit_cleans_owned_work_once(",
-          "line": 1856
+          "line": 1862
         },
         {
           "text": "fn posix_quit_signals_cancel_wm_wait_with_immediate_restart_intent_retained(",
-          "line": 1908
+          "line": 1914
         },
         {
           "text": "fn session_signals_require_current_owner_path_and_shape_and_acknowledge_query_cancellation(",
-          "line": 1935
+          "line": 1941
         },
         {
           "text": "fn unavailable_or_foreign_session_registration_never_claims_a_second_manager_authority(",
-          "line": 1975
+          "line": 1981
         },
         {
           "text": "fn an_unexpected_process_loss_does_not_rewrite_the_registered_restart_intent(",
-          "line": 1998
+          "line": 2004
         },
         {
           "text": "fn real_native_session_manager_accepts_the_desktop_role_and_readback_contract(",
-          "line": 2014
+          "line": 2020
         },
         {
           "text": "fn session_owner_replacement_retires_the_old_receipt_before_registering_a_new_generation(",
-          "line": 2055
+          "line": 2061
         },
         {
           "text": "fn two_outputs_resolve_live_workspace_backgrounds_single_mode_and_removed_groups(",
-          "line": 2103
+          "line": 2109
         },
         {
           "text": "fn native_color_modes_preserve_linear_gradient_pixels_at_five_exact_scales(",
-          "line": 2321
+          "line": 2327
         },
         {
           "text": "fn native_placement_modes_keep_physical_edges_tiles_and_embedded_orientation(",
-          "line": 2409
+          "line": 2415
         },
         {
           "text": "fn native_wallpaper_recomputes_physical_center_on_live_output_resize(",
-          "line": 2591
+          "line": 2597
         },
         {
           "text": "fn native_large_wallpaper_sources_render_across_bounded_crop_seams(",
-          "line": 2699
+          "line": 2705
         },
         {
           "text": "fn native_spanning_uses_one_source_canvas_across_staggered_mixed_dpi_and_controller_removal(",
-          "line": 2832
+          "line": 2838
         },
         {
           "text": "fn native_image_failures_keep_the_color_canvas_and_recover_on_disk_without_reload(",
-          "line": 3034
+          "line": 3040
         },
         {
           "text": "fn native_directory_cycles_follow_live_catalog_order_and_random_rounds(",
-          "line": 3150
+          "line": 3156
         },
         {
           "text": "fn native_spanning_cycle_commits_one_shared_source_without_rewriting_other_outputs(",
-          "line": 3373
+          "line": 3379
         },
         {
           "text": "fn native_startup_and_seconds_schedules_obey_zero_disabled_and_image_none(",
-          "line": 3265
+          "line": 3271
         },
         {
           "text": "fn primary_root_pixmap_filename_removal_and_missing_accounts_are_independently_observable(",
-          "line": 3696
+          "line": 3702
         },
         {
           "text": "fn accounts_typed_success_denial_malformed_lookup_and_empty_background_never_block_rendering(",
-          "line": 3734
+          "line": 3740
         },
         {
           "text": "fn stale_and_timed_out_accounts_lookups_cannot_write_a_retired_wallpaper(",
-          "line": 3796
+          "line": 3802
         },
         {
           "text": "fn successor_root_wallpaper_and_filename_survive_old_owner_cleanup(",
-          "line": 3841
+          "line": 3847
         },
         {
           "text": "fn only_primary_changes_publish_accounts_and_monitor_indexed_root_files(",
-          "line": 3884
+          "line": 3890
         },
         {
           "text": "fn replacement_accounts_owner_requires_a_fresh_user_lookup(",
-          "line": 4006
+          "line": 4012
         },
         {
           "text": "fn foreign_root_properties_survive_normal_release_with_unchanged_desktop_selections(",
-          "line": 4044
+          "line": 4050
         },
         {
           "text": "fn root_compatibility_samples_follow_image_placement_alpha_and_fractional_output_scale(",
-          "line": 4067
+          "line": 4073
         },
         {
           "text": "fn live_file_model_updates_bursts_rename_overwrite_attributes_directory_errors_and_xdg_relocation(",
-          "line": 4174
+          "line": 4180
         },
         {
           "text": "fn visibility_preferences_keep_hidden_identity_and_monitor_hints_across_primary_replacement(",
-          "line": 4281
+          "line": 4287
         },
         {
           "text": "fn native_metadata_icons_labels_emblems_custom_pixels_and_live_themes_keep_literal_file_targets(",
-          "line": 4435
+          "line": 4441
         },
         {
           "text": "fn native_thumbnail_ready_pixels_preview_toggle_and_deleted_cache_requests_are_real(",
-          "line": 4889
+          "line": 4895
         },
         {
           "text": "fn icon_grid_observes_live_workareas_gravity_fractional_density_and_restart_positions(",
-          "line": 4554
+          "line": 4560
         },
         {
           "text": "fn tiny_icon_workareas_keep_overflow_scrollable_and_malformed_layout_files_are_not_overwritten(",
-          "line": 4703
+          "line": 4709
         },
         {
           "text": "fn native_layout_chooser_cancel_preserves_candidates_and_selected_layout_survives_restart(",
-          "line": 5123
+          "line": 5129
         },
         {
           "text": "fn native_invalid_position_recovery_preserves_backup_and_resets_only_after_explicit_response(",
-          "line": 5201
+          "line": 5207
         },
         {
           "text": "fn native_legacy_path_positions_migrate_without_rewriting_the_rc_and_restore_after_restart(",
-          "line": 5234
+          "line": 5240
         },
         {
           "text": "fn native_minimized_window_modes_filter_live_states_and_dispatch_restore_and_close_requests(",
-          "line": 5412
+          "line": 5418
         },
         {
           "text": "fn native_pointer_selection_ctrl_shift_rubber_band_removal_and_menu_cancel_are_identity_based(",
-          "line": 5273
+          "line": 5279
         },
         {
           "text": "fn native_click_activation_honors_single_double_hover_and_literal_backend_receipts",
-          "line": 5991
+          "line": 5997
         },
         {
           "text": "fn native_keyboard_search_accel_overrides_and_multi_open_follow_selected_ids",
-          "line": 6091
+          "line": 6097
         },
         {
           "text": "fn native_context_menus_keep_targets_cancel_stale_files_and_return_desktop_focus",
-          "line": 6176
+          "line": 6182
         },
         {
           "text": "fn native_file_activation_protocol_rejects_stale_owners_targets_denials_and_uncertain_retries",
-          "line": 6240
+          "line": 6246
         },
         {
           "text": "fn native_icon_group_drag_commits_positions_once_cancels_escape_and_survives_restart",
-          "line": 6628
+          "line": 6634
         },
         {
           "text": "fn native_icon_drag_between_outputs_preserves_ownership_and_restart_positions",
-          "line": 7078
+          "line": 7084
         },
         {
           "text": "fn native_uri_drop_negotiates_typed_move_and_ask_copy_without_source_delete",
-          "line": 6736
+          "line": 6742
         },
         {
           "text": "fn native_link_executable_and_trash_drops_use_distinct_qualified_backend_methods",
-          "line": 6976
+          "line": 6982
         },
         {
           "text": "fn native_ask_drop_revalidates_source_owner_and_replaced_destination",
-          "line": 7254
+          "line": 7260
         },
         {
           "text": "fn native_drop_leave_cancel_errors_malformed_names_and_oversized_streams_do_not_mutate_files",
-          "line": 6871
+          "line": 6877
         },
         {
           "text": "fn native_direct_save_and_incr_fallback_publish_complete_create_only_files",
-          "line": 6821
+          "line": 6827
         },
         {
           "text": "fn native_browser_url_drop_",
-          "line": 7370
+          "line": 7376
         },
         {
           "text": "fn native_launcher_create_edit_",
-          "line": 7435
+          "line": 7441
         },
         {
           "text": "fn native_url_cancel_refusal_",
-          "line": 7539
+          "line": 7545
         },
         {
           "text": "fn native_installed_editor_",
-          "line": 7663
+          "line": 7669
         },
         {
           "text": "fn native_file_context_reveal_",
-          "line": 7594
+          "line": 7600
         },
         {
           "text": "fn native_file_activation_protocol_",
-          "line": 6240
+          "line": 6246
         },
         {
           "text": "fn native_click_activation_",
-          "line": 5991
+          "line": 5997
         },
         {
           "text": "fn native_keyboard_search_",
-          "line": 6091
+          "line": 6097
         },
         {
           "text": "fn native_creation_prompt_",
-          "line": 7837
+          "line": 7843
         },
         {
           "text": "fn native_single_bulk_",
-          "line": 7994
+          "line": 8000
         },
         {
           "text": "struct ClipboardPeer",
-          "line": 8110
+          "line": 8116
         },
         {
           "text": "fn native_clipboard_three_",
-          "line": 8257
+          "line": 8263
         },
         {
           "text": "fn native_clipboard_owner_",
-          "line": 8361
+          "line": 8367
         },
         {
           "text": "fn native_uri_drop_",
-          "line": 6736
+          "line": 6742
         },
         {
           "text": "fn native_link_executable_",
-          "line": 6976
+          "line": 6982
         },
         {
           "text": "fn native_trash_and_permanent_",
-          "line": 8471
+          "line": 8477
         },
         {
           "text": "fn native_special_places_",
-          "line": 8570
+          "line": 8576
         },
         {
           "text": "fn native_media_mount_",
-          "line": 8717
+          "line": 8723
         },
         {
           "text": "fn native_media_denial_",
-          "line": 8791
+          "line": 8797
         },
         {
           "text": "fn native_xd45_",
-          "line": 9141
+          "line": 9147
         },
         {
           "text": "fn primary_menu_launches_",
-          "line": 1140
+          "line": 1146
         },
         {
           "text": "fn native_xd46_window_",
-          "line": 8950
+          "line": 8956
         },
         {
           "text": "fn native_xd46_workspace_",
-          "line": 9080
+          "line": 9086
         },
         {
           "text": "fn window_list_maps_",
-          "line": 1215
+          "line": 1221
         },
         {
           "text": "fn native_xd47_folder_",
-          "line": 9479
+          "line": 9485
         },
         {
           "text": "fn native_xd47_preferences_monitor_",
-          "line": 9685
+          "line": 9691
         },
         {
           "text": "fn native_xd48_icon_",
-          "line": 9408
+          "line": 9414
         },
         {
           "text": "fn native_xd49_shortcut_",
-          "line": 9613
+          "line": 9619
         },
         {
           "text": "fn native_xd50_accessible_",
-          "line": 9763
+          "line": 9769
         },
         {
           "text": "fn native_xd51_five_",
-          "line": 9886
+          "line": 9892
         },
         {
           "text": "fn native_icon_drag_between_outputs_",
-          "line": 7078
+          "line": 7084
         },
         {
           "text": "fn live_output_reconciliation_",
-          "line": 1379
+          "line": 1385
         },
         {
           "text": "fn native_xd52_unsupported_",
-          "line": 10011
+          "line": 10017
         },
         {
           "text": "fn native_xd53_managed_alias_",
-          "line": 10145
+          "line": 10151
         },
         {
           "text": "fn native_xd53_retained_",
-          "line": 10248
+          "line": 10254
         },
         {
           "text": "fn native_xd53_managed_session_",
-          "line": 10417
+          "line": 10421
         },
         {
           "text": "fn native_xd55_manifest_",
-          "line": 10345
+          "line": 10351
         },
         {
           "text": "fn native_xd56_bus_loss_",
-          "line": 10471
+          "line": 10475
         },
         {
           "text": "fn native_xd56_display_loss_",
-          "line": 10529
+          "line": 10533
         },
         {
           "text": "fn native_xd56_independent_upstream_",
-          "line": 10556
+          "line": 10560
         },
         {
           "text": "fn native_xd56_final_position_",
-          "line": 10629
+          "line": 10633
         },
         {
           "text": "fn x11_successor_",
-          "line": 804
+          "line": 810
         },
         {
           "text": "fn stale_and_timed_out_accounts_",
-          "line": 3796
+          "line": 3802
         }
       ]
     },
@@ -5418,23 +5426,31 @@
     },
     "hex-desktop/managed.rs": {
       "path": "hex-desktop/managed.rs",
-      "sha256": "28d19b67b1f2324b190739cbb60fc4d5374832b26ca4a037461bc461bff8c868",
+      "sha256": "4e45905d2efffc18b0811604c9653b16121ac80c782a04ecd776863ae6fdf349",
       "anchors": [
         {
           "text": "fn owner_free",
-          "line": 65
+          "line": 85
         },
         {
           "text": "fn desktop(",
-          "line": 153
+          "line": 157
         },
         {
           "text": "fn components(",
-          "line": 213
+          "line": 224
         },
         {
           "text": "pub fn dispatch",
-          "line": 280
+          "line": 297
+        },
+        {
+          "text": "fn bus_free",
+          "line": 65
+        },
+        {
+          "text": "Managed panel/session coordinator remains X11",
+          "line": 236
         }
       ]
     },
@@ -5494,7 +5510,7 @@
     },
     "apps/hexface/tests/hex_desktop_deployment.rs": {
       "path": "apps/hexface/tests/hex_desktop_deployment.rs",
-      "sha256": "b5025b6dd1141820e4c7d7f8aec0695dcf72da88678101e8f250449c0dc27767",
+      "sha256": "e515a2d1953587351e732633d7b8d6862181ab753d8ec86e6452e994ecabd057",
       "anchors": [
         {
           "text": "fn retained_selection_",
@@ -5506,11 +5522,11 @@
         },
         {
           "text": "fn headless_capability_",
-          "line": 342
+          "line": 338
         },
         {
           "text": "fn restored_owned_",
-          "line": 401
+          "line": 397
         },
         {
           "text": "fn installation_owns_",
@@ -5534,7 +5550,7 @@
         },
         {
           "text": "fn upgrading_from_",
-          "line": 387
+          "line": 383
         },
         {
           "text": "fn capability_inventory_",
@@ -5562,7 +5578,7 @@
     },
     "hex-desktop/capabilities.rs": {
       "path": "hex-desktop/capabilities.rs",
-      "sha256": "181ef089deb189c4da269da59d5b9fe9e9c66f10564fa03635bf24053f1fcff4",
+      "sha256": "8ac62d128a8c3400960bd2502e73f88a2666f0577af74742ee9ca863afd2a1d7",
       "anchors": [
         {
           "text": "pub enum Feature",
@@ -5591,12 +5607,20 @@
         {
           "text": "pub fn settings_notice",
           "line": 331
+        },
+        {
+          "text": "Feature::Wayland",
+          "line": 53
+        },
+        {
+          "text": "context.backend!=Some(Backend::Wayland)",
+          "line": 276
         }
       ]
     },
     "tools/qualify_hex_desktop.py": {
       "path": "tools/qualify_hex_desktop.py",
-      "sha256": "a0622927316dca784135c293c2ac5057458339925df6ae445b37cd17657c82bd",
+      "sha256": "575d0dde0389683b9d8d67dbc90bb0ae808ba92de7a2fa77563064d1c0e0ba92",
       "anchors": [
         {
           "text": "def inventory(",
@@ -5639,6 +5663,122 @@
         {
           "text": "def test_incomplete_engine_",
           "line": 78
+        }
+      ]
+    },
+    "hex-desktop/wayland.rs": {
+      "path": "hex-desktop/wayland.rs",
+      "sha256": "53af0bed7004b963e6f0565e3f05c9204a1d22c9641de350abea207e3e142518",
+      "anchors": [
+        {
+          "text": "pub(super) fn validate",
+          "line": 251
+        },
+        {
+          "text": "pub(super) fn run",
+          "line": 264
+        },
+        {
+          "text": "fn poll(",
+          "line": 107
+        },
+        {
+          "text": "fn render(",
+          "line": 201
+        },
+        {
+          "text": "fn stop(",
+          "line": 179
+        },
+        {
+          "text": "\"compositor_protocols\"",
+          "line": 94
+        }
+      ]
+    },
+    "reports/hex-desktop-wayland-platform.json": {
+      "path": "reports/hex-desktop-wayland-platform.json",
+      "sha256": "dc02150f47284dca16a9a352d44e3cc9fd6b580dfc911b32d63b0febe60f9f6c",
+      "anchors": [
+        {
+          "text": "\"sdk_github_commit\"",
+          "line": 45
+        },
+        {
+          "text": "\"sources\"",
+          "line": 8
+        },
+        {
+          "text": "\"native_scope\"",
+          "line": 57
+        }
+      ]
+    },
+    "apps/hexface/tests/hex_desktop_wayland.rs": {
+      "path": "apps/hexface/tests/hex_desktop_wayland.rs",
+      "sha256": "86fcbd09add55817a295af1df83eaa090303302a0d5aab9f8ecca178e4aca453",
+      "anchors": [
+        {
+          "text": "fn wayland_capabilities_",
+          "line": 15
+        },
+        {
+          "text": "fn wayland_unimplemented_",
+          "line": 50
+        },
+        {
+          "text": "fn native_wayland_background_",
+          "line": 193
+        },
+        {
+          "text": "fn native_wayland_output_",
+          "line": 286
+        },
+        {
+          "text": "fn native_wayland_buffer_backpressure_",
+          "line": 322
+        },
+        {
+          "text": "fn native_wayland_buffer_backpressure_",
+          "line": 322
+        },
+        {
+          "text": "fn native_wayland_buffer_backpressure_",
+          "line": 322
+        }
+      ]
+    },
+    "tools/run_wayland_fixture.py": {
+      "path": "tools/run_wayland_fixture.py",
+      "sha256": "6d09443640383cb99ab69e02ba904bc449514eb164603ffdb5b12f841655e01a",
+      "anchors": [
+        {
+          "text": "def main():",
+          "line": 12
+        },
+        {
+          "text": "'WLR_BACKENDS':'headless'",
+          "line": 27
+        }
+      ]
+    },
+    "tools/build_hexface.py": {
+      "path": "tools/build_hexface.py",
+      "sha256": "b7a9f90ba949f56e15be15ea34e0e2dc5a738bdda3bd3388fe4f6127c8d3d080",
+      "anchors": [
+        {
+          "text": "def prepare_sdk_cache",
+          "line": 39
+        }
+      ]
+    },
+    "tests/test_hexface_sdk_cache.py": {
+      "path": "tests/test_hexface_sdk_cache.py",
+      "sha256": "a8c3e4f53da287f76e9927f769d24a31615db83f7b79c25d4dddd53babe85f87",
+      "anchors": [
+        {
+          "text": "class CacheTests",
+          "line": 13
         }
       ]
     }
@@ -12346,9 +12486,9 @@
       "trigger": "Start hex-desktop in a native Wayland session.",
       "expected": "Connect through an implemented Rust Wayland backend and an admitted compositor; report actual supported protocols before creating desktop surfaces.",
       "edge_cases": "A Wayland environment variable or XWayland DISPLAY is not evidence of native Wayland support. The current Hexface WM/compositor and installed SDK path are X11-based.",
-      "rust_plan": "Audit required installed HexTk Wayland APIs and define the compositor/backend delivery dependency. Implement required Rust platform services before enabling native startup; do not import GTK/layer-shell C bindings.",
+      "rust_plan": "Implemented the installed HexTk Rust native Wayland platform prerequisite (libhextk-dev 0.5.0-1+hexface4; published SDK commit 0078e0c). The SDK admits a named Unix socket/actual registry, required compositor/SHM/layer-shell versions and ARGB support before creating background surfaces; missing/inherited unsupported endpoints fail explicitly. Hexface routes explicit or selected-session Wayland startup to a separate SDK-backed background/output host without DISPLAY, X11 roots, GTK or libwayland bindings. Pure capabilities separate compiled platform support from observed protocol availability and reject unimplemented required features/actions before service acquisition. Managed native desktop routing uses bus-only ownership observation; the complete panel/session coordinator remains X11. An admitted external compositor is required; an in-project native Hexface compositor is not implemented by this row. Seat/popup, data, workspace, full settings and color adapters remain XD60–XD64.",
       "acceptance": "On a private compositor, start without DISPLAY, qualify the native connection and supported protocols, and reject missing required backend/compositor support visibly.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P0",
       "source_refs": [
         {
@@ -12364,14 +12504,120 @@
           "anchor": 3
         }
       ],
-      "rust_refs": [],
-      "test_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-desktop/wayland.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-desktop/wayland.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hex-desktop/wayland.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hex-desktop/wayland.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hex-desktop/wayland.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hex-desktop/wayland.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hex-desktop/mod.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hex-desktop/mod.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hex-desktop/capabilities.rs",
+          "anchor": 7
+        },
+        {
+          "file": "hex-desktop/capabilities.rs",
+          "anchor": 8
+        },
+        {
+          "file": "hex-desktop/managed.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hex-desktop/managed.rs",
+          "anchor": 5
+        },
+        {
+          "file": "reports/hex-desktop-wayland-platform.json",
+          "anchor": 0
+        },
+        {
+          "file": "reports/hex-desktop-wayland-platform.json",
+          "anchor": 1
+        },
+        {
+          "file": "reports/hex-desktop-wayland-platform.json",
+          "anchor": 2
+        },
+        {
+          "file": "tools/build_hexface.py",
+          "anchor": 0
+        }
+      ],
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/hex_desktop_wayland.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/tests/hex_desktop_wayland.rs",
+          "anchor": 1
+        },
+        {
+          "file": "apps/hexface/tests/hex_desktop_wayland.rs",
+          "anchor": 2
+        },
+        {
+          "file": "apps/hexface/tests/hex_desktop_wayland.rs",
+          "anchor": 3
+        },
+        {
+          "file": "tools/run_wayland_fixture.py",
+          "anchor": 0
+        },
+        {
+          "file": "tools/run_wayland_fixture.py",
+          "anchor": 1
+        },
+        {
+          "file": "tests/test_hexface_sdk_cache.py",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/tests/hex_desktop_wayland.rs",
+          "anchor": 4
+        }
+      ],
       "depends_on": [
         "XD01",
         "XD05"
       ],
       "contract_kind": "hextk-extension",
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked --test hex_desktop_wayland --test hex_desktop_deployment --test hex_desktop_options -- --test-threads=1",
+          "python3 tools/run_wayland_fixture.py --sway /explicit/private/sway --library-dir /explicit/private/libraries --grim /explicit/private/grim --evidence /temporary/evidence -- target/debug/deps/hex_desktop_wayland-<build-id> --ignored --nocapture --test-threads=1",
+          "python3 tests/test_hex_desktop_qualification.py"
+        ],
+        "scope": "Two application model/CLI checks and three explicitly invoked native Wayland scenarios; five affected private X11 scenarios and base model/tool checks also pass. SDK qualification separately contains six independent wire/geometry cases and one real compositor/pixel case. Headless Sway/Grim, no DISPLAY/XWayland, private bus/XDG data; no host desktop or physical hardware mutation. General Wayland seat/data/workspace/settings/color integration and a native Hexface compositor remain separate. Testing adds zero implementation credit."
+      }
     },
     {
       "id": "XD58",
@@ -12380,9 +12626,9 @@
       "trigger": "Create desktop surfaces for Wayland outputs.",
       "expected": "Use an admitted background/layer-surface protocol with correct output binding, anchors, size negotiation and configure acknowledgement.",
       "edge_cases": "Missing layer-shell support, output disappearance, unconfigured buffers and compositor restart cannot publish stale surfaces or fallback silently to X11 desktop windows.",
-      "rust_plan": "Add a native surface adapter over SDK Wayland services; treat source gtk-layer-shell usage as protocol evidence, not an implementation dependency.",
+      "rust_plan": "Implemented an application surface adapter over installed SDK Client/Configure/Event services. Each admitted output gets a background layer, all anchors, no keyboard/input region, initial bufferless commit and acknowledged configure before presentation. Bounded SHM buffers carry real premultiplied working pixels and remain owned through compositor release; backpressure retries without reusing unreleased buffers. Current configure/scale/output generations alone authorize commit. Closed surfaces stay retired until a new output generation; removal, zero outputs and reconnect fence old tickets. Client/compositor loss retires owned work and reports a stopped error; a fresh process reconnects through full registry admission. Existing bounded image workers feed native backgrounds and recover after corrupt/unsupported images. No X11 fallback or general Wayland widget/input claim is made. Per-output pending commits retain only blocked outputs; successful outputs leave the retry queue. Pending buffers are visible in status, and bounded backpressure cannot repeatedly repaint earlier outputs while starving a later eligible output.",
       "acceptance": "Private compositor traces inspect configure/ack/commit ordering, background placement, output replacement and unsupported protocol refusal.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P0",
       "source_refs": [
         {
@@ -12394,14 +12640,112 @@
           "anchor": 17
         }
       ],
-      "rust_refs": [],
-      "test_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-desktop/wayland.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-desktop/wayland.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hex-desktop/wayland.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hex-desktop/wayland.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hex-desktop/wayland.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hex-desktop/wayland.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hex-desktop/mod.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hex-desktop/mod.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hex-desktop/capabilities.rs",
+          "anchor": 7
+        },
+        {
+          "file": "hex-desktop/capabilities.rs",
+          "anchor": 8
+        },
+        {
+          "file": "hex-desktop/managed.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hex-desktop/managed.rs",
+          "anchor": 5
+        },
+        {
+          "file": "reports/hex-desktop-wayland-platform.json",
+          "anchor": 0
+        },
+        {
+          "file": "reports/hex-desktop-wayland-platform.json",
+          "anchor": 1
+        },
+        {
+          "file": "reports/hex-desktop-wayland-platform.json",
+          "anchor": 2
+        }
+      ],
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/hex_desktop_wayland.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/tests/hex_desktop_wayland.rs",
+          "anchor": 1
+        },
+        {
+          "file": "apps/hexface/tests/hex_desktop_wayland.rs",
+          "anchor": 2
+        },
+        {
+          "file": "apps/hexface/tests/hex_desktop_wayland.rs",
+          "anchor": 3
+        },
+        {
+          "file": "tools/run_wayland_fixture.py",
+          "anchor": 0
+        },
+        {
+          "file": "tools/run_wayland_fixture.py",
+          "anchor": 1
+        },
+        {
+          "file": "apps/hexface/tests/hex_desktop_wayland.rs",
+          "anchor": 5
+        }
+      ],
       "depends_on": [
         "XD04",
         "XD57"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked --test hex_desktop_wayland --test hex_desktop_deployment --test hex_desktop_options -- --test-threads=1",
+          "python3 tools/run_wayland_fixture.py --sway /explicit/private/sway --library-dir /explicit/private/libraries --grim /explicit/private/grim --evidence /temporary/evidence -- target/debug/deps/hex_desktop_wayland-<build-id> --ignored --nocapture --test-threads=1",
+          "python3 tests/test_hex_desktop_qualification.py"
+        ],
+        "scope": "Two application model/CLI checks and three explicitly invoked native Wayland scenarios; five affected private X11 scenarios and base model/tool checks also pass. SDK qualification separately contains six independent wire/geometry cases and one real compositor/pixel case. Headless Sway/Grim, no DISPLAY/XWayland, private bus/XDG data; no host desktop or physical hardware mutation. General Wayland seat/data/workspace/settings/color integration and a native Hexface compositor remain separate. Testing adds zero implementation credit."
+      }
     },
     {
       "id": "XD59",
@@ -12410,9 +12754,9 @@
       "trigger": "Receive logical output/scale/transform changes.",
       "expected": "Keep logical desktop geometry distinct from buffer pixels and negotiate supported fractional-scale/viewport behavior per output.",
       "edge_cases": "Rotated outputs, compositor-provided workareas, scale changes during pending buffers and output removal must not rely on X11 root coordinates/properties.",
-      "rust_plan": "Map actual compositor output/scaling protocols into shared Hexface output identities; implement SDK/backend prerequisites and test unavailable optional protocols explicitly.",
+      "rust_plan": "Implemented compositor-native output identities and logical position/size observations, independent physical buffer sizes, integer scale, output transforms, fractional scale in 120ths and viewporter destination negotiation. Missing optional fractional/viewport services retain explicit integer fallback, never fabricated fractional support. Current layer configure determines usable background size; absent logical positions remain unknown and no X11 root workareas are read. Exact rounded physical sizes and inverse transform mapping feed per-output SHM buffers. New scale/transform/configure/output generations invalidate old buffers; output reappearance creates new surface receipts. Private Sway/Grim pixels qualify 100/125/150/175/200 percent, mixed outputs, rotations/reflection and output removal/resume without DISPLAY/XWayland. Seat-event dispatch and broader mixed-output interactive UI are explicitly XD60, not claimed by these geometry/buffer observations.",
       "acceptance": "Native Wayland buffers/input/geometry are observed at 100/125/150/175/200 percent, rotation, mixed outputs and reconnect with no DISPLAY.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P0",
       "source_refs": [
         {
@@ -12424,14 +12768,112 @@
           "anchor": 0
         }
       ],
-      "rust_refs": [],
-      "test_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-desktop/wayland.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-desktop/wayland.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hex-desktop/wayland.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hex-desktop/wayland.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hex-desktop/wayland.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hex-desktop/wayland.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hex-desktop/mod.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hex-desktop/mod.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hex-desktop/capabilities.rs",
+          "anchor": 7
+        },
+        {
+          "file": "hex-desktop/capabilities.rs",
+          "anchor": 8
+        },
+        {
+          "file": "hex-desktop/managed.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hex-desktop/managed.rs",
+          "anchor": 5
+        },
+        {
+          "file": "reports/hex-desktop-wayland-platform.json",
+          "anchor": 0
+        },
+        {
+          "file": "reports/hex-desktop-wayland-platform.json",
+          "anchor": 1
+        },
+        {
+          "file": "reports/hex-desktop-wayland-platform.json",
+          "anchor": 2
+        }
+      ],
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/hex_desktop_wayland.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/tests/hex_desktop_wayland.rs",
+          "anchor": 1
+        },
+        {
+          "file": "apps/hexface/tests/hex_desktop_wayland.rs",
+          "anchor": 2
+        },
+        {
+          "file": "apps/hexface/tests/hex_desktop_wayland.rs",
+          "anchor": 3
+        },
+        {
+          "file": "tools/run_wayland_fixture.py",
+          "anchor": 0
+        },
+        {
+          "file": "tools/run_wayland_fixture.py",
+          "anchor": 1
+        },
+        {
+          "file": "apps/hexface/tests/hex_desktop_wayland.rs",
+          "anchor": 6
+        }
+      ],
       "depends_on": [
         "XD51",
         "XD58"
       ],
       "contract_kind": "hextk-extension",
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked --test hex_desktop_wayland --test hex_desktop_deployment --test hex_desktop_options -- --test-threads=1",
+          "python3 tools/run_wayland_fixture.py --sway /explicit/private/sway --library-dir /explicit/private/libraries --grim /explicit/private/grim --evidence /temporary/evidence -- target/debug/deps/hex_desktop_wayland-<build-id> --ignored --nocapture --test-threads=1",
+          "python3 tests/test_hex_desktop_qualification.py"
+        ],
+        "scope": "Two application model/CLI checks and three explicitly invoked native Wayland scenarios; five affected private X11 scenarios and base model/tool checks also pass. SDK qualification separately contains six independent wire/geometry cases and one real compositor/pixel case. Headless Sway/Grim, no DISPLAY/XWayland, private bus/XDG data; no host desktop or physical hardware mutation. General Wayland seat/data/workspace/settings/color integration and a native Hexface compositor remain separate. Testing adds zero implementation credit."
+      }
     },
     {
       "id": "XD60",
@@ -12663,6 +13105,10 @@
     {
       "path": "reports/hex-desktop-acceptance-traces.json",
       "label": "Independent bounded upstream/Rust lifecycle traces"
+    },
+    {
+      "path": "reports/hex-desktop-wayland-platform.json",
+      "label": "Installed Wayland SDK provenance and native qualification"
     }
   ],
   "presentation": {
@@ -12672,7 +13118,7 @@
     "summary_heading": "Implementation by milestone",
     "section_label": "Milestone",
     "search_placeholder": "Try XD01, wallpaper, clipboard, Thunar, DPI…",
-    "scoring_note": "Code status only: XD01–XD56 implemented (100% each); eight native Wayland gaps (0%). Equal contract weighting gives M01–M08 100% and full inventory 87.5%. Source acquisition/testing add zero credit; implementation does not imply release qualification. Completed goals stay visible; filters preserve full denominators.",
+    "scoring_note": "Code status only: XD01–XD59 implemented (100% each), XD60–XD64 gaps (0%). Equal weighting gives M01–M08 100%, M09 37.5%, and full inventory 92.1875% (displayed 92.2%). Implementation does not imply full Wayland desktop or release qualification; testing earns zero credit. Completed goals stay visible and filters retain full denominators.",
     "focus_cards": [
       {
         "area": "M01 · Foundation and desktop ownership",
@@ -12691,8 +13137,8 @@
   "guidance": {
     "Frozen source and current state": [
       "hex-desktop is the new component name; xfdesktop remains the upstream reference and required protocol/CLI compatibility identity. xfdesktop 4.20.3 is the newest release listed in the official 4.20 archive at review time. The archive is hash-pinned and all 337 regular files are inventoried and compared byte-for-byte; no legacy build script was run. XD56 additionally executes the independently identified installed xfdesktop 4.20.1 only inside private native fixtures; it is not the frozen 4.20.3 executable.",
-      "Rust supplies XD01–XD56: M01–M08 are 100%, overall 87.5%. Owned retirement/recovery and verified source/code/test acceptance inventory are implemented; release_qualified remains false. Eight native Wayland contracts remain gaps. Unsupported AT-SPI transport, codecs and binary ABI remain explicit, and full frozen-engine/physical/deployment qualification is separate.",
-      "Native Wayland is an intended Hexface/hex-desktop target. The current runnable implementation and installed SDK integration are X11-based. M09 (XD57–XD64) explicitly tracks missing Wayland SDK/compositor, surface, input/popup, output/scale, data-transfer, window/workspace and color/presentation work. XWayland is compatibility, not native Wayland completion; Thunarx C binary modules are not imported."
+      "Rust supplies XD01–XD59: M01–M08 are 100%, M09 37.5%, overall 92.1875%. Complete managed desktop/session runs on X11; installed-SDK native Wayland background/output services now run on an admitted external compositor without DISPLAY. release_qualified remains false; five native Wayland adapter gaps and full physical/deployment/frozen-engine differential qualification remain separate.",
+      "Native Wayland background surfaces and output/fractional-scale/viewport protocols are implemented in installed HexTk 0.5.0-1+hexface4 and consumed by Hexface. M09 XD60–XD64 still tracks seat/popups, data transfer, workspace/window, settings-policy and color/presentation adapters. A native Hexface compositor is not yet delivered. XWayland remains explicit compatibility; no automatic X11 fallback or Thunarx C-plugin loading occurs."
     ],
     "Milestone exit criteria": [
       "M01 · Foundation and desktop ownership (XD01–XD06): a private SDK-backed desktop role has one qualified owner, live typed settings, robust monitor lifetime and native session cleanup.",
@@ -12703,7 +13149,7 @@
       "M06 · Devices, trash and desktop menus (XD41–XD46): special/media/trash icons and desktop menus obey current service capabilities and preserve delegated ownership boundaries.",
       "M07 · Native settings, accessibility and display integration (XD47–XD52): shared native preferences and accessible UI adopt exact fractional/mixed DPI and one final output-color stage across all desktop resources.",
       "M08 · Deployment, compatibility and capability gates (XD53–XD56): managed selection/rollback, user-data preservation, typed optional/platform capabilities and owned recovery are implemented; release qualification remains independent.",
-      "M09 · Native Wayland desktop platform (XD57–XD64): required Wayland backend/compositor services and native desktop adapters work without DISPLAY; optional protocols and XWayland compatibility are qualified separately."
+      "M09 · Native Wayland desktop platform (XD57–XD64): XD57–XD59 provide installed Rust SDK/backend admission, background surfaces/configure lifetimes and logical/fractional/transform output handling. XD60–XD64 remain missing; actual interactive desktop, optional protocols and a native Hexface compositor require separate implementation/qualification."
     ],
     "Rust and external-service boundaries": [
       "Menu SDK prerequisite resolved: AcceleratorLabel child lifecycle/checked drawing and tooltip runtime registration/theme integration are corrected. No U component is required. Hexface presentation now uses bottom-panel defaults, larger logical controls and explicit fractional-percentage settings. See reports/hexface-menu-rendering-assessment.json. This adds no hex-desktop implementation credit.",
@@ -12724,22 +13170,24 @@
       "XD47–XD49 add one native Rust preferences process over shared runtime schema, selected-screen output admission and settings/catalog/codec workers. Per-control Apply/Reset/Reload preserves unrelated values. Locks/owners/raw preimages qualify publication; multi-setting failures report committed prefixes because Xfconf has no transaction. Shortcut editor leases/preimage checks are cooperative, not OS compare-and-swap; unsupported shortcut consumers stay explicit. SDK controls provide local names/navigation, without completing XD50 accessibility buses, XD51 mixed-DPI or XD52 unified output color acceptance.",
       "XD50–XD52 consume installed HexTk accessibility, native scale/backing/input, codecs and the existing Hexface compositor. They add no native bindings or SDK edits. Names/roles/selection are actual SDK objects, not an external AT-SPI bridge. Working assets retain alpha and never receive an application-side output ICC encode. Unsupported embedded color metadata yields recoverable inline/color-canvas errors; valid replacements recover without process restart.",
       "XD53–XD55 extend the existing owned session transaction and public installed SDK APIs. Actual retained programs are explicit external authorities, never guessed PATH replacements. User desktop/settings/layout/session data are outside removal ownership. Cooperative preimages/activity leases provide returned-error rollback and refusal of ambiguous interrupted state, not crash-atomic publication. Capability snapshots do not authorize I/O or infer working services from names alone.",
-      "XD56 gates pending work on observed bus/X11 authority, fences callbacks before joining producers and releases only owned resources after shutdown. Final layout flush errors/read-only state preserve the last complete document and are exposed in stopped status. Zero outputs remain recoverable. The qualification artifact records all 64 contracts and intentional boundaries without granting test-derived implementation credit or claiming an atomic transaction across independent services."
+      "XD56 gates pending work on observed bus/X11 authority, fences callbacks before joining producers and releases only owned resources after shutdown. Final layout flush errors/read-only state preserve the last complete document and are exposed in stopped status. Zero outputs remain recoverable. The qualification artifact records all 64 contracts and intentional boundaries without granting test-derived implementation credit or claiming an atomic transaction across independent services.",
+      "XD57–XD59 introduce no native bindings or new Cargo dependency. The installed SDK reuses the existing isolated Linux descriptor-transfer boundary; the application owns background policy and consumes public SDK Wayland APIs. Private Sway/Grim are external qualification tools, not linked dependencies. All backend files match installed hexface4 and published HexTk commit 0078e0c. Wire faults and unsupported image content return recoverable errors, not process panics.",
+      "The build wrapper tracks installed SDK manifest/source-checksum inputs, invalidates cached SDK artifacts after a source-package revision changes, and refuses a build whose SDK inputs change during compilation. Tests cover same-crate-version updates and failed invalidation. This prevents reusing older installed-SDK API objects after a libhextk-dev update."
     ],
     "Acceptance and release gates": [
-      "Source discovery is complete for the xfdesktop archive, not every delegated library. U02 records a partial component; the detailed XD inventory is 87.5%. The overview retains its coarse fixed status weighting, so its partial weight is not 50% full xfdesktop parity. U03–U08 still need their own baselines.",
+      "Source discovery is complete for the xfdesktop archive, not every delegated library. U02 records a partial component; the detailed XD inventory is 92.1875%. The overview retains its coarse fixed status weighting, so its partial weight is not 50% full xfdesktop parity. U03–U08 still need their own baselines.",
       "Independent bounded lifecycle traces now run Rust and installed upstream xfdesktop 4.20.1 on separate private displays/buses/Xfconf/XDG roots. Source 4.20.3 remains hash-pinned; full frozen-engine/event-history/visual differential remains a separate release gate. Reports/hex-desktop-acceptance.json verifies all contract evidence and trace receipt identities. Never use the live desktop or user files as mutation fixtures.",
       "Use fake file-manager, thumbnail, trash, device and AccountsService endpoints. Harmless files/executables exercise trust decisions, cancellation, conflicts, read-only paths, late results, replaced owners and interrupted persistence. Backend admission is distinct from completed file operations.",
       "Cross UI, image, menu and DND scenarios over 100/125/150/175/200 percent, tiny/staggered/mirrored/mixed outputs, negative origins and hotplug. Record working-image and final-output color evidence separately; optical calibration is not inferred from digital pixel tests.",
-      "Testing adds no implementation credit or penalty. Recorded inventory contains 301 scoped scenarios: 204 model/protocol/tool and 97 native. XD56 adds two persistence checks, four qualification-tool checks and four private native workflows. Independent installed-upstream traces qualify bounded owner/reload/quit/user-data behavior, not full frozen-engine equivalence. Hardware, actual deployment, unsupported SDK transports and native Wayland remain explicit release gates."
+      "Testing adds no implementation credit or penalty. Recorded application inventory contains 309 scoped scenarios: 209 model/protocol/tool and 100 native (96 X11 desktop, one compositor, three native Wayland). SDK backend qualification is separate: six wire/geometry cases and one real compositor/pixel case. Actual observed scales/rotation/reflection, no DISPLAY/XWayland, hotplug and recoverable image errors do not imply physical calibration, general interactive Wayland UI, full frozen-engine differential or actual-login qualification."
     ]
   },
   "validation_summary": {
-    "date": "2026-12-10",
-    "scope": "301 recorded scoped scenarios across receipts. XD56 adds explicit owned retirement, final save-error visibility and independently scoped acceptance coverage. Recorded tests qualify their stated observations, never implementation credit or complete release readiness.",
+    "date": "2026-12-11",
+    "scope": "309 recorded application scenarios across scoped receipts. Native Wayland background/output adoption adds two model/CLI and three explicitly invoked private native cases. Seven SDK cases are recorded separately. Implementation and testing credit remain separate; full Wayland desktop and release readiness are not inferred.",
     "testing_counts": false,
     "implementation_credit_from_validation": 0,
-    "passed_scenarios": 301,
+    "passed_scenarios": 309,
     "failed_scenarios": 0,
     "suites": {
       "hex_desktop_options": 3,
@@ -12770,18 +13218,20 @@
       "hex_desktop_display": 9,
       "hex_desktop_color_native": 1,
       "hex_desktop_deployment": 12,
-      "hex_desktop_qualification": 4
+      "hex_desktop_qualification": 4,
+      "hex_desktop_wayland": 5,
+      "hexface_sdk_cache": 3
     },
     "checks": [
       "337 regular source-file hashes match the downloaded reference archive",
       "Five bundled XML interfaces have exact typed methods/signals recorded",
-      "64 unique XD contracts in nine milestones; XD01–XD56 implemented and eight native Wayland gaps; dependencies remain inside inventory",
+      "64 unique XD contracts in nine milestones; XD01–XD59 implemented and five Wayland adapter gaps; dependencies remain inside inventory",
       "Shared renderer validates source hashes/line anchors/archive membership and report freshness",
       "HTML is standalone; completed-goal visibility, filters, search, dependency reveal and reset are checked separately",
       "Garcon 4.20.0 and libxfce4windowing 4.20.7 menu source hashes match their frozen archives; no legacy build/binding added"
     ],
-    "visual_preview": "Private Xvfb/dummy-Xorg/Xfconf fixtures observe ordered/random directory cycling, catalog mutations, actual startup/seconds schedules, zero/disabled/image-none no-ops, chronological precedence, and one shared spanning choice at mixed fractional DPI. Virtual-clock and authority fixtures qualify calendar/resume/guard conditions without changing the host clock. Existing wallpaper/workspace/session/terminal-cleanup regressions remain included; host desktop/settings/session authority were untouched. Eight XD16 fixtures add independent root pixmap GetImage observations, typed fake system-bus success/failure/replacement, primary/fallback/zero-output scope and successor-safe cleanup. The host system bus and desktop were not used as mutation fixtures. XD17–XD19 add ten independent file/model/filter/cache fixtures and three native live-file/monitor/theme traces. Native xwd samples observe custom and replacement-theme art; hidden records and literal URIs remain distinct from labels. Host desktop and system settings were not mutation fixtures. XD20–XD22 add eight grid/YAML/transaction checks, four private thumbnail protocol fixtures and three native workarea/restart/overflow/preview traces. Real wheel input reaches overflow icons; independent xwd pixels observe producer thumbnails and ordinary-icon restoration. Full backdrop regressions verify windowless clipping preserves wallpaper. Final affected suites also pass after arithmetic and postcommit warning hardening. XD23–XD25 add nine independent assignment/migration/recovery/window/selection model checks and five native chooser/restart/recovery/legacy/pointer/window-mode traces. Actual SDK controls and pointer input select/cancel layouts and bands; independent WM clients observe restore/close messages. All fixtures use private X11/D-Bus/settings and temporary user roots. No host settings, desktop or original user data are mutation fixtures. XD26–XD28 add six input/receipt model checks, four private native input/protocol traces and a rename compatibility check. Native labels use underline attributes, actual IM commits perform search, live source accelerator overrides are read by the SDK, and independent peers observe literal activation calls and errors. Existing user profiles remain readable under the former component name; new writes use hex-desktop. XD29–XD31 add ten pure/filesystem and seven native acceptance fixtures. Actual pointer group/cross-output drags persist/restart, receiving output fractional scaling is observed, and output removal during Ask retires the drop. Independent XDND peers serve URI lists, direct-save S/F/E and 150 kB INCR streams, record exact completion/actions and verify no DELETE conversion. Replaced source owner/directory, cancel/leave, malformed names, oversize and staged write/close/publication failures preserve original files. Backend services record exact typed request admission, not completed operation I/O. All fixture user data and native services are private. A joined-worker cancellation fixture verifies queued creations cannot run after retirement and active work returns its result receipt. XD32–XD34 add six editor policy/process fixtures, ten independent typed file-manager fixtures and five native traces. Native browser formats preserve URL/title and requested cells; actual menus create/edit/cancel entries and refuse changed originals. Source drop admission is separate from saved/cancelled/failed editor receipts. The real installed Exo editor creates a link through its private dialog/Create control. Later explicit activation alone calls Execute. Native Reveal/Properties/Open With reach their distinct methods; MIME/cwd/owner-loss fixtures preserve literal values without executing entry text. All helper/XDG/displays/services are private; no host desktop/settings data are mutation fixtures. Directory receipts permit contents churn while rejecting replacement, permission/type changes and changed symlink identities; the Home shortcut remains usable during status/config writes. XD38–XD40 add independent raw X11 clipboard readers/owners, exact copied-files/URI-list/UTF8 output, cut opacity/owner replacement, stalled owner discovery, malformed/stale paste rejection, temporary backend copy/move, cancellation/denial and separate Trash/unlink traces. Backend admission and filesystem observation are explicitly distinct. XD41–XD43 add native special/Trash and media traces: live count/art, cancellation versus confirmed EmptyTrash, Home/root activation, stable ids/cells through mounting, exactly one verified open, unmount/eject and reload-retired mount results. Query-only optional authorities do not count as file-operation completion. XD45–XD46 private native workflows observe mapped Applications/Tools nesting, literal launch captions, icon preference changes, grouped window rows and Cancel/Remove confirmation dialogs. These tests do not claim a general visual/upstream-engine differential. XD47–XD49 private native traces use mapped named HexTk controls and keyboard traversal, real preview images, independent Xfconf/accelerator readback, per-setting reset, changed-draft refusals and live desktop effects. They do not establish full visual/upstream-engine, accessibility-bus or mixed-output DPI/color equivalence. XD50–XD52 inspect actual SDK accessible states, tiny-workarea focus, five exact scales, native vector pixels/pointer hits and the real hex-desktop/preferences scene before and after one final ICC encode. Rejected JPEG/PNG metadata and same-path recovery leave both processes alive. External AT-SPI, physical hardware and full legacy visual differential remain separate. XD53–XD55 private fixtures launch the actual installed compatibility alias/settings/coordinator and inspect native windows, owner names, remote quit, independent component lifetime and dynamic capability records. External retained fixture routing is qualified without claiming full upstream-engine equivalence. XD56 adds bus/display-loss, preserved-data/final-save recovery and independently isolated installed-upstream 4.20.1 versus Rust ownership/reload/quit traces; this bounded acceptance does not establish a frozen 4.20.3 or physical/visual differential.",
-    "native_suite_execution": "Recorded inventory contains 96 hex_desktop_native scenarios and one additional real-desktop compositor scenario. Latest run exercised four new and eight affected native workflows; unrelated full suites and physical hardware were not rerun. One new workflow executes installed upstream 4.20.1 and Rust independently; frozen-source 4.20.3 engine differential remains unqualified.",
+    "visual_preview": "Private Xvfb/dummy-Xorg/Xfconf fixtures observe ordered/random directory cycling, catalog mutations, actual startup/seconds schedules, zero/disabled/image-none no-ops, chronological precedence, and one shared spanning choice at mixed fractional DPI. Virtual-clock and authority fixtures qualify calendar/resume/guard conditions without changing the host clock. Existing wallpaper/workspace/session/terminal-cleanup regressions remain included; host desktop/settings/session authority were untouched. Eight XD16 fixtures add independent root pixmap GetImage observations, typed fake system-bus success/failure/replacement, primary/fallback/zero-output scope and successor-safe cleanup. The host system bus and desktop were not used as mutation fixtures. XD17–XD19 add ten independent file/model/filter/cache fixtures and three native live-file/monitor/theme traces. Native xwd samples observe custom and replacement-theme art; hidden records and literal URIs remain distinct from labels. Host desktop and system settings were not mutation fixtures. XD20–XD22 add eight grid/YAML/transaction checks, four private thumbnail protocol fixtures and three native workarea/restart/overflow/preview traces. Real wheel input reaches overflow icons; independent xwd pixels observe producer thumbnails and ordinary-icon restoration. Full backdrop regressions verify windowless clipping preserves wallpaper. Final affected suites also pass after arithmetic and postcommit warning hardening. XD23–XD25 add nine independent assignment/migration/recovery/window/selection model checks and five native chooser/restart/recovery/legacy/pointer/window-mode traces. Actual SDK controls and pointer input select/cancel layouts and bands; independent WM clients observe restore/close messages. All fixtures use private X11/D-Bus/settings and temporary user roots. No host settings, desktop or original user data are mutation fixtures. XD26–XD28 add six input/receipt model checks, four private native input/protocol traces and a rename compatibility check. Native labels use underline attributes, actual IM commits perform search, live source accelerator overrides are read by the SDK, and independent peers observe literal activation calls and errors. Existing user profiles remain readable under the former component name; new writes use hex-desktop. XD29–XD31 add ten pure/filesystem and seven native acceptance fixtures. Actual pointer group/cross-output drags persist/restart, receiving output fractional scaling is observed, and output removal during Ask retires the drop. Independent XDND peers serve URI lists, direct-save S/F/E and 150 kB INCR streams, record exact completion/actions and verify no DELETE conversion. Replaced source owner/directory, cancel/leave, malformed names, oversize and staged write/close/publication failures preserve original files. Backend services record exact typed request admission, not completed operation I/O. All fixture user data and native services are private. A joined-worker cancellation fixture verifies queued creations cannot run after retirement and active work returns its result receipt. XD32–XD34 add six editor policy/process fixtures, ten independent typed file-manager fixtures and five native traces. Native browser formats preserve URL/title and requested cells; actual menus create/edit/cancel entries and refuse changed originals. Source drop admission is separate from saved/cancelled/failed editor receipts. The real installed Exo editor creates a link through its private dialog/Create control. Later explicit activation alone calls Execute. Native Reveal/Properties/Open With reach their distinct methods; MIME/cwd/owner-loss fixtures preserve literal values without executing entry text. All helper/XDG/displays/services are private; no host desktop/settings data are mutation fixtures. Directory receipts permit contents churn while rejecting replacement, permission/type changes and changed symlink identities; the Home shortcut remains usable during status/config writes. XD38–XD40 add independent raw X11 clipboard readers/owners, exact copied-files/URI-list/UTF8 output, cut opacity/owner replacement, stalled owner discovery, malformed/stale paste rejection, temporary backend copy/move, cancellation/denial and separate Trash/unlink traces. Backend admission and filesystem observation are explicitly distinct. XD41–XD43 add native special/Trash and media traces: live count/art, cancellation versus confirmed EmptyTrash, Home/root activation, stable ids/cells through mounting, exactly one verified open, unmount/eject and reload-retired mount results. Query-only optional authorities do not count as file-operation completion. XD45–XD46 private native workflows observe mapped Applications/Tools nesting, literal launch captions, icon preference changes, grouped window rows and Cancel/Remove confirmation dialogs. These tests do not claim a general visual/upstream-engine differential. XD47–XD49 private native traces use mapped named HexTk controls and keyboard traversal, real preview images, independent Xfconf/accelerator readback, per-setting reset, changed-draft refusals and live desktop effects. They do not establish full visual/upstream-engine, accessibility-bus or mixed-output DPI/color equivalence. XD50–XD52 inspect actual SDK accessible states, tiny-workarea focus, five exact scales, native vector pixels/pointer hits and the real hex-desktop/preferences scene before and after one final ICC encode. Rejected JPEG/PNG metadata and same-path recovery leave both processes alive. External AT-SPI, physical hardware and full legacy visual differential remain separate. XD53–XD55 private fixtures launch the actual installed compatibility alias/settings/coordinator and inspect native windows, owner names, remote quit, independent component lifetime and dynamic capability records. External retained fixture routing is qualified without claiming full upstream-engine equivalence. XD56 adds bus/display-loss, preserved-data/final-save recovery and independently isolated installed-upstream 4.20.1 versus Rust ownership/reload/quit traces; this bounded acceptance does not establish a frozen 4.20.3 or physical/visual differential. XD57–XD59 additionally observe native Wayland backgrounds on headless Sway through independent Grim PNG pixels at 100/125/150/175/200 percent, rotation/reflection and mixed outputs; no DISPLAY/XWayland or physical calibration claim. Closed/removed outputs retire tickets, zero outputs resume and corrupt images recover without exiting.",
+    "native_suite_execution": "Recorded inventory contains 96 X11 hex_desktop_native scenarios, one compositor scenario and three explicitly invoked native Wayland scenarios. Latest run exercises five affected private X11 scenarios and all three native Wayland workflows. The SDK separately passes six protocol/geometry cases plus one real Sway/Grim scenario. Full unrelated suites, physical hardware and full frozen-engine differential were not rerun.",
     "xd35_audit": {
       "focused_passes": 29,
       "code_commit": "3dc5fc6",
@@ -12793,12 +13243,13 @@
       "result": "Fixed; chooser/default flags and source properties precedence remain correct. Backend owns dialog completion/default persistence. Parent source/report mirrors repaired."
     },
     "latest_focused_run": {
-      "model_and_protocol_distinct": 53,
-      "qualification_tool_scenarios": 4,
-      "new_private_native_workflows": 4,
-      "affected_private_native_workflows": 8,
-      "distinct_scenarios": 69,
-      "scope": "Ten layout, eight loader, twelve deployment, ten DND, nine interaction and four thumbnail cases; four Python qualification-tool checks; four new native workflows plus eight affected ownership, zero-output, session, stale publication/thumbnail/media, menu and managed-coordinator regressions. Default all-targets and no-menu library/binary checks pass. Testing adds zero implementation credit."
+      "application_model_and_tool_scenarios": 24,
+      "native_wayland_scenarios": 3,
+      "affected_private_x11_scenarios": 5,
+      "distinct_application_scenarios": 32,
+      "separate_sdk_scenarios": 7,
+      "total_distinct_including_sdk": 39,
+      "scope": "Twelve deployment, three options, two Wayland CLI and four qualification-tool cases; three explicit Wayland compositor scenarios and five affected X11 startup/managed/capability/retirement/upstream-trace scenarios. SDK: six protocol/geometry cases and one real compositor/pixel case. Testing adds zero implementation credit. Three build-cache cases qualify same-version SDK replacement invalidation, unchanged-source reuse and failed-clean preservation. The additional native case verifies per-output retry fairness with four 3072×1830 buffers and independent scaled output capture within observer decoding bounds."
     },
     "xd36_xd37_followup": {
       "creation_model": 6,
@@ -12854,6 +13305,16 @@
       "executed_upstream_version": "4.20.1",
       "frozen_source_version": "4.20.3",
       "scope": "Bus/display loss, orderly fresh restart, final-flush conflict and preserved complete data, and separately isolated upstream/Rust lifecycle traces. No host mutation or full release-readiness claim."
+    },
+    "xd57_xd59_followup": {
+      "new_application_model_scenarios": 2,
+      "new_native_wayland_scenarios": 3,
+      "sdk_wire_geometry_scenarios": 6,
+      "sdk_real_compositor_scenarios": 1,
+      "installed_package": "0.5.0-1+hexface4",
+      "sdk_github_commit": "0078e0c",
+      "scope": "Admitted external headless Sway, real Grim pixels, five exact scales and reflected/rotated/mixed outputs; fresh output receipts after zero outputs, literal headless queries and recoverable image errors. XD60–XD64 remain unimplemented.",
+      "sdk_cache_scenarios": 3
     }
   }
 }

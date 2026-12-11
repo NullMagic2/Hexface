@@ -2108,39 +2108,39 @@
     },
     "reports/hexface-sdk-baseline.json": {
       "path": "reports/hexface-sdk-baseline.json",
-      "sha256": "f364516c01a2707057e8ebb813d3b5586bd06ef4c0ff3c64aeeefe59959612ea",
+      "sha256": "26d083b6525f505b4c610e779ed3b370d1e92f8b9e2923674ceee0be6d9fae95",
       "anchors": [
         {
           "text": "\"session_manager_audit\":",
-          "line": 159
-        },
-        {
-          "text": "\"session_runtime_audit\":",
           "line": 160
         },
         {
-          "text": "\"session_startup_audit\":",
+          "text": "\"session_runtime_audit\":",
           "line": 161
         },
         {
-          "text": "\"session_lifecycle_audit\":",
+          "text": "\"session_startup_audit\":",
           "line": 162
         },
         {
-          "text": "\"session_services_audit\":",
+          "text": "\"session_lifecycle_audit\":",
           "line": 163
         },
         {
-          "text": "\"session_clients_audit\":",
+          "text": "\"session_services_audit\":",
           "line": 164
         },
         {
-          "text": "\"session_protocol_audit\":",
+          "text": "\"session_clients_audit\":",
           "line": 165
         },
         {
-          "text": "\"session_legacy_end_audit\":",
+          "text": "\"session_protocol_audit\":",
           "line": 166
+        },
+        {
+          "text": "\"session_legacy_end_audit\":",
+          "line": 167
         }
       ]
     },

@@ -69,12 +69,14 @@ installed package is `libhextk-dev 0.5.0-1+hexface4`.
 | Contract evidence | Independent checks | Result |
 | --- | --- | --- |
 | SDK working-color declaration and publication receipts | `tests/verify_wayland_color.rs` in the HexTk source: declared sRGB on two distinct output descriptions, native FD alpha bytes, output generation changes, retired surfaces, connection identity, shutdown, protocol absence and recoverable rejection | 3 passed |
-| SDK optional desktop protocol lifetime | `tests/verify_wayland_desktop.rs` in the HexTk source: atomic done batches, staged capability denial, requests versus observations, server ID reuse, retired receipts, manager replacement and late finished events, owned proxy destruction, omissions and connection identity | 4 passed |
+| SDK optional desktop protocol lifetime | `tests/verify_wayland_desktop.rs` in the HexTk source: atomic done batches, staged capability denial, requests versus observations, server ID reuse, retired receipts, manager replacement and late finished events, owned proxy destruction, server namespace validation, omissions and connection identity | 5 passed |
+| SDK seat, popup and transfer lifetime | `tests/verify_wayland_interaction.rs` in the HexTk source: current proxy and focus ownership, queued descriptor draining, server offer reuse and namespace, cross-client/seat receipts, one-use implicit drag grabs, popup ordering and late configure, accepted MIME before finish, expiry, bounded yielding streams, numeric keysym normalization and non-ASCII no-panic rejection | 19 passed |
 | Application working pixels | `apps/hexface/tests/hex_desktop_wayland_color.rs`: source sRGB preservation, Display P3 conversion, linear-light alpha composition, placement, fractional scales and all output transforms | 4 passed |
 | Application managed platform selection | `apps/hexface/tests/hex_desktop_wayland_platform.rs`: explicit intent, version-one migration, upgrade persistence, activity exclusion, retained-backend refusal, pure query and information options | 4 passed |
 | Existing managed desktop deployment | `apps/hexface/tests/hex_desktop_deployment.rs`: ownership, preservation, rollback, explicit retained executables and activity guards | 12 passed |
 
-The two SDK suites were rebuilt and rerun against current toolkit source. Application helper
+All three SDK suites were rebuilt and rerun against stable toolkit source: 27 checks passed. The final
+record is the single invocation captured in HexTk work/xd64-stable-final-tests.log. Application helper
 and deployment checks were built against the installed fourth SDK update before the new host
 APIs were integrated; their existing test binaries were rerun successfully. This is evidence
 for those helpers and installation paths, rather than a claim that the integrated application
@@ -90,3 +92,14 @@ The current native wallpaper host explicitly reports per-output zoomed placement
 spanning requires compositor logical-origin/union policy and remains unavailable. The managed
 whole-session coordinator also retains its X11 panel/session boundary. Neither boundary is
 hidden by an XWayland startup or an unavailable optional protocol.
+
+
+Seat and offer receipts refer to current native proxy identities. A retired keyboard's queued
+keymap descriptor is drained even when its event is ignored, so it cannot become a later data
+source descriptor. Capability loss and re-admission cannot let an old pointer, keyboard or data
+device update the new owner. Clipboard reads require current keyboard focus; dragging additionally
+requires a live implicit button grab and consumes that grant once. A dropped offer cannot issue
+finish until a MIME and action have been admitted. Expired, oversized and retired transfers return
+recoverable errors. Popup requests enforce topmost ordering and never acknowledge a configure on
+a locally retired role. Resolved hexadecimal and Unicode keysyms use the shared semantic names;
+unsupported unquoted non-ASCII keymap tokens return errors without slicing inside UTF-8 scalars.

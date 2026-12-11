@@ -4,7 +4,7 @@
 //! Architecture: The existing managed-session lock/rollback transaction wraps these targets.
 //! Exact receipts and independent activity leases refuse foreign edits and live replacement;
 //! desktop files, Xfconf, layout originals and preferences are never removal-owned targets.
-use super::Result;
+use super::{Result, wayland_platform::DesktopPlatform};
 use crate::{
     desktop_installation::DesktopComponentInstallation,
     display_scaling::{
@@ -136,14 +136,20 @@ impl Installation {
         Ok(paths)
     }
 
-    fn record(&self, backend: DesktopBackend, retained: Value, settings: Value) -> Result<Value> {
+    fn record(
+        &self,
+        backend: DesktopBackend,
+        retained: Value,
+        settings: Value,
+        platform: DesktopPlatform,
+    ) -> Result<Value> {
         let images = PROGRAMS
             .iter()
             .chain(["xfdesktop"].iter())
             .map(|name| Ok((name.to_string(), identity(&self.bin().join(name))?)))
             .collect::<Result<std::collections::BTreeMap<_, _>>>()?;
         Ok(
-            json!({"version":1,"backend":backend.name(),"preferences":self.base.preferences_path(),"config_root":self.base.config_root(),"data_root":self.base.data_root(),"images":images,"records":self.records()?.into_iter().map(|(p,s)|(p.to_string_lossy().into_owned(),s)).collect::<std::collections::BTreeMap<_,_>>(),"retained":retained,"retained_settings":settings}),
+            json!({"version":2,"platform":platform.name(),"backend":backend.name(),"preferences":self.base.preferences_path(),"config_root":self.base.config_root(),"data_root":self.base.data_root(),"images":images,"records":self.records()?.into_iter().map(|(p,s)|(p.to_string_lossy().into_owned(),s)).collect::<std::collections::BTreeMap<_,_>>(),"retained":retained,"retained_settings":settings}),
         )
     }
 
@@ -161,11 +167,26 @@ impl Installation {
             if backend == DesktopBackend::Retained && v["retained"].is_null() {
                 return Err("Retained desktop selection is incomplete".into());
             }
-            if v != self.record(
+            let platform = platform(&v)?;
+            if backend == DesktopBackend::Retained && platform == DesktopPlatform::Wayland {
+                return Err("Retained native Wayland execution is not qualified; select the native Rust backend".into());
+            }
+            let mut expected = self.record(
                 backend,
                 v["retained"].clone(),
                 v["retained_settings"].clone(),
-            )? {
+                platform,
+            )?;
+            if v["version"] == 1 {
+                expected["version"] = json!(1);
+                expected
+                    .as_object_mut()
+                    .ok_or("Invalid deployment record")?
+                    .remove("platform");
+            } else if v["version"] != 2 {
+                return Err("Unsupported desktop deployment receipt version".into());
+            }
+            if v != expected {
                 return Err("Desktop deployment changed or was interrupted; preserving files for explicit recovery".into());
             }
             for (p, text) in self.records()? {
@@ -205,6 +226,10 @@ impl Installation {
             locks.extend(self.activity(role)?._locks);
         }
         Ok(ActivityLease { _locks: locks })
+    }
+
+    pub fn selected_platform(&self) -> Result<DesktopPlatform> {
+        platform(&self.selection()?)
     }
 
     pub fn selected(&self) -> Result<DesktopBackend> {
@@ -271,11 +296,13 @@ impl Installation {
         for (path, text) in self.records()? {
             replace_private_file(&path, text.as_bytes())?;
         }
+        let selected_platform = old.as_ref().map(platform).transpose()?.unwrap_or_default();
         let record = self.record(
             backend,
             old.as_ref().map_or(Value::Null, |v| v["retained"].clone()),
             old.as_ref()
                 .map_or(Value::Null, |v| v["retained_settings"].clone()),
+            selected_platform,
         )?;
         replace_private_file(&self.receipt(), &serde_json::to_vec_pretty(&record)?)?;
         Ok(())
@@ -312,8 +339,37 @@ impl Installation {
             verify_external(&retained)?;
         }
 
-        let bytes = serde_json::to_vec_pretty(&self.record(backend, retained, settings)?)?;
+        let selected_platform = platform(&old)?;
+        if backend == DesktopBackend::Retained && selected_platform == DesktopPlatform::Wayland {
+            return Err("Retained Wayland is unavailable; explicitly select x11 or auto before selecting retained".into());
+        }
+        let bytes = serde_json::to_vec_pretty(&self.record(
+            backend,
+            retained,
+            settings,
+            selected_platform,
+        )?)?;
         replace_private_file(&self.receipt(), &bytes)?;
+        Ok(())
+    }
+
+    pub(crate) fn select_platform_locked(&self, selected: DesktopPlatform) -> Result<()> {
+        self.preflight()?;
+        let old = self.selection()?;
+        let backend =
+            DesktopBackend::parse(old["backend"].as_str().ok_or("Missing desktop backend")?)?;
+        if selected == DesktopPlatform::Wayland && backend != DesktopBackend::Native {
+            return Err(
+                "Select the native Rust desktop backend before choosing native Wayland".into(),
+            );
+        }
+        let record = self.record(
+            backend,
+            old["retained"].clone(),
+            old["retained_settings"].clone(),
+            selected,
+        )?;
+        replace_private_file(&self.receipt(), &serde_json::to_vec_pretty(&record)?)?;
         Ok(())
     }
 
@@ -344,6 +400,16 @@ impl Installation {
     pub fn environment(&self, cmd: &mut std::process::Command) {
         cmd.env("XDG_CONFIG_HOME", self.base.config_root())
             .env("XDG_DATA_HOME", self.base.data_root());
+    }
+}
+
+fn platform(record: &Value) -> Result<DesktopPlatform> {
+    match record.get("platform") {
+        None if record["version"] == 1 => Ok(DesktopPlatform::Auto),
+        Some(value) => {
+            DesktopPlatform::parse(value.as_str().ok_or("Invalid managed desktop platform")?)
+        }
+        _ => Err("Missing managed desktop platform".into()),
     }
 }
 

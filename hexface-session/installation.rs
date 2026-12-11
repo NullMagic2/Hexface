@@ -378,6 +378,27 @@ impl ManagedSessionInstallation {
                 .map_err(crate::hex_desktop::installation::install_error),
         )
     }
+    pub fn select_desktop_platform(
+        &self,
+        platform: crate::hex_desktop::wayland_platform::DesktopPlatform,
+    ) -> Result<(), Error> {
+        let _lease = self.lock()?;
+        let deployment = self.desktop_deployment();
+        let _active = deployment
+            .mutation()
+            .map_err(crate::hex_desktop::installation::install_error)?;
+        self.preflight_locked()?;
+        if read(&self.receipt())?.is_none() {
+            return Err(Error::Invalid("Install the managed session first"));
+        }
+        let mut tx = InstallationTransaction::begin(vec![deployment.receipt()])?;
+        tx.finish(
+            deployment
+                .select_platform_locked(platform)
+                .map_err(crate::hex_desktop::installation::install_error),
+        )
+    }
+
     pub fn select_backend(&self, backend: SessionBackend) -> Result<(), Error> {
         let _lease = self.lock()?;
         let _desktop = self

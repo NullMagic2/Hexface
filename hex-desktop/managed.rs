@@ -6,6 +6,7 @@
 use super::{
     Result,
     installation::{DesktopBackend, Installation},
+    wayland_platform::{DesktopPlatform, resolve},
 };
 use std::{
     path::{Path, PathBuf},
@@ -42,13 +43,25 @@ fn install(prefix: Option<PathBuf>) -> Result<Installation> {
 }
 
 fn text_value(args: &[String], name: &str) -> Result<Option<String>> {
-    let mut values = args
-        .windows(2)
-        .filter(|p| p[0] == name)
-        .map(|p| p[1].clone());
-    let value = values.next();
-    if values.next().is_some() {
-        return Err(format!("Repeated {name}").into());
+    let mut value = None;
+    for (index, argument) in args.iter().enumerate() {
+        let found = if argument == name {
+            Some(
+                args.get(index + 1)
+                    .ok_or_else(|| format!("Missing {name} value"))?
+                    .clone(),
+            )
+        } else {
+            argument
+                .strip_prefix(name)
+                .and_then(|tail| tail.strip_prefix('='))
+                .map(str::to_owned)
+        };
+        if let Some(found) = found {
+            if value.replace(found).is_some() {
+                return Err(format!("Repeated {name}").into());
+            }
+        }
     }
     Ok(value)
 }
@@ -161,19 +174,50 @@ fn desktop(install: &Installation, args: Vec<String>) -> Result<()> {
     if native {
         let parsed = super::parse(args.clone())?;
         if let super::Invocation::Run(ref o) = parsed {
-            super::capabilities::validate_start(o.backend, &o.required)?;
+            let backend = resolve(
+                install.selected_platform()?,
+                o.backend,
+                std::env::var("XDG_SESSION_TYPE").ok().as_deref(),
+            )?;
+            super::capabilities::validate_start(Some(backend), &o.required)?;
             if o.action.is_none() {
-                if o.backend == Some(super::Backend::Wayland)
-                    || (o.backend.is_none()
-                        && std::env::var("XDG_SESSION_TYPE").as_deref() == Ok("wayland"))
-                {
+                if backend == super::Backend::Wayland {
                     bus_free()?;
                 } else {
                     owner_free(&display(&args)?)?;
                 }
             }
         }
-        command.args(args);
+        let explicit = if let super::Invocation::Run(ref options) = parsed {
+            options.backend
+        } else {
+            None
+        };
+        let backend = resolve(
+            install.selected_platform()?,
+            explicit,
+            std::env::var("XDG_SESSION_TYPE").ok().as_deref(),
+        )?;
+        let mut skip = false;
+        for arg in args {
+            if skip {
+                skip = false;
+                continue;
+            }
+            if arg == "--backend" {
+                skip = true;
+            } else if !arg.starts_with("--backend=") {
+                command.arg(arg);
+            }
+        }
+        command.args([
+            "--backend",
+            if backend == super::Backend::Wayland {
+                "wayland"
+            } else {
+                "x11"
+            },
+        ]);
         if text_value(
             &command
                 .get_args()
@@ -191,7 +235,15 @@ fn desktop(install: &Installation, args: Vec<String>) -> Result<()> {
     } else {
         let parsed = super::parse(args.clone())?;
         let remote = if let super::Invocation::Run(o) = parsed {
-            super::capabilities::validate_start(o.backend, &o.required)?;
+            let backend = resolve(
+                install.selected_platform()?,
+                o.backend,
+                std::env::var("XDG_SESSION_TYPE").ok().as_deref(),
+            )?;
+            if backend == super::Backend::Wayland {
+                return Err("Retained xfdesktop is X11 compatibility only; select the native Rust desktop for Wayland".into());
+            }
+            super::capabilities::validate_start(Some(backend), &o.required)?;
             if o.action.is_none() {
                 owner_free(&display(&args)?)?;
             }
@@ -213,7 +265,7 @@ fn desktop(install: &Installation, args: Vec<String>) -> Result<()> {
             }
             if matches!(arg.as_str(), "--config" | "--backend") {
                 skip = true;
-            } else {
+            } else if !arg.starts_with("--backend=") && !arg.starts_with("--config=") {
                 command.arg(arg);
             }
         }
@@ -225,14 +277,16 @@ fn components(install: &Installation, args: &[String]) -> Result<()> {
     let super::Invocation::Run(options) = super::parse(args.iter().cloned())? else {
         return Err("Use the desktop information options without --session".into());
     };
-    super::capabilities::validate_start(options.backend, &options.required)?;
+    let backend = resolve(
+        install.selected_platform()?,
+        options.backend,
+        std::env::var("XDG_SESSION_TYPE").ok().as_deref(),
+    )?;
+    super::capabilities::validate_start(Some(backend), &options.required)?;
     if options.action.is_some() {
         return Err("Use xfdesktop for individual desktop actions".into());
     }
-    if options.backend == Some(super::Backend::Wayland)
-        || (options.backend.is_none()
-            && std::env::var("XDG_SESSION_TYPE").as_deref() == Ok("wayland"))
-    {
+    if backend == super::Backend::Wayland {
         return Err("Managed panel/session coordinator remains X11; use hex-desktop --backend wayland for the native background/output component".into());
     }
     current_config(install, args)?;
@@ -355,6 +409,28 @@ pub fn dispatch(alias: Option<&str>, args: Vec<String>) -> Option<Result<()>> {
             Ok(())
         })());
     }
+    if args
+        .first()
+        .is_some_and(|a| a == "--select-desktop-platform")
+    {
+        return Some((|| {
+            let platform = DesktopPlatform::parse(args.get(1).ok_or("Desktop platform missing")?)?;
+            for pair in args[2..].chunks(2) {
+                if pair.len() != 2 || !["--prefix", "--config"].contains(&pair[0].as_str()) {
+                    return Err("Unknown or incomplete desktop platform selection argument".into());
+                }
+            }
+            let installation = install(text_value(&args, "--prefix")?.map(PathBuf::from))?;
+            current_config(&installation, &args)?;
+            crate::session_manager::ManagedSessionInstallation::new(installation.base().clone())
+                .select_desktop_platform(platform)?;
+            println!(
+                "Selected {} desktop platform for the next managed login",
+                platform.name()
+            );
+            Ok(())
+        })());
+    }
     if args.first().is_some_and(|a| a == "--desktop-selection") {
         return Some((|| {
             for pair in args[1..].chunks(2) {
@@ -366,7 +442,7 @@ pub fn dispatch(alias: Option<&str>, args: Vec<String>) -> Option<Result<()>> {
             current_config(&i, &args)?;
             println!(
                 "{}",
-                serde_json::json!({"backend":i.selected()?.name(),"execution":false})
+                serde_json::json!({"backend":i.selected()?.name(),"platform":i.selected_platform()?.name(),"execution":false})
             );
             Ok(())
         })());
@@ -417,7 +493,7 @@ pub fn dispatch(alias: Option<&str>, args: Vec<String>) -> Option<Result<()>> {
                 }
                 if arg == "--config" {
                     skip = true;
-                } else {
+                } else if !arg.starts_with("--config=") {
                     cmd.arg(arg);
                 }
             }

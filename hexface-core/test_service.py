@@ -143,7 +143,7 @@ def session(provider, expected=None):
                 addr, flags.AUTHENTICATION_CLIENT | flags.MESSAGE_BUS_CONNECTION)
             bus.set_exit_on_close(False)
             for _ in range(2 if expected else 1):
-                children.append(sp.Popen([provider], env=env, stderr=sp.PIPE, text=True))
+                children.append(sp.Popen([provider, '--memory'] if expected else [provider], env=env, stderr=sp.PIPE, text=True))
             for _ in range(200):
                 pid = owner(bus)
                 if pid:
@@ -152,7 +152,7 @@ def session(provider, expected=None):
             winner = next((p for p in children if p.pid == pid), None)
             assert winner, [(p.poll(), p.stderr.read() if p.poll() is not None else '') for p in children]
             if not expected:
-                children.append(sp.Popen([DAEMON], env=env, stderr=sp.PIPE, text=True))
+                children.append(sp.Popen([DAEMON, '--memory'], env=env, stderr=sp.PIPE, text=True))
             loser = next(p for p in children if p != winner)
             assert loser.wait(3) != 0 and 'already has an owner' in loser.stderr.read()
             actual = contract(bus)

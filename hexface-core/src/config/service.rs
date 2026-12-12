@@ -18,6 +18,8 @@ fn error_name(error: Error) -> &'static str {
         Error::InvalidProperty => "org.xfce.Xfconf.Error.InvalidProperty",
         Error::InvalidValue => INVALID,
         Error::PropertyNotFound => "org.xfce.Xfconf.Error.PropertyNotFound",
+        Error::ReadFailure => "org.xfce.Xfconf.Error.ReadFailure",
+        Error::PermissionDenied => "org.xfce.Xfconf.Error.PermissionDenied",
         Error::WriteFailure => "org.xfce.Xfconf.Error.WriteFailure",
         Error::InternalError => "org.xfce.Xfconf.Error.InternalError",
     }
@@ -179,10 +181,14 @@ fn execute(
         ("ResetProperty", [B::Bool(recursive)]) => {
             let mut reply = Response::default();
             for path in store.reset(key, *recursive)? {
-                reply.signals.push((
-                    "PropertyRemoved",
-                    vec![B::String(key.channel.into()), B::String(path)],
-                ));
+                let mut args = vec![B::String(key.channel.into()), B::String(path.clone())];
+                let property = Key::new(key.channel, &path, Scope::Property)?;
+                if let Some(value) = store.get(property)? {
+                    args.push(variant(value)?);
+                    reply.signals.push(("PropertyChanged", args));
+                } else {
+                    reply.signals.push(("PropertyRemoved", args));
+                }
             }
             Ok(reply)
         }

@@ -16,7 +16,7 @@ Hexface is a development project. Choose the full Linux/X11 session for Hexface 
 
 ## Build
 
-Install the matching **HexTk 0.5.0 development SDK** first. Native Wayland desktop support requires update 5 or later. For native Wayland search and Run, install [update 6](https://github.com/NullMagic2/HexTk/releases/tag/v0.5.0-hexface6) or later. Native Wayland alerts require HexTk `0.5.0-1+hexface7` or later and a compositor with layer-shell. Install `libsqlite3-dev` and `libssl-dev` on Debian-based systems for notification history. Hexface builds against the Rust dependencies installed under `/usr/share/hextk/rust-vendor`. See [HexTk](https://github.com/NullMagic2/HexTk) for the toolkit project.
+Install the matching **HexTk 0.5.0 development SDK** first. Native Wayland desktop support requires update 5 or later. For native Wayland search and Run, install [update 6](https://github.com/NullMagic2/HexTk/releases/tag/v0.5.0-hexface6) or later. Native Wayland alerts require HexTk `0.5.0-1+hexface7` or later and a compositor with layer-shell. On Debian-based systems, install `libxml2-dev` for Core XML storage and both `libsqlite3-dev` and `libssl-dev` for notification history. Hexface builds against the Rust dependencies installed under `/usr/share/hextk/rust-vendor`. See [HexTk](https://github.com/NullMagic2/HexTk) for the toolkit project.
 
 The Rust workspace requires Rust 1.85 or newer. From this repository:
 
@@ -33,7 +33,7 @@ The build wrapper invalidates cached SDK artifacts when an installed source revi
 
 The build produces the desktop/session host, display-scaling controller, session logout utility, session settings utility, desktop settings utility, and standalone `hex-desktop`, [`hex-appfinder`](hex-appfinder/README.md) and [`hexface-notifications`](hexface-notifications/README.md) executables. Use `hexface-notifications-settings` to manage alerts and browse history. The `hextk-desktop-session` command name is retained for launcher compatibility.
 
-The [Core package](hexface-core/README.md) also builds `hexconf` and `hexconfd`. Use the in-memory service only on a private session bus. It discards settings on exit.
+The [Core package](hexface-core/README.md) also builds `hexconf` and `hexconfd`. The service now writes Xfconf XML by default. Use `--memory` on a private session bus for a disposable demo.
 
 The standalone `hex-desktop` component executes reload, wallpaper-next, desktop-menu,
 window-list, arrange, debug and quit commands. Its native action profile is separate
@@ -103,7 +103,7 @@ These views cover session preferences, saved sessions, application autostart, an
 | Folder | Responsibility |
 | --- | --- |
 | `hex-appfinder/` | Application finder, compact Run mode and session bus service |
-| [`hexface-core/`](hexface-core/README.md) | Shared Rust library, temporary Xfconf service and headless settings reader |
+| [`hexface-core/`](hexface-core/README.md) | Shared Rust library, Xfconf XML service and headless settings reader |
 | [`hexface-notifications/`](hexface-notifications/README.md) | X11 and Wayland alerts, notification history, settings and panel indicator |
 | `hex-desktop/` | Desktop-only process, command service, X11 ownership and native Wayland background/output adapters |
 | `hexface-session/` | Native session authority, application protocols, startup, save/restore, system policy, settings, capabilities, and deployment |

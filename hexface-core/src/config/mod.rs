@@ -1,6 +1,15 @@
 //! Configuration storage and the Xfconf session service.
+mod policy;
+mod providers;
+mod reader;
 mod service;
+mod storage;
 mod store;
+mod xml;
+
+pub use policy::Identity;
+pub use providers::Providers;
+pub use storage::XmlStore;
 
 use hextk::xfconf::XfconfValue;
 pub use service::serve;
@@ -13,6 +22,8 @@ pub enum Error {
     InvalidValue,
     PropertyNotFound,
     WriteFailure,
+    ReadFailure,
+    PermissionDenied,
     InternalError,
 }
 

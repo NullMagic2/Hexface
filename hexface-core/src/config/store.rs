@@ -5,18 +5,18 @@ use std::collections::BTreeMap;
 /// Storage operations take validated names and values, independent of D-Bus.
 pub trait Store {
     fn channels(&self) -> Vec<String>;
-    fn get(&self, key: Key<'_>) -> Result<Option<&Value>, Error>;
-    fn tree(&self, base: Key<'_>) -> Result<Vec<(&str, &Value)>, Error>;
-    fn locked(&self, key: Key<'_>) -> Result<bool, Error>;
+    fn get(&mut self, key: Key<'_>) -> Result<Option<&Value>, Error>;
+    fn tree(&mut self, base: Key<'_>) -> Result<Vec<(&str, &Value)>, Error>;
+    fn locked(&mut self, key: Key<'_>) -> Result<bool, Error>;
     /// Return whether the effective value changed.
     fn set(&mut self, key: Key<'_>, value: Value) -> Result<bool, Error>;
     fn reset(&mut self, key: Key<'_>, recursive: bool) -> Result<Vec<String>, Error>;
 }
 
 // Keep full-channel replies under the SDK's 4 MiB message and 262144 node limits.
-const CHANNEL_BUDGET: usize = 2 * 1024 * 1024;
-const TOTAL_BUDGET: usize = 32 * 1024 * 1024;
-const MAX_CHANNELS: usize = 1024;
+pub(super) const CHANNEL_BUDGET: usize = 2 * 1024 * 1024;
+pub(super) const TOTAL_BUDGET: usize = 32 * 1024 * 1024;
+pub(super) const MAX_CHANNELS: usize = 1024;
 
 #[derive(Default)]
 struct Channel {
@@ -30,7 +30,7 @@ pub struct MemoryStore {
     used: usize,
 }
 
-fn cost(path: &str, value: &Value) -> usize {
+pub(super) fn cost(path: &str, value: &Value) -> usize {
     64 + path.len() + value.cost()
 }
 
@@ -39,14 +39,14 @@ impl Store for MemoryStore {
         self.channels.keys().cloned().collect()
     }
 
-    fn get(&self, key: Key<'_>) -> Result<Option<&Value>, Error> {
+    fn get(&mut self, key: Key<'_>) -> Result<Option<&Value>, Error> {
         Ok(self
             .channels
             .get(key.channel)
             .and_then(|c| c.values.get(key.path)))
     }
 
-    fn tree(&self, base: Key<'_>) -> Result<Vec<(&str, &Value)>, Error> {
+    fn tree(&mut self, base: Key<'_>) -> Result<Vec<(&str, &Value)>, Error> {
         let entries: Vec<_> = self
             .channels
             .get(base.channel)
@@ -61,7 +61,7 @@ impl Store for MemoryStore {
         Ok(entries)
     }
 
-    fn locked(&self, _: Key<'_>) -> Result<bool, Error> {
+    fn locked(&mut self, _: Key<'_>) -> Result<bool, Error> {
         Ok(false)
     }
 
@@ -70,7 +70,7 @@ impl Store for MemoryStore {
             return Err(Error::InvalidProperty);
         }
         let channel = self.channels.get(key.channel);
-        let old = self.get(key)?;
+        let old = channel.and_then(|c| c.values.get(key.path));
         if old == Some(&value) {
             return Ok(false);
         }

@@ -43,24 +43,24 @@
     "session_contracts_implemented": 46,
     "session_contracts_total": 46,
     "session_percent": 100,
-    "overview_contracts_implemented": 90,
+    "overview_contracts_implemented": 92,
     "overview_contracts_total": 96,
-    "overview_percent": 94.3,
+    "overview_percent": 95.8,
     "source_discovery_completed": [
       "U01",
       "U02",
-      "U03"
+      "U03",
+      "U04"
     ],
     "source_discovery_pending": [
-      "U04",
       "U05",
       "U06",
       "U07",
       "U08"
     ],
-    "source_discovery_percent": 37.5,
-    "component_matrix_implementation_percent": 31.25,
-    "overview_contracts_partial": 1
+    "source_discovery_percent": 50,
+    "component_matrix_implementation_percent": 50,
+    "overview_contracts_partial": 0
   },
   "limits": [
     "External Wayland compositors support managed native desktop sessions. The full Hexface panel and XSMP session manager require X11.",
@@ -79,7 +79,6 @@
       "implementation_percent": 100,
       "native_wayland": "Select Auto, X11 or Wayland from the managed receipt. Reject retained Wayland and missing protocols before desktop startup. Attach to a named Wayland compositor or start Sway with a bottom workspace bar. Supervise the installed desktop without DISPLAY, report readiness after surface presentation and restart failed children at most twice. Report native features separately from optional XWayland compatibility. The managed Wayland desktop uses an external compositor. The Hexface panel and plugins, XSMP session restore and general preferences still use X11. Native layout import and arrangement persistence, media, thumbnails and external accessibility transport remain implementation gaps.",
       "unbaselined_components": [
-        "U04",
         "U05",
         "U06",
         "U07",
@@ -438,13 +437,13 @@
       "source_files_verified": 273,
       "planned_contracts": 48,
       "milestones": 8,
-      "implemented": 44,
-      "partial": 4,
+      "implemented": 48,
+      "partial": 0,
       "gap": 0,
-      "implementation_percent": 95.833333,
+      "implementation_percent": 100.0,
       "testing_credit": 0,
-      "scope": "M01–M06 passed scoped checks. The native M06 build and private X11 run used HexTk +hexface6. M07 and M08 still lack full acceptance runs.",
-      "implementation_commit": "f3c1c18b61df35943ba8aba956e52586753f46d4",
+      "scope": "M01–M08 passed scoped checks. M08 used installed HexTk +hexface7 with private X11, XWayland and Sway. Hardware and release qualification remain separate.",
+      "implementation_commit": "31bcda1e0127607d151a2ef7e77262ac2260c791",
       "command": "/usr/bin/python3 hexface-notifications/test_service.py target/debug/hexface-notifications",
       "commands": [
         "/usr/bin/python3 hexface-notifications/test_service.py target/debug/hexface-notifications",
@@ -453,7 +452,13 @@
         "/usr/bin/python3 hexface-notifications/test_history.py target/debug/hexface-notifications",
         "/usr/bin/python3 hexface-notifications/test_settings.py target/debug/hexface-notifications",
         "cd apps/hexface && cargo test --offline --locked -j1 --lib notification_settings",
-        "cargo test --offline --locked -j1 -p hexface --test session_installation -- --test-threads=1"
+        "cargo test --offline --locked -j1 -p hexface --test session_installation -- --test-threads=1",
+        "/usr/bin/python3 hexface-notifications/test_platform.py target/debug/hexface-notifications",
+        "/usr/bin/python3 tools/run_wayland_fixture.py --sway \"$(command -v sway)\" --grim \"$(command -v grim)\" -- /usr/bin/python3 hexface-notifications/test_platform.py target/debug/hexface-notifications --wayland",
+        "/usr/bin/python3 tools/run_wayland_fixture.py --sway \"$(command -v sway)\" --grim \"$(command -v grim)\" -- /usr/bin/python3 hexface-notifications/test_platform.py target/debug/hexface-notifications --xwayland",
+        "cargo test --offline --locked -j1 -p hexface --test color_render_native -- --test-threads=1 notification same_size_profile_revision",
+        "cargo test --offline --locked -j1 -p hexface --test hex_desktop_wayland_color -- --test-threads=1",
+        "/usr/bin/python3 hexface-notifications/test_indicator.py target/debug/hexface-notifications"
       ]
     }
   },

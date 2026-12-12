@@ -5814,7 +5814,7 @@
     },
     "hex-desktop/wayland_scene.rs": {
       "path": "hex-desktop/wayland_scene.rs",
-      "sha256": "61f0f06c7a061785c91d9ba06c3a41f21a200b89152ee7635adf1a98c53efa32",
+      "sha256": "c5c19683a8a9efdab8fc783ca3356598a2e8ceab917f6936d2e5e10a8cc5fc72",
       "anchors": [
         {
           "text": "pub struct Painter",

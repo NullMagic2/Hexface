@@ -756,6 +756,14 @@
         {
           "text": "fn real_panel_desktop_notification_settings_and_wm_scene_receive_one_final_encode() {",
           "line": 666
+        },
+        {
+          "text": "fn desktop_panel_window_dialog_notification_menu_and_tooltip_pixels_match_cmm_golden_strips() {",
+          "line": 483
+        },
+        {
+          "text": "fn same_size_profile_revision_backend_scale_and_owner_loss_retire_live_final_caches() {",
+          "line": 582
         }
       ]
     },
@@ -1191,7 +1199,7 @@
     },
     "hexface-notifications/mod.rs": {
       "path": "hexface-notifications/mod.rs",
-      "sha256": "c2e94ae51169a318abba0b8b62da4c9cc83c1f9ef2e690cd4e0cfa950415dad9",
+      "sha256": "3ed52dcf40c21cfdab5876d73f75a11dd801f6127b7221d9b72770af5001a204",
       "anchors": [
         {
           "text": "pub fn command(args: Vec<String>) -> Result<()> {",
@@ -1353,7 +1361,7 @@
     },
     "hexface-notifications/service.rs": {
       "path": "hexface-notifications/service.rs",
-      "sha256": "b834ebeca14e0de3a9a87f7cf6a8acc2f3800cbfdb5a6246ee7d4e5b0f47c0d0",
+      "sha256": "3d5fe625d5230d8cb806b97e7767a2d369b71b4ee1f1814dfecdf9db30c73db1",
       "anchors": [
         {
           "text": "if activation && name == PRIVATE {",
@@ -1377,31 +1385,31 @@
         },
         {
           "text": "(Some(\"GetServerInformation\"), []) => Ok([",
-          "line": 290
+          "line": 285
         },
         {
           "text": "values: CAPABILITIES",
-          "line": 284
+          "line": 279
         },
         {
           "text": "Some(PRIVATE) if member == Some(\"Quit\") => {",
-          "line": 250
+          "line": 245
         },
         {
           "text": "if quit {",
-          "line": 359
+          "line": 354
         },
         {
           "text": "if pending >= 16 {",
-          "line": 300
+          "line": 295
         },
         {
           "text": "Err(DesktopBusError::Limit(_) | DesktopBusError::UnsupportedType(_)) => {",
-          "line": 192
+          "line": 191
         },
         {
           "text": "if message.flags & BUS_NO_REPLY_EXPECTED == 0 {",
-          "line": 343
+          "line": 338
         },
         {
           "text": "fn issue(&mut self, requested: u32) -> Ticket {",
@@ -1413,7 +1421,7 @@
         },
         {
           "text": "fn wrap_skips_live_ids_and_replacement_invalidates_callbacks() {",
-          "line": 369
+          "line": 364
         },
         {
           "text": "fn finish(",
@@ -1421,11 +1429,11 @@
         },
         {
           "text": "active.finish(t, REASON_UNKNOWN, bus, None);",
-          "line": 357
+          "line": 352
         },
         {
           "text": "active.finish(t, REASON_CLOSED, bus, Some(&events));",
-          "line": 336
+          "line": 331
         },
         {
           "text": "if policy.quiet && !was_quiet {",
@@ -1433,23 +1441,23 @@
         },
         {
           "text": "notice.timeout = 500;",
-          "line": 324
+          "line": 319
         },
         {
           "text": "audio.play(&notice.hints);",
-          "line": 327
+          "line": 322
         },
         {
           "text": ".chain(audio.enabled().then_some(\"sound\"))",
-          "line": 286
+          "line": 281
         },
         {
           "text": "Command::Action(t, action) => {",
-          "line": 172
+          "line": 171
         },
         {
           "text": "h.append(&policy, &notice, replacing);",
-          "line": 317
+          "line": 312
         },
         {
           "text": "h.close(t, reason == REASON_DISMISSED);",
@@ -1457,61 +1465,65 @@
         },
         {
           "text": "if !public && member == Some(\"FocusLatest\") && message.body.is_empty() =>",
-          "line": 235
+          "line": 234
         }
       ]
     },
     "hexface-notifications/content.rs": {
       "path": "hexface-notifications/content.rs",
-      "sha256": "5d57b4d01264140002a9a3efc45d12702d283e3d6951ba92fe3440a00aa41857",
+      "sha256": "3f3dc9b3ed0d325eee03946adcae0015f24bf6a3c2c6b9d45103162ec8bf3bbe",
       "anchors": [
         {
           "text": "pub fn text_label(app: &Rc<App>, text: &str, rich: bool) -> Result<Label> {",
-          "line": 269
+          "line": 281
         },
         {
           "text": "pub fn action(app: &App, key: &str, caption: &str, icons: bool) -> Result<Button> {",
-          "line": 317
+          "line": 329
         },
         {
           "text": "pub fn visible<'a>(&self, n: &'a Notice, has_icon: bool) -> (&'a str, &'a str) {",
-          "line": 74
+          "line": 86
         },
         {
           "text": "label.widget().get_accessible()?.set_name(Some(&plain));",
-          "line": 303
+          "line": 315
         },
         {
           "text": "fn sanitize(mut body: &str) -> (String, String) {",
-          "line": 150
+          "line": 162
         },
         {
           "text": "fn safe_uri(uri: &str) -> bool {",
-          "line": 96
+          "line": 108
         },
         {
           "text": "pub fn links(app: &Rc<App>, body: &str) -> (Vec<hex_toolkit::LinkButton>, bool) {",
-          "line": 234
+          "line": 246
         },
         {
           "text": "fn open_link(app: &std::rc::Weak<App>, uri: &str) -> bool {",
-          "line": 220
+          "line": 232
         },
         {
           "text": "fn markup_and_alternatives() {",
-          "line": 362
+          "line": 374
         },
         {
           "text": "pub(super) fn gauge(value: i32) -> Result<OwnedWidget> {",
-          "line": 399
+          "line": 411
         },
         {
           "text": "if (n.hints.icon_only && has_icon) || (n.hints.value.is_some() && !self.gauge_text) {",
-          "line": 75
+          "line": 87
         },
         {
           "text": "c.cached(\"/compat/use-override-redirect-windows\"),",
           "line": 43
+        },
+        {
+          "text": "pub(super) fn action_label(&self, index: usize, key: &str, caption: &str) -> String {",
+          "line": 74
         }
       ]
     },
@@ -1579,11 +1591,11 @@
     },
     "hexface-notifications/theme.rs": {
       "path": "hexface-notifications/theme.rs",
-      "sha256": "19ab2f93125430482d47e7c44fb5aed36d5e4b7471e096eb7f7abec5fa48feb8",
+      "sha256": "47bd58bb1dee05b6cd9ba82dee6377ef3b1cc5a9adac5b70f69a4dbaf59fa3d4",
       "anchors": [
         {
           "text": "pub(super) fn provider(theme: &str, dirs: &DesktopDirectories) -> Result<CssProvider> {",
-          "line": 85
+          "line": 102
         },
         {
           "text": "fn contrast(background: &str, foreground: &str) -> String {",
@@ -1591,169 +1603,173 @@
         },
         {
           "text": "fn colors_are_scoped_and_readable() {",
-          "line": 110
+          "line": 115
+        },
+        {
+          "text": "pub(super) fn palette(theme: &str, dirs: &DesktopDirectories) -> [String; 4] {",
+          "line": 85
         }
       ]
     },
     "apps/xfce_session/notifications.rs": {
       "path": "apps/xfce_session/notifications.rs",
-      "sha256": "21b8d93c57e1fdde2dc361d72e2bf80ca3989553c908d8de21935754083dc5d7",
+      "sha256": "29def49a9de270ce743f7b5f7882bb05d01f84183c4fcc4adbdce544aa88a58a",
       "anchors": [
         {
           "text": "if self.finished() {",
-          "line": 557
+          "line": 565
         },
         {
           "text": "fn drop(&mut self) {",
-          "line": 106
+          "line": 108
         },
         {
           "text": "fn parse(body: &[BusValue]) -> Result<Notice> {",
-          "line": 822
+          "line": 839
         },
         {
           "text": "|| hints.len() > 64",
-          "line": 844
+          "line": 861
         },
         {
           "text": "return Err(\"incorrect notification hint type\".into());",
-          "line": 944
+          "line": 961
         },
         {
           "text": "old.current.set(ticket);",
-          "line": 409
+          "line": 417
         },
         {
           "text": "(\"transient\", _) => normalized.transient = true,",
-          "line": 893
+          "line": 910
         },
         {
           "text": "(\"x-canonical-private-icon-only\", _) => normalized.icon_only = true,",
-          "line": 894
+          "line": 911
         },
         {
           "text": "normalized.image_path = Some(v.clone())",
-          "line": 890
+          "line": 907
         },
         {
           "text": "UiEvent::Appearance(style) => {",
-          "line": 583
+          "line": 593
         },
         {
           "text": "fn notice_image(",
-          "line": 700
+          "line": 717
         },
         {
           "text": "let raw = if *bits == 8",
-          "line": 914
+          "line": 931
         },
         {
           "text": "fn raw_image(image: &NotificationImageData) -> Result<Image> {",
-          "line": 750
+          "line": 767
         },
         {
           "text": "fn named_image(app: &App, icon: &str, scale: hex_toolkit::ScaleFactor) -> Result<Option<Image>> {",
-          "line": 790
+          "line": 807
         },
         {
           "text": "add(&root, content::gauge(value)?, false)?;",
-          "line": 341
-        },
-        {
-          "text": "let mut add_button = |button: Button, key: Option<String>| -> Result<()> {",
           "line": 345
         },
         {
+          "text": "let mut add_button = |button: Button, key: Option<String>| -> Result<()> {",
+          "line": 349
+        },
+        {
           "text": "WidgetEventKind::ButtonRelease,",
-          "line": 440
+          "line": 448
         },
         {
           "text": ".get_preferred_height_for_width(width)?",
-          "line": 386
+          "line": 394
         },
         {
           "text": "let composited = app.display.get_default_screen().is_composited();",
-          "line": 669
-        },
-        {
-          "text": "add_button(Button::new(\"Dismiss\"), None)?;",
-          "line": 374
-        },
-        {
-          "text": "let binding = hex_toolkit::density_resources::RasterTarget::new(",
-          "line": 139
-        },
-        {
-          "text": "&& b.image_scale == output.scale =>",
-          "line": 627
-        },
-        {
-          "text": "ctx.wait_future(adapter.set_physical_bounds(Some(rect)), NATIVE_TIMEOUT)??;",
-          "line": 222
-        },
-        {
-          "text": "pub(super) fn redraw_color(&self) -> Result<()> {",
-          "line": 290
-        },
-        {
-          "text": "if image.has_alpha() { pixel[3] } else { u8::MAX },",
-          "line": 774
-        },
-        {
-          "text": "hex_toolkit::color::RgbProfile::Srgb,",
-          "line": 786
-        },
-        {
-          "text": "native.set_type_hint(GdkWindowTypeHint::Notification),",
-          "line": 476
-        },
-        {
-          "text": ".wait_future(native.set_skip_taskbar_hint(true), NATIVE_TIMEOUT)??;",
-          "line": 484
-        },
-        {
-          "text": ".wait_future(native.set_skip_pager_hint(true), NATIVE_TIMEOUT)??;",
-          "line": 487
-        },
-        {
-          "text": "let life = lifetime::Life::new(notice.timeout, Instant::now());",
-          "line": 570
-        },
-        {
-          "text": "fn animate(&self, app: &App, windows: &mut [Live], pointer: Option<(i64, i64)>) -> Result<()> {",
-          "line": 666
-        },
-        {
-          "text": "fn draw_frame(",
-          "line": 157
-        },
-        {
-          "text": ".send(Command::Close(w.notice.ticket, REASON_EXPIRED));",
           "line": 686
         },
         {
+          "text": "add_button(Button::new(\"Dismiss\"), None)?;",
+          "line": 382
+        },
+        {
+          "text": "let binding = hex_toolkit::density_resources::RasterTarget::new(",
+          "line": 141
+        },
+        {
+          "text": "&& b.image_scale == output.scale =>",
+          "line": 644
+        },
+        {
+          "text": "ctx.wait_future(adapter.set_physical_bounds(Some(rect)), NATIVE_TIMEOUT)??;",
+          "line": 224
+        },
+        {
+          "text": "pub(super) fn redraw_color(&self) -> Result<()> {",
+          "line": 294
+        },
+        {
+          "text": "if image.has_alpha() { pixel[3] } else { u8::MAX },",
+          "line": 791
+        },
+        {
+          "text": "hex_toolkit::color::RgbProfile::Srgb,",
+          "line": 803
+        },
+        {
+          "text": "native.set_type_hint(GdkWindowTypeHint::Notification),",
+          "line": 484
+        },
+        {
+          "text": ".wait_future(native.set_skip_taskbar_hint(true), NATIVE_TIMEOUT)??;",
+          "line": 492
+        },
+        {
+          "text": ".wait_future(native.set_skip_pager_hint(true), NATIVE_TIMEOUT)??;",
+          "line": 495
+        },
+        {
+          "text": "let life = lifetime::Life::new(notice.timeout, Instant::now());",
+          "line": 580
+        },
+        {
+          "text": "fn animate(&self, app: &App, windows: &mut [Live], pointer: Option<(i64, i64)>) -> Result<()> {",
+          "line": 683
+        },
+        {
+          "text": "fn draw_frame(",
+          "line": 159
+        },
+        {
+          "text": ".send(Command::Close(w.notice.ticket, REASON_EXPIRED));",
+          "line": 703
+        },
+        {
           "text": "struct Live {",
-          "line": 99
+          "line": 101
         },
         {
           "text": "let home = output.allocate(b.size, layout);",
-          "line": 633
+          "line": 650
         },
         {
           "text": "w.copies.retain(|name, b| {",
-          "line": 612
+          "line": 629
         },
         {
           "text": "fn place(&mut self, app: &App, home: Option<PixelRect>, output: PixelRect) -> Result<()> {",
-          "line": 120
+          "line": 122
         },
         {
           "text": "UiEvent::Focus(ticket) => focus = Some(ticket),",
-          "line": 566
+          "line": 576
         },
         {
           "text": "native.set_override_redirect(appearance.override_redirect),",
-          "line": 472
+          "line": 480
         }
       ]
     },
@@ -2011,35 +2027,35 @@
     },
     "hexface-notifications/indicator/mod.rs": {
       "path": "hexface-notifications/indicator/mod.rs",
-      "sha256": "75276cd65b15e89ea280e1b0c9f55409ba062b5e39af12a692083ed67c924d2b",
+      "sha256": "c4081773fafa780752505a825ff006cbd5e57f87c68af7c74b428f4762e02af2",
       "anchors": [
         {
           "text": "impl Drop for Indicator {",
-          "line": 66
+          "line": 67
         },
         {
           "text": "pub(super) fn refresh_indicators(&self, app: &Rc<App>) -> Result<()> {",
-          "line": 412
+          "line": 415
         },
         {
           "text": "let visible = !options.hide || state.unread == Some(true) || self.is_open();",
-          "line": 249
+          "line": 260
         },
         {
           "text": "WidgetEventKind::ButtonPress,",
-          "line": 109
+          "line": 110
         },
         {
           "text": "fn quiet_label(options: &Options) -> &'static str {",
-          "line": 398
+          "line": 401
         },
         {
           "text": "fn show(",
-          "line": 259
+          "line": 270
         },
         {
-          "text": "\"mark-shown-read\" if count > 0 => self.send(",
-          "line": 367
+          "text": "\"mark-shown-read\" if count > 0 => Some(Command::Mark(",
+          "line": 371
         },
         {
           "text": "pub fn launch_notification_settings() -> Result<()> {",
@@ -2047,7 +2063,11 @@
         },
         {
           "text": "button.widget().set_can_focus(true)?;",
-          "line": 83
+          "line": 84
+        },
+        {
+          "text": ".and_then(|p| p.acknowledge.take());",
+          "line": 233
         }
       ]
     },
@@ -2107,7 +2127,7 @@
     },
     "hexface-notifications/test_indicator.py": {
       "path": "hexface-notifications/test_indicator.py",
-      "sha256": "3fe73213cdb81823b1cd7b77451e2c2b5ed9216b6eeab27315d94a7d029c1953",
+      "sha256": "29b946bcaef749e2143ac9402ad1d9ae946855cbc7f68f050c39c88fa5093072",
       "anchors": [
         {
           "text": "def register(*ids):",
@@ -2115,23 +2135,23 @@
         },
         {
           "text": "with history.service():",
-          "line": 95
+          "line": 97
         },
         {
           "text": "print(\"NT38/NT39 passed log updates, visibility and four icon states\", flush=True)",
-          "line": 136
+          "line": 138
         },
         {
           "text": "print(\"NT37/NT40 passed two instances, late startup, middle click and live keyboard toggle\", flush=True)",
-          "line": 108
+          "line": 110
         },
         {
           "text": "print(\"NT41/NT42 passed today, unread, limits, all read policies and cancel/confirm\", flush=True)",
-          "line": 171
+          "line": 176
         },
         {
           "text": "print(\"NT37/NT42 passed preferences, settings launch and removal during popup\", flush=True)",
-          "line": 187
+          "line": 192
         }
       ]
     },
@@ -2225,33 +2245,69 @@
     },
     "hexface-notifications/wayland.rs": {
       "path": "hexface-notifications/wayland.rs",
-      "sha256": "e86c95930eb13ba37fa32d3c88df06a8ae6aeb0cd02e049387fa451d6cce4246",
+      "sha256": "4ce9e14a954aec2bcbc95c8f3b6893dc8c50946229f31783b538487101b385ac",
       "anchors": [
         {
           "text": "fn tick(&mut self, client: &mut Client, host: &NotificationHost) -> Result<()> {",
-          "line": 331
+          "line": 544
         },
         {
           "text": "wayland_color::render(t, RgbaPixel::TRANSPARENT, None, ImageStyle::Zoomed)?;",
-          "line": 487
+          "line": 757
         },
         {
           "text": "pub(in crate::session_host) fn run(args: &[String]) -> Result<()> {",
-          "line": 526
+          "line": 797
         },
         {
           "text": "fn input(&mut self, event: Input, host: &NotificationHost) {",
-          "line": 286
+          "line": 496
+        },
+        {
+          "text": "fn update_keyboard(&mut self, client: &mut Client) -> Result<()> {",
+          "line": 435
+        },
+        {
+          "text": "fn icon(&self, n: &Notice, units: u32) -> Option<Arc<crate::image::ImagePixels>> {",
+          "line": 130
+        },
+        {
+          "text": "fn paint_entry(",
+          "line": 238
+        },
+        {
+          "text": "fn paint_icon(",
+          "line": 199
+        },
+        {
+          "text": "match client.present_color(&t, &color, frame.pixels()) {",
+          "line": 426
+        },
+        {
+          "text": "surface: client.create_overlay(output.global, \"hexface-notifications\")?,",
+          "line": 743
+        },
+        {
+          "text": "client.set_overlay_input(t, &regions)?;",
+          "line": 776
+        },
+        {
+          "text": "fn drop_surface(&mut self, surface: u32) {",
+          "line": 477
         }
       ]
     },
     "apps/hexface/build.rs": {
       "path": "apps/hexface/build.rs",
-      "sha256": "e1422ff38939af3cb6348256041c7e974fb2201ba3c7e38f9ea922d1b4e931b8",
+      "sha256": "bdd12d4c8e3af77340ad158b5e0aa7afe7e6cb7a1820da46019e5b3389c4808f",
       "anchors": [
         {
           "text": "println!(\"cargo:rustc-check-cfg=cfg(hextk_wayland_overlay)\");",
           "line": 9
+        },
+        {
+          "text": "let stamp = dir.join(\"hexface-installed-sdk.json\");",
+          "line": 14
         }
       ]
     },
@@ -2347,7 +2403,7 @@
     },
     "hexface-notifications/settings/mod.rs": {
       "path": "hexface-notifications/settings/mod.rs",
-      "sha256": "a721539cb0bf4367a4836a0e1a0d41d504dd5f7398d78c12c94d0d4bf296066b",
+      "sha256": "8fbdf49c81e0fd3a1c46becb78ef65a08380c4a38581dbb24fcd5c0e13505bbb",
       "anchors": [
         {
           "text": "pub fn command(args: Vec<String>) -> Result<()> {",
@@ -2359,11 +2415,15 @@
         },
         {
           "text": "pub(super) fn open(app: &Rc<App>, socket: u32) -> Result<()> {",
-          "line": 354
+          "line": 366
         },
         {
           "text": "Event::Rows(t, cursor, rows, more) if t == self.token.get() => {",
-          "line": 262
+          "line": 263
+        },
+        {
+          "text": "if self.resources.replace(Some(next)) != Some(next) {",
+          "line": 307
         }
       ]
     },
@@ -2440,6 +2500,74 @@
         {
           "text": "let settings_entry = f.file(\"data/applications/hexface-notifications-settings.desktop\");",
           "line": 84
+        },
+        {
+          "text": "fn returned_late_failure_rolls_back_desktop_image_aliases_receipts_and_selection() {",
+          "line": 199
+        }
+      ]
+    },
+    "hexface-notifications/access.rs": {
+      "path": "hexface-notifications/access.rs",
+      "sha256": "6f74ea853bbf696825946789574b9a71fd5abc7a7a3745465ab9ab5e0a64de68",
+      "anchors": [
+        {
+          "text": "pub(super) struct Bridge {",
+          "line": 53
+        },
+        {
+          "text": "fn answer(&mut self, m: &BusMessage, send: &Sender<Command>) -> Option<Vec<B>> {",
+          "line": 236
+        }
+      ]
+    },
+    "hexface-notifications/test_platform.py": {
+      "path": "hexface-notifications/test_platform.py",
+      "sha256": "4e3aa311cc94be13c23e484dbfa822e5d8bcf2bc9b290b6e54cea90f2175ea73",
+      "anchors": [
+        {
+          "text": "def accessible():",
+          "line": 205
+        },
+        {
+          "text": "assert announced==[\"Mail\"],announced",
+          "line": 232
+        },
+        {
+          "text": "device(\"key\",key=108)",
+          "line": 142
+        },
+        {
+          "text": "for scale in [120,150,180,210,240]:",
+          "line": 102
+        },
+        {
+          "text": "other=icons.with_name(\"Other\")",
+          "line": 118
+        },
+        {
+          "text": "Image.new(\"RGBA\",(48,48),(255,0,0,255)).save(bad,icc_profile=b\"invalid ICC\")",
+          "line": 156
+        },
+        {
+          "text": "def xwayland(stack):",
+          "line": 191
+        },
+        {
+          "text": "def x11(nested):",
+          "line": 240
+        },
+        {
+          "text": "def native():",
+          "line": 75
+        },
+        {
+          "text": "sway(\"output\",\"HEADLESS-1\",\"unplug\")",
+          "line": 165
+        },
+        {
+          "text": "assert f.events.count((\"ActionInvoked\",(ident,\"open\")))==1,f.events",
+          "line": 135
         }
       ]
     }
@@ -5210,9 +5338,15 @@
           "anchor": 0
         }
       ],
-      "verification": "not-run",
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Add Notifications from Panel Items. Each instance owns its menu, settings windows and log connection."
+      "comment": "Add Notifications from Panel Items. Each instance owns its menu, settings windows and log connection.",
+      "validation": {
+        "commands": [
+          "/usr/bin/python3 hexface-notifications/test_indicator.py target/debug/hexface-notifications"
+        ],
+        "scope": "Private X11 panel with two indicators, keyboard toggles, log filters, read policies, confirmation and removal."
+      }
     },
     {
       "id": "NT38",
@@ -5280,9 +5414,15 @@
           "anchor": 1
         }
       ],
-      "verification": "not-run",
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "The bell follows unread changes and reconnects when the log service starts or changes owner."
+      "comment": "The bell follows unread changes and reconnects when the log service starts or changes owner.",
+      "validation": {
+        "commands": [
+          "/usr/bin/python3 hexface-notifications/test_indicator.py target/debug/hexface-notifications"
+        ],
+        "scope": "Private X11 panel with two indicators, keyboard toggles, log filters, read policies, confirmation and removal."
+      }
     },
     {
       "id": "NT39",
@@ -5340,9 +5480,15 @@
           "anchor": 2
         }
       ],
-      "verification": "not-run",
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "The bell shows quiet and unread states. Hide on read brings it back when new alerts arrive."
+      "comment": "The bell shows quiet and unread states. Hide on read brings it back when new alerts arrive.",
+      "validation": {
+        "commands": [
+          "/usr/bin/python3 hexface-notifications/test_indicator.py target/debug/hexface-notifications"
+        ],
+        "scope": "Private X11 panel with two indicators, keyboard toggles, log filters, read policies, confirmation and removal."
+      }
     },
     {
       "id": "NT40",
@@ -5401,9 +5547,15 @@
           "anchor": 3
         }
       ],
-      "verification": "not-run",
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Click to open recent alerts. Middle-click or use the menu to toggle Do Not Disturb."
+      "comment": "Click to open recent alerts. Middle-click or use the menu to toggle Do Not Disturb.",
+      "validation": {
+        "commands": [
+          "/usr/bin/python3 hexface-notifications/test_indicator.py target/debug/hexface-notifications"
+        ],
+        "scope": "Private X11 panel with two indicators, keyboard toggles, log filters, read policies, confirmation and removal."
+      }
     },
     {
       "id": "NT41",
@@ -5475,9 +5627,15 @@
           "anchor": 4
         }
       ],
-      "verification": "not-run",
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Browse recent alerts by day, unread state and count. Unlimited history loads one page at a time."
+      "comment": "Browse recent alerts by day, unread state and count. Unlimited history loads one page at a time.",
+      "validation": {
+        "commands": [
+          "/usr/bin/python3 hexface-notifications/test_indicator.py target/debug/hexface-notifications"
+        ],
+        "scope": "Private X11 panel with two indicators, keyboard toggles, log filters, read policies, confirmation and removal."
+      }
     },
     {
       "id": "NT42",
@@ -5542,6 +5700,10 @@
         {
           "file": "hexface-notifications/indicator/controls.rs",
           "anchor": 2
+        },
+        {
+          "file": "hexface-notifications/indicator/mod.rs",
+          "anchor": 9
         }
       ],
       "trigger": "Show the menu or activate a history command",
@@ -5556,9 +5718,15 @@
           "anchor": 5
         }
       ],
-      "verification": "not-run",
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Choose a read policy, clear history, mark all read or open preferences, settings and About."
+      "comment": "Choose a read policy, clear history, mark all read or open preferences, settings and About.",
+      "validation": {
+        "commands": [
+          "/usr/bin/python3 hexface-notifications/test_indicator.py target/debug/hexface-notifications"
+        ],
+        "scope": "Private X11 panel with two indicators, keyboard toggles, log filters, read policies, confirmation and removal."
+      }
     },
     {
       "id": "NT43",
@@ -5621,23 +5789,37 @@
         {
           "file": "hexface-notifications/settings/mod.rs",
           "anchor": 0
+        },
+        {
+          "file": "apps/hexface/build.rs",
+          "anchor": 1
         }
       ],
       "trigger": "Install, upgrade or remove Hexface",
       "expected": "Install the service, settings and indicator under one managed selection while preserving existing user data.",
       "edge_cases": "Do not replace an unrelated notification provider or erase history when reverting to the retained session.",
-      "rust_plan": "Install activation records and the settings launcher with the managed host. Preserve foreign providers and existing user data.",
+      "rust_plan": "Install activation records and the settings launcher with the session host. Roll back owned files on failure.",
       "acceptance": "Upgrade a temporary prefix, inject a conflict and roll back. Verify both login choices and unchanged user files.",
       "status": "existing",
       "test_refs": [
         {
           "file": "apps/hexface/tests/session_installation.rs",
           "anchor": 0
+        },
+        {
+          "file": "apps/hexface/tests/session_installation.rs",
+          "anchor": 1
         }
       ],
-      "verification": "not-run",
+      "verification": "scoped-passed",
       "contract_kind": "hextk-extension",
-      "comment": "Managed sessions expose the daemon and native settings command. The indicator ships in the panel catalog."
+      "comment": "Managed installation preserves existing providers and user files. The panel includes the indicator.",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked -j1 -p hexface --test session_installation -- --test-threads=1"
+        ],
+        "scope": "Seven temporary-prefix installation checks covered selection, conflicts, upgrade and rollback."
+      }
     },
     {
       "id": "NT44",
@@ -5696,18 +5878,55 @@
         {
           "file": "hexface-notifications/settings/viewer.rs",
           "anchor": 6
+        },
+        {
+          "file": "hexface-notifications/access.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-notifications/access.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-notifications/wayland.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hexface-notifications/content.rs",
+          "anchor": 12
         }
       ],
       "trigger": "Use the keyboard or an assistive client",
       "expected": "Expose named actions and readable status without stealing focus when a notification appears.",
       "edge_cases": "Announcements and accessible text must respect redaction. No focus trap may survive a disappearing notice.",
-      "rust_plan": "The viewer names its controls and rows. Extend explicit keyboard access to Wayland and provide external assistive technology support.",
+      "rust_plan": "Use a separate Wayland action window. Bind assistive actions to the current notification revision and clear stale focus.",
       "acceptance": "Inspect names and roles, operate the panel and history without a mouse and check incoming bubbles preserve app focus.",
-      "status": "partial",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-notifications/test_platform.py",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-notifications/test_platform.py",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-notifications/test_platform.py",
+          "anchor": 2
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "hextk-extension",
-      "comment": "Request X11 keyboard focus explicitly with --focus-latest. Wayland keyboard access and AT-SPI remain open."
+      "comment": "Incoming alerts keep app focus. Use --focus-latest or AT-SPI to operate an alert. Announcements respect privacy.",
+      "validation": {
+        "commands": [
+          "/usr/bin/python3 hexface-notifications/test_platform.py target/debug/hexface-notifications",
+          "/usr/bin/python3 tools/run_wayland_fixture.py --sway \"$(command -v sway)\" --grim \"$(command -v grim)\" -- /usr/bin/python3 hexface-notifications/test_platform.py target/debug/hexface-notifications --wayland",
+          "/usr/bin/python3 tools/run_wayland_fixture.py --sway \"$(command -v sway)\" --grim \"$(command -v grim)\" -- /usr/bin/python3 hexface-notifications/test_platform.py target/debug/hexface-notifications --xwayland"
+        ],
+        "scope": "Private AT-SPI registry, redacted announcement and actions, X11 focus, Wayland keys and removal during keyboard access."
+      }
     },
     {
       "id": "NT45",
@@ -5770,14 +5989,26 @@
         {
           "file": "hexface-notifications/settings/viewer.rs",
           "anchor": 7
+        },
+        {
+          "file": "hexface-notifications/wayland.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hexface-notifications/wayland.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hexface-notifications/settings/mod.rs",
+          "anchor": 4
         }
       ],
       "trigger": "Move a notice or panel across displays",
       "expected": "Keep text, icons, buttons, history and hit targets aligned from 100% through 200% scaling.",
       "edge_cases": "Handle fractional edges, rapid monitor removal and late image results at a previous scale.",
-      "rust_plan": "Use the active scale for history and panel icons. Complete Wayland theme updates and output changes.",
+      "rust_plan": "Resolve resources at the current density, invalidate stale caches and use logical coordinates for input.",
       "acceptance": "Compare 100%, 125%, 150%, 175% and 200% pixels and hit targets before and after hotplug and theme changes.",
-      "status": "partial",
+      "status": "existing",
       "test_refs": [
         {
           "file": "apps/hexface/tests/desktop_ui_native.rs",
@@ -5790,11 +6021,25 @@
         {
           "file": "apps/hexface/tests/desktop_ui_native.rs",
           "anchor": 2
+        },
+        {
+          "file": "hexface-notifications/test_platform.py",
+          "anchor": 3
+        },
+        {
+          "file": "hexface-notifications/test_platform.py",
+          "anchor": 4
         }
       ],
-      "verification": "not-run",
+      "verification": "scoped-passed",
       "contract_kind": "hextk-extension",
-      "comment": "History icons and the indicator follow display scale. Themed Wayland resources still need work."
+      "comment": "Alerts follow each output’s scale. Theme changes refresh icons, labels and controls while alerts are visible.",
+      "validation": {
+        "commands": [
+          "/usr/bin/python3 tools/run_wayland_fixture.py --sway \"$(command -v sway)\" --grim \"$(command -v grim)\" -- /usr/bin/python3 hexface-notifications/test_platform.py target/debug/hexface-notifications --wayland"
+        ],
+        "scope": "Checked pixels, theme updates and logical targets at 100%, 125%, 150%, 175% and 200% on private Sway."
+      }
     },
     {
       "id": "NT46",
@@ -5848,14 +6093,26 @@
         {
           "file": "hexface-notifications/settings/viewer.rs",
           "anchor": 8
+        },
+        {
+          "file": "hexface-notifications/wayland.rs",
+          "anchor": 7
+        },
+        {
+          "file": "hexface-notifications/theme.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hexface-notifications/wayland.rs",
+          "anchor": 8
         }
       ],
       "trigger": "Show a translucent icon or switch output profile",
       "expected": "Preserve image alpha and legible text. Apply the shared output transform once across all notification surfaces.",
       "edge_cases": "Missing color support or a rejected image profile must retain a readable fallback without crashing.",
-      "rust_plan": "Composite with alpha before output conversion. Finish the remaining Wayland themed resources.",
+      "rust_plan": "Use shared contrast and decoding rules. Present working sRGB to the compositor and invalidate stale color receipts.",
       "acceptance": "Compare transparent images and text on two profiles. Withdraw one profile and check for double conversion.",
-      "status": "partial",
+      "status": "existing",
       "test_refs": [
         {
           "file": "apps/hexface/tests/color_policy_native.rs",
@@ -5864,11 +6121,31 @@
         {
           "file": "apps/hexface/tests/color_render_native.rs",
           "anchor": 0
+        },
+        {
+          "file": "hexface-notifications/test_platform.py",
+          "anchor": 5
+        },
+        {
+          "file": "apps/hexface/tests/color_render_native.rs",
+          "anchor": 1
+        },
+        {
+          "file": "apps/hexface/tests/color_render_native.rs",
+          "anchor": 2
         }
       ],
-      "verification": "not-run",
+      "verification": "scoped-passed",
       "contract_kind": "hextk-extension",
-      "comment": "The viewer shares HexTk icon decoding and output policy. Wayland theme support remains incomplete."
+      "comment": "Blend transparent icons before final output conversion. Invalid profiles leave a readable text alert.",
+      "validation": {
+        "commands": [
+          "/usr/bin/python3 tools/run_wayland_fixture.py --sway \"$(command -v sway)\" --grim \"$(command -v grim)\" -- /usr/bin/python3 hexface-notifications/test_platform.py target/debug/hexface-notifications --wayland",
+          "cargo test --offline --locked -j1 -p hexface --test color_render_native -- --test-threads=1 notification same_size_profile_revision",
+          "cargo test --offline --locked -j1 -p hexface --test hex_desktop_wayland_color -- --test-threads=1"
+        ],
+        "scope": "Private Xorg verified one final transform and profile replacement. Sway covered fallback pixels and rejected metadata. Physical displays remain unqualified."
+      }
     },
     {
       "id": "NT47",
@@ -5942,11 +6219,26 @@
         {
           "file": "apps/hexface/tests/desktop_ui_native.rs",
           "anchor": 2
+        },
+        {
+          "file": "hexface-notifications/test_platform.py",
+          "anchor": 6
+        },
+        {
+          "file": "hexface-notifications/test_platform.py",
+          "anchor": 7
         }
       ],
-      "verification": "not-run",
+      "verification": "scoped-passed",
       "contract_kind": "hextk-extension",
-      "comment": "X11 supports work areas, compatibility windows and explicit focus. XWayland compatibility still needs a runtime check."
+      "comment": "X11 and XWayland honor the compatibility setting and preserve focus until the user requests it.",
+      "validation": {
+        "commands": [
+          "/usr/bin/python3 hexface-notifications/test_platform.py target/debug/hexface-notifications",
+          "/usr/bin/python3 tools/run_wayland_fixture.py --sway \"$(command -v sway)\" --grim \"$(command -v grim)\" -- /usr/bin/python3 hexface-notifications/test_platform.py target/debug/hexface-notifications --xwayland"
+        ],
+        "scope": "Xvfb and nested XWayland covered both window modes, passive focus, explicit focus and Escape."
+      }
     },
     {
       "id": "NT48",
@@ -5998,18 +6290,49 @@
         {
           "file": "apps/hexface/build.rs",
           "anchor": 0
+        },
+        {
+          "file": "hexface-notifications/wayland.rs",
+          "anchor": 9
+        },
+        {
+          "file": "hexface-notifications/wayland.rs",
+          "anchor": 10
+        },
+        {
+          "file": "hexface-notifications/wayland.rs",
+          "anchor": 11
         }
       ],
       "trigger": "Deliver notifications without DISPLAY",
       "expected": "Use native layer-shell overlays with output-specific placement and responsive action buttons.",
       "edge_cases": "Test without XWayland. Surface retirement must invalidate stale input and pending redraws.",
-      "rust_plan": "Use layer-shell surfaces with per-output scaling and input regions. Until seat entry, placement defaults to the first output.",
+      "rust_plan": "Use HexTk +hexface7 layer-shell regions. Retire stale input on replacement, reconfiguration and unplug.",
       "acceptance": "Use a private compositor for scale, per-output copies, pointer actions, dismissal and removal. Repeat without layer-shell.",
-      "status": "partial",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-notifications/test_platform.py",
+          "anchor": 8
+        },
+        {
+          "file": "hexface-notifications/test_platform.py",
+          "anchor": 9
+        },
+        {
+          "file": "hexface-notifications/test_platform.py",
+          "anchor": 10
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "hextk-extension",
-      "comment": "Native overlays need newer HexTk APIs. The installed SDK lacks them and initial pointer-based placement is limited."
+      "comment": "Wayland overlays share one alert across outputs. Before pointer entry, active placement uses the first output.",
+      "validation": {
+        "commands": [
+          "/usr/bin/python3 tools/run_wayland_fixture.py --sway \"$(command -v sway)\" --grim \"$(command -v grim)\" -- /usr/bin/python3 hexface-notifications/test_platform.py target/debug/hexface-notifications --wayland"
+        ],
+        "scope": "Two headless Sway outputs without DISPLAY, native actions, stale releases, hot unplug, shutdown and separate missing-layer refusal."
+      }
     }
   ],
   "implementation_scoring": {
@@ -6043,7 +6366,7 @@
     "summary_heading": "Implementation by milestone",
     "section_label": "Milestone",
     "search_placeholder": "Try NT01, quiet mode, history, Wayland…",
-    "scoring_note": "44 complete and 4 partial. All 48 goals count equally. Testing is excluded.",
+    "scoring_note": "48 of 48 goals implemented. All goals count equally. Testing is excluded.",
     "focus_cards": [
       {
         "area": "M01 · Daemon startup and service ownership",
@@ -6054,8 +6377,8 @@
         "description": "Review preferences, application rules and the live history viewer."
       },
       {
-        "area": "M07 · Notification panel plugin",
-        "description": "Inspect the panel indicator, recent alerts and read policies."
+        "area": "M08 · Hexface integration and platform support",
+        "description": "Review keyboard access, scaling, color, X11 and native Wayland overlays."
       }
     ]
   },
@@ -6063,11 +6386,11 @@
     "Source and current behavior": [
       "The upstream archive matches the installed 0.9.7 release. The source inventory records SHA-256 checksums for all 273 files, the D-Bus interfaces, Xfconf keys and cache paths.",
       "The standalone daemon and session role share one provider. A dedicated Hexface profile supports XDG login, D-Bus activation and an optional systemd user unit.",
-      "Native settings and the panel share the daemon’s log service. The viewer can open offline and reconnect. Wayland overlays need newer HexTk APIs."
+      "The viewer and panel share the daemon’s history. Native Wayland alerts use HexTk +hexface7 and a layer-shell compositor."
     ],
     "Implementation sequence": [
       "M01 establishes the process and service boundary. M02 decides whether to show, suppress or update a notice. M03 and M04 cover the bubble and its lifetime.",
-      "M06 and M07 use M05 history. Remaining M08 work includes accessibility and native Wayland integration.",
+      "M06 and M07 use M05 history. M08 integrates the provider with the session, accessibility bus and display backends.",
       "Apply the M08 requirements throughout the port. Keep one notification identity when several outputs display copies."
     ],
     "Compatibility decisions": [
@@ -6083,10 +6406,10 @@
   },
   "validation_summary": {
     "date": "2026-12-12",
-    "scope": "M01–M06 passed scoped checks. The native M06 build and private X11 run used HexTk +hexface6. M07 and M08 still lack full acceptance runs.",
+    "scope": "M01–M08 passed scoped checks. M08 used installed HexTk +hexface7 with private X11, XWayland and Sway. Hardware and release qualification remain separate.",
     "testing_counts": false,
     "implementation_credit_from_validation": 0,
-    "passed_scenarios": 36,
+    "passed_scenarios": 48,
     "failed_scenarios": 0,
     "suites": {
       "M01": {
@@ -6141,11 +6464,31 @@
         ],
         "passed": 6,
         "failed": 0
+      },
+      "M08": {
+        "command": "/usr/bin/python3 hexface-notifications/test_platform.py target/debug/hexface-notifications",
+        "commands": [
+          "cargo test --offline --locked -j1 -p hexface --test session_installation -- --test-threads=1",
+          "/usr/bin/python3 hexface-notifications/test_platform.py target/debug/hexface-notifications",
+          "/usr/bin/python3 tools/run_wayland_fixture.py --sway \"$(command -v sway)\" --grim \"$(command -v grim)\" -- /usr/bin/python3 hexface-notifications/test_platform.py target/debug/hexface-notifications --wayland",
+          "/usr/bin/python3 tools/run_wayland_fixture.py --sway \"$(command -v sway)\" --grim \"$(command -v grim)\" -- /usr/bin/python3 hexface-notifications/test_platform.py target/debug/hexface-notifications --xwayland",
+          "cargo test --offline --locked -j1 -p hexface --test color_render_native -- --test-threads=1 notification same_size_profile_revision",
+          "cargo test --offline --locked -j1 -p hexface --test hex_desktop_wayland_color -- --test-threads=1"
+        ],
+        "passed": 6,
+        "failed": 0
+      },
+      "M07": {
+        "command": "/usr/bin/python3 hexface-notifications/test_indicator.py target/debug/hexface-notifications",
+        "commands": [
+          "/usr/bin/python3 hexface-notifications/test_indicator.py target/debug/hexface-notifications"
+        ],
+        "passed": 6,
+        "failed": 0
       }
     },
     "checks": [
       "Matched the official archive against the Ubuntu source checksum and compared every extracted file.",
-      "Located upstream evidence for all 48 goals and Rust code for each partial goal.",
       "Version flags, invalid options, absent displays, explicit X11 selection and the session role.",
       "Private D-Bus activation, login races, desktop selection, systemd unit verification and ExecStart. No live user manager changes.",
       "Refusal of each name, replacement of a willing provider and private bus shutdown.",
@@ -6155,8 +6498,9 @@
       "Inspected real pixels for image priority, gauge levels, sizes, privacy and theme changes. Clicks exercised links, surface dismissal and actions.",
       "Measured hover, restart, fade and slide, six anchors, five scales, changing dock reservations and monitor removal and return.",
       "Verified log migration, deduplication, restart, cache errors, retention, typed paging and signals to two clients.",
-      "The panel check exposed a plugin ID reuse issue. The fix awaits a rerun. Native Wayland overlays require an updated SDK.",
-      "M06 covered socket embedding and fallback, live preview, application rules, multiple pages, external append and truncation, confirmed clearing and reconnection."
+      "M06 covered socket embedding and fallback, live preview, application rules, multiple pages, external append and truncation, confirmed clearing and reconnection.",
+      "M07 covered two indicators, history filters, read policies, keyboard actions and provider changes.",
+      "M08 covered installation, redacted AT-SPI announcements, five scales, profile handling, X11 and XWayland focus, and native Wayland actions and unplug."
     ]
   }
 }

@@ -7851,7 +7851,7 @@
     "hex-desktop/wayland_color.rs": "cf83027ff30a49b2694c9fa81cb97f161419bacd75ffb0f97a3b6d80e49f99b8",
     "hex-desktop/wayland_interaction.rs": "3b23c9b0544537434575670e2edac0e96815df1d50b659c5e695e382e571700c",
     "hex-desktop/wayland_platform.rs": "32b9e2b50ea62e3fad30a3c875e720dfa00464db1d6e293366b05f7611acdf81",
-    "hex-desktop/wayland_scene.rs": "61f0f06c7a061785c91d9ba06c3a41f21a200b89152ee7635adf1a98c53efa32",
+    "hex-desktop/wayland_scene.rs": "c5c19683a8a9efdab8fc783ca3356598a2e8ceab917f6936d2e5e10a8cc5fc72",
     "hex-desktop/wayland_session.rs": "f445d40c623b869965534b6bdc7ee4b890c9ca10f9ce5be936365c10fc44e47b",
     "hex-desktop/wayland_transfer.rs": "3ea3439b25d47784241a1188df3a3597a87c0f64ff014625bdda2f54044dd09c",
     "hex-desktop/window_icons.rs": "86856a2ae02aa0626bfa5a6ecdd6433d8eb5b874bcf1321f135a5c84f2a3530d",

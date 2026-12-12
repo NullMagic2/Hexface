@@ -256,17 +256,12 @@
   },
   "current_implementation": {
     "contracts_total": 48,
-    "implemented": 44,
-    "partial": 4,
+    "implemented": 48,
+    "partial": 0,
     "gap": 0,
-    "implementation_percent": 95.833333,
+    "implementation_percent": 100.0,
     "testing_counts": false,
-    "partial_contracts": [
-      "NT44",
-      "NT45",
-      "NT46",
-      "NT48"
-    ],
+    "partial_contracts": [],
     "implemented_contracts": [
       "NT01",
       "NT02",
@@ -311,13 +306,17 @@
       "NT41",
       "NT42",
       "NT43",
-      "NT47"
+      "NT44",
+      "NT45",
+      "NT46",
+      "NT47",
+      "NT48"
     ],
     "standalone_binary": true,
     "existing_path": "apps/xfce_session/notifications.rs",
     "session_option": "--notifications",
     "entry_point": "hexface-notifications/main.rs",
-    "implementation_commit": "f3c1c18b61df35943ba8aba956e52586753f46d4"
+    "implementation_commit": "31bcda1e0127607d151a2ef7e77262ac2260c791"
   },
   "implementation_credit_from_source_acquisition_or_testing": 0,
   "files": [

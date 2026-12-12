@@ -5392,12 +5392,12 @@
           {
             "path": "apps/hexface/src/panel_applications.rs",
             "text": "let reserved =",
-            "line": 833
+            "line": 900
           },
           {
             "path": "apps/hexface/src/panel_applications.rs",
             "text": "pub fn execute_plan_with_context",
-            "line": 1305
+            "line": 1379
           },
           {
             "path": "apps/hexface/Cargo.toml",
@@ -7752,7 +7752,7 @@
     "apps/hexface/src/display_scaling.rs": "7573427ca2ffc02e0d8773c68e5b187a85f59f837c56d07dfce641ccb04e6bb6",
     "apps/hexface/src/hex_desktop_main.rs": "c4ebb7ee6b3ee1245e194e889a570150f3f00ab69d62f0a0301a271345a7ea2d",
     "apps/hexface/src/main.rs": "5895c82230a12443610bc4c246eac314a2c251ca3aa920610f5b0aa05ae7e0ea",
-    "apps/hexface/src/panel_applications.rs": "1b196f929affa53549f09fd858c10060ad35de7195b9054c8dc430e83cd0e65e",
+    "apps/hexface/src/panel_applications.rs": "dc391a299a507a7aeabcccda2d4d381ef47892a30f4cff466dff58ef1d55b6e2",
     "apps/hexface/tests/color_render_native.rs": "f452f582731ec1545b13003b79130f5ff14157fbb1e01b4c05e2dffdaf99e317",
     "apps/hexface/tests/default_applications.rs": "41a7914ae2af6c10746e073db2153592f5204441d64eb17e076b1532eb2f4645",
     "apps/hexface/tests/fixtures/hex-desktop-editor.py": "61682df8ffccb50c013b9dfeebaf4a51c9c083bf01f7613821217a479b8d557e",

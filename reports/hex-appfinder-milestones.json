@@ -4,7 +4,7 @@
   "hextk_version": "0.5.0",
   "hextk_git_head": "88cb20b4e681acba2504e4c7022d7960468b95c7",
   "desktop_name": "hex-appfinder",
-  "scope": "The X11 finder implements AF01–AF06 with the installed HexTk SDK. The 48 goals cover xfce4-appfinder 4.20.0 and Hexface integration, including native Wayland.",
+  "scope": "The X11 finder implements AF01–AF12 with the installed HexTk SDK. The 48 goals cover xfce4-appfinder 4.20.0 and Hexface integration, including native Wayland.",
   "baseline": [
     {
       "id": "appfinder",
@@ -131,95 +131,127 @@
     },
     "apps/xfce_session/launcher.rs": {
       "path": "apps/xfce_session/launcher.rs",
-      "sha256": "085c46447b23bcafc13caa74effe256033ef986c96dd334ed52ba422e14dd790",
+      "sha256": "12d8a55704c76119b9a467fac79f5aeb7166dbac777fdedac6b715f88e3aca8e",
       "anchors": [
         {
           "text": "pub(super) fn applications(self: &Rc<Self>) -> Result<()> {",
-          "line": 11
+          "line": 14
         },
         {
-          "text": ".applications()",
-          "line": 19
-        },
-        {
-          "text": ".filter(|app| app.should_show)",
-          "line": 21
-        },
-        {
-          "text": "buttons.push((name.to_lowercase(), button.widget().clone()));",
-          "line": 105
-        },
-        {
-          "text": "let query = snapshot.text.to_lowercase();",
-          "line": 109
-        },
-        {
-          "text": "entries.sort_by_cached_key(|(name, _)| name.to_lowercase());",
-          "line": 24
-        },
-        {
-          "text": "query.editable().connect_text_changed(move |snapshot| {",
-          "line": 108
-        },
-        {
-          "text": "let _ = widget.set_visible(name.contains(&query));",
-          "line": 111
-        },
-        {
-          "text": "query.widget().set_name(Some(\"application-search\"))?;",
-          "line": 36
-        },
-        {
-          "text": "command.widget().set_name(Some(\"run-command\"))?;",
-          "line": 46
-        },
-        {
-          "text": "let button = Button::new(name);",
-          "line": 97
-        },
-        {
-          "text": "let viewport = hex_toolkit::ScrolledWindow::new()?;",
+          "text": "self.start_catalog()?;",
           "line": 114
         },
         {
-          "text": "button.connect_clicked(move |_| {",
-          "line": 100
+          "text": "None => model.visible(key, &group, &query),",
+          "line": 214
         },
         {
-          "text": "app.launch(&id);",
-          "line": 102
+          "text": "fn filter(&self) {",
+          "line": 204
         },
         {
-          "text": "command.connect_activate(move |_| activate());",
-          "line": 81
+          "text": "let query = self.query.get_text().unwrap_or_default().to_lowercase();",
+          "line": 210
         },
         {
-          "text": "run.connect_clicked(move |_| execute())?;",
-          "line": 82
+          "text": "let (key, label) = if let Some(id) = model.order.get(index) {",
+          "line": 400
         },
         {
-          "text": "hex_toolkit::uri_launcher::launch_command_line(",
+          "text": "query.editable().connect_text_changed(move |_| {",
+          "line": 162
+        },
+        {
+          "text": "let _ = row.button.widget().set_visible(visible);",
+          "line": 219
+        },
+        {
+          "text": "query.widget().set_name(Some(\"application-search\"))?;",
+          "line": 56
+        },
+        {
+          "text": "command.widget().set_name(Some(\"run-command\"))?;",
           "line": 66
         },
         {
+          "text": "let button = Button::new(label);",
+          "line": 416
+        },
+        {
+          "text": "let viewport = hex_toolkit::ScrolledWindow::new()?;",
+          "line": 134
+        },
+        {
+          "text": "app.report(view.activate(&app, &target));",
+          "line": 425
+        },
+        {
+          "text": "app.report(view.activate(&app, &target));",
+          "line": 425
+        },
+        {
+          "text": "command.connect_activate(move |_| activate());",
+          "line": 101
+        },
+        {
+          "text": "run.connect_clicked(move |_| execute())?;",
+          "line": 102
+        },
+        {
+          "text": "hex_toolkit::uri_launcher::launch_command_line(",
+          "line": 86
+        },
+        {
           "text": "app.error_dialog(&error);",
-          "line": 76
+          "line": 96
         },
         {
           "text": "display: Some(app.display.get_name().into()),",
-          "line": 69
+          "line": 89
         },
         {
           "text": "&format!(\"Applications — {DESKTOP_SESSION_NAME}\"),",
-          "line": 118
+          "line": 139
         },
         {
           "text": "pub(super) fn finder_window(",
-          "line": 29
+          "line": 49
         },
         {
-          "text": "pub(super) fn finder_catalog(&self) -> &[(String, String)] {",
-          "line": 15
+          "text": "pub(super) fn start_catalog(&self) -> Result<()> {",
+          "line": 18
+        },
+        {
+          "text": "pub(super) fn poll_finders(self: &Rc<Self>) -> Result<()> {",
+          "line": 24
+        },
+        {
+          "text": "let end = (start + 32).min(model.order.len() + model.commands.len());",
+          "line": 398
+        },
+        {
+          "text": "fn finish_activation(&self, app: &Rc<App>, model: &Arc<Catalog>) {",
+          "line": 315
+        },
+        {
+          "text": "self.list.reorder_child(slot, index as i32 + 1)?;",
+          "line": 432
+        },
+        {
+          "text": "fn categories(self: &Rc<Self>, model: &Catalog) -> Result<()> {",
+          "line": 239
+        },
+        {
+          "text": "model.restore((!current.is_empty()).then_some(current.as_str()));",
+          "line": 242
+        },
+        {
+          "text": "if let Err(e) = launch_plan(&item.entry, &[], None)",
+          "line": 339
+        },
+        {
+          "text": ".and_then(|plan| execute_plan(plan, app.display.get_name()))",
+          "line": 340
         }
       ]
     },
@@ -249,43 +281,43 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "8d81fa8d1b162c35f4e36e1f0f63854effda9fb147ff413de158c4db273d6616",
+      "sha256": "6e60f7046a7895d5783a0e529792c07e3eed520300a3021e3f0806f7c8c44ebd",
       "anchors": [
         {
           "text": "role = \"applications\";",
-          "line": 170
+          "line": 171
         },
         {
-          "text": "fn launch(self: &Rc<Self>, id: &str) {",
-          "line": 697
+          "text": "app.report(app.poll_finders());",
+          "line": 552
         },
         {
           "text": "fn error_dialog(self: &Rc<Self>, message: &str) {",
-          "line": 710
+          "line": 707
         },
         {
-          "text": "display: Some(self.display.get_name().into()),",
-          "line": 701
+          "text": "window.set_startup_id(Some(startup_id))",
+          "line": 748
         },
         {
           "text": "settings_access::prepare(&window, root)?;",
-          "line": 756
+          "line": 753
         },
         {
           "text": "let window = Window::with_environment(&self.runtime.window_environment())?;",
-          "line": 741
+          "line": 738
         },
         {
           "text": "settings_access::fit(&window, &self.display)?;",
-          "line": 743
+          "line": 740
         },
         {
           "text": ".wait_future(window.set_startup_id(Some(startup_id)), NATIVE_TIMEOUT)??;",
-          "line": 751
+          "line": 748
         },
         {
           "text": "match host.tick(&app) {",
-          "line": 592
+          "line": 601
         }
       ]
     },
@@ -946,7 +978,7 @@
     },
     "apps/hexface/tests/fixtures/appfinder.py": {
       "path": "apps/hexface/tests/fixtures/appfinder.py",
-      "sha256": "afa8f9ddf963dfcd627723745cd2acedc66af307a44f33e6183c90907f7aa790",
+      "sha256": "cc6e617b5d3c876af3bb8cf8cd9eb09f07d4513b14aac3c0bd18b45dd45e5c78",
       "anchors": [
         {
           "text": "print(\"AF01: installed aliases, PATH and absolute paths in a spaced prefix\", flush=True)",
@@ -971,36 +1003,60 @@
         {
           "text": "print(\"AF06: hidden startup, repeated reopen, quit and service retirement\", flush=True)",
           "line": 232
+        },
+        {
+          "text": "print(\"AF07: environment, overrides and nested pools\", flush=True)",
+          "line": 312
+        },
+        {
+          "text": "print(\"AF08: shared ID loses just one membership\", flush=True)",
+          "line": 331
+        },
+        {
+          "text": "print(\"AF09: shared collector, independent query and consumer retirement\", flush=True)",
+          "line": 368
+        },
+        {
+          "text": "print(\"AF10: live search, rename, category move, hide, remove and stale activation\", flush=True)",
+          "line": 385
+        },
+        {
+          "text": "print(\"AF11: special rows, category sorting, command deduplication and counts\", flush=True)",
+          "line": 327
+        },
+        {
+          "text": "print(\"AF12: restore, rename, disabled persistence and pane hiding\", flush=True)",
+          "line": 351
         }
       ]
     },
     "hex-appfinder/mod.rs": {
       "path": "hex-appfinder/mod.rs",
-      "sha256": "dff484b4d2239546080e9bb2c6183bd77edb06aedc8019a3516a97e6d5996ad3",
+      "sha256": "659541443cf7f6d818c57282c600ce323c799fe369000d4bb9aea095f79e597c",
       "anchors": [
         {
           "text": "pub fn command(name: Option<&str>, args: impl Iterator<Item = String>) -> Result<()> {",
-          "line": 23
+          "line": 24
         },
         {
           "text": "fn read(channel: &mut Option<XfconfChannel>) -> Self {",
-          "line": 64
+          "line": 65
         },
         {
           "text": "if policy.enabled && policy.single {",
-          "line": 114
+          "line": 115
         },
         {
           "text": ".wait_future(native.present(), NATIVE_TIMEOUT)??;",
-          "line": 124
+          "line": 125
         },
         {
-          "text": "app.finder_catalog();",
-          "line": 95
+          "text": "app.start_catalog()?;",
+          "line": 96
         },
         {
           "text": "pub(super) fn tick(&mut self, app: &Rc<App>) -> Result<bool> {",
-          "line": 137
+          "line": 138
         }
       ]
     },
@@ -1039,6 +1095,90 @@
         {
           "text": "pub fn verify(&mut self) -> Result<()> {",
           "line": 153
+        }
+      ]
+    },
+    "hex-appfinder/catalog.rs": {
+      "path": "hex-appfinder/catalog.rs",
+      "sha256": "c6b177661a9c211b62c0e9165548123d1de7973347d69325e2d0d461acb4dba0",
+      "anchors": [
+        {
+          "text": "fn new(mut directories: DesktopDirectories) -> Self {",
+          "line": 106
+        },
+        {
+          "text": "let inventory = MenuInventory::finder(&self.directories, &self.languages, stop)?;",
+          "line": 149
+        },
+        {
+          "text": "fn visit(",
+          "line": 170
+        },
+        {
+          "text": "exec.split_once(\" %\")",
+          "line": 206
+        },
+        {
+          "text": "result.items.insert(id, Item { entry, categories });",
+          "line": 220
+        },
+        {
+          "text": "fn spawn(",
+          "line": 267
+        },
+        {
+          "text": "impl Drop for Worker {",
+          "line": 329
+        },
+        {
+          "text": "match rx.recv_timeout(Duration::from_millis(900)) {",
+          "line": 300
+        },
+        {
+          "text": "fn from_menu(",
+          "line": 163
+        },
+        {
+          "text": "pub fn visible(&self, id: &str, group: &str, query: &str) -> bool {",
+          "line": 247
+        },
+        {
+          "text": "pub fn store(&self, name: &str) -> super::Result<()> {",
+          "line": 55
+        },
+        {
+          "text": "pub fn restore(&self, current: Option<&str>) -> String {",
+          "line": 238
+        },
+        {
+          "text": "fn delayed_collection_does_not_block_readers_or_replay_obsolete_results() {",
+          "line": 343
+        },
+        {
+          "text": "fn retirement_cancels_and_joins_the_collector() {",
+          "line": 375
+        },
+        {
+          "text": "&& item.entry.name.to_lowercase().contains(query)",
+          "line": 250
+        },
+        {
+          "text": "ordered.sort();",
+          "line": 222
+        }
+      ]
+    },
+    "apps/hexface/src/panel_applications.rs": {
+      "path": "apps/hexface/src/panel_applications.rs",
+      "sha256": "dc391a299a507a7aeabcccda2d4d381ef47892a30f4cff466dff58ef1d55b6e2",
+      "anchors": [
+        {
+          "text": "pub(crate) fn finder(",
+          "line": 556
+        },
+        {
+          "text": "let visible = !truth(main, \"NoDisplay\")",
+          "line": 226
         }
       ]
     }
@@ -1444,7 +1584,7 @@
       "trigger": "Start hidden or close the final window",
       "expected": "Keep the catalog warm only while the service should remain active.",
       "edge_cases": "A disabled server must not leave an invisible process. Ignore callbacks from closed windows.",
-      "rust_plan": "Cache visible applications once per host. Create widgets on first open, discard closed windows and stop the application loop on retirement.",
+      "rust_plan": "Keep a shared background catalog while the service owns the name. Create widgets on first open and join the worker on retirement.",
       "acceptance": "Start hidden, show and close twice, disable the service, then confirm that no owner or worker remains.",
       "status": "existing",
       "test_refs": [
@@ -1492,23 +1632,44 @@
       ],
       "rust_refs": [
         {
-          "file": "apps/xfce_session/launcher.rs",
+          "file": "hex-appfinder/catalog.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-appfinder/catalog.rs",
           "anchor": 1
         },
         {
-          "file": "apps/xfce_session/launcher.rs",
-          "anchor": 2
+          "file": "apps/hexface/src/panel_applications.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/src/panel_applications.rs",
+          "anchor": 1
         }
       ],
       "trigger": "Load installed applications",
       "expected": "Read visible desktop entries and apply the Xfce menu environment and directory precedence.",
       "edge_cases": "Hidden overrides, unavailable executables and entries restricted to another desktop need distinct cases.",
-      "rust_plan": "Reuse the registry visibility filter. Add the Garcon menu hierarchy and environment rules to the finder model.",
+      "rust_plan": "Resolve XDG menu pools with the panel parser. Honor nested groups and Xfce visibility independently of panel layout.",
       "acceptance": "Compare a temporary XDG tree containing user overrides, nested menus and environment-specific entries.",
-      "status": "partial",
-      "test_refs": [],
-      "verification": "not-run",
-      "contract_kind": "upstream-parity"
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/fixtures/appfinder.py",
+          "anchor": 6
+        }
+      ],
+      "verification": "scoped-passed",
+      "contract_kind": "upstream-parity",
+      "comment": "User overrides take precedence. Entries must pass menu, desktop, visibility and TryExec checks.",
+      "validation": {
+        "commands": [
+          "python3 tools/build_hexface.py",
+          "python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --catalog"
+        ],
+        "scope": "Private X11, D-Bus and Xfconf. Compare a temporary XDG tree containing user overrides, nested menus and environment-specific entries."
+      }
     },
     {
       "id": "AF08",
@@ -1536,16 +1697,42 @@
           "anchor": 5
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-appfinder/catalog.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hex-appfinder/catalog.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hex-appfinder/catalog.rs",
+          "anchor": 4
+        }
+      ],
       "trigger": "Collect entries from several menus",
       "expected": "Merge repeated desktop IDs while retaining every valid category membership.",
       "edge_cases": "Two applications can share a display name. A history command duplicating a menu entry must not appear twice in completion.",
-      "rust_plan": "Index by desktop ID and track command collisions separately from application identity.",
+      "rust_plan": "Index by desktop ID. Count each membership once and remove history collisions with desktop commands before field codes.",
       "acceptance": "Use shared IDs across categories, identical titles and duplicate commands. Remove one occurrence and recount.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
-      "contract_kind": "upstream-parity"
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/fixtures/appfinder.py",
+          "anchor": 7
+        }
+      ],
+      "verification": "scoped-passed",
+      "contract_kind": "upstream-parity",
+      "comment": "Each desktop ID appears once and keeps all its groups. Equal titles remain distinct.",
+      "validation": {
+        "commands": [
+          "python3 tools/build_hexface.py",
+          "python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --catalog"
+        ],
+        "scope": "Private X11, D-Bus and Xfconf. Use shared IDs across categories, identical titles and duplicate commands. Remove one occurrence and recount."
+      }
     },
     {
       "id": "AF09",
@@ -1573,16 +1760,54 @@
           "anchor": 9
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-appfinder/catalog.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hex-appfinder/catalog.rs",
+          "anchor": 6
+        },
+        {
+          "file": "apps/xfce_session/launcher.rs",
+          "anchor": 22
+        },
+        {
+          "file": "apps/xfce_session/launcher.rs",
+          "anchor": 23
+        }
+      ],
       "trigger": "Open a finder while its catalog loads",
       "expected": "Populate results without blocking input or publishing outdated rows.",
       "edge_cases": "Multiple windows may share a catalog. Closing one must preserve other consumers.",
-      "rust_plan": "Collect off the UI thread, batch changes onto HexTk and cancel unfinished work on retirement.",
+      "rust_plan": "Publish immutable snapshots to HexTk and reconcile up to 32 result buttons per pass. Cancel the collector when its host retires.",
       "acceptance": "Delay enumeration, type a query, close one of two windows and verify that only current results arrive.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
-      "contract_kind": "upstream-parity"
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/fixtures/appfinder.py",
+          "anchor": 8
+        },
+        {
+          "file": "hex-appfinder/catalog.rs",
+          "anchor": 12
+        },
+        {
+          "file": "hex-appfinder/catalog.rs",
+          "anchor": 13
+        }
+      ],
+      "verification": "scoped-passed",
+      "contract_kind": "upstream-parity",
+      "comment": "Windows share one background catalog. Search stays available while results arrive in batches.",
+      "validation": {
+        "commands": [
+          "python3 tools/build_hexface.py",
+          "python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --catalog"
+        ],
+        "scope": "Private X11, D-Bus and Xfconf. Delay enumeration, type a query, close one of two windows and verify that only current results arrive."
+      }
     },
     {
       "id": "AF10",
@@ -1611,16 +1836,42 @@
           "anchor": 13
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-appfinder/catalog.rs",
+          "anchor": 7
+        },
+        {
+          "file": "apps/xfce_session/launcher.rs",
+          "anchor": 24
+        },
+        {
+          "file": "apps/xfce_session/launcher.rs",
+          "anchor": 25
+        }
+      ],
       "trigger": "Change a desktop entry or menu",
       "expected": "Refresh changed applications, categories and visibility without duplicate results.",
       "edge_cases": "Retire removed entries before activation and preserve selection by ID across reorderings.",
-      "rust_plan": "Coalesce notifications and rebuild affected keys, category counts, positions and references.",
+      "rust_plan": "Sample menu and desktop sources every 900 ms. Reuse focused buttons by ID, retire missing rows and validate against a fresh snapshot on click.",
       "acceptance": "Rename, hide, move and remove a selected launcher during a search. Check selection and subsequent activation.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
-      "contract_kind": "upstream-parity"
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/fixtures/appfinder.py",
+          "anchor": 9
+        }
+      ],
+      "verification": "scoped-passed",
+      "contract_kind": "upstream-parity",
+      "comment": "Changes refresh names, counts and order. Activation checks the desktop ID again before launching.",
+      "validation": {
+        "commands": [
+          "python3 tools/build_hexface.py",
+          "python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --catalog"
+        ],
+        "scope": "Private X11, D-Bus and Xfconf. Rename, hide, move and remove a selected launcher during a search. Check selection and subsequent activation."
+      }
     },
     {
       "id": "AF11",
@@ -1648,16 +1899,42 @@
           "anchor": 15
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-appfinder/catalog.rs",
+          "anchor": 8
+        },
+        {
+          "file": "hex-appfinder/catalog.rs",
+          "anchor": 9
+        },
+        {
+          "file": "apps/xfce_session/launcher.rs",
+          "anchor": 26
+        }
+      ],
       "trigger": "Choose a category",
       "expected": "Separate All Applications, Bookmarks, command history and ordinary menu categories.",
       "edge_cases": "Commands belong to the command category. Separators are not selectable and empty categories can disappear.",
-      "rust_plan": "Build special rows, separators and sorted visible categories. Apply category membership before search.",
+      "rust_plan": "Group nested pools under their outer category. Read existing bookmark and history files, insert a nonselectable divider and filter before matching.",
       "acceptance": "Compare category order and counts for nested, empty, bookmarked and command-only fixtures.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
-      "contract_kind": "upstream-parity"
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/fixtures/appfinder.py",
+          "anchor": 10
+        }
+      ],
+      "verification": "scoped-passed",
+      "contract_kind": "upstream-parity",
+      "comment": "All Applications, Bookmarks and Commands History precede the sorted, nonempty menu categories.",
+      "validation": {
+        "commands": [
+          "python3 tools/build_hexface.py",
+          "python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --catalog"
+        ],
+        "scope": "Private X11, D-Bus and Xfconf. Compare category order and counts for nested, empty, bookmarked and command-only fixtures."
+      }
     },
     {
       "id": "AF12",
@@ -1685,16 +1962,42 @@
           "anchor": 0
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-appfinder/catalog.rs",
+          "anchor": 10
+        },
+        {
+          "file": "hex-appfinder/catalog.rs",
+          "anchor": 11
+        },
+        {
+          "file": "apps/xfce_session/launcher.rs",
+          "anchor": 27
+        }
+      ],
       "trigger": "Reopen the finder or refresh its categories",
       "expected": "Restore the selected category when enabled and fall back safely when it disappears.",
       "edge_cases": "Handle missing categories and hidden panes without trapping keyboard focus.",
-      "rust_plan": "Persist /last/category in the xfce4-appfinder channel and honor remember-category and hide-category-pane.",
+      "rust_plan": "Honor /remember-category and /hide-category-pane. Store /last/category only when enabled and restore the search focus if the pane disappears.",
       "acceptance": "Select a category, restart, rename it externally and repeat with persistence disabled.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
-      "contract_kind": "upstream-parity"
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/fixtures/appfinder.py",
+          "anchor": 11
+        }
+      ],
+      "verification": "scoped-passed",
+      "contract_kind": "upstream-parity",
+      "comment": "Remembered categories reopen by name. A hidden pane or missing category returns to All Applications.",
+      "validation": {
+        "commands": [
+          "python3 tools/build_hexface.py",
+          "python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --catalog"
+        ],
+        "scope": "Private X11, D-Bus and Xfconf. Select a category, restart, rename it externally and repeat with persistence disabled."
+      }
     },
     {
       "id": "AF13",
@@ -1726,6 +2029,10 @@
         {
           "file": "apps/xfce_session/launcher.rs",
           "anchor": 4
+        },
+        {
+          "file": "hex-appfinder/catalog.rs",
+          "anchor": 14
         }
       ],
       "trigger": "Type a word from a launcher",
@@ -1810,6 +2117,10 @@
         {
           "file": "apps/xfce_session/launcher.rs",
           "anchor": 5
+        },
+        {
+          "file": "hex-appfinder/catalog.rs",
+          "anchor": 15
         }
       ],
       "trigger": "Search or clear a query",
@@ -2300,18 +2611,18 @@
       ],
       "rust_refs": [
         {
-          "file": "apps/xfce_session/mod.rs",
-          "anchor": 1
+          "file": "apps/xfce_session/launcher.rs",
+          "anchor": 13
         },
         {
           "file": "apps/xfce_session/launcher.rs",
-          "anchor": 13
+          "anchor": 28
         }
       ],
       "trigger": "Start a desktop application",
       "expected": "Launch the selected desktop ID with its arguments, working directory and terminal preferences.",
       "edge_cases": "Handle a removed item or missing Exec without accidentally picking a same-named application.",
-      "rust_plan": "Reuse registry dispatch. Check field expansion, escaping, terminal wrapping, startup notification and GPU preference against the source.",
+      "rust_plan": "Verify the shared launch plan against field expansion, terminal wrapping, startup notification and GPU preference cases.",
       "acceptance": "Use a recording executable with spaces and field codes. Compare argv, cwd and the child environment.",
       "status": "partial",
       "test_refs": [],
@@ -2480,8 +2791,8 @@
           "anchor": 18
         },
         {
-          "file": "apps/xfce_session/mod.rs",
-          "anchor": 3
+          "file": "apps/xfce_session/launcher.rs",
+          "anchor": 29
         }
       ],
       "trigger": "Open remotely and start an application",
@@ -3276,11 +3587,11 @@
     "summary_heading": "Implementation by milestone",
     "section_label": "Milestone",
     "search_placeholder": "Try AF01, ranking, history, Wayland…",
-    "scoring_note": "6 complete, 16 partial and 26 open. Every goal counts equally. Testing is excluded.",
+    "scoring_note": "12 complete, 15 partial and 21 open. Every goal counts equally. Testing is excluded.",
     "focus_cards": [
       {
-        "area": "M01 · Startup and service ownership",
-        "description": "Review the executable names, Run mode and single-owner service."
+        "area": "M02 · Applications and categories",
+        "description": "Review application discovery, live updates and remembered categories."
       },
       {
         "area": "M03 · Search, sorting and completion",
@@ -3299,8 +3610,8 @@
       "The main overview scores U03 as one partial component. Here each AF goal has equal weight. The source freeze and tests have no effect on the score."
     ],
     "Implementation sequence": [
-      "M01 provides the executable and session bus service. Continue with AF07–AF12 for applications and categories.",
-      "Build a shared catalog, then the search model, views and activation logic. Add persistence and custom actions only after result identity and launch behavior are defined.",
+      "M01 and M02 cover startup, discovery and categories. Continue with AF13–AF18 for search, sorting and completion.",
+      "Extend the shared model with search metadata and ranking, then add the remaining views, persistence and custom actions.",
       "Integrate with both backends. Keep X11 support available and qualify native Wayland independently, without DISPLAY or XWayland."
     ],
     "Compatibility decisions": [
@@ -3311,17 +3622,22 @@
     "Acceptance and release checks": [
       "Compare upstream and Rust under separate temporary XDG profiles and private buses. Use recording applications for argv, environment, startup context and desktop action checks.",
       "Use fixed times for ranking boundaries and synthetic catalogs for duplicate IDs, missing applications, Unicode and unavailable services.",
-      "AF01–AF06 passed in private X11 sessions. Upstream differential testing, physical display checks, native Wayland and release qualification remain separate."
+      "AF01–AF12 passed in private X11 sessions. Upstream differential testing, physical display checks, native Wayland and release qualification remain separate."
     ]
   },
   "validation_summary": {
     "date": "2026-12-12",
-    "scope": "M01 startup and service ownership on X11. No release qualification.",
+    "scope": "M01 and M02 on X11 with private XDG roots and session services. No release qualification.",
     "testing_counts": false,
     "implementation_credit_from_validation": 0,
-    "passed_scenarios": 6,
+    "passed_scenarios": 12,
     "failed_scenarios": 0,
     "suites": {
+      "M02": {
+        "command": "python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --catalog",
+        "passed": 6,
+        "failed": 0
+      },
       "M01": {
         "command": "python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session",
         "passed": 6,
@@ -3330,7 +3646,8 @@
     },
     "checks": [
       "Verified archive identity and 219 extracted files.",
-      "Checked both aliases, command options, bus replies, startup IDs, owner races, preference changes, shutdown and bus loss."
+      "Checked both aliases, command options, bus replies, startup IDs, owner races, preference changes, shutdown and bus loss.",
+      "Verified nested pools, overrides, category persistence, duplicate IDs, delayed collection, multi-window updates and stale launch prevention."
     ]
   }
 }

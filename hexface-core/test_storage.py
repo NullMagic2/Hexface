@@ -25,7 +25,7 @@ def profile(tmp):
 
 
 @contextmanager
-def session(tmp, provider=DAEMON, *args):
+def session(tmp, provider=DAEMON, *args, stop_signal=None):
     env = profile(tmp)
     daemon = sp.Popen(["dbus-daemon", "--session", "--nofork", "--print-address=1",
                        f"--address=unix:path={tmp}/bus"], env=env, stdout=sp.PIPE, text=True)
@@ -46,12 +46,19 @@ def session(tmp, provider=DAEMON, *args):
         assert owner(bus) == process.pid
         yield bus
         assert owner(bus) == process.pid
+        if stop_signal:
+            process.send_signal(stop_signal)
+            process.send_signal(stop_signal)
+            assert process.wait(4) == 0
+            assert owner(bus) is None
     finally:
         daemon.terminate()
         daemon.wait(4)
         if process:
             try:
-                process.wait(4)
+                status = process.wait(4)
+                if provider == DAEMON:
+                    assert status == 0, status
             except sp.TimeoutExpired:
                 process.kill()
                 process.wait()
@@ -139,9 +146,9 @@ def overrides(tmp):
         assert error(bus, "ResetProperty", "ssb", "policy", "/leaf", False) == SERVICE + ".Error.PermissionDenied"
         set_value(bus, "policy", "/open", "edited")
         set_value(bus, "mixed", "/sibling", "user & < >\n\t")
-        assert not any("locked" in attr for el in ET.parse(path).iter() for attr in el.attrib)
-        saved = ET.parse(tmp / "user" / STEM / "mixed.xml")
-        assert [p.get("name") for p in saved.iter("property")] == ["sibling"]
+    assert not any("locked" in attr for el in ET.parse(path).iter() for attr in el.attrib)
+    saved = ET.parse(tmp / "user" / STEM / "mixed.xml")
+    assert [p.get("name") for p in saved.iter("property")] == ["sibling"]
     put(tmp, "low", "mixed", '<property name="sibling" type="string" value="updated"/>')
     with session(tmp) as bus:
         assert get(bus, "mixed", "/sibling") == "user & < >\n\t"

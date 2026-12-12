@@ -12,7 +12,15 @@ Policy uses the current account and explicit group members from `id` and `getent
 
 Repeat `-b ID` to combine providers. Reads use the first available value and writes go to the first provider. All providers contribute locks and participate in resets. For example, `-b memory -b xfce-perchannel-xml` can reset disk overrides. Use `--memory` alone to avoid disk access.
 
-Current saves are synchronous. The daemon refuses malformed channels, symlinked channel files and writes over externally changed files. Deferred saves and shutdown handling belong to M03. XML stores string vectors as arrays of strings.
+## Changes and saving
+
+A successful write is visible to clients immediately. The first pending edit starts a five-second timer shared by all XML channels. Later edits join that batch. The daemon saves only the latest user overrides. XML stores string vectors as arrays of strings.
+
+Resetting a property reveals any inherited value. Recursive resets preserve locked settings and unrelated branches. Subscribers receive changes after the method reply. Children are reported before their parent, in sibling creation order.
+
+The daemon writes a private sibling file, syncs it, checks the close and renames it over the original. Malformed or symlinked channels are rejected. If another process changes the file, the daemon reports a conflict on standard error. Pending changes stay readable and retry every five seconds. Resolve the conflict before stopping the daemon.
+
+The service exits after 300 idle seconds when no saves remain pending. It flushes on session bus loss, name loss or a HUP, INT, QUIT or TERM signal. If the final flush fails, the daemon reports the error and exits unsuccessfully. A forced kill can lose pending edits.
 
 ## Build and try it
 
@@ -38,8 +46,9 @@ dbus-run-session -- sh -eu -c '
 cargo test --offline --locked -p hexface-core
 /usr/bin/python3 hexface-core/test_service.py target/debug
 /usr/bin/python3 hexface-core/test_storage.py target/debug
+/usr/bin/python3 hexface-core/test_lifecycle.py target/debug
 ```
 
-The interoperability check needs Python with PyGObject, dbus-daemon, xfconf-query and xfconfd. Set `XFCONFD` if the reference daemon is installed outside the default Debian amd64 path. The check launches separate private buses and temporary profiles. It compares the interface and errors, races providers, tests typed data and observes change signals.
+The interoperability check needs Python with PyGObject, dbus-daemon, xfconf-query and xfconfd. Set `XFCONFD` if the reference daemon is installed outside the default Debian amd64 path. The check launches separate private buses and temporary profiles. The suites compare the interface and errors, race providers, observe two subscribers, reopen XML with xfconfd and exercise retry and shutdown. Rust tests advance the idle clock and inject write and rename failures.
 
 See the [Core milestones](../reports/hexface-core-milestones.html) for the remaining work.

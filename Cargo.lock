@@ -135,6 +135,7 @@ name = "hexface-core"
 version = "0.5.0"
 dependencies = [
  "hex-toolkit",
+ "indexmap",
 ]
 
 [[package]]

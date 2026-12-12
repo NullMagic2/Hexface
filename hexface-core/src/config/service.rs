@@ -4,7 +4,8 @@ use hextk::desktop_bus::{
     DesktopBusError,
 };
 use hextk::xfconf::{MAX_XFCONF_VALUE_NODES, XFCONF_PATH, XFCONF_SERVICE, XfconfValue};
-use std::time::Duration;
+use indexmap::{IndexMap, IndexSet};
+use std::time::{Duration, Instant};
 
 const BUS: &str = "org.freedesktop.DBus";
 const INTROSPECT: &str = "org.freedesktop.DBus.Introspectable";
@@ -70,14 +71,14 @@ fn variant(value: &Value) -> Result<B, Error> {
 #[derive(Default)]
 struct Response {
     body: Vec<B>,
-    signals: Vec<(&'static str, Vec<B>)>,
+    changes: Vec<(String, String)>,
 }
 
 impl Response {
     fn one(value: B) -> Self {
         Self {
             body: vec![value],
-            signals: Vec::new(),
+            changes: Vec::new(),
         }
     }
 }
@@ -164,36 +165,53 @@ fn execute(
             }))
         }
         ("SetProperty", [B::Variant(raw)]) => {
-            let value = decode(raw)?;
             let mut reply = Response::default();
-            if store.set(key, value)? {
-                reply.signals.push((
-                    "PropertyChanged",
-                    vec![
-                        B::String(key.channel.into()),
-                        B::String(key.path.into()),
-                        B::Variant(raw.clone()),
-                    ],
-                ));
+            if store.set(key, decode(raw)?)? {
+                reply.changes.push((key.channel.into(), key.path.into()));
             }
             Ok(reply)
         }
         ("ResetProperty", [B::Bool(recursive)]) => {
+            let before: IndexMap<_, _> = store
+                .tree(key)?
+                .into_iter()
+                .filter(|(path, _)| *recursive || *path == key.path)
+                .map(|(path, v)| (path.to_owned(), v.clone()))
+                .collect();
+            let mut paths = store.reset(key, *recursive)?;
+            post_order(&before, &mut paths);
             let mut reply = Response::default();
-            for path in store.reset(key, *recursive)? {
-                let mut args = vec![B::String(key.channel.into()), B::String(path.clone())];
+            for path in paths {
                 let property = Key::new(key.channel, &path, Scope::Property)?;
-                if let Some(value) = store.get(property)? {
-                    args.push(variant(value)?);
-                    reply.signals.push(("PropertyChanged", args));
-                } else {
-                    reply.signals.push(("PropertyRemoved", args));
+                if before.get(&path) != store.get(property)? {
+                    reply.changes.push((key.channel.to_owned(), path));
                 }
             }
             Ok(reply)
         }
         _ => Err(Error::InternalError),
     }
+}
+
+// GNode visits siblings in insertion order and each parent after all its
+// children. Rank implicit branches by the first child that created them.
+fn post_order(before: &IndexMap<String, Value>, paths: &mut [String]) {
+    if paths.len() < 2 {
+        return;
+    }
+    fn prefixes(path: &str) -> impl Iterator<Item = &str> {
+        path.match_indices('/')
+            .skip(1)
+            .map(|(i, _)| &path[..i])
+            .chain(std::iter::once(path))
+    }
+    let order: IndexSet<_> = before.keys().flat_map(|path| prefixes(path)).collect();
+    paths.sort_by_cached_key(|path| {
+        prefixes(path)
+            .map(|p| order.get_index_of(p).unwrap_or(usize::MAX))
+            .chain(std::iter::once(usize::MAX))
+            .collect::<Vec<_>>()
+    });
 }
 
 fn lost_name(message: &BusMessage) -> bool {
@@ -216,7 +234,22 @@ fn handle(
             if reply {
                 bus.reply(message, response.body)?;
             }
-            for (name, args) in response.signals {
+            // The queue belongs to this dispatch. Drain it after the method
+            // reply and before accepting a new call. No stale payloads survive.
+            for (channel, path) in response.changes {
+                let key = Key::new(&channel, &path, Scope::Property)
+                    .map_err(|_| DesktopBusError::Protocol("invalid change path"))?;
+                let value = store
+                    .get(key)
+                    .and_then(|v| v.map(variant).transpose())
+                    .map_err(|_| DesktopBusError::Protocol("cannot resolve change"))?;
+                let mut args = vec![B::String(channel), B::String(path)];
+                let name = if let Some(value) = value {
+                    args.push(value);
+                    "PropertyChanged"
+                } else {
+                    "PropertyRemoved"
+                };
                 bus.signal(XFCONF_PATH, XFCONF_SERVICE, name, args)?;
             }
         }
@@ -235,20 +268,61 @@ fn handle(
     Ok(())
 }
 
-/// Own the configuration name exclusively. Never queue behind an existing provider.
-pub fn serve(mut store: impl Store) -> Result<(), Box<dyn std::error::Error>> {
-    const DO_NOT_QUEUE: u32 = 4;
-    const PRIMARY_OWNER: u32 = 1;
-    let mut bus = Bus::connect_session()?;
-    if bus.request_name(XFCONF_SERVICE, DO_NOT_QUEUE)? != PRIMARY_OWNER {
-        return Err("org.xfce.Xfconf already has an owner".into());
+const IDLE: Duration = Duration::from_secs(300);
+const SIGNAL_POLL: Duration = Duration::from_millis(200);
+
+// Dispatch is single-threaded. A suspended deadline means the current
+// request, including its ordered signal delivery, is still in progress.
+struct Idle(Option<Instant>);
+impl Idle {
+    fn new(now: Instant) -> Self {
+        Self(Some(now + IDLE))
     }
-    loop {
-        let result = match bus.receive(Duration::from_secs(30)) {
+    fn begin(&mut self) {
+        self.0 = None;
+    }
+    fn finish(&mut self, now: Instant) {
+        self.0 = Some(now + IDLE);
+    }
+    fn expired(&self, now: Instant) -> bool {
+        self.0.is_some_and(|end| now >= end)
+    }
+}
+
+fn run(
+    bus: &mut Bus,
+    store: &mut impl Store,
+    stop: impl Fn() -> bool,
+) -> Result<(), DesktopBusError> {
+    let mut idle = Idle::new(Instant::now());
+    while !stop() {
+        let now = Instant::now();
+        if store.next_save().is_some_and(|deadline| now >= deadline) {
+            if let Err(error) = store.flush() {
+                eprintln!("hexconfd: save pending, will retry: {error}");
+            }
+        }
+        // A failed save keeps its own retry deadline. Do not discard it just
+        // because the last client has been idle for five minutes.
+        if idle.expired(now) && store.next_save().is_none() {
+            break;
+        }
+        let timeout = store
+            .next_save()
+            .into_iter()
+            .chain(idle.0.filter(|end| *end > now))
+            .map(|end| end.saturating_duration_since(Instant::now()))
+            .fold(SIGNAL_POLL, Duration::min);
+        let result = match bus.receive(timeout) {
             Ok(Some(m)) if lost_name(&m) => break,
-            Ok(Some(m)) if m.kind == BusMessageKind::MethodCall => handle(&mut bus, &mut store, &m),
+            Ok(Some(m)) if m.kind == BusMessageKind::MethodCall => {
+                idle.begin();
+                let result = handle(bus, store, &m);
+                idle.finish(Instant::now());
+                result
+            }
             Ok(_) => continue,
-            Err(error) => Err(error),
+            Err(e) => Err(e),
         };
         match result {
             Ok(()) => {}
@@ -261,15 +335,53 @@ pub fn serve(mut store: impl Store) -> Result<(), Box<dyn std::error::Error>> {
             {
                 break;
             }
-            Err(error) => return Err(error.into()),
+            Err(error) => return Err(error),
         }
     }
+    Ok(())
+}
+
+/// Own the configuration name exclusively. Never queue behind an existing provider.
+pub fn serve(store: impl Store) -> Result<(), Box<dyn std::error::Error>> {
+    serve_until(store, || false)
+}
+
+/// Keep ownership through the final flush, including transport-error exits.
+pub fn serve_until(
+    mut store: impl Store,
+    stop: impl Fn() -> bool,
+) -> Result<(), Box<dyn std::error::Error>> {
+    const DO_NOT_QUEUE: u32 = 4;
+    const PRIMARY_OWNER: u32 = 1;
+    let mut bus = Bus::connect_session()?;
+    if bus.request_name(XFCONF_SERVICE, DO_NOT_QUEUE)? != PRIMARY_OWNER {
+        return Err("org.xfce.Xfconf already has an owner".into());
+    }
+    let result = run(&mut bus, &mut store, stop);
+    store
+        .flush()
+        .map_err(|e| format!("failed to save settings at shutdown: {e}"))?;
+    result?;
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn active_call_suspends_idle_exit() {
+        let start = Instant::now();
+        let mut idle = Idle::new(start);
+        assert!(!idle.expired(start + Duration::from_secs(299)));
+        assert!(idle.expired(start + Duration::from_secs(300)));
+        idle.begin();
+        let completed = start + Duration::from_secs(405);
+        assert!(!idle.expired(completed));
+        idle.finish(completed);
+        assert!(!idle.expired(completed + Duration::from_secs(299)));
+        assert!(idle.expired(completed + Duration::from_secs(300)));
+    }
 
     #[test]
     fn only_the_bus_can_report_our_name_lost() {

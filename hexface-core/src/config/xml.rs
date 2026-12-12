@@ -7,6 +7,7 @@ use super::{
 };
 use Error::ReadFailure as Bad;
 use hextk::xfconf::{MAX_XFCONF_PROPERTIES, MAX_XFCONF_VALUE_NODES, XfconfValue as X};
+use indexmap::IndexMap;
 use std::collections::BTreeMap;
 
 pub(super) const MAX_FILE: usize = 4 * 1024 * 1024;
@@ -32,7 +33,7 @@ impl Entry {
 #[derive(Default, Clone)]
 pub(super) struct Layer {
     pub locked: bool,
-    pub properties: BTreeMap<String, Entry>,
+    pub properties: IndexMap<String, Entry>,
 }
 
 impl Layer {
@@ -270,7 +271,7 @@ fn attributes(v: &X, narrow: Option<&&str>) -> Result<String, Error> {
 #[derive(Default)]
 struct Node<'a> {
     entry: Option<&'a Entry>,
-    children: BTreeMap<&'a str, Node<'a>>,
+    children: IndexMap<&'a str, Node<'a>>,
 }
 
 impl Node<'_> {

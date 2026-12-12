@@ -1,4 +1,5 @@
 //! Configuration storage and the Xfconf session service.
+mod persistence;
 mod policy;
 mod providers;
 mod reader;
@@ -12,7 +13,7 @@ pub use providers::Providers;
 pub use storage::XmlStore;
 
 use hextk::xfconf::XfconfValue;
-pub use service::serve;
+pub use service::{serve, serve_until};
 pub use store::{MemoryStore, Store};
 
 #[derive(Debug, PartialEq, Eq)]

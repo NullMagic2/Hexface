@@ -5,7 +5,7 @@ use super::{
     store::{CHANNEL_BUDGET, MAX_CHANNELS, cost},
 };
 use hextk::xfconf::MAX_XFCONF_PROPERTIES;
-use std::collections::{BTreeMap, BTreeSet};
+use std::{collections::BTreeSet, io, time::Instant};
 
 pub struct Providers(Vec<Box<dyn Store>>);
 
@@ -55,6 +55,24 @@ impl Providers {
 }
 
 impl Store for Providers {
+    fn next_save(&self) -> Option<Instant> {
+        self.0.iter().filter_map(|store| store.next_save()).min()
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        let mut failed = Vec::new();
+        for store in &mut self.0 {
+            if let Err(e) = store.flush() {
+                failed.push(e.to_string());
+            }
+        }
+        if failed.is_empty() {
+            Ok(())
+        } else {
+            Err(io::Error::other(failed.join(", ")))
+        }
+    }
+
     fn channels(&self) -> Vec<String> {
         self.0
             .iter()
@@ -73,13 +91,15 @@ impl Store for Providers {
         Ok(None)
     }
     fn tree(&mut self, key: Key<'_>) -> Result<Vec<(&str, &Value)>, Error> {
-        let mut merged = BTreeMap::new();
+        let mut found = false;
+        let mut merged = indexmap::IndexMap::new();
         let mut size = 0;
         for store in &mut self.0 {
             match store.tree(key) {
                 Ok(entries) => {
+                    found = true;
                     for (p, v) in entries {
-                        if let std::collections::btree_map::Entry::Vacant(e) = merged.entry(p) {
+                        if let indexmap::map::Entry::Vacant(e) = merged.entry(p) {
                             size += cost(p, v);
                             e.insert(v);
                             if size > CHANNEL_BUDGET || merged.len() > MAX_XFCONF_PROPERTIES {
@@ -92,7 +112,7 @@ impl Store for Providers {
                 Err(e) => return Err(e),
             }
         }
-        if merged.is_empty() && key.path != "/" {
+        if !found && key.path != "/" {
             return Err(Error::PropertyNotFound);
         }
         Ok(merged.into_iter().collect())
@@ -109,34 +129,63 @@ impl Store for Providers {
         if self.locked(key)? {
             return Err(Error::PermissionDenied);
         }
+        if self.get(key)? == Some(&value) {
+            return Ok(false);
+        }
         self.0[0].set(key, value)
     }
     fn reset(&mut self, key: Key<'_>, recursive: bool) -> Result<Vec<String>, Error> {
         if self.locked(key)? {
             return Err(Error::PermissionDenied);
         }
-        if recursive && self.0.len() > 1 {
-            // A lower provider can protect a key present only in an earlier store.
-            let paths: Vec<_> = self
+        if self.0.len() == 1 {
+            return self.0[0].reset(key, recursive);
+        }
+        let mut paths = BTreeSet::new();
+        let mut found = false;
+        // Preflight the entire branch before touching any provider. When one
+        // protects a descendant, reset only the writable leaves in every store.
+        let mut targets = Vec::new();
+        let mut protected = false;
+        if recursive {
+            let all: Vec<_> = self
                 .tree(key)?
                 .into_iter()
                 .map(|(p, _)| p.to_owned())
                 .collect();
-            for path in paths {
+            for path in all {
                 if self.locked(Key::new(key.channel, &path, Scope::Property)?)? {
-                    return Err(Error::PermissionDenied);
+                    protected = true;
+                } else {
+                    targets.push(path);
                 }
             }
         }
-        let mut paths = BTreeSet::new();
-        for store in &mut self.0 {
-            match store.reset(key, recursive) {
-                Ok(changed) => paths.extend(changed),
-                Err(Error::PropertyNotFound) => {}
-                Err(e) => return Err(e),
+        if !protected {
+            targets = vec![key.path.to_owned()];
+        }
+        for path in targets {
+            let target = Key::new(
+                key.channel,
+                &path,
+                if recursive {
+                    Scope::RecursiveReset
+                } else {
+                    Scope::Property
+                },
+            )?;
+            for store in &mut self.0 {
+                match store.reset(target, recursive && !protected) {
+                    Ok(changed) => {
+                        found = true;
+                        paths.extend(changed);
+                    }
+                    Err(Error::PropertyNotFound) => {}
+                    Err(e) => return Err(e),
+                }
             }
         }
-        if paths.is_empty() {
+        if !found && !protected {
             return Err(Error::PropertyNotFound);
         }
         Ok(paths.into_iter().collect())

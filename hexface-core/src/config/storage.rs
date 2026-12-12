@@ -1,18 +1,20 @@
 //! Per-channel XDG storage. System files are read-only. The writable layer
 //! never contains copies of values that were only present in system files.
 use super::{
-    Error, Identity, Key, Scope, Store, Value,
+    Error, Identity, Key, Scope, Store, Value, persistence,
     store::{self, CHANNEL_BUDGET, MAX_CHANNELS, TOTAL_BUDGET},
     xml::{self, Entry, Layer},
 };
 use hextk::xfconf::MAX_XFCONF_PROPERTIES;
+use indexmap::IndexMap;
 use std::{
     collections::{BTreeMap, BTreeSet},
     env,
-    fs::{self, File, OpenOptions},
-    io::{self, Read, Write},
-    os::unix::fs::{DirBuilderExt, OpenOptionsExt},
+    fs::{self, File},
+    io::{self, Read},
+    os::unix::fs::DirBuilderExt,
     path::{Path, PathBuf},
+    time::{Duration, Instant},
 };
 
 const STEM: &str = "xfce4/xfconf/xfce-perchannel-xml";
@@ -39,7 +41,24 @@ fn read_file(path: &Path) -> Result<Option<String>, Error> {
     Ok(Some(data))
 }
 
+const WRITE_DELAY: Duration = Duration::from_secs(5);
+
+enum Pending {
+    Replace(String),
+    Remove,
+}
+impl Pending {
+    fn size(&self) -> usize {
+        match self {
+            Self::Replace(s) => s.len(),
+            Self::Remove => 0,
+        }
+    }
+}
+
 struct Channel {
+    pending: Option<Pending>,
+    has_system_file: bool,
     system: Layer,
     user: Layer,
     original: Option<String>,
@@ -70,8 +89,8 @@ impl Channel {
         self.system.properties.get(path)?.value.as_ref()
     }
 
-    fn merged<'a>(&'a self, user: &'a Layer) -> BTreeMap<&'a str, &'a Value> {
-        let mut values: BTreeMap<_, _> = self
+    fn merged<'a>(&'a self, user: &'a Layer) -> IndexMap<&'a str, &'a Value> {
+        let mut values: IndexMap<_, _> = self
             .system
             .properties
             .iter()
@@ -105,34 +124,47 @@ impl Channel {
         self.original.as_ref().map_or(0, String::len)
     }
 
-    fn commit(&mut self, name: &str, user: Layer) -> Result<(), Error> {
-        use Error::WriteFailure as Failed;
-        let bytes = xml::encode(name, &user)?;
-        // Reject any representation we could not subsequently load.
-        xml::parse(&bytes, name, None).map_err(|_| Failed)?;
-        if read_file(&self.file)? != self.original {
-            return Err(Failed);
+    fn resident_bytes(&self) -> usize {
+        self.file_size() + self.pending.as_ref().map_or(0, Pending::size)
+    }
+
+    fn unchanged(&self) -> io::Result<()> {
+        match read_file(&self.file) {
+            Ok(bytes) if bytes == self.original => Ok(()),
+            _ => Err(io::Error::other(
+                "channel changed externally or is unreadable",
+            )),
         }
-        let tmp = self
-            .file
-            .with_extension(format!("xml.{}.tmp", std::process::id()));
-        let mut file = OpenOptions::new()
-            .create_new(true)
-            .write(true)
-            .mode(0o600)
-            .open(&tmp)
-            .map_err(|_| Failed)?;
-        let result = file
-            .write_all(bytes.as_bytes())
-            .and_then(|_| file.sync_all())
-            .and_then(|_| fs::rename(&tmp, &self.file));
-        if result.is_err() {
-            let _ = fs::remove_file(&tmp);
-            return Err(Failed);
+    }
+
+    fn commit(&mut self) -> io::Result<()> {
+        match &self.pending {
+            None => return Ok(()),
+            Some(Pending::Replace(bytes)) => {
+                persistence::replace(&self.file, bytes, || self.unchanged())?;
+            }
+            Some(Pending::Remove) => {
+                self.unchanged()?;
+                if self.original.is_some() {
+                    fs::remove_file(&self.file)?;
+                }
+            }
         }
-        self.original = Some(bytes);
-        self.user = user;
+        self.original = match self.pending.take() {
+            Some(Pending::Replace(bytes)) => Some(bytes),
+            _ => None,
+        };
         Ok(())
+    }
+
+    fn contains(&self, base: Key<'_>) -> bool {
+        base.path == "/"
+            || self
+                .system
+                .properties
+                .keys()
+                .chain(self.user.properties.keys())
+                .any(|p| base.includes(p))
     }
 }
 
@@ -142,6 +174,7 @@ pub struct XmlStore {
     identity: Identity,
     cache: BTreeMap<String, Channel>,
     used: usize,
+    deadline: Option<Instant>,
 }
 
 impl XmlStore {
@@ -193,14 +226,17 @@ impl XmlStore {
             identity,
             cache: BTreeMap::new(),
             used: 0,
+            deadline: None,
         })
     }
 
     fn load(&self, name: &str) -> Result<Channel, Error> {
         let filename = format!("{name}.xml");
         let mut system = Layer::default();
+        let mut has_system_file = false;
         for root in self.roots.iter().rev() {
             if let Some(data) = read_file(&root.join(&filename))? {
+                has_system_file = true;
                 system.merge(xml::parse(&data, name, Some(&self.identity))?)?;
             }
         }
@@ -215,6 +251,8 @@ impl XmlStore {
             None => Layer::default(),
         };
         Ok(Channel {
+            has_system_file,
+            pending: None,
             system,
             user,
             original,
@@ -222,57 +260,123 @@ impl XmlStore {
         })
     }
 
+    fn reserve(&mut self, name: &str, additional: usize) -> Result<(), Error> {
+        let inserting = !self.cache.contains_key(name);
+        if (inserting && self.cache.len() >= MAX_CHANNELS) || self.used + additional > TOTAL_BUDGET
+        {
+            // A failed or deferred save must never be lost to eviction.
+            self.cache
+                .retain(|key, c| key == name || c.pending.is_some());
+            self.used = 0;
+            for c in self.cache.values() {
+                self.used += c.checked_cost(&c.user)? + c.resident_bytes();
+            }
+        }
+        if (inserting && self.cache.len() >= MAX_CHANNELS) || self.used + additional > TOTAL_BUDGET
+        {
+            return Err(Error::WriteFailure);
+        }
+        Ok(())
+    }
+
     fn channel(&mut self, name: &str) -> Result<&Channel, Error> {
         if !self.cache.contains_key(name) {
             let channel = self.load(name)?;
-            let size = channel.checked_cost(&channel.user)? + channel.file_size();
-            // Writes are synchronous, so evicting clean channels cannot lose work.
-            if self.cache.len() >= MAX_CHANNELS || self.used + size > TOTAL_BUDGET {
-                self.cache.clear();
-                self.used = 0;
-            }
+            let size = channel.checked_cost(&channel.user)? + channel.resident_bytes();
+            self.reserve(name, size)?;
             self.used += size;
             self.cache.insert(name.into(), channel);
         }
         self.cache.get(name).ok_or(Error::ReadFailure)
     }
 
-    fn update(&mut self, name: &str, user: Layer) -> Result<(), Error> {
-        let channel = self.cache.get_mut(name).ok_or(Error::InternalError)?;
-        let old = channel.user.cost()? + channel.file_size();
+    fn update(&mut self, name: &str, user: Layer, remove: bool) -> Result<(), Error> {
+        let channel = self.cache.get(name).ok_or(Error::InternalError)?;
+        let old = channel.user.cost()? + channel.pending.as_ref().map_or(0, Pending::size);
         channel
             .checked_cost(&user)
             .map_err(|_| Error::WriteFailure)?;
-        let new = user.cost()?;
-        channel.commit(name, user)?;
-        self.used = self.used - old + new + channel.file_size();
-        // Several already-cached channels can grow without another cache miss.
-        if self.used > TOTAL_BUDGET {
-            self.cache.clear();
-            self.used = 0;
+        if channel.pending.is_none() {
+            channel.unchanged().map_err(|_| Error::WriteFailure)?;
         }
+        // Validate a round-trippable snapshot before acknowledging the edit.
+        // Only the latest snapshot reaches disk, even during a burst of writes.
+        let pending = if remove && user.properties.is_empty() {
+            Pending::Remove
+        } else {
+            let data = xml::encode(name, &user)?;
+            xml::parse(&data, name, None).map_err(|_| Error::WriteFailure)?;
+            Pending::Replace(data)
+        };
+        let new = user.cost()? + pending.size();
+        self.reserve(name, new.saturating_sub(old))?;
+        let channel = self.cache.get_mut(name).ok_or(Error::InternalError)?;
+        channel.user = user;
+        channel.pending = Some(pending);
+        self.used = self.used - old + new;
+        self.deadline
+            .get_or_insert_with(|| Instant::now() + WRITE_DELAY);
         Ok(())
     }
 }
 
 impl Store for XmlStore {
+    fn next_save(&self) -> Option<Instant> {
+        self.deadline
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        let mut failures = Vec::new();
+        for (name, channel) in &mut self.cache {
+            if channel.pending.is_none() {
+                continue;
+            }
+            let old = channel.resident_bytes();
+            match channel.commit() {
+                Ok(()) => self.used = self.used - old + channel.resident_bytes(),
+                Err(e) => failures.push(format!("{name}: {e}")),
+            }
+        }
+        self.deadline = (!failures.is_empty()).then(|| Instant::now() + WRITE_DELAY);
+        if failures.is_empty() {
+            Ok(())
+        } else {
+            Err(io::Error::other(failures.join(", ")))
+        }
+    }
+
     fn channels(&self) -> Vec<String> {
         let mut names = BTreeSet::new();
+        for (name, c) in &self.cache {
+            if c.has_system_file || !c.user.properties.is_empty() {
+                names.insert(name.clone());
+            }
+        }
         for dir in std::iter::once(&self.home).chain(&self.roots) {
             let Ok(files) = fs::read_dir(dir) else {
                 continue;
             };
             for file in files.flatten() {
-                let path = file.path();
-                if path.extension().is_some_and(|s| s == "xml") && path.is_file() {
-                    if let Some(name) = path.file_stem().and_then(|v| v.to_str()) {
-                        if Key::new(name, "/", Scope::Tree).is_ok() {
-                            names.insert(name.into());
-                        }
-                    }
-                }
                 if names.len() >= MAX_CHANNELS {
                     break;
+                }
+                let path = file.path();
+                if path.extension().is_none_or(|s| s != "xml") || !path.is_file() {
+                    continue;
+                }
+                let Some(name) = path.file_stem().and_then(|s| s.to_str()) else {
+                    continue;
+                };
+                if dir == &self.home
+                    && self
+                        .cache
+                        .get(name)
+                        .is_some_and(|c| matches!(c.pending, Some(Pending::Remove)))
+                {
+                    continue;
+                }
+                if Key::new(name, "/", Scope::Tree).is_ok() {
+                    names.insert(name.to_owned());
                 }
             }
         }
@@ -290,7 +394,7 @@ impl Store for XmlStore {
             .into_iter()
             .filter(|(p, _)| key.includes(p))
             .collect();
-        if entries.is_empty() && key.path != "/" {
+        if entries.is_empty() && !channel.contains(key) {
             return Err(Error::PropertyNotFound);
         }
         Ok(entries)
@@ -313,7 +417,7 @@ impl Store for XmlStore {
         }
         let mut user = channel.user.clone();
         user.properties.insert(key.path.into(), Entry::new(value));
-        self.update(key.channel, user)?;
+        self.update(key.channel, user, false)?;
         Ok(true)
     }
 
@@ -326,21 +430,95 @@ impl Store for XmlStore {
             return Err(Error::PermissionDenied);
         }
         let mut user = channel.user.clone();
-        let mut removed = Vec::new();
-        user.properties.retain(|path, e| {
+        let mut affected = Vec::new();
+        let mut ancestors = BTreeSet::new();
+        user.properties.retain(|path, entry| {
             if (key.path == path || (recursive && key.includes(path))) && !channel.locked(path) {
-                if e.value.is_some() {
-                    removed.push(path.clone());
+                if entry.value.is_some() {
+                    affected.push(path.clone());
                 }
-                false
-            } else {
-                true
+                for (i, _) in path.match_indices('/').skip(1) {
+                    ancestors.insert(path[..i].to_owned());
+                }
+                return false;
             }
+            true
         });
-        if removed.is_empty() {
+        let root = key.path == "/";
+        let changed = user.properties.len() != channel.user.properties.len();
+        if !recursive && affected.is_empty() {
             return Err(Error::PropertyNotFound);
         }
-        self.update(key.channel, user)?;
-        Ok(removed)
+        if !changed && !(root && user.properties.is_empty() && channel.original.is_some()) {
+            if recursive && channel.contains(key) {
+                return Ok(Vec::new());
+            }
+            return Err(Error::PropertyNotFound);
+        }
+        // Only prune empty ancestors of removed nodes. Unrelated empty branches
+        // and parents with their own value or surviving children remain intact.
+        // Mark parents with at least one surviving value or unrelated branch.
+        for (path, e) in &user.properties {
+            if e.value.is_some() || !ancestors.contains(path) || channel.locked(path) {
+                for (i, _) in path.match_indices('/').skip(1) {
+                    ancestors.remove(&path[..i]);
+                }
+            }
+        }
+        for path in ancestors {
+            if !channel.locked(&path)
+                && user
+                    .properties
+                    .get(&path)
+                    .is_some_and(|e| e.value.is_none())
+            {
+                user.properties.shift_remove(&path);
+            }
+        }
+        self.update(key.channel, user, root)?;
+        Ok(affected)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use hextk::xfconf::XfconfValue as X;
+
+    #[test]
+    fn coalesced_saves_survive_eviction_and_retry() -> io::Result<()> {
+        let root = env::temp_dir().join(format!("hexface-save-{}", std::process::id()));
+        fs::create_dir(&root)?;
+        let mut db = XmlStore::open(root.clone(), vec![], Identity::new("user", &[]))?;
+        let path = db.home.join("settings.xml");
+        let key = Key::new("settings", "/size", Scope::Property).unwrap();
+        let value = |n| Value::new(X::I32(n)).unwrap();
+        let start = Instant::now();
+        db.set(key, value(1)).unwrap();
+        let deadline = db.next_save().unwrap();
+        assert!(deadline >= start + Duration::from_secs(5));
+        assert!(deadline <= Instant::now() + Duration::from_secs(5));
+        db.set(key, value(2)).unwrap();
+        assert_eq!(db.next_save(), Some(deadline));
+        assert!(!path.exists());
+        db.flush()?;
+        let old = fs::read(&path)?;
+        db.set(key, value(3)).unwrap();
+        let moved = root.join("unavailable");
+        fs::rename(&db.home, &moved)?;
+        assert!(db.flush().is_err());
+        assert!(db.next_save().is_some());
+        assert_eq!(fs::read(moved.join("settings.xml"))?, old);
+        fs::rename(moved, &db.home)?;
+        for i in 0..=MAX_CHANNELS {
+            let name = format!("probe-{i}");
+            let k = Key::new(&name, "/size", Scope::Property).unwrap();
+            assert!(db.get(k).unwrap().is_none());
+        }
+        assert_eq!(db.get(key).unwrap(), Some(&value(3)));
+        db.flush()?;
+        assert_eq!(db.next_save(), None);
+        assert_ne!(fs::read(path)?, old);
+        fs::remove_dir_all(root)
     }
 }

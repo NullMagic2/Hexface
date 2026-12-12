@@ -121,8 +121,8 @@ def interoperability(bus, env):
             time.sleep(.005)
         assert [(name, args.get_type_string(), args.unpack()[1]) for name, args in events] == [
             ('PropertyChanged', '(ssv)', '/key'), ('PropertyChanged', '(ssv)', '/key/sub'),
-            ('PropertyChanged', '(ssv)', '/keys'), ('PropertyRemoved', '(ss)', '/key'),
-            ('PropertyRemoved', '(ss)', '/key/sub')], events
+            ('PropertyChanged', '(ssv)', '/keys'), ('PropertyRemoved', '(ss)', '/key/sub'),
+            ('PropertyRemoved', '(ss)', '/key')], events
     finally:
         bus.signal_unsubscribe(sub)
 

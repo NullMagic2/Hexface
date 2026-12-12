@@ -14,6 +14,7 @@ pub(super) enum Fields {
 
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct Appearance {
+    pub layout: placement::Layout,
     pub fields: Fields,
     pub gauge_text: bool,
     pub width: i32,
@@ -24,6 +25,7 @@ pub(super) struct Appearance {
 impl Default for Appearance {
     fn default() -> Self {
         Self {
+            layout: Default::default(),
             fields: Fields::Full,
             gauge_text: false,
             width: BUBBLE_WIDTH,
@@ -35,6 +37,7 @@ impl Default for Appearance {
 impl Appearance {
     pub fn read(c: &XfconfChannel) -> Self {
         let mut a = Self::default();
+        a.layout = placement::Layout::read(c);
         a.fields = match c.cached("/notification-display-fields") {
             Some(V::String(v)) if v == "icon-summary" => Fields::Summary,
             Some(V::String(v)) if v == "icon-appname" => Fields::Application,

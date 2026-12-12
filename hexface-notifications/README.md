@@ -4,12 +4,14 @@ Hexface shows application alerts as native HexTk windows. You can dismiss a bubb
 
 ## Try it in isolation
 
-Build against the installed HexTk development package. The test starts a disposable X server, temporary user directories and private session buses. It requires Xvfb, xauth, xwininfo, xwd, xdotool, D-Bus, Xfconf and Python with PyGObject and Pillow.
+Build against the installed HexTk development package, SQLite 3.38 or later and OpenSSL libcrypto. On Debian-based systems the additional development packages are `libsqlite3-dev` and `libssl-dev`. Each test starts a disposable X server, temporary user directories and private session buses. It requires Xvfb, xauth, xwininfo, xwd, xdotool, D-Bus, Xfconf and Python with PyGObject and Pillow.
 
 ```sh
 python3 tools/build_hexface.py
 target/debug/hexface-notifications --version
 /usr/bin/python3 hexface-notifications/test_service.py target/debug/hexface-notifications
+/usr/bin/python3 hexface-notifications/test_lifetime.py target/debug/hexface-notifications
+/usr/bin/python3 hexface-notifications/test_history.py target/debug/hexface-notifications
 ```
 
 Run `target/debug/hexface-notifications` or `target/debug/hextk-desktop-session --notifications` in a selected session. Use `--display DISPLAY` to select X11 explicitly. Starting the provider can replace a daemon that allows replacement. A Wayland-only display needs the native overlay planned for NT48.
@@ -21,6 +23,18 @@ The daemon reads the `xfce4-notifyd` Xfconf channel. Do Not Disturb closes ordin
 Choose `full`, `icon-summary` or `icon-appname` for `/notification-display-fields`. An open bubble updates when you change this preference. The window title and accessible names follow the same selection. A bubble displays one summary line and up to six body lines, with shaping bounded to 100 and 300 characters respectively. Links support HTTP, HTTPS and mailto. Clicking the bubble dismisses it. Action buttons send their original IDs before dismissal.
 
 The renderer reads hexadecimal background and text colors from the selected xfce-notify-4.0 theme and checks contrast. It keeps embedded color checks for file icons and treats untagged icons as sRGB. Normal opacity applies on composited displays. File and freedesktop event sounds use the optional `pw-play` executable. Playback failures leave the visual alert intact.
+
+## Choose where and how long alerts appear
+
+Set `/show-notifications-on` to `active-monitor`, `primary-monitor` or `all-monitors`. The active monitor follows the pointer at arrival. Copies share one timer and dismissal. Use `/notify-location` to choose top or bottom with left, center or right alignment, such as `bottom-center`. Stacks respect panel reservations. If all columns fill, extra alerts stay hidden until space opens or their timers expire.
+
+The default lifetime is ten seconds. Set `/expire-timeout` in seconds or disable `/expire-timeout-enabled`. Applications can request their own timeout, including zero for persistence, unless you disable `/expire-timeout-allow-override`. Critical alerts persist. Hovering pauses dismissal and leaving restarts the full interval. `/do-fadeout` needs a compositor. `/do-slideout` works independently.
+
+## Keep a history
+
+Enable `/notification-log` and set `/log-level` to `always` to keep ordinary alerts. History can include the original text even when the bubble hides it. Transient notices and senders in `/applications/excluded-from-log` are excluded. Dismissing an alert marks its entry read. Expiration leaves it unread.
+
+The service uses `$XDG_CACHE_HOME/xfce4/notifyd/log.sqlite` with the usual `~/.cache` fallback. It imports legacy logs and preserves an archive. Use `/log-max-size` and `/log-max-size-enabled` to control retention. The [log interface](private.xml) supports paging, unread checks, changes and deletion on `/org/xfce/Notifyd`. Request smaller pages if a reply exceeds 3 MiB. A full 32-job queue or unavailable database can skip history writes while alerts continue to appear.
 
 ## Activate in a dedicated Hexface session
 

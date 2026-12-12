@@ -27,6 +27,7 @@ pub(super) struct Policy {
     pub appearance: content::Appearance,
     pub quiet: bool,
     pub silent: bool,
+    expiry: lifetime::Expiry,
     gauge: bool,
     muted: Vec<String>,
     denied: Vec<String>,
@@ -70,6 +71,7 @@ impl Policy {
             appearance: Default::default(),
             quiet: false,
             silent: false,
+            expiry: Default::default(),
             gauge: true,
             muted: vec![],
             denied: vec![],
@@ -111,6 +113,7 @@ impl Policy {
         self.appearance = content::Appearance::read(c);
         self.quiet = flag("/do-not-disturb", false);
         self.silent = flag("/mute-sounds", false);
+        self.expiry = lifetime::Expiry::read(c);
         self.gauge = flag("/gauge-ignores-dnd", true);
         self.muted = strings(c.cached(MUTED));
         self.denied = strings(c.cached(DENIED));
@@ -129,17 +132,23 @@ impl Policy {
         // A locked or unavailable settings channel must not lose a notice.
         let _ = c.set(KNOWN, V::Array(known.into_iter().map(V::String).collect()));
     }
+    pub(super) fn history_channel(&self) -> Option<&XfconfChannel> {
+        self.channel.as_ref()
+    }
+    pub(super) fn is_muted(&self, app: &str) -> bool {
+        self.muted.iter().any(|entry| matches_mute(app, entry))
+    }
     pub fn route(&mut self, n: &mut Notice) -> bool {
         self.register(&n.app);
         let critical = n.hints.urgency == 2 && !self.denied.contains(&n.app);
+        n.timeout = self.expiry.resolve(n.timeout, critical);
         if critical {
-            n.timeout = 0;
             return true;
         }
         if n.hints.urgency == 2 {
             n.hints.urgency = 1;
         }
-        let muted = self.muted.iter().any(|entry| matches_mute(&n.app, entry));
+        let muted = self.is_muted(&n.app);
         !muted && (!self.quiet || (self.gauge && n.hints.value.is_some()))
     }
 }

@@ -925,3 +925,144 @@ fn fresh_bottom_panel_has_readable_scaled_menus_and_preserves_saved_panel_choice
         })
     });
 }
+
+#[test]
+fn notifications_follow_output_policy_hotplug_and_shared_dismissal() {
+    use hexface::desktop_bus::BusValue as V;
+    use hexface::xfconf::{XfconfChannel, XfconfValue};
+    const NAME: &str = "org.freedesktop.Notifications";
+    fn copies(f: &Fixture) -> Vec<(u32, i32)> {
+        let output = wm_contracts_support::fakes::tool_on(
+            &f.server.name(),
+            "xdotool",
+            &["search", "--onlyvisible", "--name", "Output fixture"],
+        );
+        let mut windows = vec![];
+        for xid in String::from_utf8_lossy(&output.stdout).lines() {
+            let info = wm_contracts_support::fakes::tool_on(
+                &f.server.name(),
+                "xdotool",
+                &["getwindowgeometry", "--shell", xid],
+            );
+            if let Some(x) = String::from_utf8_lossy(&info.stdout)
+                .lines()
+                .find_map(|l| l.strip_prefix("X=")?.parse::<i32>().ok())
+            {
+                windows.push((xid.parse().unwrap(), x));
+            }
+        }
+        windows.sort_by_key(|w| w.1);
+        windows
+    }
+    let mut f = Fixture::new();
+    let attach = [
+        "--output", "DUMMY1", "--mode", "640x480", "--pos", "1280x0", "--fb", "1920x800",
+    ];
+    f.server
+        .tool_ok("xrandr", &["--addmode", "DUMMY1", "640x480"]);
+    f.server.tool_ok("xrandr", &attach);
+    f.server
+        .tool_ok("xrandr", &["--output", "DUMMY0", "--primary"]);
+    f.start(90);
+    let _host = spawn(&f, "--notifications", &f.directory.join("alerts.json"));
+    f.until("service ready", |f| f.bus().get_name_owner(NAME).is_ok());
+    let mut settings = XfconfChannel::connect(f.bus(), "xfce4-notifyd").unwrap();
+    let mut target = |name: &str| {
+        settings
+            .set("/show-notifications-on", XfconfValue::String(name.into()))
+            .unwrap()
+    };
+    let mut bus = f.bus();
+    let mut notify = |id| {
+        let reply = bus
+            .call(
+                NAME,
+                "/org/freedesktop/Notifications",
+                NAME,
+                "Notify",
+                vec![
+                    V::String("Fixture".into()),
+                    V::U32(id),
+                    V::String(String::new()),
+                    V::String("Output fixture".into()),
+                    V::String("Moving".into()),
+                    V::Array {
+                        element_signature: "s".into(),
+                        values: vec![],
+                    },
+                    V::Array {
+                        element_signature: "{sv}".into(),
+                        values: vec![],
+                    },
+                    V::I32(0),
+                ],
+            )
+            .unwrap();
+        let [V::U32(id)] = reply.body.as_slice() else {
+            panic!("{reply:?}")
+        };
+        *id
+    };
+    f.server.tool_ok("xdotool", &["mousemove", "1450", "200"]);
+    let id = notify(0);
+    f.until(
+        "secondary active",
+        |f| matches!(&copies(f)[..],[(_,x)] if *x>=1280),
+    );
+    target("primary-monitor");
+    f.until(
+        "primary only",
+        |f| matches!(&copies(f)[..],[(_,x)] if *x<1280),
+    );
+    let dock = f.window(0, 0, false);
+    let kind = atom(&mut f.x, b"_NET_WM_WINDOW_TYPE_DOCK").id();
+    f.put(dock, b"_NET_WM_WINDOW_TYPE", b"ATOM", &[kind]);
+    let xid = copies(&f)[0].0;
+    for height in [42, 76, 0] {
+        f.put(
+            dock,
+            b"_NET_WM_STRUT_PARTIAL",
+            b"CARDINAL",
+            &[0, 0, height, 0, 0, 0, 0, 0, 0, 1279, 0, 0],
+        );
+        if height == 42 {
+            f.map(dock);
+        }
+        f.until("live bubble follows the changing dock", |f| {
+            let p = f.x.peer_window(xid).unwrap();
+            let root = f.root();
+            let origin = f.x.translate_window_coordinates(p, root, 0, 0).unwrap();
+            i32::from(origin.y) == height as i32 + 8
+        });
+    }
+    target("all-monitors");
+    let both = |f: &mut Fixture| matches!(&copies(f)[..],[(_,x),(_,y)] if *x<1280 && *y>=1280);
+    f.until("both monitors", both);
+    f.server.tool_ok(
+        "xrandr",
+        &["--output", "DUMMY1", "--off", "--fb", "1280x800"],
+    );
+    assert_eq!(notify(id), id);
+    f.until(
+        "primary survives replacement",
+        |f| matches!(&copies(f)[..],[(_,x)] if *x<1280),
+    );
+    f.server.tool_ok("xrandr", &attach);
+    f.until("cloned again", both);
+    let second = copies(&f)[1].0;
+    f.server.tool_ok(
+        "xdotool",
+        &[
+            "mousemove",
+            "--window",
+            &second.to_string(),
+            "50",
+            "20",
+            "click",
+            "1",
+        ],
+    );
+    f.until("one dismissal removes both copies", |f| {
+        copies(f).is_empty()
+    });
+}

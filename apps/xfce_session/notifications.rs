@@ -16,6 +16,11 @@ use std::time::Instant;
 
 #[path = "../../hexface-notifications/content.rs"]
 mod content;
+#[path = "../../hexface-notifications/lifetime.rs"]
+mod lifetime;
+#[path = "../../hexface-notifications/placement.rs"]
+mod placement;
+use hex_toolkit::geometry::PixelRect;
 #[path = "../../hexface-notifications/policy.rs"]
 mod policy;
 #[path = "../../hexface-notifications/service.rs"]
@@ -31,7 +36,6 @@ const SERVICE: &str = "org.freedesktop.Notifications";
 const OBJECT: &str = "/org/freedesktop/Notifications";
 const DO_NOT_QUEUE: u32 = 4;
 const PRIMARY_OWNER: u32 = 1;
-const DEFAULT_EXPIRE_MS: i32 = 6000;
 const BUS_POLL: Duration = Duration::from_millis(20);
 const STARTUP_TIMEOUT: Duration = Duration::from_secs(10);
 const MAX_NOTIFICATIONS: usize = 256;
@@ -79,29 +83,155 @@ struct Bubble {
     size: (u32, u32),
     provider: hex_toolkit::css::CssProvider,
     current: Rc<Cell<Ticket>>,
-    notice: Notice,
-    deadline: Option<Instant>,
-    bounds: Option<hex_toolkit::geometry::PixelRect>,
-    image_root: WidgetBox,
+    home: Option<(PixelRect, PixelRect)>,
+    bounds: Option<PixelRect>,
+    clipped: bool,
     image_scale: hex_toolkit::ScaleFactor,
     resource_epoch: hex_toolkit::density_resources::ResourceEpoch,
+}
+
+struct Live {
+    notice: Notice,
+    life: lifetime::Life,
+    pin: Option<String>,
+    copies: BTreeMap<String, Bubble>,
+}
+impl Drop for Live {
+    fn drop(&mut self) {
+        for b in self.copies.values() {
+            b.retire();
+        }
+    }
+}
+
+impl Bubble {
+    fn retire(&self) {
+        // Destroying one output copy is not a user dismissal.
+        self.current.set(Ticket(0, 0));
+        self.resource_epoch.retire();
+        self.window.widget().destroy();
+    }
+    fn place(&mut self, app: &App, home: Option<PixelRect>, output: PixelRect) -> Result<()> {
+        let Some(rect) = home else {
+            if self.home.take().is_some() {
+                self.resource_epoch.retire();
+                self.window.widget().hide()?;
+                self.bounds = None;
+            }
+            return Ok(());
+        };
+        if self.bounds.is_none() {
+            self.window.widget().show_all()?;
+        }
+        let native = self
+            .window
+            .widget()
+            .get_window()
+            .ok_or("notification window disappeared")?;
+        let previous = native.get_scale_factor();
+        native.set_scale_factor(self.image_scale)?;
+        let binding = hex_toolkit::density_resources::RasterTarget::new(
+            native.native_window().id(),
+            app.runtime
+                .context()
+                .wait_future(native.get_parent(), NATIVE_TIMEOUT)??
+                .map_or(0, |p| p.native_id()),
+            rect,
+            self.image_scale,
+        )?;
+        if self.resource_epoch.bind(binding)? {
+            self.window.widget().queue_draw()?;
+        }
+        if previous != self.image_scale {
+            self.bounds = None;
+        }
+        self.home = Some((rect, output));
+        Ok(())
+    }
+    fn draw_frame(
+        &mut self,
+        app: &App,
+        layout: placement::Layout,
+        opacity: f64,
+        slide: f64,
+    ) -> Result<()> {
+        let Some((home, output)) = self.home else {
+            return Ok(());
+        };
+        let native = self
+            .window
+            .widget()
+            .get_window()
+            .ok_or("notification window disappeared")?;
+        let ctx = app.runtime.context();
+        if (self.window.widget().get_opacity() - opacity).abs() > 0.0001 {
+            ctx.wait_future(native.set_opacity(opacity), NATIVE_TIMEOUT)??;
+            self.window.widget().set_opacity(opacity)?;
+        }
+        let rtl = self.window.widget().direction()
+            == hex_toolkit::widget_layout::WidgetLayoutDirection::RightToLeft;
+        let right = layout.slide_right(rtl);
+        // Move to the output edge, then clip the remaining travel locally so a
+        // slide never paints or accepts input on an adjacent monitor.
+        let distance = if right {
+            output.right() - home.right()
+        } else {
+            home.x() - output.x()
+        };
+        let travel = ((distance + i64::from(home.width())) as f64 * slide).round() as i64;
+        let dx = travel.min(distance);
+        let rect = PixelRect::new(
+            home.x() + if right { dx } else { -dx },
+            home.y(),
+            home.width(),
+            home.height(),
+        )?;
+        let clip = travel > distance;
+        if clip || self.clipped {
+            let scale = self.image_scale;
+            let logical = |px: i64| {
+                (px * i64::from(scale.denominator())).div_euclid(i64::from(scale.numerator()))
+            };
+            let width = logical(i64::from(home.width()) - (travel - dx)).max(1);
+            let x = if right {
+                (logical(home.width().into()) - width).max(0)
+            } else {
+                0
+            };
+            let region = [PixelRect::new(x, 0, width as u32, self.size.1)?];
+            // Shape is optional. A server without it can still move to the edge.
+            self.clipped = ctx
+                .wait_future(
+                    native.shape_combine_region(clip.then_some(&region[..]), 0., 0.),
+                    NATIVE_TIMEOUT,
+                )?
+                .is_ok()
+                && clip;
+        }
+        if self.bounds != Some(rect) {
+            let adapter = self
+                .window
+                .native_adapter()
+                .ok_or("notification has no native owner")?;
+            ctx.wait_future(adapter.set_physical_bounds(Some(rect)), NATIVE_TIMEOUT)??;
+            self.bounds = Some(rect);
+        }
+        Ok(())
+    }
 }
 
 pub(super) struct NotificationHost {
     sender: Sender<Command>,
     receiver: Receiver<UiEvent>,
     thread: Option<std::thread::JoinHandle<()>>,
-    windows: RefCell<BTreeMap<u32, Bubble>>,
+    windows: RefCell<Vec<Live>>,
     appearance: RefCell<content::Appearance>,
 }
 
 impl Drop for NotificationHost {
     fn drop(&mut self) {
         let _ = self.sender.send(Command::Stop);
-        for bubble in self.windows.get_mut().values() {
-            bubble.resource_epoch.retire();
-            bubble.window.widget().destroy();
-        }
+        self.windows.get_mut().clear();
         if let Some(thread) = self.thread.take() {
             let _ = thread.join();
         }
@@ -139,7 +269,7 @@ impl NotificationHost {
             sender,
             receiver,
             thread,
-            windows: RefCell::new(BTreeMap::new()),
+            windows: Default::default(),
             appearance: Default::default(),
         })
     }
@@ -151,28 +281,32 @@ impl NotificationHost {
     }
 
     pub(super) fn redraw_color(&self) -> Result<()> {
-        for bubble in self.windows.borrow().values() {
+        for bubble in self
+            .windows
+            .borrow()
+            .iter()
+            .flat_map(|live| live.copies.values())
+        {
             bubble.window.widget().queue_draw()?;
         }
         Ok(())
     }
-    fn present(&self, app: &Rc<App>, notice: Notice, deadline: Option<Instant>) -> Result<()> {
+    fn present(
+        &self,
+        app: &Rc<App>,
+        notice: &Notice,
+        image_scale: hex_toolkit::ScaleFactor,
+        old: Option<Bubble>,
+    ) -> Result<Bubble> {
         let root = column();
         let image_root = WidgetBox::new(BoxOrientation::Vertical, 0);
-        let image_scale = notice
-            .position
-            .and_then(|p| app.display.get_monitor_at_point(p[0].into(), p[1].into()))
-            .or_else(|| app.display.get_primary_monitor())
-            .map(|m| m.snapshot().scale)
-            .unwrap_or_default();
         let appearance = self.appearance.borrow().clone();
         let provider = theme::provider(&appearance.theme, &app.directories)?;
         root.widget().set_name(Some("notification-content"))?;
         content::apply(&root.widget(), &provider)?;
-        let image = notice_image(app, &notice, image_scale).ok().flatten();
-        let (summary, body) = appearance.visible(&notice, image.is_some());
+        let image = notice_image(app, notice, image_scale).ok().flatten();
+        let (summary, body) = appearance.visible(notice, image.is_some());
         let ticket = notice.ticket;
-        let id = notice.id;
         if let Some(image) = image {
             add(&image_root, OwnedWidget::new(image), false)?;
         }
@@ -240,7 +374,8 @@ impl NotificationHost {
             .saturating_add(18 + 6 * actions_count)
             .clamp(80, 460);
         let size = (width as u32, height as u32);
-        let old = self.windows.borrow_mut().remove(&id);
+        let home = old.as_ref().and_then(|b| b.home);
+        let clipped = old.as_ref().is_some_and(|b| b.clipped);
         let (window, current) = match old {
             Some(old) => {
                 old.resource_epoch.retire();
@@ -314,7 +449,9 @@ impl NotificationHost {
                 let sender = self.sender.clone();
                 let live = current.clone();
                 window.widget().connect_changed(move |change| {
-                    if matches!(change, hex_toolkit::widget::WidgetChange::Destroyed) {
+                    if live.get().0 != 0
+                        && matches!(change, hex_toolkit::widget::WidgetChange::Destroyed)
+                    {
                         let _ = sender.send(Command::Close(live.get(), REASON_DISMISSED));
                     }
                 })?;
@@ -334,7 +471,6 @@ impl NotificationHost {
         if let Some(retired) = window.set_child(Some(&OwnedWidget::new(viewport)))? {
             retired.widget_state().destroy();
         }
-        window.widget().show_all()?;
         window.set_title(Some(&format!(
             "Notification {} — {DESKTOP_SESSION_NAME} · {}",
             notice.id,
@@ -343,169 +479,148 @@ impl NotificationHost {
                 .take(MAX_TITLE_CHARACTERS)
                 .collect::<String>()
         )))?;
-        self.windows.borrow_mut().insert(
-            notice.id,
-            Bubble {
-                window,
-                _links: links,
-                size,
-                provider,
-                current,
-                notice,
-                deadline,
-                bounds: None,
-                image_root,
-                image_scale,
-                resource_epoch: Default::default(),
-            },
-        );
-        Ok(())
+        Ok(Bubble {
+            window,
+            _links: links,
+            size,
+            provider,
+            current,
+            home,
+            bounds: None,
+            clipped,
+            image_scale,
+            resource_epoch: Default::default(),
+        })
+    }
+    fn pointer(app: &App) -> Option<(i64, i64)> {
+        let p = app
+            .runtime
+            .context()
+            .wait_future(app.display.get_native_pointer(), NATIVE_TIMEOUT)
+            .ok()?
+            .ok()?;
+        p.same_screen.then_some((p.root_x.into(), p.root_y.into()))
     }
     pub(super) fn poll(&self, app: &Rc<App>) -> Result<()> {
+        let mut windows = self.windows.borrow_mut();
         if self.finished() {
-            // Embedded mode releases the service without stopping the desktop.
             while self.receiver.try_recv().is_ok() {}
-            for (_, bubble) in std::mem::take(&mut *self.windows.borrow_mut()) {
-                bubble.resource_epoch.retire();
-                bubble.window.widget().destroy();
-            }
+            windows.clear();
             return Ok(());
         }
-        // Give the main loop a turn even when a client continually replaces a bubble.
+        let mut restyle = false;
         for event in self.receiver.try_iter().take(16) {
             match event {
-                UiEvent::Closed(id) => {
-                    if let Some(bubble) = self.windows.borrow_mut().remove(&id) {
-                        bubble.resource_epoch.retire();
-                        bubble.window.widget().destroy();
-                    }
-                }
+                UiEvent::Closed(id) => windows.retain(|w| w.notice.id != id),
                 UiEvent::Notify(notice) => {
                     let _ = self.sender.send(Command::Consumed);
-                    let deadline = (notice.timeout > 0)
-                        .then(|| Instant::now() + Duration::from_millis(notice.timeout as u64));
-                    self.present(app, notice, deadline)?;
+                    let life = lifetime::Life::new(notice.timeout, Instant::now());
+                    if let Some(w) = windows.iter_mut().find(|w| w.notice.id == notice.id) {
+                        w.life = life;
+                        w.notice = notice;
+                    } else {
+                        windows.push(Live {
+                            notice,
+                            life,
+                            pin: None,
+                            copies: BTreeMap::new(),
+                        });
+                    }
                 }
                 UiEvent::Appearance(style) => {
-                    self.appearance.replace(style);
-                    // Rebuild the visible view only. Preserve identity, timeout and audio.
-                    let notices: Vec<_> = self
-                        .windows
-                        .borrow()
-                        .values()
-                        .map(|b| (b.notice.clone(), b.deadline))
-                        .collect();
-                    for (n, deadline) in notices {
-                        self.present(app, n, deadline)?;
+                    let mut old = self.appearance.replace(style.clone());
+                    if old.layout.target != style.layout.target {
+                        for w in windows.iter_mut() {
+                            w.pin = None;
+                        }
                     }
+                    old.layout = style.layout;
+                    restyle |= old != style;
                 }
             }
         }
-        let mut windows = self.windows.borrow_mut();
-        let mut rows = BTreeMap::<String, u32>::new();
-        for bubble in windows.values_mut() {
-            if bubble
-                .deadline
-                .is_some_and(|deadline| Instant::now() >= deadline)
+        if windows.is_empty() {
+            return Ok(());
+        }
+        let pointer = Self::pointer(app);
+        let mut outputs = placement::outputs(app);
+        let layout = self.appearance.borrow().layout;
+        for w in windows.iter_mut() {
+            let hint = w.notice.position.map(|[x, y]| (x.into(), y.into()));
+            let selected = placement::select(&outputs, layout.target, &mut w.pin, pointer.or(hint));
+            if let [i] = selected.as_slice() {
+                let name = &outputs[*i].name;
+                if !w.copies.contains_key(name)
+                    && let Some((_, b)) = w.copies.pop_first()
+                {
+                    w.copies.insert(name.clone(), b);
+                }
+            }
+            w.copies.retain(|name, b| {
+                if selected.iter().any(|i| outputs[*i].name == *name) {
+                    true
+                } else {
+                    b.retire();
+                    false
+                }
+            });
+            for i in selected {
+                let output = &mut outputs[i];
+                let old = w.copies.remove(&output.name);
+                let mut b = match old {
+                    Some(b)
+                        if !restyle
+                            && b.current.get() == w.notice.ticket
+                            && b.image_scale == output.scale =>
+                    {
+                        b
+                    }
+                    old => self.present(app, &w.notice, output.scale, old)?,
+                };
+                let home = output.allocate(b.size, layout);
+                b.place(app, home, output.bounds)?;
+                w.copies.insert(output.name.clone(), b);
+            }
+        }
+        self.animate(app, &mut windows, pointer)
+    }
+    pub(super) fn tick(&self, app: &App) -> Result<()> {
+        let Ok(mut windows) = self.windows.try_borrow_mut() else {
+            return Ok(());
+        };
+        if windows.is_empty() {
+            return Ok(());
+        }
+        self.animate(app, &mut windows, Self::pointer(app))
+    }
+    fn animate(&self, app: &App, windows: &mut [Live], pointer: Option<(i64, i64)>) -> Result<()> {
+        let style = self.appearance.borrow();
+        let layout = style.layout;
+        let composited = app.display.get_default_screen().is_composited();
+        let opacity = if composited { style.opacity } else { 1. };
+        let now = Instant::now();
+        for w in windows {
+            let over = pointer.map(|p| {
+                w.copies
+                    .values()
+                    .any(|b| b.bounds.is_some_and(|r| placement::contains(r, p)))
+            });
+            match w
+                .life
+                .frame(now, over, opacity, composited && layout.fade, layout.slide)
             {
-                bubble.deadline = None;
-                let _ = self
-                    .sender
-                    .send(Command::Close(bubble.notice.ticket, REASON_EXPIRED));
-            }
-            let monitor = bubble
-                .notice
-                .position
-                .and_then(|position| {
-                    app.display
-                        .get_monitor_at_point(f64::from(position[0]), f64::from(position[1]))
-                })
-                .or_else(|| app.display.get_primary_monitor());
-            let Some(monitor) = monitor else {
-                bubble.resource_epoch.retire();
-                bubble.window.widget().hide()?;
-                bubble.bounds = None;
-                continue;
-            };
-            let snapshot = monitor.snapshot();
-            let native = bubble
-                .window
-                .widget()
-                .get_window()
-                .ok_or("notification window disappeared")?;
-            let opacity = if app.display.get_default_screen().is_composited() {
-                self.appearance.borrow().opacity
-            } else {
-                1.
-            };
-            if (bubble.window.widget().get_opacity() - opacity).abs() > 0.004 {
-                bubble.window.widget().set_opacity(opacity)?;
-                app.runtime
-                    .context()
-                    .wait_future(native.set_opacity(opacity), NATIVE_TIMEOUT)??;
-            }
-            let previous_scale = native.get_scale_factor();
-            native.set_scale_factor(snapshot.scale)?;
-            let viewport = match hex_toolkit::desktop_ui::OutputViewport::from_monitor(&snapshot) {
-                Ok(viewport) => viewport,
-                Err(_) => {
-                    bubble.resource_epoch.retire();
-                    bubble.window.widget().hide()?;
-                    bubble.bounds = None;
-                    continue;
+                lifetime::Frame::Close => {
+                    let _ = self
+                        .sender
+                        .send(Command::Close(w.notice.ticket, REASON_EXPIRED));
                 }
-            };
-            let row = rows.entry(snapshot.plug_name.clone()).or_insert(0_u32);
-            let Some(bounds) = viewport.notification(bubble.size, *row, BUBBLE_GAP as u32)? else {
-                bubble.resource_epoch.retire();
-                bubble.window.widget().hide()?;
-                bubble.bounds = None;
-                continue;
-            };
-            let binding = hex_toolkit::density_resources::RasterTarget::new(
-                native.native_window().id(),
-                app.runtime
-                    .context()
-                    .wait_future(native.get_parent(), NATIVE_TIMEOUT)??
-                    .map_or(0, |p| p.native_id()),
-                bounds,
-                snapshot.scale,
-            )?;
-            if bubble.resource_epoch.bind(binding)? {
-                bubble.window.widget().queue_draw()?;
-            }
-            if bubble.image_scale != snapshot.scale {
-                match notice_image(app, &bubble.notice, snapshot.scale) {
-                    Ok(next) => {
-                        for old in bubble.image_root.snapshot().children {
-                            bubble.image_root.remove(old.id)?;
-                            old.object.widget_state().destroy();
-                        }
-                        if let Some(image) = next {
-                            add(&bubble.image_root, OwnedWidget::new(image), false)?;
-                        }
-                    }
-                    Err(error) => {
-                        eprintln!("Hexface notification retained previous image: {error}")
+                lifetime::Frame::AwaitRemoval => (),
+                lifetime::Frame::Display { opacity, slide } => {
+                    for b in w.copies.values_mut() {
+                        b.draw_frame(app, layout, opacity, slide)?;
                     }
                 }
-                bubble.image_scale = snapshot.scale;
-                bubble.image_root.widget().show_all()?;
             }
-            if bubble.bounds != Some(bounds) || previous_scale != snapshot.scale {
-                let adapter = bubble
-                    .window
-                    .native_adapter()
-                    .ok_or("notification has no native owner")?;
-                app.runtime
-                    .context()
-                    .wait_future(adapter.set_physical_bounds(Some(bounds)), NATIVE_TIMEOUT)??;
-                bubble.bounds = Some(bounds);
-            }
-            bubble.window.widget().show()?;
-            *row = row
-                .saturating_add(bubble.size.1)
-                .saturating_add(BUBBLE_GAP as u32);
         }
         Ok(())
     }
@@ -769,11 +884,7 @@ fn parse(body: &[BusValue]) -> Result<Notice> {
         actions: parsed_actions,
         image,
         position: position[0].zip(position[1]).map(|(x, y)| [x, y]),
-        timeout: if *timeout == -1 {
-            DEFAULT_EXPIRE_MS
-        } else {
-            *timeout
-        },
+        timeout: *timeout,
         ticket: Ticket(*id, 0),
         app: normalized.desktop.clone().unwrap_or_else(|| app.clone()),
         hints: normalized,

@@ -553,6 +553,20 @@ fn run_host(
             }
         });
     }
+    if matches!(role, "session" | "notifications") {
+        let weak = Rc::downgrade(&app);
+        app.session_application.main_loop().timeout_add(25, move || {
+            let Some(app) = weak.upgrade() else { return false };
+            if !app.busy.replace(true) {
+                let result = app.notifications.tick(&app);
+                app.busy.set(false);
+                if result.is_err() {
+                    app.report(result);
+                }
+            }
+            true
+        })?;
+    }
     let weak = Rc::downgrade(&app);
     let failure = Rc::new(RefCell::new(None));
     let loop_failure = failure.clone();

@@ -497,19 +497,20 @@
       "source_files_verified": 578,
       "planned_contracts": 48,
       "milestones": 8,
-      "implementation_percent": 62.5,
-      "scope": "Private D-Bus, Xvfb and headless Sway checks passed. Output pixels, idle deadlines and rotation were exercised. Lock delegation used a mock provider. No physical sleep or authentication was tested.",
+      "implementation_percent": 75.0,
+      "scope": "Private D-Bus, Xvfb, headless Sway and temporary PAM policies passed scoped checks. Real credentials, session switching, logout and physical sleep remain untested.",
       "commands": [
         "python3 -B tools/build_hexface.py",
         "cargo test --offline --locked -p hex-power_management",
         "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
         "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug",
         "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug",
-        "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug --countdown"
+        "python3 -B hex-power_management/test_lock.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\"",
+        "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B hex-power_management/test_saver.py target/debug --wayland"
       ],
       "cargo_lock_sha256": "6dfffb37090468b1509833be1709067a72cced65ce86b593f46e47c14530c939",
-      "implemented_contracts": 30,
-      "source_commit": "fd526a499617a8fd1b9b6b365b47b0c4d3f2ce04",
+      "implemented_contracts": 36,
+      "source_commit": "03ce2051b34c8c7d3adbf527100cd2f1210f582f",
       "sdk_package": "libhextk-dev 0.5.0-1+hexface11",
       "build_profile": "Development profile with opt-level 2 for external dependencies, including HexTk.",
       "demo_observations": "Xvfb showed the desktop, panel and WM. Both launchers exited successfully with the previously recorded panel frame and WM ownership warnings.",
@@ -526,9 +527,9 @@
         "hexconf": "f14660cf1dd8ce4560dd3b1036c017e27a3dbcbb450a821db8919eb08edacc0d",
         "hexconfd": "1d459d541ba5b48b236099c367537c7e0e345249bf51bdbe6a8e34ad79f9ca78",
         "hexface-kiosk-query": "8f847e68668e323a7ca06fca2803d145fcf631d08e2fd1c15f8fc29a928f56e7",
-        "hex-power-manager": "ae9eae98c02f4ca7be094c5e3182781daa6dbb687e622bf008237a74f7564e26",
-        "hex-screensaver": "a125ba755d46cfee08d1b9bfc5303a2e015a8856bdfd6bdd4cbdeb9cd0286e10",
-        "hex-screensaver-command": "1733fc90b3a4d9deb6f427b00177db1aea8adab629ef6b4f6e7609c9df9daa05"
+        "hex-power-manager": "c3960df4551d437acd63f544d44b37d4cce31445ea8a44b34321033eaf1be9b4",
+        "hex-screensaver": "4509392820c0ff081f4772c4b204ec1272e01a7a7e080b064e26cec62518e0d7",
+        "hex-screensaver-command": "3aba613ab51c5220dba78fda3c6a4ee0e95c78faa69c4337d3edcce155303197"
       },
       "sdk_manifest_sha256": "a41e8c13a5f529d6d8c2734c02344288d45996aa351626492bdde6f76926682b",
       "sdk_checksum_manifest_sha256": "16a5e3132dc5d4dc2965e55a48d4122f7d5c5c22f22f0af24f794b35f76c1eef"

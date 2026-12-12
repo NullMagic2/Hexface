@@ -1346,10 +1346,10 @@
     },
     "hexface-core/src/utils.rs": {
       "path": "hexface-core/src/utils.rs",
-      "sha256": "fa9bf95b0b1a488bb301c3c0476c984a550e6aa469f6983d69652852f0b0d165",
+      "sha256": "ff5d0e188e8277fa955c62d1df67254fbf0906f2e6482a1c9f27a79176adc012",
       "anchors": [
         {
-          "line": 8,
+          "line": 13,
           "text": "pub fn command("
         }
       ]
@@ -2297,6 +2297,224 @@
         {
           "line": 11,
           "text": "fn main() -> ExitCode {"
+        }
+      ]
+    },
+    "hexface-core/src/utils/text.rs": {
+      "path": "hexface-core/src/utils/text.rs",
+      "sha256": "b20dc2a052fc2d7fcabe66f0e0fac0f23093fdb0f11bceae85e3534a511e836c",
+      "anchors": [
+        {
+          "line": 19,
+          "text": "pub fn expand_variables("
+        },
+        {
+          "line": 69,
+          "text": "pub fn expand_current(input: &str, overrides: &[(&str, &str)]) -> io::Result<String> {"
+        },
+        {
+          "line": 112,
+          "text": "pub fn remove_controls(text: &str, limit: Option<usize>) -> String {"
+        },
+        {
+          "line": 124,
+          "text": "pub fn prefix(text: &str, count: isize) -> &str {"
+        },
+        {
+          "line": 132,
+          "text": "pub fn quote_argument(value: &str) -> io::Result<String> {"
+        }
+      ]
+    },
+    "hexface-core/src/utils/desktop.rs": {
+      "path": "hexface-core/src/utils/desktop.rs",
+      "sha256": "0d7d66498a0c8259c0322a94fb6de53e2ddd0389ec09111ff37bb377e89b60d9",
+      "anchors": [
+        {
+          "line": 222,
+          "text": "pub fn parse_arguments("
+        },
+        {
+          "line": 9,
+          "text": "pub fn unescape_value(value: &str) -> String {"
+        },
+        {
+          "line": 50,
+          "text": "pub fn parse(command: &str) -> io::Result<Self> {"
+        },
+        {
+          "line": 73,
+          "text": "pub fn expand(&self, fields: &Fields<'_>) -> io::Result<Vec<String>> {"
+        },
+        {
+          "line": 79,
+          "text": "pub fn launch_plans(&self, fields: &Fields<'_>) -> io::Result<Vec<Vec<String>>> {"
+        },
+        {
+          "line": 195,
+          "text": "pub fn terminal_argv("
+        }
+      ]
+    },
+    "hexface-core/tests/launch.rs": {
+      "path": "hexface-core/tests/launch.rs",
+      "sha256": "dc7353a1dfe5810db351f282c3ae15ad737ddd5b718d743b6d493d08d3092305",
+      "anchors": [
+        {
+          "line": 143,
+          "text": "fn home_and_variables() -> io::Result<()> {"
+        },
+        {
+          "line": 176,
+          "text": "fn unicode_and_quotes() -> io::Result<()> {"
+        },
+        {
+          "line": 199,
+          "text": "fn desktop_field_arguments() -> io::Result<()> {"
+        },
+        {
+          "line": 246,
+          "text": "fn directory_and_thumbnail_identity() -> io::Result<()> {"
+        },
+        {
+          "line": 64,
+          "text": "fn approval_metadata() -> io::Result<()> {"
+        },
+        {
+          "line": 283,
+          "text": "fn spawn_feedback_and_completion() -> io::Result<()> {"
+        }
+      ]
+    },
+    "hexface-core/test_launch.py": {
+      "path": "hexface-core/test_launch.py",
+      "sha256": "dddbc3656e47b22c9e51e6b79d52daededfb0b597b120e98b0eafde7159f040c",
+      "anchors": [
+        {
+          "line": 48,
+          "text": "if mode == \"expand\":"
+        },
+        {
+          "line": 52,
+          "text": "elif mode == \"text\":"
+        },
+        {
+          "line": 64,
+          "text": "elif mode == \"desktop\":"
+        },
+        {
+          "line": 74,
+          "text": "elif mode == \"files\":"
+        },
+        {
+          "line": 80,
+          "text": "elif mode == \"approval\":"
+        },
+        {
+          "line": 17,
+          "text": "if mode == \"record\":"
+        }
+      ]
+    },
+    "hexface-core/src/utils/files.rs": {
+      "path": "hexface-core/src/utils/files.rs",
+      "sha256": "19bc5c3ac68c79a99c53827d2a789eb5724d8de4bba88beb784bc3ead531abe7",
+      "anchors": [
+        {
+          "line": 9,
+          "text": "pub fn mkdir_hierarchy(path: &Path, mode: u32) -> io::Result<()> {"
+        },
+        {
+          "line": 41,
+          "text": "pub fn shared_thumbnail_path(uri: &str, size: &str) -> io::Result<Option<PathBuf>> {"
+        },
+        {
+          "line": 61,
+          "text": "pub fn cache_paths(home: &Path, cache: &Path, size: &str, uri: &str) -> io::Result<[PathBuf; 2]> {"
+        }
+      ]
+    },
+    "hexface-core/src/utils/trust.rs": {
+      "path": "hexface-core/src/utils/trust.rs",
+      "sha256": "2dc47385a1da3099febe47428554fe682cb837d68a1cab9e6165facd56511f7f",
+      "anchors": [
+        {
+          "line": 113,
+          "text": "pub fn checksum(path: &Path) -> io::Result<String> {"
+        },
+        {
+          "line": 165,
+          "text": "impl MetadataStore for Gvfs {"
+        },
+        {
+          "line": 216,
+          "text": "pub fn set_trusted("
+        },
+        {
+          "line": 234,
+          "text": "pub fn is_trusted(store: &impl MetadataStore, path: &Path) -> io::Result<bool> {"
+        }
+      ]
+    },
+    "hexface-core/src/utils/launch.rs": {
+      "path": "hexface-core/src/utils/launch.rs",
+      "sha256": "3de8a29d43e4f9a1e0783be9a01b2967940537a827fc896d5315bc8ca26cc922",
+      "anchors": [
+        {
+          "line": 26,
+          "text": "pub fn wayland(client: &mut Client, receipt: Option<&InputReceipt>) -> io::Result<Self> {"
+        },
+        {
+          "line": 56,
+          "text": "pub fn command(argv: &[String], cwd: Option<&Path>) -> io::Result<Command> {"
+        },
+        {
+          "line": 99,
+          "text": "fn supervise(mut child: Child, feedback: Option<Feedback>) -> io::Result<ExitStatus> {"
+        },
+        {
+          "line": 118,
+          "text": "pub fn spawn(cmd: &mut Command, startup: Startup, feedback: Option<Feedback>) -> io::Result<Watch> {"
+        }
+      ]
+    },
+    "apps/hexface/src/panel_applications.rs": {
+      "path": "apps/hexface/src/panel_applications.rs",
+      "sha256": "37c3ff97f0ea4f5277f957555a00ca9ab8ccaa1edeb5b6131d831ebdb2c14dd2",
+      "anchors": [
+        {
+          "line": 1270,
+          "text": "let parsed = Exec::parse(exec.ok_or_else(|| invalid(\"missing Exec\"))?)?;"
+        }
+      ]
+    },
+    "hex-desktop/thumbnails.rs": {
+      "path": "hex-desktop/thumbnails.rs",
+      "sha256": "2c2087257454609b045869578a04118ec40fa3274d424c8a357ad6c97b117f54",
+      "anchors": [
+        {
+          "line": 559,
+          "text": "hexface_core::utils::files::cache_paths(home, cache, flavor, uri)"
+        }
+      ]
+    },
+    "hex-appfinder/wayland.rs": {
+      "path": "hex-appfinder/wayland.rs",
+      "sha256": "6f203d72781d2edcd1d458cb4b3b93a305eef427aa287be6928b54761517bbf6",
+      "anchors": [
+        {
+          "line": 529,
+          "text": "let context = hexface_core::utils::launch::Startup::wayland(&mut self.client, receipt)?;"
+        }
+      ]
+    },
+    "hex-appfinder/launch.rs": {
+      "path": "hex-appfinder/launch.rs",
+      "sha256": "8ef94d95a0bb3349fbc2a25319622996d6e234c83829d7fff0260303ed1a16da",
+      "anchors": [
+        {
+          "line": 361,
+          "text": "launch::spawn(cmd, context, feedback)?;"
         }
       ]
     }
@@ -4802,17 +5020,51 @@
           "anchor": 1
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-core/src/utils/text.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/utils/text.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-core/src/utils/desktop.rs",
+          "anchor": 0
+        }
+      ],
       "trigger": "A launcher or configuration field contains a variable or tilde.",
       "expected": "Expand supported variables and home shortcuts consistently across applications.",
       "edge_cases": "Handle unknown names, quoted text and non-home tildes without running a shell.",
-      "rust_plan": "Share one resolver with explicit environment and home directory inputs.",
+      "rust_plan": "Accept explicit environment and home lookups. Keep the Run dialog’s quoting and assignment rules separate.",
       "acceptance": "Compare escaped, unset and repeated variables and a mixed literal path against the utility library.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/tests/launch.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/test_launch.py",
+          "anchor": 0
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Expand supported variables and home shortcuts consistently across applications."
+      "comment": "Resolve home paths and variables in one pass. Unknown users stay literal and missing variables expand to empty strings.",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface --test panel_applications --test hex_desktop_thumbnails",
+          "cargo test --offline --locked -p hexface --lib launcher::launch",
+          "python3 -B tools/build_hexface.py",
+          "python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --launch",
+          "python3 tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- python3 apps/hexface/tests/fixtures/appfinder_wayland.py target/debug/hex-appfinder",
+          "python3 tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- python3 apps/hexface/tests/fixtures/appfinder_wayland.py target/debug/hex-appfinder --limited"
+        ],
+        "scope": "HC01–HC42 passed scoped checks with installed HexTk +hexface8. M07 compared libxfce4util, private GVFS metadata and Appfinder launches on X11 and Wayland. Testing earns no implementation credit."
+      }
     },
     {
       "id": "HC38",
@@ -4836,17 +5088,51 @@
           "anchor": 0
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-core/src/utils/text.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-core/src/utils/text.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hexface-core/src/utils/text.rs",
+          "anchor": 4
+        }
+      ],
       "trigger": "A menu label or command contains non-ASCII text, quotes or whitespace.",
       "expected": "Remove unwanted controls, truncate at character boundaries and quote arguments safely.",
       "edge_cases": "Retain valid multibyte characters and preserve empty arguments.",
-      "rust_plan": "Provide bounded text and quoting helpers for all Core callers.",
+      "rust_plan": "Keep the reference byte limit for control replacement and character count for truncation. Bound quoted output.",
       "acceptance": "Compare control characters, emoji, empty strings and nested quotes using a harmless argv recorder.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/tests/launch.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-core/test_launch.py",
+          "anchor": 1
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Remove unwanted controls, truncate at character boundaries and quote arguments safely."
+      "comment": "Replace control characters with spaces and truncate at Unicode boundaries. Quoting preserves empty and nested arguments.",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface --test panel_applications --test hex_desktop_thumbnails",
+          "cargo test --offline --locked -p hexface --lib launcher::launch",
+          "python3 -B tools/build_hexface.py",
+          "python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --launch",
+          "python3 tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- python3 apps/hexface/tests/fixtures/appfinder_wayland.py target/debug/hex-appfinder",
+          "python3 tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- python3 apps/hexface/tests/fixtures/appfinder_wayland.py target/debug/hex-appfinder --limited"
+        ],
+        "scope": "HC01–HC42 passed scoped checks with installed HexTk +hexface8. M07 compared libxfce4util, private GVFS metadata and Appfinder launches on X11 and Wayland. Testing earns no implementation credit."
+      }
     },
     {
       "id": "HC39",
@@ -4867,17 +5153,59 @@
           "anchor": 3
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-core/src/utils/desktop.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-core/src/utils/desktop.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-core/src/utils/desktop.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hexface-core/src/utils/desktop.rs",
+          "anchor": 4
+        },
+        {
+          "file": "apps/hexface/src/panel_applications.rs",
+          "anchor": 0
+        }
+      ],
       "trigger": "A launcher starts an application with one or more selections.",
       "expected": "Expand desktop entry field codes for files, URIs, icons and names.",
       "edge_cases": "Preserve argument boundaries and upstream behavior for missing inputs and literal percent signs.",
-      "rust_plan": "Parse the desktop Exec grammar once and return explicit arguments to the launcher.",
+      "rust_plan": "Parse Exec before substitution. Use HexTk for local URI conversion. Reject malformed fields in panel launch plans.",
       "acceptance": "Compare recorded argument lists for local and remote selections, spaces, percent signs and empty input.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/tests/launch.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-core/test_launch.py",
+          "anchor": 2
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Expand desktop entry field codes for files, URIs, icons and names."
+      "comment": "Expand file, URI, icon and name fields as separate arguments. The panel opens single-file launchers once per item.",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface --test panel_applications --test hex_desktop_thumbnails",
+          "cargo test --offline --locked -p hexface --lib launcher::launch",
+          "python3 -B tools/build_hexface.py",
+          "python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --launch",
+          "python3 tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- python3 apps/hexface/tests/fixtures/appfinder_wayland.py target/debug/hex-appfinder",
+          "python3 tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- python3 apps/hexface/tests/fixtures/appfinder_wayland.py target/debug/hex-appfinder --limited"
+        ],
+        "scope": "HC01–HC42 passed scoped checks with installed HexTk +hexface8. M07 compared libxfce4util, private GVFS metadata and Appfinder launches on X11 and Wayland. Testing earns no implementation credit."
+      }
     },
     {
       "id": "HC40",
@@ -4897,17 +5225,55 @@
           "anchor": 1
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-core/src/utils/files.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/utils/files.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-core/src/utils/files.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hex-desktop/thumbnails.rs",
+          "anchor": 0
+        }
+      ],
       "trigger": "An application requests a cache or thumbnail location.",
       "expected": "Create directory hierarchies and derive compatible shared thumbnail paths.",
       "edge_cases": "Report a non-directory parent and distinguish local from remote file identities.",
-      "rust_plan": "Share path creation and thumbnail naming with desktop and history consumers.",
+      "rust_plan": "Use the entire URI for personal caches. Resolve shared paths only for local files and validate the size directory.",
       "acceptance": "Compare paths for escaped file names, repeated creation and a parent that is a regular file.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/tests/launch.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hexface-core/test_launch.py",
+          "anchor": 3
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Create directory hierarchies and derive compatible shared thumbnail paths."
+      "comment": "Create directories repeatedly and detect blocked parents. Shared thumbnail paths use the escaped relative file name.",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface --test panel_applications --test hex_desktop_thumbnails",
+          "cargo test --offline --locked -p hexface --lib launcher::launch",
+          "python3 -B tools/build_hexface.py",
+          "python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --launch",
+          "python3 tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- python3 apps/hexface/tests/fixtures/appfinder_wayland.py target/debug/hex-appfinder",
+          "python3 tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- python3 apps/hexface/tests/fixtures/appfinder_wayland.py target/debug/hex-appfinder --limited"
+        ],
+        "scope": "HC01–HC42 passed scoped checks with installed HexTk +hexface8. M07 compared libxfce4util, private GVFS metadata and Appfinder launches on X11 and Wayland. Testing earns no implementation credit."
+      }
     },
     {
       "id": "HC41",
@@ -4931,17 +5297,55 @@
           "anchor": 2
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-core/src/utils/trust.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/utils/trust.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-core/src/utils/trust.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-core/src/utils/trust.rs",
+          "anchor": 3
+        }
+      ],
       "trigger": "A user marks a file trusted and later edits or replaces it.",
       "expected": "Treat a changed launcher as untrusted until its content is approved again.",
       "edge_cases": "Missing metadata support must never grant trust automatically.",
-      "rust_plan": "Keep checksum computation and metadata storage separate and return an explicit unsupported result.",
+      "rust_plan": "Compare the reviewed SHA-256 with current content before writing the XFCE metadata key. Check again on every trust query.",
       "acceptance": "Compare trusted, edited and replaced fixtures with and without metadata support. Do not execute them.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/tests/launch.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hexface-core/test_launch.py",
+          "anchor": 4
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Treat a changed launcher as untrusted until its content is approved again."
+      "comment": "Changed launcher content loses approval. Unavailable GVFS metadata returns an explicit unsupported error.",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface --test panel_applications --test hex_desktop_thumbnails",
+          "cargo test --offline --locked -p hexface --lib launcher::launch",
+          "python3 -B tools/build_hexface.py",
+          "python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --launch",
+          "python3 tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- python3 apps/hexface/tests/fixtures/appfinder_wayland.py target/debug/hex-appfinder",
+          "python3 tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- python3 apps/hexface/tests/fixtures/appfinder_wayland.py target/debug/hex-appfinder --limited"
+        ],
+        "scope": "HC01–HC42 passed scoped checks with installed HexTk +hexface8. M07 compared libxfce4util, private GVFS metadata and Appfinder launches on X11 and Wayland. Testing earns no implementation credit."
+      }
     },
     {
       "id": "HC42",
@@ -4966,17 +5370,67 @@
           "anchor": 2
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-core/src/utils/desktop.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hexface-core/src/utils/launch.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/utils/launch.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-core/src/utils/launch.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-core/src/utils/launch.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hex-appfinder/wayland.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-appfinder/launch.rs",
+          "anchor": 0
+        }
+      ],
       "trigger": "A user launches an app directly, through a terminal or from an action.",
       "expected": "Carry working directory, environment and startup context into a child process.",
       "edge_cases": "Handle a missing executable, short-lived child or lost startup feedback without duplicate completion.",
-      "rust_plan": "Share process supervision and startup context. Use compositor activation on Wayland when available.",
+      "rust_plan": "Pass fresh X11 startup IDs or HexTk Wayland tokens. Reserve a watcher before launch and reap the child even if the caller leaves.",
       "acceptance": "Capture argv, environment and working directory in a fixture. Check failed spawn and exactly one child completion.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/tests/launch.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hexface-core/test_launch.py",
+          "anchor": 5
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Carry working directory, environment and startup context into a child process."
+      "comment": "Launch directly, through a terminal or from an action. Startup feedback can expire before the single exit notification.",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface --test panel_applications --test hex_desktop_thumbnails",
+          "cargo test --offline --locked -p hexface --lib launcher::launch",
+          "python3 -B tools/build_hexface.py",
+          "python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --launch",
+          "python3 tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- python3 apps/hexface/tests/fixtures/appfinder_wayland.py target/debug/hex-appfinder",
+          "python3 tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- python3 apps/hexface/tests/fixtures/appfinder_wayland.py target/debug/hex-appfinder --limited"
+        ],
+        "scope": "HC01–HC42 passed scoped checks with installed HexTk +hexface8. M07 compared libxfce4util, private GVFS metadata and Appfinder launches on X11 and Wayland. Testing earns no implementation credit."
+      }
     },
     {
       "id": "HC43",
@@ -5688,19 +6142,19 @@
   "presentation": {
     "title": "hexface-core milestone report",
     "browser_title": "hexface-core · U05 milestones",
-    "subtitle": "Core now locates desktop resources, saves user settings over system defaults and checks kiosk permissions for the session. File handling, text and application launch are next.",
+    "subtitle": "The panel and Appfinder now share command parsing and process supervision. Core also checks launcher approvals and computes thumbnail paths. Shared HexTk controls and dialogs are next.",
     "summary_heading": "Implementation by milestone",
     "section_label": "Milestone",
     "search_placeholder": "Try HC01, property locks, shortcuts, rollback…",
-    "scoring_note": "36 of 60 goals complete across 10 milestones. Testing earns no implementation credit.",
+    "scoring_note": "42 of 60 goals complete across 10 milestones. Testing earns no implementation credit.",
     "focus_cards": [
       {
         "area": "M01 · Configuration service and D-Bus",
         "description": "Start hexconfd and read or write a typed property on a private bus."
       },
       {
-        "area": "M06 · Resource lookup, RC files and kiosk rules",
-        "description": "Inspect XDG paths, layered RC edits, localized resources and kiosk permissions."
+        "area": "M07 · Files, text and application launch",
+        "description": "Inspect field codes, file identities, approval checks and startup feedback on X11 and Wayland."
       },
       {
         "area": "M10 · Desktop services and deployment",
@@ -5712,11 +6166,11 @@
     "Package layout and first deliverable": [
       "One hexface-core package provides the hexface_core library and three commands, hexconf, hexconfd and hexface-kiosk-query.",
       "Use --memory for demos. For XML tests, isolate the session bus and XDG configuration roots. Run hexface-core/test_lifecycle.py to compare change delivery and file recovery.",
-      "Keep the existing desktop provider in place until managed deployment. Continue with HC37–HC42 for file handling, text and application launch."
+      "Keep the existing desktop provider in place until managed deployment. Continue with HC43–HC48 for shared HexTk controls and dialogs."
     ],
     "What can be reused": [
       "F03 already provides a typed HexTk client. It talks to xfconfd, which still owns persistence, policy and notifications. Reuse the installed SDK without copying its sources into Core.",
-      "D02 provides a settings editor and D12 handles application shortcuts. The session manager uses the Core kiosk reader."
+      "The panel and Appfinder share Core launch helpers. The desktop uses Core thumbnail naming and the session uses Core kiosk policy."
     ],
     "Compatibility boundaries": [
       "Keep the D-Bus name, method signatures, channel file format and lock behavior compatible. Preserve existing C libraries for consumers that still link them.",
@@ -5730,10 +6184,10 @@
   },
   "validation_summary": {
     "date": "2026-12-12",
-    "scope": "HC01–HC36 passed scoped checks with installed HexTk +hexface8. M06 compared temporary profiles with libxfce4util 4.20.1 and xfce4-kiosk-query. Testing earns no implementation credit.",
+    "scope": "HC01–HC42 passed scoped checks with installed HexTk +hexface8. M07 compared libxfce4util, private GVFS metadata and Appfinder launches on X11 and Wayland. Testing earns no implementation credit.",
     "testing_counts": false,
     "implementation_credit_from_validation": 0,
-    "passed_scenarios": 36,
+    "passed_scenarios": 42,
     "failed_scenarios": 0,
     "suites": {
       "M01": 6,
@@ -5741,7 +6195,8 @@
       "M03": 6,
       "M04": 6,
       "M05": 6,
-      "M06": 6
+      "M06": 6,
+      "M07": 6
     },
     "checks": [
       "Headless startup, competing providers, disconnect and Xfconf introspection.",
@@ -5755,7 +6210,9 @@
       "Compared both command lines on both providers, including typed values, locked resets, two monitors, interruption and connection loss.",
       "Built the reference GIO module in a temporary directory. Verified schema defaults, delayed changes, local echo filtering and unsubscription.",
       "Compared resource ordering, nested overrides, translated RC entries and layered defaults. Checked rollback, conflicts and protected saves.",
-      "Compared localized paths and kiosk decisions with the reference implementation. Checked both byte orders for message catalogs and session admission."
+      "Compared localized paths and kiosk decisions with the reference implementation. Checked both byte orders for message catalogs and session admission.",
+      "Compared text, Exec arguments and thumbnail paths against libxfce4util. Checked GVFS approval in both directions and a local-only backend.",
+      "Verified one child completion after feedback timeout. Exercised actions and terminal launch under Xvfb, and Wayland activation with and without compositor support."
     ]
   }
 }

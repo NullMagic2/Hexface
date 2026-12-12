@@ -3387,7 +3387,7 @@
     },
     "hex-desktop/thumbnails.rs": {
       "path": "hex-desktop/thumbnails.rs",
-      "sha256": "21dfc69f7c6f0a5546a1f6532e2fd2ce10b8f42ba38ff9945b65d8f6fa16ef7d",
+      "sha256": "2c2087257454609b045869578a04118ec40fa3274d424c8a357ad6c97b117f54",
       "anchors": [
         {
           "text": "pub struct Input",
@@ -3411,11 +3411,11 @@
         },
         {
           "text": "fn cached(",
-          "line": 571
+          "line": 561
         },
         {
           "text": "pub fn md5(",
-          "line": 625
+          "line": 614
         },
         {
           "text": "pub fn raster_edge",
@@ -4877,7 +4877,7 @@
     },
     "apps/hexface/src/panel_applications.rs": {
       "path": "apps/hexface/src/panel_applications.rs",
-      "sha256": "7197a73e1126203165778bf4edae32064a2a9b37f32491a88798ec2d4bbd03aa",
+      "sha256": "37c3ff97f0ea4f5277f957555a00ca9ab8ccaa1edeb5b6131d831ebdb2c14dd2",
       "anchors": [
         {
           "text": "let reserved =",
@@ -4885,7 +4885,7 @@
         },
         {
           "text": "pub fn execute_plan_with_context",
-          "line": 1397
+          "line": 1300
         }
       ]
     },

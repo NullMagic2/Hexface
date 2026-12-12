@@ -3211,7 +3211,7 @@
     },
     "apps/hexface/src/panel_applications.rs": {
       "path": "apps/hexface/src/panel_applications.rs",
-      "sha256": "7197a73e1126203165778bf4edae32064a2a9b37f32491a88798ec2d4bbd03aa",
+      "sha256": "37c3ff97f0ea4f5277f957555a00ca9ab8ccaa1edeb5b6131d831ebdb2c14dd2",
       "anchors": [
         {
           "text": "impl MenuInventory {",
@@ -3231,7 +3231,7 @@
         },
         {
           "text": "pub fn execute_plan(",
-          "line": 1393
+          "line": 1296
         }
       ]
     },
@@ -7109,7 +7109,7 @@
     },
     "reports/hexface-session-milestones.json": {
       "path": "reports/hexface-session-milestones.json",
-      "sha256": "600439338872a695dfaffe88a61d8d2c4610e31f35134ee1aa4255089f5d6c82",
+      "sha256": "602f4d561e1bdbbe7041f275d63d6566a6e01831089c8909536557eda1555270",
       "anchors": [
         {
           "text": "\"id\": \"SM01\"",
@@ -7679,7 +7679,7 @@
     },
     "reports/hex-desktop-milestones.json": {
       "path": "reports/hex-desktop-milestones.json",
-      "sha256": "771edd850715f0bcdf522869f6e43db82b7207dfc0e9cfee4b4095d9e9b04e71",
+      "sha256": "b2103250c6834a5130d52cc8f81c200b08c0613440129a2fc0ea0785a9c97ef4",
       "anchors": [
         {
           "text": "\"scope\":",
@@ -7798,7 +7798,7 @@
     },
     "reports/hex-appfinder-milestones.json": {
       "path": "reports/hex-appfinder-milestones.json",
-      "sha256": "3324c4d97f595b9d7dc0461842efaef7fd34e8c1ed8ea066d47dada2c8bf5b17",
+      "sha256": "1d5278380cbac4a586b6aa80e1dc9b14dd2a5465ca311e618c9a9188dd8efc51",
       "anchors": [
         {
           "text": "\"desktop_name\": \"hex-appfinder\",",
@@ -7828,7 +7828,7 @@
     },
     "apps/hexface/tests/fixtures/appfinder.py": {
       "path": "apps/hexface/tests/fixtures/appfinder.py",
-      "sha256": "f05c20d3183dd1e49d89417b30b51831430a41673018effe47e6139ad1fb8ccd",
+      "sha256": "82a29fb96d1efaee8849abcafcb880fb282bb3feb33d439e7b9d24323bb46152",
       "anchors": [
         {
           "text": "print(\"AF04: simultaneous election, forwarding, standalone and restart\", flush=True)",
@@ -7848,19 +7848,19 @@
         },
         {
           "text": "print(\"AF30: replaced and empty startup IDs, two displays and removed display\", flush=True)",
-          "line": 1026
+          "line": 1030
         },
         {
           "text": "print(\"AF36: cancel, unwritable storage, hide and restore system and local entries\", flush=True)",
-          "line": 1316
+          "line": 1320
         },
         {
           "text": "print(\"AF42: singleton, dependent controls, help and focus return\", flush=True)",
-          "line": 1471
+          "line": 1475
         },
         {
           "text": "print(\"AF47: panel modes, compatibility CLI, owner launch and restart\", flush=True)",
-          "line": 1626
+          "line": 1630
         }
       ]
     },
@@ -7916,7 +7916,7 @@
     },
     "hex-appfinder/launch.rs": {
       "path": "hex-appfinder/launch.rs",
-      "sha256": "fa2404b4cca64e41e319e2028126bd499a6afaddb6b23bbdd9cef4ce68cf4185",
+      "sha256": "8ef94d95a0bb3349fbc2a25319622996d6e234c83829d7fff0260303ed1a16da",
       "anchors": [
         {
           "text": "pub(super) fn dispatch_submit(&self, app: &Rc<App>, model: &Catalog) -> Result<()> {",
@@ -7970,7 +7970,7 @@
     },
     "hex-appfinder/wayland.rs": {
       "path": "hex-appfinder/wayland.rs",
-      "sha256": "5ac281eda3622ddfa89b999ea2f395966a93ad26fe045453bcac21abd5782f35",
+      "sha256": "6f203d72781d2edcd1d458cb4b3b93a305eef427aa287be6928b54761517bbf6",
       "anchors": [
         {
           "text": "fn activate(&mut self, i: usize, edit: bool, receipt: Option<&InputReceipt>) -> Result<bool> {",
@@ -8598,6 +8598,54 @@
         {
           "line": 329,
           "text": "fn kiosk_query_and_real_identity() -> io::Result<()> {"
+        }
+      ]
+    },
+    "hexface-core/src/utils/desktop.rs": {
+      "path": "hexface-core/src/utils/desktop.rs",
+      "sha256": "0d7d66498a0c8259c0322a94fb6de53e2ddd0389ec09111ff37bb377e89b60d9",
+      "anchors": [
+        {
+          "line": 79,
+          "text": "pub fn launch_plans(&self, fields: &Fields<'_>) -> io::Result<Vec<Vec<String>>> {"
+        }
+      ]
+    },
+    "hexface-core/src/utils/trust.rs": {
+      "path": "hexface-core/src/utils/trust.rs",
+      "sha256": "2dc47385a1da3099febe47428554fe682cb837d68a1cab9e6165facd56511f7f",
+      "anchors": [
+        {
+          "line": 234,
+          "text": "pub fn is_trusted(store: &impl MetadataStore, path: &Path) -> io::Result<bool> {"
+        }
+      ]
+    },
+    "hexface-core/src/utils/launch.rs": {
+      "path": "hexface-core/src/utils/launch.rs",
+      "sha256": "3de8a29d43e4f9a1e0783be9a01b2967940537a827fc896d5315bc8ca26cc922",
+      "anchors": [
+        {
+          "line": 118,
+          "text": "pub fn spawn(cmd: &mut Command, startup: Startup, feedback: Option<Feedback>) -> io::Result<Watch> {"
+        }
+      ]
+    },
+    "hexface-core/tests/launch.rs": {
+      "path": "hexface-core/tests/launch.rs",
+      "sha256": "dc7353a1dfe5810db351f282c3ae15ad737ddd5b718d743b6d493d08d3092305",
+      "anchors": [
+        {
+          "line": 199,
+          "text": "fn desktop_field_arguments() -> io::Result<()> {"
+        },
+        {
+          "line": 64,
+          "text": "fn approval_metadata() -> io::Result<()> {"
+        },
+        {
+          "line": 283,
+          "text": "fn spawn_feedback_and_completion() -> io::Result<()> {"
         }
       ]
     }
@@ -17588,7 +17636,7 @@
       "edge_cases": "Respect existing providers and C clients. Keep user data recoverable when switching back.",
       "status": "partial",
       "priority": "P0",
-      "rust_plan": "M01–M06 cover settings, clients, resource lookup and kiosk policy. M07–M10 cover file helpers, application launch, UI and deployment.",
+      "rust_plan": "M01–M07 cover settings, resources, policy, files and application launch. M08–M10 cover HexTk controls, shortcuts and deployment.",
       "rust_refs": [
         {
           "file": "reference/sdk-review/src/desktop_scale_bridge.rs",
@@ -17661,6 +17709,18 @@
         {
           "file": "hexface-core/src/utils/kiosk.rs",
           "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/utils/desktop.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/utils/trust.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/utils/launch.rs",
+          "anchor": 0
         }
       ],
       "acceptance": "Compare both providers on private buses and copied profiles. Check upgrades and rollback across Hexface consumers.",
@@ -17724,6 +17784,18 @@
         {
           "file": "hexface-core/tests/utilities.rs",
           "anchor": 2
+        },
+        {
+          "file": "hexface-core/tests/launch.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/tests/launch.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-core/tests/launch.rs",
+          "anchor": 2
         }
       ],
       "depends_on": [
@@ -17732,15 +17804,18 @@
       ],
       "contract_kind": "upstream-parity",
       "verification": "scoped-passed",
-      "comment": "Core has 36 of 60 goals complete (60%). It now handles resources, layered RC files, localization and kiosk rules.",
+      "comment": "Core has 42 of 60 goals complete (70%). The panel and Appfinder share launch helpers. Shared controls and dialogs are next.",
       "validation": {
         "commands": [
           "cargo test --offline --locked -p hexface-core",
-          "cargo test --offline --locked -p hexface --test session_manager --test session_preferences",
-          "cargo test --offline --locked -p hexface --test session_manager_native kiosk",
-          "python3 -B tools/build_hexface.py"
+          "cargo test --offline --locked -p hexface --test panel_applications --test hex_desktop_thumbnails",
+          "cargo test --offline --locked -p hexface --lib launcher::launch",
+          "python3 -B tools/build_hexface.py",
+          "python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --launch",
+          "python3 tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- python3 apps/hexface/tests/fixtures/appfinder_wayland.py target/debug/hex-appfinder",
+          "python3 tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- python3 apps/hexface/tests/fixtures/appfinder_wayland.py target/debug/hex-appfinder --limited"
         ],
-        "scope": "HC01–HC36 passed scoped checks with installed HexTk +hexface8. M06 compared temporary profiles with libxfce4util 4.20.1 and xfce4-kiosk-query. Testing earns no implementation credit."
+        "scope": "HC01–HC42 passed scoped checks with installed HexTk +hexface8. M07 compared libxfce4util, private GVFS metadata and Appfinder launches on X11 and Wayland. Testing earns no implementation credit."
       }
     },
     {
@@ -17813,7 +17888,7 @@
   ],
   "guidance": {
     "Implementation sequence": [
-      "1. Continue U05 with file handling, text and application launch in HC37–HC42. Inventory U06–U08 separately.",
+      "1. Continue U05 with shared HexTk controls and dialogs in HC43–HC48. Inventory U06–U08 separately.",
       "2. Implement the Rust Wayland compositor and floating window manager in DP02–DP03. Reuse the existing snapping, scale and color policies in DP04–DP06.",
       "3. Move the panel, plugins and settings to native Wayland in DP07–DP08. Finish desktop consumers and session restore in DP09–DP10. Keep both login choices available.",
       "4. Integrate optional XWayland compatibility in XW01. Qualify X11, native Wayland and XWayland separately before promoting the Wayland login to the default."
@@ -17985,7 +18060,7 @@
       "U02 pins xfdesktop 4.20.3 with 337 source files and five bundled interfaces. See the desktop report for XD01–XD64 evidence.",
       "U03 covers 48 goals. Private X11, native Wayland and nested XWayland checks earn no implementation credit.",
       "U04 covers 48 goals. M01–M08 passed scoped checks. M08 used installed HexTk +hexface7 with private X11, XWayland and Sway. Hardware and release qualification remain separate.",
-      "U05 covers 927 source files. HC01–HC36 passed scoped checks with installed HexTk +hexface8. M06 compared temporary profiles with libxfce4util 4.20.1 and xfce4-kiosk-query. Testing earns no implementation credit."
+      "U05 covers 927 source files. HC01–HC42 passed scoped checks with installed HexTk +hexface8. M07 compared libxfce4util, private GVFS metadata and Appfinder launches on X11 and Wayland. Testing earns no implementation credit."
     ],
     "scope": "The original session run covered 313 checks across 22 suites. Component reports document later checks separately. Notification checks used private X11, XWayland and Wayland sessions with HexTk +hexface7. Physical login and release qualification remain open."
   },
@@ -18013,7 +18088,7 @@
     }
   ],
   "presentation": {
-    "scoring_note": "92 of 96 contracts complete. U05 earns partial credit here. Its Core report tracks 36 of 60 goals complete. U06–U08 await discovery. Testing is excluded.",
+    "scoring_note": "92 of 96 contracts complete. U05 earns partial credit here. Its Core report tracks 42 of 60 goals complete. U06–U08 await discovery. Testing is excluded.",
     "summary_heading": "Original XFCE behavior inventory",
     "subtitle": "One Rust desktop with two supported login targets. Follow the X11 and native Wayland roadmap, then explore the original behavior contracts.",
     "focus_cards": [

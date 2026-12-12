@@ -1,0 +1,1662 @@
+{
+  "schema_version": 1,
+  "component": "hexface-notications",
+  "upstream": "xfce4-notifyd",
+  "download_date": "2026-12-12",
+  "baseline": {
+    "id": "notifyd",
+    "directory": "xfce4-notifyd-0.9.7",
+    "version": "0.9.7",
+    "root": "reference/upstream/xfce4-notifyd-0.9.7",
+    "archive": "reference/downloads/xfce4-notifyd-0.9.7.tar.bz2",
+    "archive_sha256": "170d18fd5f40cce823ffc7ae3d7e21644007c3f45808ab4835f0401d21b3516a",
+    "url": "https://archive.xfce.org/src/apps/xfce4-notifyd/0.9/xfce4-notifyd-0.9.7.tar.bz2"
+  },
+  "official_release_index": "https://archive.xfce.org/src/apps/xfce4-notifyd/0.9/",
+  "selection_reason": "Upstream version matching the installed Ubuntu 0.9.7-2build1 package. Distribution patches are outside this source baseline.",
+  "transport": "Official Xfce HTTPS archive via archive.al-us.xfce.org. SHA-256 matched the Ubuntu source descriptor. No detached signature verification.",
+  "checksum_reference": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-notifyd/xfce4-notifyd_0.9.7-2build1.dsc",
+  "archive_bytes": 769085,
+  "extraction": "Regular source files only. Every extracted file was compared with the archive. No upstream code was run.",
+  "license_reference": "See COPYING and individual file notices. meson.build declares GPL-2.0-or-later. xfce4-notifyd/main.c specifies GPL version 2 only.",
+  "upstream_build_requirements": {
+    "canberra": ">= 0.30",
+    "glib": ">= 2.68.0",
+    "gtk": ">= 3.22.0",
+    "gtk-layer-shell": ">= 0.7.0",
+    "libnotify": ">= 0.7.0",
+    "libx11": ">= 1.6.7",
+    "sqlite": ">= 3.34",
+    "systemd": ">= 245",
+    "xfce4": ">= 4.18.0"
+  },
+  "upstream_build_manifest": "meson.build",
+  "feature_options": "meson_options.txt",
+  "entry_points": [
+    "xfce4-notifyd",
+    "xfce4-notifyd-config",
+    "notification-plugin"
+  ],
+  "desktop_files": [
+    "panel-plugin/notification-plugin.desktop.in",
+    "xfce4-notifyd-config/xfce4-notifyd-config.desktop.in",
+    "xfce4-notifyd/xfce4-notifyd.desktop.in"
+  ],
+  "activation_files": [
+    "xfce4-notifyd/xfce4-notifyd.desktop.in",
+    "xfce4-notifyd/xfce4-notifyd.service.in",
+    "xfce4-notifyd/org.xfce.xfce4-notifyd.Notifications.service.in",
+    "xfce4-notifyd/org.xfce.xfce4-notifyd.Notifyd.service.in"
+  ],
+  "options": {
+    "xfce4-notifyd": [
+      "--version",
+      "-V"
+    ],
+    "xfce4-notifyd-config": [
+      "--version",
+      "-V",
+      "--socket-id",
+      "-s"
+    ]
+  },
+  "dbus_interfaces": [
+    {
+      "bus": "session",
+      "service": "org.freedesktop.Notifications",
+      "path": "/org/freedesktop/Notifications",
+      "interface": "org.freedesktop.Notifications",
+      "source": "xfce4-notifyd/xfce-notify-fdo-dbus.xml",
+      "methods": [
+        {
+          "name": "GetCapabilities",
+          "input_signature": "",
+          "output_signature": "as"
+        },
+        {
+          "name": "Notify",
+          "input_signature": "susssasa{sv}i",
+          "output_signature": "u"
+        },
+        {
+          "name": "CloseNotification",
+          "input_signature": "u",
+          "output_signature": ""
+        },
+        {
+          "name": "GetServerInformation",
+          "input_signature": "",
+          "output_signature": "ssss"
+        }
+      ],
+      "signals": [
+        {
+          "name": "NotificationClosed",
+          "signature": "uu"
+        },
+        {
+          "name": "ActionInvoked",
+          "signature": "us"
+        }
+      ]
+    },
+    {
+      "bus": "session",
+      "service": "org.freedesktop.Notifications",
+      "path": "/org/freedesktop/Notifications",
+      "interface": "org.xfce.Notifyd",
+      "source": "xfce4-notifyd/xfce-notify-fdo-dbus.xml",
+      "methods": [
+        {
+          "name": "Quit",
+          "input_signature": "",
+          "output_signature": ""
+        }
+      ],
+      "signals": []
+    },
+    {
+      "bus": "session",
+      "service": "org.xfce.Notifyd",
+      "path": "/org/xfce/Notifyd",
+      "interface": "org.xfce.Notifyd",
+      "source": "xfce4-notifyd/xfce-notify-dbus.xml",
+      "methods": [
+        {
+          "name": "Quit",
+          "input_signature": "",
+          "output_signature": ""
+        }
+      ],
+      "signals": []
+    },
+    {
+      "bus": "session",
+      "service": "org.xfce.Notifyd",
+      "path": "/org/xfce/Notifyd",
+      "interface": "org.xfce.Notifyd.Log",
+      "source": "common/xfce-notify-log-dbus.xml",
+      "methods": [
+        {
+          "name": "Get",
+          "input_signature": "s",
+          "output_signature": "(sxssssssa(ss)ib)"
+        },
+        {
+          "name": "List",
+          "input_signature": "sub",
+          "output_signature": "a(sxssssssa(ss)ib)"
+        },
+        {
+          "name": "HasUnread",
+          "input_signature": "",
+          "output_signature": "b"
+        },
+        {
+          "name": "GetAppIdCounts",
+          "input_signature": "",
+          "output_signature": "a{su}"
+        },
+        {
+          "name": "MarkRead",
+          "input_signature": "as",
+          "output_signature": ""
+        },
+        {
+          "name": "MarkAllRead",
+          "input_signature": "",
+          "output_signature": ""
+        },
+        {
+          "name": "Delete",
+          "input_signature": "as",
+          "output_signature": ""
+        },
+        {
+          "name": "Truncate",
+          "input_signature": "u",
+          "output_signature": ""
+        },
+        {
+          "name": "Clear",
+          "input_signature": "",
+          "output_signature": ""
+        }
+      ],
+      "signals": [
+        {
+          "name": "RowAdded",
+          "signature": "s"
+        },
+        {
+          "name": "RowChanged",
+          "signature": "s"
+        },
+        {
+          "name": "RowDeleted",
+          "signature": "s"
+        },
+        {
+          "name": "Truncated",
+          "signature": "u"
+        },
+        {
+          "name": "Cleared",
+          "signature": ""
+        }
+      ]
+    }
+  ],
+  "xfconf": {
+    "channel": "xfce4-notifyd",
+    "literal_properties": [
+      "/applications/denied-critical-notifications",
+      "/applications/excluded-from-log",
+      "/applications/known_applications",
+      "/applications/muted_applications",
+      "/backlog",
+      "/compat/use-override-redirect-windows",
+      "/date-time-custom-format",
+      "/date-time-format",
+      "/do-fadeout",
+      "/do-not-disturb",
+      "/do-slideout",
+      "/expire-timeout",
+      "/expire-timeout-allow-override",
+      "/expire-timeout-enabled",
+      "/gauge-ignores-dnd",
+      "/initial-opacity",
+      "/log-level",
+      "/log-level-apps",
+      "/log-max-size",
+      "/log-max-size-enabled",
+      "/min-width",
+      "/min-width-enabled",
+      "/mute-sounds",
+      "/notification-display-fields",
+      "/notification-log",
+      "/notify-location",
+      "/plugin/after-menu-shown",
+      "/plugin/hide-clear-prompt",
+      "/plugin/hide-on-read",
+      "/plugin/log-display-limit",
+      "/plugin/log-icon-size",
+      "/plugin/log-only-today",
+      "/plugin/show-in-menu",
+      "/primary-monitor",
+      "/show-notifications-on",
+      "/show-text-with-gauge",
+      "/theme"
+    ]
+  },
+  "storage": {
+    "database": "XDG_CACHE_HOME/xfce4/notifyd/log.sqlite",
+    "icons": "XDG_CACHE_HOME/xfce4/notifyd/icons",
+    "legacy_log": "XDG_CACHE_HOME/xfce4/notifyd/log"
+  },
+  "current_implementation": {
+    "contracts_total": 48,
+    "implemented": 0,
+    "partial": 23,
+    "gap": 25,
+    "implementation_percent": 23.958333,
+    "testing_counts": false,
+    "partial_contracts": [
+      "NT01",
+      "NT02",
+      "NT03",
+      "NT04",
+      "NT05",
+      "NT06",
+      "NT07",
+      "NT08",
+      "NT09",
+      "NT13",
+      "NT14",
+      "NT15",
+      "NT17",
+      "NT18",
+      "NT19",
+      "NT22",
+      "NT23",
+      "NT24",
+      "NT43",
+      "NT44",
+      "NT45",
+      "NT46",
+      "NT47"
+    ],
+    "implemented_contracts": [],
+    "standalone_binary": false,
+    "existing_path": "apps/xfce_session/notifications.rs",
+    "session_option": "--notifications"
+  },
+  "implementation_credit_from_source_acquisition_or_testing": 0,
+  "files": [
+    {
+      "path": "xfce4-notifyd-0.9.7/ABOUT-NLS",
+      "bytes": 67,
+      "sha256": "fbe8681a07eab3934d302edb4db8fbcea014b460232e3638e7f4cdb7da53e5aa"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/AUTHORS",
+      "bytes": 136,
+      "sha256": "9f723743e60b6b98dacfa15a7714bb2f4406d90d17506e3e320bc7c2f2e98b85"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/COPYING",
+      "bytes": 18092,
+      "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/Makefile.am",
+      "bytes": 2123,
+      "sha256": "c7e33d67cbae20a5cbb57420290ed6d868fa3fcb66967601a5897abc046f3881"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/Makefile.in",
+      "bytes": 32925,
+      "sha256": "c9e0e7985440a11cde8ee78075c758d15a3f760d971e59622831869ed3a2a3cd"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/NEWS",
+      "bytes": 33147,
+      "sha256": "19f26bccca2fed7ecb24d805ea7533eb912f2c63d7c365a106466bf702960117"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/README.md",
+      "bytes": 3868,
+      "sha256": "57df22c4de45e07d0e0daf649b2df0017654a6e5aed57fb28a7efc093a328d41"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/TODO",
+      "bytes": 307,
+      "sha256": "2764288ed6a2282cfcedfc7b27374aa5aebf6053caca147edede97fc1f0b8b9a"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/aclocal.m4",
+      "bytes": 85499,
+      "sha256": "61b39bbedbea306ae886921a6591d667935474e4441b7ab1f6accad12a764610"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/autogen.sh",
+      "bytes": 595,
+      "sha256": "385eb77b9645130c4bab1872335724286f0362611ec0dc7c84f7ccc753a9b010"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/common/Makefile.am",
+      "bytes": 2674,
+      "sha256": "c8e87fcce24e1d020d7a8434ae375a4d43001f938515dd08c34cdcdd98fe23a1"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/common/Makefile.in",
+      "bytes": 34121,
+      "sha256": "a8d48175b11529ddb48ad8220981d7d2224b2c8e69e18f95214cd2327bfc9aa4"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/common/meson.build",
+      "bytes": 824,
+      "sha256": "41e92d2a9218568e5cc446027d768e852ccbb215e7192ee9aa8f8f52e85d876c"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/common/xfce-notify-common.c",
+      "bytes": 9162,
+      "sha256": "23c490062dbfa9657a77752ab6aa83a3d9b506e7cc48db28d1086a9890ce68d6"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/common/xfce-notify-common.h",
+      "bytes": 6606,
+      "sha256": "1c700e636ef5f1ad214c44590c36a1599c88a90aa3a2f03947bde8c8bd31e9ee"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/common/xfce-notify-enum-types.c",
+      "bytes": 5177,
+      "sha256": "03fe14a0d5f8e91741547cb8c83ff1ed4b8631d9f2502e71d25e6e031a69bbdc"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/common/xfce-notify-enum-types.h",
+      "bytes": 1481,
+      "sha256": "8fb06d46d572b6fba5c741d989e5336b4fafb39fd1c328cd2b174c8836c414da"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/common/xfce-notify-log-dbus.xml",
+      "bytes": 3756,
+      "sha256": "b07f520100ed106b8fc93ede8d427726a0b5f962fd2e3c3c03883089d1d4c3e2"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/common/xfce-notify-log-gbus.c",
+      "bytes": 113473,
+      "sha256": "f208e31baa74a1d9106e7d10f95c0265c72adbb735dfdad59ece65e95c1b0b86"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/common/xfce-notify-log-gbus.h",
+      "bytes": 13338,
+      "sha256": "f18dc9e4a3fe28fd2be069972f7fb9a1b135e5c054f65a4eecd285948f1220f6"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/common/xfce-notify-log-types.c",
+      "bytes": 1977,
+      "sha256": "079d49f48bef092cafbd54027b8bac9e173bb80b95b523b1ec6552e1d10651b9"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/common/xfce-notify-log-types.h",
+      "bytes": 1554,
+      "sha256": "55dafcaab64e9f71f258a0aff16111143442b0a4cfcfdba247e58237f5df8f37"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/common/xfce-notify-log-util.c",
+      "bytes": 26513,
+      "sha256": "6f03914ad9db87c758c129ab35396cdf3ca5bc43b734c56766ab047fa1133a12"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/common/xfce-notify-log-util.h",
+      "bytes": 2883,
+      "sha256": "56949eb81151ed0f1e08acf6457b1e1001036b796d2a3bc9174e433313f563b8"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/compile",
+      "bytes": 7400,
+      "sha256": "c207b390aac6323062b982214a6c63448e53e6911107993abe96f35fe7a30a18"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/config.guess",
+      "bytes": 49482,
+      "sha256": "cf610daf8afdedbf2110abd79bdd4121d59080cab5ec46deaf67f97273bb6bda"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/config.h.in",
+      "bytes": 7194,
+      "sha256": "5312ab55891c67e2515d3f0a3c4d6901d6bb2bb8ab5d3c911607fb73e5c61553"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/config.rpath",
+      "bytes": 18574,
+      "sha256": "de4ed22ebd5a4c26c2b47a521c16ac74b3df293aec7ffe6aa4c2b0e5d5c29bf4"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/config.sub",
+      "bytes": 35406,
+      "sha256": "deb02c26f43b2ea64276c9ede77ec0f53d08e6256710f3c0a12275712085c348"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/configure",
+      "bytes": 742130,
+      "sha256": "836bd876162f3383cc66136377016b03291d8b47658f9aab7343855853f07658"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/configure.ac",
+      "bytes": 7813,
+      "sha256": "60a13634c4768dbfcf84f69ce5bcea48d5bdccd63a0fa1b580625da2eb93aa61"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/depcomp",
+      "bytes": 23568,
+      "sha256": "e44b49f71b265788187993090027193a6cd2b4718f9aa7be34412f537bce6873"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/icons/128x128/Makefile.am",
+      "bytes": 191,
+      "sha256": "e9db49111bd98f48d3bf2f4553452905dce66597fa33ae3de08910947bf05920"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/icons/128x128/Makefile.in",
+      "bytes": 18496,
+      "sha256": "d2fc92b73304b7ea1c4cf34bf2d358d6a74fdd89b57ab3f669ed780e743a538b"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/icons/128x128/org.xfce.notification.png",
+      "bytes": 3579,
+      "sha256": "fb99a78c1f006cd15710f3212d0fcdb8a9ba211863d33b113a6e5d6fc8d20cef"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/icons/16x16/Makefile.am",
+      "bytes": 189,
+      "sha256": "5f33142e82329e6b9950d1725d54144d229044b1a53879f4017e6e5fa3a038a9"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/icons/16x16/Makefile.in",
+      "bytes": 18488,
+      "sha256": "ad1ab62663987c2c8eac5f417d2cd6839339e6c5480506f062a0328164c43158"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/icons/16x16/org.xfce.notification.png",
+      "bytes": 723,
+      "sha256": "85ffb7ff7f51d8a9cf56b3cbb75a3fa7e83f40a5ff0641e2c3769082946c8569"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/icons/48x48/Makefile.am",
+      "bytes": 189,
+      "sha256": "59493dcd9cbb8fc0a9a3ac72d697925e998402b59a89ab62c32e134a7d407154"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/icons/48x48/Makefile.in",
+      "bytes": 18488,
+      "sha256": "44278b46c6a1fbea09a379ca3486db9c33d3e3b60f2b3a0a3a1e5e0f1ea35cf7"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/icons/48x48/org.xfce.notification.png",
+      "bytes": 1695,
+      "sha256": "b4eef1f441183fc29df22727f5979424a6cab906769e5ff76292d3b8d4016b00"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/icons/Makefile.am",
+      "bytes": 622,
+      "sha256": "ca1eb97f0e8a3c942bd0e58f5698987cac53a63dddf73be7b6ea16896fd47563"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/icons/Makefile.in",
+      "bytes": 23174,
+      "sha256": "97f29c8c25d35d0bb7816932a4082e9e7a628d9f3334b16076b21d748f5c0bb3"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/icons/meson.build",
+      "bytes": 726,
+      "sha256": "8e7bf94e7ccaf4a663d45ca1c771e168f9eefbe7d520327418c9a249fdd77072"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/icons/scalable/Makefile.am",
+      "bytes": 192,
+      "sha256": "ea86b93964d50738c8b6c90b42649c22c744826a53b7807557e8b5430f4776d2"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/icons/scalable/Makefile.in",
+      "bytes": 18500,
+      "sha256": "bca9e13d5ca29bc06c394068110dbd1a15f7f5e755d22d5fd6655e74022459b7"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/icons/scalable/org.xfce.notification.svg",
+      "bytes": 21270,
+      "sha256": "5aa65bc84e26faada61f9916c7834eed6b766e95fbcfcee28eb6e33707375b72"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/icons/symbolic/Makefile.am",
+      "bytes": 462,
+      "sha256": "7fca84809910f9192af504adfc74763b46d5af51c792fccdf1c63e86f537cd4c"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/icons/symbolic/Makefile.in",
+      "bytes": 18771,
+      "sha256": "dd25f403dc95b829ec5f5eca3aadf2563274e14fa155fe9bc97ee5984d599cee"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/icons/symbolic/notification-disabled-symbolic.svg",
+      "bytes": 3369,
+      "sha256": "f20008434a8c0cd7cff235583334c9800bbc0a0ea1686409bcd01aee7a6de4ce"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/icons/symbolic/notification-symbolic.svg",
+      "bytes": 3003,
+      "sha256": "9259902fe12cdf734a4823ecbae9c49d9d29bc469464ba672cc06be73f75b44a"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/icons/symbolic/org.xfce.notification.unread-emblem-symbolic.svg",
+      "bytes": 498,
+      "sha256": "a8025316f75784e3775f88d40e7a494075f8b131da42f06b7ba6a6f2c7a32223"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/install-sh",
+      "bytes": 15358,
+      "sha256": "3d7488bebd0cfc9b5c440c55d5b44f1c6e2e3d3e19894821bae4a27f9307f1d2"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/ltmain.sh",
+      "bytes": 333053,
+      "sha256": "579a1445e6a9a8b0809a44aa9f908387d4a43a2a440c9b84ea979f2b4f17816c"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/m4/gettext.m4",
+      "bytes": 14483,
+      "sha256": "009f51ffa6ada951398ed0dd7ce9c28738eb6eff658ef916dce388bac3315f3b"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/m4/host-cpu-c-abi.m4",
+      "bytes": 21489,
+      "sha256": "962e9087cfd689da0f98973f9856018b8b59b558c8a6da2b78b31e6f9abf9ef6"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/m4/iconv.m4",
+      "bytes": 9731,
+      "sha256": "222609dde97f0da0e1b41b22b668c16df2b8baa43eb697c1f716316379a186fe"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/m4/intlmacosx.m4",
+      "bytes": 3321,
+      "sha256": "c20c0914b5b1460544e820d929568d877fdf3866127706a201c60f53b388d6b7"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/m4/lib-ld.m4",
+      "bytes": 5370,
+      "sha256": "1853227a1333dbe00df777f4a0abd0aa4584e21f72e329b0efa63b2b4a9c19b0"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/m4/lib-link.m4",
+      "bytes": 32772,
+      "sha256": "a28f01243ca97e51b3ba1aef00b94bfe9870f1098267959897c7f5964412540d"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/m4/lib-prefix.m4",
+      "bytes": 9680,
+      "sha256": "6b963290ff41618e956302e8f0dc99a80cac4886aee37b43cd9f3eccbc26a8c9"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/m4/libtool.m4",
+      "bytes": 308138,
+      "sha256": "38a99c1d5072c1e0e1f45da415d39143d529b1052b73a60477e1bd6badf7e99f"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/m4/ltoptions.m4",
+      "bytes": 14525,
+      "sha256": "f3d4ed0426501308028dd7690cf343cb280479d637a2ebee6c289ec2e708df3b"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/m4/ltsugar.m4",
+      "bytes": 4395,
+      "sha256": "0896f153a5a40546566028a4272642ae291532f3e65c25fcae950c8812b8c265"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/m4/ltversion.m4",
+      "bytes": 714,
+      "sha256": "2a6baf40b64f34234e0b76c7ff62b01a1f6bbf60089f4f74506b49f800ffaf9e"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/m4/lt~obsolete.m4",
+      "bytes": 6151,
+      "sha256": "8533006830e1ea9625fc5e4c060e653eedf9d5464a9b2f5f494244ee272e2e2f"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/m4/nls.m4",
+      "bytes": 1229,
+      "sha256": "3991d48462532c40a7040962a9fd7ab69ca406734059ffc12cb800eb22b96904"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/m4/po.m4",
+      "bytes": 18831,
+      "sha256": "66ae2f14a108ef33c8cd1324fcb6a8cee735290ebac81a249e4f6a6e20494309"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/m4/progtest.m4",
+      "bytes": 3092,
+      "sha256": "ed12c900b9362b9631ad78e6413960ea92f3bc58b1f598d99ee9cab5cb9b73e2"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/meson.build",
+      "bytes": 6543,
+      "sha256": "73cb48f3c126e04e7861f8b9bb343d3865ff1cee9de25fc32c517097072932b8"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/meson_options.txt",
+      "bytes": 1422,
+      "sha256": "d70a8daea9f57b1e3588c058922f07b033fa3fc800fb615b2b085c836daeaaa5"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/missing",
+      "bytes": 6878,
+      "sha256": "a9865db4f39574ff128c0312c367f070d20f81847817021ecce95fd70a610c9d"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/panel-plugin/Makefile.am",
+      "bytes": 2128,
+      "sha256": "0679be69dade2d6a30044e8d9ebf28a0bfd10db4bfe55f077fc99027e8bc2458"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/panel-plugin/Makefile.in",
+      "bytes": 35692,
+      "sha256": "f55e54d8cfea9aaa5b73aa2bc1e4a495b32295b752227701681fb61f11c3d200"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/panel-plugin/meson.build",
+      "bytes": 1119,
+      "sha256": "086dc51552e179db04c33b1cb7bfdf5d1986ada84b0121f360735fad1b999cef"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/panel-plugin/notification-plugin-dialogs.c",
+      "bytes": 5585,
+      "sha256": "a3108a8ac00a6f40886b154d38412df373fc905ac8295779f192709c0f41c64d"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/panel-plugin/notification-plugin-dialogs.h",
+      "bytes": 1143,
+      "sha256": "6b332a0cc9df6ab48f07e59b6cb46cf5eda2b07ffa27a90ae5eab9b9a6855ff2"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/panel-plugin/notification-plugin-log.c",
+      "bytes": 15964,
+      "sha256": "267c9f37a00350db3e20278d9565771ea2a083ca304c342cf20bad4ec2404f25"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/panel-plugin/notification-plugin-log.h",
+      "bytes": 1081,
+      "sha256": "58031e1423b9c10f0f8f6ff5800ddd6c424174b765aa4e41cee4347e054dc7af"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/panel-plugin/notification-plugin-settings-ui.c",
+      "bytes": 64848,
+      "sha256": "6e7c72c764d9396891104b9ddb7aaca98ddcc9223df65ec585e45975ed99c493"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/panel-plugin/notification-plugin-settings-ui.gresource.xml",
+      "bytes": 187,
+      "sha256": "a1db27191ee2b1d56a223609279a9f559eac197b2070f435862368e236c5d250"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/panel-plugin/notification-plugin-settings-ui.h",
+      "bytes": 355,
+      "sha256": "87ca61efca173d67eb8e8327645c6855aedac77b5cad0e24ea919b5c35c541d2"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/panel-plugin/notification-plugin-settings.glade",
+      "bytes": 14438,
+      "sha256": "7133c9345a93e0b3bc91e71bb1d88f131b39bc3c225b6150bf0f86bc84a374e0"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/panel-plugin/notification-plugin.c",
+      "bytes": 18439,
+      "sha256": "7850d17d0184688df602d2404571384d6e2255c535a7d68abfe8c37c6ae1bacc"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/panel-plugin/notification-plugin.desktop.in",
+      "bytes": 242,
+      "sha256": "c445dfcc86a5d9e35a646606dbae012b7e6739e3e3346061c35fea21c304fbf9"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/panel-plugin/notification-plugin.h",
+      "bytes": 2632,
+      "sha256": "44e26216e37d1a87bda22e4a50fda6d44719acfc95aea2a60d72ab2cf14f005b"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/LINGUAS",
+      "bytes": 240,
+      "sha256": "a240633fa6f6c39e880a0e3726f768a4bf9c1891f289ecec5b9a0273a2b63dbe"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/Makefile.in.in",
+      "bytes": 19159,
+      "sha256": "ae180112abc0789bc1077a0d5f2943a803e96e7cfb9a1a9fa6d1235e109aa563"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/Makevars",
+      "bytes": 3684,
+      "sha256": "ffb4d67d42a0b1274c7cde90a4ca6c6654dc6814202e85912eda8d5d737e381f"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/POTFILES.in",
+      "bytes": 673,
+      "sha256": "60ffcde2d8b131e1bb1cea17ecbd2fa03fa23de807729653a83f08926c594e2f"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/Rules-quot",
+      "bytes": 2395,
+      "sha256": "8ced8cd2b86458be88c38322db49df53f41f87200a79233ce34499cb031db0cd"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/ar.gmo",
+      "bytes": 4175,
+      "sha256": "d5e8701c5b33f2d54637242791fc26d4822f1d155b3b479c54f5e4bfaa712c33"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/ar.po",
+      "bytes": 12571,
+      "sha256": "78b93dbd9e8fdb453c9deae5e7d03a407b1e4beef84937a8a7509e7e57670955"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/ast.gmo",
+      "bytes": 11867,
+      "sha256": "1636eabbbeb5099515e8209bd2ba984aa2c1e620a47060e4d5d272bacb5bd4b1"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/ast.po",
+      "bytes": 19763,
+      "sha256": "013810d450831ad3e4268bfe13e11d9b1f08c54fd03b0d91ac455ac6808d48b9"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/be.gmo",
+      "bytes": 8043,
+      "sha256": "d9c8efdda57568de219c40dc6257138f59e01da6b8394ce403c2d46baffee22e"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/be.po",
+      "bytes": 19098,
+      "sha256": "ce0266ed756e1cd2a17c3d5e7e51586defd347fad6d0d943fcd05a4eae682019"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/bg.gmo",
+      "bytes": 16183,
+      "sha256": "400f0d1896761c2b82d6a4ff429c455829a1d7e7a4d34875ee9671925b5a99fc"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/bg.po",
+      "bytes": 24369,
+      "sha256": "74f1d606ed7cdf22655770eb6ec7f1d19b6c942c7342881997dddab79fd90151"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/boldquot.sed",
+      "bytes": 217,
+      "sha256": "33234736a58f1610c73e1c8c08faf1b2ef1397d878dd7d2cbd888ca0f2da4ffc"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/ca.gmo",
+      "bytes": 12506,
+      "sha256": "f000178a7238d20890fe02810ed4ab35b0a464c6ade995e89283c01b9b275a27"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/ca.po",
+      "bytes": 20694,
+      "sha256": "349d0570e8383c7ab3ffaf4140f7f0b553b49759558206b607a26218aaac1204"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/cs.gmo",
+      "bytes": 12313,
+      "sha256": "2a7347068c143bc1ee4330fe308b1867590dccd1746a0c19b36d72fbb6f65c8a"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/cs.po",
+      "bytes": 20551,
+      "sha256": "6cce70253e64b419e7a1d1ef5fe0d091059e820299bf3e283ac04a0372e7e8bd"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/da.gmo",
+      "bytes": 11760,
+      "sha256": "1eb1cd12f5a3faabe577947a987c00cfa633a459be46141f9f646f87a2fc569e"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/da.po",
+      "bytes": 19803,
+      "sha256": "096478068b6df8dac9df4b3d51f1d389eca072a795bf49fe992264d24a8893a9"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/de.gmo",
+      "bytes": 12766,
+      "sha256": "7e23a8d4c680b9ba1fc09cae6e9778a7b3c7f372335b3ac2d1c0ebabb1e390b7"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/de.po",
+      "bytes": 21009,
+      "sha256": "f94fdf3d41e0345ac6cad9a64e543141571ae58a0fa7bad5892c9654743d6a06"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/el.gmo",
+      "bytes": 15999,
+      "sha256": "76050b8da7534e78f4387da11a5add676db7bfbf668507ff85642674d0a8055e"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/el.po",
+      "bytes": 24344,
+      "sha256": "0ffaf3fc4845ac2dbbb097c766b299ebacf10146e00182b9e67c37d570c1df45"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/en@boldquot.header",
+      "bytes": 1338,
+      "sha256": "99ad82767e9b1b4dd1e413664e06c686c8ab70eaadb129ac08a8b8b76f9173d2"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/en@quot.header",
+      "bytes": 1204,
+      "sha256": "6f4df89908e6e413db10738ff01e0c7046922c2a4aa4f9e64d376235745a4af5"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/en_AU.gmo",
+      "bytes": 6000,
+      "sha256": "f7fa81111fb5c0650da327a0eeaea7e72fb0c80b8e656db9aad4430e9e06dff9"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/en_AU.po",
+      "bytes": 17135,
+      "sha256": "702bc4ef31ae29e50e847a2d1076f156f57a432790340e88b35dc81720637b26"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/en_GB.gmo",
+      "bytes": 11523,
+      "sha256": "ea347b3cbfc935eafbc430d6126d4382dfc7f6f56b4be72f975fea17cf44740a"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/en_GB.po",
+      "bytes": 19523,
+      "sha256": "d93eb41486d9f152c5ee488927fde353c9196ca406ccfd25ee9fff5b917de577"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/es.gmo",
+      "bytes": 12652,
+      "sha256": "83167fd73d0a51c8f056c5bc5eb9e7bb134aa23677e6727170ce12c7e2d0f45a"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/es.po",
+      "bytes": 21079,
+      "sha256": "a9be21b9602697a758f67c08126e46eea7131ef676e4c3a022e41422712a231c"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/et.gmo",
+      "bytes": 11833,
+      "sha256": "9bf07b5045ffaa47bfe36a3af4b9b712a765c17b462a66966d8e99f1c032712f"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/et.po",
+      "bytes": 19798,
+      "sha256": "9b9d96f13547d65a981851c0fbbdef2ace297aecae246f98694cd788b2f0444c"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/eu.gmo",
+      "bytes": 12189,
+      "sha256": "3f8555b2e2bf989110403eeca12b256497f9b080d192faa3d786109d8d99ca26"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/eu.po",
+      "bytes": 20179,
+      "sha256": "6973e1e16da8ec7b6064d709e2f94d8190e18d816ea5276daf7bbfb08a9dc8f8"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/fi.gmo",
+      "bytes": 8126,
+      "sha256": "4c0391e10fd107f941e5e71632768b0fc94a188dbdf83eff7d64d70a4bb254c4"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/fi.po",
+      "bytes": 18300,
+      "sha256": "ac2190379768ac68232a0e89b58ee8eef70182602504752157eb69e063bc3e8e"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/fr.gmo",
+      "bytes": 12842,
+      "sha256": "a085d26001ee9a7572c8b91c688498362cbf8c5a64a3fc03a16dc5222f7f8d73"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/fr.po",
+      "bytes": 21163,
+      "sha256": "d54961f6eb792474ad4a6d1e8135f9debf84b2cb2755b64bbfdb4d414fc0fbd7"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/gl.gmo",
+      "bytes": 12579,
+      "sha256": "8b4b0cb8aaafed4aecb625025f917d07652f0eb76607ae581df6d275c6f1abc4"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/gl.po",
+      "bytes": 20679,
+      "sha256": "2b60f7ccd02ade5313dfb8bfa181304d8f2aa62cb2a7fe45f7d43d9592690602"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/he.gmo",
+      "bytes": 12834,
+      "sha256": "59156ad13ef242f947a8f3dc4d17400279946521d36ea4cec76690058e1b4bcd"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/he.po",
+      "bytes": 21276,
+      "sha256": "c74670a20b6db6641953a94481830bdb565d56b62f9a04f145d7bd5cc839c58d"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/hr.gmo",
+      "bytes": 6788,
+      "sha256": "238b910ab27904eeca5ff685e477dfdd37d445d96c3ccf17f01362aeae44295b"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/hr.po",
+      "bytes": 17544,
+      "sha256": "914fd6a6c8964fcabec9adb4cee504f6de654209cf9d48329d32ddd0fc83d321"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/hu.gmo",
+      "bytes": 10249,
+      "sha256": "c6007e9762e7d1e3b686f2276a94f9b0b4dffc7e4e8fcde0adb6d8bcb918d450"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/hu.po",
+      "bytes": 19561,
+      "sha256": "49b1f06488823fc1db040f8dead256c3d1bafb6d110f669e418396b82b04cfe2"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/hy_AM.gmo",
+      "bytes": 7858,
+      "sha256": "0eb0e45a2edbf656dfef37bdc0952be6175452cb73362e0c0d79aab1be38eae1"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/hy_AM.po",
+      "bytes": 18841,
+      "sha256": "1a8259eef5439b7a9aadf2456d0ebeb6396fa4a94df8f405c9d0450edd8dd138"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/hye.gmo",
+      "bytes": 8080,
+      "sha256": "6c75e53b68ee2fcf71089a77fee06dba9159bcdd7d035d9a4262896821783f90"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/hye.po",
+      "bytes": 19030,
+      "sha256": "c762c39aabe37c7204e4a961c8a290e17b7c919c5218beee3f5686eac1eac923"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/id.gmo",
+      "bytes": 6230,
+      "sha256": "ccb508171934e9019b8bcf0659ba7aef76031c177870a0863dc38b75c77c72c7"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/id.po",
+      "bytes": 17148,
+      "sha256": "35bacbc65d4c3206a30d75b9313939228ac69b6c661cb9f9274b279110fcf8b5"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/ie.gmo",
+      "bytes": 6172,
+      "sha256": "d6c1aba83f102777992b22da007477d0aacdebc0d1918fa31712a654f4e988e2"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/ie.po",
+      "bytes": 17097,
+      "sha256": "9d53bce83f962a9411fc4868f8bc6569703a7585259e00f51eaaa7881b80011c"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/insert-header.sin",
+      "bytes": 906,
+      "sha256": "87041830aa4c5e87cedd35a2a95cf94c4e889604580481430b214422a5e8dc98"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/is.gmo",
+      "bytes": 6250,
+      "sha256": "79cf3f783c1131d4aec02db87d3cae05351a09cff5d52d7806002160fdc32b94"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/is.po",
+      "bytes": 17291,
+      "sha256": "f36ede33a1069b5beb8a0aa05ccc63ab2b8396583293ef8362020effe56eb58d"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/it.gmo",
+      "bytes": 12501,
+      "sha256": "aa731126304b0434d55a4548eb14b62071148254b14b09529d744f3163f55b61"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/it.po",
+      "bytes": 20907,
+      "sha256": "54a40bcb7750ae3c10f22cc0f97de3b61a20a7b98752b900f8a78ff168b6eb05"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/ja.gmo",
+      "bytes": 12819,
+      "sha256": "122c0a02d5c1efd01ae6034e55b74e129a680dc9f72dc4c8be56cee8400f16b3"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/ja.po",
+      "bytes": 20959,
+      "sha256": "609813b3bba4e80949428789e37394ef3f726febac516ab287da8a5f9b96c915"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/ka.gmo",
+      "bytes": 9528,
+      "sha256": "a6b21f3bfa1387beb71f5addc9f6239deaa980586f5f24d63ec5bfa65cc25331"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/ka.po",
+      "bytes": 20637,
+      "sha256": "a91099925363a63ce64ae98d2155236a651e5bce5beaeeba25a1d53c610cfb60"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/kk.gmo",
+      "bytes": 10409,
+      "sha256": "697f0ae4dee29372772a1b0e08c491e486f648eb33e78dd73dd008209269f32d"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/kk.po",
+      "bytes": 20173,
+      "sha256": "e4a16e0307b09aba03f299c11c0bb4a2c658aee4c8483c5b805644bd7a93544d"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/ko.gmo",
+      "bytes": 11569,
+      "sha256": "fed9d106afeb99148c6b363199c355bb9c32747197b3f59b222732d94cbd3b61"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/ko.po",
+      "bytes": 19637,
+      "sha256": "4111fbd1b8dfc2f95d88da96a3666cca60c38b99e06361ee648ac22b30382632"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/lt.gmo",
+      "bytes": 12222,
+      "sha256": "d10448125b05abff44a7428f9d37caf15e7376f31a907b9e523ff96259288ff1"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/lt.po",
+      "bytes": 20259,
+      "sha256": "853a01977d2e74b39b218443ee6fb06842f543cfbf40ce49a8e56d251514534e"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/lv.gmo",
+      "bytes": 1580,
+      "sha256": "cb2b428e5191d21e759574afd48dacca51e2b994df8dd84a0f05518a1fd4cd9d"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/lv.po",
+      "bytes": 4099,
+      "sha256": "e82331e687ae6173749869ee05ea4882569513c3165fbb521017bd786a272989"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/meson.build",
+      "bytes": 51,
+      "sha256": "4960333831fd7abb98e4e89579ba4e62b9bab7627826cedc925c19ce6dc507ae"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/ms.gmo",
+      "bytes": 6219,
+      "sha256": "e216ad41af37282fd6c4bb5e7d2d3847a5791c22c51de06769d2ef8e4a496faf"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/ms.po",
+      "bytes": 17156,
+      "sha256": "60ca7ce3f2f6d3dd80252215e6b072f115e4f782f55f25f78e76f21b0f95e71f"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/nb.gmo",
+      "bytes": 11399,
+      "sha256": "d8cfd2dfa8b48f6110ccf2e914b1f32d1cbdfe5942463581a044337f070acb52"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/nb.po",
+      "bytes": 19578,
+      "sha256": "52a8c34e92fe32452d1f9716eee61c546c301e369012286c8b39bdb2c184d110"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/nl.gmo",
+      "bytes": 12070,
+      "sha256": "e0e886b2deec68e76845e5f48ae885a25ead131a56c0adaade75ac237a3b14d5"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/nl.po",
+      "bytes": 20090,
+      "sha256": "1e5f93e70477916c3c0cdf32de9d553b6db82cb7fd8e341ba217c728e1363c24"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/oc.gmo",
+      "bytes": 6683,
+      "sha256": "f3ae6a07ecfd20e1d5642c58308b490ea0eda0bdcdab54dc678c771e71964e6e"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/oc.po",
+      "bytes": 17500,
+      "sha256": "21017f207f9676be6f30f5acff8c1ed1a4e8f1e0721aa0058fa24f1ed28f3552"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/pa.gmo",
+      "bytes": 1893,
+      "sha256": "ae69692c23e43d7854fb17c705e4a0867a7436923b9336981761485fee39871f"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/pa.po",
+      "bytes": 4661,
+      "sha256": "bbcedbf0d27f4f34e276ba0b2be28f77c4d5c46bd34a05392ac05ff64878b552"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/pl.gmo",
+      "bytes": 12574,
+      "sha256": "a34d67363553a9c2f8acbc44ad8540220362367e8c61411bdbf00d03f023cf9d"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/pl.po",
+      "bytes": 20822,
+      "sha256": "820a6853adcebaeec7318e67e4cd8bdcbc68ac70e250f2387466a84275897c2d"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/pt.gmo",
+      "bytes": 12471,
+      "sha256": "6e7ba4760de29f858ff43e99091bf70925e910054e0a4347868eaf7d6ce9494c"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/pt.po",
+      "bytes": 20609,
+      "sha256": "eeb816b615dc292d06804d0f10bbcc13e6de5767b7c429395775e4ee64f12302"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/pt_BR.gmo",
+      "bytes": 12559,
+      "sha256": "bfc8b39c18edc456e30ff98b9455e44ec975615f3e0de5c74e495e09b6857eb2"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/pt_BR.po",
+      "bytes": 20925,
+      "sha256": "577a5bcd2f9d06075419bb554e5894315ee4175c08f78619f13cc61d1568c89e"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/quot.sed",
+      "bytes": 153,
+      "sha256": "d19ab2cc69000c1206f1b8460952857f05d154158da8b89273ac2900a5c80ec0"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/remove-potcdate.sin",
+      "bytes": 720,
+      "sha256": "d582513385c800f75224f4041fbff207053d4229be6038c6810af382420ac362"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/ro.gmo",
+      "bytes": 12590,
+      "sha256": "fda464352aa0454abdca8b71a95e734a159bf80bd07d8aa7e2adc412caec8981"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/ro.po",
+      "bytes": 20612,
+      "sha256": "0dbd4260a0093a615dbdadf11b965524d69975753016fb02b31d5eeccf395fd2"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/ru.gmo",
+      "bytes": 15374,
+      "sha256": "3fb4d3f1eda04223cdeea7cda66fc021ee678e5bb4f4fe3e1bcb4dd7cb58acde"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/ru.po",
+      "bytes": 23568,
+      "sha256": "9c087671757b252eab602ae1bfe1494e7fb405420e5a10fd99ceed80bb7cc5ca"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/si.gmo",
+      "bytes": 485,
+      "sha256": "d221f0930ee492fc20864303a2d7753913817df1b72c7ab21ee348d7c3688e8b"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/si.po",
+      "bytes": 3206,
+      "sha256": "6505d1dead33648a667c0fd302737c29136d4545fb37a340166c76030b9ff760"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/sk.gmo",
+      "bytes": 9909,
+      "sha256": "f5ef6e39b5498305d33c39276a34f7d8cd0278fa55d1cc82de56c2d4dd27a1b3"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/sk.po",
+      "bytes": 19515,
+      "sha256": "5d9084b7da22c62bde081aa3f3eee0b2d7ea57e7b2ba17783b2f2880ac22e119"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/sl.gmo",
+      "bytes": 11371,
+      "sha256": "569a27fe6adf73058153758952789af7a4f1086832d857f80fb5dd7fae5735bc"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/sl.po",
+      "bytes": 19219,
+      "sha256": "692da96a4418d40f5b20b45ffa8151b05f163beda2d2c05953e400b15f657147"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/sq.gmo",
+      "bytes": 12091,
+      "sha256": "55b095c36d6c197ef2a2c1a159d8b408acee14d08346fa7fc21d698c73b9b53d"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/sq.po",
+      "bytes": 20273,
+      "sha256": "41b5617e0333debcdc284f1efd2256266f83b9f754dd70faa28a3fbbec7f9fff"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/sr.gmo",
+      "bytes": 15136,
+      "sha256": "77636c4d6e798567cc7450f8dc19a3493ab05704453939d2e6e9491663d7b4db"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/sr.po",
+      "bytes": 23210,
+      "sha256": "997565fb5b0c2c9e8011f56cc463a015decb99a9f3b9e10ef76c76ad4f6aa02d"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/stamp-po",
+      "bytes": 10,
+      "sha256": "2cd8ec3de6a07e1fd39676100db57ba62372e820c19812fee55899f65746e192"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/sv.gmo",
+      "bytes": 11680,
+      "sha256": "b5f971cb00623995b2bb2f63b8a4bab358c8ad2d5fddab911301a6a7913af816"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/sv.po",
+      "bytes": 19926,
+      "sha256": "573c8b2c237c3e4dbb6a1ca54ee1799b9ca015316872fac1e87f625b2c039908"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/th.gmo",
+      "bytes": 17359,
+      "sha256": "d3931dbe8bd27dc65e0e5286fc7129f56e1145930944dc8b43a0cd0f9f138fb2"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/th.po",
+      "bytes": 25326,
+      "sha256": "934dc37e5969bca2d17cc8d0e69be277cc555f0d416b6698581e1a4b1e4c6e2f"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/tr.gmo",
+      "bytes": 11915,
+      "sha256": "3b236e857550136026f79648747d5f78278aa7e8e1e6edcf6b838d8d6f4d77fd"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/tr.po",
+      "bytes": 20317,
+      "sha256": "1a88dfa3830632fd3c9d75cedf8605de850892b863d0cba7dd9823e1dda6712c"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/ug.gmo",
+      "bytes": 2081,
+      "sha256": "f09b0843c06f557cd0f25d9b00829797968c83200744758673b86281e7500458"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/ug.po",
+      "bytes": 4603,
+      "sha256": "e862b2c3861d1c4a571a59b4b5181f6c467ac20adc824c09d8c3d92b462e2acf"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/uk.gmo",
+      "bytes": 15483,
+      "sha256": "ba4c64ddb378de3fc765e4f45e7020988b8e29cc2be610f3c114ffa94c910184"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/uk.po",
+      "bytes": 23572,
+      "sha256": "594eda7245f45703357b447c6054c7bf2cfbc64e7a1138140cd2600602f1d50b"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/vi.gmo",
+      "bytes": 1872,
+      "sha256": "886c5945d6a90363458c00259456af743411fffceead540d519d0155cbb984b5"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/vi.po",
+      "bytes": 4183,
+      "sha256": "b84b597ded734dc9d3d179d6309279e328e15539afaa73b2263b813714818053"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/xfce4-notifyd.pot",
+      "bytes": 16330,
+      "sha256": "612f7c67206947bcec6c066d2fe2893c6cb3eb4c5b684e9de0412bbbda2fd6f9"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/zh_CN.gmo",
+      "bytes": 11030,
+      "sha256": "c7c0b15a465c561c2dc1bace32dbcc3124bbb65e830dea29b2b2c94cf9a14160"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/zh_CN.po",
+      "bytes": 19300,
+      "sha256": "38a285182ae8e5c814c95bff2a38476e450e535812aec3768b86bce53a24d7b7"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/zh_TW.gmo",
+      "bytes": 11179,
+      "sha256": "cd6393fc72157ba8136c862ad1939a8dba7d38721d880b2021e83f836b0434e4"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/po/zh_TW.po",
+      "bytes": 19282,
+      "sha256": "48b97fc69999a89016cbd4fb0a1b141fc17ded341b7e79180f1262bccba7c5ca"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/tests/Makefile.am",
+      "bytes": 772,
+      "sha256": "2089fce5f5a922ae7ffe8b5d9dd8cd06c1e7516a57d0b6098001ef380e4c7a44"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/tests/Makefile.in",
+      "bytes": 33775,
+      "sha256": "2204ce47466e91a4566170b2e95bb0f5954604db406c03cfa38c16393717b262"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/tests/meson.build",
+      "bytes": 440,
+      "sha256": "bb07106d6bcbcaa35fcd46da6f7c61f56775d1ebc07d18b462912f39d8ef5341"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/tests/test-actions.c",
+      "bytes": 4463,
+      "sha256": "c3043d52fa13c28d99e01da745e31d794f9e457ed756b994ebd32b098b3ac9e7"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/tests/test-icons.c",
+      "bytes": 7578,
+      "sha256": "0574df8b4ad3956ebc33a6cbb53e96de14949f6a384b5e545fcf348665931212"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/tests/test-positioning.c",
+      "bytes": 2103,
+      "sha256": "a8e939261d07cd5c9c9d7f76158bbdae9ac734abca99230c1438d095367af238"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/tests/test-text.c",
+      "bytes": 2649,
+      "sha256": "a679061a4db8cc5aa6d8dc6efd0842fdaf65671d8bb2d87db77f32599a4ee3e9"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/themes/Makefile.am",
+      "bytes": 1081,
+      "sha256": "bdf37fe2ca763ec8cbfe374c569d6a39087d4ad5185c04a2f424835373c855f4"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/themes/Makefile.in",
+      "bytes": 25257,
+      "sha256": "f588149c7b147e13ec451af97ba9f636a177ee6a9b4c90430a5b92093011c152"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/themes/gtk-3.20/Bright/gtk.css",
+      "bytes": 1216,
+      "sha256": "42cb43122c0dda8affb6f2306d978540cca2be5af6b704dbf6f25237c03746f8"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/themes/gtk-3.20/Default/gtk.css",
+      "bytes": 306,
+      "sha256": "11f4e98f853b51647706c775164a8203a6e4842642473e3ad74d6f07461cc434"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/themes/gtk-3.20/Retro/gtk.css",
+      "bytes": 1238,
+      "sha256": "fe912198c805398854bf56026739658f24ddadcd2cb7c351b7c581b67f7d0ab4"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/themes/gtk-3.20/Smoke/gtk.css",
+      "bytes": 610,
+      "sha256": "9801ec3a5df7faf61fefab1d2a38a38a6c68004dcd35966e39a497c263e28e4d"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/themes/gtk-3.20/XP-Balloon/gtk.css",
+      "bytes": 3955,
+      "sha256": "26416ba813c0e6172ceaf709413153955231609dbdbee730560767e28d8cf360"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/themes/gtk-3.20/XP-Balloon/msgbox-bottom-left.png",
+      "bytes": 4483,
+      "sha256": "ccaf6f6b75d291b0bd0cb952aa6600a6691c94524ac163a8489541e2bfd7513d"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/themes/gtk-3.20/XP-Balloon/msgbox-bottom-right.png",
+      "bytes": 788,
+      "sha256": "3b93c0b52cccbe2ea2153eb3fa367037bca29c2530a8d490727f96c5f72e47db"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/themes/gtk-3.20/XP-Balloon/msgbox-top-left.png",
+      "bytes": 4485,
+      "sha256": "44b4b97875dba563e1fc1c21031824e3d5cd40fd5a8381ffe72f4db76d629b76"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/themes/gtk-3.20/XP-Balloon/msgbox-top-right.png",
+      "bytes": 4481,
+      "sha256": "01cc17195c4bc4749b709eb82612cb8abf2e0d1c037e3a403c052aa8823e256b"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/themes/gtk-3.20/ZOMG-PONIES!/gtk.css",
+      "bytes": 916,
+      "sha256": "fcd135a4ced937e3448d8bfbb17e609972304d795239b50970a8e0a6c17c6fb1"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/themes/meson.build",
+      "bytes": 603,
+      "sha256": "9cac6a88b16dc3a4f04228cc811336ef564251533e406c3bdc18e04090e1c0e7"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce-revision.h.in",
+      "bytes": 284,
+      "sha256": "389075e51e93de6b89683238062911367f68d4617881664fbf93003e13c446fd"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd-config/Makefile.am",
+      "bytes": 1842,
+      "sha256": "fbe241547d5e5b5deb6b3dbbd99fd02df957495ecc0417f0456da3bbd4af5ec7"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd-config/Makefile.in",
+      "bytes": 38294,
+      "sha256": "ca10d4e30e612406dd4f505dbe8250d56ffa88a6e0bf8029f5db7e6db0e8721d"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd-config/main.c",
+      "bytes": 53911,
+      "sha256": "68bda57d54b378ff4d036a689bf107a283a6a16cd2fa2c8654321395a0059c1b"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd-config/meson.build",
+      "bytes": 1031,
+      "sha256": "bbe94bc3b95231628cbe917c2f092a2fe5b22fa8d596c72ccc1b9828e713618d"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd-config/xfce-notify-config-ui.c",
+      "bytes": 284224,
+      "sha256": "b978c24d009ac4003d157f728218ebf883dae4d825fd0bd257db98a0046f978b"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd-config/xfce-notify-config-ui.gresource.xml",
+      "bytes": 229,
+      "sha256": "3401810a2856badb9d73595f73ce02e31044b937cb41ca75fe0b3134156b559c"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd-config/xfce-notify-config-ui.h",
+      "bytes": 305,
+      "sha256": "a15967c61123168ea6ac663b19c42aa7261fc121176324b140c265946ce0b9b3"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd-config/xfce-notify-log-viewer.c",
+      "bytes": 42203,
+      "sha256": "805a8a3952fbec7b331a80c115481ddef5fe231b2e1b4565a4a88c5824f04c0f"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd-config/xfce-notify-log-viewer.h",
+      "bytes": 1368,
+      "sha256": "8a662940bac54231b5807ec974e57915939c9583b5c7a3a10c40fea9c4ee00a3"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd-config/xfce4-notifyd-config-known-app.glade",
+      "bytes": 8142,
+      "sha256": "24c840ea1c80057670c2f7b2473499564478df62d1343c49a1c0cbe14d17c0b9"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd-config/xfce4-notifyd-config.1",
+      "bytes": 857,
+      "sha256": "031b230d731c3415aebce83cffb24dc62a41c31a6beaff83641ca0dbe0617a3a"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd-config/xfce4-notifyd-config.desktop.in",
+      "bytes": 388,
+      "sha256": "b53b16737defceba405199c4f53962339fe32d80068f553a3c46888b33136097"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd-config/xfce4-notifyd-config.glade",
+      "bytes": 57114,
+      "sha256": "c701fed00dd0aee5340eb76d808bade6a21f92b81ab6c2ed9609131f5d3dc2ff"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd/Makefile.am",
+      "bytes": 3915,
+      "sha256": "9b089dbd5c1dc70c76f214db1e526b8c3d61812fd22a36d724ab5c66c115c681"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd/Makefile.in",
+      "bytes": 57947,
+      "sha256": "96e31a1dceae8eefbcc9aa4c53950b9a1569dda88f81ed7420c7135e618985eb"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd/main.c",
+      "bytes": 3723,
+      "sha256": "efdb2d95fe84681dba49f9f5733792de670bba3b5f1325979206bc1e669749b2"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd/meson.build",
+      "bytes": 3626,
+      "sha256": "11965881b57a8221d6715dadf59ef08dd260cd79d5b632e922778cda975ae639"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd/org.xfce.xfce4-notifyd.Notifications.service.in",
+      "bytes": 100,
+      "sha256": "ac089337ef2358600b5bb906c68f94c60209dd43c8fbbe492400f234c2edb21d"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd/org.xfce.xfce4-notifyd.Notifyd.service.in",
+      "bytes": 87,
+      "sha256": "db5507cb9b01dfdc18fa6e20f559f3f10f8e99d3c12db6595fade948a66d6cf9"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd/xfce-notification.c",
+      "bytes": 35082,
+      "sha256": "0556ff2cffb81bc02c12b0d443c2031f9d30aab4507d25dcf417ee7e0e8e10af"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd/xfce-notification.h",
+      "bytes": 4473,
+      "sha256": "1b98dc0d964eb15ef910735b9af85ddcda3391bf133042b2cac579e5a6318fb3"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd/xfce-notify-daemon-log.c",
+      "bytes": 17376,
+      "sha256": "0c71df3c1efbfaa198f1c64d72005a3f728e9da62a5dc55d6beb1bc252fb780f"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd/xfce-notify-daemon-log.h",
+      "bytes": 1414,
+      "sha256": "620825834528652d5b252a1a66bf4659d026da2ebb6917549912965e6aa1415d"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd/xfce-notify-daemon.c",
+      "bytes": 75816,
+      "sha256": "491fc22db672eee0b93b3afa5b4aabfa85ed7879f83fa0959d7e623f1591c0b2"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd/xfce-notify-daemon.h",
+      "bytes": 1388,
+      "sha256": "3e58888a28f4b41bef5f2eab9034d22c54961c50c3d3b94d50492e83e1f5592e"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd/xfce-notify-dbus.xml",
+      "bytes": 237,
+      "sha256": "c7640ce56ece679f49d8b02e73437d6bc1c15ca179a31660ed8c56a8d26903e1"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd/xfce-notify-fdo-dbus.xml",
+      "bytes": 1906,
+      "sha256": "c3dd999f397730fa9f530ad99d00d7db59870390b2286f9d687ef012d88a68cd"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd/xfce-notify-fdo-gbus.c",
+      "bytes": 113390,
+      "sha256": "6653baeca9440b5b3e2ba4d69d1929236bea352ddbb839cc7a7e23ce2282ae48"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd/xfce-notify-fdo-gbus.h",
+      "bytes": 16016,
+      "sha256": "6b79d989a826cd2616346fb5e2b34148fb27cf08ef5ca519717b026c54f6a414"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd/xfce-notify-gbus.c",
+      "bytes": 38216,
+      "sha256": "dcaba8cc5fb7b25de6dea9311b98e680611fe8ba8532c3088fcbe63831fc6247"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd/xfce-notify-gbus.h",
+      "bytes": 5911,
+      "sha256": "0306175533487159af129be1c9b8e6e684ce1899beb022cff06f87c9cba31d6a"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd/xfce-notify-log.c",
+      "bytes": 46627,
+      "sha256": "caa8aedb07ba89f3e08e45defa46973bfb35fb0be7cbbc6794530cce8b744ae5"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd/xfce-notify-log.h",
+      "bytes": 2304,
+      "sha256": "aba42a5f143d3512e430f941e0b268352801c2cf0ae94ead166641e65667ea96"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd/xfce-notify-marshal.c",
+      "bytes": 5689,
+      "sha256": "18e4ca4cef924d6bbca68834d9e24072d173f268bd65095e265bbc9396fa21bb"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd/xfce-notify-marshal.h",
+      "bytes": 1372,
+      "sha256": "76fe754c53057c0c229983b090914b0ffe573a7869d0a6081a470cd06aa1355d"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd/xfce-notify-marshal.list",
+      "bytes": 32,
+      "sha256": "6180450b6287c8e19f570f9429130901322ac248bc604af240e1a87bb338b294"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd/xfce-notify-types.c",
+      "bytes": 1216,
+      "sha256": "845f1ad0f3564f768a0639c738ef9afcf69233b30f6cf63174d8edfc4124d2c6"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd/xfce-notify-types.h",
+      "bytes": 1253,
+      "sha256": "2b2e8a162e9794d44f99392139e77741f2a48b23e4686893645432ca9d1fc34f"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd/xfce-notify-window.c",
+      "bytes": 73770,
+      "sha256": "874c902d7ab9081a9da6a3687f82a88869418b2dcdd26c823a470aef824f1ba0"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd/xfce-notify-window.h",
+      "bytes": 2299,
+      "sha256": "5a4cf24ff6f4c11e7c551f3b9773f80937d7dac3ce22875afabfc1b9a20d7530"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd/xfce4-notifyd.desktop.in",
+      "bytes": 133,
+      "sha256": "e4485d69f5dcefe6f3eaade7c22b53b0778e9dec6ce0907590597a88e3593a91"
+    },
+    {
+      "path": "xfce4-notifyd-0.9.7/xfce4-notifyd/xfce4-notifyd.service.in",
+      "bytes": 141,
+      "sha256": "4e67e1a3a602a8e2d210a7728d430077ab317a07b15f81d0b9c295279625fe2e"
+    }
+  ]
+}

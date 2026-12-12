@@ -35,8 +35,8 @@
       "Managed manager alias lifetime/lease: 1"
     ],
     "compatibility_launcher": "Direct rustc build of the root forwarding launcher selected the root target directory and returned a valid offline 21-feature manifest without display or bus",
-    "reports": "Four JSON and HTML report pairs cover the XFCE overview, session manager, desktop and application finder. Testing adds no implementation credit.",
-    "reference_restore": "The overview now includes seven archive pins. The local restoration tool recognized the new application finder archive and verified its SHA-256.",
+    "reports": "Five JSON and HTML report pairs cover the XFCE overview, session manager, desktop, application finder and notifications. Testing adds no implementation credit.",
+    "reference_restore": "The overview pins eight source archives. The restoration tool verified the xfce4-notifyd 0.9.7 SHA-256 and the source inventory covers all 273 regular files.",
     "testing_counts_as_implementation": false
   },
   "implementation": {
@@ -428,6 +428,20 @@
         "python3 tools/run_wayland_fixture.py --sway \"$(command -v sway)\" -- python3 apps/hexface/tests/fixtures/appfinder_wayland.py target/debug/hex-appfinder --limited",
         "python3 tools/run_wayland_fixture.py --sway \"$(command -v sway)\" -- python3 apps/hexface/tests/fixtures/appfinder_wayland.py target/debug/hex-appfinder --xwayland"
       ]
+    },
+    "hexface-notications": {
+      "report": "reports/hexface-notications-milestones.html",
+      "source_manifest": "reports/hexface-notications-source-baseline.json",
+      "source": "xfce4-notifyd 0.9.7",
+      "source_files_verified": 273,
+      "planned_contracts": 48,
+      "milestones": 8,
+      "implemented": 0,
+      "partial": 23,
+      "gap": 25,
+      "implementation_percent": 23.958333,
+      "testing_credit": 0,
+      "scope": "Static review of the upstream sources and the current X11 session host. Standalone implementation and acceptance remain pending."
     }
   },
   "historical_validation_note": "The original build hashes, 354 development acceptance passes and 22 relocation checks below predate the native menu/UI follow-up. They were not all rerun for that follow-up; current scoped checks are recorded separately."

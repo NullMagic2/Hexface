@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-11",
+  "component": "native Wayland desktop adapters",
+  "hexface_source_commit": "f8ddb9b",
+  "sdk_package": "0.5.0-1+hexface5",
+  "sdk_source_commit": "a6ccc35",
+  "sdk_release": "https://github.com/NullMagic2/HexTk/releases/tag/v0.5.0-hexface5",
+  "installed_checksum_entries_verified": 312,
+  "implementation": {
+    "XD60": "existing",
+    "XD61": "existing",
+    "XD62": "existing",
+    "XD63": "existing",
+    "XD64": "partial",
+    "testing_credit": 0,
+    "partial_reason": "Platform selection, capability inventory and standalone native execution are implemented; full native session coordinator and remaining desktop consumers are not."
+  },
+  "validation": {
+    "application_model_cases": 35,
+    "native_compositor_cases": 4,
+    "separate_sdk_cases": 35,
+    "display_dependency": false,
+    "xwayland_enabled": false,
+    "host_session_mutated": false,
+    "native_inventory": "Real private Sway seat input, readable 125% SDK captions, nested menus/Escape, bidirectional literal clipboard data and separate COPY/MOVE drops. Backend admission is held for 250 ms before actual filesystem work; no premature finished event. Source remains after copy and disappears only through the independently owned move backend.",
+    "source_integrity": "Independent Python hashlib SHA256 oracle, same-size corruption, restored mtime, directory churn, destination replacement, aliases, cancellation and bounds.",
+    "caption_subcases": "Five scales (100/125/150/175/200%) × eight transforms in one raster scenario; these are not forty implementation contracts.",
+    "optional_protocols": "Independent SDK protocol peers vary lifetime/availability and requests. Real Sway inventory exposes absent workspace/global geometry controls without invented state.",
+    "color": "Source P3 to working sRGB, linear alpha and premultiplied buffers. Color-protocol declarations/lifetimes qualified with independent protocol peer; real Sway without that protocol reports unified support unavailable. Physical calibration remains unqualified.",
+    "logs": {
+      "app-final-tests.log": "9b2d8995f1ad12d02432282fb8105aff00d6d0472af7dc6ee512fa5afba5bf53",
+      "native-final-run.log": "3746c038704faf67a1753919f289631cf7bcc05e617944a92b66db774932be01",
+      "background-final-run.log": "efff7da9f35d04c60a80c725856e9f431187e3543c5f9c89706a4073dd6e4bb1"
+    },
+    "broader_x11_panel_suite": "Outside this desktop inventory, SDK publication checks passed seven panel integration cases and failed five. These remain unresolved application limits, recorded in the SDK development release.",
+    "native_transfers": [
+      {
+        "method": "MoveInto",
+        "completed": true,
+        "source_name": "clipboard $ cut.txt",
+        "target_name": "clipboard $ cut.txt"
+      },
+      {
+        "method": "CopyTo",
+        "completed": true,
+        "source_name": "drag $ copied.txt",
+        "target_name": "drag $ copied.txt"
+      },
+      {
+        "method": "MoveInto",
+        "completed": true,
+        "source_name": "drag $ moved.txt",
+        "target_name": "drag $ moved.txt"
+      }
+    ]
+  },
+  "limits": [
+    "Full managed panel/session coordinator and general preferences toplevel still require X11; native arrangement persistence, layout import, media/thumbnail consumers and external accessibility transport remain unimplemented.",
+    "Foreign-toplevel does not provide global geometry or workspace membership; global usable areas remain unknown. Optional compositor capabilities gate requests, and issuance is not completion.",
+    "No native Hexface compositor, privileged clipboard, DirectSave, qualified XWayland bridge, physical ICC calibration or complete frozen-engine differential is claimed.",
+    "Native DND supports bounded local regular files, directories and literal symlinks; ambiguous target renames/conflicts, special files and exceeded limits are recoverable refusals before dispatch.",
+    "Clipboard backend admission is distinct from filesystem completion. Native DND finish requires current offer authority and immutable-source/destination postconditions; the source client never receives a deletion request."
+  ],
+  "release_qualified": false
+}

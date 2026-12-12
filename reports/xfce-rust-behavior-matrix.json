@@ -876,8 +876,8 @@
       "relative_path": "dialogs/mime-settings/xfce-mime-window.c",
       "url": "https://archive.xfce.org/src/xfce/xfce4-settings/4.20/xfce4-settings-4.20.5.tar.bz2"
     },
-    "reference/sdk-review/src/uri_launcher.rs": {
-      "path": "reference/sdk-review/src/uri_launcher.rs",
+    "reference/sdk-review/installed-sdk5/src/uri_launcher.rs": {
+      "path": "reference/sdk-review/installed-sdk5/src/uri_launcher.rs",
       "sha256": "d3459550e8a8201266dffa9ba33163ca59574bd5fe3fbb320b9ae5f7eff50ba0",
       "anchors": [
         {
@@ -1581,7 +1581,7 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "315ce7094346d5940c98bdf30b6667cfa7425950cc5e6d6315f3a670b7abd95b",
+      "sha256": "2e52b5bb908e28c07681f20ecf21ad208a26db45fda5cbc4bacc7852643e4501",
       "anchors": [
         {
           "text": "if app.restart.get()",
@@ -1615,7 +1615,7 @@
     },
     "reports/hexface-sdk-baseline.json": {
       "path": "reports/hexface-sdk-baseline.json",
-      "sha256": "26d083b6525f505b4c610e779ed3b370d1e92f8b9e2923674ceee0be6d9fae95",
+      "sha256": "5b1bb022fa29f9eedf97a7280abee0f08ab72018752b4d81c3e5fcaee42adbe4",
       "anchors": [
         {
           "text": "\"workspace_toolkit_dependency\": false",
@@ -1623,19 +1623,19 @@
         },
         {
           "text": "\"hidpi_ui_audit\":",
-          "line": 155
-        },
-        {
-          "text": "\"color_policy_audit\":",
           "line": 156
         },
         {
-          "text": "\"color_rendering_audit\":",
+          "text": "\"color_policy_audit\":",
           "line": 157
         },
         {
-          "text": "\"color_settings_audit\":",
+          "text": "\"color_rendering_audit\":",
           "line": 158
+        },
+        {
+          "text": "\"color_settings_audit\":",
+          "line": 159
         }
       ]
     },
@@ -1817,7 +1817,7 @@
     },
     "tools/build_hexface.py": {
       "path": "tools/build_hexface.py",
-      "sha256": "b7a9f90ba949f56e15be15ea34e0e2dc5a738bdda3bd3388fe4f6127c8d3d080",
+      "sha256": "cce47fe678c24a6448c450b876fb06d8f5f50804bb602cf50f22bc754e7f9d24",
       "anchors": [
         {
           "text": "def metadata():",
@@ -3181,7 +3181,7 @@
     },
     "apps/hexface/src/panel_applications.rs": {
       "path": "apps/hexface/src/panel_applications.rs",
-      "sha256": "2fb9e9b341cd25779dd4b0bf6598ce34b4c9fa08b455e30c860cf123eb775c92",
+      "sha256": "1b196f929affa53549f09fd858c10060ad35de7195b9054c8dc430e83cd0e65e",
       "anchors": [
         {
           "text": "impl MenuInventory {",
@@ -7067,7 +7067,7 @@
     },
     "reports/hexface-session-milestones.json": {
       "path": "reports/hexface-session-milestones.json",
-      "sha256": "fa046466d767f2095cd96b826576fe94667949b11573dbb68bbe82b960bb909f",
+      "sha256": "2fdd5c5544aa8e5646c573fe958764b0dd2bfe628bbef2c3dd4b3b749654c550",
       "anchors": [
         {
           "text": "\"id\": \"SM01\"",
@@ -7627,7 +7627,7 @@
     },
     "reports/hex-desktop-source-baseline.json": {
       "path": "reports/hex-desktop-source-baseline.json",
-      "sha256": "ffbbb601b8097a71209aee97fe62143ebf29217a4db733205814359c1fc07542",
+      "sha256": "40b7a5c6d9650ebc0e01d4a49631548d43517bb716254198ef5eaea037fd0230",
       "anchors": [
         {
           "text": "\"archive_sha256\":",
@@ -7637,7 +7637,7 @@
     },
     "reports/hex-desktop-milestones.json": {
       "path": "reports/hex-desktop-milestones.json",
-      "sha256": "6a26ea4c199ec9046861bfb0f3b2b838d52f9d2039489d3ccaaf0cab569f4317",
+      "sha256": "aa04a682d2a0339523103524e34c8f9475a943a2131c8b3ba9fc39654ce63f5e",
       "anchors": [
         {
           "text": "\"scope\":",
@@ -7647,7 +7647,7 @@
     },
     "reports/hexface-menu-rendering-assessment.json": {
       "path": "reports/hexface-menu-rendering-assessment.json",
-      "sha256": "ccff9f96c490ae66bf98814c86c386dab5a683cbf9a89c1cf9faf22583822ef0",
+      "sha256": "65511dfcbeec2a13f166cb5d38234eaa7b07f71f615e7b9a8626d373845065cf",
       "anchors": [
         {
           "text": "\"missing_native_integration\":",
@@ -16217,10 +16217,10 @@
       ],
       "trigger": "Implement the frozen xfdesktop desktop replacement as hex-desktop.",
       "expected": "Implement source-backed wallpaper/workspace policy, file/window icons and layout, selection/DND, file-manager/device/trash clients and native settings, with explicit fractional-DPI/color and native Wayland platform adoption.",
-      "edge_cases": "Native Wayland remains unimplemented (XD57–XD64). Unique ownership/remote commands do not imply wallpaper, icon, file-manager or menu parity; delegated library qualification remains pending.",
+      "edge_cases": "Full managed session remains X11. Native standalone desktop adapters are implemented; XD64 retains missing consumers/full-session integration. Optional compositor capabilities never imply global geometry or operation completion.",
       "status": "partial",
       "priority": "P1",
-      "rust_plan": "hex-desktop implements XD01–XD59 using installed HexTk hexface4: full X11 desktop and owned recovery/acceptance plus native Wayland backend admission, background surfaces and logical/fractional/transform output services. Detailed inventory 59 implemented, zero partial, five native Wayland adapter gaps; 92.1875%. M01–M08 complete, M09 37.5%. Native seat/data/workspace/settings/color and a native Hexface compositor remain separate. SDK source is published at HexTk 0078e0c. Full frozen-engine/physical/actual-login qualification remains open; release_qualified false. Overview coarse partial weight stays 50%; testing adds zero credit.",
+      "rust_plan": "hex-desktop implements XD01–XD63 with installed HexTk SDK5; XD64 partial. Detailed inventory: 63 implemented, one partial, zero gaps; 99.21875%. Native seat/popups, clipboard/DND, optional windows/workspaces and compositor-owned color extend the existing X11 desktop. Full native session, remaining consumers and a native Hexface compositor are separate. SDK a6ccc35 and development release v0.5.0-hexface5 are published. Full frozen-engine/physical/actual-login qualification remains open. Overview coarse partial weight stays 50%; testing adds zero credit.",
       "rust_refs": [
         {
           "file": "apps/xfce_session/shell.rs",

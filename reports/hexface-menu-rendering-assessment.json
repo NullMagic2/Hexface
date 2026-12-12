@@ -98,7 +98,7 @@
     "reports/assets/menu-caption-port-assessment.png",
     "reports/assets/menu-tooltip-before.png"
   ],
-  "relationship_to_hex-desktop": "The existing Rust panel menus use SDK widgets. Their fixes add no hex-desktop implementation credit. Consult the linked XD milestone inventory for current process/command/X11 ownership scope; native Wayland remains an independent XD57–XD64 implementation gap.",
-  "next_dependency": "Menu SDK integration is corrected; continue the independent hex-desktop XD inventory. Native Wayland requires XD57–XD64 SDK/compositor/platform implementation.",
+  "relationship_to_hex-desktop": "Panel menu SDK fixes add no desktop implementation credit. Hex-desktop now consumes native seats/popups and actual SDK labels through installed SDK5; full native general UI/session remain separate.",
+  "next_dependency": "No U component is required for captions/tooltips. See XD64 and native capability limits for remaining Wayland consumers.",
   "implementation_credit_from_assessment": 0
 }

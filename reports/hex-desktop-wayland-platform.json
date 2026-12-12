@@ -1,20 +1,22 @@
 {
   "schema_version": 1,
-  "date": "2026-12-10",
-  "component": "native Wayland background/output SDK",
-  "installed_package": "0.5.0-1+hexface4",
-  "package_file": "libhextk-dev_0.5.0-1+hexface4_all.deb",
-  "package_sha256": "29e9cf6ac1e2cf63fb6b1b694c0dcc4425b275c078932c7a590406f0de02ac82",
+  "date": "2026-12-11",
+  "component": "native Wayland SDK and desktop adapters",
+  "installed_package": "0.5.0-1+hexface5",
+  "package_file": "libhextk-dev_0.5.0-1+hexface5_all.deb",
+  "package_sha256": "b25b913764eb663c7a93fbdf990bafdb8986c929213353ae10a8f475fca5fbb7",
   "sources": {
-    "src/wayland.rs": "9f9e22857708b0b33375afd6fbf8467b2bc130d1f59760e23c34265db66f0028",
-    "src/wayland/wire.rs": "ec06e2f6f2e643f9810b2c2ea224f11565752c8e2a7f1c49b3a7c7da522d6666",
-    "src/x11.rs": "fed9014d09772dd85158cb2923f1a6d905b990a959428dcc9e04e21e1979d059",
-    "src/x11/linux_uapi.rs": "7ebb30422825f42498e84a4f9b2e04f517d947e4d8cc998e331049e4c60b4e9a"
+    "src/wayland.rs": "4b5096f7e6b5b24d2d329d788e495928c5c02c2c0c59514ab75158a88cd68beb",
+    "src/wayland/input.rs": "d02f2fcb5c075709b5ea17b54b9c21ca861e56c885d42b0d3422a9255adaba80",
+    "src/wayland/data_device.rs": "8aa09dcf801520016578b71d46ae58df56fa07ab76fd1ed05b2a5ac917e71def",
+    "src/wayland/desktop_protocols.rs": "25fba48ce736b512c65ea34c112d14b1b1cdbe2e4239956c519b7ee95e56e43e",
+    "src/wayland/wire.rs": "b945d49d6abaea961a566167108c4b285c82021e38160a6c11d9a57116bc16c0",
+    "src/wayland/color.rs": "9c77b1dd81c07bf8d0e6a24318ebb17fb4693032187699dfcb952eef488d9c40",
+    "src/x11/linux_uapi.rs": "8539ef59edd72390560c687ff5677972df7ac2ef3ab154fe8f9fc1ca108b8076"
   },
   "checks": {
     "sdk_cargo_check": "passed",
-    "independent_protocol_scenarios": 6,
-    "real_headless_sway_scenario": 1,
+    "independent_protocol_scenarios": 33,
     "real_observer": "Grim output screenshots",
     "real_scales_percent": [
       100,
@@ -32,30 +34,36 @@
     ],
     "native_display_dependency": false,
     "xwayland": false,
-    "host_session_mutated": false
+    "host_session_mutated": false,
+    "real_headless_sway_scenarios": 2
   },
   "limits": [
-    "Linux x86-64 FD transport",
-    "Background/output APIs; general widget, seat/popup, clipboard/DND, window/workspace and color-management APIs remain separate",
-    "Private virtual outputs do not qualify physical hardware",
-    "No automatic reconnection or unqualified X11 fallback",
-    "Testing adds no source implementation credit"
+    "Full managed panel/session coordinator and general preferences toplevel still require X11; native arrangement persistence, layout import, media/thumbnail consumers and external accessibility transport remain unimplemented.",
+    "Foreign-toplevel does not provide global geometry or workspace membership; global usable areas remain unknown. Optional compositor capabilities gate requests, and issuance is not completion.",
+    "No native Hexface compositor, privileged clipboard, DirectSave, qualified XWayland bridge, physical ICC calibration or complete frozen-engine differential is claimed.",
+    "Native DND supports bounded local regular files, directories and literal symlinks; ambiguous target renames/conflicts, special files and exceeded limits are recoverable refusals before dispatch.",
+    "Clipboard backend admission is distinct from filesystem completion. Native DND finish requires current offer authority and immutable-source/destination postconditions; the source client never receives a deletion request."
   ],
-  "hexface_source_commit": "070068b",
-  "sdk_github_commit": "0078e0c",
-  "sdk_github": "https://github.com/NullMagic2/HexTk/commit/0078e0c",
-  "installed_sdk_checksum_manifest_sha256": "fea6f1bd6ac9a2ad49cb16c8a3073bf8e3bedfc0e5abcb1c69777875a84b649a",
-  "installed_sdk_files_verified": 308,
+  "hexface_source_commit": "f8ddb9b",
+  "sdk_github_commit": "a6ccc35",
+  "sdk_github": "https://github.com/NullMagic2/HexTk/commit/a6ccc35",
+  "installed_sdk_checksum_manifest_sha256": "9495d2fc15e9c73a5bb71d92b97a71daa444ccac853efc91f0ac903b2f8e4a2e",
+  "installed_sdk_files_verified": 312,
   "application_scenarios": {
     "headless_and_required_feature": 2,
     "native_background_pixels_and_recovery": 3,
     "native_x11_regressions": 5,
     "configuration_deployment_options": 15,
     "qualification_tool": 4,
-    "sdk_cache": 3
+    "sdk_cache": 3,
+    "native_interaction": 1,
+    "model_color": 4,
+    "model_platform": 4,
+    "model_capabilities": 5,
+    "model_interaction": 8
   },
-  "native_scope": "Background/output adapter on an admitted external compositor; complete managed desktop, seat/popups, data transfer, workspace, settings and color adapters remain XD60–XD64. Native Hexface compositor is not delivered.",
-  "working_images": "Existing bounded decoder, premultiplied SHM pixels, recoverable corrupt/unsupported images; compositor color protocol remains XD64.",
+  "native_scope": "Fixed 64-contract inventory against frozen xfdesktop 4.20.3 and installed HexTk 0.5.0-1+hexface5. XD01–XD63 implemented; XD64 partial. Overall 99.21875%, M09 93.75%. Native standalone desktop input, menus, files, transfers, optional windows/workspaces and compositor-owned color run without DISPLAY on an admitted external compositor. Full managed session and unfinished native consumers remain explicit implementation limits. Source discovery and testing add zero credit.",
+  "working_images": "Working-frame P3/sRGB conversion, linear alpha and premultiplied ARGB buffers adopt current native color/configure receipts. Explicit working sRGB is declared only when admitted; missing/rejected color protocols report unified color unavailable. The compositor owns output ICC/LUT/final encoding. X11 root publication stays X11-only. Cross-output spanning and physical output calibration remain separate.",
   "application_validation_date": "2026-12-11",
   "buffer_backpressure": "Four resident 3072×1830 background buffers fit SDK bounds; replacement backpressure preserves per-output retry progress. Oversized/outstanding buffers remain bounded by SDK policy and pending states are explicit."
 }

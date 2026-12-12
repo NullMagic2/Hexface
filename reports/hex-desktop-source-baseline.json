@@ -1982,11 +1982,11 @@
   ],
   "reviewed_sdk": {
     "package": "libhextk-dev",
-    "version": "0.5.0-1+hexface2",
+    "version": "0.5.0-1+hexface5",
     "manifest": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/Cargo.toml",
     "manifest_sha256": "29f6589695e57e9e25b0b3d12b023a2ff1b11326953d471c88f1f90c85aaec38",
-    "checksum_manifest_sha256": "d378f32716485503bc9b6fb61f56476f241a4faf0a2c661c005fbeba967ae8ff",
-    "source_checksum_entries_verified": 300,
+    "checksum_manifest_sha256": "9495d2fc15e9c73a5bb71d92b97a71daa444ccac853efc91f0ac903b2f8e4a2e",
+    "source_checksum_entries_verified": 312,
     "installed_sources_changed_from_initial_baseline": true
   },
   "implementation_credit_from_source_acquisition_or_testing": 0,
@@ -1999,15 +1999,16 @@
     },
     {
       "component": "Native Wayland SDK/compositor services",
-      "status": "not implemented",
-      "impact": "Explicit XD57–XD64 platform dependencies; current runnable backend is X11."
+      "status": "standalone native desktop SDK/client adapters implemented",
+      "impact": "Full managed panel/session coordinator and general preferences toplevel still require X11; native arrangement persistence, layout import, media/thumbnail consumers and external accessibility transport remain unimplemented."
     }
   ],
   "port_targets": {
-    "current_runnable_backend": "Linux/X11",
+    "current_runnable_backend": "Linux/X11 full session; native Wayland standalone desktop on admitted layer-shell compositors",
     "intended_native_target": "Wayland",
     "planned_wayland_contracts": "XD57–XD64",
-    "wayland_implemented": false
+    "wayland_implemented": true,
+    "wayland_full_session_implemented": false
   },
   "initial_reviewed_sdk": {
     "manifest": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/Cargo.toml",
@@ -2018,14 +2019,14 @@
   },
   "current_implementation": {
     "date": "2026-12-11",
-    "local_commit": "070068b",
+    "local_commit": "f8ddb9b",
     "contracts_total": 64,
-    "implemented": 59,
-    "partial": 0,
-    "gap": 5,
-    "implementation_percent": 92.1875,
+    "implemented": 63,
+    "partial": 1,
+    "gap": 0,
+    "implementation_percent": 99.21875,
     "testing_counts": false,
-    "note": "XD01–XD59 implemented: M01–M08 100%, M09 37.5%, total 92.1875%. Full managed session uses X11; native background/output services run without DISPLAY on admitted Wayland layer compositors through installed HexTk hexface4. Native Hexface compositor and seat/data/workspace/settings/color adapters remain separate (XD60–XD64). Testing and source discovery add zero implementation credit; full release qualification remains false."
+    "note": "XD01–XD63 implemented; XD64 partial. M09 93.75%, total 99.21875%. Full managed session uses X11; native standalone desktop adapters use installed HexTk SDK5. Missing native consumers/full session remain implementation work; no testing/source-discovery credit and release qualification false."
   },
   "menu_delegate_baseline": "reports/hex-desktop-menu-baseline.json"
 }

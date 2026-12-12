@@ -568,7 +568,7 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "315ce7094346d5940c98bdf30b6667cfa7425950cc5e6d6315f3a670b7abd95b",
+      "sha256": "2e52b5bb908e28c07681f20ecf21ad208a26db45fda5cbc4bacc7852643e4501",
       "anchors": [
         {
           "text": "app.session_application.connect_query_end(move |_| {",
@@ -2108,39 +2108,39 @@
     },
     "reports/hexface-sdk-baseline.json": {
       "path": "reports/hexface-sdk-baseline.json",
-      "sha256": "26d083b6525f505b4c610e779ed3b370d1e92f8b9e2923674ceee0be6d9fae95",
+      "sha256": "5b1bb022fa29f9eedf97a7280abee0f08ab72018752b4d81c3e5fcaee42adbe4",
       "anchors": [
         {
           "text": "\"session_manager_audit\":",
-          "line": 160
-        },
-        {
-          "text": "\"session_runtime_audit\":",
           "line": 161
         },
         {
-          "text": "\"session_startup_audit\":",
+          "text": "\"session_runtime_audit\":",
           "line": 162
         },
         {
-          "text": "\"session_lifecycle_audit\":",
+          "text": "\"session_startup_audit\":",
           "line": 163
         },
         {
-          "text": "\"session_services_audit\":",
+          "text": "\"session_lifecycle_audit\":",
           "line": 164
         },
         {
-          "text": "\"session_clients_audit\":",
+          "text": "\"session_services_audit\":",
           "line": 165
         },
         {
-          "text": "\"session_protocol_audit\":",
+          "text": "\"session_clients_audit\":",
           "line": 166
         },
         {
-          "text": "\"session_legacy_end_audit\":",
+          "text": "\"session_protocol_audit\":",
           "line": 167
+        },
+        {
+          "text": "\"session_legacy_end_audit\":",
+          "line": 168
         }
       ]
     },
@@ -2663,7 +2663,7 @@
     },
     "apps/hexface/src/panel_applications.rs": {
       "path": "apps/hexface/src/panel_applications.rs",
-      "sha256": "2fb9e9b341cd25779dd4b0bf6598ce34b4c9fa08b455e30c860cf123eb775c92",
+      "sha256": "1b196f929affa53549f09fd858c10060ad35de7195b9054c8dc430e83cd0e65e",
       "anchors": [
         {
           "text": "pub fn launch_plan(",
@@ -4563,7 +4563,7 @@
     },
     "hexface-session/installation.rs": {
       "path": "hexface-session/installation.rs",
-      "sha256": "dd2aa80fbbcb806f462c389b851005f9a6233bb742d793a6ee81453bbec0fa3b",
+      "sha256": "4420b5e1b87cdb8f0f285c53c33f1bf7ff451ce4e07caac952391bc392b8dee6",
       "anchors": [
         {
           "text": "pub struct ManagedSessionInstallation",
@@ -4571,11 +4571,11 @@
         },
         {
           "text": "pub fn select_backend(",
-          "line": 381
+          "line": 402
         },
         {
           "text": "pub fn initialize_managed_profile(",
-          "line": 528
+          "line": 549
         }
       ]
     },

@@ -60,7 +60,7 @@ DISPLAY, a Wayland socket or a session bus.
 
 ## Implementation and verification evidence
 
-Readiness checked on 2026-12-11. The application changes are in local commit `a4e1afb`.
+Readiness checked on 2026-12-11. Initial working-color/platform helpers are in `a4e1afb`; integrated native desktop interaction is in `f8ddb9b`, with independent native acceptance in `3a76768`.
 The native host color integration additionally captures an SDK color receipt before rendering,
 uses `present_color`, invalidates presentation on color events and reports observed protocol
 availability. That host integration now builds against installed
@@ -77,22 +77,24 @@ current manifest and checksum hashes.
 | Application native capability semantics | `apps/hexface/tests/hex_desktop_wayland_capabilities.rs`: compiled support versus fresh protocol observations, disabled or unwired consumers, owner presence, backend authority and startup requirement consistency | 5 passed |
 | Headless native command admission | Ordinary tests in `apps/hexface/tests/hex_desktop_wayland.rs`: pure native inventory and unavailable feature rejection before display/bus acquisition | 2 passed |
 | Installed-SDK5 native background application | Three ordinary-gated cases in `hex_desktop_wayland.rs`, executed on private Sway/Grim without DISPLAY or XWayland: independent pixels across fractional scales/rotations, recoverable invalid images, large-output fairness, output removal/new receipts and remote quit | 3 passed |
+| Native interaction safeguards | `hex_desktop_wayland_interaction.rs`: immutable content fingerprints, bounded/cancelled observation, source/destination replacement, collisions, symlinks and actual SDK caption rasters at five scales/eight transforms | 8 passed |
+| Integrated native inventory | `hex_desktop_wayland_native_interaction.rs`: private Sway nested menus/Escape, readable captions, native clipboard and separate copy/move drops with delayed actual backend I/O and no premature completion | 1 passed |
 | Existing managed desktop deployment | `apps/hexface/tests/hex_desktop_deployment.rs`: ownership, preservation, rollback, explicit retained executables and activity guards | 12 passed |
 
-All three SDK suites were rebuilt and rerun against stable toolkit source: 27 checks passed. The final
-record is the single invocation captured in HexTk work/xd64-stable-final-tests.log. Application helper,
-capability and deployment checks were rebuilt against the installed fifth SDK update: 27 passed
-plus three separately executed private-compositor application scenarios. The ordinary application
-record is HexTk work/xd64-installed-sdk5-app-tests.log; native background evidence is in
-HexTk work/xd64-installed-sdk5-native-background.log and its corresponding evidence directory. The scene and interaction consumers must
-still be wired before expanded native support claims are finalized in the report. Tests receive no implementation credit.
+All three focused SDK suites passed 27 cases; including foundational geometry/wire and real
+compositor cases, the published SDK validation contains 35 cases. The final application run
+passed 35 focused Rust cases and four separately executed private compositor cases. The native
+inventory uses an independent raw protocol peer and a disposable backend that records both
+method admission and actual filesystem work. Captions are inspected through independent Grim
+pixels. Evidence is summarized in [the desktop audit](../reports/hex-desktop-wayland-desktop.json).
+Tests receive no implementation credit.
 
-The remaining integration gate is to finish wiring the seat, menu, transfer and workspace
-consumers into the native host, then extend the private-compositor application checks to that
-integrated interaction inventory with DISPLAY absent. SDK installation, the source build and the
-current native background/color/lifecycle application path are verified.
-Private protocol peers qualify declared color ownership and opaque mixed-output identities;
-they do not certify a compositor's physical ICC transform or calibrated hardware output.
+Seat, menu, file transfer, optional window/workspace and color consumers are integrated in the
+native host. XD60–XD63 are implemented; XD64 remains partial because the complete native session,
+general preferences and several desktop consumers are unfinished. Native capabilities retain
+those absences even when a background surface is active. Private protocol peers qualify declared
+color ownership and opaque mixed-output identities; they do not certify physical ICC transforms
+or calibrated hardware output.
 
 The current native wallpaper host explicitly reports per-output zoomed placement. Cross-output
 spanning requires compositor logical-origin/union policy and remains unavailable. The managed

@@ -35,8 +35,8 @@
       "Managed manager alias lifetime/lease: 1"
     ],
     "compatibility_launcher": "Direct rustc build of the root forwarding launcher selected the root target directory and returned a valid offline 21-feature manifest without display or bus",
-    "reports": "Five JSON and HTML report pairs cover the XFCE overview, session manager, desktop, application finder and notifications. Testing adds no implementation credit.",
-    "reference_restore": "The overview pins eight source archives. The restoration tool verified the xfce4-notifyd 0.9.7 SHA-256 and the source inventory covers all 273 regular files.",
+    "reports": "Six JSON and HTML pairs cover the overview and five components. Tests earn no implementation credit.",
+    "reference_restore": "The overview pins ten release archives. The Core inventory reuses libxfce4util and adds xfconf and libxfce4ui.",
     "testing_counts_as_implementation": false
   },
   "implementation": {
@@ -50,15 +50,15 @@
       "U01",
       "U02",
       "U03",
-      "U04"
+      "U04",
+      "U05"
     ],
     "source_discovery_pending": [
-      "U05",
       "U06",
       "U07",
       "U08"
     ],
-    "source_discovery_percent": 50,
+    "source_discovery_percent": 62.5,
     "component_matrix_implementation_percent": 50,
     "overview_contracts_partial": 0
   },
@@ -79,7 +79,6 @@
       "implementation_percent": 100,
       "native_wayland": "Select Auto, X11 or Wayland from the managed receipt. Reject retained Wayland and missing protocols before desktop startup. Attach to a named Wayland compositor or start Sway with a bottom workspace bar. Supervise the installed desktop without DISPLAY, report readiness after surface presentation and restart failed children at most twice. Report native features separately from optional XWayland compatibility. The managed Wayland desktop uses an external compositor. The Hexface panel and plugins, XSMP session restore and general preferences still use X11. Native layout import and arrangement persistence, media, thumbnails and external accessibility transport remain implementation gaps.",
       "unbaselined_components": [
-        "U05",
         "U06",
         "U07",
         "U08"
@@ -460,6 +459,15 @@
         "cargo test --offline --locked -j1 -p hexface --test hex_desktop_wayland_color -- --test-threads=1",
         "/usr/bin/python3 hexface-notifications/test_indicator.py target/debug/hexface-notifications"
       ]
+    },
+    "hexface-core": {
+      "report": "reports/hexface-core-milestones.html",
+      "source_manifest": "reports/hexface-core-source-baseline.json",
+      "source_files_verified": 927,
+      "planned_contracts": 60,
+      "milestones": 10,
+      "implementation_percent": 0,
+      "scope": "Archive, source anchor and report validation only. Core behavior checks await implementation."
     }
   },
   "historical_validation_note": "The original build hashes, 354 development acceptance passes and 22 relocation checks below predate the native menu/UI follow-up. They were not all rerun for that follow-up; current scoped checks are recorded separately."

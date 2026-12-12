@@ -1,0 +1,3545 @@
+{
+  "schema_version": 1,
+  "review_date": "2026-12-12",
+  "hextk_version": "0.5.0",
+  "hextk_git_head": "01a02d4ae0ebed9f44dfbe9918bf593cb1c1e4d1",
+  "desktop_name": "hexface-core",
+  "scope": "One Rust package provides the hexface_core library, hexconfd service and hexconf command. Existing Rust references identify code to reuse. The score tracks delivery in Core. Installed C libraries remain available to applications that need their ABI.",
+  "baseline": [
+    {
+      "id": "xfconf",
+      "directory": "xfconf-4.20.0",
+      "version": "4.20.0",
+      "root": "reference/upstream/xfconf-4.20.0",
+      "archive": "reference/downloads/xfconf-4.20.0.tar.bz2",
+      "archive_sha256": "8bc43c60f1716b13cf35fc899e2a36ea9c6cdc3478a8f051220eef0f53567efd",
+      "url": "https://archive.xfce.org/src/xfce/xfconf/4.20/xfconf-4.20.0.tar.bz2"
+    },
+    {
+      "id": "session-util",
+      "directory": "libxfce4util-4.20.1",
+      "version": "4.20.1",
+      "root": "reference/upstream/libxfce4util-4.20.1",
+      "archive": "reference/downloads/libxfce4util-4.20.1.tar.bz2",
+      "archive_sha256": "84bfc4daab9e466193540c3665eee42b2cf4d24e3f38fc3e8d1e0a2bebe3b8f1",
+      "url": "https://archive.xfce.org/src/xfce/libxfce4util/4.20/libxfce4util-4.20.1.tar.bz2"
+    },
+    {
+      "id": "libxfce4ui",
+      "directory": "libxfce4ui-4.20.2",
+      "version": "4.20.2",
+      "root": "reference/upstream/libxfce4ui-4.20.2",
+      "archive": "reference/downloads/libxfce4ui-4.20.2.tar.bz2",
+      "archive_sha256": "5d3d67b1244a10cee0e89b045766c05fe1035f7938f0410ac6a3d8222b5df907",
+      "url": "https://archive.xfce.org/src/xfce/libxfce4ui/4.20/libxfce4ui-4.20.2.tar.bz2"
+    }
+  ],
+  "evidence": {
+    "reference/upstream/xfconf-4.20.0/xfconfd/main.c": {
+      "path": "reference/upstream/xfconf-4.20.0/xfconfd/main.c",
+      "sha256": "b1b9f6a3911f1c85943de9455b2933cf3ca29b4e78de8c05290b4d478e191d51",
+      "anchors": [
+        {
+          "line": 144,
+          "text": "gboolean print_version = FALSE;"
+        },
+        {
+          "line": 239,
+          "text": "g_bus_own_name(G_BUS_TYPE_SESSION,"
+        },
+        {
+          "line": 56,
+          "text": "#define DEFAULT_BACKEND \"xfce-perchannel-xml\""
+        },
+        {
+          "line": 89,
+          "text": "signal_pipe_io(GIOChannel *source,"
+        }
+      ],
+      "package": "xfconf",
+      "relative_path": "xfconfd/main.c",
+      "url": "https://archive.xfce.org/src/xfce/xfconf/4.20/xfconf-4.20.0.tar.bz2"
+    },
+    "reference/upstream/xfconf-4.20.0/xfconf-query/main.c": {
+      "path": "reference/upstream/xfconf-4.20.0/xfconf-query/main.c",
+      "sha256": "b9ddf820d3ab0e9966a59d30021d2717f371cc90fa24805b3b21f04a89ef466e",
+      "anchors": [
+        {
+          "line": 236,
+          "text": "if (!g_option_context_parse(context, &argc, &argv, &error)) {"
+        },
+        {
+          "line": 111,
+          "text": "xfconf_query_list_contents(GSList *sorted_contents, GHashTable *channel_contents, gint size)"
+        },
+        {
+          "line": 165,
+          "text": "xfconf_query_compare_func(gconstpointer a,"
+        },
+        {
+          "line": 452,
+          "text": "if (new_values != new_types) {"
+        },
+        {
+          "line": 396,
+          "text": "if (!set_value[1] && !force_array) {"
+        },
+        {
+          "line": 338,
+          "text": "xfconf_query_printerr(_(\"--toggle only works with boolean values\"));"
+        },
+        {
+          "line": 262,
+          "text": "xfconf_query_printerr(_(\"--create and --reset options can not be used together\"));"
+        },
+        {
+          "line": 70,
+          "text": "xfconf_query_monitor(XfconfChannel *channel, const gchar *changed_property, GValue *property_value)"
+        },
+        {
+          "line": 306,
+          "text": "g_print(_(\"Start monitoring channel \\\"%s\\\":\"), channel_name);"
+        }
+      ],
+      "package": "xfconf",
+      "relative_path": "xfconf-query/main.c",
+      "url": "https://archive.xfce.org/src/xfce/xfconf/4.20/xfconf-4.20.0.tar.bz2"
+    },
+    "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-daemon.c": {
+      "path": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-daemon.c",
+      "sha256": "146ad0dbbc78d960acd615c10830ec8bcc962b2997faffaff4d08e97f91abeef",
+      "anchors": [
+        {
+          "line": 414,
+          "text": "xfconf_daemon_handle_dbus_disconnect(GDBusConnection *conn,"
+        },
+        {
+          "line": 144,
+          "text": "xfconf_set_property(XfconfExported *skeleton,"
+        },
+        {
+          "line": 199,
+          "text": "xfconf_get_property(XfconfExported *skeleton,"
+        },
+        {
+          "line": 274,
+          "text": "xfconf_property_exists(XfconfExported *skeleton,"
+        },
+        {
+          "line": 184,
+          "text": "/* only write to first backend */"
+        },
+        {
+          "line": 382,
+          "text": "xfconf_is_property_locked(XfconfExported *skeleton,"
+        },
+        {
+          "line": 339,
+          "text": "xfconf_list_channels(XfconfExported *skeleton,"
+        },
+        {
+          "line": 237,
+          "text": "xfconf_get_all_properties(XfconfExported *skeleton,"
+        },
+        {
+          "line": 303,
+          "text": "xfconf_reset_property(XfconfExported *skeleton,"
+        },
+        {
+          "line": 100,
+          "text": "xfconf_daemon_emit_property_changed_idled(gpointer data)"
+        },
+        {
+          "line": 130,
+          "text": "xfconf_daemon_backend_property_changed(XfconfBackend *backend,"
+        }
+      ],
+      "package": "xfconf",
+      "relative_path": "xfconfd/xfconf-daemon.c",
+      "url": "https://archive.xfce.org/src/xfce/xfconf/4.20/xfconf-4.20.0.tar.bz2"
+    },
+    "hexface-notifications/service.rs": {
+      "path": "hexface-notifications/service.rs",
+      "sha256": "3d5fe625d5230d8cb806b97e7767a2d369b71b4ee1f1814dfecdf9db30c73db1",
+      "anchors": [
+        {
+          "line": 20,
+          "text": "pub(super) fn acquire(embedded: bool, activation: bool) -> Result<Option<DesktopBusConnection>> {"
+        }
+      ]
+    },
+    "reference/upstream/xfconf-4.20.0/common/xfconf-dbus.xml.in": {
+      "path": "reference/upstream/xfconf-4.20.0/common/xfconf-dbus.xml.in",
+      "sha256": "9801a5d17682bbb5394bdc58375c7c5ba07c3b0f55681c95ba082a901902acf0",
+      "anchors": [
+        {
+          "line": 32,
+          "text": "<method name=\"GetProperty\">"
+        },
+        {
+          "line": 162,
+          "text": "<signal name=\"PropertyRemoved\">"
+        }
+      ],
+      "package": "xfconf",
+      "relative_path": "common/xfconf-dbus.xml.in",
+      "url": "https://archive.xfce.org/src/xfce/xfconf/4.20/xfconf-4.20.0.tar.bz2"
+    },
+    "reference/upstream/xfconf-4.20.0/common/xfconf-errors.c": {
+      "path": "reference/upstream/xfconf-4.20.0/common/xfconf-errors.c",
+      "sha256": "684d9737add8f3afda8c2bd75e8cc29ca9ef5c7e4ac33ef9cfecaa0cde2f50ad",
+      "anchors": [
+        {
+          "line": 114,
+          "text": "_xfconf_error_from_dbus_error_name(const gchar *error_name,"
+        }
+      ],
+      "package": "xfconf",
+      "relative_path": "common/xfconf-errors.c",
+      "url": "https://archive.xfce.org/src/xfce/xfconf/4.20/xfconf-4.20.0.tar.bz2"
+    },
+    "src/xfconf.rs": {
+      "path": "src/xfconf.rs",
+      "sha256": "1544e01de469aad77dd4c25f2baa99af911edc0531f5f1e8343a224cae4d9a4e",
+      "anchors": [
+        {
+          "line": 14,
+          "text": "pub const XFCONF_SERVICE: &str = \"org.xfce.Xfconf\";"
+        },
+        {
+          "line": 30,
+          "text": "pub enum XfconfValue {"
+        },
+        {
+          "line": 369,
+          "text": "pub fn set(&mut self, property: &str, value: XfconfValue) -> Result<(), XfconfError> {"
+        },
+        {
+          "line": 357,
+          "text": "pub fn is_locked(&mut self, property: &str) -> Result<bool, XfconfError> {"
+        },
+        {
+          "line": 391,
+          "text": "pub fn reset(&mut self, property: &str, recursive: bool) -> Result<(), XfconfError> {"
+        },
+        {
+          "line": 205,
+          "text": "pub struct XfconfChange {"
+        },
+        {
+          "line": 231,
+          "text": "pub fn connect_session(channel: &str) -> Result<Self, XfconfError> {"
+        },
+        {
+          "line": 336,
+          "text": "pub fn get(&mut self, property: &str) -> Result<Option<XfconfValue>, XfconfError> {"
+        },
+        {
+          "line": 467,
+          "text": "pub fn poll(&mut self, timeout: Duration) -> Result<Option<XfconfChange>, XfconfError> {"
+        },
+        {
+          "line": 296,
+          "text": "pub fn bind("
+        }
+      ]
+    },
+    "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-backend.c": {
+      "path": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-backend.c",
+      "sha256": "a7f3a4be3e34c20d78b6db116933d5a01493dd637241d426c405ef93f21ec591",
+      "anchors": [
+        {
+          "line": 117,
+          "text": "xfconf_property_is_valid(const gchar *property,"
+        },
+        {
+          "line": 178,
+          "text": "xfconf_channel_is_valid(const gchar *channel,"
+        }
+      ],
+      "package": "xfconf",
+      "relative_path": "xfconfd/xfconf-backend.c",
+      "url": "https://archive.xfce.org/src/xfce/xfconf/4.20/xfconf-4.20.0.tar.bz2"
+    },
+    "reference/upstream/xfconf-4.20.0/common/xfconf-gvaluefuncs.c": {
+      "path": "reference/upstream/xfconf-4.20.0/common/xfconf-gvaluefuncs.c",
+      "sha256": "69d9beeeb450770835a7b57bc71366571fdb7ce582219ec7786e63e86d4d84de",
+      "anchors": [
+        {
+          "line": 612,
+          "text": "xfconf_gvariant_to_gvalue(GVariant *in_variant)"
+        },
+        {
+          "line": 476,
+          "text": "xfconf_gvalue_to_gvariant(const GValue *value)"
+        },
+        {
+          "line": 313,
+          "text": "_xfconf_gvalue_is_equal(const GValue *value1,"
+        }
+      ],
+      "package": "xfconf",
+      "relative_path": "common/xfconf-gvaluefuncs.c",
+      "url": "https://archive.xfce.org/src/xfce/xfconf/4.20/xfconf-4.20.0.tar.bz2"
+    },
+    "reference/upstream/xfconf-4.20.0/common/xfconf-types.c": {
+      "path": "reference/upstream/xfconf-4.20.0/common/xfconf-types.c",
+      "sha256": "a65173a13f0f50e89ab71e2bc3ddc9333114e456159a0bfbcc3cfa5ee28895d6",
+      "anchors": [
+        {
+          "line": 219,
+          "text": "xfconf_uint16_get_type(void)"
+        }
+      ],
+      "package": "xfconf",
+      "relative_path": "common/xfconf-types.c",
+      "url": "https://archive.xfce.org/src/xfce/xfconf/4.20/xfconf-4.20.0.tar.bz2"
+    },
+    "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-backend-factory.c": {
+      "path": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-backend-factory.c",
+      "sha256": "9923199bf8b71f92f8f66226965b93494f5aa5fcae000ac9d35cb606cf702edd",
+      "anchors": [
+        {
+          "line": 66,
+          "text": "xfconf_backend_factory_get_backend(const gchar *type,"
+        }
+      ],
+      "package": "xfconf",
+      "relative_path": "xfconfd/xfconf-backend-factory.c",
+      "url": "https://archive.xfce.org/src/xfce/xfconf/4.20/xfconf-4.20.0.tar.bz2"
+    },
+    "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-backend-perchannel-xml.c": {
+      "path": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-backend-perchannel-xml.c",
+      "sha256": "81c5bd11051d961971e384f50106c77dac0cafe0dc39dfdb2a78ee3ce7545cff",
+      "anchors": [
+        {
+          "line": 68,
+          "text": "#define CONFIG_DIR_STEM \"xfce4/xfconf/\" XFCONF_BACKEND_PERCHANNEL_XML_TYPE_ID \"/\""
+        },
+        {
+          "line": 1669,
+          "text": "xfconf_backend_perchannel_xml_load_channel(XfconfBackendPerchannelXml *xbpx,"
+        },
+        {
+          "line": 1048,
+          "text": "xfconf_xml_handle_channel(XmlParserState *state,"
+        },
+        {
+          "line": 1162,
+          "text": "xfconf_xml_handle_property(XmlParserState *state,"
+        },
+        {
+          "line": 1369,
+          "text": "xfconf_xml_handle_value(XmlParserState *state,"
+        },
+        {
+          "line": 1700,
+          "text": "/* read in system files, we do this in reversed order to properly"
+        },
+        {
+          "line": 1595,
+          "text": "xfconf_backend_perchannel_xml_merge_file(XfconfBackendPerchannelXml *xbpx,"
+        },
+        {
+          "line": 1117,
+          "text": "locked_state = !xfconf_user_is_in_list(unlocked);"
+        },
+        {
+          "line": 727,
+          "text": "xfconf_backend_perchannel_xml_is_property_locked(XfconfBackend *backend,"
+        },
+        {
+          "line": 1111,
+          "text": "\"Attribute \\\"locked\\\" not allowed in <channel> for non-system files\");"
+        },
+        {
+          "line": 404,
+          "text": "xfconf_proptree_node_to_hash_table(GNode *node,"
+        },
+        {
+          "line": 537,
+          "text": "nodes_do_prop_reset(GNode *node,"
+        },
+        {
+          "line": 581,
+          "text": "do_reset_channel(XfconfBackend *backend,"
+        },
+        {
+          "line": 71,
+          "text": "#define WRITE_TIMEOUT (5) /* 5 seconds */"
+        },
+        {
+          "line": 1862,
+          "text": "xfconf_backend_perchannel_xml_write_node(XfconfBackendPerchannelXml *xbpx,"
+        },
+        {
+          "line": 1012,
+          "text": "xfconf_backend_perchannel_xml_schedule_save(XfconfBackendPerchannelXml *xbpx,"
+        },
+        {
+          "line": 2008,
+          "text": "if (rename(filename_tmp, filename)) {"
+        },
+        {
+          "line": 1931,
+          "text": "xfconf_backend_perchannel_xml_flush_channel(XfconfBackendPerchannelXml *xbpx,"
+        },
+        {
+          "line": 753,
+          "text": "xfconf_backend_perchannel_xml_flush_get_dirty(gpointer key,"
+        }
+      ],
+      "package": "xfconf",
+      "relative_path": "xfconfd/xfconf-backend-perchannel-xml.c",
+      "url": "https://archive.xfce.org/src/xfce/xfconf/4.20/xfconf-4.20.0.tar.bz2"
+    },
+    "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-locking-utils.c": {
+      "path": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-locking-utils.c",
+      "sha256": "4566f44a96fcc5ad662f5c3b50d65bf74f122b490859c43443f0d44228b35ccb",
+      "anchors": [
+        {
+          "line": 109,
+          "text": "xfconf_user_is_in_list(const gchar *list)"
+        },
+        {
+          "line": 92,
+          "text": "xfconf_user_is_in_group(const gchar *user,"
+        }
+      ],
+      "package": "xfconf",
+      "relative_path": "xfconfd/xfconf-locking-utils.c",
+      "url": "https://archive.xfce.org/src/xfce/xfconf/4.20/xfconf-4.20.0.tar.bz2"
+    },
+    "apps/hexface/src/settings_editor.rs": {
+      "path": "apps/hexface/src/settings_editor.rs",
+      "sha256": "610036bc1bf23473d095d1d3cfd8d7d44054c4037d3904097bc3d37f9a0f8b6b",
+      "anchors": [
+        {
+          "line": 329,
+          "text": "pub fn list_channels(mut bus: DesktopBusConnection) -> Result<Vec<String>, EditorError> {"
+        },
+        {
+          "line": 195,
+          "text": "pub struct ConfigurationEditor {"
+        }
+      ]
+    },
+    "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-lifecycle-manager.c": {
+      "path": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-lifecycle-manager.c",
+      "sha256": "bd7d3d93787c2a0137653b841d5e85633e244b9c9f53f9e152ab08a54f68069b",
+      "anchors": [
+        {
+          "line": 25,
+          "text": "#define SHUTDOWN_TIMEOUT_SECONDS 300"
+        },
+        {
+          "line": 90,
+          "text": "xfconf_lifecycle_manager_timeout(gpointer user_data)"
+        }
+      ],
+      "package": "xfconf",
+      "relative_path": "xfconfd/xfconf-lifecycle-manager.c",
+      "url": "https://archive.xfce.org/src/xfce/xfconf/4.20/xfconf-4.20.0.tar.bz2"
+    },
+    "reference/upstream/xfconf-4.20.0/xfconf/xfconf-channel.c": {
+      "path": "reference/upstream/xfconf-4.20.0/xfconf/xfconf-channel.c",
+      "sha256": "7aa0c692a513c5c8e60bc618a80652dc87fd81fd00e3a10ab6b2c930b23e0910",
+      "anchors": [
+        {
+          "line": 588,
+          "text": "xfconf_channel_new_with_property_base(const gchar *channel_name,"
+        },
+        {
+          "line": 533,
+          "text": "xfconf_channel_get(const gchar *channel_name)"
+        },
+        {
+          "line": 934,
+          "text": "xfconf_channel_get_uint64(XfconfChannel *channel,"
+        },
+        {
+          "line": 822,
+          "text": "xfconf_channel_get_string_list(XfconfChannel *channel,"
+        },
+        {
+          "line": 1533,
+          "text": "xfconf_channel_get_arrayv(XfconfChannel *channel,"
+        },
+        {
+          "line": 1747,
+          "text": "xfconf_channel_get_named_struct(XfconfChannel *channel,"
+        },
+        {
+          "line": 2171,
+          "text": "xfconf_channel_set_structv(XfconfChannel *channel,"
+        },
+        {
+          "line": 384,
+          "text": "xfconf_channel_property_changed(XfconfCache *cache,"
+        }
+      ],
+      "package": "xfconf",
+      "relative_path": "xfconf/xfconf-channel.c",
+      "url": "https://archive.xfce.org/src/xfce/xfconf/4.20/xfconf-4.20.0.tar.bz2"
+    },
+    "reference/upstream/xfconf-4.20.0/xfconf/xfconf.c": {
+      "path": "reference/upstream/xfconf-4.20.0/xfconf/xfconf.c",
+      "sha256": "7d5f4c55904ee38a7a53435e8a8af533a0b60868f7c2d1acefce3638ee32c32d",
+      "anchors": [
+        {
+          "line": 184,
+          "text": "xfconf_named_struct_register(const gchar *struct_name,"
+        },
+        {
+          "line": 149,
+          "text": "xfconf_shutdown(void)"
+        }
+      ],
+      "package": "xfconf",
+      "relative_path": "xfconf/xfconf.c",
+      "url": "https://archive.xfce.org/src/xfce/xfconf/4.20/xfconf-4.20.0.tar.bz2"
+    },
+    "reference/upstream/xfconf-4.20.0/xfconf/xfconf-cache.c": {
+      "path": "reference/upstream/xfconf-4.20.0/xfconf/xfconf-cache.c",
+      "sha256": "e3c60090ebdb93ded247c8c3b864d46f2d31c4c1561354279ea7fb3bcd34e172",
+      "anchors": [
+        {
+          "line": 715,
+          "text": "xfconf_cache_prefetch(XfconfCache *cache,"
+        },
+        {
+          "line": 598,
+          "text": "xfconf_cache_set_property_reply_handler(GDBusProxy *proxy,"
+        },
+        {
+          "line": 545,
+          "text": "xfconf_cache_handle_property_removed(XfconfCache *cache, GVariant *parameters)"
+        },
+        {
+          "line": 577,
+          "text": "xfconf_cache_proxy_signal_received_cb(GDBusProxy *proxy,"
+        }
+      ],
+      "package": "xfconf",
+      "relative_path": "xfconf/xfconf-cache.c",
+      "url": "https://archive.xfce.org/src/xfce/xfconf/4.20/xfconf-4.20.0.tar.bz2"
+    },
+    "reference/upstream/xfconf-4.20.0/xfconf/xfconf-binding.c": {
+      "path": "reference/upstream/xfconf-4.20.0/xfconf/xfconf-binding.c",
+      "sha256": "95560d03021865357b3b1da23500dac2f395530dfe423848ac16ab059f04a61b",
+      "anchors": [
+        {
+          "line": 500,
+          "text": "xfconf_g_property_bind(XfconfChannel *channel,"
+        },
+        {
+          "line": 646,
+          "text": "xfconf_g_property_bind_gdkrgba(XfconfChannel *channel,"
+        },
+        {
+          "line": 772,
+          "text": "xfconf_g_property_unbind_all(gpointer channel_or_object)"
+        }
+      ],
+      "package": "xfconf",
+      "relative_path": "xfconf/xfconf-binding.c",
+      "url": "https://archive.xfce.org/src/xfce/xfconf/4.20/xfconf-4.20.0.tar.bz2"
+    },
+    "reference/upstream/xfconf-4.20.0/gsettings-backend/xfconf-gsettings-backend.c": {
+      "path": "reference/upstream/xfconf-4.20.0/gsettings-backend/xfconf-gsettings-backend.c",
+      "sha256": "892266d8a86ceec111c69afedd56b2172bad8c9fadc46c4cb14b27e46ef0759f",
+      "anchors": [
+        {
+          "line": 84,
+          "text": "xfconf_gsettings_backend_read(GSettingsBackend *backend,"
+        },
+        {
+          "line": 222,
+          "text": "xfconf_gsettings_backend_write_tree(GSettingsBackend *backend,"
+        },
+        {
+          "line": 146,
+          "text": "xfconf_gsettings_backend_get_writable(GSettingsBackend *backend,"
+        },
+        {
+          "line": 244,
+          "text": "xfconf_gsettings_backend_subscribe(GSettingsBackend *backend,"
+        }
+      ],
+      "package": "xfconf",
+      "relative_path": "gsettings-backend/xfconf-gsettings-backend.c",
+      "url": "https://archive.xfce.org/src/xfce/xfconf/4.20/xfconf-4.20.0.tar.bz2"
+    },
+    "reference/upstream/xfconf-4.20.0/gsettings-backend/xfconf-giomodule.c": {
+      "path": "reference/upstream/xfconf-4.20.0/gsettings-backend/xfconf-giomodule.c",
+      "sha256": "0eb94921f8c5dab185c6ecd265296479e6b641186c24a115154fbdde4a9536d2",
+      "anchors": [
+        {
+          "line": 34,
+          "text": "g_io_module_load(GIOModule *module)"
+        }
+      ],
+      "package": "xfconf",
+      "relative_path": "gsettings-backend/xfconf-giomodule.c",
+      "url": "https://archive.xfce.org/src/xfce/xfconf/4.20/xfconf-4.20.0.tar.bz2"
+    },
+    "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-resource.c": {
+      "path": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-resource.c",
+      "sha256": "9474f5f66d46b3ccf74eae68e17163262b22c273a14e9205fc1367ead9258ec1",
+      "anchors": [
+        {
+          "line": 430,
+          "text": "xfce_resource_dirs (XfceResourceType type)"
+        },
+        {
+          "line": 704,
+          "text": "xfce_resource_push_path (XfceResourceType type,"
+        },
+        {
+          "line": 729,
+          "text": "xfce_resource_pop_path (XfceResourceType type)"
+        },
+        {
+          "line": 533,
+          "text": "xfce_resource_lookup_all (XfceResourceType type,"
+        },
+        {
+          "line": 658,
+          "text": "xfce_resource_match_custom (XfceResourceType type,"
+        },
+        {
+          "line": 773,
+          "text": "xfce_resource_save_location (XfceResourceType type,"
+        }
+      ],
+      "package": "session-util",
+      "relative_path": "libxfce4util/xfce-resource.c",
+      "url": "https://archive.xfce.org/src/xfce/libxfce4util/4.20/libxfce4util-4.20.1.tar.bz2"
+    },
+    "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-rc-simple.c": {
+      "path": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-rc-simple.c",
+      "sha256": "ecfec2cf28d35adf900c282b1f80118619bb08b8a8a0ad02f4b55bbd4a1be973",
+      "anchors": [
+        {
+          "line": 583,
+          "text": "_xfce_rc_simple_new (XfceRcSimple *shared,"
+        }
+      ],
+      "package": "session-util",
+      "relative_path": "libxfce4util/xfce-rc-simple.c",
+      "url": "https://archive.xfce.org/src/xfce/libxfce4util/4.20/libxfce4util-4.20.1.tar.bz2"
+    },
+    "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-rc.c": {
+      "path": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-rc.c",
+      "sha256": "8d3c49cb22b72e419ea78e71eb982018d1efdc235acf2cef10237e55e0443a9f",
+      "anchors": [
+        {
+          "line": 585,
+          "text": "xfce_rc_read_entry_untranslated (const XfceRc *rc,"
+        },
+        {
+          "line": 695,
+          "text": "xfce_rc_read_list_entry (const XfceRc *rc,"
+        },
+        {
+          "line": 256,
+          "text": "xfce_rc_rollback (XfceRc *rc)"
+        },
+        {
+          "line": 502,
+          "text": "xfce_rc_delete_entry (XfceRc *rc, const gchar *key, gboolean global)"
+        },
+        {
+          "line": 235,
+          "text": "xfce_rc_flush (XfceRc *rc)"
+        }
+      ],
+      "package": "session-util",
+      "relative_path": "libxfce4util/xfce-rc.c",
+      "url": "https://archive.xfce.org/src/xfce/libxfce4util/4.20/libxfce4util-4.20.1.tar.bz2"
+    },
+    "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-rc-config.c": {
+      "path": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-rc-config.c",
+      "sha256": "7d13c04e5df8ed45ebc074b652b88af4accc50de790a91f1438bbb227df4921c",
+      "anchors": [
+        {
+          "line": 112,
+          "text": "_xfce_rc_config_new (XfceResourceType type,"
+        }
+      ],
+      "package": "session-util",
+      "relative_path": "libxfce4util/xfce-rc-config.c",
+      "url": "https://archive.xfce.org/src/xfce/libxfce4util/4.20/libxfce4util-4.20.1.tar.bz2"
+    },
+    "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-i18n.c": {
+      "path": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-i18n.c",
+      "sha256": "1f14c52b54b2346a44b01fffb56796246f515a99428d8049749f89961f936ec6",
+      "anchors": [
+        {
+          "line": 473,
+          "text": "xfce_locale_match (const gchar *locale1,"
+        },
+        {
+          "line": 194,
+          "text": "xfce_get_file_localized (const gchar *filename)"
+        },
+        {
+          "line": 151,
+          "text": "xfce_textdomain (const gchar *package,"
+        }
+      ],
+      "package": "session-util",
+      "relative_path": "libxfce4util/xfce-i18n.c",
+      "url": "https://archive.xfce.org/src/xfce/libxfce4util/4.20/libxfce4util-4.20.1.tar.bz2"
+    },
+    "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-kiosk.c": {
+      "path": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-kiosk.c",
+      "sha256": "7d0942bfd65d9463c188b17b15dbfe34a3d2808019983a1e2aee09d32047bac5",
+      "anchors": [
+        {
+          "line": 149,
+          "text": "xfce_kiosk_query (const XfceKiosk *kiosk,"
+        },
+        {
+          "line": 81,
+          "text": "xfce_kiosk_chkgrp (const gchar *group);"
+        }
+      ],
+      "package": "session-util",
+      "relative_path": "libxfce4util/xfce-kiosk.c",
+      "url": "https://archive.xfce.org/src/xfce/libxfce4util/4.20/libxfce4util-4.20.1.tar.bz2"
+    },
+    "reference/upstream/libxfce4util-4.20.1/xfce4-kiosk-query/main.c": {
+      "path": "reference/upstream/libxfce4util-4.20.1/xfce4-kiosk-query/main.c",
+      "sha256": "6bf397a93c610d1f4077228839cba3b5979872bcb6368d6373fee4cebde46c24",
+      "anchors": [
+        {
+          "line": 101,
+          "text": "if (xfce_kiosk_query (kiosk, argv[n]))"
+        }
+      ],
+      "package": "session-util",
+      "relative_path": "xfce4-kiosk-query/main.c",
+      "url": "https://archive.xfce.org/src/xfce/libxfce4util/4.20/libxfce4util-4.20.1.tar.bz2"
+    },
+    "hexface-session/policy.rs": {
+      "path": "hexface-session/policy.rs",
+      "sha256": "55685ce4f2c0512aedc6ee3afd28bf3d504c73a3cf79c82273b3ef372e9689d1",
+      "anchors": [
+        {
+          "line": 67,
+          "text": "pub struct KioskSource {"
+        },
+        {
+          "line": 194,
+          "text": "pub enum PolicyOperation {"
+        }
+      ]
+    },
+    "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-miscutils.c": {
+      "path": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-miscutils.c",
+      "sha256": "4827ed3a9af9ae34d03c3feb5cce8fc20df5937428472823b1da64c788d2e5a9",
+      "anchors": [
+        {
+          "line": 350,
+          "text": "xfce_expand_variables (const gchar *command,"
+        },
+        {
+          "line": 322,
+          "text": "xfce_is_valid_tilde_prefix (const gchar *p)"
+        },
+        {
+          "line": 502,
+          "text": "xfce_expand_desktop_entry_field_codes (const gchar *command,"
+        },
+        {
+          "line": 617,
+          "text": "xfce_unescape_desktop_entry_value (const gchar *value)"
+        }
+      ],
+      "package": "session-util",
+      "relative_path": "libxfce4util/xfce-miscutils.c",
+      "url": "https://archive.xfce.org/src/xfce/libxfce4util/4.20/libxfce4util-4.20.1.tar.bz2"
+    },
+    "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-utf8.c": {
+      "path": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-utf8.c",
+      "sha256": "50c220a75e4d306d4cf1d2767a0f3747cc1c150806fff7da542b4ab3a1590375",
+      "anchors": [
+        {
+          "line": 59,
+          "text": "xfce_utf8_remove_controls (gchar *str, gssize max_len, const gchar *end)"
+        },
+        {
+          "line": 93,
+          "text": "xfce_utf8_strndup (const gchar *src,"
+        }
+      ],
+      "package": "session-util",
+      "relative_path": "libxfce4util/xfce-utf8.c",
+      "url": "https://archive.xfce.org/src/xfce/libxfce4util/4.20/libxfce4util-4.20.1.tar.bz2"
+    },
+    "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-string.c": {
+      "path": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-string.c",
+      "sha256": "a37843e0c5e9e409d722357be78eb21c732df9d6cf15f98093a50e0ff0399c5f",
+      "anchors": [
+        {
+          "line": 123,
+          "text": "xfce_g_string_append_quoted (GString *string,"
+        }
+      ],
+      "package": "session-util",
+      "relative_path": "libxfce4util/xfce-string.c",
+      "url": "https://archive.xfce.org/src/xfce/libxfce4util/4.20/libxfce4util-4.20.1.tar.bz2"
+    },
+    "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-fileutils.c": {
+      "path": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-fileutils.c",
+      "sha256": "4f62d005854813f4e9c99ba4183dcf215f4cb3156b2dc6ffbc0b8df1d2e646a0",
+      "anchors": [
+        {
+          "line": 73,
+          "text": "xfce_mkdirhier (const gchar *whole_path,"
+        },
+        {
+          "line": 187,
+          "text": "xfce_create_shared_thumbnail_path (const gchar *uri,"
+        }
+      ],
+      "package": "session-util",
+      "relative_path": "libxfce4util/xfce-fileutils.c",
+      "url": "https://archive.xfce.org/src/xfce/libxfce4util/4.20/libxfce4util-4.20.1.tar.bz2"
+    },
+    "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-gio-extensions.c": {
+      "path": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-gio-extensions.c",
+      "sha256": "a7864bddd9134178294dd34c92a0766b9b23c5eec9067a9d946855ecbe50bd3d",
+      "anchors": [
+        {
+          "line": 91,
+          "text": "xfce_g_file_create_checksum (GFile *file,"
+        },
+        {
+          "line": 160,
+          "text": "xfce_g_file_set_trusted (GFile *file,"
+        },
+        {
+          "line": 231,
+          "text": "xfce_g_file_is_trusted (GFile *file,"
+        }
+      ],
+      "package": "session-util",
+      "relative_path": "libxfce4util/xfce-gio-extensions.c",
+      "url": "https://archive.xfce.org/src/xfce/libxfce4util/4.20/libxfce4util-4.20.1.tar.bz2"
+    },
+    "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-spawn.c": {
+      "path": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-spawn.c",
+      "sha256": "1f62734db1ac68ef129448ecf37dab54cb531b7399ddd82a4c9a900dbb8dacd8",
+      "anchors": [
+        {
+          "line": 266,
+          "text": "xfce_spawn_process (GdkScreen *screen,"
+        },
+        {
+          "line": 557,
+          "text": "xfce_spawn_on_screen_with_child_watch (GdkScreen *screen,"
+        },
+        {
+          "line": 95,
+          "text": "xfce_spawn_startup_timeout (gpointer user_data)"
+        }
+      ],
+      "package": "libxfce4ui",
+      "relative_path": "libxfce4ui/xfce-spawn.c",
+      "url": "https://archive.xfce.org/src/xfce/libxfce4ui/4.20/libxfce4ui-4.20.2.tar.bz2"
+    },
+    "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-dialogs.c": {
+      "path": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-dialogs.c",
+      "sha256": "a33fac5ef58958996c3d2e89d9b12fbfae114b69672e34b18e0fbd6a3a910602",
+      "anchors": [
+        {
+          "line": 575,
+          "text": "xfce_message_dialog_new_valist (GtkWindow *parent,"
+        },
+        {
+          "line": 502,
+          "text": "xfce_dialog_confirm_close_tabs (GtkWindow *parent,"
+        },
+        {
+          "line": 194,
+          "text": "xfce_dialog_show_help_with_version (GtkWindow *parent,"
+        },
+        {
+          "line": 78,
+          "text": "xfce_dialog_show_help_uri (GdkScreen *screen,"
+        }
+      ],
+      "package": "libxfce4ui",
+      "relative_path": "libxfce4ui/xfce-dialogs.c",
+      "url": "https://archive.xfce.org/src/xfce/libxfce4ui/4.20/libxfce4ui-4.20.2.tar.bz2"
+    },
+    "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-titled-dialog.c": {
+      "path": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-titled-dialog.c",
+      "sha256": "45104ceaf64e42a02e30750319d0c551110af38d1251ce5f5201e0e4f1ce9124",
+      "anchors": [
+        {
+          "line": 448,
+          "text": "xfce_titled_dialog_new (void)"
+        }
+      ],
+      "package": "libxfce4ui",
+      "relative_path": "libxfce4ui/xfce-titled-dialog.c",
+      "url": "https://archive.xfce.org/src/xfce/libxfce4ui/4.20/libxfce4ui-4.20.2.tar.bz2"
+    },
+    "apps/xfce_session/settings_access.rs": {
+      "path": "apps/xfce_session/settings_access.rs",
+      "sha256": "83e0e92395e92b1895e61eb8d0c90c8b6c40966d9867238d2522e3843d52a554",
+      "anchors": [
+        {
+          "line": 198,
+          "text": "pub fn prepare(window: &Window, root: &WidgetBox) -> Result<()> {"
+        },
+        {
+          "line": 385,
+          "text": "pub fn fit(window: &Window, display: &hex_toolkit::GdkNativeDisplay) -> Result<()> {"
+        }
+      ]
+    },
+    "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-gtk-extensions.c": {
+      "path": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-gtk-extensions.c",
+      "sha256": "6e4e1b4477c91923403eecfc43d4530878cabc7329fcf9215e35ceb5700442fb",
+      "anchors": [
+        {
+          "line": 293,
+          "text": "xfce_gtk_menu_item_new_from_action_entry (const XfceGtkActionEntry *action_entry,"
+        },
+        {
+          "line": 369,
+          "text": "xfce_gtk_tool_button_new_from_action_entry (const XfceGtkActionEntry *action_entry,"
+        },
+        {
+          "line": 640,
+          "text": "xfce_gtk_handle_tab_accels (GdkEventKey *key_event,"
+        },
+        {
+          "line": 847,
+          "text": "xfce_gtk_window_center_on_active_screen (GtkWindow *window)"
+        },
+        {
+          "line": 1210,
+          "text": "xfce_gtk_label_set_a11y_relation (GtkLabel *label,"
+        }
+      ],
+      "package": "libxfce4ui",
+      "relative_path": "libxfce4ui/xfce-gtk-extensions.c",
+      "url": "https://archive.xfce.org/src/xfce/libxfce4ui/4.20/libxfce4ui-4.20.2.tar.bz2"
+    },
+    "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-filename-input.c": {
+      "path": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-filename-input.c",
+      "sha256": "7ad9fa3d2e65a7060e6d743999536191d6c58d9af0ca780a564bfe963cbf428d",
+      "anchors": [
+        {
+          "line": 79,
+          "text": "xfce_filename_input_entry_changed (GtkEditable *editable,"
+        },
+        {
+          "line": 82,
+          "text": "xfce_filename_input_entry_undo (GtkWidget *widget,"
+        },
+        {
+          "line": 86,
+          "text": "xfce_filename_input_whitespace_warning_timer (gpointer data);"
+        }
+      ],
+      "package": "libxfce4ui",
+      "relative_path": "libxfce4ui/xfce-filename-input.c",
+      "url": "https://archive.xfce.org/src/xfce/libxfce4ui/4.20/libxfce4ui-4.20.2.tar.bz2"
+    },
+    "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-gdk-extensions.c": {
+      "path": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-gdk-extensions.c",
+      "sha256": "0e68f9ca8ead55b4f5a7c5e827c374a567aea91f249e758448e213c1a8cb9937",
+      "anchors": [
+        {
+          "line": 80,
+          "text": "xfce_gdk_screen_get_active (gint *monitor_return)"
+        }
+      ],
+      "package": "libxfce4ui",
+      "relative_path": "libxfce4ui/xfce-gdk-extensions.c",
+      "url": "https://archive.xfce.org/src/xfce/libxfce4ui/4.20/libxfce4ui-4.20.2.tar.bz2"
+    },
+    "reference/upstream/libxfce4ui-4.20.2/xfce4-about/main.c": {
+      "path": "reference/upstream/libxfce4ui-4.20.2/xfce4-about/main.c",
+      "sha256": "e6ebd122a50abc0a6839c129f6a5beca5a6ed261ba93eb52392bdc70e4996cc4",
+      "anchors": [
+        {
+          "line": 71,
+          "text": "xfce_about_system (GtkBuilder *builder)"
+        }
+      ],
+      "package": "libxfce4ui",
+      "relative_path": "xfce4-about/main.c",
+      "url": "https://archive.xfce.org/src/xfce/libxfce4ui/4.20/libxfce4ui-4.20.2.tar.bz2"
+    },
+    "reference/upstream/libxfce4ui-4.20.2/xfce4-about/system-info.c": {
+      "path": "reference/upstream/libxfce4ui-4.20.2/xfce4-about/system-info.c",
+      "sha256": "f7630636de34bae5508cf679e12ff960dc876788fa94aad1708e0db79e4a6c3c",
+      "anchors": [
+        {
+          "line": 389,
+          "text": "get_gpu_info (guint *num_gpus)"
+        },
+        {
+          "line": 557,
+          "text": "get_os_info (void)"
+        }
+      ],
+      "package": "libxfce4ui",
+      "relative_path": "xfce4-about/system-info.c",
+      "url": "https://archive.xfce.org/src/xfce/libxfce4ui/4.20/libxfce4ui-4.20.2.tar.bz2"
+    },
+    "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-license.c": {
+      "path": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-license.c",
+      "sha256": "f28e4c95e5c21b4a8cb1d650a24ed59487dac1a3fafd97a3c1ac11a96f4dafb0",
+      "anchors": [
+        {
+          "line": 123,
+          "text": "xfce_get_license_text (XfceLicenseTextType license_type)"
+        }
+      ],
+      "package": "session-util",
+      "relative_path": "libxfce4util/xfce-license.c",
+      "url": "https://archive.xfce.org/src/xfce/libxfce4util/4.20/libxfce4util-4.20.1.tar.bz2"
+    },
+    "reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce-shortcuts-provider.c": {
+      "path": "reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce-shortcuts-provider.c",
+      "sha256": "41a9ee678a0c0ade7fda28ff9302fb55649360faf96a60fc6e9eba1a0fdaca74",
+      "anchors": [
+        {
+          "line": 64,
+          "text": "xfce_shortcuts_provider_register (XfceShortcutsProvider *provider);"
+        },
+        {
+          "line": 338,
+          "text": "xfce_shortcuts_provider_get_providers (void)"
+        },
+        {
+          "line": 442,
+          "text": "xfce_shortcuts_provider_clone_defaults (XfceShortcutsProvider *provider)"
+        },
+        {
+          "line": 401,
+          "text": "xfce_shortcuts_provider_reset_to_defaults (XfceShortcutsProvider *provider)"
+        },
+        {
+          "line": 66,
+          "text": "xfce_shortcuts_provider_property_changed (XfconfChannel *channel,"
+        },
+        {
+          "line": 641,
+          "text": "xfce_shortcuts_provider_set_shortcut (XfceShortcutsProvider *provider,"
+        },
+        {
+          "line": 677,
+          "text": "xfce_shortcuts_provider_reset_shortcut (XfceShortcutsProvider *provider,"
+        },
+        {
+          "line": 383,
+          "text": "xfce_shortcuts_provider_is_custom (XfceShortcutsProvider *provider)"
+        }
+      ],
+      "package": "libxfce4ui",
+      "relative_path": "libxfce4kbd-private/xfce-shortcuts-provider.c",
+      "url": "https://archive.xfce.org/src/xfce/libxfce4ui/4.20/libxfce4ui-4.20.2.tar.bz2"
+    },
+    "reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce-shortcuts-xfwm4.c": {
+      "path": "reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce-shortcuts-xfwm4.c",
+      "sha256": "dbe97552a64c91415bd5af687d7a1db6cd7ca7aaf2e27bc956f862e984244a66",
+      "anchors": [
+        {
+          "line": 147,
+          "text": "xfce_shortcuts_xfwm4_get_feature_list (void)"
+        }
+      ],
+      "package": "libxfce4ui",
+      "relative_path": "libxfce4kbd-private/xfce-shortcuts-xfwm4.c",
+      "url": "https://archive.xfce.org/src/xfce/libxfce4ui/4.20/libxfce4ui-4.20.2.tar.bz2"
+    },
+    "apps/hexface/src/application_shortcuts.rs": {
+      "path": "apps/hexface/src/application_shortcuts.rs",
+      "sha256": "2d7d95a6dc89187b0f4ce260e29574a44f89cb37db13566f6343bf6155cbde9e",
+      "anchors": [
+        {
+          "line": 41,
+          "text": "pub fn commands(values: &BTreeMap<String, V>) -> io::Result<Vec<ShortcutCommand>> {"
+        },
+        {
+          "line": 312,
+          "text": "pub struct ShortcutWorker {"
+        }
+      ]
+    },
+    "reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce-shortcut-dialog.c": {
+      "path": "reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce-shortcut-dialog.c",
+      "sha256": "cc97d9065fbd1ea687f242409f1a9e16f3bbb069614417c083f8cd6a3a8041fa",
+      "anchors": [
+        {
+          "line": 43,
+          "text": "xfce_shortcut_dialog_key_pressed (XfceShortcutDialog *dialog,"
+        },
+        {
+          "line": 46,
+          "text": "xfce_shortcut_dialog_key_released (XfceShortcutDialog *dialog,"
+        },
+        {
+          "line": 49,
+          "text": "xfce_shortcut_dialog_prepare_grab (GdkSeat *seat,"
+        }
+      ],
+      "package": "libxfce4ui",
+      "relative_path": "libxfce4kbd-private/xfce-shortcut-dialog.c",
+      "url": "https://archive.xfce.org/src/xfce/libxfce4ui/4.20/libxfce4ui-4.20.2.tar.bz2"
+    },
+    "reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce-shortcuts-editor.c": {
+      "path": "reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce-shortcuts-editor.c",
+      "sha256": "87e4d5f701ff7c563d168e32d06d01f1b021c0b071f86558795e9f5de3736927",
+      "anchors": [
+        {
+          "line": 289,
+          "text": "xfce_shortcuts_editor_add_overlap_group (XfceShortcutsEditor *editor,"
+        },
+        {
+          "line": 87,
+          "text": "xfce_shortcuts_editor_validate_shortcut (XfceShortcutDialog *editor,"
+        }
+      ],
+      "package": "libxfce4ui",
+      "relative_path": "libxfce4kbd-private/xfce-shortcuts-editor.c",
+      "url": "https://archive.xfce.org/src/xfce/libxfce4ui/4.20/libxfce4ui-4.20.2.tar.bz2"
+    },
+    "reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce-shortcuts.c": {
+      "path": "reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce-shortcuts.c",
+      "sha256": "50340f86511731857727dddf531ba1b2e76119b23ce51c3a0a10b1f826e39266",
+      "anchors": [
+        {
+          "line": 64,
+          "text": "xfce_shortcut_conflict_dialog (GtkWindow *parent,"
+        }
+      ],
+      "package": "libxfce4ui",
+      "relative_path": "libxfce4kbd-private/xfce-shortcuts.c",
+      "url": "https://archive.xfce.org/src/xfce/libxfce4ui/4.20/libxfce4ui-4.20.2.tar.bz2"
+    },
+    "reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce-shortcuts-grabber.c": {
+      "path": "reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce-shortcuts-grabber.c",
+      "sha256": "67d2c21073543eacef01a0b3290fd8afd9c12fe8a8d73c316eea3f3a4595345e",
+      "anchors": [
+        {
+          "line": 63,
+          "text": "xfce_shortcuts_grabber_regrab_all (XfceShortcutsGrabber *grabber);"
+        },
+        {
+          "line": 73,
+          "text": "xfce_shortcuts_grabber_event_filter (GdkXEvent *gdk_xevent,"
+        },
+        {
+          "line": 860,
+          "text": "xfce_shortcuts_grabber_remove (XfceShortcutsGrabber *grabber,"
+        }
+      ],
+      "package": "libxfce4ui",
+      "relative_path": "libxfce4kbd-private/xfce-shortcuts-grabber.c",
+      "url": "https://archive.xfce.org/src/xfce/libxfce4ui/4.20/libxfce4ui-4.20.2.tar.bz2"
+    },
+    "apps/hexface/src/shortcut_bindings.rs": {
+      "path": "apps/hexface/src/shortcut_bindings.rs",
+      "sha256": "f802885b939b0cfccdc26c90d548d4e0ed1c1dcbc0f0462f39775ec21584703b",
+      "anchors": [
+        {
+          "line": 75,
+          "text": "pub fn resolve("
+        }
+      ]
+    },
+    "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-sm-client.c": {
+      "path": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-sm-client.c",
+      "sha256": "70b7ec21840a5820065af851c5e32a40b3d8d20b924c2ab180811cf4ed6fa1da",
+      "anchors": [
+        {
+          "line": 1638,
+          "text": "xfce_sm_client_connect (XfceSMClient *sm_client,"
+        },
+        {
+          "line": 924,
+          "text": "xfce_sm_client_handle_save_yourself (XfceSMClient *sm_client,"
+        },
+        {
+          "line": 2297,
+          "text": "xfce_sm_client_get_state_file (XfceSMClient *sm_client)"
+        }
+      ],
+      "package": "libxfce4ui",
+      "relative_path": "libxfce4ui/xfce-sm-client.c",
+      "url": "https://archive.xfce.org/src/xfce/libxfce4ui/4.20/libxfce4ui-4.20.2.tar.bz2"
+    },
+    "hexface-session/ice.rs": {
+      "path": "hexface-session/ice.rs",
+      "sha256": "24ca143125395d110832fa037d240534dfda31a5deb031adf29e4092003e84aa",
+      "anchors": [
+        {
+          "line": 77,
+          "text": "pub enum IceOrder {"
+        }
+      ]
+    },
+    "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-clipboard-manager.c": {
+      "path": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-clipboard-manager.c",
+      "sha256": "4e78740557914aa2e575ca4edba3599ec93df48c298f5daa6840b5941c14f6cd",
+      "anchors": [
+        {
+          "line": 1082,
+          "text": "clipboard_manager_start (XfceClipboardManager *manager,"
+        },
+        {
+          "line": 110,
+          "text": "static Atom XA_SAVE_TARGETS = None;"
+        },
+        {
+          "line": 700,
+          "text": "collect_incremental (IncrConversion *rdata,"
+        }
+      ],
+      "package": "libxfce4ui",
+      "relative_path": "libxfce4ui/xfce-clipboard-manager.c",
+      "url": "https://archive.xfce.org/src/xfce/libxfce4ui/4.20/libxfce4ui-4.20.2.tar.bz2"
+    },
+    "hex-desktop/clipboard.rs": {
+      "path": "hex-desktop/clipboard.rs",
+      "sha256": "c6f36b80a76bccda73b299c6b3fbb1e8f2d24819942abfa01cd8a1e6ef189811",
+      "anchors": [
+        {
+          "line": 35,
+          "text": "pub struct Contents {"
+        }
+      ]
+    },
+    "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-systemd.c": {
+      "path": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-systemd.c",
+      "sha256": "119e2758447f46b88f97e370365fdcce8c20b57302050dfe4d2713c756111773",
+      "anchors": [
+        {
+          "line": 160,
+          "text": "xfce_systemd_can_method (XfceSystemd *systemd,"
+        }
+      ],
+      "package": "session-util",
+      "relative_path": "libxfce4util/xfce-systemd.c",
+      "url": "https://archive.xfce.org/src/xfce/libxfce4util/4.20/libxfce4util-4.20.1.tar.bz2"
+    },
+    "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-consolekit.c": {
+      "path": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-consolekit.c",
+      "sha256": "39f485740fbe5275b77d17e588b8bc8f0d766882914f8b9d6d33d264de9817d2",
+      "anchors": [
+        {
+          "line": 162,
+          "text": "xfce_consolekit_can_method_old (XfceConsolekit *consolekit,"
+        }
+      ],
+      "package": "session-util",
+      "relative_path": "libxfce4util/xfce-consolekit.c",
+      "url": "https://archive.xfce.org/src/xfce/libxfce4util/4.20/libxfce4util-4.20.1.tar.bz2"
+    },
+    "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-posix-signal-handler.c": {
+      "path": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-posix-signal-handler.c",
+      "sha256": "d8efed6ba2a4755678d8146b6bf88ce896b06839322f73c4735d7ddedc74e94e",
+      "anchors": [
+        {
+          "line": 268,
+          "text": "xfce_posix_signal_handler_restore_handler (gint signal)"
+        }
+      ],
+      "package": "session-util",
+      "relative_path": "libxfce4util/xfce-posix-signal-handler.c",
+      "url": "https://archive.xfce.org/src/xfce/libxfce4util/4.20/libxfce4util-4.20.1.tar.bz2"
+    },
+    "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-screensaver.c": {
+      "path": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-screensaver.c",
+      "sha256": "b2a502a16a8b50046ef423acba7504096ff90a990c1e02815154e893d22f91fc",
+      "anchors": [
+        {
+          "line": 483,
+          "text": "xfce_screensaver_inhibit (XfceScreensaver *saver,"
+        },
+        {
+          "line": 564,
+          "text": "xfce_screensaver_lock (XfceScreensaver *saver)"
+        }
+      ],
+      "package": "libxfce4ui",
+      "relative_path": "libxfce4ui/xfce-screensaver.c",
+      "url": "https://archive.xfce.org/src/xfce/libxfce4ui/4.20/libxfce4ui-4.20.2.tar.bz2"
+    },
+    "reference/upstream/xfconf-4.20.0/xfconfd/org.xfce.Xfconf.service.in": {
+      "path": "reference/upstream/xfconf-4.20.0/xfconfd/org.xfce.Xfconf.service.in",
+      "sha256": "f3bdf84b0d876aecf50857ac325ead2ee54d381ce8f1922c5bd892655abd499f",
+      "anchors": [
+        {
+          "line": 4,
+          "text": "SystemdService=xfconfd.service"
+        }
+      ],
+      "package": "xfconf",
+      "relative_path": "xfconfd/org.xfce.Xfconf.service.in",
+      "url": "https://archive.xfce.org/src/xfce/xfconf/4.20/xfconf-4.20.0.tar.bz2"
+    },
+    "reference/upstream/xfconf-4.20.0/xfconfd/xfconfd.service.in": {
+      "path": "reference/upstream/xfconf-4.20.0/xfconfd/xfconfd.service.in",
+      "sha256": "38851849a50a4e1d11d60d20e9f73a120c1c3c67df48243166bf1a79e97d2c95",
+      "anchors": [
+        {
+          "line": 6,
+          "text": "BusName=@XFCONF_SERVICE_NAME_PREFIX@.Xfconf"
+        }
+      ],
+      "package": "xfconf",
+      "relative_path": "xfconfd/xfconfd.service.in",
+      "url": "https://archive.xfce.org/src/xfce/xfconf/4.20/xfconf-4.20.0.tar.bz2"
+    },
+    "hexface-session/installation.rs": {
+      "path": "hexface-session/installation.rs",
+      "sha256": "1c7133cec03615553d3d984107ae45c72b3a30a315d1c702094c468a3a08b68a",
+      "anchors": [
+        {
+          "line": 54,
+          "text": "pub struct ManagedSessionInstallation {"
+        }
+      ]
+    }
+  },
+  "behaviors": [
+    {
+      "id": "HC01",
+      "area": "M01 · Configuration service and D-Bus",
+      "behavior": "Package and service entry points",
+      "priority": "P0",
+      "depends_on": [],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/main.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconf-query/main.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Start either command with help, version or invalid arguments.",
+      "expected": "Build the shared library, hexconfd and hexconf from one hexface-core package.",
+      "edge_cases": "Help and version must work without a display or session bus.",
+      "rust_plan": "Create one Cargo manifest with config, utils and ui modules. Keep UI initialization out of both commands.",
+      "acceptance": "Build in a clean workspace and run both version commands without DISPLAY or WAYLAND_DISPLAY. Check invalid exits.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "hextk-extension",
+      "comment": "Build the shared library, hexconfd and hexconf from one hexface-core package."
+    },
+    {
+      "id": "HC02",
+      "area": "M01 · Configuration service and D-Bus",
+      "behavior": "One configuration owner",
+      "priority": "P0",
+      "depends_on": [
+        "HC01"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/main.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-daemon.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-notifications/service.rs",
+          "anchor": 0
+        }
+      ],
+      "trigger": "Two sessions or activation requests start the daemon together.",
+      "expected": "Serve org.xfce.Xfconf on the session bus and leave an existing provider in control.",
+      "edge_cases": "Handle name loss and a bus disconnect without a second writer.",
+      "rust_plan": "Claim the well-known name, export /org/xfce/Xfconf and release resources on failure.",
+      "acceptance": "Race two processes on a private bus. Verify a single writer and a clean exit after disconnect.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Serve org.xfce.Xfconf on the session bus and leave an existing provider in control."
+    },
+    {
+      "id": "HC03",
+      "area": "M01 · Configuration service and D-Bus",
+      "behavior": "Wire protocol and errors",
+      "priority": "P0",
+      "depends_on": [
+        "HC02"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfconf-4.20.0/common/xfconf-dbus.xml.in",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/common/xfconf-dbus.xml.in",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/common/xfconf-errors.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "src/xfconf.rs",
+          "anchor": 0
+        }
+      ],
+      "trigger": "An existing Xfce application calls the new provider.",
+      "expected": "Preserve the signatures of all seven methods and both property signals.",
+      "edge_cases": "Reject unknown methods and wrong argument types without stopping the service.",
+      "rust_plan": "Dispatch the upstream XML interface and map failures to named Xfconf errors.",
+      "acceptance": "Compare introspection and error names with xfconfd, then send a valid call after a malformed one.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Preserve the signatures of all seven methods and both property signals."
+    },
+    {
+      "id": "HC04",
+      "area": "M01 · Configuration service and D-Bus",
+      "behavior": "Channel and property names",
+      "priority": "P0",
+      "depends_on": [
+        "HC03"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-backend.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-backend.c",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "A client supplies a channel, base path or property.",
+      "expected": "Validate channel names and property paths before accessing storage.",
+      "edge_cases": "Root is valid for some tree operations. Empty segments and trailing separators need separate checks.",
+      "rust_plan": "Use one validator with rules for named properties, bases and recursive resets.",
+      "acceptance": "Compare empty, root, nested, double slash, trailing slash and invalid character cases with upstream.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Validate channel names and property paths before accessing storage."
+    },
+    {
+      "id": "HC05",
+      "area": "M01 · Configuration service and D-Bus",
+      "behavior": "Typed values",
+      "priority": "P0",
+      "depends_on": [
+        "HC03"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfconf-4.20.0/common/xfconf-gvaluefuncs.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/common/xfconf-gvaluefuncs.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/common/xfconf-types.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "src/xfconf.rs",
+          "anchor": 1
+        }
+      ],
+      "trigger": "An application sends or receives a D-Bus variant.",
+      "expected": "Keep integer widths, booleans, strings, doubles and array elements intact across calls.",
+      "edge_cases": "Detect overflow, invalid variants and unsupported nesting before mutation.",
+      "rust_plan": "Define a checked value model with lossless wire conversions and explicit resource limits.",
+      "acceptance": "Round-trip each supported type, numeric extremes, empty arrays and mixed values through both clients.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Keep integer widths, booleans, strings, doubles and array elements intact across calls."
+    },
+    {
+      "id": "HC06",
+      "area": "M01 · Configuration service and D-Bus",
+      "behavior": "Read and write a property",
+      "priority": "P0",
+      "depends_on": [
+        "HC04",
+        "HC05"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-daemon.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-daemon.c",
+          "anchor": 2
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-daemon.c",
+          "anchor": 3
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "src/xfconf.rs",
+          "anchor": 2
+        }
+      ],
+      "trigger": "Two clients share a channel on a private bus.",
+      "expected": "Allow existing clients to set a value, read it back and check whether it exists.",
+      "edge_cases": "Distinguish an absent property from false, zero or an empty string.",
+      "rust_plan": "Start with a replaceable in-memory store and keep business logic independent of transport.",
+      "acceptance": "Use xfconf-query to create a key, read it from HexTk and check PropertyExists for a missing sibling.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Allow existing clients to set a value, read it back and check whether it exists."
+    },
+    {
+      "id": "HC07",
+      "area": "M02 · Persistent channels and policy",
+      "behavior": "Storage selection",
+      "priority": "P0",
+      "depends_on": [
+        "HC06"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-backend-factory.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/main.c",
+          "anchor": 2
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-daemon.c",
+          "anchor": 4
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Start with no backend option or supply several backends.",
+      "expected": "Choose the XML backend by default and respect the configured order of providers.",
+      "edge_cases": "Handle unknown backend IDs and initialization failure before taking writes.",
+      "rust_plan": "Implement lookup, first-writer selection and lock checks across providers.",
+      "acceptance": "Check default startup, unknown IDs and ordered reads with two fixture backends.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Choose the XML backend by default and respect the configured order of providers."
+    },
+    {
+      "id": "HC08",
+      "area": "M02 · Persistent channels and policy",
+      "behavior": "Channel file discovery",
+      "priority": "P0",
+      "depends_on": [
+        "HC07"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-backend-perchannel-xml.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-backend-perchannel-xml.c",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Open a channel for the first time in an existing user profile.",
+      "expected": "Find channel files under xfce4/xfconf/xfce-perchannel-xml in the active XDG roots.",
+      "edge_cases": "A missing user directory must not hide installed defaults.",
+      "rust_plan": "Resolve system and user locations separately and load only the requested channel.",
+      "acceptance": "Start with two system roots, an empty user root and a channel that exists only in the second root.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Find channel files under xfce4/xfconf/xfce-perchannel-xml in the active XDG roots."
+    },
+    {
+      "id": "HC09",
+      "area": "M02 · Persistent channels and policy",
+      "behavior": "XML values and property trees",
+      "priority": "P0",
+      "depends_on": [
+        "HC05",
+        "HC08"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-backend-perchannel-xml.c",
+          "anchor": 2
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-backend-perchannel-xml.c",
+          "anchor": 3
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-backend-perchannel-xml.c",
+          "anchor": 4
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Load a saved panel, keyboard or display channel.",
+      "expected": "Read nested properties, empty parent nodes and typed arrays from existing XML.",
+      "edge_cases": "Reject malformed nesting or unsupported versions without overwriting the input.",
+      "rust_plan": "Parse channel, property and value elements with bounded nesting and preserved value types.",
+      "acceptance": "Load real channel fixtures, escaped text and truncated copies. Compare valid keys and unchanged bad files.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Read nested properties, empty parent nodes and typed arrays from existing XML."
+    },
+    {
+      "id": "HC10",
+      "area": "M02 · Persistent channels and policy",
+      "behavior": "Defaults and overrides",
+      "priority": "P0",
+      "depends_on": [
+        "HC09"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-backend-perchannel-xml.c",
+          "anchor": 5
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-backend-perchannel-xml.c",
+          "anchor": 6
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Several configuration roots define the same property.",
+      "expected": "Merge system defaults in precedence order, then apply permitted user values.",
+      "edge_cases": "Do not copy inherited values into the user file or lose unrelated siblings.",
+      "rust_plan": "Keep system and user layers separate so removing an override reveals the current default.",
+      "acceptance": "Change one user value, update a system default and restart against both roots. Check each effective value.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Merge system defaults in precedence order, then apply permitted user values."
+    },
+    {
+      "id": "HC11",
+      "area": "M02 · Persistent channels and policy",
+      "behavior": "User and group policy",
+      "priority": "P0",
+      "depends_on": [
+        "HC10"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-locking-utils.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-locking-utils.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-backend-perchannel-xml.c",
+          "anchor": 7
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "A system channel supplies account-specific rules.",
+      "expected": "Evaluate lock and unlock lists against the user and group memberships.",
+      "edge_cases": "A local user file cannot grant itself policy authority.",
+      "rust_plan": "Separate account lookup from rule evaluation and preserve the upstream precedence of unlock lists.",
+      "acceptance": "Compare matching, nonmatching, group, wildcard and conflicting lists using fixture identities.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Evaluate lock and unlock lists against the user and group memberships."
+    },
+    {
+      "id": "HC12",
+      "area": "M02 · Persistent channels and policy",
+      "behavior": "Locked channels and properties",
+      "priority": "P0",
+      "depends_on": [
+        "HC11"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-backend-perchannel-xml.c",
+          "anchor": 8
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-daemon.c",
+          "anchor": 5
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-backend-perchannel-xml.c",
+          "anchor": 9
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "src/xfconf.rs",
+          "anchor": 3
+        }
+      ],
+      "trigger": "Read IsPropertyLocked, write a key or reset a branch.",
+      "expected": "Report locks consistently and prevent changes that would violate system policy.",
+      "edge_cases": "Channel locks also cover absent keys. Ignore attempts to inject locks through user XML.",
+      "rust_plan": "Apply policy to lookup and mutation through the same store, including multi-backend checks.",
+      "acceptance": "Compare a locked channel, a locked leaf and writable siblings before and after reload.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Report locks consistently and prevent changes that would violate system policy."
+    },
+    {
+      "id": "HC13",
+      "area": "M03 · Changes, persistence and shutdown",
+      "behavior": "Channel and subtree queries",
+      "priority": "P0",
+      "depends_on": [
+        "HC10",
+        "HC12"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-daemon.c",
+          "anchor": 6
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-daemon.c",
+          "anchor": 7
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-backend-perchannel-xml.c",
+          "anchor": 10
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/hexface/src/settings_editor.rs",
+          "anchor": 0
+        }
+      ],
+      "trigger": "A settings editor browses the root or opens a nested group.",
+      "expected": "List channels and return the effective typed values under a requested base.",
+      "edge_cases": "Do not mix similarly prefixed groups or duplicate channels from separate roots.",
+      "rust_plan": "Merge loaded and disk-backed channel names and build a typed property dictionary.",
+      "acceptance": "Compare root, missing, empty and sibling subtrees using ListChannels and GetAllProperties.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "List channels and return the effective typed values under a requested base."
+    },
+    {
+      "id": "HC14",
+      "area": "M03 · Changes, persistence and shutdown",
+      "behavior": "Reset semantics",
+      "priority": "P0",
+      "depends_on": [
+        "HC12",
+        "HC13"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-daemon.c",
+          "anchor": 8
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-backend-perchannel-xml.c",
+          "anchor": 11
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-backend-perchannel-xml.c",
+          "anchor": 12
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "src/xfconf.rs",
+          "anchor": 4
+        }
+      ],
+      "trigger": "A client requests a reset with or without recursion.",
+      "expected": "Reset one override, a subtree or a whole channel while preserving defaults.",
+      "edge_cases": "Preserve unrelated values, locked data and nonempty ancestors.",
+      "rust_plan": "Walk affected nodes, reveal inherited values and prune empty branches where allowed.",
+      "acceptance": "Reset a leaf, a parent and the root with mixed policy. Compare both the effective tree and saved XML.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Reset one override, a subtree or a whole channel while preserving defaults."
+    },
+    {
+      "id": "HC15",
+      "area": "M03 · Changes, persistence and shutdown",
+      "behavior": "Ordered change notifications",
+      "priority": "P0",
+      "depends_on": [
+        "HC06",
+        "HC14"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-daemon.c",
+          "anchor": 9
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-daemon.c",
+          "anchor": 10
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/common/xfconf-gvaluefuncs.c",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "src/xfconf.rs",
+          "anchor": 5
+        }
+      ],
+      "trigger": "Clients write, repeat a value or reset an inherited property.",
+      "expected": "Emit PropertyChanged or PropertyRemoved for the resulting visible value.",
+      "edge_cases": "A reset can reveal a default. Avoid stale callbacks after shutdown.",
+      "rust_plan": "Queue committed changes and resolve each signal against the effective state before emission.",
+      "acceptance": "Trace two subscribers through equal writes, replacement and recursive reset. Compare signal order and payloads.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Emit PropertyChanged or PropertyRemoved for the resulting visible value."
+    },
+    {
+      "id": "HC16",
+      "area": "M03 · Changes, persistence and shutdown",
+      "behavior": "Deferred saves",
+      "priority": "P0",
+      "depends_on": [
+        "HC09",
+        "HC14"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-backend-perchannel-xml.c",
+          "anchor": 13
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-backend-perchannel-xml.c",
+          "anchor": 14
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-backend-perchannel-xml.c",
+          "anchor": 15
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Several edits arrive before the pending save fires.",
+      "expected": "Coalesce writes and persist only user-owned values in a compatible channel file.",
+      "edge_cases": "Preserve precise numeric values and escape XML metacharacters.",
+      "rust_plan": "Track dirty channels, use the upstream five-second write delay and serialize each tree deterministically.",
+      "acceptance": "Burst-write mixed values, wait for flush and read the result with upstream xfconfd in a separate session.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Coalesce writes and persist only user-owned values in a compatible channel file."
+    },
+    {
+      "id": "HC17",
+      "area": "M03 · Changes, persistence and shutdown",
+      "behavior": "Safe replacement and recovery",
+      "priority": "P0",
+      "depends_on": [
+        "HC16"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-backend-perchannel-xml.c",
+          "anchor": 16
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-backend-perchannel-xml.c",
+          "anchor": 17
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "A save encounters a read-only directory, full disk or interrupted rename.",
+      "expected": "Keep the previous readable channel if saving the new version fails.",
+      "edge_cases": "Keep failed writes visible as pending and never replace good data with a partial file.",
+      "rust_plan": "Write a sibling temporary file, check write and close errors, then rename. Report failures and allow retry.",
+      "acceptance": "Inject write and rename failures under a temporary root. Verify previous bytes survive and retry succeeds.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "hextk-extension",
+      "comment": "Keep the previous readable channel if saving the new version fails."
+    },
+    {
+      "id": "HC18",
+      "area": "M03 · Changes, persistence and shutdown",
+      "behavior": "Idle exit and shutdown",
+      "priority": "P0",
+      "depends_on": [
+        "HC15",
+        "HC17"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-lifecycle-manager.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-lifecycle-manager.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/main.c",
+          "anchor": 3
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-backend-perchannel-xml.c",
+          "anchor": 18
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Clients become idle, the bus disappears or the daemon receives a stop signal.",
+      "expected": "Keep the service alive during requests and flush dirty channels before stopping.",
+      "edge_cases": "A pending operation must outlive its idle timer. Repeated stop requests must be harmless.",
+      "rust_plan": "Track active calls, the 300-second idle interval and orderly backend teardown.",
+      "acceptance": "Advance a fixture clock across idle expiry with a pending call. Stop during deferred save and reopen the channel.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Keep the service alive during requests and flush dirty channels before stopping."
+    },
+    {
+      "id": "HC19",
+      "area": "M04 · Shared Rust configuration API",
+      "behavior": "Channel handles",
+      "priority": "P0",
+      "depends_on": [
+        "HC06",
+        "HC13"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconf/xfconf-channel.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconf/xfconf-channel.c",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "src/xfconf.rs",
+          "anchor": 6
+        }
+      ],
+      "trigger": "Two consumers open the same channel using different path prefixes.",
+      "expected": "Expose shared and independent channel handles with optional property bases.",
+      "edge_cases": "Avoid doubled separators and leaking unrelated subtree events.",
+      "rust_plan": "Wrap the installed HexTk client in hexface_core::config with explicit ownership and base resolution.",
+      "acceptance": "Open two handles, bind one to a subtree and verify relative reads, writes and notifications.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Expose shared and independent channel handles with optional property bases."
+    },
+    {
+      "id": "HC20",
+      "area": "M04 · Shared Rust configuration API",
+      "behavior": "Typed getters and setters",
+      "priority": "P0",
+      "depends_on": [
+        "HC05",
+        "HC19"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconf/xfconf-channel.c",
+          "anchor": 2
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconf/xfconf-channel.c",
+          "anchor": 3
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconf/xfconf-channel.c",
+          "anchor": 4
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "src/xfconf.rs",
+          "anchor": 7
+        }
+      ],
+      "trigger": "A consumer requests a type different from the stored value.",
+      "expected": "Support typed defaults, lists, arrays and reads of missing or incompatible values.",
+      "edge_cases": "Do not silently truncate wide integers or confuse absent and empty values.",
+      "rust_plan": "Define typed conversions over the existing client and document fallback behavior for each type.",
+      "acceptance": "Compare default, overflow and mixed-list results against libxfconf accessors.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Support typed defaults, lists, arrays and reads of missing or incompatible values."
+    },
+    {
+      "id": "HC21",
+      "area": "M04 · Shared Rust configuration API",
+      "behavior": "Structured settings",
+      "priority": "P1",
+      "depends_on": [
+        "HC20"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconf/xfconf.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconf/xfconf-channel.c",
+          "anchor": 5
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconf/xfconf-channel.c",
+          "anchor": 6
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Read a named structure or write a tuple of configuration fields.",
+      "expected": "Preserve field order and types when a consumer stores grouped values as an array.",
+      "edge_cases": "Reject mismatched lengths or duplicate registrations without a partial update.",
+      "rust_plan": "Use typed Rust records and explicit descriptors for the upstream named-structure shape.",
+      "acceptance": "Round-trip a mixed record, then read a truncated array and a mismatched field layout.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Preserve field order and types when a consumer stores grouped values as an array."
+    },
+    {
+      "id": "HC22",
+      "area": "M04 · Shared Rust configuration API",
+      "behavior": "Cache and owner recovery",
+      "priority": "P0",
+      "depends_on": [
+        "HC15",
+        "HC19"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconf/xfconf-cache.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconf/xfconf-cache.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconf/xfconf-cache.c",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "src/xfconf.rs",
+          "anchor": 8
+        }
+      ],
+      "trigger": "A write is pending while another client edits the same key or the daemon restarts.",
+      "expected": "Refresh cached values after service changes and discard replies from a previous owner.",
+      "edge_cases": "Recover from rejected writes and prevent stale cache entries from masking removal.",
+      "rust_plan": "Reuse HexTk owner tracking and implement resubscription, prefetch and failed-write recovery in Core.",
+      "acceptance": "Restart a private daemon during a write, change keys externally and compare observed snapshots after reconnect.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Refresh cached values after service changes and discard replies from a previous owner."
+    },
+    {
+      "id": "HC23",
+      "area": "M04 · Shared Rust configuration API",
+      "behavior": "Live property bindings",
+      "priority": "P1",
+      "depends_on": [
+        "HC20",
+        "HC22"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconf/xfconf-binding.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconf/xfconf-binding.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconf/xfconf-binding.c",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "src/xfconf.rs",
+          "anchor": 9
+        }
+      ],
+      "trigger": "Bind a control, change either side and close the view.",
+      "expected": "Synchronize settings and HexTk control values without recursive writes.",
+      "edge_cases": "Cancel listeners after destruction and handle color arrays and resets.",
+      "rust_plan": "Provide scoped subscriptions, reversible conversions and an explicit unbind operation.",
+      "acceptance": "Bind two views to one value. Change a color, reset it and drop one view. Count remaining callbacks.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Synchronize settings and HexTk control values without recursive writes."
+    },
+    {
+      "id": "HC24",
+      "area": "M04 · Shared Rust configuration API",
+      "behavior": "Hexface consumers",
+      "priority": "P0",
+      "depends_on": [
+        "HC18",
+        "HC21",
+        "HC22",
+        "HC23"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconf/xfconf-cache.c",
+          "anchor": 3
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconf/xfconf-channel.c",
+          "anchor": 7
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/hexface/src/settings_editor.rs",
+          "anchor": 1
+        }
+      ],
+      "trigger": "Change a shared preference while multiple components are running.",
+      "expected": "Use one configuration API in settings, the panel, desktop, finder, session and notifications.",
+      "edge_cases": "Reconnecting must not replay an obsolete local edit over a newer value.",
+      "rust_plan": "Move callers to the Core facade incrementally and keep UI work off blocking D-Bus calls.",
+      "acceptance": "Change icon theme and quiet mode from a second client. Restart the service and verify independent consumers recover.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "hextk-extension",
+      "comment": "Use one configuration API in settings, the panel, desktop, finder, session and notifications."
+    },
+    {
+      "id": "HC25",
+      "area": "M05 · Command line and compatibility",
+      "behavior": "List and inspect settings",
+      "priority": "P0",
+      "depends_on": [
+        "HC13",
+        "HC19"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconf-query/main.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconf-query/main.c",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "A script reads a channel with list or verbose output.",
+      "expected": "Let hexconf list channels, inspect one property and print sorted paths with optional values.",
+      "edge_cases": "Keep diagnostics separate from results and distinguish empty from missing channels.",
+      "rust_plan": "Reuse typed reads and format results with the option names accepted by xfconf-query.",
+      "acceptance": "Compare output and exit status for -l, -lv and -c with scalar and array properties.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Let hexconf list channels, inspect one property and print sorted paths with optional values."
+    },
+    {
+      "id": "HC26",
+      "area": "M05 · Command line and compatibility",
+      "behavior": "Create and update values",
+      "priority": "P0",
+      "depends_on": [
+        "HC20",
+        "HC25"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconf-query/main.c",
+          "anchor": 3
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconf-query/main.c",
+          "anchor": 4
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Create a key or update an existing value from a shell.",
+      "expected": "Support explicit types, inferred updates, repeated values and forced single-item arrays.",
+      "edge_cases": "Missing types and mismatched value counts must fail before any write.",
+      "rust_plan": "Parse -n, -t, -s and -a into a single validated request.",
+      "acceptance": "Compare scalar creation, type inference, forced arrays and mismatched counts with xfconf-query.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Support explicit types, inferred updates, repeated values and forced single-item arrays."
+    },
+    {
+      "id": "HC27",
+      "area": "M05 · Command line and compatibility",
+      "behavior": "Toggle and reset",
+      "priority": "P0",
+      "depends_on": [
+        "HC14",
+        "HC26"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconf-query/main.c",
+          "anchor": 5
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconf-query/main.c",
+          "anchor": 6
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "A user combines toggle, reset or recursive flags.",
+      "expected": "Toggle booleans and reset one key or an explicitly selected subtree.",
+      "edge_cases": "Reject incompatible combinations and nonboolean toggles without altering values.",
+      "rust_plan": "Validate option combinations and map -T, -r and -R to the configuration API.",
+      "acceptance": "Exercise read-only keys, root and nested reset, mixed flags and invalid toggles in temporary channels.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Toggle booleans and reset one key or an explicitly selected subtree."
+    },
+    {
+      "id": "HC28",
+      "area": "M05 · Command line and compatibility",
+      "behavior": "Watch live edits",
+      "priority": "P1",
+      "depends_on": [
+        "HC15",
+        "HC25"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconf-query/main.c",
+          "anchor": 7
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconf-query/main.c",
+          "anchor": 8
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Run hexconf in monitor mode while a second process writes.",
+      "expected": "Stream property changes and removals for the requested scope.",
+      "edge_cases": "Close subscriptions on interruption or bus loss without duplicate events.",
+      "rust_plan": "Implement the upstream monitor filter and output format, including verbose values.",
+      "acceptance": "Compare two monitors on different paths as keys change and reset. Interrupt one and verify the other keeps working.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Stream property changes and removals for the requested scope."
+    },
+    {
+      "id": "HC29",
+      "area": "M05 · Command line and compatibility",
+      "behavior": "GSettings storage bridge",
+      "priority": "P1",
+      "depends_on": [
+        "HC20",
+        "HC22"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfconf-4.20.0/gsettings-backend/xfconf-gsettings-backend.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/gsettings-backend/xfconf-gsettings-backend.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/gsettings-backend/xfconf-gsettings-backend.c",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "An application reads a schema value, changes a tree or restores a default.",
+      "expected": "Keep the gsettings channel readable by consumers of the optional GIO backend.",
+      "edge_cases": "Handle serialized variants, mismatched types and non-writable keys.",
+      "rust_plan": "Preserve the existing module during migration and implement compatible key, variant and tree mapping in Core.",
+      "acceptance": "Exercise a disposable schema through the original module and compare scalar, complex and locked writes.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Keep the gsettings channel readable by consumers of the optional GIO backend."
+    },
+    {
+      "id": "HC30",
+      "area": "M05 · Command line and compatibility",
+      "behavior": "Legacy client interoperability",
+      "priority": "P1",
+      "depends_on": [
+        "HC23",
+        "HC29"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfconf-4.20.0/gsettings-backend/xfconf-giomodule.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/gsettings-backend/xfconf-gsettings-backend.c",
+          "anchor": 3
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconf/xfconf.c",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "A retained application subscribes to a path and edits it through D-Bus.",
+      "expected": "Keep existing libxfconf and GIO clients working while Hexface moves to the Rust service.",
+      "edge_cases": "Respect unsubscribe, origin filtering and client shutdown. Do not install Rust objects under an existing C library name.",
+      "rust_plan": "Keep the native client libraries available and document the boundary between the D-Bus protocol and the C ABI.",
+      "acceptance": "Run unmodified xfconf-query and a GSettings subscriber against hexconfd. Reverse the roles and compare the results.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "hextk-extension",
+      "comment": "Keep existing libxfconf and GIO clients working while Hexface moves to the Rust service."
+    },
+    {
+      "id": "HC31",
+      "area": "M06 · Resource lookup, RC files and kiosk rules",
+      "behavior": "Resource directories",
+      "priority": "P0",
+      "depends_on": [
+        "HC01"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-resource.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-resource.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-resource.c",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "A component requests configuration, data or cache paths.",
+      "expected": "Resolve user and system resources in the expected XDG order.",
+      "edge_cases": "Handle unset variables, duplicate paths and temporary search overrides.",
+      "rust_plan": "Expose scoped search paths with balanced push and pop operations in the utils module.",
+      "acceptance": "Compare ordered directory lists before, during and after two nested overrides.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Resolve user and system resources in the expected XDG order."
+    },
+    {
+      "id": "HC32",
+      "area": "M06 · Resource lookup, RC files and kiosk rules",
+      "behavior": "Resource lookup and saving",
+      "priority": "P0",
+      "depends_on": [
+        "HC31"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-resource.c",
+          "anchor": 3
+        },
+        {
+          "file": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-resource.c",
+          "anchor": 4
+        },
+        {
+          "file": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-resource.c",
+          "anchor": 5
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Look up a theme, configuration file or application resource.",
+      "expected": "Find the first match, enumerate alternatives and choose a writable user location.",
+      "edge_cases": "Distinguish a missing resource from a failed directory creation and preserve system files.",
+      "rust_plan": "Implement lookup, matching and save-location helpers on the shared directory resolver.",
+      "acceptance": "Check shadowed and absent files, glob matching, directory creation and denied writes.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Find the first match, enumerate alternatives and choose a writable user location."
+    },
+    {
+      "id": "HC33",
+      "area": "M06 · Resource lookup, RC files and kiosk rules",
+      "behavior": "RC groups and entries",
+      "priority": "P0",
+      "depends_on": [
+        "HC32"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-rc-simple.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-rc.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-rc.c",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Open an existing configuration and enumerate groups and keys.",
+      "expected": "Read grouped RC files with localized strings and typed fallbacks.",
+      "edge_cases": "Handle missing groups, empty values, translated entries and escaped lists.",
+      "rust_plan": "Parse the upstream simple format with separate translated and raw accessors.",
+      "acceptance": "Compare strings, booleans, integers and lists for two locales and a missing translation.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Read grouped RC files with localized strings and typed fallbacks."
+    },
+    {
+      "id": "HC34",
+      "area": "M06 · Resource lookup, RC files and kiosk rules",
+      "behavior": "Layered RC updates",
+      "priority": "P0",
+      "depends_on": [
+        "HC33"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-rc-config.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-rc.c",
+          "anchor": 2
+        },
+        {
+          "file": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-rc.c",
+          "anchor": 3
+        },
+        {
+          "file": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-rc.c",
+          "anchor": 4
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Edit a configuration layered over read-only defaults.",
+      "expected": "Write user overrides, delete entries and support flush or rollback.",
+      "edge_cases": "A rollback must discard pending edits. An inherited value can reappear after deletion.",
+      "rust_plan": "Track dirty state and writable layers separately. Preserve unrelated groups on save.",
+      "acceptance": "Edit, roll back, delete and reopen a layered fixture. Compare the system file byte for byte.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Write user overrides, delete entries and support flush or rollback."
+    },
+    {
+      "id": "HC35",
+      "area": "M06 · Resource lookup, RC files and kiosk rules",
+      "behavior": "Locale and translated resources",
+      "priority": "P1",
+      "depends_on": [
+        "HC31",
+        "HC33"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-i18n.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-i18n.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-i18n.c",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "A translation is available for a language but not a territory.",
+      "expected": "Select localized files and strings using the caller’s language preferences.",
+      "edge_cases": "Handle unknown encodings, missing catalogs and the C locale.",
+      "rust_plan": "Centralize domain selection, locale matching and fallback for paths and RC values.",
+      "acceptance": "Compare language, territory, modifier and untranslated fallback against the same resource set.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Select localized files and strings using the caller’s language preferences."
+    },
+    {
+      "id": "HC36",
+      "area": "M06 · Resource lookup, RC files and kiosk rules",
+      "behavior": "Kiosk permissions",
+      "priority": "P0",
+      "depends_on": [
+        "HC11",
+        "HC33"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-kiosk.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-kiosk.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/libxfce4util-4.20.1/xfce4-kiosk-query/main.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-session/policy.rs",
+          "anchor": 0
+        }
+      ],
+      "trigger": "A panel, session or command checks whether an action is allowed.",
+      "expected": "Answer per-module capability queries for users and groups.",
+      "edge_cases": "Keep kiosk decisions separate from Xfconf property locks and preserve fallback behavior for missing rules.",
+      "rust_plan": "Implement a shared policy reader and a query command within the same package.",
+      "acceptance": "Compare multiple capabilities, named users, groups and absent policies with xfce4-kiosk-query.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Answer per-module capability queries for users and groups."
+    },
+    {
+      "id": "HC37",
+      "area": "M07 · Files, text and application launch",
+      "behavior": "Home paths and environment expansion",
+      "priority": "P1",
+      "depends_on": [
+        "HC31"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-miscutils.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-miscutils.c",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "A launcher or configuration field contains a variable or tilde.",
+      "expected": "Expand supported variables and home shortcuts consistently across applications.",
+      "edge_cases": "Handle unknown names, quoted text and non-home tildes without running a shell.",
+      "rust_plan": "Share one resolver with explicit environment and home directory inputs.",
+      "acceptance": "Compare escaped, unset and repeated variables and a mixed literal path against the utility library.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Expand supported variables and home shortcuts consistently across applications."
+    },
+    {
+      "id": "HC38",
+      "area": "M07 · Files, text and application launch",
+      "behavior": "Unicode and quoting",
+      "priority": "P1",
+      "depends_on": [
+        "HC01"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-utf8.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-utf8.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-string.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "A menu label or command contains non-ASCII text, quotes or whitespace.",
+      "expected": "Remove unwanted controls, truncate at character boundaries and quote arguments safely.",
+      "edge_cases": "Retain valid multibyte characters and preserve empty arguments.",
+      "rust_plan": "Provide bounded text and quoting helpers for all Core callers.",
+      "acceptance": "Compare control characters, emoji, empty strings and nested quotes using a harmless argv recorder.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Remove unwanted controls, truncate at character boundaries and quote arguments safely."
+    },
+    {
+      "id": "HC39",
+      "area": "M07 · Files, text and application launch",
+      "behavior": "Desktop entry expansion",
+      "priority": "P0",
+      "depends_on": [
+        "HC37",
+        "HC38"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-miscutils.c",
+          "anchor": 2
+        },
+        {
+          "file": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-miscutils.c",
+          "anchor": 3
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "A launcher starts an application with one or more selections.",
+      "expected": "Expand desktop entry field codes for files, URIs, icons and names.",
+      "edge_cases": "Preserve argument boundaries and upstream behavior for missing inputs and literal percent signs.",
+      "rust_plan": "Parse the desktop Exec grammar once and return explicit arguments to the launcher.",
+      "acceptance": "Compare recorded argument lists for local and remote selections, spaces, percent signs and empty input.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Expand desktop entry field codes for files, URIs, icons and names."
+    },
+    {
+      "id": "HC40",
+      "area": "M07 · Files, text and application launch",
+      "behavior": "Directories and thumbnails",
+      "priority": "P1",
+      "depends_on": [
+        "HC32"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-fileutils.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-fileutils.c",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "An application requests a cache or thumbnail location.",
+      "expected": "Create directory hierarchies and derive compatible shared thumbnail paths.",
+      "edge_cases": "Report a non-directory parent and distinguish local from remote file identities.",
+      "rust_plan": "Share path creation and thumbnail naming with desktop and history consumers.",
+      "acceptance": "Compare paths for escaped file names, repeated creation and a parent that is a regular file.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Create directory hierarchies and derive compatible shared thumbnail paths."
+    },
+    {
+      "id": "HC41",
+      "area": "M07 · Files, text and application launch",
+      "behavior": "Launcher trust metadata",
+      "priority": "P0",
+      "depends_on": [
+        "HC40"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-gio-extensions.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-gio-extensions.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-gio-extensions.c",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "A user marks a file trusted and later edits or replaces it.",
+      "expected": "Treat a changed launcher as untrusted until its content is approved again.",
+      "edge_cases": "Missing metadata support must never grant trust automatically.",
+      "rust_plan": "Keep checksum computation and metadata storage separate and return an explicit unsupported result.",
+      "acceptance": "Compare trusted, edited and replaced fixtures with and without metadata support. Do not execute them.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Treat a changed launcher as untrusted until its content is approved again."
+    },
+    {
+      "id": "HC42",
+      "area": "M07 · Files, text and application launch",
+      "behavior": "Application launch and completion",
+      "priority": "P0",
+      "depends_on": [
+        "HC39",
+        "HC41"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-spawn.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-spawn.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-spawn.c",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "A user launches an app directly, through a terminal or from an action.",
+      "expected": "Carry working directory, environment and startup context into a child process.",
+      "edge_cases": "Handle a missing executable, short-lived child or lost startup feedback without duplicate completion.",
+      "rust_plan": "Share process supervision and startup context. Use compositor activation on Wayland when available.",
+      "acceptance": "Capture argv, environment and working directory in a fixture. Check failed spawn and exactly one child completion.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Carry working directory, environment and startup context into a child process."
+    },
+    {
+      "id": "HC43",
+      "area": "M08 · Shared HexTk controls and dialogs",
+      "behavior": "Messages and confirmations",
+      "priority": "P0",
+      "depends_on": [
+        "HC35"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-dialogs.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-dialogs.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-titled-dialog.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/xfce_session/settings_access.rs",
+          "anchor": 0
+        }
+      ],
+      "trigger": "A component needs a response before closing tabs or applying a change.",
+      "expected": "Present accessible information, warning, error and confirmation dialogs.",
+      "edge_cases": "Closing the window must never accept a destructive action implicitly.",
+      "rust_plan": "Implement reusable HexTk dialogs with typed responses, parent lifetime and keyboard defaults.",
+      "acceptance": "Compare button order, default focus, Escape, window close and cancel with multiple open tabs.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Present accessible information, warning, error and confirmation dialogs."
+    },
+    {
+      "id": "HC44",
+      "area": "M08 · Shared HexTk controls and dialogs",
+      "behavior": "Contextual help",
+      "priority": "P1",
+      "depends_on": [
+        "HC34",
+        "HC42",
+        "HC43"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-dialogs.c",
+          "anchor": 2
+        },
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-dialogs.c",
+          "anchor": 3
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "A user requests documentation for a component or version.",
+      "expected": "Open the correct help page and respect the user’s saved help choice.",
+      "edge_cases": "Allow cancellation and show a readable failure when no browser is available.",
+      "rust_plan": "Read the help RC preference and pass an encoded URI to the shared launcher.",
+      "acceptance": "Use a capture handler to inspect version, component and page. Repeat with no handler and a canceled prompt.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Open the correct help page and respect the user’s saved help choice."
+    },
+    {
+      "id": "HC45",
+      "area": "M08 · Shared HexTk controls and dialogs",
+      "behavior": "Action menus and toolbars",
+      "priority": "P1",
+      "depends_on": [
+        "HC35",
+        "HC38"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-gtk-extensions.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-gtk-extensions.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-gtk-extensions.c",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Render commands in a menu and a toolbar or switch tabs from the keyboard.",
+      "expected": "Keep labels, icons, accelerators and enabled states consistent across controls.",
+      "edge_cases": "Avoid duplicate callbacks when rebuilding a menu and retain accessible labels for icon-only actions.",
+      "rust_plan": "Map shared action descriptors to HexTk widgets and scope accelerator connections to their owner.",
+      "acceptance": "Build two views of one action, change its state, rebuild and verify a single activation per key press.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Keep labels, icons, accelerators and enabled states consistent across controls."
+    },
+    {
+      "id": "HC46",
+      "area": "M08 · Shared HexTk controls and dialogs",
+      "behavior": "Filename validation",
+      "priority": "P0",
+      "depends_on": [
+        "HC38",
+        "HC43"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-filename-input.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-filename-input.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-filename-input.c",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Edit a filename in a create or rename dialog.",
+      "expected": "Explain invalid names, warn about whitespace and restore the original name on undo.",
+      "edge_cases": "Distinguish blocking errors from delayed warnings. Cancel old timers when input changes.",
+      "rust_plan": "Share a validator and a HexTk entry with explicit validity changes and a linked submit button.",
+      "acceptance": "Check empty names, separators, Unicode length, whitespace, undo and closing during a pending warning.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Explain invalid names, warn about whitespace and restore the original name on undo."
+    },
+    {
+      "id": "HC47",
+      "area": "M08 · Shared HexTk controls and dialogs",
+      "behavior": "Placement, accessibility and display updates",
+      "priority": "P0",
+      "depends_on": [
+        "HC43",
+        "HC45"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-gdk-extensions.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-gtk-extensions.c",
+          "anchor": 3
+        },
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-gtk-extensions.c",
+          "anchor": 4
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/xfce_session/settings_access.rs",
+          "anchor": 1
+        }
+      ],
+      "trigger": "Move a dialog or popup between monitors or remove its output.",
+      "expected": "Keep shared controls readable and reachable on mixed-DPI and color-managed outputs.",
+      "edge_cases": "Keep focus and label relationships intact. Avoid stale coordinates and double color conversion.",
+      "rust_plan": "Use HexTk work areas, scaling, icon resources, accessibility names and the shared output color policy.",
+      "acceptance": "Compare bounds, focus, labels and contrast at 100–200% scales, then change profile and unplug the active output.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "hextk-extension",
+      "comment": "Keep shared controls readable and reachable on mixed-DPI and color-managed outputs."
+    },
+    {
+      "id": "HC48",
+      "area": "M08 · Shared HexTk controls and dialogs",
+      "behavior": "About and system information",
+      "priority": "P2",
+      "depends_on": [
+        "HC35",
+        "HC43",
+        "HC47"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/xfce4-about/main.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/xfce4-about/system-info.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/xfce4-about/system-info.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-license.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "A user opens About on a machine with limited hardware information.",
+      "expected": "Show desktop and system information, credits and licenses from a shared About view.",
+      "edge_cases": "Handle missing OS metadata, several graphics devices and unavailable vendor files.",
+      "rust_plan": "Provide a reusable model for version, system details and license text with a HexTk presentation.",
+      "acceptance": "Compare populated and incomplete system fixtures. Verify localized credits and readable license pages.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Show desktop and system information, credits and licenses from a shared About view."
+    },
+    {
+      "id": "HC49",
+      "area": "M09 · Shortcut providers and editing",
+      "behavior": "Provider registration",
+      "priority": "P0",
+      "depends_on": [
+        "HC19",
+        "HC22"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce-shortcuts-provider.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce-shortcuts-provider.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce-shortcuts-xfwm4.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/hexface/src/application_shortcuts.rs",
+          "anchor": 0
+        }
+      ],
+      "trigger": "An application registers a provider or reads its bindings.",
+      "expected": "Discover keyboard command and window manager shortcut providers.",
+      "edge_cases": "Avoid duplicates and preserve settings belonging to other providers.",
+      "rust_plan": "Share provider names and the xfce4-keyboard-shortcuts channel with the existing command and window manager paths.",
+      "acceptance": "Register two providers in both orders, restart and compare their visible actions and bindings.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Discover keyboard command and window manager shortcut providers."
+    },
+    {
+      "id": "HC50",
+      "area": "M09 · Shortcut providers and editing",
+      "behavior": "Default and custom shortcuts",
+      "priority": "P0",
+      "depends_on": [
+        "HC14",
+        "HC49"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce-shortcuts-provider.c",
+          "anchor": 2
+        },
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce-shortcuts-provider.c",
+          "anchor": 3
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "A profile starts for the first time or resets one provider.",
+      "expected": "Populate custom mappings from defaults and restore defaults on explicit reset.",
+      "edge_cases": "Preserve custom overrides across upgrades and keep other providers intact.",
+      "rust_plan": "Track override flags, clone the correct default subtree and retain command metadata.",
+      "acceptance": "Compare first use, customized restart, updated defaults and a provider-specific reset.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Populate custom mappings from defaults and restore defaults on explicit reset."
+    },
+    {
+      "id": "HC51",
+      "area": "M09 · Shortcut providers and editing",
+      "behavior": "Live shortcut changes",
+      "priority": "P0",
+      "depends_on": [
+        "HC15",
+        "HC50"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce-shortcuts-provider.c",
+          "anchor": 4
+        },
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce-shortcuts-provider.c",
+          "anchor": 5
+        },
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce-shortcuts-provider.c",
+          "anchor": 6
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/hexface/src/application_shortcuts.rs",
+          "anchor": 1
+        }
+      ],
+      "trigger": "A shortcut changes in a second process or through the settings editor.",
+      "expected": "Propagate additions, edits and removals to every interested consumer.",
+      "edge_cases": "Reject invalid changes before removing a working binding and suppress duplicate events.",
+      "rust_plan": "Apply typed provider updates and maintain a revisioned snapshot for dispatch.",
+      "acceptance": "Change a shortcut twice, reset it externally and compare the event sequence and resulting command.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Propagate additions, edits and removals to every interested consumer."
+    },
+    {
+      "id": "HC52",
+      "area": "M09 · Shortcut providers and editing",
+      "behavior": "Capture a key combination",
+      "priority": "P0",
+      "depends_on": [
+        "HC47",
+        "HC51"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce-shortcut-dialog.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce-shortcut-dialog.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce-shortcut-dialog.c",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "A user presses a modifier combination in a shortcut dialog.",
+      "expected": "Capture one valid accelerator and release input ownership on completion or cancellation.",
+      "edge_cases": "Handle modifier-only input, Escape, failed grabs and disappearing keyboards.",
+      "rust_plan": "Use HexTk input events and limit capture to the focused editor on Wayland.",
+      "acceptance": "Compare press and release ordering, cancellation and a second capture after device removal.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Capture one valid accelerator and release input ownership on completion or cancellation."
+    },
+    {
+      "id": "HC53",
+      "area": "M09 · Shortcut providers and editing",
+      "behavior": "Conflict and overlap decisions",
+      "priority": "P1",
+      "depends_on": [
+        "HC50",
+        "HC52"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce-shortcuts-editor.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce-shortcuts-editor.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce-shortcuts.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Assign the same combination to two actions or restore a conflicting default.",
+      "expected": "Explain conflicts, allow valid overlaps and preserve old bindings on cancel.",
+      "edge_cases": "An overlap allowed by one editor may be invalid in another context.",
+      "rust_plan": "Model editor groups, validate proposed bindings and apply only a confirmed resolution.",
+      "acceptance": "Try a permitted overlap, unrelated conflict, canceled reassignment, clear and reset. Compare stored keys.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Explain conflicts, allow valid overlaps and preserve old bindings on cancel."
+    },
+    {
+      "id": "HC54",
+      "area": "M09 · Shortcut providers and editing",
+      "behavior": "Shortcut dispatch and keymap changes",
+      "priority": "P0",
+      "depends_on": [
+        "HC51",
+        "HC53"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce-shortcuts-grabber.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce-shortcuts-grabber.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce-shortcuts-grabber.c",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/hexface/src/shortcut_bindings.rs",
+          "anchor": 0
+        }
+      ],
+      "trigger": "The keyboard map changes, a provider disappears or another client holds a grab.",
+      "expected": "Rebuild active bindings after layout changes and report unavailable global shortcuts.",
+      "edge_cases": "Never leave obsolete grabs active or treat XWayland grabs as native Wayland support.",
+      "rust_plan": "Reuse the X11 resolver and grab lifecycle. Route Wayland requests through supported compositor interfaces.",
+      "acceptance": "Switch layouts with held modifiers, simulate a conflicting grab and verify removal, recovery and explicit unsupported states.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "hextk-extension",
+      "comment": "Rebuild active bindings after layout changes and report unavailable global shortcuts."
+    },
+    {
+      "id": "HC55",
+      "area": "M10 · Desktop services and deployment",
+      "behavior": "Session client lifecycle",
+      "priority": "P0",
+      "depends_on": [
+        "HC18",
+        "HC42"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-sm-client.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-sm-client.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-sm-client.c",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-session/ice.rs",
+          "anchor": 0
+        }
+      ],
+      "trigger": "An application joins a session, saves state or reconnects.",
+      "expected": "Register a desktop client, publish restart data and respond to save or cancel requests.",
+      "edge_cases": "Handle missing XSMP, a canceled shutdown and stale client IDs without blocking launch.",
+      "rust_plan": "Expose client callbacks alongside the existing session manager. Keep platform availability explicit.",
+      "acceptance": "Use a private manager to exercise registration, state files, save phases, cancellation and disconnect.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Register a desktop client, publish restart data and respond to save or cancel requests."
+    },
+    {
+      "id": "HC56",
+      "area": "M10 · Desktop services and deployment",
+      "behavior": "Clipboard ownership and persistence",
+      "priority": "P1",
+      "depends_on": [
+        "HC18",
+        "HC47"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-clipboard-manager.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-clipboard-manager.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-clipboard-manager.c",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hex-desktop/clipboard.rs",
+          "anchor": 0
+        }
+      ],
+      "trigger": "A client requests SAVE_TARGETS or sends a large incremental transfer.",
+      "expected": "Preserve offered clipboard formats when the original application exits where the backend permits it.",
+      "edge_cases": "Do not replace a foreign manager implicitly. Abandon interrupted transfers cleanly.",
+      "rust_plan": "Handle X11 selection ownership, target negotiation and incremental transfer limits. Report Wayland capabilities separately.",
+      "acceptance": "Test two owners, text and binary targets, interrupted large transfers and owner exit in private sessions.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Preserve offered clipboard formats when the original application exits where the backend permits it."
+    },
+    {
+      "id": "HC57",
+      "area": "M10 · Desktop services and deployment",
+      "behavior": "Session capability adapters",
+      "priority": "P0",
+      "depends_on": [
+        "HC18",
+        "HC36"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-systemd.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-consolekit.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-posix-signal-handler.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-session/policy.rs",
+          "anchor": 1
+        }
+      ],
+      "trigger": "A consumer queries available suspend, restart or shutdown operations.",
+      "expected": "Expose power and session capabilities through existing desktop services.",
+      "edge_cases": "Distinguish unavailable, denied and authorization-required results. Never trigger an action during discovery.",
+      "rust_plan": "Share logind and ConsoleKit adapters with session code and route process signals through a managed event source.",
+      "acceptance": "Use mock services for permission changes, disconnects and cancellation. Verify signal registration and restoration.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Expose power and session capabilities through existing desktop services."
+    },
+    {
+      "id": "HC58",
+      "area": "M10 · Desktop services and deployment",
+      "behavior": "Screensaver and inhibitor lifetime",
+      "priority": "P0",
+      "depends_on": [
+        "HC22",
+        "HC57"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-screensaver.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-screensaver.c",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "An application starts a presentation, releases it or requests a lock.",
+      "expected": "Share inhibition and lock requests with the active screensaver service.",
+      "edge_cases": "Handle service replacement and failed lock requests without reporting false success.",
+      "rust_plan": "Track inhibitor ownership and service changes. Keep the actual locker and power manager in U06.",
+      "acceptance": "Use a fake service to compare nested requests, release, disconnect and failed locking without touching the live desktop.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Share inhibition and lock requests with the active screensaver service."
+    },
+    {
+      "id": "HC59",
+      "area": "M10 · Desktop services and deployment",
+      "behavior": "Managed service selection",
+      "priority": "P0",
+      "depends_on": [
+        "HC18",
+        "HC24",
+        "HC30"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/org.xfce.Xfconf.service.in",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/xfconfd.service.in",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/main.c",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-session/installation.rs",
+          "anchor": 0
+        }
+      ],
+      "trigger": "Install, upgrade or revert a managed Hexface profile.",
+      "expected": "Activate exactly one configuration daemon in the chosen session and keep a reversible fallback.",
+      "edge_cases": "Avoid duplicate D-Bus activation entries and leave unrelated system providers untouched.",
+      "rust_plan": "Install scoped service metadata and an optional user unit. Select the provider before starting configuration clients.",
+      "acceptance": "Exercise a private prefix with activation races, an existing owner and an interrupted upgrade. Verify rollback and ownership.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "hextk-extension",
+      "comment": "Activate exactly one configuration daemon in the chosen session and keep a reversible fallback."
+    },
+    {
+      "id": "HC60",
+      "area": "M10 · Desktop services and deployment",
+      "behavior": "Existing profiles and rollback",
+      "priority": "P0",
+      "depends_on": [
+        "HC27",
+        "HC28",
+        "HC34",
+        "HC44",
+        "HC46",
+        "HC48",
+        "HC54",
+        "HC55",
+        "HC56",
+        "HC58",
+        "HC59"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-backend-perchannel-xml.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/xfconf-backend-perchannel-xml.c",
+          "anchor": 17
+        },
+        {
+          "file": "reference/upstream/libxfce4util-4.20.1/libxfce4util/xfce-rc-config.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce-shortcuts-provider.c",
+          "anchor": 7
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "An upgraded profile contains settings from every ported component.",
+      "expected": "Switch a configured desktop to Core and back with its user data intact.",
+      "edge_cases": "Preserve unknown keys, lock semantics and user overrides. Keep malformed data recoverable.",
+      "rust_plan": "Keep compatible on-disk formats and expose migration errors. Document retained C consumers and optional integrations.",
+      "acceptance": "Round-trip copied profiles through both daemons on separate buses. Compare values, locks, shortcuts, read-only files and startup.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "hextk-extension",
+      "comment": "Switch a configured desktop to Core and back with its user data intact."
+    }
+  ],
+  "implementation_scoring": {
+    "status_percent": {
+      "existing": 100,
+      "partial": 50,
+      "gap": 0,
+      "retained": 0,
+      "source-needed": 0
+    },
+    "weighting": "equal-per-contract",
+    "testing_counts": false,
+    "basis": "Each implemented goal earns 100%, a partial goal earns 50% and a gap earns 0%. Source discovery, reuse candidates and testing earn no credit.",
+    "denominator": "All 60 Core goals count equally, including filtered rows.",
+    "scope": "The XFCE roadmap counts U05 once. These milestones measure Core package work separately."
+  },
+  "related_reports": [
+    {
+      "path": "reports/xfce-rust-behavior-matrix.html",
+      "label": "XFCE overview ↗"
+    },
+    {
+      "path": "reports/hexface-core-source-baseline.json",
+      "label": "Source inventory ↗"
+    }
+  ],
+  "presentation": {
+    "title": "hexface-core milestone report",
+    "browser_title": "hexface-core · U05 milestones",
+    "subtitle": "Plan the shared Rust package for configuration, desktop utilities and HexTk controls. Start with a private configuration service and finish with reversible deployment.",
+    "summary_heading": "Implementation by milestone",
+    "section_label": "Milestone",
+    "search_placeholder": "Try HC01, property locks, shortcuts, rollback…",
+    "scoring_note": "60 goals across 10 milestones. Reusable code is linked under Details. Only implementation in Core counts toward progress.",
+    "focus_cards": [
+      {
+        "area": "M01 · Configuration service and D-Bus",
+        "description": "Start hexconfd and read or write a typed property on a private bus."
+      },
+      {
+        "area": "M02 · Persistent channels and policy",
+        "description": "Load existing channel files and enforce system defaults and locks."
+      },
+      {
+        "area": "M10 · Desktop services and deployment",
+        "description": "Connect desktop services and switch providers without losing user data."
+      }
+    ]
+  },
+  "guidance": {
+    "Package layout and first deliverable": [
+      "Use one hexface-core Cargo package with the hexface_core library and two commands. The config, utils and ui modules share one compatibility policy.",
+      "Start with HC01–HC06. Run hexconfd on a private session bus with a temporary profile. Use the original xfconf-query client for the first read and write.",
+      "Keep the current provider available until storage, policy and rollback work. The first milestone uses an in-memory store."
+    ],
+    "What can be reused": [
+      "F03 already provides a typed HexTk client. It talks to xfconfd, which still owns persistence, policy and notifications. Reuse the installed SDK without copying its sources into Core.",
+      "D02 provides a settings editor. D12 handles application shortcuts. The session component has kiosk and session policy code. Extract shared behavior into Core without circular dependencies."
+    ],
+    "Compatibility boundaries": [
+      "Keep the D-Bus name, method signatures, channel file format and lock behavior compatible. Preserve existing C libraries for consumers that still link them.",
+      "The shared UI uses HexTk. Check X11 and native Wayland capabilities independently. Keep desktop locking and power management services in U06."
+    ],
+    "Source evidence and acceptance": [
+      "The source inventory contains 927 regular files from three release archives. SHA-256 values match the Debian or Ubuntu source records linked in the inventory.",
+      "Compare the original daemon and hexconfd on separate private buses with identical copied profiles. Capture typed replies, errors, signal order, file contents and restart behavior.",
+      "Run session and power checks against fixture services. Keep the user’s live profile, service selection and active desktop untouched."
+    ]
+  },
+  "validation_summary": {
+    "date": "2026-12-12",
+    "scope": "Archive, source anchor and report validation only. Core behavior checks await implementation.",
+    "testing_counts": false,
+    "implementation_credit_from_validation": 0,
+    "passed_scenarios": 0,
+    "failed_scenarios": 0,
+    "suites": {},
+    "checks": []
+  }
+}

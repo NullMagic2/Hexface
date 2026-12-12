@@ -4785,7 +4785,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "Strict defaults/custom limits round-trip; unknown schema/backend/fields/types, unsupported features and excessive limits are rejected. Missing config creates no files; symlinks/directories/oversized input are refused. Private native X11 and independent Xfconf fixtures admitted immutable locked preferences without writes, rejected denied/missing/changing/malformed settings and left the manager name unowned after failure. Actual CLI observations used a separate adjacent manager JSON, preserved its bytes and Xfconf values, exposed status and released authority at the bounded deadline. Testing adds no implementation percentage."
-      }
+      },
+      "comment": "Validate the session configuration and keep runtime state separate from saved preferences."
     },
     {
       "id": "SM02",
@@ -4883,7 +4884,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "Two independent owners could not acquire the same name; a replace-existing/nonqueue contender was denied and did not become owner after retirement. The retired owner dropped after a new manager acquired authority without changing the successor. Missing/stale filesystem, abstract/remote/unverified and non-Unicode inherited authority were refused; a current live bus owner remained intact. Killing the private bus retired the owner loop without reconnect/reclaim. The real CLI competitor was rejected without application launches. Testing adds no implementation credit."
-      }
+      },
+      "comment": "Allow one manager to own the session bus service after startup succeeds."
     },
     {
       "id": "SM03",
@@ -5001,7 +5003,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "Independent clients introspected all 22 exact source method signatures and three signal signatures, read branded information/startup state/empty membership and exercised every method with wrong signatures and admitted argument types. Future actions explicitly returned NotSupported and all Can queries were false. Unknown paths/interfaces/methods, oversized input and no-reply calls preserved authority/state. Coordinator/provider fixtures observed every source state value, illegal/no-op transitions, StateChanged-before-ShutdownCancelled, ordered deduplicated ClientRegistered/membership changes and interleaved readers on the actual bus. These provider hooks qualify manager publication only, not completed application/client/save protocols. Testing adds no implementation percentage."
-      }
+      },
+      "comment": "Publish session state and respond to supported D-Bus requests."
     },
     {
       "id": "SM04",
@@ -5111,7 +5114,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "Private settings/kiosk fixtures verified module/global/default precedence, exact OS user/group rules, malformed input, lock changes, canonical locked overrides, stale-ticket rejection, denied shutdown/saving, SaveOnExit combinations and policy recovery. Decisions are tested separately from unimplemented action backends. Testing adds no implementation credit."
-      }
+      },
+      "comment": "Apply live settings and enforce administrator restrictions."
     },
     {
       "id": "SM05",
@@ -5210,7 +5214,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "Actual private bus activation read back selected DISPLAY/XDG identity; an independent user-manager endpoint observed the same bounded import without agent credentials. Native child capture preserved literal argv/agent environment with only standard descriptors. Absent-bus reexec used a distinct owned bus and cleaned it on exit while the borrowed fixture bus survived. Missing DISPLAY and invalid directory plans were rejected. Testing adds no implementation credit."
-      }
+      },
+      "comment": "Prepare the session environment and start a bus when needed."
     },
     {
       "id": "SM06",
@@ -5321,7 +5326,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "Private managed installations selected the real native role explicitly and the retained stub by default. A required child exiting seven produced manager exit seven; partial spawn and actual bus loss reaped owned direct children while an unrelated process survived. Literal argv, descriptor isolation, deadline cleanup and v1 migration were checked. Neither installation nor live login was changed. Testing adds no implementation credit."
-      }
+      },
+      "comment": "Start the Hexface manager and supervise its lifetime."
     },
     {
       "id": "SM07",
@@ -5472,7 +5478,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "Named/missing/corrupt/empty cache plans, equal-priority source order, partial malformed records, exact frozen GLib writer escaping, failsafe typing/screen expansion, native-role deduplication and literal variable arguments passed. Actual private native CLI loaded saved/failsafe plans, rejected invalid failsafe then recovered without deleting cache; locked canonical startup commands overrode a custom channel and racing startup records were refused. No cache/settings writes or host launches. Testing adds no implementation credit."
-      }
+      },
+      "comment": "Load a saved session or use the fallback startup configuration."
     },
     {
       "id": "SM08",
@@ -5606,7 +5613,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "Independent clock/ticket cases covered current out-of-order registration, stale generations/PIDs, duplicate/late notifications, early exit/spawn failure, exact deadlines and one-shot completion. Real private owned children and provider hook advanced priority groups; an independent observer received exactly one Startup-to-Idle signal, and a separate bus client read Idle/empty public membership. Actual CLI timed out an unregistered child, retained its literal argv/current directory and reaped it on deadline. Bus loss cleaned owned startup processes while a foreign child survived. Public client wire protocols are not claimed. Testing adds no implementation credit."
-      }
+      },
+      "comment": "Start clients by priority and wait for registration before advancing."
     },
     {
       "id": "SM09",
@@ -5725,7 +5733,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "Temporary user/system roots independently verified basename masks, malformed/hidden/symlink decisions, deterministic sorting and no external assets/launches. Eligibility table covered desktop case/identity, override plus NotShowIn, type, executable/path forms, hook values, boolean compatibility and accessibility pass exclusion/exception. Actual manager status exposed the eligible inventory after startup; a harmless executable marker proved it was not executed. Terminal/startup notification intent retained; no SM10/SM12 implementation credit. Testing adds no implementation credit."
-      }
+      },
+      "comment": "Find eligible autostart entries and honor user overrides."
     },
     {
       "id": "SM10",
@@ -5859,7 +5868,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "All eight hook values ran harmless private logging commands with literal argv/cwd and single effects. Replay/mismatched/stale generations and cancellation were checked. Missing terminal/program and malformed field/quoting errors were explicit. A private fake terminal preserved argv; an independent SDK X11 observer read real format-eight startup new/remove messages matching the child startup ID. Actual native CLI opt-in login executed once, while prior default-disabled CLI still inventoried without running entries. Fresh kiosk denial prevented action hooks. Existing launcher regressions passed; no host power/logout was executed and testing adds no implementation credit."
-      }
+      },
+      "comment": "Run selected autostart entries and hooks for session events."
     },
     {
       "id": "SM11",
@@ -6002,7 +6012,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "Independent monotonic policy cases checked all styles, save eligibility, exact five-replacement budget, five-minute registered reset, no backward clock, failed replacement spawn retention, quiescing and explicit termination. Real private fixture children crashed six times total then were retained; missing replacement execution stopped after two spawn failures. A live replacement rejected old-generation registration/property/termination, and explicit stop/quiescing prevented restart. Later initial priority groups kept their own valid generation. Provider hooks do not claim completed client wire/property/save protocols. Testing adds no implementation credit."
-      }
+      },
+      "comment": "Respect client restart preferences and stop repeated crash loops."
     },
     {
       "id": "SM12",
@@ -6113,7 +6124,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "Private helper and independently owned modern accessibility endpoints proved assistive launch precedes ordinary clients, waits for registry readiness and runs only once across both login passes. Missing provider timed out visibly before ordinary startup proceeded; a private legacy X11 marker also released the gate. The native UI/GTK bridge boundary stayed explicit and no host accessibility service or GTK environment was modified. Modern protocol identity was checked against primary project documentation; full external assistive service implementation is not credited. Testing adds no implementation credit."
-      }
+      },
+      "comment": "Start accessibility services before applications that need them."
     },
     {
       "id": "SM13",
@@ -6279,7 +6291,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "Real isolated SSH and supervised GPG/GPG-as-SSH sockets passed protocol readiness, borrowed survival and owned-child cleanup. Typed parser rejected shell/unknown/duplicate/PID/path input; helper-reported foreign PID never became a signal target. Actual CLI child and activation environment, canonical locks, wrong-display rejection, idempotent preparation, malformed GPG rollback and plan-failure cleanup passed. Existing host agents/key data were never used or terminated. Exact current helper capabilities were checked; tests add no implementation credit."
-      }
+      },
+      "comment": "Reuse available SSH and GPG agents and clean up only those started by the session."
     },
     {
       "id": "SM14",
@@ -6410,7 +6423,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "Independent private foreground GNOME/KDE endpoints verified source ordering, selected environment, owned service identity, literal launcher calls/multihead and qualified stop. Borrowed namespace owners and foreign/successor root markers survived; own marker was removed on partial startup. Missing helper/unsupported KDE capability and malformed keyring output remained explicit. Foreign PID helpers were not signalled, and both optional environments reached later clients. Actual KDE4 absent on this machine; fixture ABI verification is scoped, not real full KDE acceptance. No host keyring or login was changed and testing adds no implementation credit."
-      }
+      },
+      "comment": "Start optional GNOME and KDE compatibility services when enabled."
     },
     {
       "id": "SM15",
@@ -6508,7 +6522,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "135 checks passed across nine scoped suites (11 client model, 10 manager, 16 startup, 49 native manager, 49 related regressions). Both typed provider identities, actual independent D-Bus clients, owned generation replacement/literal argv/property retention, borrowed process survival, atomic invalid edits and exact frozen signatures passed. ICE/save/termination and full upstream differential remain separate; testing adds zero implementation credit."
-      }
+      },
+      "comment": "Keep a consistent client identity across supported session protocols."
     },
     {
       "id": "SM16",
@@ -6631,7 +6646,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "135 checks passed across nine scoped suites (11 client model, 10 manager, 16 startup, 49 native manager, 49 related regressions). Both typed provider identities, actual independent D-Bus clients, owned generation replacement/literal argv/property retention, borrowed process survival, atomic invalid edits and exact frozen signatures passed. ICE/save/termination and full upstream differential remain separate; testing adds zero implementation credit."
-      }
+      },
+      "comment": "Track D-Bus clients until they unregister or lose their connection."
     },
     {
       "id": "SM17",
@@ -6761,7 +6777,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "135 checks passed across nine scoped suites (11 client model, 10 manager, 16 startup, 49 native manager, 49 related regressions). Both typed provider identities, actual independent D-Bus clients, owned generation replacement/literal argv/property retention, borrowed process survival, atomic invalid edits and exact frozen signatures passed. ICE/save/termination and full upstream differential remain separate; testing adds zero implementation credit."
-      }
+      },
+      "comment": "Validate client properties and notify listeners when they change."
     },
     {
       "id": "SM18",
@@ -6892,7 +6909,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "159 checks passed across eleven suites, including actual independent installed libSM/libICE clients, raw both-endian peers, cookie rejection, bounded malformed isolation, cleanup, current restore barrier, standard unknown-ID retry, mixed D-Bus/XSMP saving, cancellation/drain/new checkpoint and CLI publication. Full upstream differential and later durable/final end-session acceptance remain pending. Tests add no implementation credit."
-      }
+      },
+      "comment": "Authenticate ICE clients and isolate connection failures."
     },
     {
       "id": "SM19",
@@ -6996,7 +7014,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "159 checks passed across eleven suites, including actual independent installed libSM/libICE clients, raw both-endian peers, cookie rejection, bounded malformed isolation, cleanup, current restore barrier, standard unknown-ID retry, mixed D-Bus/XSMP saving, cancellation/drain/new checkpoint and CLI publication. Full upstream differential and later durable/final end-session acceptance remain pending. Tests add no implementation credit."
-      }
+      },
+      "comment": "Register XSMP clients and exchange their session properties."
     },
     {
       "id": "SM20",
@@ -7127,7 +7146,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "159 checks passed across eleven suites, including actual independent installed libSM/libICE clients, raw both-endian peers, cookie rejection, bounded malformed isolation, cleanup, current restore barrier, standard unknown-ID retry, mixed D-Bus/XSMP saving, cancellation/drain/new checkpoint and CLI publication. Full upstream differential and later durable/final end-session acceptance remain pending. Tests add no implementation credit."
-      }
+      },
+      "comment": "Coordinate save requests and interactive prompts with XSMP clients."
     },
     {
       "id": "SM21",
@@ -7254,7 +7274,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "176 checks passed across twelve suites, including private multi-screen legacy windows, literal/unchanged commands, stale/late SM deduplication, failure isolation, end refusal/foreign/duplicate/late responses, a real timeout, and an actual installed-SDK Application query/end/unregister/quit. One ignored subprocess harness entry is exercised by its parent and adds no separate pass count. Testing earns no implementation credit; durable checkpoint and final process/manager/OS shutdown remain later work."
-      }
+      },
+      "comment": "Capture restart information from legacy X11 applications."
     },
     {
       "id": "SM22",
@@ -7401,7 +7422,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "176 checks passed across twelve suites, including private multi-screen legacy windows, literal/unchanged commands, stale/late SM deduplication, failure isolation, end refusal/foreign/duplicate/late responses, a real timeout, and an actual installed-SDK Application query/end/unregister/quit. One ignored subprocess harness entry is exercised by its parent and adds no separate pass count. Testing earns no implementation credit; durable checkpoint and final process/manager/OS shutdown remain later work."
-      }
+      },
+      "comment": "Ask D-Bus clients to prepare for logout and collect their responses."
     },
     {
       "id": "SM23",
@@ -7497,7 +7519,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "Scoped coordinator behavior remains passed in the current 210-check run, including the SM26–SM28 storage/chooser/restore extension. Testing adds no implementation credit."
-      }
+      },
+      "comment": "Save the current session without logging out or starting a second save."
     },
     {
       "id": "SM24",
@@ -7591,7 +7614,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "Scoped coordinator behavior remains passed in the current 210-check run, including the SM26–SM28 storage/chooser/restore extension. Testing adds no implementation credit."
-      }
+      },
+      "comment": "Allow one interactive save dialog at a time and handle cancellation."
     },
     {
       "id": "SM25",
@@ -7698,7 +7722,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "Scoped coordinator behavior remains passed in the current 210-check run, including the SM26–SM28 storage/chooser/restore extension. Testing adds no implementation credit."
-      }
+      },
+      "comment": "Wait for eligible clients before the second save phase and enforce deadlines."
     },
     {
       "id": "SM26",
@@ -7837,7 +7862,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "SM26 scoped implementation/acceptance passed within 210 checks across thirteen suites. Tests add zero implementation credit. SM29 command side effects, full SM30 WM restoration and later end-session OS actions remain separate."
-      }
+      },
+      "comment": "Persist complete session records and the information needed to restart applications."
     },
     {
       "id": "SM27",
@@ -7955,7 +7981,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "SM27 scoped implementation/acceptance passed within 210 checks across thirteen suites. Tests add zero implementation credit. SM29 command side effects, full SM30 WM restoration and later end-session OS actions remain separate."
-      }
+      },
+      "comment": "Preview saved sessions and choose which one to start."
     },
     {
       "id": "SM28",
@@ -8069,7 +8096,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "SM28 scoped implementation/acceptance passed within 210 checks across thirteen suites. Tests add zero implementation credit. SM29 command side effects, full SM30 WM restoration and later end-session OS actions remain separate."
-      }
+      },
+      "comment": "Relaunch saved applications and match them to their previous client records."
     },
     {
       "id": "SM29",
@@ -8209,7 +8237,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "Scoped implementation/acceptance passed within 252 checks across sixteen suites. Source-status credit excludes tests. Final process/manager/OS execution and full upstream differential remain separate."
-      }
+      },
+      "comment": "Run restart and cleanup commands at the appropriate stage of the client lifecycle."
     },
     {
       "id": "SM30",
@@ -8341,7 +8370,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "Scoped implementation/acceptance passed within 252 checks across sixteen suites. Source-status credit excludes tests. Final process/manager/OS execution and full upstream differential remain separate."
-      }
+      },
+      "comment": "Restore window positions using the current monitor layout."
     },
     {
       "id": "SM31",
@@ -8451,7 +8481,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "Scoped implementation/acceptance passed within 252 checks across sixteen suites. Source-status credit excludes tests. Final process/manager/OS execution and full upstream differential remain separate."
-      }
+      },
+      "comment": "Track requests that temporarily block logout, sleep or other session actions."
     },
     {
       "id": "SM32",
@@ -8611,7 +8642,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "Scoped implementation/acceptance passed within 252 checks across sixteen suites. Source-status credit excludes tests. Final process/manager/OS execution and full upstream differential remain separate."
-      }
+      },
+      "comment": "Respect the selected logout action and whether the user wants to save the session."
     },
     {
       "id": "SM33",
@@ -8759,7 +8791,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "Scoped implementation/acceptance passed within 273 checks across eighteen suites. Tests add no implementation credit. Private fake OS/locker endpoints only; upstream differential, real hardware power/resume and release qualification remain separate."
-      }
+      },
+      "comment": "Give clients time to close before completing shutdown."
     },
     {
       "id": "SM34",
@@ -8879,7 +8912,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "Scoped implementation/acceptance passed within 273 checks across eighteen suites. Tests add no implementation credit. Private fake OS/locker endpoints only; upstream differential, real hardware power/resume and release qualification remain separate."
-      }
+      },
+      "comment": "Check permissions and report denied restart or shutdown requests."
     },
     {
       "id": "SM35",
@@ -8984,7 +9018,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "Scoped implementation/acceptance passed within 273 checks across eighteen suites. Tests add no implementation credit. Private fake OS/locker endpoints only; upstream differential, real hardware power/resume and release qualification remain separate."
-      }
+      },
+      "comment": "Lock before sleep when configured and use available suspend or hibernate services."
     },
     {
       "id": "SM36",
@@ -9091,7 +9126,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "Scoped implementation/acceptance passed within 285 checks across eighteen suites. Testing adds no implementation credit. Private fake OS/locker/update/seat endpoints only; physical actions, upstream differential and release qualification remain separate."
-      }
+      },
+      "comment": "Route lock and switch-user requests to the available system services."
     },
     {
       "id": "SM37",
@@ -9233,7 +9269,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "Scoped implementation/acceptance passed within 285 checks across eighteen suites. Testing adds no implementation credit. Private fake OS/locker/update/seat endpoints only; physical actions, upstream differential and release qualification remain separate."
-      }
+      },
+      "comment": "Honor pending offline updates when restarting or shutting down."
     },
     {
       "id": "SM38",
@@ -9338,7 +9375,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "Scoped implementation/acceptance passed within 285 checks across eighteen suites. Testing adds no implementation credit. Private fake OS/locker/update/seat endpoints only; physical actions, upstream differential and release qualification remain separate."
-      }
+      },
+      "comment": "Run system action hooks and return to idle if the session continues."
     },
     {
       "id": "SM39",
@@ -9496,7 +9534,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "Scoped implementation/acceptance passed within 313 unique checks across 22 suites (21 complete plus one selected legacy panel action case). Three viewport/picker rechecks add no count or implementation credit. Private services/files/windows only; full upstream/hardware/release and remaining rollout remain separate."
-      }
+      },
+      "comment": "Offer available session actions through the logout dialog and compatible commands."
     },
     {
       "id": "SM40",
@@ -9635,7 +9674,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "Scoped implementation/acceptance passed within 313 unique checks across 22 suites (21 complete plus one selected legacy panel action case). Three viewport/picker rechecks add no count or implementation credit. Private services/files/windows only; full upstream/hardware/release and remaining rollout remain separate."
-      }
+      },
+      "comment": "Edit autostart entries and their enabled state."
     },
     {
       "id": "SM41",
@@ -9763,7 +9803,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "Scoped implementation/acceptance passed within 313 unique checks across 22 suites (21 complete plus one selected legacy panel action case). Three viewport/picker rechecks add no count or implementation credit. Private services/files/windows only; full upstream/hardware/release and remaining rollout remain separate."
-      }
+      },
+      "comment": "Inspect running clients and edit their session preferences."
     },
     {
       "id": "SM42",
@@ -9889,7 +9930,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "Scoped acceptance passed: 342 unique checks across 26 suite coverages. Private displays/services/files only; no test credit or native-login rollout."
-      }
+      },
+      "comment": "Show save progress and remove only the saved sessions the user selects."
     },
     {
       "id": "SM43",
@@ -10012,7 +10054,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "Scoped acceptance passed: 342 unique checks across 26 suite coverages. Private displays/services/files only; no test credit or native-login rollout."
-      }
+      },
+      "comment": "Show session preferences, restrictions and available services together."
     },
     {
       "id": "SM44",
@@ -10137,7 +10180,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "Scoped acceptance passed: 342 unique checks across 26 suite coverages. Private displays/services/files only; no test credit or native-login rollout."
-      }
+      },
+      "comment": "Keep session dialogs usable by keyboard and at different display scales."
     },
     {
       "id": "SM45",
@@ -10238,7 +10282,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "354 unique scoped passing checks across 28 suite coverages. Tests add no implementation credit. Private services/displays/files; no host rollout."
-      }
+      },
+      "comment": "Install and select session entries while preserving user data on rollback."
     },
     {
       "id": "SM46",
@@ -10340,7 +10385,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "354 unique scoped passing checks across 28 suite coverages. Tests add no implementation credit. Private services/displays/files; no host rollout."
-      }
+      },
+      "comment": "Report which session features are implemented, enabled and available."
     }
   ],
   "implementation_scoring": {
@@ -10370,7 +10416,7 @@
     "section_label": "Milestone",
     "summary_heading": "Implementation by milestone",
     "search_placeholder": "Try SM18, XSMP, autostart, inhibitors…",
-    "scoring_note": "All 46 recorded contracts are implemented: every milestone and the session inventory are 100%. Equal per-contract source-status credit excludes testing and source acquisition. Completion describes the frozen Linux/X11 inventory, not full platform/upstream equivalence or release qualification; filters retain the full denominators.",
+    "scoring_note": "These 46 goals cover the Linux/X11 session. The platform roadmap tracks native Wayland separately.",
     "focus_cards": [
       {
         "area": "M01 · Bootstrap and authority",

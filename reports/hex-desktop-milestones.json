@@ -6106,7 +6106,8 @@
           "cargo check --offline --locked --bin hex-desktop"
         ],
         "scope": "Seven scoped scenarios cover startup, real native surfaces/pixels at 125%, command dispatch, ownership races and cleanup. Full upstream parity and later XD contracts remain separate."
-      }
+      },
+      "comment": "Run hex-desktop as a separate process using the installed HexTk SDK."
     },
     {
       "id": "XD02",
@@ -6228,7 +6229,8 @@
           "cargo check --offline --locked --bin hex-desktop"
         ],
         "scope": "Twenty scoped checks passed in the canonical repository and mirrored installed-SDK build: fifteen private-X11/D-Bus scenarios, three CLI/model scenarios and two native-profile scenarios. Observe real wallpaper pixels and persistence, application Exec effects, current-window EWMH activation, actual sorted icon allocations, disabled/no-surface behavior, bad-image preservation, stale callbacks and repeated immediate Escape after menu replies. All 256 action-flag combinations preserve source precedence. Tests add no implementation credit; full upstream differential and native Wayland qualification remain separate."
-      }
+      },
+      "comment": "Send commands to the running desktop and prevent duplicate instances."
     },
     {
       "id": "XD03",
@@ -6335,7 +6337,8 @@
           "cargo check --offline --locked --bin hex-desktop"
         ],
         "scope": "Fourteen scoped checks passed: eleven native/private-display scenarios and three CLI/model scenarios. New coverage observes both manager selections, source MANAGER payload, root identity and refresh, conflict rollback, separate-bus races, takeover cleanup with foreign values/types, all-screen WM readiness, selected screen isolation, five-second fallback and cancellation. This is not a full upstream differential or native Wayland acceptance."
-      }
+      },
+      "comment": "Wait for the X11 window manager, then claim the desktop and publish its identity."
     },
     {
       "id": "XD04",
@@ -6436,7 +6439,8 @@
           "cargo test --offline --locked --test hex_desktop_native --test hex_desktop_monitors -- --test-threads=1"
         ],
         "scope": "Private dummy Xorg observes two mapped desktops, clone grouping, primary promotion, surviving window identity, retirement of an open popup, all outputs off, retained selections/service owner, removed root identity and same-owner reconnection. SDK-observation model fixtures cover negative/staggered origins, unequal clone sizes, deterministic ties, reordered observations, empty outputs and duplicate rejection. Existing native screen isolation/duration/ownership regressions remain included. Testing adds no implementation credit."
-      }
+      },
+      "comment": "Keep one desktop per monitor group. Pause when all outputs disconnect and resume on reconnect."
     },
     {
       "id": "XD05",
@@ -6565,7 +6569,8 @@
           "cargo test --offline --locked --test hex_desktop_native --test hex_desktop_settings -- --test-threads=1"
         ],
         "scope": "Real private xfconfd/Xvfb fixtures verify recovery from an absent service, source-schema migration with native wallpaper pixels, Xfconf manual-next publication/readback, actual icon cell sizing, live menu/hidden-file updates, popup retirement, malformed-enum retention, reset/default and owner replacement without desktop restart. A real kiosk channel prevents locked wallpaper publication and preserves the native profile and visible image. Five authority-model checks cover live lock changes, guarded edits, source types, workspace color/image migration, existing destination intent, missing monitors, injected failures, retry and unrelated-property preservation. Testing adds no implementation credit."
-      }
+      },
+      "comment": "Import wallpaper settings, apply changes live and preserve locked preferences."
     },
     {
       "id": "XD06",
@@ -6705,7 +6710,8 @@
           "cargo test --offline --locked --test hex_desktop_native -- --test-threads=1"
         ],
         "scope": "Seven new lifecycle scenarios verify native-manager registration/property readback against both the actual private Hexface manager and an independent protocol peer, reload/window/client continuity, Normal intent on explicit quit, Immediate intent on three POSIX signals during WM wait and unexpected process loss, authenticated/typed session signals, query cancellation, failed/foreign registration, manager-owner replacement, one cleanup and no late terminal-file publication. Existing quit/duration/ownership/Xfconf regressions remain included. Actual supervisor respawn, full legacy XSMP interoperability and native Wayland acceptance are separate; testing adds no implementation credit."
-      }
+      },
+      "comment": "Register with the session manager and cancel pending work on exit."
     },
     {
       "id": "XD07",
@@ -6807,7 +6813,8 @@
           "cargo test --offline --locked --test hex_desktop_native --test hex_desktop_workspaces -- --test-threads=1"
         ],
         "scope": "A real private dummy-Xorg/Xfconf fixture assigns four distinct images to two outputs and two workspaces, observes actual native window pixels through switching and both single-workspace settings, removes/recreates a selected workspace without rewriting intent, clears/recreates an empty group, verifies stable window IDs and popup retirement, then renames a monitor and checks its own empty namespace. Two group/key fixtures cover noncontiguous numbers, absent active/group state, source fallback priority, duplicate rejection and screen/output/workspace key separation. Testing adds no implementation credit."
-      }
+      },
+      "comment": "Choose a background per workspace and monitor, or share one across workspaces."
     },
     {
       "id": "XD08",
@@ -6892,7 +6899,8 @@
           "cargo test --offline --locked --test hex_desktop_backdrop --test hex_desktop_native -- --test-threads=1"
         ],
         "scope": "Fixed expected gradient samples, opaque source-gradient alpha, admitted solid alpha, invalid values, one-pixel axes and a bounded 16384-pixel strip. Actual private native pixels cover both gradient directions and source solid/transparent transitions at 100/125/150/175/200 percent. Gradient native comparison allows one channel step for SDK filtering; these checks do not claim byte-identical upstream approximate/dithered output or optical ICC calibration. Testing adds no implementation credit."
-      }
+      },
+      "comment": "Support solid colors, horizontal and vertical gradients, and transparency."
     },
     {
       "id": "XD09",
@@ -7009,7 +7017,8 @@
           "cargo test --offline --locked --test hex_desktop_backdrop --test hex_desktop_native -- --test-threads=1"
         ],
         "scope": "Fixed portrait/landscape/odd/tiny/extreme geometry tables and all eight orientation transforms, bounded little/big-endian metadata fixtures, native image edges and dense natural-size tile pixels through five exact scales, fit letterboxes, stretch/fill coverage, missing-file none mode and an embedded-rotation JPEG. A private dummy-Xorg fixture resizes 640x480 to 1024x768 and back while checking centered pixels and window identity. A 1537x1025 source exceeds the SDK per-draw texel cap and verifies bounded centered/tiled crops plus bilinear seam guards. Native tests run against private X11/Xfconf; native Wayland, spanning, asynchronous loading and a full upstream image-codec differential remain separate. Testing adds no implementation credit."
-      }
+      },
+      "comment": "Fit, crop or position the wallpaper using the selected placement mode."
     },
     {
       "id": "XD10",
@@ -7111,7 +7120,8 @@
           "cargo test --offline --locked --test hex_desktop_spanning --test hex_desktop_loader --test hex_desktop_native -- --test-threads=1"
         ],
         "scope": "Independent geometry fixtures cover negative origins, gaps, mixed scales, mirror extents, enumeration changes, owner removal and union limits. A private dummy-Xorg/Xfconf fixture paints fixed distinct image portions on 640x480 and 640x400 staggered outputs, changes to 125/175 percent scales, changes primary, mirrors/unmirrors while the controller is hidden, checks a shared failed-image gradient canvas and removes the controller while retaining the survivor window. Gated worker fixtures separately prove that obsolete in-flight results cannot publish after a newer receipt. Testing adds no implementation credit; native Wayland/compositor presentation remains separate."
-      }
+      },
+      "comment": "Span one image across X11 monitors. Native Wayland still uses separate images per output."
     },
     {
       "id": "XD11",
@@ -7225,7 +7235,8 @@
           "cargo test --offline --locked --test hex_desktop_loader --test hex_desktop_backdrop --test hex_desktop_native -- --test-threads=1"
         ],
         "scope": "Independent missing, truncated-PNG, unsupported-signature, excessive read and oversized-SVG fixtures qualify typed failure outcomes without decoded pixels. Real JPEG orientation, all eight orientation transforms, both metadata byte orders, XPM with leading whitespace and SVG pixels qualify the installed decoder boundary. Native Xfconf/image fixtures verify actual gradient fallback on initial absence, malformed/unsupported replacement and deletion, then automatic creation/recreation recovery on the same desktop window. These checks do not claim arbitrary GdkPixbuf codec parity or optical calibration. Testing adds no implementation credit."
-      }
+      },
+      "comment": "Respect image orientation and keep the desktop usable when decoding fails."
     },
     {
       "id": "XD12",
@@ -7368,7 +7379,8 @@
           "cargo test --offline --locked --test hex_desktop_loader --test hex_desktop_native -- --test-threads=1"
         ],
         "scope": "Condition-variable-gated codec fixtures delay a real decode, replace its file or submit 100 newer requests, and verify current bytes, cancellation counts, at most one newest pending decode and rejection of an already-delivered stale receipt. Same-path layout receipts invalidate old completion even when cached pixels can be reused. Real filesystem observation covers rename, deletion, recreation and changed ctime with preserved mtime. A blocked probe is cancelled and joined at shutdown. Native output/workspace/settings/reload/lifecycle regressions retain window identities and verify the terminal status file remains unchanged after exit. No synthetic production delay/environment hook is installed. Testing adds no implementation credit."
-      }
+      },
+      "comment": "Cancel obsolete renders when the wallpaper, monitor or workspace changes."
     },
     {
       "id": "XD13",
@@ -7487,7 +7499,8 @@
           "cargo test --offline --locked --test hex_desktop_cycling --test hex_desktop_native -- --test-threads=1"
         ],
         "scope": "Fixed C.UTF-8 dot/numeric/leading-zero order was independently compared with the installed GLib filename-key API; supported locale text comparison is delegated to the installed SDK. Temporary directory fixtures cover add/remove/rename, non-images/unsupported codecs, missing current, empty catalogs, cancellation, replacement during enumeration, newest catalog sources and whole-scan candidate limits. Private Xfconf/Xvfb and dummy-Xorg fixtures verify actual ordered pixels, wraparound, live catalog changes and one shared spanning selection without rewriting another output. MIME admission is distinct from full decode. Testing adds no implementation credit; arbitrary locale/remote-filesystem qualification remains independent."
-      }
+      },
+      "comment": "Refresh the wallpaper list as files change and wrap to the first image after the last."
     },
     {
       "id": "XD14",
@@ -7580,7 +7593,8 @@
           "cargo test --offline --locked --test hex_desktop_cycling --test hex_desktop_native -- --test-threads=1"
         ],
         "scope": "Seeded traces cover the initial partial round and three complete exhaustion rounds with distinct per-round candidates and no adjacent repeat. One/zero images, deleted candidates, random-to-sequential transitions, stale receipts and chronological precedence have independent fixed outcomes. A native external-command trace switches random mode through private Xfconf and verifies successive admitted files, exhaustion uniqueness and disabled no-op behavior. Testing adds no implementation credit. A dedicated regression rejects receipt aliases across catalog mutation, mode changes and removal/recreation."
-      }
+      },
+      "comment": "Shuffle the gallery without repeating the last image when a new cycle starts."
     },
     {
       "id": "XD15",
@@ -7751,7 +7765,8 @@
           "cargo test --offline --locked --test hex_desktop_cycling --test hex_desktop_settings --test hex_desktop_loader --test hex_desktop_native -- --test-threads=1"
         ],
         "scope": "Virtual-clock traces cover every period, monotonic intervals despite wall jumps, missed-tick coalescing, timer zero, enable/disable/reconfigure, startup once, manual-next not rearming startup, local midnight/hour boundaries, backward/forward steps, DST gap/fold, resume and first-24 chronological mapping. Independent authority fixtures reject changed scheduling settings, cancelled requests and replaced candidate revisions before writes. Native private-Xfconf fixtures observe startup/seconds image changes, zero/disabled/image-none suppression, manual zero-timer next, UINT chronological selection overriding random, shared spanning publication at 125/175 percent DPI, preserved unrelated output configuration and no late terminal-file writes. No host clock is changed. Testing adds no implementation credit; full upstream differential and physical suspend/display qualification remain separate. A dedicated regression rejects receipt aliases across catalog mutation, mode changes and removal/recreation."
-      }
+      },
+      "comment": "Change wallpaper on demand, at startup, on a timer or by calendar."
     },
     {
       "id": "XD16",
@@ -7885,7 +7900,8 @@
           "cargo test --offline --locked --test hex_desktop_native -- --test-threads=1"
         ],
         "scope": "Eight new private Xvfb/dummy-Xorg/Xfconf/system-bus scenarios independently observe root property types/filename indices, GetImage pixmap pixels, color/image removal, alpha and all placement modes at physical fractional DPI, primary replacement, secondary-only no-op publication, SDK first-monitor fallback and zero-output cleanup. A typed fake AccountsService checks process UID lookup, property signature and empty removal, success, denial, malformed reply, 400 ms timeout, stale lookups and owner replacement. Replaced root properties and successor selections survive old cleanup; terminal status has no late writes. Existing spanning/workspace/cycling/loader regressions remain included. Testing adds no implementation credit. This does not claim full upstream differential, physical color/suspend qualification or native Wayland."
-      }
+      },
+      "comment": "Publish X11 wallpaper information and optionally update the account background."
     },
     {
       "id": "XD17",
@@ -7995,7 +8011,8 @@
           "cargo test --offline --locked --test hex_desktop_files --test hex_desktop_native -- --test-threads=1"
         ],
         "scope": "Temporary roots cover XDG HOME expansion/quoting, absent-directory creation, existing-file preservation, permission denial, cancellation, replacement during enumeration, whole-scan limits, non-UTF-8 aliases, broken links, overwrite/hard-link identity and worker pause/shutdown. A private native trace observes actual icon creation, stable rename IDs, overwritten names, permissions, bursts, live XDG relocation, regular-file refusal and no post-terminal writes. Testing adds no implementation credit; complete event-history and arbitrary remote-filesystem equivalence are not inferred."
-      }
+      },
+      "comment": "Track file changes in the desktop folder without duplicating icons."
     },
     {
       "id": "XD18",
@@ -8096,7 +8113,8 @@
           "cargo test --offline --locked --test hex_desktop_files --test hex_desktop_native --test hex_desktop_policy -- --test-threads=1"
         ],
         "scope": "Independent typed inventories cover every special/volume category, the global removable gate, ignored schemes, mount-only exceptions, unavailability, owner fallback and primary-only override. Native dummy-Xorg/Xfconf traces show one secondary-assigned icon, live special/hidden settings, retained hidden IDs and primary replacement without duplicates. Existing arrangement/restart and clone/zero-output/reconnect regressions remain included. This qualifies filtering and ownership, not complete device/GVfs service equivalence or saved grid migration. Testing adds no implementation credit."
-      }
+      },
+      "comment": "Apply visibility preferences and optionally restrict icons to the primary display."
     },
     {
       "id": "XD19",
@@ -8210,7 +8228,8 @@
           "cargo test --offline --locked --test hex_desktop_files --test hex_desktop_native -- --test-threads=1"
         ],
         "scope": "Fixed metadata fixtures observe localized labels/comments, literal URI targets, source launcher visibility, native emblems/monitor hints, malformed-hint retention/removal, custom-art replacement/removal, folder art, changed MIME databases, permissions and broken links. A private native settings publisher switches installed themes; independent xwd samples confirm both custom art and changed-theme pixels while labels, tooltips, emblems and operational URI stay current. Existing DPI/wallpaper checks isolate wallpaper pixels from now-visible icons; the file-icon fixtures separately exercise presentation. Testing adds no implementation credit. GVfs binary metadata import, thumbnail service negotiation and exact locale tooltip equivalence remain separate limitations."
-      }
+      },
+      "comment": "Show file labels, type icons, emblems and tooltips while preserving the original file identity."
     },
     {
       "id": "XD20",
@@ -8316,7 +8335,8 @@
           "cargo test --offline --locked --test hex_desktop_thumbnails --test hex_desktop_native -- --test-threads=1"
         ],
         "scope": "Four independent private-service fixtures check exact signatures, negotiated membership, multiple batches, wrong owners/handles/paths/URIs, out-of-order subsets, owner replacement, reused-handle refusal, file revisions, current/legacy cache paths, malformed PNG fallback, deletion and cancellation. A native fake producer plus independent xwd pixel samples verify visible preview art, live preview disable/re-enable and real Cache1 deletion requests. Missing service keeps ordinary icons. This qualifies the client contract, not a port of Tumbler producers or every external implementation. Tests add no implementation credit."
-      }
+      },
+      "comment": "Batch thumbnail requests and discard outdated results when files change."
     },
     {
       "id": "XD21",
@@ -8427,7 +8447,8 @@
           "cargo test --offline --locked --test hex_desktop_layout --test hex_desktop_native -- --test-threads=1"
         ],
         "scope": "Independent golden cell sequences cover all eight gravities, source row/column order, reserved saved cells, collisions, zero capacity, overflow/tiny workareas, changed font metrics and arithmetic overflow. Native private WM metadata changes all-edge workareas; live gravity, arrange, 125% density and restart keep valid positions. Real wheel input exposes overflow cells. Full wallpaper/monitor/DPI regressions verify the icon layer does not cover backdrop updates. Interactive selection/DND remains outside this contract. Testing adds no implementation credit."
-      }
+      },
+      "comment": "Fit icons into the available work area and prevent overlapping grid positions."
     },
     {
       "id": "XD22",
@@ -8549,7 +8570,8 @@
           "cargo test --offline --locked --test hex_desktop_layout --test hex_desktop_native -- --test-threads=1"
         ],
         "scope": "Independent source-schema block/flow/quoted/unicode/negative-geometry/u64 fixtures round-trip and reject malformed/duplicate/unsupported structures. Fault injection checks open/write/file-sync/rename preimage preservation and separately committed directory-sync/receipt-metadata warnings. Held lease, redirected/symlink/hard-link/foreign preimage targets, coalescing, joined shutdown and corrected reload are exercised in temporary roots. Native import/arrange/restart retains cells; malformed source files remain byte-for-byte intact. No user files or host settings are mutation fixtures. Tests add no implementation credit."
-      }
+      },
+      "comment": "Save icon positions and preserve the previous layout if a write fails."
     },
     {
       "id": "XD23",
@@ -8707,7 +8729,8 @@
           "cargo test --offline --locked --test hex_desktop_interactions --test hex_desktop_layout --test hex_desktop_native -- --test-threads=1"
         ],
         "scope": "Independent histories qualify identity/dimensions/full-geometry precedence, live exclusivity, ambiguity/cancel and output loss. Legacy fixtures exercise negative union origins, source floating grid goldens, malformed/duplicate rc entries, normal versus margin mtime precedence, bounded latest aliases and unchanged originals. Invalid-file fixtures verify private backups, explicit reset and changed-preimage refusal. Native pointer responses cancel/reopen/select real chooser controls, preserve candidates through Arrange, restore chosen cells after restart, reset only after explicit response and migrate source path keys without rewriting rc. Testing adds no implementation credit. Arbitrary system/foreign config resource search, legacy marker writes and full upstream UI differential remain outside this declared owned-user import policy."
-      }
+      },
+      "comment": "Match layouts to monitors, ask about ambiguous matches and keep the original files after import."
     },
     {
       "id": "XD24",
@@ -8834,7 +8857,8 @@
           "cargo test --offline --locked --test hex_desktop_interactions --test hex_desktop_native -- --test-threads=1"
         ],
         "scope": "Pure model cases cover minimized/skip/workspace/pinned filters, output intersection, monitor override/retirement, empty groups, destroyed/reused identities, stale receipts and bounded/malformed ARGB decoding. An independent private X11 application changes workspace/pinning/skip/minimized state, supplies real icon words, traverses none/files/windows modes and is destroyed. Actual native gestures send independently observed _NET_ACTIVE_WINDOW and _NET_CLOSE_WINDOW requests. Existing live-output/workspace regressions remain included. WM request acceptance is not application completion. Testing adds no implementation credit."
-      }
+      },
+      "comment": "Switch between files, minimized windows and an empty desktop."
     },
     {
       "id": "XD25",
@@ -8960,7 +8984,8 @@
           "cargo test --offline --locked --test hex_desktop_interactions --test hex_desktop_native -- --test-threads=1"
         ],
         "scope": "Independent ordered pointer traces verify Ctrl add/release toggle, row-major Shift anchors, immutable coalesced change notifications, additive bands and shrink, icon-drag distinction, removed pressed IDs, single/none mode replacement, invalid geometry/input and cancellation. Real private X11 pointer events exercise single/Ctrl/Shift selection, a visible rubber band, live file removal during a press and menu cancellation. Window mode supplies single selection; overflow and exact-scale/backdrop regressions remain included. These tests do not claim full source ink-region or accessibility parity, configured activation or interactive DND. Testing adds no implementation credit."
-      }
+      },
+      "comment": "Select individual icons or drag a rectangle around a group."
     },
     {
       "id": "XD26",
@@ -9059,7 +9084,8 @@
           "cargo test --offline --locked --test hex_desktop_input --test hex_desktop_native -- --test-threads=1"
         ],
         "scope": "Private Xvfb/Xfconf/D-Bus fixtures use actual pointer/key/IM/menu dispatch and independent recording services. Pure traces qualify selection order, Unicode timeout, accelerator overrides, repeat/drag/cancel and file receipts; native protocol fixtures cover exact signatures, denial, malformed completion, timeout, stale targets and owner replacement. This is scoped implementation qualification, not full upstream/platform parity. Testing adds zero implementation credit."
-      }
+      },
+      "comment": "Follow click and hover preferences when opening selected items."
     },
     {
       "id": "XD27",
@@ -9173,7 +9199,8 @@
           "cargo test --offline --locked --test hex_desktop_input --test hex_desktop_native -- --test-threads=1"
         ],
         "scope": "Private Xvfb/Xfconf/D-Bus fixtures use actual pointer/key/IM/menu dispatch and independent recording services. Pure traces qualify selection order, Unicode timeout, accelerator overrides, repeat/drag/cancel and file receipts; native protocol fixtures cover exact signatures, denial, malformed completion, timeout, stale targets and owner replacement. This is scoped implementation qualification, not full upstream/platform parity. Testing adds zero implementation credit."
-      }
+      },
+      "comment": "Navigate the icon grid, search by typing and invoke available actions with the keyboard."
     },
     {
       "id": "XD28",
@@ -9268,7 +9295,8 @@
           "cargo test --offline --locked --test hex_desktop_input --test hex_desktop_native -- --test-threads=1"
         ],
         "scope": "Private Xvfb/Xfconf/D-Bus fixtures use actual pointer/key/IM/menu dispatch and independent recording services. Pure traces qualify selection order, Unicode timeout, accelerator overrides, repeat/drag/cancel and file receipts; native protocol fixtures cover exact signatures, denial, malformed completion, timeout, stale targets and owner replacement. This is scoped implementation qualification, not full upstream/platform parity. Testing adds zero implementation credit."
-      }
+      },
+      "comment": "Open one menu at the pointer for the selected icon, desktop or window list."
     },
     {
       "id": "XD29",
@@ -9357,7 +9385,8 @@
           "cargo test --offline --locked --test hex_desktop_dnd"
         ],
         "scope": "Private Xvfb/dummy-Xorg/Xfconf/D-Bus and independent native XDND sources qualify current installed-SDK X11 behavior. Group and fractional-scale cross-output placement survive restart; removal during Ask, replaced selection owner/destination, malformed names, INCR bounds and staged write/close/publication failures are covered. Backend fixtures record admission and literal signatures, not completed Thunar I/O. Full upstream differential, real hardware and native Wayland remain separate. Testing adds zero implementation credit."
-      }
+      },
+      "comment": "Move groups of icons between monitors and save their relative positions."
     },
     {
       "id": "XD30",
@@ -9478,7 +9507,8 @@
           "cargo test --offline --locked --test hex_desktop_dnd"
         ],
         "scope": "Private Xvfb/dummy-Xorg/Xfconf/D-Bus and independent native XDND sources qualify current installed-SDK X11 behavior. Group and fractional-scale cross-output placement survive restart; removal during Ask, replaced selection owner/destination, malformed names, INCR bounds and staged write/close/publication failures are covered. Backend fixtures record admission and literal signatures, not completed Thunar I/O. Full upstream differential, real hardware and native Wayland remain separate. Testing adds zero implementation credit."
-      }
+      },
+      "comment": "Check destination permissions and offer valid copy, move or link actions."
     },
     {
       "id": "XD31",
@@ -9598,7 +9628,8 @@
           "cargo test --offline --locked --test hex_desktop_dnd"
         ],
         "scope": "Private Xvfb/dummy-Xorg/Xfconf/D-Bus and independent native XDND sources qualify current installed-SDK X11 behavior. Group and fractional-scale cross-output placement survive restart; removal during Ask, replaced selection owner/destination, malformed names, INCR bounds and staged write/close/publication failures are covered. Backend fixtures record admission and literal signatures, not completed Thunar I/O. Full upstream differential, real hardware and native Wayland remain separate. Testing adds zero implementation credit."
-      }
+      },
+      "comment": "Handle direct saves and streamed file drops through X11."
     },
     {
       "id": "XD32",
@@ -9750,7 +9781,8 @@
           "cargo test --offline --locked --test hex_desktop_native -- --test-threads=1"
         ],
         "scope": "Scoped private X11/Xfconf/D-Bus and editor fixtures qualify installed-SDK clients. Recording helpers inspect literal argv/documents; actual installed editor dialog/Create control completes the saved-URI contract on a private display. Independent services verify typed precedence/fallback, MIME/desktop cwd, flags, denial/timeout/owner loss and no duplicate retry. Full upstream differential, physical hardware, native Wayland and external backend engine/trust-dialog parity remain separate. Testing adds zero implementation credit."
-      }
+      },
+      "comment": "Turn dropped URLs into launchers and delegate editing to an available editor."
     },
     {
       "id": "XD33",
@@ -9865,7 +9897,8 @@
           "cargo test --offline --locked --test hex_desktop_native -- --test-threads=1"
         ],
         "scope": "Scoped private X11/Xfconf/D-Bus and editor fixtures qualify installed-SDK clients. Recording helpers inspect literal argv/documents; actual installed editor dialog/Create control completes the saved-URI contract on a private display. Independent services verify typed precedence/fallback, MIME/desktop cwd, flags, denial/timeout/owner loss and no duplicate retry. Full upstream differential, physical hardware, native Wayland and external backend engine/trust-dialog parity remain separate. Testing adds zero implementation credit."
-      }
+      },
+      "comment": "Check which file manager operations are available before offering them."
     },
     {
       "id": "XD34",
@@ -9980,7 +10013,8 @@
           "cargo test --offline --locked --test hex_desktop_native -- --test-threads=1"
         ],
         "scope": "Scoped private X11/Xfconf/D-Bus and editor fixtures qualify installed-SDK clients. Recording helpers inspect literal argv/documents; actual installed editor dialog/Create control completes the saved-URI contract on a private display. Independent services verify typed precedence/fallback, MIME/desktop cwd, flags, denial/timeout/owner loss and no duplicate retry. Full upstream differential, physical hardware, native Wayland and external backend engine/trust-dialog parity remain separate. Testing adds zero implementation credit."
-      }
+      },
+      "comment": "Open folders, files and trusted launchers with the appropriate application."
     },
     {
       "id": "XD35",
@@ -10107,7 +10141,8 @@
           "cargo test --offline --locked --test hex_desktop_native native_file_context_reveal_properties_and_open_with_use_typed_source_clients -- --nocapture"
         ],
         "scope": "XD35 audit: 14 private D-Bus client tests, 8 temporary default-association tests, 6 input-policy tests and 1 native menu trace passed (29 focused checks). Regression reproduced unrelated FDO-owner rejection before the fix. Dialog cancellation with a successful void reply preserves association files; denial/owner loss never dispatches another service. A private native backend observes correct Set Default flags. The external backend owns its chooser/properties UI and association writes; dialog admission is not a saved-default receipt. Full desktop/hardware/backend-dialog differential was not rerun for this audit. Testing adds no implementation credit."
-      }
+      },
+      "comment": "Choose an application, change file associations or show file properties."
     },
     {
       "id": "XD36",
@@ -10228,7 +10263,8 @@
           "cargo test --offline --locked --test hex_desktop_native native_single_bulk_and_broken_link_rename_reconcile_saved_positions_without_duplicate_dispatch -- --nocapture"
         ],
         "scope": "Six creation and five rename model/filesystem fixtures plus two private native workflows qualify prompts, actual hierarchical menu keyboard/pointer traversal, source name collisions, template copying, cancellation/reload, single/bulk/broken-link rename and position/restart reconciliation. Isolated child umask 077/002 tests protect creation permissions. Backend operation/dialog internals, physical hardware, remote/VFS providers and native Wayland remain separate. Testing adds zero implementation credit."
-      }
+      },
+      "comment": "Create folders, blank files and documents from templates."
     },
     {
       "id": "XD37",
@@ -10333,7 +10369,8 @@
           "cargo test --offline --locked --test hex_desktop_native native_single_bulk_and_broken_link_rename_reconcile_saved_positions_without_duplicate_dispatch -- --nocapture"
         ],
         "scope": "Six creation and five rename model/filesystem fixtures plus two private native workflows qualify prompts, actual hierarchical menu keyboard/pointer traversal, source name collisions, template copying, cancellation/reload, single/bulk/broken-link rename and position/restart reconciliation. Isolated child umask 077/002 tests protect creation permissions. Backend operation/dialog internals, physical hardware, remote/VFS providers and native Wayland remain separate. Testing adds zero implementation credit."
-      }
+      },
+      "comment": "Rename a single item or send a selection to the bulk rename service."
     },
     {
       "id": "XD38",
@@ -10450,7 +10487,8 @@
           "cargo test --offline --locked --test hex_desktop_native native_trash_and_permanent_delete_preserve_cancellation_denial_and_explicit_method -- --nocapture"
         ],
         "scope": "39 focused model/protocol scenarios and eight private native workflows passed, including three new clipboard/deletion traces and five affected drag/menu/creation/rename regressions. Independent raw X11 clients read all representations and replace/stall selection owners; private D-Bus backends record methods and copy/move/trash/unlink disposable files, including cancellation and denial without fallback. Backend I/O/dialog engines, exhaustive source timing, remote/VFS providers, hardware and native Wayland remain separate. Testing adds zero implementation credit."
-      }
+      },
+      "comment": "Keep copy, cut and paste actions in sync with clipboard ownership."
     },
     {
       "id": "XD39",
@@ -10554,7 +10592,8 @@
           "cargo test --offline --locked --test hex_desktop_native native_trash_and_permanent_delete_preserve_cancellation_denial_and_explicit_method -- --nocapture"
         ],
         "scope": "39 focused model/protocol scenarios and eight private native workflows passed, including three new clipboard/deletion traces and five affected drag/menu/creation/rename regressions. Independent raw X11 clients read all representations and replace/stall selection owners; private D-Bus backends record methods and copy/move/trash/unlink disposable files, including cancellation and denial without fallback. Backend I/O/dialog engines, exhaustive source timing, remote/VFS providers, hardware and native Wayland remain separate. Testing adds zero implementation credit."
-      }
+      },
+      "comment": "Send copy, move and link requests to the file manager and report errors."
     },
     {
       "id": "XD40",
@@ -10647,7 +10686,8 @@
           "cargo test --offline --locked --test hex_desktop_native native_trash_and_permanent_delete_preserve_cancellation_denial_and_explicit_method -- --nocapture"
         ],
         "scope": "39 focused model/protocol scenarios and eight private native workflows passed, including three new clipboard/deletion traces and five affected drag/menu/creation/rename regressions. Independent raw X11 clients read all representations and replace/stall selection owners; private D-Bus backends record methods and copy/move/trash/unlink disposable files, including cancellation and denial without fallback. Backend I/O/dialog engines, exhaustive source timing, remote/VFS providers, hardware and native Wayland remain separate. Testing adds zero implementation credit."
-      }
+      },
+      "comment": "Keep trash and permanent deletion separate. A failed trash operation never triggers deletion."
     },
     {
       "id": "XD41",
@@ -10752,7 +10792,8 @@
           "cargo test --offline --locked --test hex_desktop_native native_special_places_live_trash_counts_cancel_confirm_and_location_actions_are_distinct -- --nocapture"
         ],
         "scope": "67 focused model/protocol checks and eight private native workflows passed, including three new special/media traces and affected chooser/clipboard/rename/DND regressions. Private UDisks2 responses simulate mount state in ordinary temporary directories; no actual mount/eject or host trash operation is a mutation fixture. An injected fstab authority verifies helper routing, post-state and cancellation without executing mount helpers. Live Trash uses disposable private backend files. Real hardware, polkit agent UI, general GVfs/crypto providers and native Wayland remain separate. Testing earns zero implementation credit."
-      }
+      },
+      "comment": "Display Home, File System and Trash with their own actions and status."
     },
     {
       "id": "XD42",
@@ -10869,7 +10910,8 @@
           "cargo test --offline --locked --test hex_desktop_native native_special_places_live_trash_counts_cancel_confirm_and_location_actions_are_distinct -- --nocapture"
         ],
         "scope": "67 focused model/protocol checks and eight private native workflows passed, including three new special/media traces and affected chooser/clipboard/rename/DND regressions. Private UDisks2 responses simulate mount state in ordinary temporary directories; no actual mount/eject or host trash operation is a mutation fixture. An injected fstab authority verifies helper routing, post-state and cancellation without executing mount helpers. Live Trash uses disposable private backend files. Real hardware, polkit agent UI, general GVfs/crypto providers and native Wayland remain separate. Testing earns zero implementation credit."
-      }
+      },
+      "comment": "Show each volume once and apply removable and network drive filters."
     },
     {
       "id": "XD43",
@@ -10997,7 +11039,8 @@
           "cargo test --offline --locked --test hex_desktop_native native_special_places_live_trash_counts_cancel_confirm_and_location_actions_are_distinct -- --nocapture"
         ],
         "scope": "67 focused model/protocol checks and eight private native workflows passed, including three new special/media traces and affected chooser/clipboard/rename/DND regressions. Private UDisks2 responses simulate mount state in ordinary temporary directories; no actual mount/eject or host trash operation is a mutation fixture. An injected fstab authority verifies helper routing, post-state and cancellation without executing mount helpers. Live Trash uses disposable private backend files. Real hardware, polkit agent UI, general GVfs/crypto providers and native Wayland remain separate. Testing earns zero implementation credit."
-      }
+      },
+      "comment": "Open devices after a successful mount and report eject or unmount errors."
     },
     {
       "id": "XD44",
@@ -11096,7 +11139,8 @@
           "Five affected native application/window/Xfconf/Trash/file-context regression workflows (exact test names recorded in test_refs and validation_summary)."
         ],
         "scope": "62 default-feature model/protocol checks, seven no-default-feature checks and eight private native workflows passed (77 test executions; six model cases overlap configurations). No host desktop/trash/workspaces were mutated. Golden menu cases are source-derived, not an executed upstream C-engine differential. Testing earns zero implementation credit."
-      }
+      },
+      "comment": "Update the Trash icon when contents change and confirm before emptying it."
     },
     {
       "id": "XD45",
@@ -11235,7 +11279,8 @@
           "Five affected native application/window/Xfconf/Trash/file-context regression workflows (exact test names recorded in test_refs and validation_summary)."
         ],
         "scope": "62 default-feature model/protocol checks, seven no-default-feature checks and eight private native workflows passed (77 test executions; six model cases overlap configurations). No host desktop/trash/workspaces were mutated. Golden menu cases are source-derived, not an executed upstream C-engine differential. Testing earns zero implementation credit."
-      }
+      },
+      "comment": "Build the applications menu from desktop entries and respect visibility settings."
     },
     {
       "id": "XD46",
@@ -11373,7 +11418,8 @@
           "Five affected native application/window/Xfconf/Trash/file-context regression workflows (exact test names recorded in test_refs and validation_summary)."
         ],
         "scope": "62 default-feature model/protocol checks, seven no-default-feature checks and eight private native workflows passed (77 test executions; six model cases overlap configurations). No host desktop/trash/workspaces were mutated. Golden menu cases are source-derived, not an executed upstream C-engine differential. Testing earns zero implementation credit."
-      }
+      },
+      "comment": "Group windows by workspace, highlight urgent items and avoid duplicate pinned windows."
     },
     {
       "id": "XD47",
@@ -11505,7 +11551,8 @@
           "Affected private native keyboard/menu/focus/settings/output regressions are named in validation_summary."
         ],
         "scope": "12 new model/authority/file scenarios and four private native preferences workflows qualify source control bindings, keyboard-only Apply/Reset, stale drafts, previews/cancellation, workspace/display retirement, shortcuts/conflicts/external edits and live desktop import/activation. Existing settings/input/output/menu regressions are recorded separately. No live host settings, desktop, workspaces or user accelerator files are mutation fixtures. Testing earns zero implementation credit."
-      }
+      },
+      "comment": "Preview wallpaper, placement, colors and cycling before applying changes."
     },
     {
       "id": "XD48",
@@ -11625,7 +11672,8 @@
           "Affected private native keyboard/menu/focus/settings/output regressions are named in validation_summary."
         ],
         "scope": "12 new model/authority/file scenarios and four private native preferences workflows qualify source control bindings, keyboard-only Apply/Reset, stale drafts, previews/cancellation, workspace/display retirement, shortcuts/conflicts/external edits and live desktop import/activation. Existing settings/input/output/menu regressions are recorded separately. No live host settings, desktop, workspaces or user accelerator files are mutation fixtures. Testing earns zero implementation credit."
-      }
+      },
+      "comment": "Update icon size, appearance and visibility as preferences change."
     },
     {
       "id": "XD49",
@@ -11745,7 +11793,8 @@
           "Affected private native keyboard/menu/focus/settings/output regressions are named in validation_summary."
         ],
         "scope": "12 new model/authority/file scenarios and four private native preferences workflows qualify source control bindings, keyboard-only Apply/Reset, stale drafts, previews/cancellation, workspace/display retirement, shortcuts/conflicts/external edits and live desktop import/activation. Existing settings/input/output/menu regressions are recorded separately. No live host settings, desktop, workspaces or user accelerator files are mutation fixtures. Testing earns zero implementation credit."
-      }
+      },
+      "comment": "Edit menu options and shortcuts with conflict detection and cancellation."
     },
     {
       "id": "XD50",
@@ -11853,7 +11902,8 @@
           "cargo test --offline --locked --test color_render_native native_xd52 -- --nocapture --test-threads=1"
         ],
         "scope": "Nine new model/asset scenarios plus four native desktop/preferences/final-compositor workflows. Private D-Bus and display tests require private socket access and never mutate live user settings or hardware policy. Affected prior regressions are named separately. Testing earns zero implementation credit."
-      }
+      },
+      "comment": "Expose names, roles and focus in HexTk. External accessibility integration remains open."
     },
     {
       "id": "XD51",
@@ -12018,7 +12068,8 @@
           "cargo test --offline --locked --test color_render_native native_xd52 -- --nocapture --test-threads=1"
         ],
         "scope": "Nine new model/asset scenarios plus four native desktop/preferences/final-compositor workflows. Private D-Bus and display tests require private socket access and never mutate live user settings or hardware policy. Affected prior regressions are named separately. Testing earns zero implementation credit."
-      }
+      },
+      "comment": "Keep text, icons and pointer targets aligned across displays with different scales."
     },
     {
       "id": "XD52",
@@ -12132,7 +12183,8 @@
           "cargo test --offline --locked --test color_render_native native_xd52 -- --nocapture --test-threads=1"
         ],
         "scope": "Nine new model/asset scenarios plus four native desktop/preferences/final-compositor workflows. Private D-Bus and display tests require private socket access and never mutate live user settings or hardware policy. Affected prior regressions are named separately. Testing earns zero implementation credit."
-      }
+      },
+      "comment": "Preserve image color through previews and let the compositor apply the final output profile."
     },
     {
       "id": "XD53",
@@ -12264,7 +12316,8 @@
           "cargo test --offline --locked --test hex_desktop_thumbnails -- --test-threads=1"
         ],
         "scope": "Twelve new deployment/capability/model scenarios and four private native routing/lifetime/capability workflows. Temporary prefixes qualify returned-failure rollback and preservation. External retained executable fixtures qualify routing/owner protocol, not a full upstream-engine differential. Private displays/settings/buses never mutate live host sessions. Testing earns zero implementation credit."
-      }
+      },
+      "comment": "Launch one managed desktop and retain compatible xfdesktop commands."
     },
     {
       "id": "XD54",
@@ -12399,7 +12452,8 @@
           "cargo test --offline --locked --test hex_desktop_thumbnails -- --test-threads=1"
         ],
         "scope": "Twelve new deployment/capability/model scenarios and four private native routing/lifetime/capability workflows. Temporary prefixes qualify returned-failure rollback and preservation. External retained executable fixtures qualify routing/owner protocol, not a full upstream-engine differential. Private displays/settings/buses never mutate live host sessions. Testing earns zero implementation credit."
-      }
+      },
+      "comment": "Roll back installation failures while preserving user files, settings and original layouts."
     },
     {
       "id": "XD55",
@@ -12542,7 +12596,8 @@
           "cargo test --offline --locked --test hex_desktop_thumbnails -- --test-threads=1"
         ],
         "scope": "Twelve new deployment/capability/model scenarios and four private native routing/lifetime/capability workflows. Temporary prefixes qualify returned-failure rollback and preservation. External retained executable fixtures qualify routing/owner protocol, not a full upstream-engine differential. Private displays/settings/buses never mutate live host sessions. Testing earns zero implementation credit."
-      }
+      },
+      "comment": "Report implemented features, user preferences and current service availability separately."
     },
     {
       "id": "XD56",
@@ -12729,7 +12784,8 @@
           "python3 tools/qualify_hex_desktop.py --check"
         ],
         "scope": "Four new private native workflows (including independently executed installed-upstream/Rust bounded traces), two new persistence model cases and four acceptance-tool checks; affected native/protocol regressions also passed. Private displays/buses/Xfconf/temporary XDG data only. Executed upstream 4.20.1 is not the frozen 4.20.3 executable. No host desktop or actual-login mutation; full visual/physical/deployment release qualification is separate. Testing earns zero implementation credit."
-      }
+      },
+      "comment": "Release owned resources on shutdown and preserve the last complete user data."
     },
     {
       "id": "XD57",
@@ -12869,7 +12925,8 @@
           "python3 tests/test_hex_desktop_qualification.py"
         ],
         "scope": "Two application model/CLI checks and three explicitly invoked native Wayland scenarios; five affected private X11 scenarios and base model/tool checks also pass. SDK qualification separately contains six independent wire/geometry cases and one real compositor/pixel case. Headless Sway/Grim, no DISPLAY/XWayland, private bus/XDG data; no host desktop or physical hardware mutation. General Wayland seat/data/workspace/settings/color integration and a native Hexface compositor remain separate. Testing adds zero implementation credit."
-      }
+      },
+      "comment": "Check the native Wayland connection and required protocols before creating surfaces."
     },
     {
       "id": "XD58",
@@ -12997,7 +13054,8 @@
           "python3 tests/test_hex_desktop_qualification.py"
         ],
         "scope": "Two application model/CLI checks and three explicitly invoked native Wayland scenarios; five affected private X11 scenarios and base model/tool checks also pass. SDK qualification separately contains six independent wire/geometry cases and one real compositor/pixel case. Headless Sway/Grim, no DISPLAY/XWayland, private bus/XDG data; no host desktop or physical hardware mutation. General Wayland seat/data/workspace/settings/color integration and a native Hexface compositor remain separate. Testing adds zero implementation credit."
-      }
+      },
+      "comment": "Bind backgrounds to their outputs and acknowledge compositor size changes."
     },
     {
       "id": "XD59",
@@ -13125,7 +13183,8 @@
           "python3 tests/test_hex_desktop_qualification.py"
         ],
         "scope": "Two application model/CLI checks and three explicitly invoked native Wayland scenarios; five affected private X11 scenarios and base model/tool checks also pass. SDK qualification separately contains six independent wire/geometry cases and one real compositor/pixel case. Headless Sway/Grim, no DISPLAY/XWayland, private bus/XDG data; no host desktop or physical hardware mutation. General Wayland seat/data/workspace/settings/color integration and a native Hexface compositor remain separate. Testing adds zero implementation credit."
-      }
+      },
+      "comment": "Render at the negotiated fractional scale and orientation for each output."
     },
     {
       "id": "XD60",
@@ -13188,7 +13247,8 @@
         "XD59"
       ],
       "contract_kind": "hextk-extension",
-      "verification": "not-run"
+      "verification": "not-run",
+      "comment": "Use current pointer and keyboard events to position menus and manage focus."
     },
     {
       "id": "XD61",
@@ -13251,7 +13311,8 @@
         "XD60"
       ],
       "contract_kind": "hextk-extension",
-      "verification": "not-run"
+      "verification": "not-run",
+      "comment": "Transfer files through native Wayland clipboard and drag offers with bounded reads."
     },
     {
       "id": "XD62",
@@ -13313,7 +13374,8 @@
         "XD59"
       ],
       "contract_kind": "hextk-extension",
-      "verification": "not-run"
+      "verification": "not-run",
+      "comment": "Enable only the workspace and window controls exposed by the compositor."
     },
     {
       "id": "XD63",
@@ -13380,7 +13442,8 @@
         "XD59"
       ],
       "contract_kind": "hextk-extension",
-      "verification": "not-run"
+      "verification": "not-run",
+      "comment": "Declare wallpaper color when supported and leave final output encoding to the compositor."
     },
     {
       "id": "XD64",
@@ -13489,7 +13552,8 @@
           "python3 tools/run_wayland_fixture.py --sway /usr/bin/sway --grim /usr/bin/grim -- target/debug/deps/hex_desktop_wayland_native_interaction-fe8b70b92b9954aa --ignored --test-threads=1",
           "python3 tools/run_wayland_fixture.py --sway /usr/bin/sway --grim /usr/bin/grim -- python3 apps/hexface/tests/fixtures/wayland_login.py target/debug/hextk-desktop-session --xwayland"
         ]
-      }
+      },
+      "comment": "Supervise the desktop on Sway or another compatible compositor. Track XWayland separately."
     }
   ],
   "implementation_scoring": {
@@ -13547,7 +13611,7 @@
     "summary_heading": "Implementation by milestone",
     "section_label": "Milestone",
     "search_placeholder": "Try XD01, wallpaper, clipboard, Thunar, DPI…",
-    "scoring_note": "All 64 contracts have implementation paths. Scores use equal weights and exclude testing. Native Wayland coverage is limited to the features listed in the capability report.",
+    "scoring_note": "These 64 goals include desktop support on external Wayland compositors. The platform roadmap tracks the full session.",
     "focus_cards": [
       {
         "area": "M01 · Foundation and desktop ownership",

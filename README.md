@@ -109,6 +109,8 @@ These views cover session preferences, saved sessions, application autostart, an
 | `tests/` | Shared independent fixtures used by the application tests |
 | `reports/` | Behavior matrices, source inventories, and implementation evidence |
 
+The [X11 and Wayland roadmap](reports/xfce-rust-behavior-matrix.html#platform-roadmap) tracks the two backends independently. Wayland is the long-term primary target. X11 remains a supported login choice. XWayland compatibility has its own checks.
+
 Read the [session milestone report](reports/hexface-session-milestones.html) and [desktop behavior matrix](reports/xfce-rust-behavior-matrix.html) for the current scope. The [hex-desktop milestones](reports/hex-desktop-milestones.html) map the xfdesktop replacement and native Wayland prerequisites. Download/open the HTML reports locally to use their filters.
 
 ## License

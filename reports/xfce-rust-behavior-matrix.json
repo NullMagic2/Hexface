@@ -3,7 +3,7 @@
   "review_date": "2026-12-12",
   "hextk_version": "0.5.0",
   "hextk_git_head": "88cb20b4e681acba2504e4c7022d7960468b95c7",
-  "scope": "Hexface uses installed libhextk-dev 0.5.0-1+hexface5. The 96-contract overview includes the 46-contract Linux/X11 session port and the 64-contract desktop inventory. U03–U08 require additional source baselines. The managed Wayland desktop uses an external compositor. The Hexface panel and plugins, XSMP session restore and general preferences still use X11. Native layout import and arrangement persistence, media, thumbnails and external accessibility transport remain implementation gaps.",
+  "scope": "Hexface targets native Wayland and maintains X11 compatibility using the installed HexTk SDK. The 96 original contracts include the 46-contract X11 session inventory and the 64-contract desktop inventory. U03–U08 still require source baselines. The platform roadmap tracks support for each backend independently.",
   "baseline": [
     {
       "id": "panel",
@@ -7067,7 +7067,7 @@
     },
     "reports/hexface-session-milestones.json": {
       "path": "reports/hexface-session-milestones.json",
-      "sha256": "5119fc69ca0228e2245b016dff66510d6a722c0333ea080de546b1b7de556984",
+      "sha256": "2ad837a46dcbc966e92af75b5e9c06753eafb5dc006864432b48e8b5c9d99ff2",
       "anchors": [
         {
           "text": "\"id\": \"SM01\"",
@@ -7637,7 +7637,7 @@
     },
     "reports/hex-desktop-milestones.json": {
       "path": "reports/hex-desktop-milestones.json",
-      "sha256": "7e749e86c11f17894da88db43f5a51cce40ded92e3caa4d1b21d8d626a62d31b",
+      "sha256": "5ff727764d7dd3267bd8fff42e1b72b6b7c33e695b7f657cd69fc2efb075ca95",
       "anchors": [
         {
           "text": "\"scope\":",
@@ -7698,7 +7698,8 @@
       "test_refs": [],
       "depends_on": [],
       "contract_kind": "upstream-parity",
-      "verification": "not-run"
+      "verification": "not-run",
+      "comment": "Pin the upstream archives and record reference behavior in an isolated profile."
     },
     {
       "id": "F02",
@@ -8413,7 +8414,8 @@
           "python3 tools/build_hexface.py --check"
         ],
         "result": "Nine isolated panel scenarios, five placement/record model scenarios and two native-session regressions passed against installed libhextk-dev 0.5.0-1. Tests observe actual X11 geometry, output rebinding, multirow allocation, hotplug/reconnect, same-density spanning, automatic length caps, overflow wheel scrolling, grip click/drag/lock behavior and restart persistence. Pure fixtures cover all edges, floating placement, negative origins, 100/125/150/175/200 percent scales, tiny/zero outputs, icon bounds, X11 limits, invalid records and version-2 migration. Native functionality is scoped; no full upstream parity or GPU/color certification is claimed. Testing adds no implementation credit."
-      }
+      },
+      "comment": "Fit content to the configured panel size, row count and percentage length."
     },
     {
       "id": "P03",
@@ -8771,7 +8773,8 @@
           "cd apps/hexface && LP_NUM_THREADS=2 VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe /usr/bin/cargo test --offline --test panel_control --test panel_layout --test panel_visibility --test workspaces -- --test-threads=1"
         ],
         "result": "All nine policy and four native customization scenarios passed, including real middle-button cross-panel dragging under the private Hexface WM, provider PID retention, restart order, row/expansion changes and lock/removal cancellation. Drop markers stay outside the managed client list and do not steal focus. The existing native managed-plugin reorder/expansion/configuration regression also passed after order synchronization. Policy checks cover duplicate launcher identity, category slot reconciliation, packing, bounds, locks and invalid/stale publication. The combined panel/layout/visibility/workspace suites passed. Testing contributes no implementation credit."
-      }
+      },
+      "comment": "Preserve plugin order and spacing and show where a dragged item will land."
     },
     {
       "id": "P07",
@@ -10519,7 +10522,8 @@
           "cd apps/hexface && LP_NUM_THREADS=2 VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe /usr/bin/cargo test --offline --test settings_display_native -- --test-threads=1"
         ],
         "result": "Private Xorg scenarios passed real cancellation, ten-second expiry, editor EOF, confirmed Keep, guardian SIGKILL plus journal recovery, and a simulated output loss using independent xrandr disabling. The real 150% display UI applied/reverted mirror and was killed during a second pending confirmation; its independent guardian restored the previous root dimensions and removed the journal. The initial fractional UI fixture assigned different densities to mirror peers and sampled a changing scale, missing Revert. Both fixture outputs now carry the requested density and input waits for stable allocation; the focused native suite passed. This does not certify electrical unplug/driver faults or immediate recovery after all participants die. Testing adds no implementation credit. D08–D10 regression work moved confirmation into a fresh active-output native window after a reproducible scrolling-editor input failure. The 150% real Revert/SIGKILL scenario passed through that window; the independent guardian deadline is unchanged."
-      }
+      },
+      "comment": "Restore the previous display configuration on cancellation or timeout."
     },
     {
       "id": "D05",
@@ -13798,7 +13802,8 @@
         "H02"
       ],
       "contract_kind": "hextk-extension",
-      "verification": "not-run"
+      "verification": "not-run",
+      "comment": "Refit snapped windows when the display changes or disconnects."
     },
     {
       "id": "N08",
@@ -15486,7 +15491,8 @@
           "python3 tools/hexface_wm_protocols.py --check"
         ],
         "result": "An independent authenticated test connection read real RandR gamma arrays, exercised the actual native-calibration CLI, verified the exact absolute resampled target and unchanged repeated reconciliation, then wrote a different foreign ramp. Native reconciliation retained that ramp; external/native handoff reclaimed intentionally, and normal owner release restored the last foreign baseline. A foreign calibration selection prevented all ramp changes and survived cleanup. Malformed, nonmonotonic, oversized and unsupported calibration data was rejected; formula endpoints and resampling were checked independently. A fullscreen client requesting bypass remained composited while assigned, returned to direct mode after reset, and recomposed on reassignment. Pixel checks observe the pre-hardware-LUT framebuffer and ramp checks observe server arrays; no optical/physical calibration certification or killed-owner guardian guarantee is inferred. Testing contributes no implementation percentage."
-      }
+      },
+      "comment": "Assign one owner for calibration and apply the output transform once."
     },
     {
       "id": "C06",
@@ -15627,7 +15633,8 @@
           "python3 tools/hexface_wm_protocols.py --check"
         ],
         "result": "A real window straddled two differently profiled outputs and produced the expected device-linear/gamma-two values on opposite sides of the physical seam. Changing the second output to 200% before policy reconciliation produced a deferred frame with no frame-count advance; reconciliation released a coherent frame. A live profile replacement changed the second region, and output removal rebuilt surviving presentation after the raw fixture client repainted its exposed pixels. Full-EDID replacement with unchanged scale/geometry, binding revisions, scales/bounds/removal, negative/disjoint region selection and incompatible clones were covered by pure checks. Existing mixed-DPI WM snapping, display transactions, native desktop and compositor Present/damage/ownership regressions passed. This is scoped software-Vulkan/private-Xorg coverage, not physical monitor or asynchronous GPU scanout certification. Tests add no implementation credit."
-      }
+      },
+      "comment": "Refresh transformed content when the output, profile or scale changes."
     },
     {
       "id": "C07",
@@ -16201,7 +16208,8 @@
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "All 46 linked contracts implemented; 354 unique scoped acceptance/regression checks passed. Testing excluded from implementation credit."
-      }
+      },
+      "comment": "Track startup, save and restore, logout and shutdown in the 46-session-contract inventory."
     },
     {
       "id": "U02",
@@ -16259,7 +16267,8 @@
         "F01"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run"
+      "verification": "not-run",
+      "comment": "Track wallpaper, icons, file operations and native Wayland support across 64 desktop goals."
     },
     {
       "id": "U03",
@@ -16393,31 +16402,31 @@
     {
       "id": "U08",
       "area": "Components requiring source discovery",
-      "behavior": "Wayland and additional plugins",
+      "behavior": "Native Wayland platform and additional plugin discovery",
       "source_refs": [],
-      "trigger": "Expand beyond the selected X11 core desktop",
-      "expected": "Discover exact compositor/backend and third-party plugin responsibilities before committing to parity.",
+      "trigger": "Maintain X11 while developing native Wayland as the primary desktop target.",
+      "expected": "Pin compositor, protocol and additional plugin baselines. Define native Wayland responsibilities and optional XWayland interoperability independently.",
       "edge_cases": "The panel/settings downloads contain conditional Wayland paths, but no complete Wayland desktop baseline.",
       "status": "source-needed",
-      "priority": "P2",
-      "rust_plan": "Freeze compositor and plugin versions and define the broader platform inventory. XD64 supplies a managed desktop on external Wayland compositors. The managed Wayland desktop uses an external compositor. The Hexface panel and plugins, XSMP session restore and general preferences still use X11. Native layout import and arrangement persistence, media, thumbnails and external accessibility transport remain implementation gaps. A native Hexface compositor and XWayland clipboard and drag bridging remain separate work.",
+      "priority": "P0",
+      "rust_plan": "Follow DP01–DP10 and XW01 in the X11 and Wayland roadmap. Extend the HexTk adapters, implement the Rust compositor and reuse the X11 desktop policies. XD64 supplies a managed native desktop on external compositors. Sway and Swaybar are temporary development dependencies.",
       "rust_refs": [],
-      "acceptance": "Inventory required protocols and backend capabilities and establish isolated platform acceptance runs.",
+      "acceptance": "Compare both login choices independently, then exercise optional XWayland guests. Track plugin discovery and release qualification separately.",
       "test_refs": [],
       "depends_on": [
         "F01"
       ],
       "contract_kind": "discovery",
-      "verification": "not-run"
+      "verification": "not-run",
+      "comment": "Pin the compositor protocols and plugin sources. Track native Wayland separately from XWayland."
     }
   ],
   "guidance": {
     "Implementation sequence": [
-      "1. Freeze sources and protocol/ownership contracts. U01 is implemented; U02 now has frozen desktop sources and XD01–XD64 milestones. Obtain U03–U08 baselines separately. Native Wayland is an intended target with missing SDK/compositor/platform work explicitly tracked, rather than inferred from XWayland or the X11 implementation.",
-      "2. Harden WM lifecycle, modal/focus relationships, protocol coverage and constrained placement (W01–W10, W13, W17). Preserve the existing N01–N07/N09 snapping and H01–H03 scale paths while closing magnetic snapping (N08) and remaining coverage gaps.",
-      "3. Build the unified color-policy and ICC transform foundation (C01–C06/C09), sharing output identity, generation and invalidation with HiDPI. Then expose native color settings and external-profile publication (C07–C08).",
-      "4. Generalize panels/plugins and add trays, configurable tasks/launchers and native settings (P01–P22, D01–D16). Replace daemon helpers incrementally with explicit ownership transfer, not simultaneous competing writers.",
-      "5. Add extended WM switching/session/effect features; build a desktop compositor only with a defined color/presentation boundary (W11–W16). Treat Wayland and optional plugins as separately baselined work."
+      "1. Preserve the X11 session and freeze the remaining U03–U08 sources. Inventory Wayland protocols, compositor dependencies and third-party plugins under U08. Extend the installed HexTk adapters in DP01.",
+      "2. Implement the Rust Wayland compositor and floating window manager in DP02–DP03. Reuse the existing snapping, scale and color policies in DP04–DP06.",
+      "3. Move the panel, plugins and settings to native Wayland in DP07–DP08. Finish desktop consumers and session restore in DP09–DP10. Keep both login choices available.",
+      "4. Integrate optional XWayland compatibility in XW01. Qualify X11, native Wayland and XWayland separately before promoting the Wayland login to the default."
     ],
     "Acceptance and evidence rules": [
       "Use separate private X11 servers, session buses and temporary XDG roots for upstream and Rust runs; never launch a second WM or change output/input/color policy on the live desktop. Record reference build flags and X extensions, because conditional features affect observable behavior.",
@@ -16477,7 +16486,7 @@
     "weighting": "equal-per-contract",
     "testing_counts": false,
     "basis": "Coarse source-status implementation estimate, following the existing roadmap convention. Existing paths receive 100, partial paths 50 and missing/delegated/discovery paths 0. Test existence, execution, passing and parity verification do not affect the score.",
-    "denominator": "All recorded contracts in each full matrix, including hidden rows. Seven remaining source-discovery placeholders score zero. U01 has a separately tracked 46-contract session-manager milestone inventory and remains a retained/zero overview row here.",
+    "denominator": "All 96 original contracts, including hidden rows. U01 and U02 use their frozen inventories. U03–U08 remain discovery placeholders with zero credit. Platform goals are scored independently.",
     "scope": "Percentages measure the recorded contract inventory, not engineering effort or certified upstream parity. Overall is weighted by contract count, not an average of matrix percentages."
   },
   "desktop_name": "Hexface",
@@ -16596,6 +16605,169 @@
     }
   ],
   "presentation": {
-    "scoring_note": "U01 and U02 cover their frozen session and desktop inventories. U08 tracks the broader Wayland and plugin port separately. Testing and source acquisition add no credit."
+    "scoring_note": "U01 and U02 track their frozen session and desktop inventories. An implemented contract can still need a port to another backend. The independent platform goals above do not change these 96 scores.",
+    "summary_heading": "Original XFCE behavior inventory",
+    "subtitle": "One Rust desktop with two supported login targets. Follow the X11 and native Wayland roadmap, then explore the original behavior contracts.",
+    "focus_cards": [
+      {
+        "area": "Window snapping",
+        "description": "Track placement, previews, keyboard control and restore across monitors."
+      },
+      {
+        "area": "High DPI",
+        "description": "Track fractional scaling, input and display changes across the desktop."
+      },
+      {
+        "area": "Unified color profiles",
+        "description": "Track profile assignment, color conversion and calibration per output."
+      }
+    ]
+  },
+  "platform_roadmap": {
+    "policy": "Make Wayland the primary target and keep X11 on Xorg available at login. Share Rust code through HexTk. Preserve the selected backend across upgrades.",
+    "goals": [
+      {
+        "id": "DP01",
+        "title": "HexTk platform adapters",
+        "x11": "existing",
+        "wayland": "partial",
+        "contracts": [
+          "F02",
+          "F04",
+          "XD57",
+          "XD60",
+          "XD61"
+        ],
+        "work": "Wayland supports desktop surfaces, popups and file transfers. Add application windows, text input and dialogs."
+      },
+      {
+        "id": "DP02",
+        "title": "Compositor and presentation",
+        "x11": "existing",
+        "wayland": "gap",
+        "contracts": [
+          "W14",
+          "W15",
+          "U08"
+        ],
+        "work": "Keep X11 on Xorg. Replace Sway with a Rust compositor that manages outputs, input and presentation."
+      },
+      {
+        "id": "DP03",
+        "title": "Window management",
+        "x11": "existing",
+        "wayland": "gap",
+        "contracts": [
+          "W01",
+          "W03",
+          "W07",
+          "W10",
+          "W17"
+        ],
+        "work": "Reuse floating placement, decorations, focus, stacking and workspace rules on Wayland."
+      },
+      {
+        "id": "DP04",
+        "title": "Window snapping",
+        "x11": "existing",
+        "wayland": "gap",
+        "contracts": [
+          "N01",
+          "N04",
+          "N05",
+          "N08",
+          "N09"
+        ],
+        "work": "Bring edge previews, keyboard layouts, resistance and restore to the Wayland compositor."
+      },
+      {
+        "id": "DP05",
+        "title": "Fractional scaling and HiDPI",
+        "x11": "existing",
+        "wayland": "partial",
+        "contracts": [
+          "H01",
+          "H03",
+          "H08",
+          "XD59"
+        ],
+        "work": "Extend fractional desktop scaling to windows, panels, frames, cursors and drag images."
+      },
+      {
+        "id": "DP06",
+        "title": "Unified color profiles",
+        "x11": "existing",
+        "wayland": "partial",
+        "contracts": [
+          "C01",
+          "C05",
+          "C07",
+          "XD63"
+        ],
+        "work": "Wayland surfaces declare working color. Add profile selection and apply calibration once per output."
+      },
+      {
+        "id": "DP07",
+        "title": "Panel and bundled plugins",
+        "x11": "existing",
+        "wayland": "gap",
+        "contracts": [
+          "P01",
+          "P03",
+          "P04",
+          "P22"
+        ],
+        "work": "Replace Swaybar with the Rust bottom panel, including autohide, tasks, workspaces and plugins."
+      },
+      {
+        "id": "DP08",
+        "title": "Settings and device policy",
+        "x11": "existing",
+        "wayland": "gap",
+        "contracts": [
+          "D03",
+          "D04",
+          "D08",
+          "D13",
+          "D16"
+        ],
+        "work": "Connect display and input settings to the compositor. Preserve shared preferences and rollback."
+      },
+      {
+        "id": "DP09",
+        "title": "Desktop and file interaction",
+        "x11": "existing",
+        "wayland": "partial",
+        "contracts": [
+          "U02",
+          "XD58",
+          "XD60",
+          "XD61",
+          "XD62"
+        ],
+        "work": "Finish layout import, icon positions, spanning, media, thumbnails and accessibility on Wayland."
+      },
+      {
+        "id": "DP10",
+        "title": "Login and session lifecycle",
+        "x11": "existing",
+        "wayland": "partial",
+        "contracts": [
+          "F04",
+          "U01",
+          "SM45",
+          "SM46",
+          "XD64"
+        ],
+        "work": "Wayland supervises the desktop. Add native compositor and panel startup, restore and logout."
+      }
+    ],
+    "compatibility": "XW01 · A separate XWayland guest runs under Sway. Add optional guest startup, window management, scaling, clipboard and drag support to the Hexface compositor.",
+    "gates": [
+      "X11 — Run the preserved session on Xorg without a Wayland socket. Check login, panel plugins, floating windows, snapping, settings, save and restore.",
+      "Native Wayland — Start the Hexface compositor without DISPLAY, Sway, Swaybar or XWayland. Check the same workflows, including restart and protocol refusal.",
+      "Mixed displays — On each backend check fractional scales, output rotation, hotplug, pointer accuracy, panel reservations and color transitions. Record hardware and release qualification separately.",
+      "Compatibility — Repeat with optional XWayland clients and check focus, scaling and bidirectional clipboard and drag transfers. Guest results never raise native coverage."
+    ]
   }
 }

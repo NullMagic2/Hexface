@@ -412,15 +412,19 @@
     },
     "apps/hexface/src/settings_editor.rs": {
       "path": "apps/hexface/src/settings_editor.rs",
-      "sha256": "610036bc1bf23473d095d1d3cfd8d7d44054c4037d3904097bc3d37f9a0f8b6b",
+      "sha256": "05052c0ea475898fa0c31c64ab159fd26fbdd92bbfec27042dd0d9ce415bd285",
       "anchors": [
         {
-          "line": 329,
+          "line": 340,
           "text": "pub fn list_channels(mut bus: DesktopBusConnection) -> Result<Vec<String>, EditorError> {"
         },
         {
           "line": 195,
           "text": "pub struct ConfigurationEditor {"
+        },
+        {
+          "line": 263,
+          "text": "if current.owner != expected.owner || current.value != expected.value {"
         }
       ]
     },
@@ -724,15 +728,19 @@
     },
     "hexface-session/policy.rs": {
       "path": "hexface-session/policy.rs",
-      "sha256": "55685ce4f2c0512aedc6ee3afd28bf3d504c73a3cf79c82273b3ef372e9689d1",
+      "sha256": "3153faecc9408f3b6cbd757eab8ce3a62ba6f4393c780454c00e268c9b4571c0",
       "anchors": [
         {
-          "line": 67,
+          "line": 66,
           "text": "pub struct KioskSource {"
         },
         {
-          "line": 194,
+          "line": 193,
           "text": "pub enum PolicyOperation {"
+        },
+        {
+          "line": 318,
+          "text": "let connect = |name| XfconfChannel::connect_address(address, name).map_err(other);"
         }
       ]
     },
@@ -1362,7 +1370,7 @@
     },
     "hexface-core/src/bin/hexconf.rs": {
       "path": "hexface-core/src/bin/hexconf.rs",
-      "sha256": "54df2c3c5f3feb2cb4f4e87502a176c987fe55c3ba08eda8a1eb1baa50796926",
+      "sha256": "42ca104f551c3f5e1c8894a040e31d1fef0ed5789d4396c12318f073b1947799",
       "anchors": [
         {
           "line": 5,
@@ -1470,18 +1478,18 @@
     },
     "hexface-core/src/config/mod.rs": {
       "path": "hexface-core/src/config/mod.rs",
-      "sha256": "77ea9f3384a8ecb4d1bff265502107dec3ff5a0da3af0b86c254d348fc83fe3b",
+      "sha256": "96876139554de966741bbb5481b3e4feb866e10d6760cb1b3375e36959febf2e",
       "anchors": [
         {
-          "line": 32,
+          "line": 41,
           "text": "pub enum Scope {"
         },
         {
-          "line": 45,
+          "line": 54,
           "text": "pub fn new(channel: &'a str, path: &'a str, scope: Scope) -> Result<Self, Error> {"
         },
         {
-          "line": 89,
+          "line": 98,
           "text": "pub struct Value {"
         }
       ]
@@ -1759,6 +1767,196 @@
         {
           "line": 84,
           "text": "fn partial_write_and_failed_rename_leave_previous_file() -> io::Result<()> {"
+        }
+      ]
+    },
+    "hexface-core/src/config/live.rs": {
+      "path": "hexface-core/src/config/live.rs",
+      "sha256": "fffb2711b10ec228f373beee56781e5fba61e8603b88ed2551d422ae0d921250",
+      "anchors": [
+        {
+          "line": 122,
+          "text": "pub fn shared(name: &str) -> Result<Self, Error> {"
+        },
+        {
+          "line": 142,
+          "text": "pub fn independent(name: &str) -> Result<Self, Error> {"
+        },
+        {
+          "line": 167,
+          "text": "pub fn with_base(&self, base: &str) -> Result<Self, Error> {"
+        },
+        {
+          "line": 256,
+          "text": "pub fn drain(&mut self) -> Vec<XfconfChange> {"
+        },
+        {
+          "line": 58,
+          "text": "fn worker(name: String, latest: Latest, rx: Receiver<Edit>) {"
+        },
+        {
+          "line": 45,
+          "text": "fn edit(c: &mut Sdk, generation: u64, request: &Edit) -> Result<(), Error> {"
+        }
+      ]
+    },
+    "hexface-core/tests/client.rs": {
+      "path": "hexface-core/tests/client.rs",
+      "sha256": "f21fd754cd06664819ddd9bbccfed636f214c7ef206eb90dd3fb38e11a563a42",
+      "anchors": [
+        {
+          "line": 132,
+          "text": "fn scoped_handles(root: &Channel, c: &mut XfconfChannel) {"
+        },
+        {
+          "line": 19,
+          "text": "fn exact_types_and_colors() {"
+        },
+        {
+          "line": 73,
+          "text": "fn typed_and_named(c: &mut XfconfChannel) {"
+        },
+        {
+          "line": 34,
+          "text": "fn immutable_layouts() {"
+        },
+        {
+          "line": 249,
+          "text": "fn restart(daemon: Daemon, root: &Channel, c: &mut XfconfChannel) {"
+        },
+        {
+          "line": 175,
+          "text": "fn controls(root: &Channel, c: &mut XfconfChannel) {"
+        }
+      ]
+    },
+    "hexface-core/src/config/client.rs": {
+      "path": "hexface-core/src/config/client.rs",
+      "sha256": "e23bf75062f94949df99e04338f2eda298c09e17a3dc8f83eeb14f99f366fc1b",
+      "anchors": [
+        {
+          "line": 180,
+          "text": "pub fn get_or<T: Setting>(&mut self, path: &str, default: T) -> Result<T, Error> {"
+        },
+        {
+          "line": 187,
+          "text": "pub fn set_typed<T: Setting>(&mut self, path: &str, value: T) -> Result<(), Error> {"
+        },
+        {
+          "line": 76,
+          "text": "fn reconnect(&mut self) -> Result<(), Error> {"
+        },
+        {
+          "line": 51,
+          "text": "pub fn connect_address(address: &str, name: &str) -> Result<Self, Error> {"
+        }
+      ]
+    },
+    "hexface-core/src/config/typed.rs": {
+      "path": "hexface-core/src/config/typed.rs",
+      "sha256": "156c567309e2d57c3e35096fbf3bb246b6d24d8d755d4a26f2c220ef37fa1486",
+      "anchors": [
+        {
+          "line": 53,
+          "text": "impl Setting for Vec<String> {"
+        },
+        {
+          "line": 148,
+          "text": "pub fn register(&mut self, name: &str, fields: &[FieldType]) -> Result<(), Error> {"
+        },
+        {
+          "line": 104,
+          "text": "pub fn record(&self, fields: Vec<V>) -> Result<Record, Error> {"
+        },
+        {
+          "line": 126,
+          "text": "pub fn write(&self, c: &mut XfconfChannel, path: &str, record: &Record) -> Result<(), Error> {"
+        },
+        {
+          "line": 84,
+          "text": "impl Setting for hextk::color::GdkRgba {"
+        }
+      ]
+    },
+    "hexface-core/src/config/live/binding.rs": {
+      "path": "hexface-core/src/config/live/binding.rs",
+      "sha256": "d76723c914ed46cbbffe7a75aea2c7f4aa11cb609aae5a1f5634d21ab934d866",
+      "anchors": [
+        {
+          "line": 121,
+          "text": "pub fn check_button("
+        },
+        {
+          "line": 47,
+          "text": "pub fn sync(&self) -> bool {"
+        },
+        {
+          "line": 107,
+          "text": "pub fn unbind(&self) {"
+        },
+        {
+          "line": 156,
+          "text": "pub fn icon_theme(theme: hextk::icon_theme::IconTheme) -> Result<Self, Error> {"
+        }
+      ]
+    },
+    "apps/hexface/src/lib.rs": {
+      "path": "apps/hexface/src/lib.rs",
+      "sha256": "f11223edb90ce18c32fa07269bdb3362b4eaa57ec59db650a7262d29f6dc086c",
+      "anchors": [
+        {
+          "line": 19,
+          "text": "pub use hexface_core::config as xfconf;"
+        }
+      ]
+    },
+    "apps/xfce_session/mod.rs": {
+      "path": "apps/xfce_session/mod.rs",
+      "sha256": "ac7bb0dbf6cb52cff40d96443fecbc17412a02d580672e07910919a648b82dba",
+      "anchors": [
+        {
+          "line": 608,
+          "text": "if let Some(binding) = &app.icon_preference {"
+        }
+      ]
+    },
+    "hex-desktop/actions.rs": {
+      "path": "hex-desktop/actions.rs",
+      "sha256": "fc49bed5f097bb5e0721ee2708ca92607c21c069537263f8c0a9a3e9f407e4af",
+      "anchors": [
+        {
+          "line": 815,
+          "text": "if let Some(binding) = &self.icon_preference {"
+        }
+      ]
+    },
+    "hexface-notifications/indicator/client.rs": {
+      "path": "hexface-notifications/indicator/client.rs",
+      "sha256": "180c77c078b832e2ebc2165484ad4bf539aef6a8853cf68aaed859809a6aaa3c",
+      "anchors": [
+        {
+          "line": 308,
+          "text": "if c.owner() != owner {"
+        }
+      ]
+    },
+    "hexface-notifications/wayland.rs": {
+      "path": "hexface-notifications/wayland.rs",
+      "sha256": "bca0728319b49ee252b9ef1c17b2b5c13cba4e7901985edf748a7024334c1b47",
+      "anchors": [
+        {
+          "line": 68,
+          "text": "settings: crate::xfconf::Channel::shared(\"xsettings\").ok(),"
+        }
+      ]
+    },
+    "hex-appfinder/mod.rs": {
+      "path": "hex-appfinder/mod.rs",
+      "sha256": "dd6307044b95687bd6327a4a949d71be3318b4c87a52c439ae14d7abd188de3c",
+      "anchors": [
+        {
+          "line": 16,
+          "text": "use hex_toolkit::xfconf::{XfconfChannel, XfconfValue};"
         }
       ]
     }
@@ -3000,20 +3198,49 @@
       ],
       "rust_refs": [
         {
-          "file": "src/xfconf.rs",
-          "anchor": 6
+          "file": "hexface-core/src/config/live.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/config/live.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-core/src/config/live.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-core/src/config/live.rs",
+          "anchor": 3
         }
       ],
       "trigger": "Two consumers open the same channel using different path prefixes.",
       "expected": "Expose shared and independent channel handles with optional property bases.",
       "edge_cases": "Avoid doubled separators and leaking unrelated subtree events.",
-      "rust_plan": "Wrap the installed HexTk client in hexface_core::config with explicit ownership and base resolution.",
+      "rust_plan": "Share a worker by session and channel. Resolve complete path segments and coalesce changes for each subscriber.",
       "acceptance": "Open two handles, bind one to a subtree and verify relative reads, writes and notifications.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/tests/client.rs",
+          "anchor": 0
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Expose shared and independent channel handles with optional property bases."
+      "comment": "Shared and independent channels support property bases. Each subscriber sees only changes below its own base.",
+      "validation": {
+        "commands": [
+          "cargo build --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface-core",
+          "/usr/bin/python3 hexface-core/test_service.py target/debug",
+          "/usr/bin/python3 hexface-core/test_storage.py target/debug",
+          "/usr/bin/python3 hexface-core/test_lifecycle.py target/debug",
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -j2 -p hexface --test hex_desktop_settings --test settings_device_policy --test session_manager --test panel_applications --test session_preferences --test settings_publication"
+        ],
+        "scope": "HC01–HC24 passed with installed HexTk +hexface7 on private buses. Checks covered libxfconf, two controls, interrupted writes and independent icon theme and quiet mode clients."
+      }
     },
     {
       "id": "HC20",
@@ -3040,20 +3267,49 @@
       ],
       "rust_refs": [
         {
-          "file": "src/xfconf.rs",
-          "anchor": 7
+          "file": "hexface-core/src/config/client.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/config/client.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-core/src/config/typed.rs",
+          "anchor": 0
         }
       ],
       "trigger": "A consumer requests a type different from the stored value.",
       "expected": "Support typed defaults, lists, arrays and reads of missing or incompatible values.",
       "edge_cases": "Do not silently truncate wide integers or confuse absent and empty values.",
-      "rust_plan": "Define typed conversions over the existing client and document fallback behavior for each type.",
+      "rust_plan": "Use exact scalar types and validate every string list item. Mixed scalar arrays use the Xfconf variant array format.",
       "acceptance": "Compare default, overflow and mixed-list results against libxfconf accessors.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/tests/client.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-core/tests/client.rs",
+          "anchor": 2
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Support typed defaults, lists, arrays and reads of missing or incompatible values."
+      "comment": "Missing or incompatible values use the caller’s default. Integer widths, empty strings, zero and false stay distinct.",
+      "validation": {
+        "commands": [
+          "cargo build --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface-core",
+          "/usr/bin/python3 hexface-core/test_service.py target/debug",
+          "/usr/bin/python3 hexface-core/test_storage.py target/debug",
+          "/usr/bin/python3 hexface-core/test_lifecycle.py target/debug",
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -j2 -p hexface --test hex_desktop_settings --test settings_device_policy --test session_manager --test panel_applications --test session_preferences --test settings_publication"
+        ],
+        "scope": "HC01–HC24 passed with installed HexTk +hexface7 on private buses. Checks covered libxfconf, two controls, interrupted writes and independent icon theme and quiet mode clients."
+      }
     },
     {
       "id": "HC21",
@@ -3077,17 +3333,51 @@
           "anchor": 6
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-core/src/config/typed.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-core/src/config/typed.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-core/src/config/typed.rs",
+          "anchor": 3
+        }
+      ],
       "trigger": "Read a named structure or write a tuple of configuration fields.",
       "expected": "Preserve field order and types when a consumer stores grouped values as an array.",
       "edge_cases": "Reject mismatched lengths or duplicate registrations without a partial update.",
-      "rust_plan": "Use typed Rust records and explicit descriptors for the upstream named-structure shape.",
+      "rust_plan": "Register immutable layouts and validate every field before submitting a single array.",
       "acceptance": "Round-trip a mixed record, then read a truncated array and a mismatched field layout.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/tests/client.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hexface-core/tests/client.rs",
+          "anchor": 2
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Preserve field order and types when a consumer stores grouped values as an array."
+      "comment": "Named records keep field order. Duplicate names, short arrays and type mismatches fail before any write.",
+      "validation": {
+        "commands": [
+          "cargo build --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface-core",
+          "/usr/bin/python3 hexface-core/test_service.py target/debug",
+          "/usr/bin/python3 hexface-core/test_storage.py target/debug",
+          "/usr/bin/python3 hexface-core/test_lifecycle.py target/debug",
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -j2 -p hexface --test hex_desktop_settings --test settings_device_policy --test session_manager --test panel_applications --test session_preferences --test settings_publication"
+        ],
+        "scope": "HC01–HC24 passed with installed HexTk +hexface7 on private buses. Checks covered libxfconf, two controls, interrupted writes and independent icon theme and quiet mode clients."
+      }
     },
     {
       "id": "HC22",
@@ -3114,20 +3404,49 @@
       ],
       "rust_refs": [
         {
-          "file": "src/xfconf.rs",
-          "anchor": 8
+          "file": "hexface-core/src/config/live.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hexface-core/src/config/live.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hexface-core/src/config/client.rs",
+          "anchor": 2
         }
       ],
       "trigger": "A write is pending while another client edits the same key or the daemon restarts.",
       "expected": "Refresh cached values after service changes and discard replies from a previous owner.",
       "edge_cases": "Recover from rejected writes and prevent stale cache entries from masking removal.",
-      "rust_plan": "Reuse HexTk owner tracking and implement resubscription, prefetch and failed-write recovery in Core.",
+      "rust_plan": "Pin each SDK connection to one owner. Compare the observed value and generation before writing. Never retry uncertain edits.",
       "acceptance": "Restart a private daemon during a write, change keys externally and compare observed snapshots after reconnect.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/tests/client.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hexface-core/tests/client.rs",
+          "anchor": 5
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Refresh cached values after service changes and discard replies from a previous owner."
+      "comment": "Workers prefetch after reconnecting and refresh rejected edits. Old requests cannot write to a replacement provider.",
+      "validation": {
+        "commands": [
+          "cargo build --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface-core",
+          "/usr/bin/python3 hexface-core/test_service.py target/debug",
+          "/usr/bin/python3 hexface-core/test_storage.py target/debug",
+          "/usr/bin/python3 hexface-core/test_lifecycle.py target/debug",
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -j2 -p hexface --test hex_desktop_settings --test settings_device_policy --test session_manager --test panel_applications --test session_preferences --test settings_publication"
+        ],
+        "scope": "HC01–HC24 passed with installed HexTk +hexface7 on private buses. Checks covered libxfconf, two controls, interrupted writes and independent icon theme and quiet mode clients."
+      }
     },
     {
       "id": "HC23",
@@ -3154,20 +3473,49 @@
       ],
       "rust_refs": [
         {
-          "file": "src/xfconf.rs",
-          "anchor": 9
+          "file": "hexface-core/src/config/live/binding.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/config/live/binding.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-core/src/config/live/binding.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-core/src/config/typed.rs",
+          "anchor": 4
         }
       ],
       "trigger": "Bind a control, change either side and close the view.",
       "expected": "Synchronize settings and HexTk control values without recursive writes.",
       "edge_cases": "Cancel listeners after destruction and handle color arrays and resets.",
-      "rust_plan": "Provide scoped subscriptions, reversible conversions and an explicit unbind operation.",
+      "rust_plan": "Apply changes on the UI thread. Hold weak widget references and restore authoritative values after rejected edits.",
       "acceptance": "Bind two views to one value. Change a color, reset it and drop one view. Count remaining callbacks.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/tests/client.rs",
+          "anchor": 5
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Synchronize settings and HexTk control values without recursive writes."
+      "comment": "HexTk controls follow changes and resets. Bindings suppress feedback, support RGBA and disconnect when dropped.",
+      "validation": {
+        "commands": [
+          "cargo build --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface-core",
+          "/usr/bin/python3 hexface-core/test_service.py target/debug",
+          "/usr/bin/python3 hexface-core/test_storage.py target/debug",
+          "/usr/bin/python3 hexface-core/test_lifecycle.py target/debug",
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -j2 -p hexface --test hex_desktop_settings --test settings_device_policy --test session_manager --test panel_applications --test session_preferences --test settings_publication"
+        ],
+        "scope": "HC01–HC24 passed with installed HexTk +hexface7 on private buses. Checks covered libxfconf, two controls, interrupted writes and independent icon theme and quiet mode clients."
+      }
     },
     {
       "id": "HC24",
@@ -3192,20 +3540,73 @@
       ],
       "rust_refs": [
         {
+          "file": "hexface-core/src/config/live/binding.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hexface-core/src/config/client.rs",
+          "anchor": 3
+        },
+        {
+          "file": "apps/hexface/src/lib.rs",
+          "anchor": 0
+        },
+        {
           "file": "apps/hexface/src/settings_editor.rs",
-          "anchor": 1
+          "anchor": 2
+        },
+        {
+          "file": "apps/xfce_session/mod.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-desktop/actions.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-notifications/indicator/client.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-notifications/wayland.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-appfinder/mod.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-session/policy.rs",
+          "anchor": 2
         }
       ],
       "trigger": "Change a shared preference while multiple components are running.",
       "expected": "Use one configuration API in settings, the panel, desktop, finder, session and notifications.",
       "edge_cases": "Reconnecting must not replay an obsolete local edit over a newer value.",
-      "rust_plan": "Move callers to the Core facade incrementally and keep UI work off blocking D-Bus calls.",
+      "rust_plan": "Route existing Xfconf imports through Core. Guard edit ownership and use background snapshots for live theme updates.",
       "acceptance": "Change icon theme and quiet mode from a second client. Restart the service and verify independent consumers recover.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/tests/client.rs",
+          "anchor": 4
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "hextk-extension",
-      "comment": "Use one configuration API in settings, the panel, desktop, finder, session and notifications."
+      "comment": "Six desktop components use Core. Live icon theme reads run off the UI thread. Quiet mode survives provider changes.",
+      "validation": {
+        "commands": [
+          "cargo build --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface-core",
+          "/usr/bin/python3 hexface-core/test_service.py target/debug",
+          "/usr/bin/python3 hexface-core/test_storage.py target/debug",
+          "/usr/bin/python3 hexface-core/test_lifecycle.py target/debug",
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -j2 -p hexface --test hex_desktop_settings --test settings_device_policy --test session_manager --test panel_applications --test session_preferences --test settings_publication"
+        ],
+        "scope": "HC01–HC24 passed with installed HexTk +hexface7 on private buses. Checks covered libxfconf, two controls, interrupted writes and independent icon theme and quiet mode clients."
+      }
     },
     {
       "id": "HC25",
@@ -4520,19 +4921,19 @@
   "presentation": {
     "title": "hexface-core milestone report",
     "browser_title": "hexface-core · U05 milestones",
-    "subtitle": "The configuration service now batches XML writes, retries failed saves and notifies subscribers in order. The shared Rust configuration API is next.",
+    "subtitle": "The shared Rust API connects desktop settings, live HexTk controls and the configuration service. Command line and compatibility work comes next.",
     "summary_heading": "Implementation by milestone",
     "section_label": "Milestone",
     "search_placeholder": "Try HC01, property locks, shortcuts, rollback…",
-    "scoring_note": "18 of 60 goals complete across 10 milestones. XML is the default. Use --memory for disposable demos. Testing earns no implementation credit.",
+    "scoring_note": "24 of 60 goals complete across 10 milestones. Testing earns no implementation credit.",
     "focus_cards": [
       {
         "area": "M01 · Configuration service and D-Bus",
         "description": "Start hexconfd and read or write a typed property on a private bus."
       },
       {
-        "area": "M03 · Changes, persistence and shutdown",
-        "description": "Check reset behavior, ordered signals, deferred saves and graceful shutdown."
+        "area": "M04 · Shared Rust configuration API",
+        "description": "Inspect shared channels, typed records, live controls and recovery after a provider restart."
       },
       {
         "area": "M10 · Desktop services and deployment",
@@ -4544,7 +4945,7 @@
     "Package layout and first deliverable": [
       "Use one hexface-core Cargo package with the hexface_core library and two commands. The config, utils and ui modules share one compatibility policy.",
       "Use --memory for demos. For XML tests, isolate the session bus and XDG configuration roots. Run hexface-core/test_lifecycle.py to compare change delivery and file recovery.",
-      "Keep the existing desktop provider in place until managed deployment. Continue with HC19–HC24 for the shared Rust configuration API."
+      "Keep the existing desktop provider in place until managed deployment. Continue with HC25–HC30 for command line tools and compatibility."
     ],
     "What can be reused": [
       "F03 already provides a typed HexTk client. It talks to xfconfd, which still owns persistence, policy and notifications. Reuse the installed SDK without copying its sources into Core.",
@@ -4562,15 +4963,16 @@
   },
   "validation_summary": {
     "date": "2026-12-12",
-    "scope": "HC01–HC18 passed on private buses with temporary profiles and installed HexTk +hexface7. Two subscribers matched xfconfd. Rust tests simulated idle expiry and file failures.",
+    "scope": "HC01–HC24 passed with installed HexTk +hexface7 on private buses. Checks covered libxfconf, two controls, interrupted writes and independent icon theme and quiet mode clients.",
     "testing_counts": false,
     "implementation_credit_from_validation": 0,
-    "passed_scenarios": 18,
+    "passed_scenarios": 24,
     "failed_scenarios": 0,
     "suites": {
       "M01": 6,
       "M02": 6,
-      "M03": 6
+      "M03": 6,
+      "M04": 6
     },
     "checks": [
       "Headless startup, competing providers, disconnect and Xfconf introspection.",
@@ -4578,7 +4980,9 @@
       "Provider selection, two XDG roots, real keyboard shortcuts, invalid files, typed trees and account rules.",
       "Private restarts, readback by xfconfd, protected siblings, branch resets and multi-provider locks.",
       "Compared typed subtrees and two independent signal traces with xfconfd. Reopened batch-written XML with the original daemon.",
-      "Checked write and rename failures, conflict retry, idle expiry with an active call, bus loss and repeated stop signals."
+      "Checked write and rename failures, conflict retry, idle expiry with an active call, bus loss and repeated stop signals.",
+      "Compared defaults, wide integers and mixed arrays with libxfconf. Checked scoped subscriptions, two HexTk controls and RGBA resets.",
+      "Replaced a private daemon during a pending edit. Independent clients recovered icon theme and quiet mode without replaying the edit."
     ]
   }
 }

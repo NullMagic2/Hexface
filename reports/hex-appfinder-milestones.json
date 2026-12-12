@@ -131,7 +131,7 @@
     },
     "apps/xfce_session/launcher.rs": {
       "path": "apps/xfce_session/launcher.rs",
-      "sha256": "f6c52dfdd427f0c7c568b06427966a35a216e33a45af2c2729f6fbf8e8073761",
+      "sha256": "c11a6dbd1f2531ffdfd05174ffa77fef050c8cb0aca354078174ce52830cf081",
       "anchors": [
         {
           "text": "pub(super) fn applications(self: &Rc<Self>, collapsed: bool) -> Result<()> {",
@@ -143,7 +143,7 @@
         },
         {
           "text": "let visible = model.results(&self.selected.borrow(), &query);",
-          "line": 643
+          "line": 632
         },
         {
           "text": "fn filter(&self) {",
@@ -151,11 +151,11 @@
         },
         {
           "text": "let query = self.query.get_text()?;",
-          "line": 640
+          "line": 629
         },
         {
           "text": "let key = id.clone();",
-          "line": 678
+          "line": 667
         },
         {
           "text": "query.editable().connect_text_changed(move |_| {",
@@ -163,7 +163,7 @@
         },
         {
           "text": "self.list.remove(row.slot)?;",
-          "line": 656
+          "line": 645
         },
         {
           "text": "let query = Entry::new(\"\")?;",
@@ -175,7 +175,7 @@
         },
         {
           "text": "let button = self.result_button(",
-          "line": 689
+          "line": 678
         },
         {
           "text": "let viewport = hex_toolkit::ScrolledWindow::new()?;",
@@ -183,11 +183,11 @@
         },
         {
           "text": "self.dispatch_submit(app, model)?;",
-          "line": 596
+          "line": 585
         },
         {
           "text": "self.dispatch_submit(app, model)?;",
-          "line": 596
+          "line": 585
         },
         {
           "text": "query.connect_activate(move |_| {",
@@ -199,11 +199,11 @@
         },
         {
           "text": "self.dispatch_submit(app, model)?;",
-          "line": 596
+          "line": 585
         },
         {
           "text": "self.dispatch_submit(app, model)?;",
-          "line": 596
+          "line": 585
         },
         {
           "text": "startup: RefCell::new(startup_id.to_owned()),",
@@ -227,15 +227,15 @@
         },
         {
           "text": "let end = (start + 32).min(matches.len());",
-          "line": 676
+          "line": 665
         },
         {
           "text": "self.finish_activation(app, model);",
-          "line": 716
+          "line": 705
         },
         {
           "text": "self.list.reorder_child(row.slot, index as i32 + 1)?;",
-          "line": 686
+          "line": 675
         },
         {
           "text": "fn categories(self: &Rc<Self>, app: &Rc<App>, model: &Catalog) -> Result<()> {",
@@ -247,15 +247,15 @@
         },
         {
           "text": "self.finish_activation(app, model);",
-          "line": 716
+          "line": 705
         },
         {
           "text": "self.finish_activation(app, model);",
-          "line": 716
+          "line": 705
         },
         {
           "text": "self.finish_activation(app, model);",
-          "line": 716
+          "line": 705
         },
         {
           "text": "fn select(&self, app: &App, model: &Catalog, id: Option<String>) -> Result<()> {",
@@ -267,11 +267,11 @@
         },
         {
           "text": "self.compact.update(app, model)?;",
-          "line": 595
+          "line": 584
         },
         {
           "text": "self.restore_focus.replace(Some(id.clone()));",
-          "line": 625
+          "line": 614
         },
         {
           "text": "prefs.widget().set_name(Some(\"finder-preferences\"))?;",
@@ -287,7 +287,7 @@
         },
         {
           "text": "let _ = theme.rescan_if_needed();",
-          "line": 559
+          "line": 548
         }
       ]
     },
@@ -329,47 +329,47 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "d3138ea1b603d707ea8757bb2c4edbbb18febe87067e2d7ba40e03d68f889996",
+      "sha256": "ac7bb0dbf6cb52cff40d96443fecbc17412a02d580672e07910919a648b82dba",
       "anchors": [
         {
           "text": "role = \"applications\";",
-          "line": 186
+          "line": 187
         },
         {
           "text": "app.report(app.poll_finders());",
-          "line": 605
+          "line": 613
         },
         {
           "text": "fn error_dialog(self: &Rc<Self>, message: &str) {",
-          "line": 760
+          "line": 768
         },
         {
           "text": "window.set_startup_id(Some(startup_id))",
-          "line": 808
-        },
-        {
-          "text": "settings_access::prepare(&window, root)?;",
           "line": 816
         },
         {
+          "text": "settings_access::prepare(&window, root)?;",
+          "line": 824
+        },
+        {
           "text": "let window = Window::with_environment(&self.runtime.window_environment())?;",
-          "line": 799
+          "line": 807
         },
         {
           "text": "settings_access::fit(&window, &self.display)?;",
-          "line": 801
+          "line": 809
         },
         {
           "text": ".wait_future(window.set_startup_id(Some(startup_id)), NATIVE_TIMEOUT)??;",
-          "line": 808
+          "line": 816
         },
         {
           "text": "match host.tick(&app) {",
-          "line": 654
+          "line": 662
         },
         {
           "text": "fn error_for(self: &Rc<Self>, message: &str, parent: Option<&Window>) {",
-          "line": 764
+          "line": 772
         },
         {
           "text": ".finder-selected { background-color: #c4dcf6; color: #102440; border-color: #3584e4; }",
@@ -381,7 +381,7 @@
         },
         {
           "text": "(\"Run Program…\", \"run-program\"),",
-          "line": 861
+          "line": 869
         }
       ]
     },

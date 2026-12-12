@@ -231,7 +231,7 @@
     },
     "apps/xfce_session/launcher.rs": {
       "path": "apps/xfce_session/launcher.rs",
-      "sha256": "f6c52dfdd427f0c7c568b06427966a35a216e33a45af2c2729f6fbf8e8073761",
+      "sha256": "c11a6dbd1f2531ffdfd05174ffa77fef050c8cb0aca354078174ce52830cf081",
       "anchors": [
         {
           "text": "pub(super) fn applications",
@@ -243,11 +243,11 @@
         },
         {
           "text": "self.dispatch_submit(app, model)?;",
-          "line": 596
+          "line": 585
         },
         {
           "text": "self.list.remove(row.slot)?;",
-          "line": 656
+          "line": 645
         }
       ]
     },
@@ -1607,27 +1607,27 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "d3138ea1b603d707ea8757bb2c4edbbb18febe87067e2d7ba40e03d68f889996",
+      "sha256": "ac7bb0dbf6cb52cff40d96443fecbc17412a02d580672e07910919a648b82dba",
       "anchors": [
         {
           "text": "if app.restart.get()",
-          "line": 709
+          "line": 717
         },
         {
           "text": "if role == \"settings-daemon\"",
-          "line": 334
+          "line": 335
         },
         {
           "text": "fn dialog(",
-          "line": 788
+          "line": 796
         },
         {
           "text": "\"--wm-session\" =>",
-          "line": 244
+          "line": 245
         },
         {
           "text": "connect_query_end",
-          "line": 556
+          "line": 561
         },
         {
           "text": "fn matches_status_role(",
@@ -1635,11 +1635,11 @@
         },
         {
           "text": "fn refresh_color_policy(",
-          "line": 729
+          "line": 737
         },
         {
           "text": "let notifications = notifications::NotificationHost::new(role, activation)?;",
-          "line": 447
+          "line": 448
         }
       ]
     },
@@ -1671,7 +1671,7 @@
     },
     "apps/hexface/src/lib.rs": {
       "path": "apps/hexface/src/lib.rs",
-      "sha256": "02f5e3c98298dda013e3e05b200bde179ac07c1c3b1ef2e52e450365a2c4b2d7",
+      "sha256": "f11223edb90ce18c32fa07269bdb3362b4eaa57ec59db650a7262d29f6dc086c",
       "anchors": [
         {
           "text": "pub use hextk::*;",
@@ -1823,11 +1823,11 @@
     },
     "apps/hexface/Cargo.toml": {
       "path": "apps/hexface/Cargo.toml",
-      "sha256": "f9a7da1736656c623bc4acaf2d06ed23bd477b9bcedbfad7c8415c017527fa08",
+      "sha256": "077e0e20255f52dc4e97ca34e13f4652a399143f61cb4e07c1acbfb125f13626",
       "anchors": [
         {
           "text": "hextk = { package = \"hex-toolkit\", version = \"=0.5.0\" }",
-          "line": 13
+          "line": 14
         },
         {
           "text": "[dependencies]",
@@ -2147,7 +2147,7 @@
     },
     "apps/hexface/src/settings_editor.rs": {
       "path": "apps/hexface/src/settings_editor.rs",
-      "sha256": "610036bc1bf23473d095d1d3cfd8d7d44054c4037d3904097bc3d37f9a0f8b6b",
+      "sha256": "05052c0ea475898fa0c31c64ab159fd26fbdd92bbfec27042dd0d9ce415bd285",
       "anchors": [
         {
           "text": "pub struct ConfigurationEditor",
@@ -7109,7 +7109,7 @@
     },
     "reports/hexface-session-milestones.json": {
       "path": "reports/hexface-session-milestones.json",
-      "sha256": "f17ebf1b2feab0793512f8b71b14ba213b4406f59f0cb9dad636b78343873c1b",
+      "sha256": "70d6539cdeee56fbc8f03cd9d4523e70f157e9e82e07c250498adfc13d5de3c1",
       "anchors": [
         {
           "text": "\"id\": \"SM01\"",
@@ -7679,7 +7679,7 @@
     },
     "reports/hex-desktop-milestones.json": {
       "path": "reports/hex-desktop-milestones.json",
-      "sha256": "5a4d86a2798f785fa67f38c67089ce3e2f1f0c87ec13e9bfdcd5e2c3dd62922a",
+      "sha256": "44924015458fb286f2dae65cb0bde0d2411d8d36212c11bf84a4a78d574f48b3",
       "anchors": [
         {
           "text": "\"scope\":",
@@ -7798,7 +7798,7 @@
     },
     "reports/hex-appfinder-milestones.json": {
       "path": "reports/hex-appfinder-milestones.json",
-      "sha256": "95bae946cf8262632dae555fcf6e04a6c420c52199f971f7be60f455c270b733",
+      "sha256": "3324c4d97f595b9d7dc0461842efaef7fd34e8c1ed8ea066d47dada2c8bf5b17",
       "anchors": [
         {
           "text": "\"desktop_name\": \"hex-appfinder\",",
@@ -8069,7 +8069,7 @@
     },
     "reports/hexface-notifications-milestones.json": {
       "path": "reports/hexface-notifications-milestones.json",
-      "sha256": "13cca7a62bb46c4534359373e27783c93740b881009f6ed97ed61135f604b5cd",
+      "sha256": "760cc4943f260fa52c3b46ae40ebce7d945152f0a0a2b27d7b2f20365489e2e3",
       "anchors": [
         {
           "text": "\"desktop_name\": \"hexface-notifications\",",
@@ -8223,15 +8223,15 @@
     },
     "hexface-notifications/wayland.rs": {
       "path": "hexface-notifications/wayland.rs",
-      "sha256": "4ce9e14a954aec2bcbc95c8f3b6893dc8c50946229f31783b538487101b385ac",
+      "sha256": "bca0728319b49ee252b9ef1c17b2b5c13cba4e7901985edf748a7024334c1b47",
       "anchors": [
         {
           "text": "fn tick(&mut self, client: &mut Client, host: &NotificationHost) -> Result<()> {",
-          "line": 544
+          "line": 538
         },
         {
           "text": "surface: client.create_overlay(output.global, \"hexface-notifications\")?,",
-          "line": 743
+          "line": 737
         }
       ]
     },
@@ -8458,6 +8458,50 @@
         {
           "line": 159,
           "text": "def shutdown(tmp):"
+        }
+      ]
+    },
+    "hexface-core/src/config/live.rs": {
+      "path": "hexface-core/src/config/live.rs",
+      "sha256": "fffb2711b10ec228f373beee56781e5fba61e8603b88ed2551d422ae0d921250",
+      "anchors": [
+        {
+          "line": 122,
+          "text": "pub fn shared(name: &str) -> Result<Self, Error> {"
+        }
+      ]
+    },
+    "hexface-core/src/config/live/binding.rs": {
+      "path": "hexface-core/src/config/live/binding.rs",
+      "sha256": "d76723c914ed46cbbffe7a75aea2c7f4aa11cb609aae5a1f5634d21ab934d866",
+      "anchors": [
+        {
+          "line": 47,
+          "text": "pub fn sync(&self) -> bool {"
+        }
+      ]
+    },
+    "hexface-core/src/config/client.rs": {
+      "path": "hexface-core/src/config/client.rs",
+      "sha256": "e23bf75062f94949df99e04338f2eda298c09e17a3dc8f83eeb14f99f366fc1b",
+      "anchors": [
+        {
+          "line": 76,
+          "text": "fn reconnect(&mut self) -> Result<(), Error> {"
+        }
+      ]
+    },
+    "hexface-core/tests/client.rs": {
+      "path": "hexface-core/tests/client.rs",
+      "sha256": "f21fd754cd06664819ddd9bbccfed636f214c7ef206eb90dd3fb38e11a563a42",
+      "anchors": [
+        {
+          "line": 175,
+          "text": "fn controls(root: &Channel, c: &mut XfconfChannel) {"
+        },
+        {
+          "line": 249,
+          "text": "fn restart(daemon: Daemon, root: &Channel, c: &mut XfconfChannel) {"
         }
       ]
     }
@@ -17448,7 +17492,7 @@
       "edge_cases": "Respect existing providers and C clients. Keep user data recoverable when switching back.",
       "status": "partial",
       "priority": "P0",
-      "rust_plan": "M01–M03 provide the configuration service, storage, policies, signals and shutdown. M04–M10 cover clients, utilities, shared UI and managed activation.",
+      "rust_plan": "M01–M04 provide the service, persistence, subscription recovery and shared Rust API. M05–M10 cover compatibility, utilities, UI and managed deployment.",
       "rust_refs": [
         {
           "file": "reference/sdk-review/src/desktop_scale_bridge.rs",
@@ -17485,6 +17529,18 @@
         {
           "file": "hexface-core/src/config/persistence.rs",
           "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/config/live.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/config/live/binding.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/config/client.rs",
+          "anchor": 0
         }
       ],
       "acceptance": "Compare both providers on private buses and copied profiles. Check upgrades and rollback across Hexface consumers.",
@@ -17516,6 +17572,14 @@
         {
           "file": "hexface-core/test_lifecycle.py",
           "anchor": 2
+        },
+        {
+          "file": "hexface-core/tests/client.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/tests/client.rs",
+          "anchor": 1
         }
       ],
       "depends_on": [
@@ -17524,16 +17588,18 @@
       ],
       "contract_kind": "upstream-parity",
       "verification": "scoped-passed",
-      "comment": "Core has 18 of 60 goals complete (30%). XML writes are batched and retried. The shared Rust configuration API is next.",
+      "comment": "Core has 24 of 60 goals complete (40%). Shared settings and live bindings are in place. CLI compatibility is next.",
       "validation": {
         "commands": [
           "cargo build --offline --locked -p hexface-core",
           "cargo test --offline --locked -p hexface-core",
           "/usr/bin/python3 hexface-core/test_service.py target/debug",
           "/usr/bin/python3 hexface-core/test_storage.py target/debug",
-          "/usr/bin/python3 hexface-core/test_lifecycle.py target/debug"
+          "/usr/bin/python3 hexface-core/test_lifecycle.py target/debug",
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -j2 -p hexface --test hex_desktop_settings --test settings_device_policy --test session_manager --test panel_applications --test session_preferences --test settings_publication"
         ],
-        "scope": "HC01–HC18 passed on private buses with temporary profiles and installed HexTk +hexface7. Two subscribers matched xfconfd. Rust tests simulated idle expiry and file failures."
+        "scope": "HC01–HC24 passed with installed HexTk +hexface7 on private buses. Checks covered libxfconf, two controls, interrupted writes and independent icon theme and quiet mode clients."
       }
     },
     {
@@ -17606,7 +17672,7 @@
   ],
   "guidance": {
     "Implementation sequence": [
-      "1. Continue U05 with the shared Rust configuration API in HC19–HC24. Inventory U06–U08 separately.",
+      "1. Continue U05 with the command line and compatibility goals HC25–HC30. Inventory U06–U08 separately.",
       "2. Implement the Rust Wayland compositor and floating window manager in DP02–DP03. Reuse the existing snapping, scale and color policies in DP04–DP06.",
       "3. Move the panel, plugins and settings to native Wayland in DP07–DP08. Finish desktop consumers and session restore in DP09–DP10. Keep both login choices available.",
       "4. Integrate optional XWayland compatibility in XW01. Qualify X11, native Wayland and XWayland separately before promoting the Wayland login to the default."
@@ -17778,7 +17844,7 @@
       "U02 pins xfdesktop 4.20.3 with 337 source files and five bundled interfaces. See the desktop report for XD01–XD64 evidence.",
       "U03 covers 48 goals. Private X11, native Wayland and nested XWayland checks earn no implementation credit.",
       "U04 covers 48 goals. M01–M08 passed scoped checks. M08 used installed HexTk +hexface7 with private X11, XWayland and Sway. Hardware and release qualification remain separate.",
-      "U05 covers 927 source files. HC01–HC18 passed on private buses with temporary profiles and installed HexTk +hexface7. Two subscribers matched xfconfd. Rust tests simulated idle expiry and file failures."
+      "U05 covers 927 source files. HC01–HC24 passed with installed HexTk +hexface7 on private buses. Checks covered libxfconf, two controls, interrupted writes and independent icon theme and quiet mode clients."
     ],
     "scope": "The original session run covered 313 checks across 22 suites. Component reports document later checks separately. Notification checks used private X11, XWayland and Wayland sessions with HexTk +hexface7. Physical login and release qualification remain open."
   },
@@ -17806,7 +17872,7 @@
     }
   ],
   "presentation": {
-    "scoring_note": "92 of 96 contracts complete. U05 earns partial credit here. Its Core report tracks 18 of 60 goals complete. U06–U08 await discovery. Testing is excluded.",
+    "scoring_note": "92 of 96 contracts complete. U05 earns partial credit here. Its Core report tracks 24 of 60 goals complete. U06–U08 await discovery. Testing is excluded.",
     "summary_heading": "Original XFCE behavior inventory",
     "subtitle": "One Rust desktop with two supported login targets. Follow the X11 and native Wayland roadmap, then explore the original behavior contracts.",
     "focus_cards": [

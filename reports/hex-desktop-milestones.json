@@ -1595,15 +1595,15 @@
     },
     "apps/hexface/Cargo.toml": {
       "path": "apps/hexface/Cargo.toml",
-      "sha256": "f9a7da1736656c623bc4acaf2d06ed23bd477b9bcedbfad7c8415c017527fa08",
+      "sha256": "077e0e20255f52dc4e97ca34e13f4652a399143f61cb4e07c1acbfb125f13626",
       "anchors": [
         {
           "text": "name = \"hex-desktop\"",
-          "line": 36
+          "line": 37
         },
         {
           "text": "[features]",
-          "line": 39
+          "line": 40
         }
       ]
     },
@@ -2113,299 +2113,299 @@
     },
     "hex-desktop/actions.rs": {
       "path": "hex-desktop/actions.rs",
-      "sha256": "13bb3be60f5203e3ce2513a1c71e15c9cc06bd3e72f27a597cd69b62ed04f94e",
+      "sha256": "fc49bed5f097bb5e0721ee2708ca92607c21c069537263f8c0a9a3e9f407e4af",
       "anchors": [
         {
           "text": "pub(super) fn next(",
-          "line": 2868
+          "line": 2876
         },
         {
           "text": "pub(super) fn arrange(",
-          "line": 2687
+          "line": 2695
         },
         {
           "text": "pub(super) fn popup(",
-          "line": 3578
+          "line": 3586
         },
         {
           "text": "pub(super) fn callbacks(",
-          "line": 4419
+          "line": 4427
         },
         {
           "text": "grab_info_libgtk_only()",
-          "line": 4036
+          "line": 4044
         },
         {
           "text": "pub(super) fn reconcile_views(",
-          "line": 561
+          "line": 566
         },
         {
           "text": "pub(super) fn close(",
-          "line": 4787
+          "line": 4795
         },
         {
           "text": "pub(super) fn apply_settings(",
-          "line": 406
+          "line": 411
         },
         {
           "text": "fn cycle_specs(",
-          "line": 2748
+          "line": 2756
         },
         {
           "text": "pub(super) fn retire_views(",
-          "line": 4741
+          "line": 4749
         },
         {
           "text": "pub(super) fn update_workspaces(",
-          "line": 391
+          "line": 396
         },
         {
           "text": "fn backdrop_prefix(",
-          "line": 480
+          "line": 485
         },
         {
           "text": "pub(super) fn wallpaper_style(",
-          "line": 3089
+          "line": 3097
         },
         {
           "text": "fn span_prefix(",
-          "line": 471
+          "line": 476
         },
         {
           "text": "pub(super) fn observe_backdrop_outputs(",
-          "line": 460
+          "line": 465
         },
         {
           "text": "pub(super) fn finished_wallpaper(",
-          "line": 3080
+          "line": 3088
         },
         {
           "text": "fn publish_cycle(",
-          "line": 2926
+          "line": 2934
         },
         {
           "text": "fn qualify_cycle(",
-          "line": 2838
+          "line": 2846
         },
         {
           "text": "pub(super) fn poll_cycles(",
-          "line": 2909
+          "line": 2917
         },
         {
           "text": "fn watch_files(",
-          "line": 616
+          "line": 621
         },
         {
           "text": "pub(super) fn poll_files(",
-          "line": 657
+          "line": 662
         },
         {
           "text": "fn visibility(",
-          "line": 828
+          "line": 836
         },
         {
           "text": "fn refresh_icons(",
-          "line": 1222
+          "line": 1230
         },
         {
           "text": "theme.rescan_if_needed()?;",
-          "line": 812
+          "line": 820
         },
         {
           "text": "pub(super) fn status(",
-          "line": 4738
+          "line": 4746
         },
         {
           "text": "fn resolve_layouts(",
-          "line": 922
+          "line": 930
         },
         {
           "text": "fn open_layout(",
-          "line": 1034
+          "line": 1042
         },
         {
           "text": "fn layout_responses(",
-          "line": 1140
+          "line": 1148
         },
         {
           "text": "fn icon_mode(",
-          "line": 431
+          "line": 436
         },
         {
           "text": "fn input_intents(",
-          "line": 4201
+          "line": 4209
         },
         {
           "text": "Request::WindowIcon(_, expected, output, action)",
-          "line": 4595
+          "line": 4603
         },
         {
           "text": "view.scroll.selection(",
-          "line": 1632
+          "line": 1640
         },
         {
           "text": "fn input_intents(",
-          "line": 4201
+          "line": 4209
         },
         {
           "text": "fn submit_files(",
-          "line": 4088
+          "line": 4096
         },
         {
           "text": "fn finish_popup(",
-          "line": 4183
+          "line": 4191
         },
         {
           "text": "fn popup_files_current(",
-          "line": 4161
+          "line": 4169
         },
         {
           "text": "fn commit_drag",
-          "line": 2591
+          "line": 2599
         },
         {
           "text": "if let Some((ticket, before, expected))",
-          "line": 716
+          "line": 721
         },
         {
           "text": "fn launcher_item",
-          "line": 2403
+          "line": 2411
         },
         {
           "text": "fn start_launcher",
-          "line": 2427
+          "line": 2435
         },
         {
           "text": "fn poll_launchers",
-          "line": 2466
+          "line": 2474
         },
         {
           "text": "fn place_launcher",
-          "line": 2536
+          "line": 2544
         },
         {
           "text": "fn dispatch_file_operation",
-          "line": 4106
+          "line": 4114
         },
         {
           "text": "fn caps",
-          "line": 4068
+          "line": 4076
         },
         {
           "text": "fn submit_files",
-          "line": 4088
+          "line": 4096
         },
         {
           "text": "InputAction::SetDefaultApp =>",
-          "line": 3845
+          "line": 3853
         },
         {
           "text": "fn start_creation",
-          "line": 1832
+          "line": 1840
         },
         {
           "text": "fn template_nodes",
-          "line": 1803
+          "line": 1811
         },
         {
           "text": "fn poll_creation",
-          "line": 1897
+          "line": 1905
         },
         {
           "text": "fn record_creation",
-          "line": 1873
+          "line": 1881
         },
         {
           "text": "fn start_rename",
-          "line": 2381
+          "line": 2389
         },
         {
           "text": "super::rename::carry_positions",
-          "line": 776
+          "line": 781
         },
         {
           "text": "fn selection_action",
-          "line": 2198
+          "line": 2206
         },
         {
           "text": "fn poll_clipboard",
-          "line": 2279
+          "line": 2287
         },
         {
           "text": "fn cancel_paste",
-          "line": 595
+          "line": 600
         },
         {
           "text": "if action == InputAction::Delete",
-          "line": 3703
+          "line": 3711
         },
         {
           "text": "fn trash_menu",
-          "line": 2040
+          "line": 2048
         },
         {
           "text": "fn empty_trash",
-          "line": 2089
+          "line": 2097
         },
         {
           "text": ".map(|i| i.identity_key().to_owned())",
-          "line": 1390
+          "line": 1398
         },
         {
           "text": "fn media_menu",
-          "line": 2002
+          "line": 2010
         },
         {
           "text": "fn start_media",
-          "line": 2117
+          "line": 2125
         },
         {
           "text": "if let Some(outcome) = self.media_worker.poll()",
-          "line": 4460
+          "line": 4468
         },
         {
           "text": "fn menu_item",
-          "line": 3232
+          "line": 3240
         },
         {
           "text": "fn applications_populate",
-          "line": 3254
+          "line": 3262
         },
         {
           "text": "fn app_nodes",
-          "line": 3489
+          "line": 3497
         },
         {
           "text": "Request::Application(_, revision, expected, time)",
-          "line": 4549
+          "line": 4557
         },
         {
           "text": "fn window_settings",
-          "line": 3297
+          "line": 3305
         },
         {
           "text": "fn window_nodes",
-          "line": 3308
+          "line": 3316
         },
         {
           "text": "fn confirm_workspace",
-          "line": 3430
+          "line": 3438
         },
         {
           "text": "Request::Preferences(_)",
-          "line": 4534
+          "line": 4542
         },
         {
           "text": "super::accessibility::name",
-          "line": 1536
+          "line": 1544
         },
         {
           "text": "super::accessibility::dialog",
-          "line": 1126
+          "line": 1134
         },
         {
           "text": "super::accessibility::menu",
-          "line": 3984
+          "line": 3992
         },
         {
           "text": "density_epoch:",
@@ -2413,35 +2413,35 @@
         },
         {
           "text": "let density_only",
-          "line": 640
+          "line": 645
         },
         {
           "text": "connect_scale_changed",
-          "line": 540
+          "line": 545
         },
         {
           "text": "Desktop density changed",
-          "line": 661
+          "line": 666
         },
         {
           "text": "fn capability_manifest",
-          "line": 4662
+          "line": 4670
         },
         {
           "text": "pub(super) fn retire_views",
-          "line": 4741
+          "line": 4749
         },
         {
           "text": "let final_save =",
-          "line": 4770
+          "line": 4778
         },
         {
           "text": "self.retirement = Some",
-          "line": 4746
+          "line": 4754
         },
         {
           "text": "self.retire_views()",
-          "line": 4815
+          "line": 4823
         }
       ]
     },
@@ -2499,7 +2499,7 @@
     },
     "hex-desktop/settings.rs": {
       "path": "hex-desktop/settings.rs",
-      "sha256": "3abd094bd69f3b11d6788a247df96d68449543900694886907d1dae4f8d9e14d",
+      "sha256": "bcb04a56f5e9bb56177fa2d5aa38a130e9e9678804ab55ed491a6103256bee8f",
       "anchors": [
         {
           "text": "pub fn global_schema(",

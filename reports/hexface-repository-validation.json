@@ -466,21 +466,23 @@
       "source_files_verified": 927,
       "planned_contracts": 60,
       "milestones": 10,
-      "implementation_percent": 30,
-      "scope": "HC01–HC18 passed on private buses with temporary profiles and installed HexTk +hexface7. Two subscribers matched xfconfd. Rust tests simulated idle expiry and file failures.",
-      "implemented_contracts": 18,
+      "implementation_percent": 40,
+      "scope": "HC01–HC24 passed with installed HexTk +hexface7 on private buses. Checks covered libxfconf, two controls, interrupted writes and independent icon theme and quiet mode clients.",
+      "implemented_contracts": 24,
       "commands": [
         "cargo build --offline --locked -p hexface-core",
         "cargo test --offline --locked -p hexface-core",
         "/usr/bin/python3 hexface-core/test_service.py target/debug",
         "/usr/bin/python3 hexface-core/test_storage.py target/debug",
-        "/usr/bin/python3 hexface-core/test_lifecycle.py target/debug"
+        "/usr/bin/python3 hexface-core/test_lifecycle.py target/debug",
+        "python3 -B tools/build_hexface.py",
+        "cargo test --offline --locked -j2 -p hexface --test hex_desktop_settings --test settings_device_policy --test session_manager --test panel_applications --test session_preferences --test settings_publication"
       ],
-      "source_commit": "9ac7f0f39fe2fcc8ecfa0cb0540e2cb1d157f865",
-      "cargo_lock_sha256": "ef0ff4587021a99955da30d7cb5ec30a3771ba344936269da139208c0316dc99",
+      "source_commit": "49adb6038fea88d427095bb988d454a2faf0d48d",
+      "cargo_lock_sha256": "c425dc4da1d9a2e20584272f0ca29e2213ef024d4b8328e1030e5735dd81814a",
       "binaries": {
-        "hexconf": "541e934c94e33b04522fe939f07927ab467a3aafb67aa2faaa81c3031f9ec950",
-        "hexconfd": "3bffdc3ea8e45a193085e5b8b41ef88e57535c204b4e23eaf4b9fa35d16ec3c4"
+        "hexconf": "97cc3c8d0d0d2aa31a54f97c773d36fdf36e70b22f4c6aae2031feaf601254ba",
+        "hexconfd": "f5e972d78add943fcc5ca7cd57abe798ac25be933a28fd50670b360c46627e19"
       }
     }
   },

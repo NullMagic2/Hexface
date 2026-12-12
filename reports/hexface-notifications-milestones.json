@@ -52,31 +52,31 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "d3138ea1b603d707ea8757bb2c4edbbb18febe87067e2d7ba40e03d68f889996",
+      "sha256": "ac7bb0dbf6cb52cff40d96443fecbc17412a02d580672e07910919a648b82dba",
       "anchors": [
         {
           "text": "\"--notifications\" => role = \"notifications\",",
-          "line": 240
+          "line": 241
         },
         {
           "text": "let notifications = notifications::NotificationHost::new(role, activation)?;",
-          "line": 447
+          "line": 448
         },
         {
           "text": "self.notifications.redraw_color()?;",
-          "line": 741
+          "line": 749
         },
         {
           "text": "return Err(\"could not initialize the native X11 display\".into());",
-          "line": 395
+          "line": 396
         },
         {
           "text": "return notification_service::command(args.skip(1).collect());",
-          "line": 160
+          "line": 161
         },
         {
           "text": "&& (notification_service::signals::pending() || app.notifications.finished())",
-          "line": 598
+          "line": 603
         }
       ]
     },
@@ -2073,7 +2073,7 @@
     },
     "hexface-notifications/indicator/client.rs": {
       "path": "hexface-notifications/indicator/client.rs",
-      "sha256": "9f72d52d08ca990366014bca3f8b2486ed04310b65d925243e5867dced2a5c39",
+      "sha256": "180c77c078b832e2ebc2165484ad4bf539aef6a8853cf68aaed859809a6aaa3c",
       "anchors": [
         {
           "text": "impl Drop for Client {",
@@ -2097,7 +2097,7 @@
         },
         {
           "text": "if toggle {",
-          "line": 305
+          "line": 306
         },
         {
           "text": "fn page(",
@@ -2245,55 +2245,55 @@
     },
     "hexface-notifications/wayland.rs": {
       "path": "hexface-notifications/wayland.rs",
-      "sha256": "4ce9e14a954aec2bcbc95c8f3b6893dc8c50946229f31783b538487101b385ac",
+      "sha256": "bca0728319b49ee252b9ef1c17b2b5c13cba4e7901985edf748a7024334c1b47",
       "anchors": [
         {
           "text": "fn tick(&mut self, client: &mut Client, host: &NotificationHost) -> Result<()> {",
-          "line": 544
+          "line": 538
         },
         {
           "text": "wayland_color::render(t, RgbaPixel::TRANSPARENT, None, ImageStyle::Zoomed)?;",
-          "line": 757
+          "line": 751
         },
         {
           "text": "pub(in crate::session_host) fn run(args: &[String]) -> Result<()> {",
-          "line": 797
+          "line": 791
         },
         {
           "text": "fn input(&mut self, event: Input, host: &NotificationHost) {",
-          "line": 496
+          "line": 490
         },
         {
           "text": "fn update_keyboard(&mut self, client: &mut Client) -> Result<()> {",
-          "line": 435
+          "line": 429
         },
         {
           "text": "fn icon(&self, n: &Notice, units: u32) -> Option<Arc<crate::image::ImagePixels>> {",
-          "line": 130
+          "line": 124
         },
         {
           "text": "fn paint_entry(",
-          "line": 238
+          "line": 232
         },
         {
           "text": "fn paint_icon(",
-          "line": 199
+          "line": 193
         },
         {
           "text": "match client.present_color(&t, &color, frame.pixels()) {",
-          "line": 426
+          "line": 420
         },
         {
           "text": "surface: client.create_overlay(output.global, \"hexface-notifications\")?,",
-          "line": 743
+          "line": 737
         },
         {
           "text": "client.set_overlay_input(t, &regions)?;",
-          "line": 776
+          "line": 770
         },
         {
           "text": "fn drop_surface(&mut self, surface: u32) {",
-          "line": 477
+          "line": 471
         }
       ]
     },

@@ -568,23 +568,23 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "d3138ea1b603d707ea8757bb2c4edbbb18febe87067e2d7ba40e03d68f889996",
+      "sha256": "ac7bb0dbf6cb52cff40d96443fecbc17412a02d580672e07910919a648b82dba",
       "anchors": [
         {
           "text": "app.session_application.connect_query_end(move |_| {",
-          "line": 556
+          "line": 561
         },
         {
           "text": "hex_toolkit::wm_session::request_save(app.display.get_name())",
-          "line": 559
+          "line": 564
         },
         {
           "text": "--session-backend",
-          "line": 205
+          "line": 206
         },
         {
           "text": "HEXFACE_SESSION_MANAGED",
-          "line": 370
+          "line": 371
         }
       ]
     },
@@ -2146,43 +2146,43 @@
     },
     "hexface-session/policy.rs": {
       "path": "hexface-session/policy.rs",
-      "sha256": "55685ce4f2c0512aedc6ee3afd28bf3d504c73a3cf79c82273b3ef372e9689d1",
+      "sha256": "3153faecc9408f3b6cbd757eab8ce3a62ba6f4393c780454c00e268c9b4571c0",
       "anchors": [
         {
           "text": "pub struct PolicyIdentity",
-          "line": 16
+          "line": 15
         },
         {
           "text": "pub struct KioskSource",
-          "line": 67
+          "line": 66
         },
         {
           "text": "pub struct SessionPolicy",
-          "line": 231
+          "line": 230
         },
         {
           "text": "pub fn refresh(",
-          "line": 355
+          "line": 348
         },
         {
           "text": "pub fn authorize(",
-          "line": 468
+          "line": 477
         },
         {
           "text": "pub fn startup_snapshot(",
-          "line": 409
+          "line": 410
         },
         {
           "text": "lock_before_sleep: matches!",
-          "line": 507
+          "line": 516
         },
         {
           "text": "pub(super) fn edit_preference(",
-          "line": 242
+          "line": 241
         },
         {
           "text": "pub(super) fn general_preferences(",
-          "line": 306
+          "line": 305
         }
       ]
     },

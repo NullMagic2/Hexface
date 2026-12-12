@@ -157,17 +157,17 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "pub(super) fn popup(",
-            "line": 3586
+            "line": 3597
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "pub(super) fn callbacks(",
-            "line": 4427
+            "line": 4438
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "grab_info_libgtk_only()",
-            "line": 4044
+            "line": 4055
           },
           {
             "path": "hex-desktop/policy.rs",
@@ -402,7 +402,7 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "pub(super) fn close(",
-            "line": 4795
+            "line": 4806
           },
           {
             "path": "hex-desktop/ownership.rs",
@@ -687,7 +687,7 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "pub(super) fn retire_views(",
-            "line": 4749
+            "line": 4760
           }
         ],
         "test_refs": [
@@ -887,12 +887,12 @@
           {
             "path": "hex-desktop/backdrop_resources.rs",
             "text": "pub fn prepare(",
-            "line": 364
+            "line": 365
           },
           {
             "path": "hex-desktop/backdrop_resources.rs",
             "text": "pub fn publish(",
-            "line": 544
+            "line": 551
           },
           {
             "path": "hex-desktop/actions.rs",
@@ -992,22 +992,22 @@
           {
             "path": "hex-desktop/backdrop_resources.rs",
             "text": "pub fn layer(",
-            "line": 138
+            "line": 139
           },
           {
             "path": "hex-desktop/backdrop_resources.rs",
             "text": "fn image_layers(",
-            "line": 147
+            "line": 148
           },
           {
             "path": "hex-desktop/backdrop_resources.rs",
             "text": "pub fn prepare(",
-            "line": 364
+            "line": 365
           },
           {
             "path": "hex-desktop/backdrop_resources.rs",
             "text": "pub fn publish(",
-            "line": 544
+            "line": 551
           }
         ],
         "test_refs": [
@@ -1107,12 +1107,12 @@
           {
             "path": "hex-desktop/backdrop_resources.rs",
             "text": "fn image_layers(",
-            "line": 147
+            "line": 148
           },
           {
             "path": "hex-desktop/backdrop_resources.rs",
             "text": "pub fn prepare(",
-            "line": 364
+            "line": 365
           },
           {
             "path": "hex-desktop/backdrop.rs",
@@ -1227,17 +1227,17 @@
           {
             "path": "hex-desktop/backdrop_resources.rs",
             "text": "pub fn poll(",
-            "line": 328
+            "line": 329
           },
           {
             "path": "hex-desktop/backdrop_resources.rs",
             "text": "pub fn prepare(",
-            "line": 364
+            "line": 365
           },
           {
             "path": "hex-desktop/backdrop_resources.rs",
             "text": "fn publish_current(",
-            "line": 551
+            "line": 558
           }
         ],
         "test_refs": [
@@ -1337,22 +1337,22 @@
           {
             "path": "hex-desktop/backdrop_resources.rs",
             "text": "pub fn request(",
-            "line": 299
+            "line": 300
           },
           {
             "path": "hex-desktop/backdrop_resources.rs",
             "text": "pub fn invalidate(",
-            "line": 295
+            "line": 296
           },
           {
             "path": "hex-desktop/backdrop_resources.rs",
             "text": "pub fn publish(",
-            "line": 544
+            "line": 551
           },
           {
             "path": "hex-desktop/backdrop_resources.rs",
             "text": "pub fn retire(",
-            "line": 592
+            "line": 599
           },
           {
             "path": "hex-desktop/actions.rs",
@@ -1917,7 +1917,7 @@
           {
             "path": "hex-desktop/backdrop_resources.rs",
             "text": "let publication = inputs.iter().find_map(",
-            "line": 505
+            "line": 510
           },
           {
             "path": "hex-desktop/native.rs",
@@ -2282,7 +2282,7 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "pub(super) fn status(",
-            "line": 4746
+            "line": 4757
           }
         ],
         "test_refs": [
@@ -2947,12 +2947,12 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn input_intents(",
-            "line": 4209
+            "line": 4220
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "Request::WindowIcon(_, expected, output, action)",
-            "line": 4603
+            "line": 4614
           },
           {
             "path": "hex-desktop/icon_viewport.rs",
@@ -3082,7 +3082,7 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "pub(super) fn close(",
-            "line": 4795
+            "line": 4806
           }
         ],
         "test_refs": [
@@ -3167,12 +3167,12 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn input_intents(",
-            "line": 4209
+            "line": 4220
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn submit_files(",
-            "line": 4096
+            "line": 4107
           },
           {
             "path": "hex-desktop/file_actions.rs",
@@ -3302,12 +3302,12 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn input_intents(",
-            "line": 4209
+            "line": 4220
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn submit_files(",
-            "line": 4096
+            "line": 4107
           }
         ],
         "test_refs": [
@@ -3407,17 +3407,17 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "pub(super) fn popup(",
-            "line": 3586
+            "line": 3597
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn finish_popup(",
-            "line": 4191
+            "line": 4202
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn popup_files_current(",
-            "line": 4169
+            "line": 4180
           }
         ],
         "test_refs": [
@@ -4002,12 +4002,12 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn dispatch_file_operation",
-            "line": 4114
+            "line": 4125
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn caps",
-            "line": 4076
+            "line": 4087
           }
         ],
         "test_refs": [
@@ -4117,12 +4117,12 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn submit_files",
-            "line": 4096
+            "line": 4107
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn dispatch_file_operation",
-            "line": 4114
+            "line": 4125
           }
         ],
         "test_refs": [
@@ -4222,12 +4222,12 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "InputAction::SetDefaultApp =>",
-            "line": 3853
+            "line": 3864
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn dispatch_file_operation",
-            "line": 4114
+            "line": 4125
           },
           {
             "path": "hex-desktop/file_actions.rs",
@@ -4822,7 +4822,7 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "if action == InputAction::Delete",
-            "line": 3711
+            "line": 3722
           },
           {
             "path": "hex-desktop/file_actions.rs",
@@ -5162,7 +5162,7 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "if let Some(outcome) = self.media_worker.poll()",
-            "line": 4468
+            "line": 4479
           }
         ],
         "test_refs": [
@@ -5372,22 +5372,22 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn menu_item",
-            "line": 3240
+            "line": 3251
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn applications_populate",
-            "line": 3262
+            "line": 3273
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn app_nodes",
-            "line": 3497
+            "line": 3508
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "Request::Application(_, revision, expected, time)",
-            "line": 4557
+            "line": 4568
           },
           {
             "path": "apps/hexface/src/panel_applications.rs",
@@ -5532,17 +5532,17 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn window_settings",
-            "line": 3305
-          },
-          {
-            "path": "hex-desktop/actions.rs",
-            "text": "fn window_nodes",
             "line": 3316
           },
           {
             "path": "hex-desktop/actions.rs",
+            "text": "fn window_nodes",
+            "line": 3327
+          },
+          {
+            "path": "hex-desktop/actions.rs",
             "text": "fn confirm_workspace",
-            "line": 3438
+            "line": 3449
           },
           {
             "path": "hex-desktop/settings.rs",
@@ -5697,7 +5697,7 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "Request::Preferences(_)",
-            "line": 4542
+            "line": 4553
           }
         ],
         "test_refs": [
@@ -6052,7 +6052,7 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "super::accessibility::menu",
-            "line": 3992
+            "line": 4003
           },
           {
             "path": "hex-desktop/creation.rs",
@@ -6187,7 +6187,7 @@
           {
             "path": "hex-desktop/backdrop_resources.rs",
             "text": "self.worker.submit_at_edge",
-            "line": 322
+            "line": 323
           },
           {
             "path": "hex-desktop/thumbnails.rs",
@@ -6317,7 +6317,7 @@
           {
             "path": "hex-desktop/backdrop_resources.rs",
             "text": "\"working_color\":\"sRGB\"",
-            "line": 362
+            "line": 363
           },
           {
             "path": "apps/hexface/src/compositor/color.rs",
@@ -6722,7 +6722,7 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn capability_manifest",
-            "line": 4670
+            "line": 4681
           },
           {
             "path": "hex-desktop/native.rs",
@@ -6842,22 +6842,22 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "pub(super) fn retire_views",
-            "line": 4749
+            "line": 4760
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "let final_save =",
-            "line": 4778
+            "line": 4789
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "self.retirement = Some",
-            "line": 4754
+            "line": 4765
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "self.retire_views()",
-            "line": 4823
+            "line": 4834
           },
           {
             "path": "hex-desktop/icon_positions.rs",
@@ -6877,7 +6877,7 @@
           {
             "path": "hex-desktop/backdrop_resources.rs",
             "text": "pub fn retire(&self) -> Result<()>",
-            "line": 592
+            "line": 599
           },
           {
             "path": "tools/qualify_hex_desktop.py",
@@ -7007,12 +7007,12 @@
           {
             "path": "hex-desktop/wayland.rs",
             "text": "pub(super) fn validate",
-            "line": 297
+            "line": 303
           },
           {
             "path": "hex-desktop/wayland.rs",
             "text": "pub(super) fn run",
-            "line": 310
+            "line": 316
           },
           {
             "path": "hex-desktop/wayland.rs",
@@ -7022,12 +7022,12 @@
           {
             "path": "hex-desktop/wayland.rs",
             "text": "present_color(",
-            "line": 262
+            "line": 268
           },
           {
             "path": "hex-desktop/wayland.rs",
             "text": "fn stop(",
-            "line": 274
+            "line": 280
           },
           {
             "path": "hex-desktop/wayland.rs",
@@ -7152,12 +7152,12 @@
           {
             "path": "hex-desktop/wayland.rs",
             "text": "pub(super) fn validate",
-            "line": 297
+            "line": 303
           },
           {
             "path": "hex-desktop/wayland.rs",
             "text": "pub(super) fn run",
-            "line": 310
+            "line": 316
           },
           {
             "path": "hex-desktop/wayland.rs",
@@ -7167,12 +7167,12 @@
           {
             "path": "hex-desktop/wayland.rs",
             "text": "present_color(",
-            "line": 262
+            "line": 268
           },
           {
             "path": "hex-desktop/wayland.rs",
             "text": "fn stop(",
-            "line": 274
+            "line": 280
           },
           {
             "path": "hex-desktop/wayland.rs",
@@ -7287,12 +7287,12 @@
           {
             "path": "hex-desktop/wayland.rs",
             "text": "pub(super) fn validate",
-            "line": 297
+            "line": 303
           },
           {
             "path": "hex-desktop/wayland.rs",
             "text": "pub(super) fn run",
-            "line": 310
+            "line": 316
           },
           {
             "path": "hex-desktop/wayland.rs",
@@ -7302,12 +7302,12 @@
           {
             "path": "hex-desktop/wayland.rs",
             "text": "present_color(",
-            "line": 262
+            "line": 268
           },
           {
             "path": "hex-desktop/wayland.rs",
             "text": "fn stop(",
-            "line": 274
+            "line": 280
           },
           {
             "path": "hex-desktop/wayland.rs",
@@ -7612,7 +7612,7 @@
           {
             "path": "hex-desktop/wayland.rs",
             "text": "present_color(",
-            "line": 262
+            "line": 268
           },
           {
             "path": "reference/sdk-review/src/wayland/color.rs",
@@ -7794,12 +7794,12 @@
     "apps/hexface/tests/support/media_fixture.rs": "49e68251aaa83f7441360181530d257ea46e0204c53d59e04ee2ab15c834c4c1",
     "apps/xfce_session/installation.rs": "acad85b61e72936dda7e533680411df718d6573a88835027d9d53c784bb63115",
     "hex-desktop/accessibility.rs": "67d1a92c57953bcc05287779e685654f86568770a712e850c91a16ce27239874",
-    "hex-desktop/actions.rs": "fc49bed5f097bb5e0721ee2708ca92607c21c069537263f8c0a9a3e9f407e4af",
+    "hex-desktop/actions.rs": "f57beb27e0f9ec281ff2d83023baea098a12076ddf2c5cab3f3ee119d05f2dc0",
     "hex-desktop/applications_menu.rs": "cf22edb8d8498acde3a0442cc923494d11550f74e2c95db5ff93f91e75be6e03",
     "hex-desktop/assets.rs": "d2a796bd34d6be561ef2de1ef5152fd35b30e379ed35de4d5a9ee8da483d1a28",
     "hex-desktop/backdrop.rs": "b47b9cd12c48c5625041eea3b35dd5739167791534780956997247ca84a7d7ee",
     "hex-desktop/backdrop_loader.rs": "55d9a62b50facb65044d139971ec45d936d4fa5a72a6693dff0b75be0ef61b39",
-    "hex-desktop/backdrop_resources.rs": "59a812b2d645cfa2e29999ee9c1a4d74336d9c515e5b38b025f2a3adef542de9",
+    "hex-desktop/backdrop_resources.rs": "787b8626eb0dc71662107e55928639873520ad0144cd6f8624b2a48bb6bf1669",
     "hex-desktop/capabilities.rs": "6444464c7b941bb5a8e8f0264462c7da639ff7e0be8497e119f417a02d52233b",
     "hex-desktop/clipboard.rs": "c6f36b80a76bccda73b299c6b3fbb1e8f2d24819942abfa01cd8a1e6ef189811",
     "hex-desktop/creation.rs": "307a9190a56303202a1f52352cd00e5c2e253ea3edeba738f1b16e070a48355a",
@@ -7847,7 +7847,7 @@
     "hex-desktop/thumbnails.rs": "2c2087257454609b045869578a04118ec40fa3274d424c8a357ad6c97b117f54",
     "hex-desktop/transfer_completion.rs": "dd60a6fecb8d2221da23c5884b97bab48f0c1d7bc5f80cf8c60dc0c8c0fd5a25",
     "hex-desktop/transfers.rs": "23b616a65b0828410c31908189d7f31c5f81658ce1f524103766bd808bcb7f40",
-    "hex-desktop/wayland.rs": "6420b4a6e2db3cce2be28f75aed40e93efec0351f86974f71f37ed9d8cdc94d8",
+    "hex-desktop/wayland.rs": "f65a2ee7366dd963f4cd4262d1bfd82ff6b034cd21a117fe6e31f79df50873fb",
     "hex-desktop/wayland_color.rs": "cf83027ff30a49b2694c9fa81cb97f161419bacd75ffb0f97a3b6d80e49f99b8",
     "hex-desktop/wayland_interaction.rs": "3b23c9b0544537434575670e2edac0e96815df1d50b659c5e695e382e571700c",
     "hex-desktop/wayland_platform.rs": "32b9e2b50ea62e3fad30a3c875e720dfa00464db1d6e293366b05f7611acdf81",

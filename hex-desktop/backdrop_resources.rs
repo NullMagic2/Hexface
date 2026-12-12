@@ -52,6 +52,7 @@ impl Entry {
 }
 #[derive(Clone, PartialEq)]
 pub(super) struct Input {
+    pub verano: bool,
     pub key: String,
     pub primary_index: Option<usize>,
     pub selection: Option<String>,
@@ -427,6 +428,10 @@ impl Renderer {
                             }
                         }
                     }
+                    None if input.verano => match crate::panel_navigation::verano::image() {
+                        Some(pixels) => self.image_layers(input, pixels)?,
+                        None => vec![],
+                    },
                     None => vec![],
                 }
             } else {
@@ -504,7 +509,9 @@ impl Renderer {
         }
         let publication = inputs.iter().find_map(|input| {
             let index = input.primary_index?;
-            let pixels = if input.image_style == ImageStyle::None {
+            let pixels = if input.verano {
+                crate::panel_navigation::verano::image().cloned()
+            } else if input.image_style == ImageStyle::None {
                 None
             } else {
                 input

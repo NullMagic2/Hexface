@@ -5,6 +5,8 @@
 //! menus, selection services and native drag completion own presentation and transport.
 
 use super::*;
+use hex_toolkit::panel_navigation::verano::StartState;
+const START_SIZE: u32 = 36;
 use hex_toolkit::desktop_panel::PanelItems;
 use hex_toolkit::gdk_drag::{GdkDragAction, GdkDragActions, drag_finish};
 use hex_toolkit::panel_applications::*;
@@ -21,6 +23,7 @@ const URI_TARGET: u32 = 1;
 
 pub(super) struct ApplicationsView {
     button: MenuButton,
+    start: Option<(Image, StartState)>,
     checked: Option<Instant>,
     settings: ApplicationsSettings,
     revision: Option<u64>,
@@ -36,6 +39,7 @@ impl ApplicationsView {
     pub(super) fn new(button: MenuButton) -> Self {
         Self {
             button,
+            start: None,
             checked: None,
             settings: Default::default(),
             revision: None,
@@ -80,7 +84,11 @@ impl ApplicationsView {
 }
 
 impl OutputSurfaces {
-    pub(super) fn refresh_applications(&mut self, app: &Rc<App>) -> Result<()> {
+    pub(super) fn refresh_applications(
+        &mut self,
+        app: &Rc<App>,
+        pointer: Option<(i64, i64, u16)>,
+    ) -> Result<()> {
         let settings = app
             .customization
             .borrow()
@@ -90,6 +98,45 @@ impl OutputSurfaces {
             .map(|p| p.applications.clone())
             .unwrap_or_default();
         let view = &mut self.applications_view;
+        if let Some((image, previous)) = &mut view.start {
+            use hex_toolkit::widget::WidgetStateFlags;
+            let flags = view.button.widget().get_state_flags();
+            let hovering = if let (Some(panel), Some(placement), Some((px, py, _))) =
+                (&self.panel, &self.placement, pointer)
+            {
+                let button = view.button.widget();
+                let alloc = button.allocation();
+                let x = placement.scale.unscale_edge(px - placement.bounds.x())?;
+                let y = placement.scale.unscale_edge(py - placement.bounds.y())?;
+                button.get_mapped()
+                    && button
+                        .translate_coordinates(&panel.widget(), 0, 0)?
+                        .is_some_and(|(left, top)| {
+                            (i64::from(left)..i64::from(left) + i64::from(alloc.width)).contains(&x)
+                                && (i64::from(top)..i64::from(top) + i64::from(alloc.height))
+                                    .contains(&y)
+                        })
+            } else {
+                false
+            };
+            let state = if self.application_menu.widget().get_mapped() {
+                StartState::Open
+            } else if hovering
+                || flags.contains(WidgetStateFlags::PRELIGHT)
+                || flags.contains(WidgetStateFlags::FOCUSED)
+            {
+                StartState::Ready
+            } else {
+                StartState::Idle
+            };
+            if state != *previous {
+                image.set_from_surface(
+                    artwork::symbol(Symbol::Start(state), START_SIZE)?,
+                    hex_toolkit::color::RgbProfile::Srgb,
+                )?;
+                *previous = state;
+            }
+        }
         if view.checked.is_some_and(|t| t.elapsed() < RESCAN_INTERVAL) && view.settings == settings
         {
             return Ok(());
@@ -112,12 +159,15 @@ impl OutputSurfaces {
         let (menu, submenus) = app.menu_for_inventory(&inventory, &settings)?;
         view.button.set_popup(Some(&menu))?;
         let content = WidgetBox::new(BoxOrientation::Horizontal, SPACING);
+        view.start = None;
         if !settings.button_icon.is_empty() {
             add(
                 &content,
                 OwnedWidget::new(
                     if settings.button_icon == "applications-other" && settings.title == "Start" {
-                        mark(Symbol::Start, 30)?
+                        let image = mark(Symbol::Start(StartState::Idle), START_SIZE)?;
+                        view.start = Some((image.clone(), StartState::Idle));
+                        image
                     } else {
                         app.application_image(&settings.button_icon)?
                     },

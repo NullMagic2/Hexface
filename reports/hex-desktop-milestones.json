@@ -37,19 +37,19 @@
   "evidence": {
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "2e82c37dbdbe086faf7c842085223d63a5092bfcfe06543aa85085d1c0e0ec92",
+      "sha256": "0d60e070d0943e5dde8c6f4dfbd97ff0025ebcaec26b47029283129730960303",
       "anchors": [
         {
           "text": "fn surface(",
-          "line": 1300
+          "line": 1304
         },
         {
           "text": "fn refresh_files(",
-          "line": 873
+          "line": 877
         },
         {
           "text": "pub(super) fn open_file(",
-          "line": 1119
+          "line": 1123
         }
       ]
     },
@@ -2103,7 +2103,7 @@
     },
     "hex-desktop/actions.rs": {
       "path": "hex-desktop/actions.rs",
-      "sha256": "fc49bed5f097bb5e0721ee2708ca92607c21c069537263f8c0a9a3e9f407e4af",
+      "sha256": "f57beb27e0f9ec281ff2d83023baea098a12076ddf2c5cab3f3ee119d05f2dc0",
       "anchors": [
         {
           "text": "pub(super) fn next(",
@@ -2115,15 +2115,15 @@
         },
         {
           "text": "pub(super) fn popup(",
-          "line": 3586
+          "line": 3597
         },
         {
           "text": "pub(super) fn callbacks(",
-          "line": 4427
+          "line": 4438
         },
         {
           "text": "grab_info_libgtk_only()",
-          "line": 4044
+          "line": 4055
         },
         {
           "text": "pub(super) fn reconcile_views(",
@@ -2131,7 +2131,7 @@
         },
         {
           "text": "pub(super) fn close(",
-          "line": 4795
+          "line": 4806
         },
         {
           "text": "pub(super) fn apply_settings(",
@@ -2143,7 +2143,7 @@
         },
         {
           "text": "pub(super) fn retire_views(",
-          "line": 4749
+          "line": 4760
         },
         {
           "text": "pub(super) fn update_workspaces(",
@@ -2203,7 +2203,7 @@
         },
         {
           "text": "pub(super) fn status(",
-          "line": 4746
+          "line": 4757
         },
         {
           "text": "fn resolve_layouts(",
@@ -2223,11 +2223,11 @@
         },
         {
           "text": "fn input_intents(",
-          "line": 4209
+          "line": 4220
         },
         {
           "text": "Request::WindowIcon(_, expected, output, action)",
-          "line": 4603
+          "line": 4614
         },
         {
           "text": "view.scroll.selection(",
@@ -2235,19 +2235,19 @@
         },
         {
           "text": "fn input_intents(",
-          "line": 4209
+          "line": 4220
         },
         {
           "text": "fn submit_files(",
-          "line": 4096
+          "line": 4107
         },
         {
           "text": "fn finish_popup(",
-          "line": 4191
+          "line": 4202
         },
         {
           "text": "fn popup_files_current(",
-          "line": 4169
+          "line": 4180
         },
         {
           "text": "fn commit_drag",
@@ -2275,19 +2275,19 @@
         },
         {
           "text": "fn dispatch_file_operation",
-          "line": 4114
+          "line": 4125
         },
         {
           "text": "fn caps",
-          "line": 4076
+          "line": 4087
         },
         {
           "text": "fn submit_files",
-          "line": 4096
+          "line": 4107
         },
         {
           "text": "InputAction::SetDefaultApp =>",
-          "line": 3853
+          "line": 3864
         },
         {
           "text": "fn start_creation",
@@ -2327,7 +2327,7 @@
         },
         {
           "text": "if action == InputAction::Delete",
-          "line": 3711
+          "line": 3722
         },
         {
           "text": "fn trash_menu",
@@ -2351,39 +2351,39 @@
         },
         {
           "text": "if let Some(outcome) = self.media_worker.poll()",
-          "line": 4468
+          "line": 4479
         },
         {
           "text": "fn menu_item",
-          "line": 3240
+          "line": 3251
         },
         {
           "text": "fn applications_populate",
-          "line": 3262
+          "line": 3273
         },
         {
           "text": "fn app_nodes",
-          "line": 3497
+          "line": 3508
         },
         {
           "text": "Request::Application(_, revision, expected, time)",
-          "line": 4557
+          "line": 4568
         },
         {
           "text": "fn window_settings",
-          "line": 3305
-        },
-        {
-          "text": "fn window_nodes",
           "line": 3316
         },
         {
+          "text": "fn window_nodes",
+          "line": 3327
+        },
+        {
           "text": "fn confirm_workspace",
-          "line": 3438
+          "line": 3449
         },
         {
           "text": "Request::Preferences(_)",
-          "line": 4542
+          "line": 4553
         },
         {
           "text": "super::accessibility::name",
@@ -2395,7 +2395,7 @@
         },
         {
           "text": "super::accessibility::menu",
-          "line": 3992
+          "line": 4003
         },
         {
           "text": "density_epoch:",
@@ -2415,23 +2415,23 @@
         },
         {
           "text": "fn capability_manifest",
-          "line": 4670
+          "line": 4681
         },
         {
           "text": "pub(super) fn retire_views",
-          "line": 4749
+          "line": 4760
         },
         {
           "text": "let final_save =",
-          "line": 4778
+          "line": 4789
         },
         {
           "text": "self.retirement = Some",
-          "line": 4754
+          "line": 4765
         },
         {
           "text": "self.retire_views()",
-          "line": 4823
+          "line": 4834
         }
       ]
     },
@@ -2703,63 +2703,63 @@
     },
     "hex-desktop/backdrop_resources.rs": {
       "path": "hex-desktop/backdrop_resources.rs",
-      "sha256": "59a812b2d645cfa2e29999ee9c1a4d74336d9c515e5b38b025f2a3adef542de9",
+      "sha256": "787b8626eb0dc71662107e55928639873520ad0144cd6f8624b2a48bb6bf1669",
       "anchors": [
         {
           "text": "pub fn prepare(",
-          "line": 364
+          "line": 365
         },
         {
           "text": "pub fn publish(",
-          "line": 544
-        },
-        {
-          "text": "fn image_layers(",
-          "line": 147
-        },
-        {
-          "text": "pub fn layer(",
-          "line": 138
-        },
-        {
-          "text": "fn image_layers(",
-          "line": 147
-        },
-        {
-          "text": "pub fn poll(",
-          "line": 328
-        },
-        {
-          "text": "fn publish_current(",
           "line": 551
         },
         {
+          "text": "fn image_layers(",
+          "line": 148
+        },
+        {
+          "text": "pub fn layer(",
+          "line": 139
+        },
+        {
+          "text": "fn image_layers(",
+          "line": 148
+        },
+        {
+          "text": "pub fn poll(",
+          "line": 329
+        },
+        {
+          "text": "fn publish_current(",
+          "line": 558
+        },
+        {
           "text": "pub fn request(",
-          "line": 299
+          "line": 300
         },
         {
           "text": "pub fn invalidate(",
-          "line": 295
+          "line": 296
         },
         {
           "text": "pub fn retire(",
-          "line": 592
+          "line": 599
         },
         {
           "text": "let publication = inputs.iter().find_map(",
-          "line": 505
+          "line": 510
         },
         {
           "text": "self.worker.submit_at_edge",
-          "line": 322
+          "line": 323
         },
         {
           "text": "\"working_color\":\"sRGB\"",
-          "line": 362
+          "line": 363
         },
         {
           "text": "pub fn retire(&self) -> Result<()>",
-          "line": 592
+          "line": 599
         }
       ]
     },
@@ -5662,15 +5662,15 @@
     },
     "hex-desktop/wayland.rs": {
       "path": "hex-desktop/wayland.rs",
-      "sha256": "6420b4a6e2db3cce2be28f75aed40e93efec0351f86974f71f37ed9d8cdc94d8",
+      "sha256": "f65a2ee7366dd963f4cd4262d1bfd82ff6b034cd21a117fe6e31f79df50873fb",
       "anchors": [
         {
           "text": "pub(super) fn validate",
-          "line": 297
+          "line": 303
         },
         {
           "text": "pub(super) fn run",
-          "line": 310
+          "line": 316
         },
         {
           "text": "fn poll(",
@@ -5678,11 +5678,11 @@
         },
         {
           "text": "present_color(",
-          "line": 262
+          "line": 268
         },
         {
           "text": "fn stop(",
-          "line": 274
+          "line": 280
         },
         {
           "text": "\"compositor_protocols\"",
@@ -5690,7 +5690,7 @@
         },
         {
           "text": "present_color(",
-          "line": 262
+          "line": 268
         }
       ]
     },

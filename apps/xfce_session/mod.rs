@@ -83,31 +83,36 @@ const DIALOG_MAX_EDGE: i64 = 480;
 const SPACING: i16 = 6;
 const MARGIN: i16 = 10;
 const MILLISECONDS_PER_SECOND: u64 = 1000;
+fn session_style() -> String {
+    hex_toolkit::panel_navigation::verano::current().style(STYLE)
+}
+
 const STYLE: &str = r#"
 * { border: 0px solid transparent; background-image: none; }
 window, viewport { background-color: #f6f5f4; color: #202020; }
-.hextk-panel, .hextk-panel viewport { background-color: #eff3f9; color: #142337; font-size: 16px; }
+.hextk-panel, .hextk-panel viewport { background-color: @panel; background-image: @gradient; border-radius: 0px; color: #142337; font-size: 16px; }
+.hextk-panel .hex-task-strip viewport { background-image: @middle; }
 .hextk-desktop, .hextk-desktop viewport { background-color: #253b53; color: #ffffff; }
 .hextk-desktop flowbox { background-color: transparent; color: #ffffff; }
 button, entry, spinbutton { background-color: #ffffff; color: #202020; border: 1px solid #8f8f8f; padding: 4px; }
 .finder-item { background-color: #f6f5f4; border-color: #f6f5f4; color: #17202e; }
-.finder-item:hover { background-color: #dce9f9; border-color: #bfd1e6; }
-.finder-selected { background-color: #c4dcf6; color: #102440; border-color: #3584e4; }
+.finder-item:hover { background-color: @hover; border-color: @active; }
+.finder-selected { background-color: @active; color: #102440; border-color: @focus; }
 .finder-completion { background-color: #ffffff; color: #202020; }
-.finder-completion:selected { background-color: #c4dcf6; color: #102440; }
-button:hover { background-color: #dce9f9; }
+.finder-completion:selected { background-color: @active; color: #102440; }
+button:hover { background-color: @hover; }
 .hextk-panel button { background-color: transparent; border: 0px solid transparent; padding: 6px 8px; min-height: 28px; }
 .hextk-panel .hex-start { font-size: 19px; font-weight: bold; color: #122035; }
 .hextk-panel .hex-control { padding: 5px; min-height: 0; min-width: 0; }
-.hextk-panel button:hover { background-color: #dce8f7; }
+.hextk-panel button:hover { background-color: @hover; }
 .hextk-panel .hextk-pager-cell { padding: 0; min-height: 0; min-width: 0; font-size: 11px; }
-.hextk-panel .hextk-task-active { background-color: #c4dcf6; }
+.hextk-panel .hextk-task-active { background-color: @active; }
 .hextk-panel .hextk-task-urgent { background-color: #ffe18a; }
-button:focus, entry:focus { border-color: #3584e4; }
-menu { background-color: #f9fafb; color: #17202e; font-size: 14px; border: 1px solid #c9d1dc; padding: 4px; }
+button:focus, entry:focus { border-color: @focus; }
+menu { background-color: @menu; color: #17202e; font-size: 14px; border: 1px solid #c9d1dc; padding: 4px; }
 menuitem { color: #17202e; min-height: 24px; padding: 6px 10px; }
-menuitem:hover { background-color: #dce8f7; }
-tooltip { background-color: #f9fafb; color: #17202e; font-size: 14px; border: 1px solid #c9d1dc; padding: 6px 8px; }
+menuitem:hover { background-color: @hover; }
+tooltip { background-color: @menu; color: #17202e; font-size: 14px; border: 1px solid #c9d1dc; padding: 6px 8px; }
 "#;
 
 pub(super) struct App {
@@ -415,7 +420,7 @@ fn run_host(
     )??;
     let styles = initialization.style_environment();
     let provider = hex_toolkit::css::CssProvider::new();
-    provider.load_from_data(STYLE, STYLE_PRIORITY)?;
+    provider.load_from_data(&session_style(), STYLE_PRIORITY)?;
     styles.add_css_provider_for_screen(
         &display.get_default_screen().identity(),
         &provider,

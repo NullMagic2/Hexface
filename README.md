@@ -14,6 +14,12 @@ A desktop should feel predictable when you move between monitors, arrange window
 
 Hexface is a development project. Choose the full Linux/X11 session for Hexface panels, plugins and saved sessions. The **native Wayland desktop** offers wallpaper, file icons, nested menus, clipboard, file drops and notification overlays. It can use your compositor or start a dedicated Sway session with a bottom workspace bar. Window controls, workspace integration and color management depend on compositor support. [Wayland coverage](hex-desktop/WAYLAND_COLOR.md) lists the remaining gaps.
 
+## Verano
+
+**Ocaso** pairs a sunset wallpaper with a blush and lavender taskbar. Two more summer palettes are available. Try **Brisa** for a turquoise coast or **Mango** for golden dunes. Each one includes a matching Start button and wallpaper miniatures.
+
+After building, run `python3 tools/run_hexface_demo.py --verano ocaso --duration 600`. Substitute `brisa` or `mango` to compare them. Add `--software` to render the demo with Mesa Lavapipe. Headless demos use Lavapipe when available. A regular session reads `HEXFACE_VERANO` at startup. Existing custom panel backgrounds and wallpaper settings take precedence.
+
 ## Using Task View
 
 On X11, press **Super+Tab** or click the overlapping squares beside Start. Click a window to focus it, or drag its preview onto another desktop. Use **New desktop** and the × on a desktop to manage one to three desktops. **Escape** closes Task View.

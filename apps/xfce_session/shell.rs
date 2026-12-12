@@ -29,7 +29,7 @@ fn divider(horizontal: bool) -> Result<Image> {
     };
     art.fill_rect(
         hex_toolkit::geometry::PixelRect::new(x, y, width, height)?,
-        RgbaPixel::new(185, 198, 214, 255),
+        RgbaPixel::new(117, 116, 145, 255),
     );
     Ok(Image::new_from_surface(
         art,
@@ -200,6 +200,10 @@ impl OutputSurfaces {
         let task_box = WidgetBox::new(BoxOrientation::Horizontal, SPACING);
         let scroll = hex_toolkit::ScrolledWindow::new()?;
         configure_panel_scroll(&scroll)?;
+        scroll
+            .widget()
+            .get_style_context()?
+            .add_class("hex-task-strip")?;
         scroll.set_child(Some(OwnedWidget::new(task_box.clone())))?;
         let task_view = tasks::TaskView::default();
         tasks::connect_task_events(app, &task_box.widget(), key, task_view.input.clone())?;
@@ -1055,7 +1059,7 @@ impl App {
                 surface.place(self, monitor, &monitors)?;
                 surface.refresh_tasks(self, &snapshot, &task_metadata)?;
                 surface.refresh_navigation(self, &snapshot, &pager_windows, &monitors)?;
-                surface.refresh_applications(self)?;
+                surface.refresh_applications(self, observation.pointer)?;
                 surface.refresh_launchers(self)?;
                 surface.refresh_files(self)?;
                 surface.prepare_tray_retirement(self);

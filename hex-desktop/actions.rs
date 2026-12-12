@@ -3100,6 +3100,7 @@ impl Actions {
     ) -> Result<Option<super::backdrop_resources::Prepared>> {
         use super::backdrop::{Color, ColorStyle, ImageStyle};
         use crate::xfconf::XfconfValue as V;
+        let default_color = fallback.eq_ignore_ascii_case("#253b53");
         let parsed = crate::color::GdkRgba::parse(fallback)?;
         let fallback = Color::new([parsed.red, parsed.green, parsed.blue, parsed.alpha])?;
         let white = Color::new([1.0; 4])?;
@@ -3114,7 +3115,13 @@ impl Actions {
             let mut colors = [fallback; 2];
             let mut image_style = ImageStyle::None;
             let mut image = None;
+            let mut verano = default_color
+                && self.policy.backdrop(&view.output).is_none()
+                && span_canvas.is_none();
             if let Some(prefix) = self.backdrop_prefix(&view.output) {
+                verano &= ["last-image", "image-style", "color-style", "rgba1", "rgba2"]
+                    .iter()
+                    .all(|key| self.configured(&format!("{prefix}/{key}")).is_none());
                 if let Some(V::I32(value)) = self.configured(&format!("{prefix}/color-style")) {
                     color_style = ColorStyle::try_from(*value)?;
                     colors = [white; 2];
@@ -3164,7 +3171,11 @@ impl Actions {
                     };
                 }
             }
+            if verano {
+                image_style = ImageStyle::Zoomed;
+            }
             inputs.push(super::backdrop_resources::Input {
+                verano,
                 key: view.key.clone(),
                 primary_index: if view.primary {
                     self.backdrop_outputs

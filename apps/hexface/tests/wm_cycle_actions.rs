@@ -303,17 +303,18 @@ fn task_view_has_a_dedicated_shortcut_and_keeps_explicit_overrides() {
 }
 
 #[test]
-fn miniatures_have_rounded_corners_and_only_the_selected_one_has_a_teal_edge() {
+fn miniatures_have_rounded_corners_and_only_the_selected_one_has_an_accent_edge() {
     use hexface::geometry::PixelDimensions;
     use hexface::panel_navigation::artwork::*;
+    let accent = hexface::panel_navigation::verano::current().highlight();
     for (w, h) in [(58, 33), (196, 110), (293, 165)] {
         let size = PixelDimensions::new(w, h).unwrap();
         let image = landscape(size, false).unwrap();
         let selected = miniature(size, true, &image).unwrap();
         let other = miniature(size, false, &image).unwrap();
         assert_eq!(selected.pixel(0, 0).unwrap().alpha, 0);
-        assert_eq!(selected.pixel(w / 2, 0), Some(TEAL));
-        assert_ne!(other.pixel(w / 2, 0), Some(TEAL));
+        assert_eq!(selected.pixel(w / 2, 0), Some(accent));
+        assert_ne!(other.pixel(w / 2, 0), Some(accent));
         assert_ne!(other.pixel(w / 2, 5), other.pixel(w / 2, h - 5));
     }
 }

@@ -10,6 +10,7 @@ use std::io;
 use std::time::Duration;
 
 pub mod artwork;
+pub mod verano;
 pub const TASK_VIEW_MESSAGE: &[u8] = b"_HEXFACE_TASK_VIEW";
 pub const MAX_PAGER_ROWS: u32 = 50;
 pub const HOVER_DELAY: Duration = Duration::from_millis(500);

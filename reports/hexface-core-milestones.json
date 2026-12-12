@@ -1934,17 +1934,17 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "b6f0d5335986570d224a48858cb612e1df834cb66ffbd21b64e875bfe8a98979",
+      "sha256": "eb499aa02cde7ff63b427dec803e5ba790f4fe5f6fc8ff57cc330ca89a893c6d",
       "anchors": [
         {
-          "line": 614,
+          "line": 619,
           "text": "if let Some(binding) = &app.icon_preference {"
         }
       ]
     },
     "hex-desktop/actions.rs": {
       "path": "hex-desktop/actions.rs",
-      "sha256": "fc49bed5f097bb5e0721ee2708ca92607c21c069537263f8c0a9a3e9f407e4af",
+      "sha256": "f57beb27e0f9ec281ff2d83023baea098a12076ddf2c5cab3f3ee119d05f2dc0",
       "anchors": [
         {
           "line": 815,

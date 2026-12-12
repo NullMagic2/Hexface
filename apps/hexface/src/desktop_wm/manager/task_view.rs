@@ -1,7 +1,10 @@
 //! Task View belongs to the WM. Input, workspace changes and previews all
 //! refer to the same live client set. Closing drops the grab and all images.
 use super::*;
-use crate::panel_navigation::artwork::{self, SLATE, TEAL, card};
+use crate::panel_navigation::{
+    artwork::{self, SLATE, card},
+    verano,
+};
 use crate::wm_actions::WmAction;
 const LIGHT: RgbaPixel = RgbaPixel::new(241, 248, 255, 255);
 const BLUE: RgbaPixel = RgbaPixel::new(35, 62, 90, 255);
@@ -40,6 +43,7 @@ pub(super) struct Overview {
     count: u32,
     current: u32,
     ids: Vec<(u32, u32)>,
+    background: CpuSurface,
     frame: CpuSurface,
     color: String,
     dirty: bool,
@@ -189,6 +193,7 @@ impl DesktopWindowManager {
             count: self.workspace_count,
             current: self.workspace,
             ids,
+            background: frame.clone(),
             frame,
             color: self
                 .overview_preferences
@@ -319,7 +324,7 @@ impl DesktopWindowManager {
         let w = v.bounds.width();
         let h = v.bounds.height();
         if !v.hits.is_empty() {
-            v.frame = artwork::landscape(v.frame.dimensions(), true)?;
+            v.frame.clone_from(&v.background);
         }
         v.hits.clear();
         let font = (v.scale.snap_edge(18)? as u32)
@@ -366,7 +371,11 @@ impl DesktopWindowManager {
                     tile,
                     Some(&image),
                     BLUE,
-                    if active { TEAL } else { SLATE },
+                    if active {
+                        verano::current().highlight()
+                    } else {
+                        SLATE
+                    },
                     if active {
                         (cw as f32 / 60.).max(2.)
                     } else {
@@ -438,7 +447,7 @@ impl DesktopWindowManager {
                 target: Target::Task(id),
             });
             let mark = if v.pressed.is_some_and(|(t, _, _)| t == Target::Task(id)) {
-                TEAL
+                verano::current().highlight()
             } else {
                 SLATE
             };

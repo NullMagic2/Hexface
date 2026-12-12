@@ -329,59 +329,59 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "b6f0d5335986570d224a48858cb612e1df834cb66ffbd21b64e875bfe8a98979",
+      "sha256": "eb499aa02cde7ff63b427dec803e5ba790f4fe5f6fc8ff57cc330ca89a893c6d",
       "anchors": [
         {
           "text": "role = \"applications\";",
-          "line": 190
+          "line": 195
         },
         {
           "text": "app.report(app.poll_finders());",
-          "line": 619
+          "line": 624
         },
         {
           "text": "fn error_dialog(self: &Rc<Self>, message: &str) {",
-          "line": 774
+          "line": 779
         },
         {
           "text": "window.set_startup_id(Some(startup_id))",
-          "line": 822
+          "line": 827
         },
         {
           "text": "settings_access::prepare(&window, root)?;",
-          "line": 830
+          "line": 835
         },
         {
           "text": "let window = Window::with_environment(&self.runtime.window_environment())?;",
-          "line": 813
+          "line": 818
         },
         {
           "text": "settings_access::fit(&window, &self.display)?;",
-          "line": 815
+          "line": 820
         },
         {
           "text": ".wait_future(window.set_startup_id(Some(startup_id)), NATIVE_TIMEOUT)??;",
-          "line": 822
+          "line": 827
         },
         {
           "text": "match host.tick(&app) {",
-          "line": 668
+          "line": 673
         },
         {
           "text": "fn error_for(self: &Rc<Self>, message: &str, parent: Option<&Window>) {",
-          "line": 778
+          "line": 783
         },
         {
-          "text": ".finder-selected { background-color: #c4dcf6; color: #102440; border-color: #3584e4; }",
-          "line": 95
+          "text": ".finder-selected { background-color: @active; color: #102440; border-color: @focus; }",
+          "line": 100
         },
         {
-          "text": "tooltip { background-color: #f9fafb; color: #17202e; font-size: 14px; border: 1px solid #c9d1dc; padding: 6px 8px; }",
-          "line": 110
+          "text": "tooltip { background-color: @menu; color: #17202e; font-size: 14px; border: 1px solid #c9d1dc; padding: 6px 8px; }",
+          "line": 115
         },
         {
           "text": "(\"Run Program…\", \"run-program\"),",
-          "line": 875
+          "line": 880
         }
       ]
     },

@@ -95,6 +95,9 @@ def worker(root, display, duration):
 def main():
     parser = argparse.ArgumentParser(description="Run the Rust Hexface desktop in an isolated development display.")
     parser.add_argument("--duration", type=int, default=60, help="demo lifetime in seconds (default 60)")
+    parser.add_argument("--verano", choices=("ocaso", "brisa", "mango"), default="ocaso",
+                        help="Verano wallpaper and panel palette (default ocaso)")
+    parser.add_argument("--software", action="store_true", help="render with Mesa Lavapipe in the isolated demo")
     parser.add_argument("--headless", action="store_true", help="use Xvfb instead of a visible Xephyr window")
     parser.add_argument("--build", action="store_true", help="build against the installed SDK first")
     parser.add_argument("--worker-root", type=Path, help=argparse.SUPPRESS)
@@ -109,6 +112,9 @@ def main():
         subprocess.run(["/usr/bin/python3", str(ROOT / "tools/build_hexface.py")],
                        cwd=ROOT, env=build_env, check=True)
     verify_build()
+    lavapipe = Path("/usr/share/vulkan/icd.d/lvp_icd.json")
+    if args.software and not lavapipe.is_file():
+        parser.error("--software requires Mesa Lavapipe")
     if not args.headless and not os.environ.get("DISPLAY"):
         raise RuntimeError("Xephyr needs the parent DISPLAY; use --headless for Xvfb")
     with tempfile.TemporaryDirectory(prefix="hexface-demo-") as directory:
@@ -135,10 +141,14 @@ def main():
                     raise RuntimeError("Private X11 display failed: " + (root / "display.log").read_text()[-LOG_TAIL:])
                 display = ":" + number
                 env = {"PATH": "/usr/bin:/bin", "HOME": str(root), "DISPLAY": display,
+                       "HEXFACE_VERANO": args.verano,
                        "XDG_CONFIG_HOME": str(root / "config"), "XDG_CONFIG_DIRS": str(root / "system-config"),
                        "XDG_DATA_HOME": str(root / "data"), "XDG_CACHE_HOME": str(root / "cache"),
                        "XDG_STATE_HOME": str(root / "state"), "XDG_RUNTIME_DIR": str(root / "runtime"),
                        "XAUTHORITY": str(root / "no-authority")}
+                if args.software or (args.headless and lavapipe.is_file()):
+                    env.update(VK_DRIVER_FILES=str(lavapipe), VK_ICD_FILENAMES=str(lavapipe),
+                               LIBGL_ALWAYS_SOFTWARE="1", LP_NUM_THREADS="4")
                 print(f"Running {PROGRAM} on private {display} for {args.duration}s", flush=True)
                 session = subprocess.Popen(["/usr/bin/dbus-run-session", "--", "/usr/bin/python3", str(Path(__file__).resolve()),
                                             "--worker-root", str(root), "--worker-display", display,

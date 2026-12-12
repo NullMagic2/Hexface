@@ -523,7 +523,7 @@ impl App {
         let preferences = self.component_preferences()?;
         if self.preferences.borrow().as_ref() != Some(&preferences) {
             self.provider.load_from_data(
-                &STYLE.replace("#253b53", &preferences.desktop_color),
+                &session_style().replace("#253b53", &preferences.desktop_color),
                 STYLE_PRIORITY,
             )?;
             self.preferences.replace(Some(preferences));

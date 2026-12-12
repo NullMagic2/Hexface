@@ -241,10 +241,16 @@ impl Host {
                 }
                 let output = outputs.iter().find(|o| o.global == ticket.output);
                 let popup_background = self.interaction.popup_background(ticket.surface);
-                let image = output
-                    .and_then(|o| self.policy.backdrops.get(&o.name))
-                    .and_then(|b| b.current.as_ref())
-                    .and_then(|path| self.images.get(path));
+                let backdrop = output.and_then(|o| self.policy.backdrop(&o.name));
+                let image = match backdrop {
+                    Some(b) => b.current.as_ref().and_then(|path| self.images.get(path)),
+                    None if popup_background.is_none()
+                        && self.background == RgbaPixel::new(0x25, 0x3b, 0x53, 255) =>
+                    {
+                        crate::panel_navigation::verano::image()
+                    }
+                    None => None,
+                };
                 let receipt = self.client.color_receipt(ticket)?;
                 let mut frame = super::wayland_color::render(
                     ticket,

@@ -1,13 +1,12 @@
 //! Shared scenery, borders and panel symbols for the native shell and WM.
 use crate::geometry::{PixelDimensions, PixelRect};
 use crate::surface::{CpuSurface, RgbaPixel as Color};
-type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
-pub const TEAL: Color = Color::new(40, 223, 213, 255);
+pub(super) type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+use super::verano::{self, StartState};
 pub const SLATE: Color = Color::new(122, 150, 176, 255);
 const INK: Color = Color::new(20, 38, 60, 255);
-const ACCENT: Color = Color::new(0, 135, 137, 255);
 
-fn mix(a: Color, b: Color, v: f32) -> Color {
+pub(super) fn mix(a: Color, b: Color, v: f32) -> Color {
     let t = v.clamp(0., 1.);
     let ch = |a: u8, b: u8| (a as f32 + (b as f32 - a as f32) * t).round() as u8;
     Color::new(
@@ -32,6 +31,9 @@ pub fn wallpaper(size: PixelDimensions, color: &str) -> Result<CpuSurface> {
 }
 
 pub fn landscape(size: PixelDimensions, dark: bool) -> Result<CpuSurface> {
+    if let Ok(out) = verano::render(size, dark) {
+        return Ok(out);
+    }
     let mut pixels = CpuSurface::new(size, INK)?;
     let h = size.height() as f32;
     let mut columns = Vec::with_capacity(size.width() as usize);
@@ -154,7 +156,11 @@ pub fn miniature(size: PixelDimensions, active: bool, scene: &CpuSurface) -> Res
         size.bounds(),
         Some(scene),
         INK,
-        if active { TEAL } else { SLATE },
+        if active {
+            verano::current().highlight()
+        } else {
+            SLATE
+        },
         if active { 2. } else { 1. },
         5.,
     )?;
@@ -163,7 +169,7 @@ pub fn miniature(size: PixelDimensions, active: bool, scene: &CpuSurface) -> Res
 
 #[derive(Clone, Copy)]
 pub enum Symbol {
-    Start,
+    Start(StartState),
     Tasks,
     Desktop,
     Restore,
@@ -187,16 +193,17 @@ pub fn symbol(kind: Symbol, size: u32) -> Result<CpuSurface> {
                 let box_d = |lx, ly, w, h, r| distance(px - lx, py - ly, w, h, r);
                 let stroke = |d: f32| (-1.8..=0.).contains(&d);
                 let mark = match kind {
-                    Symbol::Start => {
-                        let d = dx.abs().max(dx.abs() * 0.5 + dy.abs() * 0.866);
-                        (7.5..9.65).contains(&d).then_some(ACCENT)
-                    }
+                    Symbol::Start(state) => verano::current().logo(dx, dy, state),
                     Symbol::Tasks | Symbol::Restore => {
                         let front = box_d(1., 6., 16., 16., 3.);
                         if stroke(front) {
                             Some(INK)
                         } else if front > 0. && stroke(box_d(6., 1., 16., 16., 3.)) {
-                            Some(if dx > 5. && dy < 0. { INK } else { ACCENT })
+                            Some(if dx > 5. && dy < 0. {
+                                INK
+                            } else {
+                                verano::current().highlight()
+                            })
                         } else {
                             None
                         }
@@ -212,14 +219,14 @@ pub fn symbol(kind: Symbol, size: u32) -> Result<CpuSurface> {
                     Symbol::Folder => {
                         if box_d(1., 7., 22., 14., 2.) <= 0. {
                             Some(mix(
-                                Color::new(255, 210, 79, 255),
-                                Color::new(248, 161, 16, 255),
+                                Color::new(194, 154, 255, 255),
+                                Color::new(155, 112, 244, 255),
                                 py / 24.,
                             ))
                         } else if box_d(1., 3., 10., 9., 2.) <= 0.
                             || box_d(1., 5., 21., 9., 2.) <= 0.
                         {
-                            Some(Color::new(236, 147, 17, 255))
+                            Some(Color::new(136, 83, 217, 255))
                         } else {
                             None
                         }
@@ -243,8 +250,8 @@ pub fn symbol(kind: Symbol, size: u32) -> Result<CpuSurface> {
                             Some(Color::WHITE)
                         } else {
                             Some(mix(
-                                Color::new(0, 190, 208, 255),
-                                Color::new(51, 65, 190, 255),
+                                Color::new(109, 208, 255, 255),
+                                Color::new(57, 150, 238, 255),
                                 py / 24.,
                             ))
                         }

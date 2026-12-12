@@ -329,81 +329,81 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "44cde62050077e9ce21d2b1d719b5ec8cca126eb67dcabb60f7445e30268ae2f",
+      "sha256": "d842abec0347f6b79007c5869a079fb799f0509b015fcc52df2daf11c78a6035",
       "anchors": [
         {
           "text": "role = \"applications\";",
-          "line": 176
+          "line": 182
         },
         {
           "text": "app.report(app.poll_finders());",
-          "line": 557
+          "line": 573
         },
         {
           "text": "fn error_dialog(self: &Rc<Self>, message: &str) {",
-          "line": 712
+          "line": 728
         },
         {
           "text": "window.set_startup_id(Some(startup_id))",
-          "line": 760
+          "line": 776
         },
         {
           "text": "settings_access::prepare(&window, root)?;",
-          "line": 768
+          "line": 784
         },
         {
           "text": "let window = Window::with_environment(&self.runtime.window_environment())?;",
-          "line": 751
+          "line": 767
         },
         {
           "text": "settings_access::fit(&window, &self.display)?;",
-          "line": 753
+          "line": 769
         },
         {
           "text": ".wait_future(window.set_startup_id(Some(startup_id)), NATIVE_TIMEOUT)??;",
-          "line": 760
+          "line": 776
         },
         {
           "text": "match host.tick(&app) {",
-          "line": 606
+          "line": 622
         },
         {
           "text": "fn error_for(self: &Rc<Self>, message: &str, parent: Option<&Window>) {",
-          "line": 716
+          "line": 732
         },
         {
           "text": ".finder-selected { background-color: #c4dcf6; color: #102440; border-color: #3584e4; }",
-          "line": 88
+          "line": 90
         },
         {
           "text": "tooltip { background-color: #f9fafb; color: #17202e; font-size: 14px; border: 1px solid #c9d1dc; padding: 6px 8px; }",
-          "line": 101
+          "line": 103
         },
         {
           "text": "(\"Run Program…\", \"run-program\"),",
-          "line": 813
+          "line": 829
         }
       ]
     },
     "apps/hexface/tests/desktop_ui_native.rs": {
       "path": "apps/hexface/tests/desktop_ui_native.rs",
-      "sha256": "ac92e65b2752340d751e418215841dcbccbc0293f58578a8b2e834540a545307",
+      "sha256": "c31a4f8181b747e327bb6972668771e5ef876bfc87caad4c745a9ad5420b4cc6",
       "anchors": [
         {
           "text": "let _app = spawn(&f, \"--applications\", &state);",
-          "line": 418
+          "line": 420
         },
         {
           "text": ".find(|w| w[\"name\"] == \"application-search\")",
-          "line": 430
+          "line": 432
         },
         {
           "text": ".any(|w| w[\"name\"] == \"application-search\" && w[\"text\"] == text)",
-          "line": 460
+          "line": 462
         },
         {
           "text": "fn moved_scrolled_launcher_keeps_input_and_reaches_surviving_workarea_after_output_removal() {",
-          "line": 395
+          "line": 397
         }
       ]
     },

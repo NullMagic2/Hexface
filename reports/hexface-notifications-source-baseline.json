@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "component": "hexface-notications",
+  "component": "hexface-notifications",
   "upstream": "xfce4-notifyd",
   "download_date": "2026-12-12",
   "baseline": {
@@ -256,18 +256,12 @@
   },
   "current_implementation": {
     "contracts_total": 48,
-    "implemented": 0,
-    "partial": 23,
+    "implemented": 6,
+    "partial": 17,
     "gap": 25,
-    "implementation_percent": 23.958333,
+    "implementation_percent": 30.208333,
     "testing_counts": false,
     "partial_contracts": [
-      "NT01",
-      "NT02",
-      "NT03",
-      "NT04",
-      "NT05",
-      "NT06",
       "NT07",
       "NT08",
       "NT09",
@@ -286,10 +280,19 @@
       "NT46",
       "NT47"
     ],
-    "implemented_contracts": [],
-    "standalone_binary": false,
+    "implemented_contracts": [
+      "NT01",
+      "NT02",
+      "NT03",
+      "NT04",
+      "NT05",
+      "NT06"
+    ],
+    "standalone_binary": true,
     "existing_path": "apps/xfce_session/notifications.rs",
-    "session_option": "--notifications"
+    "session_option": "--notifications",
+    "entry_point": "hexface-notifications/main.rs",
+    "implementation_commit": "0c9f0126e2c968395193356b27bc36aeea6bf10e"
   },
   "implementation_credit_from_source_acquisition_or_testing": 0,
   "files": [

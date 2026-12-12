@@ -369,13 +369,14 @@
       "sdk_manifest_sha256": "29f6589695e57e9e25b0b3d12b023a2ff1b11326953d471c88f1f90c85aaec38",
       "cargo_lock_sha256": "7763e3f3346a97becdd83c4f2209349130eb790a5aaf149037ddbab1a3f1f8a0",
       "binaries": {
-        "hextk-desktop-session": "e0e507eb193df1ec10135942fac8cc239cff5d0ec32a60fd7c81d2014948dd91",
-        "hextk-display-scaling": "fb71852f2011122a1034435086a2a8491ac0a0ff6c777650ab97af8836453acd",
-        "hexface-session-logout": "49a21245811e5c20d3311df6145b2ae1641e70a3af12acd3909f488c29c860e0",
-        "hexface-session-settings": "cddd4ac3e57876cc2f40132b763b1595eec53cdff6bb58eae66d5d3a94bbdf64",
-        "hex-desktop": "f13be3a7af66ec3056b2d994e7376312ea5639b258d0daa2ddb82fe818c33320",
-        "hex-desktop-settings": "41d543a2c9324b140fe4c2960bcb5672703be6ffe5a6c4d8e3181f8b2459e6ff",
-        "hex-appfinder": "60b4bb9bf169441cf6ac131c7661f1921511fd154c725c5e97ae2e0cd1070d4d"
+        "hextk-desktop-session": "cf7db7ac8166a55b4919cbcc1a90add02d8e429cd9005540eff9cbcc9e2c7f9e",
+        "hextk-display-scaling": "49491dfad4a4a1a50eaf515ea8c1471fc3e5ef46028575780d5d9705102671e4",
+        "hexface-session-logout": "c97f2ccecd7c1d442bbf61e4a469ed8a12bc1b14db6435389ae5bc3da378be12",
+        "hexface-session-settings": "d986d43f97b79bce9b25e6d76b36246169da64eb5177642c37d990190c989377",
+        "hex-desktop": "0cc74d58a41628daf59ab03eeb332b0b5ce21fd82058b82db48882276b0a1578",
+        "hex-desktop-settings": "d4824b55e97b4484832cfe4c5303d1b273ce2ef80c6e48201596b285d4bf5a02",
+        "hex-appfinder": "bfa85627219cf8ca9bde211f32f3b325dd01b91ad5e2870d2232d17ba2c49b7d",
+        "hexface-notifications": "89832f51dce3918e42257c01bd1a5d5350aa5ed56137406f210857b5e75e3ace"
       }
     },
     "release_size": {
@@ -392,13 +393,14 @@
       "sdk_manifest_sha256": "29f6589695e57e9e25b0b3d12b023a2ff1b11326953d471c88f1f90c85aaec38",
       "cargo_lock_sha256": "7763e3f3346a97becdd83c4f2209349130eb790a5aaf149037ddbab1a3f1f8a0",
       "binaries": {
-        "hextk-desktop-session": "91061cdbe26e9da91f185da04f57094bb5a87527cb743d009633a9f25fa78617",
-        "hextk-display-scaling": "693be76e9af59ef3757bd3d73692ac1f5e12f655e4098ce4263dfbec9b6165e3",
-        "hexface-session-logout": "d48c2abeb082a4d882704c5a793e235bfad45f5692d945f8570ef481331e6852",
-        "hexface-session-settings": "6cc778d4535bf34f9f193106d6a0b27d4446068f4170ae61faab8040e8baf7af",
-        "hex-desktop": "3bd7c8f21bbaf71804a78e80da905281ffa4d248ba463548403160ee41b0c204",
-        "hex-desktop-settings": "a41358a3337aff7b1323daeea6af5922b793d8f7d5c073cb36218660e9f1d276",
-        "hex-appfinder": "fbfb1b70cd01e3acda8560b5687ca10240b997a65be3b7c7e6b7e5d09172998f"
+        "hextk-desktop-session": "45e220e3370a2908ee2829e4622e7332f768657ca1590b59d6af47d2d6ad3118",
+        "hextk-display-scaling": "69e7b842d6a8545f0e67a8fe37aa4f128378bd60b80cb8248dc9e6b91acc799f",
+        "hexface-session-logout": "8675c8b96077df8d12e57f85ae104b7e4553e885c3f559e5d84cd7c3fcf356a9",
+        "hexface-session-settings": "d4ab4bbeea8d423dacc30a97242b9ad4ee97da42f5bb090baf451da418546c1c",
+        "hex-desktop": "2a595c9379b523b91e8f98d95e42af902a652195a4c0cd4d287013dd937ec0a4",
+        "hex-desktop-settings": "5267768b24c852d3e7c750c1e4c9494597272dfa16404ced80dd61f563bfe3f0",
+        "hex-appfinder": "45796dec83db3f4bfd352aa022ce066724719103611cec503a53ee4e3208b0f6",
+        "hexface-notifications": "1f6cd78bb8ed83fb9354b718780c9c169915ea0e0d6143b43b3de42e5f477fdb"
       }
     },
     "hex-appfinder": {
@@ -429,19 +431,21 @@
         "python3 tools/run_wayland_fixture.py --sway \"$(command -v sway)\" -- python3 apps/hexface/tests/fixtures/appfinder_wayland.py target/debug/hex-appfinder --xwayland"
       ]
     },
-    "hexface-notications": {
-      "report": "reports/hexface-notications-milestones.html",
-      "source_manifest": "reports/hexface-notications-source-baseline.json",
+    "hexface-notifications": {
+      "report": "reports/hexface-notifications-milestones.html",
+      "source_manifest": "reports/hexface-notifications-source-baseline.json",
       "source": "xfce4-notifyd 0.9.7",
       "source_files_verified": 273,
       "planned_contracts": 48,
       "milestones": 8,
-      "implemented": 0,
-      "partial": 23,
+      "implemented": 6,
+      "partial": 17,
       "gap": 25,
-      "implementation_percent": 23.958333,
+      "implementation_percent": 30.208333,
       "testing_credit": 0,
-      "scope": "Static review of the upstream sources and the current X11 session host. Standalone implementation and acceptance remain pending."
+      "scope": "M01 on private X11 displays and session buses with the installed HexTk SDK. Live login and native Wayland remain separate.",
+      "implementation_commit": "0c9f0126e2c968395193356b27bc36aeea6bf10e",
+      "command": "/usr/bin/python3 hexface-notifications/test_service.py target/debug/hexface-notifications"
     }
   },
   "historical_validation_note": "The original build hashes, 354 development acceptance passes and 22 relocation checks below predate the native menu/UI follow-up. They were not all rerun for that follow-up; current scoped checks are recorded separately."

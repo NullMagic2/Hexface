@@ -568,23 +568,23 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "44cde62050077e9ce21d2b1d719b5ec8cca126eb67dcabb60f7445e30268ae2f",
+      "sha256": "d842abec0347f6b79007c5869a079fb799f0509b015fcc52df2daf11c78a6035",
       "anchors": [
         {
           "text": "app.session_application.connect_query_end(move |_| {",
-          "line": 536
+          "line": 546
         },
         {
           "text": "hex_toolkit::wm_session::request_save(app.display.get_name())",
-          "line": 539
+          "line": 549
         },
         {
           "text": "--session-backend",
-          "line": 193
+          "line": 200
         },
         {
           "text": "HEXFACE_SESSION_MANAGED",
-          "line": 353
+          "line": 361
         }
       ]
     },
@@ -4539,11 +4539,11 @@
     },
     "apps/hexface/tests/desktop_ui_native.rs": {
       "path": "apps/hexface/tests/desktop_ui_native.rs",
-      "sha256": "ac92e65b2752340d751e418215841dcbccbc0293f58578a8b2e834540a545307",
+      "sha256": "c31a4f8181b747e327bb6972668771e5ef876bfc87caad4c745a9ad5420b4cc6",
       "anchors": [
         {
           "text": "fn session_saved_and_general_forms_follow_mixed_outputs_removal_and_profile_replacement()",
-          "line": 553
+          "line": 555
         },
         {
           "text": "fn all_fifteen_dialog_roles_follow_one_policy_at_five_densities_with_reachable_frames_and_pixels()",

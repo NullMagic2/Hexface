@@ -7746,7 +7746,7 @@
     }
   ],
   "files": {
-    "apps/hexface/Cargo.toml": "edddbf28cfaa7cd822f48397065f218ecfb5e5dbe6dca09bc8654bc9e65bbf7d",
+    "apps/hexface/Cargo.toml": "1707d89bcb6b44c331cd7e46272e7de967fd9c78f26cff9625c70e21a3db7d73",
     "apps/hexface/src/compositor/color.rs": "5befa80fb37da3d39298e7197cea96050f4d54669bc0bd73a69fe4ac205240cc",
     "apps/hexface/src/desktop_preferences_main.rs": "3dc369f50c69bb7599ad9978ed5431a84aba6afd3d82a44e80296ec5ae2e8b62",
     "apps/hexface/src/display_scaling.rs": "7573427ca2ffc02e0d8773c68e5b187a85f59f837c56d07dfce641ccb04e6bb6",
@@ -7918,7 +7918,7 @@
     "src/desktop_installation.rs": "0abc34de26cf3e8ab02f64840497aee00bd334fae25367489517dff816e424bd",
     "tests/test_hex_desktop_qualification.py": "dd739a7de596249ea14ab66fcaf2a077d0e4e491d31842c0398a6a15e1cdb5ea",
     "tests/test_hexface_sdk_cache.py": "a8c3e4f53da287f76e9927f769d24a31615db83f7b79c25d4dddd53babe85f87",
-    "tools/build_hexface.py": "d235f17ab6bde6c65582c23661a186f5268feff9982409a5787a554245b72084",
+    "tools/build_hexface.py": "e694d675edf09c5398c3da4516f565d0ecbe28d3f0d56068ad5efefb82588098",
     "tools/qualify_hex_desktop.py": "650a3f0d50b7d1f1e0bed31706a6b263ec3b7080ef98f39759ea65d5ed96eb71",
     "tools/run_wayland_fixture.py": "6d09443640383cb99ab69e02ba904bc449514eb164603ffdb5b12f841655e01a"
   },

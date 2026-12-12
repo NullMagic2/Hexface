@@ -100,6 +100,7 @@ These views cover session preferences, saved sessions, application autostart, an
 
 | Folder | Responsibility |
 | --- | --- |
+| `hex-appfinder/` | Application finder roadmap, source inventory and planned Rust component |
 | `hex-desktop/` | Desktop-only process, command service, X11 ownership and native Wayland background/output adapters |
 | `hexface-session/` | Native session authority, application protocols, startup, save/restore, system policy, settings, capabilities, and deployment |
 | `apps/hexface/` | Rust application package, desktop policies, compositor, and executable entry points |
@@ -111,7 +112,7 @@ These views cover session preferences, saved sessions, application autostart, an
 
 The [X11 and Wayland roadmap](reports/xfce-rust-behavior-matrix.html#platform-roadmap) tracks the two backends independently. Wayland is the long-term primary target. X11 remains a supported login choice. XWayland compatibility has its own checks.
 
-Read the [session milestone report](reports/hexface-session-milestones.html) and [desktop behavior matrix](reports/xfce-rust-behavior-matrix.html) for the current scope. The [hex-desktop milestones](reports/hex-desktop-milestones.html) map the xfdesktop replacement and native Wayland prerequisites. Download/open the HTML reports locally to use their filters.
+Read the [session milestone report](reports/hexface-session-milestones.html) and [desktop behavior matrix](reports/xfce-rust-behavior-matrix.html) for the current scope. The [hex-desktop milestones](reports/hex-desktop-milestones.html) map the xfdesktop replacement and native Wayland prerequisites. The [hex-appfinder milestones](reports/hex-appfinder-milestones.html) cover application search, Run mode and custom actions. Open the HTML reports locally to use their filters.
 
 ## License
 

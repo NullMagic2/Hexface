@@ -1,0 +1,1233 @@
+{
+  "schema_version": 1,
+  "component": "hex-appfinder",
+  "upstream": "xfce4-appfinder",
+  "download_date": "2026-12-12",
+  "baseline": {
+    "id": "appfinder",
+    "directory": "xfce4-appfinder-4.20.0",
+    "version": "4.20.0",
+    "root": "reference/upstream/xfce4-appfinder-4.20.0",
+    "archive": "reference/downloads/xfce4-appfinder-4.20.0.tar.bz2",
+    "archive_sha256": "82ca82f77dc83e285db45438c2fe31df445148aa986ffebf2faabee4af9e7304",
+    "url": "https://archive.xfce.org/src/xfce/xfce4-appfinder/4.20/xfce4-appfinder-4.20.0.tar.bz2"
+  },
+  "official_release_index": "https://archive.xfce.org/src/xfce/xfce4-appfinder/4.20/",
+  "selection_reason": "Published 4.20 series release matching the existing Hexface source generation.",
+  "transport": "Official Xfce HTTPS release archive redirected to archive.al-us.xfce.org. SHA-256 pins the downloaded bytes. Detached signature verification was not performed.",
+  "archive_bytes": 732262,
+  "extraction": "Only regular source files were copied. All extracted files were compared byte for byte with the archive. No upstream build scripts ran.",
+  "license_reference": "COPYING and src/main.c, GPL version 2 or later for the main program. Individual source notices apply.",
+  "upstream_build_requirements": {
+    "glib-2.0": "2.72.0",
+    "gthread-2.0": "2.72.0",
+    "gtk+-3.0": "3.24.0",
+    "gio-2.0": "2.72.0",
+    "libxfce4ui-2": "4.18.0",
+    "libxfce4util-1.0": "4.18.0",
+    "garcon-1": "4.18.0",
+    "libxfconf-0": "4.18.0"
+  },
+  "entry_points": [
+    "xfce4-appfinder",
+    "xfrun4"
+  ],
+  "desktop_files": [
+    "data/xfce4-appfinder.desktop.in",
+    "data/xfce4-run.desktop.in"
+  ],
+  "options": [
+    "--collapsed",
+    "--version",
+    "--replace",
+    "--quit",
+    "--disable-server",
+    "--toggle-window",
+    "--daemon"
+  ],
+  "dbus_interfaces": [
+    {
+      "service": "org.xfce.Appfinder",
+      "interface": "org.xfce.Appfinder",
+      "path": "/org/xfce/Appfinder",
+      "bus": "session",
+      "source": "src/appfinder-gdbus.c",
+      "methods": [
+        {
+          "name": "OpenWindow",
+          "input_signature": "bs",
+          "output_signature": ""
+        },
+        {
+          "name": "ToggleWindow",
+          "input_signature": "bs",
+          "output_signature": ""
+        },
+        {
+          "name": "Quit",
+          "input_signature": "",
+          "output_signature": ""
+        }
+      ]
+    }
+  ],
+  "xfconf": {
+    "channel": "xfce4-appfinder",
+    "literal_properties": [
+      "/actions",
+      "/always-center",
+      "/category-icon-size",
+      "/close-on-focus-lost",
+      "/disable-completion",
+      "/enable-service",
+      "/generic-names",
+      "/hide-category-pane",
+      "/hide-window-decorations",
+      "/icon-view",
+      "/item-icon-size",
+      "/last/category",
+      "/last/pane-position",
+      "/last/window-height",
+      "/last/window-width",
+      "/remember-category",
+      "/single-click-execute",
+      "/single-window",
+      "/sort-by-frecency",
+      "/text-beside-icons"
+    ],
+    "actions": "/actions/action-{id}/{type,pattern,command,save}"
+  },
+  "storage": {
+    "history": "XDG_CACHE_HOME/xfce4/appfinder/history",
+    "bookmarks": "XDG_CONFIG_HOME/xfce4/appfinder/bookmarks",
+    "frecency": "XDG_CACHE_HOME/xfce4/appfinder/frecency"
+  },
+  "current_implementation": {
+    "contracts_total": 48,
+    "implemented": 0,
+    "partial": 18,
+    "gap": 30,
+    "implementation_percent": 18.75,
+    "testing_counts": false,
+    "partial_contracts": [
+      "AF01",
+      "AF02",
+      "AF07",
+      "AF13",
+      "AF15",
+      "AF17",
+      "AF19",
+      "AF21",
+      "AF24",
+      "AF25",
+      "AF26",
+      "AF28",
+      "AF29",
+      "AF30",
+      "AF43",
+      "AF44",
+      "AF45",
+      "AF47"
+    ],
+    "standalone_binary": false,
+    "existing_path": "apps/xfce_session/launcher.rs"
+  },
+  "implementation_credit_from_source_acquisition_or_testing": 0,
+  "files": [
+    {
+      "path": "xfce4-appfinder-4.20.0/ABOUT-NLS",
+      "bytes": 94012,
+      "sha256": "39004a6f74a9a482bb70af3d17ba0d3ac32964e666302160dc8e6590eb1a35b8"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/AUTHORS",
+      "bytes": 135,
+      "sha256": "67261278cb572920e3f125e66e6ebbd4e992ed5f4e01f2e018cba04779998de4"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/COPYING",
+      "bytes": 18092,
+      "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/ChangeLog",
+      "bytes": 689380,
+      "sha256": "43bd17967d79a49ab44bb5133e8fa78974e7b7ed6a21b9799066f28de0a548ec"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/Makefile.am",
+      "bytes": 579,
+      "sha256": "e3563d7771bb754c1740d8d40417a2cbd7e722e2bf541f05ca796fe35b77cc52"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/Makefile.in",
+      "bytes": 28693,
+      "sha256": "2e129645e66657e068139b99068ed4f27a1fc30af5d1295935b671f39334c94c"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/NEWS",
+      "bytes": 21230,
+      "sha256": "b167bd5360dfea2cbc9ba4a995dddf838e0b8d33aa94ca2a29f5c6cdc33e59b5"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/README.md",
+      "bytes": 1444,
+      "sha256": "1fe0e309de85707f0e83baada55b9a4f5447483a4485c9660cad65fbc2f4480b"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/TODO",
+      "bytes": 44,
+      "sha256": "788e759c028783830c2584c1f85e06f39687273294d720fbe9788e5dffb0a691"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/aclocal.m4",
+      "bytes": 85464,
+      "sha256": "f7a9500c69c8026036ac35c9385f70ca134d784add56a6ffd8ea68eb7a4f684b"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/compile",
+      "bytes": 7400,
+      "sha256": "c207b390aac6323062b982214a6c63448e53e6911107993abe96f35fe7a30a18"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/config.guess",
+      "bytes": 49482,
+      "sha256": "cf610daf8afdedbf2110abd79bdd4121d59080cab5ec46deaf67f97273bb6bda"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/config.h.in",
+      "bytes": 3029,
+      "sha256": "5e996a1369c4be36eba77b07f4b28cdc7cc25d1ade0480dac9c2c3a8a9215548"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/config.rpath",
+      "bytes": 18574,
+      "sha256": "b522487f9c47661d321367d133f3d41247dd16d435f2d4b9c643dee95bf65eee"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/config.sub",
+      "bytes": 35406,
+      "sha256": "deb02c26f43b2ea64276c9ede77ec0f53d08e6256710f3c0a12275712085c348"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/configure",
+      "bytes": 593420,
+      "sha256": "6e9d8057395e2f359318c9b9117038d65af3967c0ad518d4c16089a2fc20794f"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/configure.ac",
+      "bytes": 3328,
+      "sha256": "0297111fb5bd760a7f6aa7469379b868e4bc06685d6cf41a443551c4f73b2a6f"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/data/Makefile.am",
+      "bytes": 883,
+      "sha256": "54a0418619b6a5e06a0bb705643d931dce9cf416048abc6fb01d9d8fed87a213"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/data/Makefile.in",
+      "bytes": 24776,
+      "sha256": "d9ef9f50db26005746a3d1d116b0bf5f8271975cf5645ccf57b6af6d634ab9a4"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/data/icons/128x128/Makefile.am",
+      "bytes": 123,
+      "sha256": "5a36ec680fb6230037719df1278548266c1f5c11af5dd4e09640e7ca3330ac5f"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/data/icons/128x128/Makefile.in",
+      "bytes": 16646,
+      "sha256": "0717fecdcabedc0fd0dc30d23d055dbd5206fc8898e59756ec2d976c998416df"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/data/icons/128x128/org.xfce.appfinder.png",
+      "bytes": 5461,
+      "sha256": "e3cde9ef5839d086bd2f66039705730df17314862851968c3754600c40489bbb"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/data/icons/16x16/Makefile.am",
+      "bytes": 121,
+      "sha256": "b64b53336d2135fb72e3edbc76bb548df375e160e93e3f5b99691f77144b009d"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/data/icons/16x16/Makefile.in",
+      "bytes": 16638,
+      "sha256": "4a245ff381a0786c694aa21eb358fc9efdf034f12f4b9110efa32c68fbd04a3c"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/data/icons/16x16/org.xfce.appfinder.png",
+      "bytes": 796,
+      "sha256": "301168ec52d3cc258eca8e584d1eca76bece50638322e4150d99ed70bf86c5ef"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/data/icons/24x24/Makefile.am",
+      "bytes": 121,
+      "sha256": "9d9dfafa84210ca22a6a771ecfcd9925865d04d3efcdc456c15f73f4e500c6e9"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/data/icons/24x24/Makefile.in",
+      "bytes": 16638,
+      "sha256": "0054422a64178fdfbb96a3af34d15b8f21b7d1993bdd6db1dc5dd907782b265c"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/data/icons/24x24/org.xfce.appfinder.png",
+      "bytes": 1071,
+      "sha256": "9e04e8e2771a0714925c335e1dabe16e1d986573af1ba0d19f52af4e39c51629"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/data/icons/32x32/Makefile.am",
+      "bytes": 121,
+      "sha256": "f7c3da885911680d4bff8efa2441b9efc3fffd122e59a40254609cab5582a348"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/data/icons/32x32/Makefile.in",
+      "bytes": 16638,
+      "sha256": "7b51ee4b90517b7ae8f323c51df9218118c7844c8e42708b36f7e28ea60151bc"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/data/icons/32x32/org.xfce.appfinder.png",
+      "bytes": 1332,
+      "sha256": "8969f28e7cb2044d2221e34044747a5875f634e1c4ad8edc261834da92c016ba"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/data/icons/48x48/Makefile.am",
+      "bytes": 121,
+      "sha256": "45c7f3e4f32098a0bb1bd0e89badac3b1ee77abbecb3e918c587f1a237313abb"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/data/icons/48x48/Makefile.in",
+      "bytes": 16638,
+      "sha256": "9c1b242f1dce8ac95bdfdade687f80b8bd3d1f2226735f89bfbed4b17f353645"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/data/icons/48x48/org.xfce.appfinder.png",
+      "bytes": 1944,
+      "sha256": "f71007fee80b58fc28ed98b21c4f6363f95b762d297e7372535f8fefca923f7a"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/data/icons/Makefile.am",
+      "bytes": 536,
+      "sha256": "27ff72fde8e1f12c8fafe9c39b63d6c91797f11679bf32f0ca22828be455ab04"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/data/icons/Makefile.in",
+      "bytes": 21314,
+      "sha256": "02d9df107c48af02ea78e79de244be8d310f9c044e40c08953aae44c70daa72b"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/data/icons/scalable/Makefile.am",
+      "bytes": 124,
+      "sha256": "401eab11a91b3dbdc6d52f2c5b295392e84b00ab8c2c945c68502239bcbb9aa9"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/data/icons/scalable/Makefile.in",
+      "bytes": 16650,
+      "sha256": "ae58a7c575f53ca6d635e524220968af9d0020a424ad8fc14b0672eaa8b864bf"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/data/icons/scalable/org.xfce.appfinder.svg",
+      "bytes": 34894,
+      "sha256": "3567dedad36f85c2795e75809177635397e1b7eefda86c41c7ff163b11dfce6b"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/data/org.xfce.xfce4-appfinder.appdata.xml.in",
+      "bytes": 1458,
+      "sha256": "0866afe0429376a958866d4d3392b66766ce48028fcb9dae243d2d72c312a3b4"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/data/xfce4-appfinder.desktop.in",
+      "bytes": 278,
+      "sha256": "144d2f101aa311ab145cd6375d741c7dfecfcefc67bfa606c4b35aa413b9d96a"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/data/xfce4-run.desktop.in",
+      "bytes": 478,
+      "sha256": "05e29141ef057715e7a1b7caaea4541b6a6170d6a6b757b40dadda8bcaf13635"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/depcomp",
+      "bytes": 23568,
+      "sha256": "e44b49f71b265788187993090027193a6cd2b4718f9aa7be34412f537bce6873"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/install-sh",
+      "bytes": 15358,
+      "sha256": "3d7488bebd0cfc9b5c440c55d5b44f1c6e2e3d3e19894821bae4a27f9307f1d2"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/ltmain.sh",
+      "bytes": 333053,
+      "sha256": "579a1445e6a9a8b0809a44aa9f908387d4a43a2a440c9b84ea979f2b4f17816c"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/m4/gettext.m4",
+      "bytes": 15859,
+      "sha256": "05781043516ad3ce11ac9a0302dae8f2b82f0cde1c2f6711467bc24251dc5a17"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/m4/iconv.m4",
+      "bytes": 9274,
+      "sha256": "ea7126a93d72d42024de92902b97595b3f298df0c102492e6e2048a60d7b23ae"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/m4/intlmacosx.m4",
+      "bytes": 2533,
+      "sha256": "c8a4436aa757d9eb81596b5300d0e165626b0fb0280c08f9cdb4c36f50d8262f"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/m4/lib-ld.m4",
+      "bytes": 3683,
+      "sha256": "bef6a690ec92c57c1d89d56f25a5644a8e08116dacaea7c8b4a8a519c23fa185"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/m4/lib-link.m4",
+      "bytes": 33059,
+      "sha256": "e4625bdea3e99a9cda6d8f914cb7e58bebfd5caa7475d2919344e6927e90ec9e"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/m4/lib-prefix.m4",
+      "bytes": 8466,
+      "sha256": "84e3d207d3380b82ac25a23e26dbea480bed7a66113409d230dc93293824a820"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/m4/libtool.m4",
+      "bytes": 308138,
+      "sha256": "38a99c1d5072c1e0e1f45da415d39143d529b1052b73a60477e1bd6badf7e99f"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/m4/ltoptions.m4",
+      "bytes": 14525,
+      "sha256": "f3d4ed0426501308028dd7690cf343cb280479d637a2ebee6c289ec2e708df3b"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/m4/ltsugar.m4",
+      "bytes": 4395,
+      "sha256": "0896f153a5a40546566028a4272642ae291532f3e65c25fcae950c8812b8c265"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/m4/ltversion.m4",
+      "bytes": 714,
+      "sha256": "2a6baf40b64f34234e0b76c7ff62b01a1f6bbf60089f4f74506b49f800ffaf9e"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/m4/lt~obsolete.m4",
+      "bytes": 6151,
+      "sha256": "8533006830e1ea9625fc5e4c060e653eedf9d5464a9b2f5f494244ee272e2e2f"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/m4/nls.m4",
+      "bytes": 1223,
+      "sha256": "6872d30fdef628a78aa715675b824ee76982f60b21713b3d64a17bf54b0dafe9"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/m4/po.m4",
+      "bytes": 18969,
+      "sha256": "abfd95d9a6eba788f8b816761b0312130218ac05c33cdf2788647345d9fe9e05"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/m4/progtest.m4",
+      "bytes": 3092,
+      "sha256": "d8666b6056cf0b428cc6a57e6decc7625afd0286bdbb3301b754da06fb941dc7"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/missing",
+      "bytes": 6878,
+      "sha256": "a9865db4f39574ff128c0312c367f070d20f81847817021ecce95fd70a610c9d"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/LINGUAS",
+      "bytes": 276,
+      "sha256": "5cae536e0a7b52cc97c2777c68a7ee9fb4890e746ec47b970ce8a6fb2e365def"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/Makefile.in.in",
+      "bytes": 17577,
+      "sha256": "ed85e3a2a4ce7157180b40ffab00bd8a24b4891c9ffc3e3bc94cb161d62e744c"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/Makevars",
+      "bytes": 3569,
+      "sha256": "3645d75b20e64722520d23285bd60343e729b6a9c8b9e138c8a5adb4aa874246"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/POTFILES.in",
+      "bytes": 299,
+      "sha256": "c0b212a4e69743e089089ef66418a559827ec60e7d644657d9fa00ce80c0c442"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/Rules-quot",
+      "bytes": 2203,
+      "sha256": "01b364b311c593a1a80c02fe2dd68cbeff7014515f4d54b3bf62dc74370a1790"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/am.gmo",
+      "bytes": 4852,
+      "sha256": "0b25eb4ec7b3294dd365720a53ec0987b1f86dd6e89bdd654653f1607e7036e8"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/am.po",
+      "bytes": 11635,
+      "sha256": "60ee4af5faac8136c45f138857b9f4b54a77e126ba955c7de77c332a687d143a"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/ar.gmo",
+      "bytes": 8121,
+      "sha256": "3f049cbe6017da713d4a88a6989ec78c98cac88c90d11b06746d05c9788a81c9"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/ar.po",
+      "bytes": 13351,
+      "sha256": "ed167c6db1611929dd41225a0454c42599ce801bc94efee3bddcaf6a7eb1edb6"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/ast.gmo",
+      "bytes": 9349,
+      "sha256": "b72dfaaf7f988bf9f8c9b4c4b37e1c34bf6883b408db99ae0b26ce23e390262d"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/ast.po",
+      "bytes": 13192,
+      "sha256": "7b3a5cdfd953e204ddaaf6e704414ffef365e9b858a96114c8eb80587b1f98f0"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/be.gmo",
+      "bytes": 10382,
+      "sha256": "fe25ff4c7fc38890a6cdec6e8945794627dcc16605fa51ada1b7368199a9c08a"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/be.po",
+      "bytes": 14882,
+      "sha256": "9e2d4993b71fc1796070521ed1b3f579deb6c299d00b734e1f8ee99f259021b4"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/bg.gmo",
+      "bytes": 12735,
+      "sha256": "389cbf7428fd4c13edde3cae3f16ec5f0a92f923dc1fba2abbdff9a5b02e0604"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/bg.po",
+      "bytes": 16655,
+      "sha256": "0e4f15f1a1b8a77c081f250ff968cf03e60069710d48849e3e8e2f4eb8d111e6"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/bn.gmo",
+      "bytes": 1103,
+      "sha256": "acbbce9609c60a8774b3ca5cfd6b9348056de60f574679f7eb62e8b704849803"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/bn.po",
+      "bytes": 6470,
+      "sha256": "4005a01bb996ec5a0800d99fce9259b18967e9c93cb759271e049a8feb28a2af"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/boldquot.sed",
+      "bytes": 217,
+      "sha256": "33234736a58f1610c73e1c8c08faf1b2ef1397d878dd7d2cbd888ca0f2da4ffc"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/ca.gmo",
+      "bytes": 9653,
+      "sha256": "7ef754efd757bf8e258ac7880ecb9579cde8e6c967fc53941c72fefafc287693"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/ca.po",
+      "bytes": 13649,
+      "sha256": "a7dac217a6f6940bd4bebc3fc9838e0caef55a9449b9f28c44b337afc821b62f"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/cs.gmo",
+      "bytes": 9576,
+      "sha256": "8a32a841ca1db4548c91f4445ee035c233f3178db05d19acbe442c256da2bfc5"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/cs.po",
+      "bytes": 13538,
+      "sha256": "02fc5b911818131ab398cfa1e04bdc524161a7f27d504103493bca63cd47721c"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/da.gmo",
+      "bytes": 8926,
+      "sha256": "367fdd129cb3d461997cfbf9d9a27b8fd1223d940f1df45a0399141a58cf91dd"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/da.po",
+      "bytes": 13141,
+      "sha256": "b1a145227d76bcfc5822bfc32779f1af5f418db91200966f2ba27516f339d840"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/de.gmo",
+      "bytes": 9831,
+      "sha256": "170d669e52bd708a11b65c078bf1926ad6d98390627ff986f26302d907c62741"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/de.po",
+      "bytes": 14046,
+      "sha256": "5c4a8036bc312dd991ae015be82889d6a95278de79752ef98f1bb96ebb9db5dd"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/el.gmo",
+      "bytes": 12865,
+      "sha256": "14059266efa1df315e0acc226b6e9399de2c60c4371b8c091490db8076697bf8"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/el.po",
+      "bytes": 17302,
+      "sha256": "049bf4459b814ed7d2c4453787df052cf6064084bf14541158bbafbbfe6a2b92"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/en@boldquot.header",
+      "bytes": 1337,
+      "sha256": "3b0b89aa6625c051e69cce1e341f973f62ca94aff62cbb36b4a452ce67eb261c"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/en@quot.header",
+      "bytes": 1203,
+      "sha256": "90e35325bf9b6b9562bd0882128ea4650b65c9389b35edf9ff534dc3a48e8bed"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/en_AU.gmo",
+      "bytes": 7123,
+      "sha256": "4573865c75e0fababf9fa641a95030f1fb67eee085662fa668ca784ab1fc8a0a"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/en_AU.po",
+      "bytes": 12177,
+      "sha256": "02b3cf89dab2d173dac5824f603eae75c2dfe970f303d0af26766baf229cfd26"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/en_CA.gmo",
+      "bytes": 8291,
+      "sha256": "187361f6a6181702d73948ee6b752ec78dd1a23f85ffabe974429fb4c7a3791f"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/en_CA.po",
+      "bytes": 12565,
+      "sha256": "49506bdb435b685d65dd3f754581821d398625b5d265785791e8dfffd2880ff1"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/en_GB.gmo",
+      "bytes": 9162,
+      "sha256": "665b00bbce71a5004412e83e46da731cd9afac3834b0081a5ee949ecfc4d87ed"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/en_GB.po",
+      "bytes": 13048,
+      "sha256": "5ca0186e4715b2cba56dc11a4e372d6d96d912dbac8ec290828e0afe9530b43c"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/eo.gmo",
+      "bytes": 496,
+      "sha256": "ab6c225acb818ac39de6d9fbf0e33f60d6e20ab396c22dd01abecbddcaf9c9e6"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/eo.po",
+      "bytes": 5967,
+      "sha256": "efef629f7297b76ca3cd976ec2c59fc734226ba00b1217c4570e1d9327386bfe"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/es.gmo",
+      "bytes": 9891,
+      "sha256": "892f3962ed78cae0af3bf1c5bff24860c31a15309d15a51cf4b1ad638f2fb4d9"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/es.po",
+      "bytes": 14085,
+      "sha256": "4844ef79cd5a465d35df12d86dcc74dd4f7845decddb1115481ab19492bb3497"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/et.gmo",
+      "bytes": 9600,
+      "sha256": "28b7ab4ad64eb2482e9173ca2e4001cddfa0157cc6ded2aceb215741e8575b62"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/et.po",
+      "bytes": 13467,
+      "sha256": "acb4833e8073eede4a46520c410f8dff624610361a8d51c516edb0c78820f821"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/eu.gmo",
+      "bytes": 8594,
+      "sha256": "c820e9f2591b7ca74fd6f754ec4aab5c510a41c3faacfe4c5d5c416b28821773"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/eu.po",
+      "bytes": 12835,
+      "sha256": "75cf4554e45255a46581710a508bfce8b032d2afc7522b7a8fc6c14adaedb747"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/fi.gmo",
+      "bytes": 8231,
+      "sha256": "3e60260091706800085d5c2b29ee761243d422f5c5cf10f656d4c466ba344a45"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/fi.po",
+      "bytes": 12809,
+      "sha256": "cd6104589baf0d62ddb99440f4a4fdc49f8c39ab4842ee007dffa5826058c0aa"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/fr.gmo",
+      "bytes": 10249,
+      "sha256": "3fc778b8dd9ece13fd1c565e4a3f7c64c0414f2a111dd43fd4fccbd2ceb27765"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/fr.po",
+      "bytes": 14265,
+      "sha256": "b2128e8fde313c5a7ea58bf6ddb6deffd89d83c5ad6ed00c7bd19440b7ab143f"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/gl.gmo",
+      "bytes": 9756,
+      "sha256": "85af6bb54740793140c63deceb217a4897e706234b7241fa73127f3b7b24491a"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/gl.po",
+      "bytes": 13617,
+      "sha256": "e8ed085fa0ff09681f0ccc5d243c3621706672fe7de172cd9c831838beffbcfe"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/he.gmo",
+      "bytes": 10538,
+      "sha256": "fac81a7b4f78aa366aac21a972b91961f4f68facd629d355004ca542339add09"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/he.po",
+      "bytes": 14784,
+      "sha256": "3c6e10ed87b32c5c96d1c094dd0c49d8102cc10cf22f572f7a5ce64ea294edbe"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/hi.gmo",
+      "bytes": 12619,
+      "sha256": "35604f7e25a46ac6de65f3a6cdeccf448356328fb223d60692589742649b7864"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/hi.po",
+      "bytes": 16869,
+      "sha256": "f25e2f9544068d1333a9ff202b5b3d36606a6960ee8159daae50dab1a8f0588b"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/hr.gmo",
+      "bytes": 7484,
+      "sha256": "857b95acf6b7655a19e75ebc6eb99d2cafcb05eb0eead8d644557f514f95e099"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/hr.po",
+      "bytes": 12564,
+      "sha256": "deb2ee009148e34b7fc70632fdbf24565c76ee1acb61f251d4b8bb99a3fa24b0"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/hu.gmo",
+      "bytes": 8035,
+      "sha256": "4a0d6d09f5cf6e1beda693b3ff8b75546e3766925e5c9f462d518b348174b366"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/hu.po",
+      "bytes": 12979,
+      "sha256": "2d80c956708540f3c971a39f5fa986f6bb21c868dc18df716b30d3a4702166b5"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/hy_AM.gmo",
+      "bytes": 10724,
+      "sha256": "6cd4fc341084c211ef8ee6beea0a3055b913f8a71962c8cbf10aad57eafdb9e0"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/hy_AM.po",
+      "bytes": 15121,
+      "sha256": "a464c57740f649c02a93cbfa12273432273c546309050d0b13d3929b941029ce"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/hye.gmo",
+      "bytes": 9526,
+      "sha256": "80f3e9fd0f5aefda0d9e172d37c836b0e56f2eb698ad315d3379a033d559a608"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/hye.po",
+      "bytes": 14471,
+      "sha256": "4303a3555485dac369e7e17e0e33b4850659a068d3999183468a01972fd09f59"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/id.gmo",
+      "bytes": 8604,
+      "sha256": "208eebb4c067bb09ec2891ffc4ba0975764ad6f398205ec057057b65f2056a6b"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/id.po",
+      "bytes": 13097,
+      "sha256": "3b8a867508e0305ac282040fd8531e58b85a17369626bbe33f89f2ecb6074fab"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/ie.gmo",
+      "bytes": 8941,
+      "sha256": "34f2a8c342c3417c02450b21e5fdf4c3dede820c97e560ed0a76c5f2452c2f47"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/ie.po",
+      "bytes": 12840,
+      "sha256": "ae19203172a755ae8564115e1998710c89f30f6a8bf339276704c575e3996966"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/insert-header.sin",
+      "bytes": 672,
+      "sha256": "73e650aeccc3ef0a7c2e1bbab934b0882b61f19569e96e4615d069dc50b6becd"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/is.gmo",
+      "bytes": 7372,
+      "sha256": "78b54b21ac2b2da820445f018fc59a5dc7d1d6e2dc9df5103db15d14f966fb49"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/is.po",
+      "bytes": 12417,
+      "sha256": "36abd7e6af5eded54e4e49b72d854cc4365559dd715d048012a48ad05f7ab7b7"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/it.gmo",
+      "bytes": 9789,
+      "sha256": "ea1574fa6cc8bcafd42979167dea3acfa138a6d0ed076bed4f8260c74c040b17"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/it.po",
+      "bytes": 13826,
+      "sha256": "d7fb6f02b8d037d4e5ab570c6397a298d93f348ea56daf43b5e8fcfa67247316"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/ja.gmo",
+      "bytes": 11026,
+      "sha256": "9e3d78d3d015f74225590abee36e60e05fa5c8c8a0d5de7e7b5894359f5bfa82"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/ja.po",
+      "bytes": 14876,
+      "sha256": "c9a32ca27e89d6dd902bfbcec59796f2eb49000fa2a7cec62cad3bce6d7145e9"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/kk.gmo",
+      "bytes": 12070,
+      "sha256": "ec254fd71adb6e83d72b40db2e2fd80d7c1243f7df1e873ebdeff36a93f76cbd"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/kk.po",
+      "bytes": 15840,
+      "sha256": "c6c7bcf3caa2fa79c42e3ce7da0adda26647fcb56012f483852e519663cec2b7"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/ko.gmo",
+      "bytes": 9785,
+      "sha256": "e1dd68b07b0774a082e545a14b5ed8dbdbfc9de8007dfc2547a00a4082555b65"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/ko.po",
+      "bytes": 13993,
+      "sha256": "556c112af5715d075136e286e62b67fe286b3911c1591997c22b5b2b8e7ce1d9"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/lt.gmo",
+      "bytes": 9791,
+      "sha256": "f65d9aaaa768dc6ce2ee71dbd258829c6c272a0a07ace81c3b77dbccfebc91cf"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/lt.po",
+      "bytes": 13665,
+      "sha256": "35386492948d982d2efac80f4acbe8461f62d29472f78a6be3087dedbbe1d681"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/lv.gmo",
+      "bytes": 996,
+      "sha256": "27e5b72cd4cb3b3c93154150d15367eb2a4798e33385bdad226f9d75959a6850"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/lv.po",
+      "bytes": 6588,
+      "sha256": "c07e9bc8950df18533c74d16a0482c3d131221692e7739935788a9cd22697407"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/ms.gmo",
+      "bytes": 8507,
+      "sha256": "ddce81a3a17246ba69e83a9e5b5d7299c49df37369fad3335dc2df00f8afd078"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/ms.po",
+      "bytes": 12779,
+      "sha256": "d3e84acf9b8f1c4fdfda5d6adadf589262589d427efe2ef54dc769c84e0fb597"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/nb.gmo",
+      "bytes": 9309,
+      "sha256": "ffb85b96c090ee5c11c0fd01569196d1388a91f39c4068ef522ccf542e1e1069"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/nb.po",
+      "bytes": 13286,
+      "sha256": "69c3a2faea454407c49b14f0036ecdfa85e02746bc57c189bfc66c721e2843e0"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/nl.gmo",
+      "bytes": 9841,
+      "sha256": "fb7273e5433181e36d2fda6e6494c087459cf7cacf98900fa5b43f6cbab96a2a"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/nl.po",
+      "bytes": 13670,
+      "sha256": "b36a0fd50bcbc005e1bfb9b100a61d84edba488196813b49cb506c7b3fc79d1c"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/nn.gmo",
+      "bytes": 6208,
+      "sha256": "6989c7ffac7a728fe2a9f2e463c2c895ae40165b6f7cc459c711ecbe0c84841b"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/nn.po",
+      "bytes": 11745,
+      "sha256": "d34d721d68d1daf62f43bec20f9ec88ff2b2d1dac1eb57d1c944d2a408225073"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/oc.gmo",
+      "bytes": 10016,
+      "sha256": "20b41adaba4d5af89b1802465ea6dd2f3cc2a816ce82ee9d15e57c97bedd6be9"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/oc.po",
+      "bytes": 13819,
+      "sha256": "1244eec65fd951b827bd3835f5dd79441ab284086b3d9bff5cd549bd084f03f3"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/pa.gmo",
+      "bytes": 1082,
+      "sha256": "924ed074bb4c7047700cb34c6540096dde5e2d9f49d33c20f9fcb53dc6800a54"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/pa.po",
+      "bytes": 7689,
+      "sha256": "8ab94be5ab3363370c2d82c54ac236d4745f1a174cba267628838334a8df25d3"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/pl.gmo",
+      "bytes": 9635,
+      "sha256": "995dc7285d4395ed3f9f709490e08d5c01b1799c694a7c3b2bbba2630b739409"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/pl.po",
+      "bytes": 13592,
+      "sha256": "d4cbc80cd492cec566b81ed5a5ca39b2f1530057d914247c2f6a786e0480359c"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/pt.gmo",
+      "bytes": 9728,
+      "sha256": "e96fd2aa259644e92afac8a65d6a71f55c82b6562de7c5bbe4f109fba0ba1b78"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/pt.po",
+      "bytes": 13711,
+      "sha256": "b4ef4972a22a506b17c0178a5ae599b9d7b097ac1c37d59b033734acd3277fe8"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/pt_BR.gmo",
+      "bytes": 9883,
+      "sha256": "d81f235174d24cd49aef935819e5be5704b22dfceff4735ecb3fcbb85739d59d"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/pt_BR.po",
+      "bytes": 14011,
+      "sha256": "37f5cdbecb3c5519e373821b3a44eb8257d3d98b22c978a1faf8fc4c30bae565"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/quot.sed",
+      "bytes": 153,
+      "sha256": "d19ab2cc69000c1206f1b8460952857f05d154158da8b89273ac2900a5c80ec0"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/remove-potcdate.sin",
+      "bytes": 432,
+      "sha256": "9a36cf3e93b6374521c81fa4f302350d3c04b95573f5570717284107689188e6"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/ro.gmo",
+      "bytes": 6814,
+      "sha256": "bcb67986d59f42c3425a2bbedd78b6a057bebcee902c8cfe97e8f22ca084137a"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/ro.po",
+      "bytes": 12216,
+      "sha256": "64649e744043db94e10609af990f8848f6c2cb6c9ecf2d7166338bc627fbda56"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/ru.gmo",
+      "bytes": 12247,
+      "sha256": "b2284ca9d41fcd564a7bd60087e07f427a420a725e4a8c53e6fc96d89dbc69b8"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/ru.po",
+      "bytes": 16625,
+      "sha256": "014b9155a400e0426ac3517fd0ec93dfc0075fcdf47818ba7ca71a05605ba33b"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/si.gmo",
+      "bytes": 1099,
+      "sha256": "9808b0bcd548794609eaf788f4f453abc254141bb2658715b9ea7c16567ce0d4"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/si.po",
+      "bytes": 6556,
+      "sha256": "993a4ed0ec04fc733d6ef17c4340aa280b81405f3f635510aa7ebb0409ffcf70"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/sk.gmo",
+      "bytes": 8024,
+      "sha256": "a8a343c457e8c00c442b0ed3807ce325d0dcdf234953e1a878a3a39126686c8b"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/sk.po",
+      "bytes": 12885,
+      "sha256": "6459d64fdbfe6f4ee1bbe13243dd349adf7678cc5625c0ab247d8a138ecc5b99"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/sl.gmo",
+      "bytes": 9019,
+      "sha256": "684fdf2fbc2dd62f482671fc23f7050f79ba13554705741995661713c4cee99d"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/sl.po",
+      "bytes": 13081,
+      "sha256": "f1e172cd76a8ae37945a04ba246cabf9b7b1143b704728b33dfbb6203cd811b5"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/sq.gmo",
+      "bytes": 9895,
+      "sha256": "8b0c9a317f80ace5475e4e06a6dc71ceb06c3650942be73a03939c9f34ff67fc"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/sq.po",
+      "bytes": 13773,
+      "sha256": "95c8164250109909bcc9402574f6dbeeb10f7c45b2e9489d84197f01cd80b463"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/sr.gmo",
+      "bytes": 12049,
+      "sha256": "f35bec4f63a4df9f5718b0b639f289b91d561c48007ba21ad2966da025e62131"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/sr.po",
+      "bytes": 15985,
+      "sha256": "0f1332386bfa74e86dd375e16af47897a90006b8f7b6435f2ebc66fe44b904b6"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/stamp-po",
+      "bytes": 10,
+      "sha256": "2cd8ec3de6a07e1fd39676100db57ba62372e820c19812fee55899f65746e192"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/sv.gmo",
+      "bytes": 9414,
+      "sha256": "8983d7d946fe14d331ad508552c8b9db155f4e7965262dcf1d9ebd87e3c8258d"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/sv.po",
+      "bytes": 13495,
+      "sha256": "83b7cd3b0e5f0031885a95f58c95a84c1fb51da6f7fc3ee9b8f6ae3d3a840ee0"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/te.gmo",
+      "bytes": 4108,
+      "sha256": "4c5bc2e1ecd773e852fd2d84156e2064518e02f8599c2d3f59949c7b298f1124"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/te.po",
+      "bytes": 11701,
+      "sha256": "0cdc2fed751d4349dc45f8337fc2545afdd933c7e3f3771e2ea78249d33eb404"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/th.gmo",
+      "bytes": 12701,
+      "sha256": "cf5e1356abb26f3c36dbc4fc9004d979e0665c45823a8b29d2cc721cdaac29ca"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/th.po",
+      "bytes": 17139,
+      "sha256": "e49a77a6bd60177aeb11b29fb1b92fad6bbb237de7376604f438e6da3c410a99"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/tr.gmo",
+      "bytes": 9589,
+      "sha256": "32b82a06f94190ba707f8b2cc1e7b996a6320578fbef5edb0b358d78b736b4e0"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/tr.po",
+      "bytes": 13946,
+      "sha256": "4352ff12ad5d46c0912d3d349427ead79b2ee9a3c4dd8c29be0767fe9fc2f882"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/ug.gmo",
+      "bytes": 7830,
+      "sha256": "f94968ede337428309a34ee5a52b4d2474f13b0b269a43dce4e87c179ef61acf"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/ug.po",
+      "bytes": 13472,
+      "sha256": "fba01cf5399ac7ad3f17aa9f69420ab8ca86b4ca4b977d9ce8dff579f872b571"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/uk.gmo",
+      "bytes": 12098,
+      "sha256": "6b7afe19fcc316c65b5680ae489f72fabf890cacee3fa0220f4e1ccaebddb9ac"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/uk.po",
+      "bytes": 16033,
+      "sha256": "004853073c1f1b8a49f7362e1ef0d9df68e91d19e2fb8cb4739c3d3e78639ccc"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/ur.gmo",
+      "bytes": 1029,
+      "sha256": "4963a2b3c72d8c0aa9c30b3895a970fa0288d8317a841021a7f11244e9c6646b"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/ur.po",
+      "bytes": 7302,
+      "sha256": "1aa495018096b72e8c85edb52fe62a289e53c778781447d865dc9bb99ea33a6e"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/ur_PK.gmo",
+      "bytes": 1029,
+      "sha256": "4963a2b3c72d8c0aa9c30b3895a970fa0288d8317a841021a7f11244e9c6646b"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/ur_PK.po",
+      "bytes": 7302,
+      "sha256": "1aa495018096b72e8c85edb52fe62a289e53c778781447d865dc9bb99ea33a6e"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/vi.gmo",
+      "bytes": 5026,
+      "sha256": "42c025d856cdff24d623b0ef077af1998c4d66e5d9f248ddd198f260aed7dce3"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/vi.po",
+      "bytes": 11512,
+      "sha256": "cb8e98a2714a0f46cd42844496f60f57023d4082b35992d7788d96630357b466"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/xfce4-appfinder.pot",
+      "bytes": 9561,
+      "sha256": "8d66e624f6a48af42ecd7f9e0023f5476907681a33fbbb3b9032b53a831f9d08"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/zh_CN.gmo",
+      "bytes": 9052,
+      "sha256": "f45ce3649cff4575b63a4ea7a64d998d981e1e7f362a12246ffae5dc6fc1049d"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/zh_CN.po",
+      "bytes": 13120,
+      "sha256": "12ec5318c2340f41f85b3adb7369edd9c220ecc248a1baa2750498789d55c7ea"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/zh_HK.gmo",
+      "bytes": 7894,
+      "sha256": "6e1415c08020539f9fadbc121b01ef74cfb59ee9b4cd606a97f6065d801a55d4"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/zh_HK.po",
+      "bytes": 12411,
+      "sha256": "4da8f1d02aae387fdf6969a11f2adc7f6bb0deef78e5c0c3bd320713c307a3cc"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/zh_TW.gmo",
+      "bytes": 8993,
+      "sha256": "f0ba51f3d51ce1b0f24e07fb952ede8c4716e50fbbea59534b730192f80ae5b9"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/po/zh_TW.po",
+      "bytes": 12972,
+      "sha256": "f2e173e8748d8e41b97f30784109ef9d83352ed88fc22128b80b50fb48b30857"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/src/Makefile.am",
+      "bytes": 1648,
+      "sha256": "e5848dd9f2a7ccff92fa25f06b1dedefe5a04daf5e03ab518d13061a8b6438f2"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/src/Makefile.in",
+      "bytes": 41965,
+      "sha256": "bde408e34592d181b2dace8ad0a3b4a93011882bff97361e36ff5267cf770282"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/src/appfinder-actions.c",
+      "bytes": 17622,
+      "sha256": "2bbffac519fa3c1d0011911f2a81f5c19b38a5c80921384dc14e95ad62d9d25c"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/src/appfinder-actions.h",
+      "bytes": 2560,
+      "sha256": "23d8a8611e68ca5804245c787dfe24da69d28104b275efe6f404434a5014df14"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/src/appfinder-category-model.c",
+      "bytes": 23179,
+      "sha256": "e31c28deaa20af4d07299b2214f56212bbda1ed231d9ab3ad10ae1cc3c8c7feb"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/src/appfinder-category-model.h",
+      "bytes": 3309,
+      "sha256": "cd3263f341c5087847e957da03a8c6956f03684b240824e8147894862656d4d7"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/src/appfinder-gdbus.c",
+      "bytes": 7643,
+      "sha256": "3d0b92436a4de42b66ff4d4cad9fa24846fac4e04fb73d719cde5379a8f6fe32"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/src/appfinder-gdbus.h",
+      "bytes": 1521,
+      "sha256": "9cdcc1bd7332dab4f10abb6a549b8e326f3a0bc1062d382e056f299e39c3fd92"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/src/appfinder-model.c",
+      "bytes": 100513,
+      "sha256": "ca47161f97ff7e28a594fb6927a5f8c541cd7d849400f321cc6492e3079df7e1"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/src/appfinder-model.h",
+      "bytes": 6885,
+      "sha256": "4bccde27c3a9eb08ce6a7ec4942dfdc483b2ad267337060ae77794f3021da386"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/src/appfinder-preferences-ui.h",
+      "bytes": 31712,
+      "sha256": "860b7fe3bcec03c91f9d7faceca85384f239140f18620a5459921e6fd77960d3"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/src/appfinder-preferences.c",
+      "bytes": 24139,
+      "sha256": "b99f02e76b7415ad001b044b86b66b8191c50401fa9c2382b27ec01663234ec9"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/src/appfinder-preferences.glade",
+      "bytes": 49079,
+      "sha256": "809c358ae4964f6e1ee74034e58908d1c5fd10fbcc0d0e4cb43b46f19fabc764"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/src/appfinder-preferences.h",
+      "bytes": 2031,
+      "sha256": "e8a32d1d4b9d2f7f3d2a698c7e018ca62a79dfde33a8022cde9fad8869cf3ab4"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/src/appfinder-private.h",
+      "bytes": 3380,
+      "sha256": "87baa439051d3d2f9dac4c37de461e724fd22098ca5be8e088c9e7e9e4a8cfe3"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/src/appfinder-window.c",
+      "bytes": 88138,
+      "sha256": "b56ea448e29496e18e5f056f350ec9113eb96b258c8946e69d70cdbff00c0994"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/src/appfinder-window.h",
+      "bytes": 2164,
+      "sha256": "5a6558b671a44aaf6ec50e9085c7b7f1e3e3081f80d06b8db7019b0c306b1ad1"
+    },
+    {
+      "path": "xfce4-appfinder-4.20.0/src/main.c",
+      "bytes": 10918,
+      "sha256": "2c701463e4fcdb102505ec78be8d329a0dc26e2383428d9d5a5729780ce2d02d"
+    }
+  ]
+}

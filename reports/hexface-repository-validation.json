@@ -35,8 +35,8 @@
       "Managed manager alias lifetime/lease: 1"
     ],
     "compatibility_launcher": "Direct rustc build of the root forwarding launcher selected the root target directory and returned a valid offline 21-feature manifest without display or bus",
-    "reports": "Three JSON/HTML report pairs include the new 64-contract/nine-milestone hex-desktop source inventory. Artifact checks are independent of implementation credit.",
-    "reference_restore": "Fresh official HTTPS downloads, mirror redirects, exact hash checks and data extraction passed for all five frozen archives",
+    "reports": "Four JSON and HTML report pairs cover the XFCE overview, session manager, desktop and application finder. Testing adds no implementation credit.",
+    "reference_restore": "The overview now includes seven archive pins. The local restoration tool recognized the new application finder archive and verified its SHA-256.",
     "testing_counts_as_implementation": false
   },
   "implementation": {
@@ -45,21 +45,22 @@
     "session_percent": 100,
     "overview_contracts_implemented": 90,
     "overview_contracts_total": 96,
-    "overview_percent": 93.8,
+    "overview_percent": 94.3,
     "source_discovery_completed": [
       "U01",
-      "U02"
+      "U02",
+      "U03"
     ],
     "source_discovery_pending": [
-      "U03",
       "U04",
       "U05",
       "U06",
       "U07",
       "U08"
     ],
-    "source_discovery_percent": 25,
-    "component_matrix_implementation_percent": 25
+    "source_discovery_percent": 37.5,
+    "component_matrix_implementation_percent": 31.25,
+    "overview_contracts_partial": 1
   },
   "limits": [
     "External Wayland compositors support managed native desktop sessions. The full Hexface panel and XSMP session manager require X11.",
@@ -78,7 +79,6 @@
       "implementation_percent": 100,
       "native_wayland": "Select Auto, X11 or Wayland from the managed receipt. Reject retained Wayland and missing protocols before desktop startup. Attach to a named Wayland compositor or start Sway with a bottom workspace bar. Supervise the installed desktop without DISPLAY, report readiness after surface presentation and restart failed children at most twice. Report native features separately from optional XWayland compatibility. The managed Wayland desktop uses an external compositor. The Hexface panel and plugins, XSMP session restore and general preferences still use X11. Native layout import and arrangement persistence, media, thumbnails and external accessibility transport remain implementation gaps.",
       "unbaselined_components": [
-        "U03",
         "U04",
         "U05",
         "U06",
@@ -398,6 +398,20 @@
         "hex-desktop": "913dada9630a3a0aaca2b41364c179a44ed985e01f01dd468669ac28b2df0728",
         "hex-desktop-settings": "6ca96f9b60867f149c1be58044ce4e2f3a53e2d80c31b5b9d9e1da057126853f"
       }
+    },
+    "hex-appfinder": {
+      "report": "reports/hex-appfinder-milestones.html",
+      "source_manifest": "reports/hex-appfinder-source-baseline.json",
+      "source": "xfce4-appfinder 4.20.0",
+      "source_files_verified": 219,
+      "planned_contracts": 48,
+      "milestones": 8,
+      "implemented": 0,
+      "partial": 18,
+      "gap": 30,
+      "implementation_percent": 18.75,
+      "testing_credit": 0,
+      "scope": "Existing launcher only. The standalone hex-appfinder port and runtime qualification are pending."
     }
   },
   "historical_validation_note": "The original build hashes, 354 development acceptance passes and 22 relocation checks below predate the native menu/UI follow-up. They were not all rerun for that follow-up; current scoped checks are recorded separately."

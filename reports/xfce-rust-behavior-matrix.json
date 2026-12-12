@@ -3,7 +3,7 @@
   "review_date": "2026-12-12",
   "hextk_version": "0.5.0",
   "hextk_git_head": "88cb20b4e681acba2504e4c7022d7960468b95c7",
-  "scope": "Hexface targets native Wayland and maintains X11 compatibility using the installed HexTk SDK. The 96 original contracts include the 46-contract X11 session inventory and the 64-contract desktop inventory. U03–U08 still require source baselines. The platform roadmap tracks support for each backend independently.",
+  "scope": "Hexface maintains X11 and targets native Wayland through HexTk. The 96-contract overview links to separate session, desktop and application finder inventories. U04–U08 still require source discovery.",
   "baseline": [
     {
       "id": "panel",
@@ -58,6 +58,15 @@
       "archive": "reference/downloads/xfdesktop-4.20.3.tar.bz2",
       "archive_sha256": "165a986bb2f6efa25a3829f01ab6e9e92fe1b82dad141844adc18eb05f8d5c38",
       "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    {
+      "id": "appfinder",
+      "directory": "xfce4-appfinder-4.20.0",
+      "version": "4.20.0",
+      "root": "reference/upstream/xfce4-appfinder-4.20.0",
+      "archive": "reference/downloads/xfce4-appfinder-4.20.0.tar.bz2",
+      "archive_sha256": "82ca82f77dc83e285db45438c2fe31df445148aa986ffebf2faabee4af9e7304",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-appfinder/4.20/xfce4-appfinder-4.20.0.tar.bz2"
     }
   ],
   "evidence": {
@@ -196,6 +205,18 @@
         {
           "text": "pub(super) fn applications",
           "line": 11
+        },
+        {
+          "text": "pub(super) fn applications(self: &Rc<Self>) -> Result<()> {",
+          "line": 11
+        },
+        {
+          "text": "hex_toolkit::uri_launcher::launch_command_line(",
+          "line": 38
+        },
+        {
+          "text": "let _ = widget.set_visible(name.contains(&query));",
+          "line": 76
         }
       ]
     },
@@ -342,6 +363,10 @@
         {
           "text": "fn failed_first_session_install_removes_created_targets_and_retains_preferences(",
           "line": 350
+        },
+        {
+          "text": "\"prefix space/bin/xfce4-appfinder\",",
+          "line": 88
         }
       ]
     },
@@ -5993,6 +6018,10 @@
         {
           "text": "fn all_fifteen_dialog_roles_follow_one_policy_at_five_densities_with_reachable_frames_and_pixels()",
           "line": 73
+        },
+        {
+          "text": "let _app = spawn(&f, \"--applications\", &state);",
+          "line": 418
         }
       ]
     },
@@ -7672,6 +7701,95 @@
         {
           "text": "fn supervise(",
           "line": 273
+        }
+      ]
+    },
+    "reference/upstream/xfce4-appfinder-4.20.0/src/main.c": {
+      "path": "reference/upstream/xfce4-appfinder-4.20.0/src/main.c",
+      "sha256": "2c701463e4fcdb102505ec78be8d329a0dc26e2383428d9d5a5729780ce2d02d",
+      "anchors": [
+        {
+          "text": "static GOptionEntry option_entries[] =",
+          "line": 64
+        }
+      ],
+      "package": "appfinder",
+      "relative_path": "src/main.c",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-appfinder/4.20/xfce4-appfinder-4.20.0.tar.bz2"
+    },
+    "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-gdbus.c": {
+      "path": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-gdbus.c",
+      "sha256": "3d0b92436a4de42b66ff4d4cad9fa24846fac4e04fb73d719cde5379a8f6fe32",
+      "anchors": [
+        {
+          "text": "static const gchar appfinder_gdbus_introspection_xml[] =",
+          "line": 39
+        }
+      ],
+      "package": "appfinder",
+      "relative_path": "src/appfinder-gdbus.c",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-appfinder/4.20/xfce4-appfinder-4.20.0.tar.bz2"
+    },
+    "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c": {
+      "path": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+      "sha256": "ca47161f97ff7e28a594fb6927a5f8c541cd7d849400f321cc6492e3079df7e1",
+      "anchors": [
+        {
+          "text": "xfce_appfinder_model_item_key (GarconMenuItem *item)",
+          "line": 1003
+        },
+        {
+          "text": "xfce_appfinder_model_calculate_frecency (guint   frequency,",
+          "line": 2265
+        }
+      ],
+      "package": "appfinder",
+      "relative_path": "src/appfinder-model.c",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-appfinder/4.20/xfce4-appfinder-4.20.0.tar.bz2"
+    },
+    "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c": {
+      "path": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+      "sha256": "b56ea448e29496e18e5f056f350ec9113eb96b258c8946e69d70cdbff00c0994",
+      "anchors": [
+        {
+          "text": "xfce_appfinder_window_execute_command (const gchar          *text,",
+          "line": 2050
+        }
+      ],
+      "package": "appfinder",
+      "relative_path": "src/appfinder-window.c",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-appfinder/4.20/xfce4-appfinder-4.20.0.tar.bz2"
+    },
+    "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-actions.c": {
+      "path": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-actions.c",
+      "sha256": "2bbffac519fa3c1d0011911f2a81f5c19b38a5c80921384dc14e95ad62d9d25c",
+      "anchors": [
+        {
+          "text": "xfce_appfinder_actions_execute (XfceAppfinderActions  *actions,",
+          "line": 551
+        }
+      ],
+      "package": "appfinder",
+      "relative_path": "src/appfinder-actions.c",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-appfinder/4.20/xfce4-appfinder-4.20.0.tar.bz2"
+    },
+    "reports/hex-appfinder-source-baseline.json": {
+      "path": "reports/hex-appfinder-source-baseline.json",
+      "sha256": "e2894e7cf8f133915980710888b031aebffe9902c2ca4c5a85918e7f0d1cb2e8",
+      "anchors": [
+        {
+          "text": "\"component\": \"hex-appfinder\",",
+          "line": 3
+        }
+      ]
+    },
+    "reports/hex-appfinder-milestones.json": {
+      "path": "reports/hex-appfinder-milestones.json",
+      "sha256": "071e446ef38154866dadaa9e764f2525507cd185d31cb2c1ae4ce7baec9581fb",
+      "anchors": [
+        {
+          "text": "\"desktop_name\": \"hex-appfinder\",",
+          "line": 6
         }
       ]
     }
@@ -16273,27 +16391,78 @@
     {
       "id": "U03",
       "area": "Components requiring source discovery",
-      "behavior": "Application finder parity",
-      "source_refs": [],
-      "trigger": "Plan full xfce4-appfinder replacement",
-      "expected": "Discover search ranking/history/completion/actions and command execution semantics.",
-      "edge_cases": "The native finder currently searches application names and runs explicit quoted commands.",
-      "status": "source-needed",
-      "priority": "P1",
-      "rust_plan": "Freeze xfce4-appfinder sources; preserve safe native argument handling while documenting intentional differences.",
-      "rust_refs": [
+      "behavior": "hex-appfinder · application search and Run Program",
+      "source_refs": [
         {
-          "file": "apps/xfce_session/launcher.rs",
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/main.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-gdbus.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-actions.c",
           "anchor": 0
         }
       ],
-      "acceptance": "Create source-backed ranking/history/command fixtures before treating the native finder as a complete port.",
-      "test_refs": [],
+      "trigger": "Find an application or run a command from the desktop.",
+      "expected": "Preserve application discovery, ranked search, completion, history, bookmarks, custom actions and launch behavior.",
+      "edge_cases": "Treat legacy Run mode, service ownership and native Wayland independently. XWayland cannot demonstrate native support.",
+      "status": "partial",
+      "priority": "P1",
+      "rust_plan": "U03 pins xfce4-appfinder 4.20.0. The existing session launcher covers parts of 18 goals. AF01–AF48 score 18.75% in the detailed report. The overview uses its fixed 50% weight for partial components.",
+      "rust_refs": [
+        {
+          "file": "apps/xfce_session/launcher.rs",
+          "anchor": 1
+        },
+        {
+          "file": "apps/xfce_session/launcher.rs",
+          "anchor": 2
+        },
+        {
+          "file": "apps/xfce_session/launcher.rs",
+          "anchor": 3
+        },
+        {
+          "file": "reports/hex-appfinder-source-baseline.json",
+          "anchor": 0
+        },
+        {
+          "file": "reports/hex-appfinder-milestones.json",
+          "anchor": 0
+        }
+      ],
+      "acceptance": "Compare both invocation modes with private profiles and a recording launcher. Verify activation, ranking, persistence and service lifetime.",
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/desktop_ui_native.rs",
+          "anchor": 4
+        },
+        {
+          "file": "tests/verify_desktop_installation.rs",
+          "anchor": 4
+        }
+      ],
       "depends_on": [
         "F01"
       ],
-      "contract_kind": "discovery",
-      "verification": "not-run"
+      "contract_kind": "upstream-parity",
+      "verification": "not-run",
+      "comment": "The session can filter names and run commands. The standalone finder has 48 tracked goals."
     },
     {
       "id": "U04",
@@ -16423,7 +16592,7 @@
   ],
   "guidance": {
     "Implementation sequence": [
-      "1. Preserve the X11 session and freeze the remaining U03–U08 sources. Inventory Wayland protocols, compositor dependencies and third-party plugins under U08. Extend the installed HexTk adapters in DP01.",
+      "1. Port the application finder under U03 using AF01–AF48. Freeze U04–U08 separately and extend the installed HexTk adapters under DP01.",
       "2. Implement the Rust Wayland compositor and floating window manager in DP02–DP03. Reuse the existing snapping, scale and color policies in DP04–DP06.",
       "3. Move the panel, plugins and settings to native Wayland in DP07–DP08. Finish desktop consumers and session restore in DP09–DP10. Keep both login choices available.",
       "4. Integrate optional XWayland compatibility in XW01. Qualify X11, native Wayland and XWayland separately before promoting the Wayland login to the default."
@@ -16470,7 +16639,8 @@
       "C09 completes application-owned CPU/GPU cache lifetime policy and observable final-stage generation/counts, intent, execution, pre-scanout capture boundary and numerical acceptance tolerance. Independent fixed Little CMS data qualifies digital RGB8 output; a three-code bound accounts for the installed CSS-D50 versus reference ICC-D50 conventions at gamut boundaries, while alpha is exact. Test execution earns no implementation credit. Optical calibration, arbitrary external source inference, hardware-GPU/display certification and crash guardians remain outside the digital contract.",
       "Installed HexTk menu integration is corrected: native captions and tooltips paint through the SDK, with private pixel/lifecycle regression checks. No U component is required for the requested presentation changes. Fresh panels default to the bottom with larger logical controls; explicit saved preferences are preserved. Fractional percentages are explicit in display scaling. See reports/hexface-menu-rendering-assessment.json. Source acquisition and tests add no implementation credit.",
       "Installed HexTk menu integration is corrected: native captions and tooltips paint through the SDK, with private pixel/lifecycle regression checks. No U component is required for the requested presentation changes. Fresh panels default to the bottom with larger logical controls; explicit saved preferences are preserved. Fractional percentages are explicit in display scaling. See reports/hexface-menu-rendering-assessment.json. Source acquisition and tests add no implementation credit.",
-      "U01 covers 46 Linux/X11 session contracts. U02 pins 337 xfdesktop files and five bundled D-Bus interfaces. XD01–XD64 have implementation paths in the frozen xfdesktop 4.20.3 inventory with installed HexTk SDK5. All nine milestones score 100% for these contracts. Testing and source acquisition add no credit. The managed Wayland desktop uses an external compositor. The Hexface panel and plugins, XSMP session restore and general preferences still use X11. Native layout import and arrangement persistence, media, thumbnails and external accessibility transport remain implementation gaps. Physical login and release qualification remain open."
+      "U01 covers 46 Linux/X11 session contracts. U02 pins 337 xfdesktop files and five bundled D-Bus interfaces. XD01–XD64 have implementation paths in the frozen xfdesktop 4.20.3 inventory with installed HexTk SDK5. All nine milestones score 100% for these contracts. Testing and source acquisition add no credit. The managed Wayland desktop uses an external compositor. The Hexface panel and plugins, XSMP session restore and general preferences still use X11. Native layout import and arrangement persistence, media, thumbnails and external accessibility transport remain implementation gaps. Physical login and release qualification remain open.",
+      "U03 pins 219 files from xfce4-appfinder 4.20.0. The planned hex-appfinder component has a separate 48-goal inventory. The existing session dialog supplies partial coverage."
     ]
   },
   "generator": "tools/xfce_behavior_matrix.py",
@@ -16486,7 +16656,7 @@
     "weighting": "equal-per-contract",
     "testing_counts": false,
     "basis": "Coarse source-status implementation estimate, following the existing roadmap convention. Existing paths receive 100, partial paths 50 and missing/delegated/discovery paths 0. Test existence, execution, passing and parity verification do not affect the score.",
-    "denominator": "All 96 original contracts, including hidden rows. U01 and U02 use their frozen inventories. U03–U08 remain discovery placeholders with zero credit. Platform goals are scored independently.",
+    "denominator": "All 96 overview contracts, including hidden rows. U01 and U02 are implemented in their recorded scope. U03 is partial. U04–U08 remain discovery placeholders with zero credit.",
     "scope": "Percentages measure the recorded contract inventory, not engineering effort or certified upstream parity. Overall is weighted by contract count, not an average of matrix percentages."
   },
   "desktop_name": "Hexface",
@@ -16589,7 +16759,8 @@
       "SM01–SM44 native session settings/UI are implemented with 340 unique scoped session/regression checks; linked report 96.7%, M06 81.2%; tests add no root-matrix credit and retained managed default remains.",
       "SM01–SM44 native session settings/UI are implemented with 342 unique scoped session/regression checks; linked report 96.7%, M06 81.2%; tests add no root-matrix credit and retained managed default remains.",
       "U01 completed: frozen session source port SM01–SM46 at 100%; managed selection and typed capabilities accepted. 354 unique scoped checks; tests add no credit. Seven discovery components remain pending.",
-      "U02 pins xfdesktop 4.20.3 with 337 source files and five bundled interfaces. See the desktop report for XD01–XD64 evidence."
+      "U02 pins xfdesktop 4.20.3 with 337 source files and five bundled interfaces. See the desktop report for XD01–XD64 evidence.",
+      "U03 pins xfce4-appfinder 4.20.0 and three D-Bus methods. Source review adds no implementation credit."
     ],
     "scope": "Latest session acceptance: 313 unique checks across 22 suites (21 complete plus selected legacy native panel action test), including 258 session/native UI/WM cases. Keyboard editing, real CLI picker/Escape, flags, passive autostarts, live drafts/stale selections and owned-only termination passed on private endpoints. Four SDK-based binaries; no host action, upstream differential or rollout/security release certification. Tests add no implementation credit; SDK/default unchanged."
   },
@@ -16602,6 +16773,10 @@
     {
       "path": "reports/hex-desktop-milestones.html",
       "label": "hex-desktop · XD01–XD64 milestones"
+    },
+    {
+      "path": "reports/hex-appfinder-milestones.html",
+      "label": "hex-appfinder · AF01–AF48 ↗"
     }
   ],
   "presentation": {

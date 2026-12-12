@@ -1,0 +1,3015 @@
+{
+  "schema_version": 1,
+  "review_date": "2026-12-12",
+  "hextk_version": "0.5.0",
+  "hextk_git_head": "88cb20b4e681acba2504e4c7022d7960468b95c7",
+  "desktop_name": "hex-appfinder",
+  "scope": "U03 covers xfce4-appfinder 4.20.0 and six Hexface integration goals. The existing session dialog is the only runnable finder. The standalone component, its service, saved state and native Wayland UI are planned. Scores refer to these goals only.",
+  "baseline": [
+    {
+      "id": "appfinder",
+      "directory": "xfce4-appfinder-4.20.0",
+      "version": "4.20.0",
+      "root": "reference/upstream/xfce4-appfinder-4.20.0",
+      "archive": "reference/downloads/xfce4-appfinder-4.20.0.tar.bz2",
+      "archive_sha256": "82ca82f77dc83e285db45438c2fe31df445148aa986ffebf2faabee4af9e7304",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-appfinder/4.20/xfce4-appfinder-4.20.0.tar.bz2"
+    }
+  ],
+  "evidence": {
+    "reference/upstream/xfce4-appfinder-4.20.0/src/Makefile.am": {
+      "path": "reference/upstream/xfce4-appfinder-4.20.0/src/Makefile.am",
+      "sha256": "e5848dd9f2a7ccff92fa25f06b1dedefe5a04daf5e03ab518d13061a8b6438f2",
+      "anchors": [
+        {
+          "text": "# install symlink to 'xfrun4'",
+          "line": 56
+        }
+      ],
+      "package": "appfinder",
+      "relative_path": "src/Makefile.am",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-appfinder/4.20/xfce4-appfinder-4.20.0.tar.bz2"
+    },
+    "reference/upstream/xfce4-appfinder-4.20.0/data/xfce4-appfinder.desktop.in": {
+      "path": "reference/upstream/xfce4-appfinder-4.20.0/data/xfce4-appfinder.desktop.in",
+      "sha256": "144d2f101aa311ab145cd6375d741c7dfecfcefc67bfa606c4b35aa413b9d96a",
+      "anchors": [
+        {
+          "text": "Exec=xfce4-appfinder",
+          "line": 3
+        }
+      ],
+      "package": "appfinder",
+      "relative_path": "data/xfce4-appfinder.desktop.in",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-appfinder/4.20/xfce4-appfinder-4.20.0.tar.bz2"
+    },
+    "reference/upstream/xfce4-appfinder-4.20.0/data/xfce4-run.desktop.in": {
+      "path": "reference/upstream/xfce4-appfinder-4.20.0/data/xfce4-run.desktop.in",
+      "sha256": "05e29141ef057715e7a1b7caaea4541b6a6170d6a6b757b40dadda8bcaf13635",
+      "anchors": [
+        {
+          "text": "Exec=xfce4-appfinder --collapsed",
+          "line": 4
+        }
+      ],
+      "package": "appfinder",
+      "relative_path": "data/xfce4-run.desktop.in",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-appfinder/4.20/xfce4-appfinder-4.20.0.tar.bz2"
+    },
+    "reference/upstream/xfce4-appfinder-4.20.0/src/main.c": {
+      "path": "reference/upstream/xfce4-appfinder-4.20.0/src/main.c",
+      "sha256": "2c701463e4fcdb102505ec78be8d329a0dc26e2383428d9d5a5729780ce2d02d",
+      "anchors": [
+        {
+          "text": "if (!opt_collapsed && strcmp (*argv, \"xfrun4\") == 0)",
+          "line": 275
+        },
+        {
+          "text": "static GOptionEntry option_entries[] =",
+          "line": 64
+        },
+        {
+          "text": "{ \"replace\", 'r', 0, G_OPTION_ARG_NONE, &opt_replace, N_(\"Replace the existing service\"), NULL },",
+          "line": 68
+        },
+        {
+          "text": "if (!gtk_init_with_args (&argc, &argv, NULL, option_entries, GETTEXT_PACKAGE, &error))",
+          "line": 246
+        },
+        {
+          "text": "return appfinder_gdbus_action (XFCE_APPFINDER_GDBUS_ACTION_QUIT, NULL, NULL) ? EXIT_SUCCESS : EXIT_FAILURE;",
+          "line": 268
+        },
+        {
+          "text": "if (G_LIKELY (!opt_disable_server))",
+          "line": 280
+        },
+        {
+          "text": "appfinder_window_open (const gchar            *startup_id,",
+          "line": 186
+        },
+        {
+          "text": "if (xfconf_channel_get_bool (channel, \"/enable-service\", TRUE) &&",
+          "line": 196
+        },
+        {
+          "text": "gtk_window_close (GTK_WINDOW (window));",
+          "line": 201
+        },
+        {
+          "text": "appfinder_window_destroyed (GtkWidget *window)",
+          "line": 141
+        },
+        {
+          "text": "if (!xfconf_channel_get_bool (channel, \"/enable-service\", TRUE))",
+          "line": 177
+        },
+        {
+          "text": "appfinder_window_open (NULL, !opt_collapsed,",
+          "line": 330
+        },
+        {
+          "text": "garcon_set_environment_xdg (GARCON_ENVIRONMENT_XFCE);",
+          "line": 312
+        },
+        {
+          "text": "startup_id = g_getenv (\"DESKTOP_STARTUP_ID\");",
+          "line": 244
+        },
+        {
+          "text": "params.startup_id = startup_id;",
+          "line": 286
+        },
+        {
+          "text": "\"startup-id\", IS_STRING (startup_id) ? startup_id : NULL,",
+          "line": 210
+        }
+      ],
+      "package": "appfinder",
+      "relative_path": "src/main.c",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-appfinder/4.20/xfce4-appfinder-4.20.0.tar.bz2"
+    },
+    "apps/xfce_session/launcher.rs": {
+      "path": "apps/xfce_session/launcher.rs",
+      "sha256": "7ae4ee982fa37eff3d8f6d2d723dbbc0886114079630c6916794558df4ab52eb",
+      "anchors": [
+        {
+          "text": "pub(super) fn applications(self: &Rc<Self>) -> Result<()> {",
+          "line": 11
+        },
+        {
+          "text": "let mut applications = self.registry.applications();",
+          "line": 57
+        },
+        {
+          "text": "applications.retain(|app| app.should_show);",
+          "line": 58
+        },
+        {
+          "text": "buttons.push((application.name.to_lowercase(), button.widget().clone()));",
+          "line": 70
+        },
+        {
+          "text": "let query = snapshot.text.to_lowercase();",
+          "line": 74
+        },
+        {
+          "text": "applications.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));",
+          "line": 59
+        },
+        {
+          "text": "query.editable().connect_text_changed(move |snapshot| {",
+          "line": 73
+        },
+        {
+          "text": "let _ = widget.set_visible(name.contains(&query));",
+          "line": 76
+        },
+        {
+          "text": "query.widget().set_name(Some(\"application-search\"))?;",
+          "line": 14
+        },
+        {
+          "text": "command.widget().set_name(Some(\"run-command\"))?;",
+          "line": 22
+        },
+        {
+          "text": "let button = Button::new(&application.name);",
+          "line": 62
+        },
+        {
+          "text": "let viewport = hex_toolkit::ScrolledWindow::new()?;",
+          "line": 79
+        },
+        {
+          "text": "button.connect_clicked(move |_| {",
+          "line": 65
+        },
+        {
+          "text": "app.launch(&id);",
+          "line": 67
+        },
+        {
+          "text": "command.connect_activate(move |_| activate());",
+          "line": 53
+        },
+        {
+          "text": "run.connect_clicked(move |_| execute())?;",
+          "line": 54
+        },
+        {
+          "text": "hex_toolkit::uri_launcher::launch_command_line(",
+          "line": 38
+        },
+        {
+          "text": "app.error_dialog(&error);",
+          "line": 48
+        },
+        {
+          "text": "display: Some(app.display.get_name().into()),",
+          "line": 41
+        },
+        {
+          "text": "self.dialog(&format!(\"Applications — {DESKTOP_SESSION_NAME}\"), &root)?;",
+          "line": 82
+        }
+      ]
+    },
+    "src/desktop_installation.rs": {
+      "path": "src/desktop_installation.rs",
+      "sha256": "8b61c66f8b88e505fe1f14c168fcaab089f906664336eb66159b7a7210897e82",
+      "anchors": [
+        {
+          "text": "(\"xfce4-appfinder\", \"applications\"),",
+          "line": 33
+        },
+        {
+          "text": "(\"xfrun4\", \"applications\"),",
+          "line": 34
+        }
+      ]
+    },
+    "tests/verify_desktop_installation.rs": {
+      "path": "tests/verify_desktop_installation.rs",
+      "sha256": "1d8bd33a7ca590958d57760734313f3bd29b6b615efcde70cb61c459d19eaa60",
+      "anchors": [
+        {
+          "text": "\"prefix space/bin/xfce4-appfinder\",",
+          "line": 88
+        }
+      ]
+    },
+    "apps/xfce_session/mod.rs": {
+      "path": "apps/xfce_session/mod.rs",
+      "sha256": "5c26c6a73fabff99eec323b25da67fe818c553787cf115774cd40113b65dab80",
+      "anchors": [
+        {
+          "text": "\"--applications\" | \"--collapsed\" => role = \"applications\",",
+          "line": 230
+        },
+        {
+          "text": "fn launch(self: &Rc<Self>, id: &str) {",
+          "line": 659
+        },
+        {
+          "text": "fn error_dialog(self: &Rc<Self>, message: &str) {",
+          "line": 672
+        },
+        {
+          "text": "display: Some(self.display.get_name().into()),",
+          "line": 663
+        },
+        {
+          "text": "settings_access::prepare(&window, root)?;",
+          "line": 699
+        },
+        {
+          "text": "let window = Window::with_environment(&self.runtime.window_environment())?;",
+          "line": 693
+        },
+        {
+          "text": "settings_access::fit(&window, &self.display)?;",
+          "line": 695
+        }
+      ]
+    },
+    "apps/hexface/tests/desktop_ui_native.rs": {
+      "path": "apps/hexface/tests/desktop_ui_native.rs",
+      "sha256": "ac92e65b2752340d751e418215841dcbccbc0293f58578a8b2e834540a545307",
+      "anchors": [
+        {
+          "text": "let _app = spawn(&f, \"--applications\", &state);",
+          "line": 418
+        },
+        {
+          "text": ".find(|w| w[\"name\"] == \"application-search\")",
+          "line": 430
+        },
+        {
+          "text": ".any(|w| w[\"name\"] == \"application-search\" && w[\"text\"] == text)",
+          "line": 460
+        }
+      ]
+    },
+    "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-gdbus.c": {
+      "path": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-gdbus.c",
+      "sha256": "3d0b92436a4de42b66ff4d4cad9fa24846fac4e04fb73d719cde5379a8f6fe32",
+      "anchors": [
+        {
+          "text": "#define APPFINDER_DBUS_SERVICE       \"org.xfce.Appfinder\"",
+          "line": 30
+        },
+        {
+          "text": "static const gchar appfinder_gdbus_introspection_xml[] =",
+          "line": 39
+        },
+        {
+          "text": "appfinder_gdbus_method_call (GDBusConnection       *connection,",
+          "line": 57
+        },
+        {
+          "text": "appfinder_gdbus_action (XfceAppfinderGdbusAction             action,",
+          "line": 175
+        },
+        {
+          "text": "appfinder_gdbus_service (GError **error)",
+          "line": 157
+        },
+        {
+          "text": "owner_id = g_bus_own_name (G_BUS_TYPE_SESSION,",
+          "line": 161
+        },
+        {
+          "text": "else if (g_strcmp0 (method_name, APPFINDER_DBUS_METHOD_QUIT) == 0)",
+          "line": 96
+        },
+        {
+          "text": "method = APPFINDER_DBUS_METHOD_OPEN;",
+          "line": 193
+        }
+      ],
+      "package": "appfinder",
+      "relative_path": "src/appfinder-gdbus.c",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-appfinder/4.20/xfce4-appfinder-4.20.0.tar.bz2"
+    },
+    "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c": {
+      "path": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+      "sha256": "ca47161f97ff7e28a594fb6927a5f8c541cd7d849400f321cc6492e3079df7e1",
+      "anchors": [
+        {
+          "text": "xfce_appfinder_model_init (XfceAppfinderModel *model)",
+          "line": 275
+        },
+        {
+          "text": "xfce_appfinder_model_collect_items (GarconMenu           *menu,",
+          "line": 1758
+        },
+        {
+          "text": "xfce_appfinder_model_collect_menu (GarconMenu    *menu,",
+          "line": 1851
+        },
+        {
+          "text": "xfce_appfinder_model_collect_item (const gchar    *desktop_id,",
+          "line": 1699
+        },
+        {
+          "text": "xfce_appfinder_model_item_new (GarconMenuItem *menu_item)",
+          "line": 1058
+        },
+        {
+          "text": "xfce_appfinder_model_get_visible_command (XfceAppfinderModel *model,",
+          "line": 2526
+        },
+        {
+          "text": "xfce_appfinder_model_collect_thread (gpointer user_data)",
+          "line": 2044
+        },
+        {
+          "text": "xfce_appfinder_model_collect_idle (gpointer user_data)",
+          "line": 866
+        },
+        {
+          "text": "xfce_appfinder_model_finalize (GObject *object)",
+          "line": 398
+        },
+        {
+          "text": "xfce_appfinder_model_get (gboolean sort_by_frecency,",
+          "line": 2376
+        },
+        {
+          "text": "xfce_appfinder_model_item_changed (GarconMenuItem     *menu_item,",
+          "line": 1090
+        },
+        {
+          "text": "xfce_appfinder_model_directory_changed (GarconMenu *menu)",
+          "line": 1740
+        },
+        {
+          "text": "xfce_appfinder_model_menu_changed_idle (gpointer data)",
+          "line": 1890
+        },
+        {
+          "text": "xfce_appfinder_model_menu_changed (GarconMenu         *menu,",
+          "line": 2030
+        },
+        {
+          "text": "xfce_appfinder_model_get_categories (XfceAppfinderModel *model)",
+          "line": 2424
+        },
+        {
+          "text": "xfce_appfinder_model_get_visible (XfceAppfinderModel        *model,",
+          "line": 2465
+        },
+        {
+          "text": "xfce_appfinder_model_item_key (GarconMenuItem *item)",
+          "line": 1003
+        },
+        {
+          "text": "casefold = g_utf8_casefold (normalized, -1);",
+          "line": 1047
+        },
+        {
+          "text": "xfce_appfinder_model_fuzzy_match (const gchar *source,",
+          "line": 3107
+        },
+        {
+          "text": "xfce_appfinder_model_item_compare (gconstpointer a,",
+          "line": 952
+        },
+        {
+          "text": "xfce_appfinder_model_item_compare_frecency (gconstpointer a,",
+          "line": 2171
+        },
+        {
+          "text": "xfce_appfinder_model_calculate_frecency (guint   frequency,",
+          "line": 2265
+        },
+        {
+          "text": "xfce_appfinder_model_update_frecency (XfceAppfinderModel *model,",
+          "line": 2289
+        },
+        {
+          "text": "xfce_appfinder_model_get_menu_item_name (XfceAppfinderModel *model,",
+          "line": 548
+        },
+        {
+          "text": "xfce_appfinder_model_generic_names_changed (XfceAppfinderModel *model)",
+          "line": 2912
+        },
+        {
+          "text": "xfce_appfinder_model_get_value (GtkTreeModel *tree_model,",
+          "line": 565
+        },
+        {
+          "text": "xfce_appfinder_model_load_pixbuf (const gchar           *icon_name,",
+          "line": 2639
+        },
+        {
+          "text": "xfce_appfinder_model_get_icon_for_command (XfceAppfinderModel *model,",
+          "line": 2792
+        },
+        {
+          "text": "xfce_appfinder_model_execute (XfceAppfinderModel  *model,",
+          "line": 2554
+        },
+        {
+          "text": "command = xfce_expand_desktop_entry_field_codes (command, NULL, icon,",
+          "line": 2600
+        },
+        {
+          "text": "if (garcon_menu_item_get_prefers_non_default_gpu (item))",
+          "line": 2611
+        },
+        {
+          "text": "succeed = xfce_spawn (screen,",
+          "line": 2621
+        },
+        {
+          "text": "#define NEW_HISTORY_PATH \"xfce4/appfinder/history\"",
+          "line": 38
+        },
+        {
+          "text": "xfce_appfinder_model_collect_history (XfceAppfinderModel *model,",
+          "line": 1666
+        },
+        {
+          "text": "xfce_appfinder_model_history_insert (XfceAppfinderModel *model,",
+          "line": 1286
+        },
+        {
+          "text": "xfce_appfinder_model_save_command (XfceAppfinderModel  *model,",
+          "line": 2731
+        },
+        {
+          "text": "xfce_appfinder_model_history_changed (GFileMonitor       *monitor,",
+          "line": 1323
+        },
+        {
+          "text": "xfce_appfinder_model_history_monitor (XfceAppfinderModel *model,",
+          "line": 1419
+        },
+        {
+          "text": "xfce_appfinder_model_history_clear (XfceAppfinderModel *model)",
+          "line": 2946
+        },
+        {
+          "text": "xfce_appfinder_model_bookmarks_collect (XfceAppfinderModel *model,",
+          "line": 1458
+        },
+        {
+          "text": "xfce_appfinder_model_bookmarks_changed (GFileMonitor       *monitor,",
+          "line": 1492
+        },
+        {
+          "text": "xfce_appfinder_model_bookmarks_monitor (XfceAppfinderModel *model,",
+          "line": 1597
+        },
+        {
+          "text": "xfce_appfinder_model_bookmark_toggle (XfceAppfinderModel  *model,",
+          "line": 2965
+        },
+        {
+          "text": "xfce_appfinder_model_frecency_collect (XfceAppfinderModel  *model,",
+          "line": 2216
+        },
+        {
+          "text": "filename = xfce_resource_save_location (XFCE_RESOURCE_CACHE, FRECENCY_PATH, TRUE);",
+          "line": 2363
+        }
+      ],
+      "package": "appfinder",
+      "relative_path": "src/appfinder-model.c",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-appfinder/4.20/xfce4-appfinder-4.20.0.tar.bz2"
+    },
+    "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-category-model.c": {
+      "path": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-category-model.c",
+      "sha256": "e31c28deaa20af4d07299b2214f56212bbda1ed231d9ab3ad10ae1cc3c8c7feb",
+      "anchors": [
+        {
+          "text": "xfce_appfinder_category_model_set_categories (XfceAppfinderCategoryModel *model,",
+          "line": 513
+        },
+        {
+          "text": "xfce_appfinder_category_model_row_separator_func (GtkTreeModel *tree_model,",
+          "line": 592
+        },
+        {
+          "text": "xfce_appfinder_category_model_find_category (XfceAppfinderCategoryModel *model,",
+          "line": 644
+        },
+        {
+          "text": "xfce_appfinder_category_model_icon_theme_changed (XfceAppfinderCategoryModel *model)",
+          "line": 613
+        }
+      ],
+      "package": "appfinder",
+      "relative_path": "src/appfinder-category-model.c",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-appfinder/4.20/xfce4-appfinder-4.20.0.tar.bz2"
+    },
+    "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c": {
+      "path": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+      "sha256": "b56ea448e29496e18e5f056f350ec9113eb96b258c8946e69d70cdbff00c0994",
+      "anchors": [
+        {
+          "text": "xfce_appfinder_window_category_changed (GtkTreeSelection    *selection,",
+          "line": 1801
+        },
+        {
+          "text": "xfce_appfinder_window_category_set_categories (XfceAppfinderModel  *signal_from_model,",
+          "line": 1848
+        },
+        {
+          "text": "xfce_appfinder_window_entry_changed_idle (gpointer data)",
+          "line": 1408
+        },
+        {
+          "text": "xfce_appfinder_window_sort_items (GtkTreeModel *model,",
+          "line": 2306
+        },
+        {
+          "text": "xfce_appfinder_window_sort_items_frecency  (GtkTreeModel *model,",
+          "line": 2355
+        },
+        {
+          "text": "xfce_appfinder_window_entry_changed (XfceAppfinderWindow *window)",
+          "line": 1506
+        },
+        {
+          "text": "xfce_appfinder_window_item_visible (GtkTreeModel *model,",
+          "line": 1958
+        },
+        {
+          "text": "xfce_appfinder_window_item_changed (XfceAppfinderWindow *window)",
+          "line": 1975
+        },
+        {
+          "text": "window->completion = completion = gtk_entry_completion_new ();",
+          "line": 304
+        },
+        {
+          "text": "if (xfconf_channel_get_bool (window->channel, \"/disable-completion\", FALSE))",
+          "line": 319
+        },
+        {
+          "text": "xfce_appfinder_window_completion_match_func (GtkEntryCompletion *completion,",
+          "line": 1385
+        },
+        {
+          "text": "xfce_appfinder_window_completion_match_selected (GtkEntryCompletion *widget,",
+          "line": 1764
+        },
+        {
+          "text": "xfce_appfinder_window_set_expanded (XfceAppfinderWindow *window,",
+          "line": 2258
+        },
+        {
+          "text": "xfce_appfinder_window_entry_icon_released (GtkEntry             *entry,",
+          "line": 1789
+        },
+        {
+          "text": "gtk_entry_completion_insert_prefix (window->completion);",
+          "line": 2296
+        },
+        {
+          "text": "window->last_window_height = xfconf_channel_get_int (window->channel, \"/last/window-height\", DEFAULT_WINDOW_HEIGHT);",
+          "line": 237
+        },
+        {
+          "text": "xfce_appfinder_window_focus_out (GtkWidget *widget)",
+          "line": 476
+        },
+        {
+          "text": "xfce_appfinder_window_unmap (GtkWidget *widget)",
+          "line": 487
+        },
+        {
+          "text": "xfce_appfinder_window_window_state_event (GtkWidget           *widget,",
+          "line": 572
+        },
+        {
+          "text": "xfce_appfinder_window_keep_open (XfceAppfinderWindow *window,",
+          "line": 2242
+        },
+        {
+          "text": "xfce_appfinder_window_view (XfceAppfinderWindow *window)",
+          "line": 789
+        },
+        {
+          "text": "xfce_appfinder_window_set_item_width (XfceAppfinderWindow *window)",
+          "line": 602
+        },
+        {
+          "text": "xfce_appfinder_window_update_image (XfceAppfinderWindow *window,",
+          "line": 1346
+        },
+        {
+          "text": "xfce_appfinder_window_icon_theme_changed (XfceAppfinderWindow *window)",
+          "line": 2015
+        },
+        {
+          "text": "xfce_appfinder_window_key_press_event (GtkWidget   *widget,",
+          "line": 510
+        },
+        {
+          "text": "xfce_appfinder_window_entry_key_press_event (GtkWidget           *entry,",
+          "line": 1567
+        },
+        {
+          "text": "xfce_appfinder_window_treeview_key_press_event (GtkWidget           *widget,",
+          "line": 1678
+        },
+        {
+          "text": "xfce_appfinder_get_navigation_key (GdkEventKey *event)",
+          "line": 2426
+        },
+        {
+          "text": "xfce_appfinder_window_view_button_press_event (GtkWidget           *widget,",
+          "line": 686
+        },
+        {
+          "text": "xfce_appfinder_window_view_motion_notify_event (GtkWidget           *widget,",
+          "line": 732
+        },
+        {
+          "text": "xfce_appfinder_window_drag_begin (GtkWidget           *widget,",
+          "line": 1629
+        },
+        {
+          "text": "xfce_appfinder_window_drag_data_get (GtkWidget           *widget,",
+          "line": 1655
+        },
+        {
+          "text": "xfce_appfinder_window_row_activated (XfceAppfinderWindow *window)",
+          "line": 2006
+        },
+        {
+          "text": "xfce_appfinder_window_entry_activate (GtkEditable         *entry,",
+          "line": 1519
+        },
+        {
+          "text": "xfce_appfinder_window_launch_clicked (XfceAppfinderWindow *window)",
+          "line": 2114
+        },
+        {
+          "text": "xfce_appfinder_window_execute (XfceAppfinderWindow *window,",
+          "line": 2122
+        },
+        {
+          "text": "xfce_appfinder_window_popup_menu_launch_action (GtkWidget           *mi,",
+          "line": 1130
+        },
+        {
+          "text": "xfce_appfinder_window_popup_menu (GtkWidget           *view,",
+          "line": 1162
+        },
+        {
+          "text": "gchar *action_name = li->data;",
+          "line": 1226
+        },
+        {
+          "text": "xfce_appfinder_window_execute_command (const gchar          *text,",
+          "line": 2050
+        },
+        {
+          "text": "expanded = xfce_expand_variables (text, NULL);",
+          "line": 2085
+        },
+        {
+          "text": "if (G_LIKELY (g_shell_parse_argv (expanded, NULL, &argv, error)))",
+          "line": 2092
+        },
+        {
+          "text": "xfce_appfinder_parse_envp (gchar **cmd)",
+          "line": 2384
+        },
+        {
+          "text": "xfce_appfinder_window_popup_menu_execute (GtkWidget           *mi,",
+          "line": 992
+        },
+        {
+          "text": "gtk_entry_set_icon_from_icon_name (GTK_ENTRY (window->entry), GTK_ENTRY_ICON_PRIMARY,",
+          "line": 2193
+        },
+        {
+          "text": "if (result && close_on_succeed)",
+          "line": 2205
+        },
+        {
+          "text": "xfce_appfinder_window_popup_menu_toggle_bookmark (GtkWidget           *mi,",
+          "line": 958
+        },
+        {
+          "text": "xfce_appfinder_window_update_frecency (XfceAppfinderWindow *window,",
+          "line": 2212
+        },
+        {
+          "text": "xfce_appfinder_window_popup_menu_edit (GtkWidget           *mi,",
+          "line": 1001
+        },
+        {
+          "text": "xfce_appfinder_window_popup_menu_revert (GtkWidget           *mi,",
+          "line": 1030
+        },
+        {
+          "text": "mi = gtk_menu_item_new ();",
+          "line": 1290
+        },
+        {
+          "text": "xfce_appfinder_window_popup_menu_hide (GtkWidget           *mi,",
+          "line": 1067
+        },
+        {
+          "text": "mi = gtk_menu_item_new ();",
+          "line": 1321
+        },
+        {
+          "text": "xfce_appfinder_window_property_changed (XfconfChannel       *channel,",
+          "line": 1902
+        }
+      ],
+      "package": "appfinder",
+      "relative_path": "src/appfinder-window.c",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-appfinder/4.20/xfce4-appfinder-4.20.0.tar.bz2"
+    },
+    "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-preferences.c": {
+      "path": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-preferences.c",
+      "sha256": "b99f02e76b7415ad001b044b86b66b8191c50401fa9c2382b27ec01663234ec9",
+      "anchors": [
+        {
+          "text": "xfce_appfinder_preferences_hide_category_sensitive (GtkWidget *hide_category,",
+          "line": 297
+        },
+        {
+          "text": "xfce_appfinder_preferences_clear_history (XfceAppfinderPreferences *preferences)",
+          "line": 307
+        },
+        {
+          "text": "xfce_appfinder_preferences_action_save_foreach (GtkTreeModel *model,",
+          "line": 330
+        },
+        {
+          "text": "xfce_appfinder_preferences_action_add (XfceAppfinderPreferences *preferences)",
+          "line": 373
+        },
+        {
+          "text": "xfce_appfinder_preferences_action_remove (GtkWidget                *button,",
+          "line": 407
+        },
+        {
+          "text": "xfce_appfinder_preferences_selection_changed (GtkTreeSelection         *selection,",
+          "line": 575
+        },
+        {
+          "text": "preferences->channel = xfconf_channel_get (\"xfce4-appfinder\");",
+          "line": 113
+        },
+        {
+          "text": "xfconf_g_property_bind (preferences->channel, \"/remember-category\", G_TYPE_BOOLEAN,",
+          "line": 125
+        },
+        {
+          "text": "xfconf_g_property_bind (preferences->channel, \"/sort-by-frecency\", G_TYPE_BOOLEAN,",
+          "line": 149
+        },
+        {
+          "text": "xfconf_g_property_bind (preferences->channel, \"/item-icon-size\", G_TYPE_UINT,",
+          "line": 170
+        },
+        {
+          "text": "xfce_appfinder_preferences_init (XfceAppfinderPreferences *preferences)",
+          "line": 108
+        },
+        {
+          "text": "xfce_appfinder_preferences_response (GtkWidget                *window,",
+          "line": 245
+        },
+        {
+          "text": "xfce_appfinder_preferences_beside_sensitive (GtkWidget *show_icons,",
+          "line": 277
+        },
+        {
+          "text": "xfce_appfinder_preferences_single_window_sensitive (GtkWidget *keep_running,",
+          "line": 287
+        },
+        {
+          "text": "xfce_appfinder_preferences_show (XfceAppfinderWindow *appfinder)",
+          "line": 643
+        }
+      ],
+      "package": "appfinder",
+      "relative_path": "src/appfinder-preferences.c",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-appfinder/4.20/xfce4-appfinder-4.20.0.tar.bz2"
+    },
+    "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-actions.c": {
+      "path": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-actions.c",
+      "sha256": "2bbffac519fa3c1d0011911f2a81f5c19b38a5c80921384dc14e95ad62d9d25c",
+      "anchors": [
+        {
+          "text": "xfce_appfinder_actions_load_defaults (XfceAppfinderActions *actions)",
+          "line": 151
+        },
+        {
+          "text": "xfce_appfinder_actions_sort (gconstpointer a,",
+          "line": 203
+        },
+        {
+          "text": "xfce_appfinder_actions_load (XfceAppfinderActions *actions,",
+          "line": 219
+        },
+        {
+          "text": "actions->actions = g_slist_sort (actions->actions, xfce_appfinder_actions_sort);",
+          "line": 311
+        },
+        {
+          "text": "xfce_appfinder_actions_expand_command (XfceAppfinderAction *action,",
+          "line": 456
+        },
+        {
+          "text": "xfce_appfinder_actions_execute (XfceAppfinderActions  *actions,",
+          "line": 551
+        },
+        {
+          "text": "xfce_appfinder_actions_changed (XfconfChannel        *channel,",
+          "line": 387
+        },
+        {
+          "text": "xfce_appfinder_actions_get_unique_id (XfceAppfinderActions *actions)",
+          "line": 524
+        }
+      ],
+      "package": "appfinder",
+      "relative_path": "src/appfinder-actions.c",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-appfinder/4.20/xfce4-appfinder-4.20.0.tar.bz2"
+    },
+    "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-preferences.glade": {
+      "path": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-preferences.glade",
+      "sha256": "809c358ae4964f6e1ee74034e58908d1c5fd10fbcc0d0e4cb43b46f19fabc764",
+      "anchors": [
+        {
+          "text": "<object class=\"XfceTitledDialog\" id=\"dialog\">",
+          "line": 72
+        }
+      ],
+      "package": "appfinder",
+      "relative_path": "src/appfinder-preferences.glade",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-appfinder/4.20/xfce4-appfinder-4.20.0.tar.bz2"
+    }
+  },
+  "behaviors": [
+    {
+      "id": "AF01",
+      "area": "M01 · Startup and service ownership",
+      "behavior": "Finder entry points",
+      "priority": "P0",
+      "depends_on": [],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/Makefile.am",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/data/xfce4-appfinder.desktop.in",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/data/xfce4-run.desktop.in",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/main.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/xfce_session/launcher.rs",
+          "anchor": 0
+        },
+        {
+          "file": "src/desktop_installation.rs",
+          "anchor": 0
+        },
+        {
+          "file": "src/desktop_installation.rs",
+          "anchor": 1
+        }
+      ],
+      "trigger": "Launch the finder or Run Program",
+      "expected": "Launch the full application finder by default and start Run Program in collapsed mode.",
+      "edge_cases": "Distinguish the executable name from command arguments. Preserve existing session launchers.",
+      "rust_plan": "Keep the installed aliases and add a standalone hex-appfinder role using the installed HexTk SDK.",
+      "acceptance": "Invoke each alias by name and absolute path from a prefix containing spaces. Check the starting mode.",
+      "status": "partial",
+      "test_refs": [
+        {
+          "file": "tests/verify_desktop_installation.rs",
+          "anchor": 0
+        }
+      ],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Both legacy names open the same dialog today. Give xfrun4 its own compact startup mode."
+    },
+    {
+      "id": "AF02",
+      "area": "M01 · Startup and service ownership",
+      "behavior": "Command-line compatibility",
+      "priority": "P0",
+      "depends_on": [
+        "AF01"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/main.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/main.c",
+          "anchor": 2
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/main.c",
+          "anchor": 3
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/main.c",
+          "anchor": 4
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/xfce_session/mod.rs",
+          "anchor": 0
+        }
+      ],
+      "trigger": "Parse command-line options",
+      "expected": "Handle collapsed, version, daemon, toggle, quit and standalone requests consistently.",
+      "edge_cases": "Upstream declares --replace but does not use its flag to take ownership. Document any deliberate difference.",
+      "rust_plan": "The host recognizes --collapsed. Add a finder parser with explicit exit codes and option precedence.",
+      "acceptance": "Compare help, version, invalid input, quit without an owner and conflicting flags.",
+      "status": "partial",
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/desktop_ui_native.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/tests/desktop_ui_native.rs",
+          "anchor": 1
+        },
+        {
+          "file": "apps/hexface/tests/desktop_ui_native.rs",
+          "anchor": 2
+        }
+      ],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity"
+    },
+    {
+      "id": "AF03",
+      "area": "M01 · Startup and service ownership",
+      "behavior": "Session bus protocol",
+      "priority": "P0",
+      "depends_on": [
+        "AF02"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-gdbus.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-gdbus.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-gdbus.c",
+          "anchor": 2
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-gdbus.c",
+          "anchor": 3
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Call the finder over D-Bus",
+      "expected": "Support OpenWindow, ToggleWindow and Quit on the session bus.",
+      "edge_cases": "Reject malformed calls and reply once. Do not rely on accessibility of another user’s bus.",
+      "rust_plan": "Export org.xfce.Appfinder at /org/xfce/Appfinder. Accept a Boolean and startup ID for window calls and no arguments for Quit.",
+      "acceptance": "Use a private bus to compare method signatures, startup IDs, error replies and shutdown.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity"
+    },
+    {
+      "id": "AF04",
+      "area": "M01 · Startup and service ownership",
+      "behavior": "Service election and forwarding",
+      "priority": "P0",
+      "depends_on": [
+        "AF03"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/main.c",
+          "anchor": 5
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-gdbus.c",
+          "anchor": 4
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-gdbus.c",
+          "anchor": 5
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-gdbus.c",
+          "anchor": 3
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Start a second finder",
+      "expected": "Forward requests to the current owner or start an independent window with --disable-server.",
+      "edge_cases": "Daemon startup skips ordinary forwarding. A lost bus or a competing instance must not duplicate a launch.",
+      "rust_plan": "Separate ownership confirmation from registration. Recheck the owner before delivering each request.",
+      "acceptance": "Race two clients, restart the owner and exercise unavailable bus and standalone modes.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity"
+    },
+    {
+      "id": "AF05",
+      "area": "M01 · Startup and service ownership",
+      "behavior": "Window reuse and toggle",
+      "priority": "P1",
+      "depends_on": [
+        "AF04"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/main.c",
+          "anchor": 6
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/main.c",
+          "anchor": 7
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/main.c",
+          "anchor": 8
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Open, raise or toggle a finder",
+      "expected": "Honor the service and single-window preferences when presenting or closing a window.",
+      "edge_cases": "Reusing an existing window can preserve its current mode. Toggling without a server opens a fresh window.",
+      "rust_plan": "Track existing windows and handle visible, hidden and new requests using the requested startup context.",
+      "acceptance": "Repeat open and toggle with every combination of service and single-window preferences.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity"
+    },
+    {
+      "id": "AF06",
+      "area": "M01 · Startup and service ownership",
+      "behavior": "Daemon lifetime and shutdown",
+      "priority": "P0",
+      "depends_on": [
+        "AF04"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/main.c",
+          "anchor": 9
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/main.c",
+          "anchor": 10
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/main.c",
+          "anchor": 11
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-gdbus.c",
+          "anchor": 6
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Start hidden or close the final window",
+      "expected": "Keep the catalog warm only while the service should remain active.",
+      "edge_cases": "A disabled server must not leave an invisible process. Ignore callbacks from closed windows.",
+      "rust_plan": "Retain a shared model for daemon use. Release windows, monitors and service registration on quit.",
+      "acceptance": "Start hidden, show and close twice, disable the service, then confirm that no owner or worker remains.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity"
+    },
+    {
+      "id": "AF07",
+      "area": "M02 · Applications and categories",
+      "behavior": "Application discovery and visibility",
+      "priority": "P0",
+      "depends_on": [
+        "AF01"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/main.c",
+          "anchor": 12
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/xfce_session/launcher.rs",
+          "anchor": 1
+        },
+        {
+          "file": "apps/xfce_session/launcher.rs",
+          "anchor": 2
+        }
+      ],
+      "trigger": "Load installed applications",
+      "expected": "Read visible desktop entries and apply the Xfce menu environment and directory precedence.",
+      "edge_cases": "Hidden overrides, unavailable executables and entries restricted to another desktop need distinct cases.",
+      "rust_plan": "Reuse the registry visibility filter. Add the Garcon menu hierarchy and environment rules to the finder model.",
+      "acceptance": "Compare a temporary XDG tree containing user overrides, nested menus and environment-specific entries.",
+      "status": "partial",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity"
+    },
+    {
+      "id": "AF08",
+      "area": "M02 · Applications and categories",
+      "behavior": "Desktop identity and duplicates",
+      "priority": "P0",
+      "depends_on": [
+        "AF07"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 3
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 4
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 5
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Collect entries from several menus",
+      "expected": "Merge repeated desktop IDs while retaining every valid category membership.",
+      "edge_cases": "Two applications can share a display name. A history command duplicating a menu entry must not appear twice in completion.",
+      "rust_plan": "Index by desktop ID and track command collisions separately from application identity.",
+      "acceptance": "Use shared IDs across categories, identical titles and duplicate commands. Remove one occurrence and recount.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity"
+    },
+    {
+      "id": "AF09",
+      "area": "M02 · Applications and categories",
+      "behavior": "Asynchronous catalog loading",
+      "priority": "P1",
+      "depends_on": [
+        "AF07"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 6
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 7
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 8
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 9
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Open a finder while its catalog loads",
+      "expected": "Populate results without blocking input or publishing outdated rows.",
+      "edge_cases": "Multiple windows may share a catalog. Closing one must preserve other consumers.",
+      "rust_plan": "Collect off the UI thread, batch changes onto HexTk and cancel unfinished work on retirement.",
+      "acceptance": "Delay enumeration, type a query, close one of two windows and verify that only current results arrive.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity"
+    },
+    {
+      "id": "AF10",
+      "area": "M02 · Applications and categories",
+      "behavior": "Live menu reconciliation",
+      "priority": "P1",
+      "depends_on": [
+        "AF08",
+        "AF09"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 10
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 11
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 12
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 13
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Change a desktop entry or menu",
+      "expected": "Refresh changed applications, categories and visibility without duplicate results.",
+      "edge_cases": "Retire removed entries before activation and preserve selection by ID across reorderings.",
+      "rust_plan": "Coalesce notifications and rebuild affected keys, category counts, positions and references.",
+      "acceptance": "Rename, hide, move and remove a selected launcher during a search. Check selection and subsequent activation.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity"
+    },
+    {
+      "id": "AF11",
+      "area": "M02 · Applications and categories",
+      "behavior": "Category model and filtering",
+      "priority": "P1",
+      "depends_on": [
+        "AF08"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-category-model.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-category-model.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 14
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 15
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Choose a category",
+      "expected": "Separate All Applications, Bookmarks, command history and ordinary menu categories.",
+      "edge_cases": "Commands belong to the command category. Separators are not selectable and empty categories can disappear.",
+      "rust_plan": "Build special rows, separators and sorted visible categories. Apply category membership before search.",
+      "acceptance": "Compare category order and counts for nested, empty, bookmarked and command-only fixtures.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity"
+    },
+    {
+      "id": "AF12",
+      "area": "M02 · Applications and categories",
+      "behavior": "Remembered categories",
+      "priority": "P1",
+      "depends_on": [
+        "AF11"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-category-model.c",
+          "anchor": 2
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-preferences.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Reopen the finder or refresh its categories",
+      "expected": "Restore the selected category when enabled and fall back safely when it disappears.",
+      "edge_cases": "Handle missing categories and hidden panes without trapping keyboard focus.",
+      "rust_plan": "Persist /last/category in the xfce4-appfinder channel and honor remember-category and hide-category-pane.",
+      "acceptance": "Select a category, restart, rename it externally and repeat with persistence disabled.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity"
+    },
+    {
+      "id": "AF13",
+      "area": "M03 · Search, sorting and completion",
+      "behavior": "Searchable application metadata",
+      "priority": "P0",
+      "depends_on": [
+        "AF07"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 16
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 17
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/xfce_session/launcher.rs",
+          "anchor": 3
+        },
+        {
+          "file": "apps/xfce_session/launcher.rs",
+          "anchor": 4
+        }
+      ],
+      "trigger": "Type a word from a launcher",
+      "expected": "Search names, generic names, descriptions, keywords and the command prefix.",
+      "edge_cases": "Handle missing metadata and composed and decomposed characters. Never expose field codes as searchable arguments.",
+      "rust_plan": "Extend lowercase name matching with Unicode compatibility normalization and case folding. Stop Exec indexing at field codes.",
+      "acceptance": "Compare queries found only in keywords, comments or Exec. Include accented characters and a literal percent.",
+      "status": "partial",
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/desktop_ui_native.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/tests/desktop_ui_native.rs",
+          "anchor": 1
+        },
+        {
+          "file": "apps/hexface/tests/desktop_ui_native.rs",
+          "anchor": 2
+        }
+      ],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity"
+    },
+    {
+      "id": "AF14",
+      "area": "M03 · Search, sorting and completion",
+      "behavior": "Fuzzy matching and case rules",
+      "priority": "P0",
+      "depends_on": [
+        "AF13"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 18
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 15
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 5
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Enter an incomplete name or command",
+      "expected": "Match split search terms and respect the different case rules for applications and commands.",
+      "edge_cases": "Handle regex characters, invalid expressions and Unicode boundaries without panics or unbounded work.",
+      "rust_plan": "Add bounded fuzzy matching beyond the current substring filter. Match valid split patterns and parameter case rules.",
+      "acceptance": "Compare empty, mixed-case, split, non-ASCII and malformed queries against a frozen candidate list.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity"
+    },
+    {
+      "id": "AF15",
+      "area": "M03 · Search, sorting and completion",
+      "behavior": "Result ordering and ties",
+      "priority": "P1",
+      "depends_on": [
+        "AF14"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 19
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 3
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 4
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/xfce_session/launcher.rs",
+          "anchor": 5
+        }
+      ],
+      "trigger": "Search or clear a query",
+      "expected": "Order results by title and match position when usage ranking is disabled.",
+      "edge_cases": "Treat equal scores and matches found only in metadata consistently. Avoid order changes across identical refreshes.",
+      "rust_plan": "Extend alphabetical sorting to the normalized title comparator. Match the last substring position used by the window sorter.",
+      "acceptance": "Compare empty queries, repeated substrings, equal titles and matches outside the title.",
+      "status": "partial",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity"
+    },
+    {
+      "id": "AF16",
+      "area": "M03 · Search, sorting and completion",
+      "behavior": "Usage ranking",
+      "priority": "P1",
+      "depends_on": [
+        "AF15"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 20
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 21
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 4
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 22
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Enable sorting by frequency and recency",
+      "expected": "Weight launch counts by age and use the normal order to break ties.",
+      "edge_cases": "Bound malformed timestamps and arithmetic. Check both initial model sorting and the filtered view.",
+      "rust_plan": "Use a controllable clock. Weight counts by 4 below one hour, 2 below one day, ½ below a week and ¼ afterward, with integer division.",
+      "acceptance": "Freeze time on either side of 3600, 86400 and 604800 seconds. Compare zeros and ties.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity"
+    },
+    {
+      "id": "AF17",
+      "area": "M03 · Search, sorting and completion",
+      "behavior": "Filtering and selection",
+      "priority": "P0",
+      "depends_on": [
+        "AF11",
+        "AF14"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 2
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 5
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 6
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 7
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/xfce_session/launcher.rs",
+          "anchor": 6
+        },
+        {
+          "file": "apps/xfce_session/launcher.rs",
+          "anchor": 7
+        }
+      ],
+      "trigger": "Edit the search entry rapidly",
+      "expected": "Update visible rows, selection, preview and launch availability together.",
+      "edge_cases": "An empty query and no matching results have different selection rules. Discard stale callbacks.",
+      "rust_plan": "Replace per-button visibility changes with one deferred refresh shared by list and grid views.",
+      "acceptance": "Type, clear and replace a query during reload. Compare highlighted rows and the enabled launch button.",
+      "status": "partial",
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/desktop_ui_native.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/tests/desktop_ui_native.rs",
+          "anchor": 1
+        },
+        {
+          "file": "apps/hexface/tests/desktop_ui_native.rs",
+          "anchor": 2
+        }
+      ],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity"
+    },
+    {
+      "id": "AF18",
+      "area": "M03 · Search, sorting and completion",
+      "behavior": "Collapsed command completion",
+      "priority": "P1",
+      "depends_on": [
+        "AF14"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 8
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 9
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 10
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 11
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 5
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Type into compact Run mode",
+      "expected": "Offer inline and popup completion for matching visible commands.",
+      "edge_cases": "Exclude hidden and duplicate commands. Dismissing the popup must not run a suggestion.",
+      "rust_plan": "Separate suggestions from execution. Respect the popup preference and handle Ctrl-selection through a deferred launch.",
+      "acceptance": "Test a single match, shared prefixes, Ctrl-selection, Tab and disabled popup completion.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity"
+    },
+    {
+      "id": "AF19",
+      "area": "M04 · Window and input behavior",
+      "behavior": "Expanded and compact modes",
+      "priority": "P0",
+      "depends_on": [
+        "AF02",
+        "AF17"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 12
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 13
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 14
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/xfce_session/launcher.rs",
+          "anchor": 8
+        },
+        {
+          "file": "apps/xfce_session/launcher.rs",
+          "anchor": 9
+        }
+      ],
+      "trigger": "Switch between finder and Run mode",
+      "expected": "Switch between expanded and collapsed modes while preserving typed text.",
+      "edge_cases": "Preserve typed text and remove only provisional completion text on transitions.",
+      "rust_plan": "Replace the current pair of fields with a shared entry, pane toggle, matching icon and mode-specific launch policy.",
+      "acceptance": "Toggle repeatedly with partially completed input and compare visibility, focus and text.",
+      "status": "partial",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Replace the separate search and command fields with one entry that changes with the mode."
+    },
+    {
+      "id": "AF20",
+      "area": "M04 · Window and input behavior",
+      "behavior": "Geometry and focus lifetime",
+      "priority": "P1",
+      "depends_on": [
+        "AF05",
+        "AF19"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 15
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 16
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 17
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 18
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 19
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Resize, lose focus or reopen",
+      "expected": "Restore size and pane width and honor centering, decorations and focus-loss settings.",
+      "edge_cases": "A settings window or confirmation must not unexpectedly dismiss its parent.",
+      "rust_plan": "Persist expanded geometry separately from compact height. Suspend focus-loss closing during owned dialogs.",
+      "acceptance": "Resize both modes, transfer focus to preferences, then to another program. Reopen on a smaller display.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity"
+    },
+    {
+      "id": "AF21",
+      "area": "M04 · Window and input behavior",
+      "behavior": "List, grid and generic names",
+      "priority": "P1",
+      "depends_on": [
+        "AF17"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 20
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 21
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 23
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 24
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/xfce_session/launcher.rs",
+          "anchor": 10
+        },
+        {
+          "file": "apps/xfce_session/launcher.rs",
+          "anchor": 11
+        }
+      ],
+      "trigger": "Change the result view",
+      "expected": "Switch between list and icon views with readable titles, comments and optional generic names.",
+      "edge_cases": "Missing generic names fall back to normal titles. Long localized names must remain usable.",
+      "rust_plan": "Extend the scrolling list with a reusable grid and list model, configurable labels and selection restoration.",
+      "acceptance": "Switch views during a search with long and missing labels and confirm the selected desktop ID.",
+      "status": "partial",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity"
+    },
+    {
+      "id": "AF22",
+      "area": "M04 · Window and input behavior",
+      "behavior": "Icons, previews and tooltips",
+      "priority": "P1",
+      "depends_on": [
+        "AF21"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 25
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 26
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 27
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 22
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 23
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-category-model.c",
+          "anchor": 3
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Highlight a result or change themes",
+      "expected": "Refresh item icons, category icons, tooltips and the preview as themes or selections change.",
+      "edge_cases": "Use a fallback for missing icons. Escape metadata before formatting it for display.",
+      "rust_plan": "Use HexTk icon lookup and invalidate size-dependent caches on theme, scale and icon changes.",
+      "acceptance": "Exercise missing icons, markup-like labels, live theme changes and consecutive selections.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity"
+    },
+    {
+      "id": "AF23",
+      "area": "M04 · Window and input behavior",
+      "behavior": "Keyboard navigation",
+      "priority": "P1",
+      "depends_on": [
+        "AF19",
+        "AF21"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 24
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 25
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 26
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 27
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Navigate without a pointer",
+      "expected": "Support Escape, Ctrl+L, view and zoom shortcuts, arrows and Ctrl+N or Ctrl+P.",
+      "edge_cases": "Handle first and last rows, empty results and hidden panes without losing focus.",
+      "rust_plan": "Route focus between entry, results and category pane. Respect active completion grabs and text editing.",
+      "acceptance": "Replay keyboard-only navigation in both modes and views. Check Ctrl+1, Ctrl+2 and zoom reset.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity"
+    },
+    {
+      "id": "AF24",
+      "area": "M04 · Window and input behavior",
+      "behavior": "Pointer activation and dragging",
+      "priority": "P1",
+      "depends_on": [
+        "AF21"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 28
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 29
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 30
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 31
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 32
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/xfce_session/launcher.rs",
+          "anchor": 12
+        },
+        {
+          "file": "apps/xfce_session/launcher.rs",
+          "anchor": 13
+        }
+      ],
+      "trigger": "Click, hover or drag a result",
+      "expected": "Honor click preferences and export application URIs with a drag icon.",
+      "edge_cases": "Dragging must not launch a result. Command rows have no desktop URI to export.",
+      "rust_plan": "Extend click activation with selection, hover, double-click, context gestures and drag thresholds.",
+      "acceptance": "Compare single and double clicks, cancelled drags, and a URI drop into a recording target.",
+      "status": "partial",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity"
+    },
+    {
+      "id": "AF25",
+      "area": "M05 · Launching and error handling",
+      "behavior": "Activation routing",
+      "priority": "P0",
+      "depends_on": [
+        "AF17",
+        "AF19"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 33
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 34
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 35
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/xfce_session/launcher.rs",
+          "anchor": 14
+        },
+        {
+          "file": "apps/xfce_session/launcher.rs",
+          "anchor": 15
+        },
+        {
+          "file": "apps/xfce_session/launcher.rs",
+          "anchor": 13
+        }
+      ],
+      "trigger": "Press Enter or activate a row",
+      "expected": "Choose the selected application, saved command or typed input according to the active mode.",
+      "edge_cases": "No selection in expanded mode must not turn arbitrary search text into a command. Distinguish custom-action handling.",
+      "rust_plan": "Unify the existing button and entry handlers around a typed result identity and one activation decision.",
+      "acceptance": "Record launches for selected, unselected, empty and command-only cases. Check one launch per action.",
+      "status": "partial",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity"
+    },
+    {
+      "id": "AF26",
+      "area": "M05 · Launching and error handling",
+      "behavior": "Desktop entry execution",
+      "priority": "P0",
+      "depends_on": [
+        "AF25"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 28
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 29
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 30
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 31
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/xfce_session/mod.rs",
+          "anchor": 1
+        },
+        {
+          "file": "apps/xfce_session/launcher.rs",
+          "anchor": 13
+        }
+      ],
+      "trigger": "Start a desktop application",
+      "expected": "Launch the selected desktop ID with its arguments, working directory and terminal preferences.",
+      "edge_cases": "Handle a removed item or missing Exec without accidentally picking a same-named application.",
+      "rust_plan": "Reuse registry dispatch. Check field expansion, escaping, terminal wrapping, startup notification and GPU preference against the source.",
+      "acceptance": "Use a recording executable with spaces and field codes. Compare argv, cwd and the child environment.",
+      "status": "partial",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity"
+    },
+    {
+      "id": "AF27",
+      "area": "M05 · Launching and error handling",
+      "behavior": "Named desktop actions",
+      "priority": "P1",
+      "depends_on": [
+        "AF26"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 36
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 37
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 38
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 28
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Choose a launcher action",
+      "expected": "Offer named desktop actions for real applications and launch the chosen action.",
+      "edge_cases": "History rows have no desktop actions. A missing action must not run the default command instead.",
+      "rust_plan": "Build a context menu from the selected desktop entry. Resolve action identity again before dispatch.",
+      "acceptance": "Choose two actions, delete one while the menu is open and check the recorded command for each attempt.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity"
+    },
+    {
+      "id": "AF28",
+      "area": "M05 · Launching and error handling",
+      "behavior": "Quoted commands and environment",
+      "priority": "P0",
+      "depends_on": [
+        "AF25"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 39
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 40
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 41
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 42
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/xfce_session/launcher.rs",
+          "anchor": 16
+        },
+        {
+          "file": "apps/xfce_session/launcher.rs",
+          "anchor": 14
+        }
+      ],
+      "trigger": "Submit a Run command",
+      "expected": "Keep quoted arguments intact and handle leading environment assignments for the child.",
+      "edge_cases": "The upstream parser splits assignments on spaces. Document stricter malformed-input handling and preserve the parent environment.",
+      "rust_plan": "Retain HexTk argument parsing. Add deliberate variable expansion and assignment parsing without introducing an implicit shell.",
+      "acceptance": "Record argv and environment with quotes, equals signs and empty values. Reject malformed input without spawning.",
+      "status": "partial",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity"
+    },
+    {
+      "id": "AF29",
+      "area": "M05 · Launching and error handling",
+      "behavior": "Launch errors and dismissal",
+      "priority": "P0",
+      "depends_on": [
+        "AF25"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 43
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 44
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 45
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/xfce_session/mod.rs",
+          "anchor": 2
+        },
+        {
+          "file": "apps/xfce_session/launcher.rs",
+          "anchor": 17
+        }
+      ],
+      "trigger": "A launch succeeds or fails",
+      "expected": "Keep the finder usable after errors and close it only when the chosen action requests dismissal.",
+      "edge_cases": "A history write failure after a successful spawn must not cause a duplicate launch.",
+      "rust_plan": "Reuse the existing error dialog. Add inline feedback, clear it on edits and distinguish an activation from a context launch.",
+      "acceptance": "Fail a launch, correct the entry and retry. Compare ordinary launch and the context menu’s Launch action.",
+      "status": "partial",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity"
+    },
+    {
+      "id": "AF30",
+      "area": "M05 · Launching and error handling",
+      "behavior": "Startup context and display",
+      "priority": "P1",
+      "depends_on": [
+        "AF03",
+        "AF26"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/main.c",
+          "anchor": 13
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/main.c",
+          "anchor": 14
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/main.c",
+          "anchor": 15
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-gdbus.c",
+          "anchor": 7
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 31
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/xfce_session/launcher.rs",
+          "anchor": 18
+        },
+        {
+          "file": "apps/xfce_session/mod.rs",
+          "anchor": 3
+        }
+      ],
+      "trigger": "Open remotely and start an application",
+      "expected": "Carry the request’s startup context and target display through activation.",
+      "edge_cases": "Handle an empty startup ID and a disappearing display. Never reuse an earlier request’s activation context.",
+      "rust_plan": "Extend existing X11 display routing to include the forwarded startup ID and supported launch metadata.",
+      "acceptance": "Alternate two display contexts and distinct startup IDs through the same service. Inspect child context.",
+      "status": "partial",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity"
+    },
+    {
+      "id": "AF31",
+      "area": "M06 · History, bookmarks and desktop files",
+      "behavior": "Command history storage",
+      "priority": "P0",
+      "depends_on": [
+        "AF28"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 32
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 33
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 34
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 35
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Run a command eligible for history",
+      "expected": "Store each eligible command once and load it again on the next start.",
+      "edge_cases": "Handle duplicates, damaged records and interrupted updates. Do not infer a migration from the unused old path constant.",
+      "rust_plan": "Read and write newline-delimited XDG cache records under xfce4/appfinder/history. Preserve original text and action save policy.",
+      "acceptance": "Run repeated and failed commands and commands with saving disabled. Reopen with an isolated cache.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity"
+    },
+    {
+      "id": "AF32",
+      "area": "M06 · History, bookmarks and desktop files",
+      "behavior": "History monitoring and clearing",
+      "priority": "P1",
+      "depends_on": [
+        "AF31"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 36
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 37
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 38
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-preferences.c",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Edit or clear stored commands",
+      "expected": "Refresh externally changed history and confirm before removing saved commands.",
+      "edge_cases": "Keep usage scores, launcher entries and bookmarks intact. Ignore stale file events.",
+      "rust_plan": "Monitor file replacement and deletion. Clear command rows and their file only after confirmation.",
+      "acceptance": "Replace the history file externally, cancel a clear, then confirm and restart with other data intact.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity"
+    },
+    {
+      "id": "AF33",
+      "area": "M06 · History, bookmarks and desktop files",
+      "behavior": "Bookmark storage and updates",
+      "priority": "P1",
+      "depends_on": [
+        "AF11"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 39
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 40
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 41
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 42
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 46
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Toggle or externally change bookmarks",
+      "expected": "Persist bookmarked desktop IDs and update the Bookmarks category live.",
+      "edge_cases": "Handle duplicate IDs, hidden applications, removals and write failure without exposing stale selections.",
+      "rust_plan": "Read the XDG configuration file xfce4/appfinder/bookmarks, update by ID and reconcile external changes.",
+      "acceptance": "Bookmark across two windows, restart, replace the file and remove a bookmarked launcher.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity"
+    },
+    {
+      "id": "AF34",
+      "area": "M06 · History, bookmarks and desktop files",
+      "behavior": "Usage data persistence",
+      "priority": "P1",
+      "depends_on": [
+        "AF16",
+        "AF26"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 43
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 22
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 44
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 47
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Record a desktop item activation",
+      "expected": "Save launch counts and timestamps separately from typed command history.",
+      "edge_cases": "Preserve unrelated entries. Compare the source update point on failed launches before choosing a policy.",
+      "rust_plan": "Use desktop-ID, count and timestamp fields in the colon-separated xfce4/appfinder/frecency cache.",
+      "acceptance": "Use a fixed clock across launch, failure and restart. Check invalid lines and unavailable cache storage.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity"
+    },
+    {
+      "id": "AF35",
+      "area": "M06 · History, bookmarks and desktop files",
+      "behavior": "Edit and revert launcher overrides",
+      "priority": "P1",
+      "depends_on": [
+        "AF10",
+        "AF27"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 48
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 49
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 50
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Edit a desktop file or revert a local change",
+      "expected": "Open an available desktop editor and confirm before removing a user override.",
+      "edge_cases": "Handle missing editors, encoded filenames and replaced files. Never delete the system entry.",
+      "rust_plan": "Pass the selected URI as a literal argument. Limit reversion to an eligible user-owned desktop entry.",
+      "acceptance": "Edit a private override, cancel reversion, then confirm and verify the underlying system launcher returns.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity"
+    },
+    {
+      "id": "AF36",
+      "area": "M06 · History, bookmarks and desktop files",
+      "behavior": "Hide an application",
+      "priority": "P1",
+      "depends_on": [
+        "AF10"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 51
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 52
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Hide an unwanted launcher",
+      "expected": "Confirm the change and hide the application with a local desktop override.",
+      "edge_cases": "Keep the original system file intact and report permission or path conflicts.",
+      "rust_plan": "Write Hidden=true in the user applications directory and refresh the current catalog and menu.",
+      "acceptance": "Hide and restore a fixture application. Check cancellation, read-only storage and duplicate desktop IDs.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity"
+    },
+    {
+      "id": "AF37",
+      "area": "M07 · Custom actions and preferences",
+      "behavior": "Action defaults and precedence",
+      "priority": "P1",
+      "depends_on": [
+        "AF28"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-actions.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-actions.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-actions.c",
+          "anchor": 2
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-actions.c",
+          "anchor": 3
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Read or reset action definitions",
+      "expected": "Load the default URI, terminal, web, manual and file actions when no custom list exists.",
+      "edge_cases": "Distinguish a missing list from an explicitly empty one. Ignore incomplete entries during matching.",
+      "rust_plan": "Preserve action IDs, save flags, prefix-first ordering and reverse pattern ordering within each type.",
+      "acceptance": "Compare a fresh profile, an empty list, overlapping prefixes and a rule matching the same input as a regex.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity"
+    },
+    {
+      "id": "AF38",
+      "area": "M07 · Custom actions and preferences",
+      "behavior": "Prefix substitutions",
+      "priority": "P1",
+      "depends_on": [
+        "AF37"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-actions.c",
+          "anchor": 4
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-actions.c",
+          "anchor": 5
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Type a matching action prefix",
+      "expected": "Expand %s to the trimmed suffix, %S to the full input and %% to a literal percent.",
+      "edge_cases": "Respect the matched rule’s save flag. Handle an empty suffix and unknown substitutions deliberately.",
+      "rust_plan": "Implement bounded substitutions and feed the resulting text through the explicit argument parser.",
+      "acceptance": "Record the output of each substitution with spaces, quotes, percent signs and Unicode input.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity"
+    },
+    {
+      "id": "AF39",
+      "area": "M07 · Custom actions and preferences",
+      "behavior": "Regular expressions and captures",
+      "priority": "P1",
+      "depends_on": [
+        "AF37"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-actions.c",
+          "anchor": 5
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-actions.c",
+          "anchor": 6
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Match a regular expression action",
+      "expected": "Expand matching captures and recover cleanly from invalid rules.",
+      "edge_cases": "Reject invalid references and excessive input without crashes or unintended command fallback.",
+      "rust_plan": "Cache compiled patterns, invalidate on edits and document syntax differences in the Rust matcher.",
+      "acceptance": "Try valid captures, a bad expression and a missing group. Modify the rule and confirm fresh matching.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity"
+    },
+    {
+      "id": "AF40",
+      "area": "M07 · Custom actions and preferences",
+      "behavior": "Action list editor",
+      "priority": "P1",
+      "depends_on": [
+        "AF37",
+        "AF38",
+        "AF39"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-preferences.c",
+          "anchor": 2
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-preferences.c",
+          "anchor": 3
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-preferences.c",
+          "anchor": 4
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-preferences.c",
+          "anchor": 5
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-actions.c",
+          "anchor": 7
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Add, edit or remove an action",
+      "expected": "Manage stable action IDs, patterns, commands, types and history flags.",
+      "edge_cases": "Do not reuse stale selection bindings after another editor changes the list.",
+      "rust_plan": "Build a HexTk editor with typed Xfconf bindings, unique IDs and confirmed removal.",
+      "acceptance": "Add two rules, edit and remove one, then reopen and check stored IDs and surviving fields.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity"
+    },
+    {
+      "id": "AF41",
+      "area": "M07 · Custom actions and preferences",
+      "behavior": "Live settings and policy",
+      "priority": "P0",
+      "depends_on": [
+        "AF01"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-preferences.c",
+          "anchor": 6
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-preferences.c",
+          "anchor": 7
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-preferences.c",
+          "anchor": 8
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-preferences.c",
+          "anchor": 9
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 53
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-actions.c",
+          "anchor": 6
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Update the xfce4-appfinder channel",
+      "expected": "Apply typed appearance, service, search and action preferences while the finder is open.",
+      "edge_cases": "Distinguish missing, invalid and locked values. Never overwrite a valid user preference on startup.",
+      "rust_plan": "Use one settings adapter with defaults, range validation, locked values and change notifications.",
+      "acceptance": "Change values from a second client, reset defaults and attempt edits to locked and invalid properties.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity"
+    },
+    {
+      "id": "AF42",
+      "area": "M07 · Custom actions and preferences",
+      "behavior": "Preferences window and help",
+      "priority": "P1",
+      "depends_on": [
+        "AF20",
+        "AF41"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-preferences.c",
+          "anchor": 10
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-preferences.glade",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-preferences.c",
+          "anchor": 11
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-preferences.c",
+          "anchor": 12
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-preferences.c",
+          "anchor": 13
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-preferences.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-preferences.c",
+          "anchor": 14
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Open preferences from the finder",
+      "expected": "Present one preferences dialog and enable controls only when their parent settings apply.",
+      "edge_cases": "Respect the service, icon view and hidden category dependencies. Release temporary focus suppression on close.",
+      "rust_plan": "Build native controls for display and behavior. Handle help, close and focus restoration without dismissing the finder.",
+      "acceptance": "Open twice, toggle each dependency, request help and return focus to the original entry.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity"
+    },
+    {
+      "id": "AF43",
+      "area": "M08 · Hexface integration and platform support",
+      "behavior": "Managed installation and upgrade",
+      "priority": "P0",
+      "depends_on": [
+        "AF01",
+        "AF02"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/Makefile.am",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/data/xfce4-appfinder.desktop.in",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/data/xfce4-run.desktop.in",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "src/desktop_installation.rs",
+          "anchor": 0
+        },
+        {
+          "file": "src/desktop_installation.rs",
+          "anchor": 1
+        }
+      ],
+      "trigger": "Install or upgrade Hexface",
+      "expected": "Install hex-appfinder and its desktop entries without displacing foreign launchers.",
+      "edge_cases": "Avoid competing owners for xfce4-appfinder and xfrun4. Protect paths with spaces and reject foreign replacements.",
+      "rust_plan": "Migrate the existing session aliases within the installation receipt. Preserve user data on upgrade, rollback and removal.",
+      "acceptance": "Exercise a temporary prefix with a foreign alias, partial write failure and rollback. Compare user data.",
+      "status": "partial",
+      "test_refs": [
+        {
+          "file": "tests/verify_desktop_installation.rs",
+          "anchor": 0
+        }
+      ],
+      "verification": "not-run",
+      "contract_kind": "hextk-extension"
+    },
+    {
+      "id": "AF44",
+      "area": "M08 · Hexface integration and platform support",
+      "behavior": "Keyboard access and assistive technology",
+      "priority": "P1",
+      "depends_on": [
+        "AF23",
+        "AF42"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 24
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 25
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-preferences.c",
+          "anchor": 10
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-preferences.glade",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/xfce_session/mod.rs",
+          "anchor": 4
+        },
+        {
+          "file": "apps/xfce_session/launcher.rs",
+          "anchor": 8
+        }
+      ],
+      "trigger": "Navigate the finder with assistive tools",
+      "expected": "Expose named controls, focus, selection, shortcuts and errors across the finder and preferences.",
+      "edge_cases": "Focus must remain reachable in compact windows and after filtering empties a view.",
+      "rust_plan": "Reuse HexTk dialog preparation. Add semantic roles for results, categories and action editing. Report external bridge availability separately.",
+      "acceptance": "Inspect the accessible tree and complete search, launch, edit and cancellation without the mouse.",
+      "status": "partial",
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/desktop_ui_native.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/tests/desktop_ui_native.rs",
+          "anchor": 1
+        },
+        {
+          "file": "apps/hexface/tests/desktop_ui_native.rs",
+          "anchor": 2
+        }
+      ],
+      "verification": "not-run",
+      "contract_kind": "hextk-extension"
+    },
+    {
+      "id": "AF45",
+      "area": "M08 · Hexface integration and platform support",
+      "behavior": "Fractional scaling and theme changes",
+      "priority": "P1",
+      "depends_on": [
+        "AF21",
+        "AF22"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 21
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 23
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 26
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/xfce_session/mod.rs",
+          "anchor": 5
+        },
+        {
+          "file": "apps/xfce_session/mod.rs",
+          "anchor": 6
+        },
+        {
+          "file": "apps/xfce_session/launcher.rs",
+          "anchor": 11
+        }
+      ],
+      "trigger": "Move the finder between displays",
+      "expected": "Keep labels, icons, menus and pointer targets aligned as scale or theme changes.",
+      "edge_cases": "Preserve logical sizes across fractional scales and avoid stale image resources after hotplug.",
+      "rust_plan": "Extend current HexTk window sizing and scrolling to the full finder, grids, completion popups and editor.",
+      "acceptance": "Check mixed 100%, 125%, 150%, 175% and 200% outputs with long labels, live theme edits and disconnection.",
+      "status": "partial",
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/desktop_ui_native.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/tests/desktop_ui_native.rs",
+          "anchor": 1
+        },
+        {
+          "file": "apps/hexface/tests/desktop_ui_native.rs",
+          "anchor": 2
+        }
+      ],
+      "verification": "not-run",
+      "contract_kind": "hextk-extension"
+    },
+    {
+      "id": "AF46",
+      "area": "M08 · Hexface integration and platform support",
+      "behavior": "Unified color and contrast",
+      "priority": "P1",
+      "depends_on": [
+        "AF22"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 26
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 22
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 23
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Render icons, selections and tooltips",
+      "expected": "Keep text legible and use the shared output color policy for icons and previews.",
+      "edge_cases": "A missing profile or rejected image must degrade safely. Avoid applying calibration twice.",
+      "rust_plan": "Declare working color at the surface boundary and let the selected compositor own final output conversion.",
+      "acceptance": "Compare translucent icons and selected text on two output profiles, then withdraw profile support.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "hextk-extension"
+    },
+    {
+      "id": "AF47",
+      "area": "M08 · Hexface integration and platform support",
+      "behavior": "X11 session integration",
+      "priority": "P0",
+      "depends_on": [
+        "AF03",
+        "AF19",
+        "AF43"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 48
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 31
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/main.c",
+          "anchor": 13
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/xfce_session/mod.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/xfce_session/mod.rs",
+          "anchor": 1
+        },
+        {
+          "file": "apps/xfce_session/launcher.rs",
+          "anchor": 19
+        }
+      ],
+      "trigger": "Launch from an X11 desktop",
+      "expected": "Connect the standalone finder to the X11 panel, shortcuts and session activation path.",
+      "edge_cases": "Keep X11 usable without a Wayland socket. Avoid recursive invocation through compatibility aliases.",
+      "rust_plan": "Preserve the current --applications path while migrating callers to one finder service and handling X11 parent IDs.",
+      "acceptance": "On private Xorg or Xvfb invoke both modes through the panel, CLI and service. Check focus, launch and restart.",
+      "status": "partial",
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/desktop_ui_native.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/tests/desktop_ui_native.rs",
+          "anchor": 1
+        },
+        {
+          "file": "apps/hexface/tests/desktop_ui_native.rs",
+          "anchor": 2
+        }
+      ],
+      "verification": "not-run",
+      "contract_kind": "hextk-extension"
+    },
+    {
+      "id": "AF48",
+      "area": "M08 · Hexface integration and platform support",
+      "behavior": "Native Wayland integration",
+      "priority": "P0",
+      "depends_on": [
+        "AF03",
+        "AF19",
+        "AF43"
+      ],
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 48
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 25
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
+          "anchor": 31
+        },
+        {
+          "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-model.c",
+          "anchor": 31
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Launch without DISPLAY or XWayland",
+      "expected": "Support native finder windows, focus, completion, launch context and drag offers on Wayland.",
+      "edge_cases": "An XWayland guest does not prove native support. Sway can host early checks while the Hexface compositor is developed.",
+      "rust_plan": "Use HexTk native toplevels and seat authority. Replace XID-only editor parenting and expose missing protocol capabilities.",
+      "acceptance": "Run without DISPLAY, then remove optional protocols and repeat launch, popup and drag checks. Verify XWayland separately.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "hextk-extension"
+    }
+  ],
+  "implementation_scoring": {
+    "status_percent": {
+      "existing": 100,
+      "partial": 50,
+      "gap": 0,
+      "retained": 0,
+      "source-needed": 0
+    },
+    "weighting": "equal-per-contract",
+    "testing_counts": false,
+    "basis": "An existing path earns 100%, a partial path 50% and a gap 0%. Reading source, writing documentation and testing add no credit.",
+    "denominator": "All 48 AF goals in eight milestones, including hidden rows. AF01–AF42 cover upstream behavior. AF43–AF48 cover Hexface integration.",
+    "scope": "Percentages describe the tracked implementation only. U03 has a separate coarse status in the main overview."
+  },
+  "related_reports": [
+    {
+      "path": "reports/xfce-rust-behavior-matrix.html",
+      "label": "XFCE overview ↗"
+    },
+    {
+      "path": "reports/hex-appfinder-source-baseline.json",
+      "label": "Source inventory ↗"
+    }
+  ],
+  "presentation": {
+    "title": "hex-appfinder milestone report",
+    "browser_title": "hex-appfinder · U03 milestones",
+    "subtitle": "Find applications and run commands in Hexface. Follow the Rust port of xfce4-appfinder 4.20.0, from startup to native Wayland.",
+    "summary_heading": "Implementation by milestone",
+    "section_label": "Milestone",
+    "search_placeholder": "Try AF01, ranking, history, Wayland…",
+    "scoring_note": "The session launcher covers parts of 18 goals. The other 30 are open. No standalone finder has shipped. Testing is excluded.",
+    "focus_cards": [
+      {
+        "area": "M01 · Startup and service ownership",
+        "description": "Start with the executable names, Run mode and single-owner service."
+      },
+      {
+        "area": "M03 · Search, sorting and completion",
+        "description": "Compare matching, result order, usage ranking and command suggestions."
+      },
+      {
+        "area": "M07 · Custom actions and preferences",
+        "description": "Define prefix rules, regular expressions and editable preferences."
+      }
+    ]
+  },
+  "guidance": {
+    "Source and current behavior": [
+      "The 4.20 release archive contains 219 regular files. The inventory pins every file by SHA-256 and records the upstream command names, D-Bus contract, configuration channel and storage paths.",
+      "The current --applications and --collapsed flags share one X11 session dialog. It lists visible entries alphabetically, filters application names, launches desktop IDs and runs quoted commands. Partial scores credit these paths only.",
+      "The main overview scores U03 as one partial component. Here each AF goal has equal weight. The source freeze and tests have no effect on the score."
+    ],
+    "Implementation sequence": [
+      "Start with AF01–AF06 and preserve the current aliases during migration. Use the installed HexTk development package and keep the finder separate from the session manager.",
+      "Build a shared catalog, then the search model, views and activation logic. Add persistence and custom actions only after result identity and launch behavior are defined.",
+      "Integrate with both backends. Keep X11 support available and qualify native Wayland independently, without DISPLAY or XWayland."
+    ],
+    "Compatibility decisions": [
+      "The upstream --replace option is declared but its flag is never read after parsing. Record this behavior before implementing an explicit takeover policy.",
+      "Model matching, Unicode normalization and command parsing separately. Keep launcher arguments literal, bound pattern work and treat malformed input as a recoverable error.",
+      "Keep history and usage data in the cache and bookmarks in configuration. Hiding or reverting an entry must preserve the system desktop file."
+    ],
+    "Acceptance and release checks": [
+      "Compare upstream and Rust under separate temporary XDG profiles and private buses. Use recording applications for argv, environment, startup context and desktop action checks.",
+      "Use fixed times for ranking boundaries and synthetic catalogs for duplicate IDs, missing applications, Unicode and unavailable services.",
+      "The existing session and installation tests are reference points only. Finder acceptance, physical mixed-display checks and release qualification remain pending."
+    ]
+  },
+  "validation_summary": {
+    "date": "2026-12-12",
+    "scope": "Static source review and report validation only. No upstream build or finder acceptance run.",
+    "testing_counts": false,
+    "implementation_credit_from_validation": 0,
+    "passed_scenarios": 0,
+    "failed_scenarios": 0,
+    "suites": {},
+    "checks": [
+      "Verified archive identity and 219 extracted files.",
+      "Linked source anchors for all 48 goals and Rust evidence for each partial goal."
+    ]
+  }
+}

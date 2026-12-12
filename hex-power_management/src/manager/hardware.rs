@@ -26,10 +26,10 @@ pub struct Device {
 }
 
 fn kind_label(kind: u32) -> &'static str {
-    match kind {
-        1 => "AC adapter",
+    translated(match kind {
+        1 => "Line power",
         2 => "Battery",
-        3 => "UPS",
+        3 => "Uninterruptible Power Supply",
         4 => "Monitor",
         5 => "Mouse",
         6 => "Keyboard",
@@ -56,16 +56,16 @@ fn kind_label(kind: u32) -> &'static str {
         27 => "Toy",
         28 => "Bluetooth device",
         _ => "Unknown device",
-    }
+    })
 }
 fn duration(seconds: Option<i64>) -> String {
     let m = seconds.unwrap_or_default().saturating_add(30) / 60;
-    let unit = |n, s| format!("{n} {s}{}", if n == 1 { "" } else { "s" });
+    // Use standard time symbols across languages without assuming English plurals.
     match m {
-        ..=0 => "Unknown time".into(),
-        1..=59 => unit(m, "minute"),
-        n if n % 60 == 0 => unit(n / 60, "hour"),
-        n => format!("{} {}", unit(n / 60, "hour"), unit(n % 60, "minute")),
+        ..=0 => translated("Unknown time").into(),
+        1..=59 => format!("{m} min"),
+        n if n % 60 == 0 => format!("{} h", n / 60),
+        n => format!("{} h {} min", n / 60, n % 60),
     }
 }
 fn icon(kind: u32, state: u32, percent: Option<u32>, present: bool) -> String {
@@ -157,7 +157,19 @@ impl Device {
             6 => "Pending discharge",
             _ => "Unknown",
         };
-        let mut parts = vec![self.label.clone(), state.into()];
+        let template = match self.state {
+            1 => "Your %s is charging",
+            2 => "Your %s is discharging",
+            3 => "Your %s is empty",
+            4 => "Your %s is fully charged",
+            _ => "",
+        };
+        let localized = translated(template);
+        let mut parts = if localized != template && localized.contains("%s") {
+            vec![localized.replacen("%s", &self.label, 1)]
+        } else {
+            vec![self.label.clone(), translated(state).into()]
+        };
         if let Some(p) = self.percent {
             parts.push(format!("{p}%"))
         }
@@ -397,12 +409,12 @@ mod tests {
     fn estimates() {
         let charge = device(46.8, 1);
         assert_eq!(charge.icon, "battery-level-50-charging-symbolic");
-        assert!(charge.description().contains("1 hour 2 minutes"));
+        assert!(charge.description().contains("1 h 2 min"));
         assert_eq!(device(65., 2).seconds, None);
         assert_eq!(device(100., 4).icon, "battery-level-100-charged-symbolic");
         assert_eq!(device(f64::NAN, 0).percent, None);
-        assert_eq!(duration(Some(29)), "Unknown time");
-        assert_eq!(duration(Some(30)), "1 minute");
+        assert_eq!(duration(Some(29)), translated("Unknown time"));
+        assert_eq!(duration(Some(30)), "1 min");
     }
     #[test]
     fn combined_supplies() {

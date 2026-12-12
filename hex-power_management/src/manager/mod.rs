@@ -25,6 +25,18 @@ use std::{
     time::{Duration, Instant},
 };
 
+// Reuse installed translations when available, with the source text as fallback.
+// Protocol keys and machine-readable status values always stay stable.
+fn translated(message: &'static str) -> &'static str {
+    use hexface_core::utils::locale::{Languages, TextDomain};
+    use std::{path::Path, sync::LazyLock};
+    static MESSAGES: LazyLock<TextDomain> = LazyLock::new(|| {
+        Languages::from_environment()
+            .textdomain("xfce4-power-manager", Path::new("/usr/share/locale"))
+    });
+    MESSAGES.gettext(message)
+}
+
 fn other(e: impl std::fmt::Display) -> io::Error {
     io::Error::other(e.to_string())
 }

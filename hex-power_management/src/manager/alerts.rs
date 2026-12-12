@@ -38,11 +38,11 @@ impl Notice {
         let actions = if critical {
             vec![
                 text("suspend"),
-                text("Suspend"),
+                text(translated("Suspend")),
                 text("hibernate"),
-                text("Hibernate"),
+                text(translated("Hibernate")),
                 text("shutdown"),
-                text("Shut down"),
+                text(translated("Shutdown")),
             ]
         } else {
             vec![]
@@ -55,7 +55,7 @@ impl Notice {
             text("Hexface Power Manager"),
             B::U32(replaces),
             text(icon),
-            text(summary),
+            text(translated(summary)),
             text(&body),
             list("s", actions),
             fields([

@@ -369,7 +369,7 @@ def settings(buses,bus,conf):
 
 def sources(bus,f,signals):
     assert call(bus,FDO,"GetOnBattery")== (False,)
-    assert "1 hour 2 minutes" in devices(bus)[0]["Description"]
+    assert "1 h 2 min" in devices(bus)[0]["Description"]
     f.devices[f.bat]=battery(42,state=1)
     f.devices[f.mouse]=battery(63,5)
     f.changed()

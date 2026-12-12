@@ -12,11 +12,11 @@ A desktop should feel predictable when you move between monitors, arrange window
 - **Session continuity.** The native session component coordinates application protocols, startup, saving, restore, logout, and optional system services.
 - **Explicit control.** Managed native/retained selection, confirmed session editing, live policy checks, and capability reporting make the current behavior visible.
 
-Hexface is a development project. The complete desktop/session runs on **Linux/X11**. A **native Wayland background/output component** now runs on an admitted layer-shell compositor; seat, data-transfer, workspace, settings and color adapters remain separate work. Its behavior matrices track implemented contracts and keep validation and release qualification separate. A native Hexface Wayland compositor and BSD privileged fallbacks are not currently implemented.
+Hexface is a development project. The complete desktop/session runs on **Linux/X11**. The standalone **native Wayland desktop component** runs on an admitted layer-shell compositor with seat input, readable nested menus, file icons, clipboard, file drops, optional window/workspace controls and compositor-owned output color. Native general preferences, icon arrangement persistence, media/thumbnails/accessibility consumers and a complete Wayland session coordinator remain unfinished. Its behavior matrices track implemented contracts and keep validation and release qualification separate. A native Hexface Wayland compositor and BSD privileged fallbacks are not currently implemented.
 
 ## Build
 
-Install the matching **HexTk 0.5.0 development SDK** (libhextk-dev 0.5.0-1+hexface4 or later for native Wayland background/output support) first. The development package supplies the Rust dependencies under `/usr/share/hextk/rust-vendor`; Hexface builds against that installed SDK. See [HexTk](https://github.com/NullMagic2/HexTk) for the toolkit project.
+Install the matching **HexTk 0.5.0 development SDK** (libhextk-dev 0.5.0-1+hexface5 or later for native Wayland desktop support) first. The development package supplies the Rust dependencies under `/usr/share/hextk/rust-vendor`; Hexface builds against that installed SDK. See [HexTk](https://github.com/NullMagic2/HexTk) for the toolkit project.
 
 The Rust workspace requires Rust 1.85 or newer. From this repository:
 
@@ -52,7 +52,7 @@ wallpaper selections and saved icon order. For example:
 ```
 
 `hex-desktop --next` advances enabled galleries; disabled or empty galleries remain
-unchanged. `--arrange` sorts the admitted desktop file icons using the SDK's locale
+unchanged. On X11, `--arrange` sorts the admitted desktop file icons using the SDK's locale
 collation and saves their source-format grid positions. Thumbnail previews use the standard
 optional thumbnail service; icons follow native workareas and exact display scaling, with
 scrollable overflow. Application menus reuse the XDG catalog; window menus use current EWMH

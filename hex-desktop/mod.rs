@@ -47,7 +47,13 @@ pub mod shortcut_settings;
 mod signals;
 pub mod spanning;
 pub mod thumbnails;
+pub mod transfer_completion;
 mod wayland;
+pub mod wayland_color;
+pub mod wayland_interaction;
+pub mod wayland_platform;
+pub mod wayland_scene;
+pub mod wayland_transfer;
 pub mod window_icons;
 pub mod window_menu;
 pub mod workspaces;
@@ -71,7 +77,7 @@ Usage: hex-desktop [OPTIONS]\n\
   -e, --enable-debug           Enable desktop diagnostics\n\
   -d, --disable-debug          Disable desktop diagnostics\n\
   -D, --disable-wm-check       Start without waiting for an X11 window manager\n\
-      --backend x11|wayland    Explicit backend; native Wayland background/output backend\n\
+      --backend x11|wayland    Explicit X11 or admitted native Wayland desktop backend\n\
       --display DISPLAY       Explicit X11 display\n\
       --config PATH           Shared exact-scale preferences (read, never rewritten)\n\
       --duration SECONDS      Bound this desktop process lifetime\n\
@@ -87,7 +93,7 @@ pub fn command(arguments: impl IntoIterator<Item = String>) -> Result<()> {
         }
         Invocation::Version => {
             println!(
-                "Hex-desktop {VERSION}\nRust / installed HexTk 0.5.0 SDK\nNative backends: Linux/X11 and Wayland background/output\nWayland seat/data/workspace/settings/color adapters remain XD60–XD64\nX11 desktop actions: reload, next, menu, windowlist, arrange, debug, quit\nWayland background actions: reload, quit"
+                "Hex-desktop {VERSION}\nRust / installed HexTk 0.5.0 SDK\nNative backends: Linux/X11 and admitted Wayland layer-shell desktop\nWayland seats, popups, clipboard, file drops, optional windows/workspaces and compositor-owned color\nX11 desktop actions: reload, next, menu, windowlist, arrange, debug, quit\nWayland actions: reload, next, menu, windowlist, debug, quit; menus require fresh seat input\nFull managed session remains X11; native arrangement and general preferences are unavailable"
             );
             Ok(())
         }
@@ -95,11 +101,9 @@ pub fn command(arguments: impl IntoIterator<Item = String>) -> Result<()> {
             println!("{}", capabilities::Manifest::pure(backend).value());
             Ok(())
         }
-        Invocation::Run(options) => {
-            let backend = options.backend.or_else(|| {
-                (std::env::var("XDG_SESSION_TYPE").as_deref() == Ok("wayland"))
-                    .then_some(Backend::Wayland)
-            });
+        Invocation::Run(mut options) => {
+            let backend = Some(wayland_platform::resolve_selected(options.backend)?);
+            options.backend = backend;
             capabilities::validate_start(backend, &options.required)?;
             if backend == Some(Backend::Wayland) {
                 wayland::validate(&options)?;

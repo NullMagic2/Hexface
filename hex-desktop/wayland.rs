@@ -3,7 +3,7 @@
 //! Created: 2026-12-10
 //! Architecture: Registry admission precedes surfaces; current configure receipts gate SHM
 //! commits. Existing bounded image workers supply working pixels. Seat/popups/data/workspace
-//! control and color-management protocols remain explicit XD60–XD64 dependencies.
+//! control remain separate adapters; typed working-color receipts fence compositor-owned output.
 use super::{Action, Options, Result, Service};
 use crate::{
     desktop_shell::DesktopComponentPreferences,
@@ -37,6 +37,9 @@ struct Host {
     error: Option<String>,
     image_errors: Vec<String>,
     commits: u64,
+    interaction: super::wayland_interaction::Interaction,
+    last_status: Option<Vec<u8>>,
+    debug: bool,
 }
 
 impl Host {
@@ -57,6 +60,11 @@ impl Host {
                 .filter_map(|b| b.current.clone())
                 .collect(),
         )?;
+        self.interaction.reload(
+            &mut self.client,
+            self.policy.clone(),
+            preferences.desktop_directory.clone(),
+        )?;
         self.dirty = true;
         Ok(())
     }
@@ -64,43 +72,73 @@ impl Host {
         match action {
             Action::Quit => self.quitting = true,
             Action::Reload => self.reload()?,
-            _ => return Err(
-                "Wayland seat/menu/file/workspace adapters remain XD60–XD63; action unavailable"
-                    .into(),
-            ),
+            Action::Next => {
+                let outputs = self
+                    .client
+                    .outputs()
+                    .iter()
+                    .filter(|o| o.complete)
+                    .map(|o| o.name.clone())
+                    .collect::<Vec<_>>();
+                if self.policy.advance(&outputs) {
+                    self.policy
+                        .save(&super::policy::Policy::path_for(&self.config))?;
+                    self.reload()?;
+                }
+            }
+            Action::Menu(applications) => {
+                let seat = self
+                    .interaction
+                    .any_seat(&self.client)
+                    .ok_or("A fresh native desktop seat press is required to open a menu")?;
+                self.interaction
+                    .open(&mut self.client, seat, !applications)?;
+                self.dirty = true;
+            }
+            Action::Debug(enabled) => self.debug = enabled,
+            Action::Arrange => return Err("Native arrangement persistence is unavailable".into()),
         }
         Ok(())
     }
     fn snapshot(&self) -> Value {
-        let mut manifest =
-            super::capabilities::Manifest::pure(Some(super::Backend::Wayland)).value();
-        manifest["runtime"] = json!(true);
-        if let Some(features) = manifest["features"].as_array_mut() {
-            for f in features {
-                let id = f["id"].as_str().unwrap_or("");
-                let observed = match id {
-                    "wayland" => Some(!self.stopped),
-                    "fractional-scale" => Some(!self.stopped && self.client.fractional_supported()),
-                    _ => None,
-                };
-                if let Some(value) = observed {
-                    f["available"] = json!(value);
-                    f["reason"] = json!(
-                        "Admitted compositor protocol observation; configure receipts authorize buffer commits"
-                    );
-                }
-            }
-        }
-        json!({"component":"hex-desktop","backend":"wayland","role":"background-and-outputs","active":!self.stopped,"phase":if self.stopped{"stopped"}else if self.tickets.is_empty(){"waiting-for-outputs"}else if !self.pending.is_empty(){"waiting-for-buffers"}else{"active"},"display_dependency":false,"compositor_protocols":self.client.globals().iter().map(|g|json!({"name":g.interface,"version":g.version,"global":g.name})).collect::<Vec<_>>(),"outputs":self.client.outputs().iter().map(|o|json!({"id":o.global,"name":o.name,"logical_position":o.logical_position,"logical_size":o.logical_size,"mode_pixels":o.mode,"integer_scale":o.integer_scale,"transform":o.transform,"complete":o.complete})).collect::<Vec<_>>(),"surfaces":self.tickets.values().filter(|t|self.client.is_current(t)).map(|t|json!({"id":t.surface,"output":t.output,"generation":t.generation,"configure_serial":t.serial,"logical_size":t.geometry.logical,"buffer_pixels":t.geometry.pixels,"scale_120":t.geometry.scale_120,"transform":t.geometry.transform,"fractional":t.geometry.fractional})).collect::<Vec<_>>(),"commits":self.commits,"pending_buffers":self.pending,"lifecycle":{"stopped":self.stopped,"error":self.error,"owned_shutdown":self.stopped},"image_errors":self.image_errors,"capability_manifest":manifest,"unavailable":["seat-input-and-popups-XD60","data-transfer-XD61","workspace-window-protocols-XD62","settings-policy-XD63","output-color-XD64"],"workarea_source":"compositor layer configure; no X11 root coordinates","color":"working sRGB; native compositor color protocol remains XD64"})
+        let color = self.client.color_status();
+        use super::capabilities::{Context, Feature as F, Manifest, Observation as O};
+        let mut observations = self.interaction.observations(&self.client);
+        observations.insert(
+            F::Wayland,
+            O::local(
+                !self.stopped,
+                "Admitted external native compositor connection; no DISPLAY dependency",
+            ),
+        );
+        observations.insert(F::FractionalScale,O::local(!self.stopped&&self.client.fractional_supported(),"Observed fractional-scale and viewporter protocols; configure receipts gate presentation"));
+        observations.insert(F::OutputColor,O::local(!self.stopped&&color.unified_available(),"Observed working declaration and compositor output descriptions; physical calibration is separate"));
+        let manifest = Manifest::new(Context {
+            backend: Some(super::Backend::Wayland),
+            runtime: true,
+            active: Some(!self.stopped),
+            icon_mode: Some(self.interaction.icon_mode()),
+            applications_menu: Some(self.policy.menu),
+            window_menu: Some(self.policy.windowlist),
+            observations,
+            ..Default::default()
+        })
+        .value();
+        json!({"component":"hex-desktop","backend":"wayland","role":"native-desktop","active":!self.stopped,"phase":if self.stopped{"stopped"}else if self.tickets.is_empty(){"waiting-for-outputs"}else if !self.pending.is_empty(){"waiting-for-buffers"}else{"active"},"display_dependency":false,"compositor_protocols":self.client.globals().iter().map(|g|json!({"name":g.interface,"version":g.version,"global":g.name})).collect::<Vec<_>>(),"outputs":self.client.outputs().iter().map(|o|json!({"id":o.global,"name":o.name,"logical_position":o.logical_position,"logical_size":o.logical_size,"mode_pixels":o.mode,"integer_scale":o.integer_scale,"transform":o.transform,"complete":o.complete})).collect::<Vec<_>>(),"surfaces":self.tickets.values().filter(|t|self.client.is_current(t)).map(|t|json!({"id":t.surface,"output":t.output,"generation":t.generation,"configure_serial":t.serial,"logical_size":t.geometry.logical,"buffer_pixels":t.geometry.pixels,"scale_120":t.geometry.scale_120,"transform":t.geometry.transform,"fractional":t.geometry.fractional})).collect::<Vec<_>>(),"commits":self.commits,"debug":self.debug,"interaction":self.interaction.snapshot(&self.client),"seats":self.client.seats().iter().map(|s|json!({"id":s.id,"name":s.name,"pointer":s.pointer,"keyboard":s.keyboard,"keymap_ready":s.keymap_ready,"keyboard_focus":s.keyboard_focus,"pointer_focus":s.pointer_focus})).collect::<Vec<_>>(),"native_windows":{"available":self.client.toplevels_supported(),"items":self.client.toplevels().iter().map(|t|json!({"id":t.receipt.identity(),"title":t.title,"app_id":t.app_id,"outputs":t.outputs,"states":t.states,"geometry":null,"workspace":null})).collect::<Vec<_>>()},"native_workspaces":{"available":self.client.workspaces_supported(),"items":self.client.workspaces().iter().map(|w|json!({"id":w.receipt.identity(),"persistent_id":w.persistent_id,"name":w.name,"coordinates":w.coordinates,"state":w.state,"capabilities":w.capabilities})).collect::<Vec<_>>(),"groups":self.client.workspace_groups().iter().map(|g|json!({"id":g.receipt.identity(),"outputs":g.outputs,"workspaces":g.workspaces,"capabilities":g.capabilities})).collect::<Vec<_>>()},"pending_buffers":self.pending,"lifecycle":{"stopped":self.stopped,"error":self.error,"owned_shutdown":self.stopped},"image_errors":self.image_errors,"capability_manifest":manifest,"unavailable":["general-native-preferences-toplevel","native-arrangement-persistence","XWayland-bridge-unqualified","cross-output-spanning-placement"],"workarea_source":"compositor layer configure; no X11 root coordinates","wallpaper_placement":{"style":"zoomed","cross_output_spanning_available":false,"reason":"Per-output default placement; no compositor logical-union spanning policy is claimed"},"color":{"working_profile":"sRGB","buffer_format":"premultiplied ARGB8888","output_owner":"compositor","client_output_icc_encode":false,"x11_root_publication":false,"protocol":color.protocol,"capabilities_complete":color.capabilities_complete,"encoding":match color.encoding{crate::wayland::color::Encoding::CompositorDefault=>"compositor-default-unqualified",crate::wayland::color::Encoding::ExplicitSrgb=>"declared-sRGB-relative-colorimetric"},"working_generation":color.generation,"pending":color.pending,"error":color.error,"outputs":color.outputs.iter().map(|output|json!({"output":output.output,"generation":output.generation,"description_identity":output.identity,"error":output.error})).collect::<Vec<_>>(),"unified_available":!self.stopped && color.unified_available(),"physical_output_qualified":false}})
     }
-    fn publish(&self) -> Result<()> {
+    fn publish(&mut self) -> Result<()> {
         if let Some(path) = &self.status {
             let temporary = path.with_extension(format!("wayland-{}.tmp", std::process::id()));
-            std::fs::write(&temporary, serde_json::to_vec_pretty(&self.snapshot())?)?;
+            let bytes = serde_json::to_vec_pretty(&self.snapshot())?;
+            if self.last_status.as_ref() == Some(&bytes) {
+                return Ok(());
+            }
+            std::fs::write(&temporary, &bytes)?;
             if let Err(error) = std::fs::rename(&temporary, path) {
                 let _ = std::fs::remove_file(temporary);
                 return Err(error.into());
             }
+            self.last_status = Some(bytes);
         }
         Ok(())
     }
@@ -108,8 +146,11 @@ impl Host {
         for event in self.client.poll()? {
             match event {
                 Event::Configure(t) => {
-                    self.tickets.insert(t.surface, t);
-                    self.dirty = true;
+                    if self.client.is_current(&t) {
+                        self.interaction.configure(&self.client, &t)?;
+                        self.tickets.insert(t.surface, t);
+                        self.dirty = true;
+                    }
                 }
                 Event::Removed(output) => {
                     self.tickets.retain(|_, t| t.output != output);
@@ -122,6 +163,23 @@ impl Host {
                     self.pending.remove(&id);
                 }
                 Event::Output(_) => (),
+                Event::Color(_) => self.dirty = true,
+                Event::Input(event) => {
+                    if let Err(error) = self.interaction.input(&mut self.client, event) {
+                        self.interaction.error = Some(error.to_string());
+                    }
+                    self.dirty = true;
+                }
+                Event::Data(event) => {
+                    if let Err(error) = self.interaction.data(&mut self.client, event) {
+                        self.interaction.error = Some(error.to_string());
+                    }
+                    self.dirty = true;
+                }
+                Event::Desktop(_) => {
+                    self.interaction.reconcile(&self.client)?;
+                    self.dirty = true;
+                }
             }
         }
         let outputs = self.client.outputs();
@@ -129,6 +187,9 @@ impl Host {
             if !self.assigned.contains_key(&output.global) {
                 let surface = self.client.create_background(output.global)?;
                 self.assigned.insert(output.global, surface);
+                if let Err(error) = self.client.interactive_surface(surface) {
+                    self.interaction.error = Some(error.to_string());
+                }
             }
         }
         if let Some(completion) = self.worker.poll() {
@@ -143,6 +204,14 @@ impl Host {
                 }
             }
             self.dirty = true;
+        }
+        self.dirty |= self.interaction.poll(&mut self.client)?;
+        self.tickets
+            .retain(|_, ticket| self.client.is_current(ticket));
+        self.pending.retain(|id| self.tickets.contains_key(id));
+        if self.interaction.reload_requested {
+            self.interaction.reload_requested = false;
+            self.reload()?;
         }
         if self.dirty {
             self.pending.extend(self.tickets.keys().copied());
@@ -159,12 +228,26 @@ impl Host {
                     continue;
                 }
                 let output = outputs.iter().find(|o| o.global == ticket.output);
+                let popup_background = self.interaction.popup_background(ticket.surface);
                 let image = output
                     .and_then(|o| self.policy.backdrops.get(&o.name))
                     .and_then(|b| b.current.as_ref())
                     .and_then(|path| self.images.get(path));
-                let pixels = render(ticket, self.background, image.map(|p| p.as_ref()))?;
-                match self.client.present(ticket, &pixels) {
+                let receipt = self.client.color_receipt(ticket)?;
+                let mut frame = super::wayland_color::render(
+                    ticket,
+                    popup_background.unwrap_or(self.background),
+                    if popup_background.is_some() {
+                        None
+                    } else {
+                        image.map(|p| p.as_ref())
+                    },
+                    super::backdrop::ImageStyle::Zoomed,
+                )?;
+                if let Err(error) = self.interaction.paint(&self.client, ticket, &mut frame) {
+                    self.interaction.error = Some(format!("Native rendering failed: {error}"));
+                }
+                match self.client.present_color(ticket, &receipt, frame.pixels()) {
                     Ok(()) => {
                         self.commits += 1;
                         self.pending.remove(&ticket.surface);
@@ -185,6 +268,7 @@ impl Host {
         if let Err(error) = self.worker.shutdown() {
             self.error = Some(error.to_string());
         }
+        self.interaction.shutdown(&mut self.client);
         self.client.shutdown();
         self.tickets.clear();
         self.pending.clear();
@@ -198,65 +282,15 @@ impl Drop for Host {
     }
 }
 
-fn render(
-    ticket: &Configure,
-    background: RgbaPixel,
-    image: Option<&crate::image::ImagePixels>,
-) -> Result<Vec<u32>> {
-    let g = &ticket.geometry;
-    let [w, h] = if g.transform % 2 == 1 {
-        [g.pixels[1], g.pixels[0]]
-    } else {
-        g.pixels
-    };
-    let mut buffer = vec![0u32; g.pixels[0] as usize * g.pixels[1] as usize];
-    let placement = image
-        .map(|i| {
-            super::backdrop::Placement::solve(
-                super::backdrop::ImageStyle::Zoomed,
-                [i.dimensions().width(), i.dimensions().height()],
-                [w, h],
-            )
-        })
-        .transpose()?
-        .flatten();
-    for y in 0..h {
-        for x in 0..w {
-            let mut pixel = background;
-            if let (Some(image), Some(p)) = (image, placement) {
-                let sx = ((i64::from(x) - p.x) * i64::from(image.dimensions().width())
-                    / i64::from(p.width))
-                .clamp(0, i64::from(image.dimensions().width() - 1))
-                    as u32;
-                let sy = ((i64::from(y) - p.y) * i64::from(image.dimensions().height())
-                    / i64::from(p.height))
-                .clamp(0, i64::from(image.dimensions().height() - 1))
-                    as u32;
-                if let Some(source) = image.surface().pixel(sx, sy) {
-                    pixel = source.source_over(pixel);
-                }
-            }
-            let [bx, by] = g.buffer_point(x, y)?;
-            let a = u32::from(pixel.alpha);
-            let channel = |v: u8| (u32::from(v) * a + 127) / 255;
-            buffer[by as usize * g.pixels[0] as usize + bx as usize] = (a << 24)
-                | (channel(pixel.red) << 16)
-                | (channel(pixel.green) << 8)
-                | channel(pixel.blue);
-        }
-    }
-    Ok(buffer)
-}
-
 pub(super) fn validate(options: &Options) -> Result<()> {
     if options.display.is_some() {
         return Err("Native Wayland does not accept an X11 --display override".into());
     }
     if options
         .action
-        .is_some_and(|action| !matches!(action, Action::Quit | Action::Reload))
+        .is_some_and(|action| matches!(action, Action::Arrange))
     {
-        return Err("Wayland interactive actions remain XD60–XD64; only reload/quit are currently available".into());
+        return Err("Native arrangement persistence is unavailable".into());
     }
     Ok(())
 }
@@ -269,6 +303,10 @@ pub(super) fn run(options: Options, mut service: Service) -> Result<()> {
         Some(path) => path,
         None => OutputScaleConfig::user_path()?,
     };
+    let preferences =
+        DesktopComponentPreferences::load(&DesktopComponentPreferences::path_for(&config))?;
+    let interaction =
+        super::wayland_interaction::Interaction::new(&config, preferences.desktop_directory)?;
     let mut host = Host {
         client,
         worker: super::backdrop_loader::Worker::new(),
@@ -286,6 +324,9 @@ pub(super) fn run(options: Options, mut service: Service) -> Result<()> {
         error: None,
         image_errors: vec![],
         commits: 0,
+        interaction,
+        last_status: None,
+        debug: false,
     };
     host.reload()?;
     host.publish()?;

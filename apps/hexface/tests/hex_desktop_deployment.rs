@@ -322,7 +322,7 @@ fn capability_inventory_distinguishes_support_intent_and_observation_without_pro
 #[test]
 fn unsupported_platform_features_and_unknown_ids_are_rejected_before_startup() {
     assert!(validate_start(Some(Backend::Wayland), &[]).is_ok());
-    assert!(validate_start(Some(Backend::Wayland), &[Feature::FileIcons]).is_err());
+    assert!(validate_start(Some(Backend::Wayland), &[Feature::Settings]).is_err());
     for feature in [Feature::Webp, Feature::Thunarx, Feature::Atspi] {
         assert!(feature.require().is_err());
     }
@@ -362,7 +362,7 @@ fn headless_capability_queries_and_unsupported_requests_have_no_startup_side_eff
     }
     for args in [
         vec!["--require-feature", "thunarx-binary-plugins"],
-        vec!["--backend", "wayland", "--require-feature", "file-icons"],
+        vec!["--backend", "wayland", "--require-feature", "settings"],
     ] {
         let out = std::process::Command::new(env!("CARGO_BIN_EXE_hex-desktop"))
             .args(args)

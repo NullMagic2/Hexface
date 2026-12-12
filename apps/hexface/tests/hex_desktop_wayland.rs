@@ -12,7 +12,7 @@ use std::{
 const PROGRAM: &str = env!("CARGO_BIN_EXE_hex-desktop");
 const WAIT: Duration = Duration::from_secs(15);
 #[test]
-fn wayland_capabilities_are_headless_and_do_not_claim_unimplemented_seat_or_workspace_paths() {
+fn wayland_capabilities_are_headless_and_separate_compiled_support_from_runtime_protocols() {
     let output = Command::new(PROGRAM)
         .args(["--backend", "wayland", "--capabilities"])
         .env_remove("DISPLAY")
@@ -43,13 +43,14 @@ fn wayland_capabilities_are_headless_and_do_not_claim_unimplemented_seat_or_work
         "clipboard",
         "output-color",
     ] {
-        assert_eq!(feature(id)["implemented"], false, "{id}");
+        assert_eq!(feature(id)["implemented"], true, "{id}");
+        assert!(feature(id)["available"].is_null(), "{id}");
     }
 }
 #[test]
-fn wayland_unimplemented_required_actions_fail_before_display_or_bus_acquisition() {
+fn wayland_unimplemented_required_features_fail_before_display_or_bus_acquisition() {
     let output = Command::new(PROGRAM)
-        .args(["--backend", "wayland", "--require-feature", "file-icons"])
+        .args(["--backend", "wayland", "--require-feature", "settings"])
         .env_remove("DISPLAY")
         .env_remove("WAYLAND_DISPLAY")
         .env(
@@ -59,11 +60,8 @@ fn wayland_unimplemented_required_actions_fail_before_display_or_bus_acquisition
         .output()
         .unwrap();
     assert!(!output.status.success());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("XD60–XD64"));
-    for args in [
-        ["--backend", "wayland", "--menu"].as_slice(),
-        ["--backend", "wayland", "--display", ":0"].as_slice(),
-    ] {
+    assert!(String::from_utf8_lossy(&output.stderr).contains("support is unavailable"));
+    for args in [["--backend", "wayland", "--display", ":0"].as_slice()] {
         let output = Command::new(PROGRAM)
             .args(args)
             .env(

@@ -2,7 +2,7 @@
 
 Hex-desktop is Hexface's independent Rust desktop component, built against the installed
 HexTk development package. It owns desktop surfaces and compatible desktop commands.
-The current runnable backend is X11; native Wayland work is tracked separately in XD57–XD64.
+The complete managed desktop/session uses X11. The standalone native Wayland component uses admitted layer-shell compositors; its current support and limits are documented in [WAYLAND_COLOR.md](WAYLAND_COLOR.md) and the capability manifest.
 
 ## Outputs
 
@@ -732,7 +732,7 @@ The [menu source baseline](../reports/hex-desktop-menu-baseline.json) pins Garco
 libxfce4windowing 4.20.7 as reference data. Golden cases are source-derived, with independent Rust
 private native/protocol fixtures; they are not an executed comparison against the complete legacy
 engines. No C bindings, legacy fallback, additional dependency or installed SDK change was added.
-Native Wayland background/output services implement XD57–XD59; seat/data/workspace/settings/color remain XD60–XD64. Implementation percentages exclude testing.
+Native Wayland desktop adapters implement XD57–XD63; XD64 retains unfinished consumers and full-session selection boundaries. Implementation percentages exclude testing.
 
 ## Native desktop preferences
 
@@ -888,11 +888,11 @@ reload, quit and user-data preservation. The executed upstream is version 4.20.1
 the frozen source baseline remains 4.20.3. Upstream information-only queries require
 a display in that installed build; Rust queries work headlessly. No complete frozen
 engine/visual differential, physical-hardware or actual-login qualification is implied.
-Testing never adds implementation credit. Native Wayland background/output services implement XD57–XD59; seat/data/workspace/settings/color remain XD60–XD64.
+Testing never adds implementation credit. Native Wayland desktop adapters implement XD57–XD63; XD64 retains unfinished consumers and full-session selection boundaries.
 
-## Native Wayland background and outputs
+## Native Wayland desktop and outputs
 
-Install libhextk-dev 0.5.0-1+hexface4 or later. On an admitted layer-shell compositor,
+Install libhextk-dev 0.5.0-1+hexface5 or later. On an admitted layer-shell compositor,
 the standalone component can run without DISPLAY:
 
 ```sh
@@ -910,12 +910,25 @@ suspend surfaces; reappearing outputs receive new surfaces. Compositor reconnect
 requires a fresh process and registry admission. Working sRGB images decode through
 the existing bounded worker and retain recoverable errors for unsupported metadata.
 
-This path currently supplies backgrounds and output negotiation. Its capability
-manifest exposes unavailable seat/popup, file/clipboard/DND, window/workspace, full
-settings-policy and color-management adapters as XD60–XD64. The complete managed
-panel/session coordinator and settings UI still use X11. No X11 windows, root
-properties, GTK bindings, silent XWayland fallback or native Hexface compositor are
-introduced by this adapter.
+Native seats use current connection/focus/serial receipts, logical hit targets and constrained
+nested popups. Actual installed SDK labels render menu captions at fractional output scales.
+File models, selection, shortcuts, applications catalogs and guarded icon-mode settings reuse
+shared Rust policy. Clipboard and URI drops use bounded native data-device streams; backend
+admission is distinct from filesystem completion. DND completion witnesses preserve source
+preimages, inspect literal local file/directory/symlink results and never delete source files.
+Conflicting destinations, ambiguous renames, unsupported special files and exceeded bounds
+are recoverable refusals. Privileged clipboard, DirectSave and XWayland bridges are unqualified.
+
+Optional foreign-toplevel and workspace protocols supply observations and qualified requests.
+Unknown geometry, workspace membership and global usable areas stay unknown; absent controls
+are disabled. Working images retain alpha and declare sRGB only when the compositor admits
+the color protocol; otherwise unified color is explicitly unavailable. The compositor owns
+output profiles, LUTs and the final encode. Physical calibration is not claimed.
+
+Managed platform selection and runtime capability observations are implemented. The complete
+panel/session coordinator and general settings UI still use X11. Native arrangement persistence,
+layout import, media/thumbnail consumers and an external accessibility bridge are unavailable.
+A native Hexface compositor is not delivered. Tests never add implementation credit.
 
 Private qualification uses `tools/run_wayland_fixture.py` with an explicitly selected
 headless Sway and optional library/Grim paths. The fixture disables XWayland and owns

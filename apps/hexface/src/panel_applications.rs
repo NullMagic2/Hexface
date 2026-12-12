@@ -1307,6 +1307,19 @@ pub fn execute_plan_with_context(
     display: &str,
     time: Option<u32>,
 ) -> io::Result<()> {
+    execute_plan_platform(plan, Some(display), time)
+}
+
+/// A native launch inherits the Wayland session and supplies no fabricated X11 identity.
+pub fn execute_plan_wayland(plan: LaunchPlan) -> io::Result<()> {
+    execute_plan_platform(plan, None, None)
+}
+
+fn execute_plan_platform(
+    plan: LaunchPlan,
+    display: Option<&str>,
+    time: Option<u32>,
+) -> io::Result<()> {
     match plan {
         LaunchPlan::Commands(commands) => {
             for plan in commands {
@@ -1315,7 +1328,12 @@ pub fn execute_plan_with_context(
                     argv = terminal_argv(argv, find_program)?;
                 }
                 let mut command = std::process::Command::new(&argv[0]);
-                command.args(&argv[1..]).env("DISPLAY", display);
+                command.args(&argv[1..]);
+                if let Some(display) = display {
+                    command.env("DISPLAY", display);
+                } else {
+                    command.env_remove("DISPLAY").env_remove("XAUTHORITY");
+                }
                 if let Some(time) = time {
                     command.env("DESKTOP_STARTUP_ID", format!("_TIME{time}"));
                 }

@@ -40,6 +40,7 @@ struct Definition {
     id: &'static str,
     supported: bool,
     authority: &'static str,
+    wayland_authority: Option<&'static str>,
 }
 
 const DEFINITIONS: &[Definition] = &[
@@ -48,152 +49,212 @@ const DEFINITIONS: &[Definition] = &[
         id: "x11",
         supported: cfg!(target_os = "linux"),
         authority: "installed native X11 transport",
+        wayland_authority: None,
     },
     Definition {
         feature: Feature::Wayland,
         id: "wayland",
         supported: true,
-        authority: "installed native Wayland background/output backend; XD60–XD64 remain separate",
+        authority: "installed native Wayland client and application adapters; compositor protocols observed at runtime",
+        wayland_authority: Some(
+            "installed native Wayland compositor transport and configured surfaces",
+        ),
     },
     Definition {
         feature: Feature::FileIcons,
         id: "file-icons",
         supported: true,
         authority: "native file model and viewport",
+        wayland_authority: Some("native Wayland file scene and current surface/input receipts"),
     },
     Definition {
         feature: Feature::WindowIcons,
         id: "window-icons",
         supported: true,
         authority: "current X11 WM observation",
+        wayland_authority: Some(
+            "current compositor foreign-toplevel observations; no X11 window inference",
+        ),
     },
     Definition {
         feature: Feature::ApplicationsMenu,
         id: "applications-menu",
         supported: cfg!(feature = "desktop-applications-menu"),
         authority: "native applications catalog",
+        wayland_authority: Some(
+            "native applications catalog and compositor-grabbed popup receipts",
+        ),
     },
     Definition {
         feature: Feature::WindowMenu,
         id: "window-menu",
         supported: true,
         authority: "current X11 WM observation",
+        wayland_authority: Some(
+            "current compositor foreign-toplevel handles and seat-qualified actions",
+        ),
     },
     Definition {
         feature: Feature::Thumbnails,
         id: "thumbnails",
         supported: true,
         authority: "org.freedesktop.thumbnails.Thumbnailer1",
+        wayland_authority: None,
     },
     Definition {
         feature: Feature::Media,
         id: "media",
         supported: true,
         authority: "current device identities and per-operation service owner",
+        wayland_authority: None,
     },
     Definition {
         feature: Feature::FileBackend,
         id: "file-manager",
         supported: true,
         authority: "org.xfce.FileManager / org.freedesktop.FileManager1",
+        wayland_authority: Some("shared file backend with fresh per-operation service ownership"),
     },
     Definition {
         feature: Feature::FileActivation,
         id: "file-activation",
         supported: true,
         authority: "selected URI handler",
+        wayland_authority: Some("shared selected URI handler and current file identity"),
     },
     Definition {
         feature: Feature::Settings,
         id: "settings",
         supported: true,
         authority: "observed Xfconf owner and per-control locks",
+        wayland_authority: None,
     },
     Definition {
         feature: Feature::Shortcuts,
         id: "shortcuts",
         supported: true,
         authority: "owned accelerator-file preimages",
+        wayland_authority: Some(
+            "shared shortcut profile and current focused native keyboard events",
+        ),
     },
     Definition {
         feature: Feature::LayoutImport,
         id: "layout-import",
         supported: true,
         authority: "preserved source files and explicit selected layout",
+        wayland_authority: None,
     },
     Definition {
         feature: Feature::Clipboard,
         id: "clipboard",
         supported: true,
         authority: "current clipboard owner receipt",
+        wayland_authority: Some("current native seat, keyboard focus and data-offer receipts"),
     },
     Definition {
         feature: Feature::DragDrop,
         id: "drag-drop",
         supported: true,
         authority: "current native XDND and destination receipt",
+        wayland_authority: Some(
+            "native implicit pointer grabs, negotiated offers and destination receipts",
+        ),
     },
     Definition {
         feature: Feature::ManagedInstallation,
         id: "managed-installation",
         supported: true,
         authority: "owned prefix and managed activity leases",
+        wayland_authority: Some(
+            "owned prefix, explicit desktop platform and managed activity leases",
+        ),
     },
     Definition {
         feature: Feature::FractionalScale,
         id: "fractional-scale",
         supported: true,
         authority: "installed exact-scale owner",
+        wayland_authority: Some(
+            "admitted compositor fractional scale, viewport and configure receipts",
+        ),
     },
     Definition {
         feature: Feature::OutputColor,
         id: "output-color",
         supported: true,
         authority: "shared Hexface compositor final pass",
+        wayland_authority: Some(
+            "declared working sRGB and compositor-owned output conversion/descriptions",
+        ),
     },
     Definition {
         feature: Feature::Png,
         id: "png",
         supported: true,
         authority: "installed bounded PNG decoder; supported relative ICC only",
+        wayland_authority: Some("installed bounded PNG decoder; supported relative ICC only"),
     },
     Definition {
         feature: Feature::Jpeg,
         id: "jpeg",
         supported: true,
         authority: "installed bounded JPEG decoder; embedded ICC unavailable",
+        wayland_authority: Some("installed bounded JPEG decoder; embedded ICC unavailable"),
     },
     Definition {
         feature: Feature::Svg,
         id: "svg",
         supported: true,
         authority: "installed bounded vector renderer",
+        wayland_authority: Some("installed bounded vector renderer"),
     },
     Definition {
         feature: Feature::Webp,
         id: "webp",
         supported: false,
         authority: "no installed decoder",
+        wayland_authority: None,
     },
     Definition {
         feature: Feature::Thunarx,
         id: "thunarx-binary-plugins",
         supported: false,
         authority: "C/GTK plugin ABI is unsupported",
+        wayland_authority: None,
     },
     Definition {
         feature: Feature::AccessibleObjects,
         id: "accessible-objects",
         supported: true,
         authority: "installed SDK names, roles and selection",
+        wayland_authority: None,
     },
     Definition {
         feature: Feature::Atspi,
         id: "atspi-bus-bridge",
         supported: false,
         authority: "external bridge absent from installed SDK",
+        wayland_authority: None,
     },
 ];
+impl Definition {
+    fn implemented(&self, backend: Option<Backend>) -> bool {
+        self.supported
+            && cfg!(target_os = "linux")
+            && (backend != Some(Backend::Wayland) || self.wayland_authority.is_some())
+    }
+
+    fn authority(&self, backend: Option<Backend>) -> &'static str {
+        if backend == Some(Backend::Wayland) && self.supported {
+            self.wayland_authority
+                .unwrap_or("No native Wayland adapter is wired for this feature")
+        } else {
+            self.authority
+        }
+    }
+}
+
 impl Feature {
     pub fn parse(id: &str) -> Result<Self> {
         DEFINITIONS
@@ -210,7 +271,7 @@ impl Feature {
     pub fn require(self) -> Result<()> {
         if DEFINITIONS
             .iter()
-            .any(|d| d.feature == self && d.supported && cfg!(target_os = "linux"))
+            .any(|d| d.feature == self && d.implemented(None))
         {
             Ok(())
         } else {
@@ -266,24 +327,68 @@ pub struct Record {
 }
 
 pub struct Manifest {
+    backend: Option<Backend>,
     pub runtime: bool,
     pub features: Vec<Record>,
 }
 
 impl Manifest {
     pub fn new(context: Context) -> Self {
-        let features=DEFINITIONS.iter().map(|d|{
-   let implemented=d.supported&&cfg!(target_os="linux") && (context.backend!=Some(Backend::Wayland) || matches!(d.feature,Feature::Wayland|Feature::FractionalScale|Feature::Png|Feature::Jpeg|Feature::Svg|Feature::ManagedInstallation));
-   let enabled=if !implemented{Some(false)}else{match d.feature{
-    Feature::X11=>context.backend.map(|b|b==Backend::X11),Feature::Wayland=>context.backend.map(|b|b==Backend::Wayland),Feature::FileIcons|Feature::Media|Feature::FileBackend|Feature::FileActivation=>context.icon_mode.map(|m|m==2),Feature::WindowIcons=>context.icon_mode.map(|m|m==1),Feature::ApplicationsMenu=>context.applications_menu,Feature::WindowMenu=>context.window_menu,Feature::Thumbnails=>context.thumbnails,_=>None,
-   }};
-   let observation=if !implemented{Observation::local(false,d.authority)}else if enabled==Some(false){Observation::local(false,"Disabled by the selected mode or configuration")}
-   else if let Some(o)=context.observations.get(&d.feature){o.clone()}
-   else if context.runtime && context.active.is_some() && matches!(d.feature,Feature::X11|Feature::FileIcons|Feature::FractionalScale|Feature::AccessibleObjects){Observation::local(context.active==Some(true),"Native desktop surface observation; operation receipts remain authoritative")}
-   else{Observation::unknown("Not observed in this query; no service was activated to infer availability")};
-   Record{feature:d.feature,implemented,enabled,observation}
-  }).collect();
+        let mut features = Vec::with_capacity(DEFINITIONS.len());
+        for definition in DEFINITIONS {
+            let implemented = definition.implemented(context.backend);
+            let enabled = if !implemented {
+                Some(false)
+            } else {
+                match definition.feature {
+                    Feature::X11 => context.backend.map(|backend| backend == Backend::X11),
+                    Feature::Wayland => context.backend.map(|backend| backend == Backend::Wayland),
+                    Feature::FileIcons
+                    | Feature::Media
+                    | Feature::FileBackend
+                    | Feature::FileActivation => context.icon_mode.map(|mode| mode == 2),
+                    Feature::WindowIcons => context.icon_mode.map(|mode| mode == 1),
+                    Feature::ApplicationsMenu => context.applications_menu,
+                    Feature::WindowMenu => context.window_menu,
+                    Feature::Thumbnails => context.thumbnails,
+                    _ => None,
+                }
+            };
+            let observation = if !implemented {
+                Observation::local(false, definition.authority(context.backend))
+            } else if enabled == Some(false) {
+                Observation::local(false, "Disabled by the selected mode or configuration")
+            } else if let Some(observation) = context.observations.get(&definition.feature) {
+                observation.clone()
+            } else if context.backend != Some(Backend::Wayland)
+                && context.runtime
+                && context.active.is_some()
+                && matches!(
+                    definition.feature,
+                    Feature::X11
+                        | Feature::FileIcons
+                        | Feature::FractionalScale
+                        | Feature::AccessibleObjects
+                )
+            {
+                Observation::local(
+                    context.active == Some(true),
+                    "Native desktop surface observation; operation receipts remain authoritative",
+                )
+            } else {
+                Observation::unknown(
+                    "Not observed in this query; no service was activated to infer availability",
+                )
+            };
+            features.push(Record {
+                feature: definition.feature,
+                implemented,
+                enabled,
+                observation,
+            });
+        }
         Self {
+            backend: context.backend,
             runtime: context.runtime,
             features,
         }
@@ -344,29 +449,33 @@ impl Manifest {
     }
 
     pub fn value(&self) -> Value {
-        json!({"component":"hex-desktop","version":1,"runtime":self.runtime,"observation_policy":"last admitted snapshot, never mutation authorization","features":self.features.iter().map(|r|{let d=DEFINITIONS.iter().find(|d|d.feature==r.feature).unwrap();json!({"id":d.id,"implemented":r.implemented,"enabled":r.enabled,"available":r.observation.available,"owner":r.observation.owner,"reason":r.observation.reason,"authority":d.authority})}).collect::<Vec<_>>()})
+        json!({
+            "component":"hex-desktop", "version":1, "runtime":self.runtime,
+            "backend":self.backend.map(|backend|match backend { Backend::X11=>"x11", Backend::Wayland=>"wayland" }),
+            "observation_policy":"last admitted snapshot, never mutation authorization",
+            "features":self.features.iter().map(|record| {
+                let definition=DEFINITIONS.iter().find(|definition|definition.feature == record.feature)
+                    .expect("All typed desktop features have one definition");
+                json!({"id":definition.id,"implemented":record.implemented,"enabled":record.enabled,
+                    "available":record.observation.available,"owner":record.observation.owner,
+                    "reason":record.observation.reason,"authority":definition.authority(self.backend)})
+            }).collect::<Vec<_>>()
+        })
     }
 }
 
 pub fn validate_start(backend: Option<Backend>, required: &[Feature]) -> Result<()> {
     if !cfg!(target_os = "linux") {
-        return Err("Native desktop currently requires Linux/X11".into());
+        return Err("Native desktop currently requires Linux".into());
     }
     for feature in required {
-        feature.require()?;
-        if backend == Some(Backend::Wayland)
-            && !matches!(
-                feature,
-                Feature::Wayland
-                    | Feature::FractionalScale
-                    | Feature::Png
-                    | Feature::Jpeg
-                    | Feature::Svg
-                    | Feature::ManagedInstallation
-            )
-        {
+        let definition = DEFINITIONS
+            .iter()
+            .find(|definition| definition.feature == *feature)
+            .expect("All typed desktop features have one definition");
+        if !definition.implemented(backend) {
             return Err(format!(
-                "{} is unavailable in the Wayland background/output adapter; see XD60–XD64",
+                "Requested desktop support is unavailable for the selected backend: {}",
                 feature.id()
             )
             .into());

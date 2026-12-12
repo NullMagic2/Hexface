@@ -4,7 +4,7 @@
   "hextk_version": "0.5.0",
   "hextk_git_head": "88cb20b4e681acba2504e4c7022d7960468b95c7",
   "desktop_name": "hex-appfinder",
-  "scope": "The X11 finder implements AF01–AF36 with the installed HexTk SDK. The 48 goals cover xfce4-appfinder 4.20.0 and Hexface integration, including native Wayland.",
+  "scope": "The X11 finder implements AF01–AF42 with the installed HexTk SDK. The 48 goals cover xfce4-appfinder 4.20.0 and Hexface integration, including native Wayland.",
   "baseline": [
     {
       "id": "appfinder",
@@ -131,147 +131,151 @@
     },
     "apps/xfce_session/launcher.rs": {
       "path": "apps/xfce_session/launcher.rs",
-      "sha256": "6eeef55e7b92d7315eb826c075a46f68fddd1206168a9355e9c31499d14c6a9e",
+      "sha256": "9ec74d5b2244b7dd260b42931e5171ba9174c420c457e073ec4273317d2539c3",
       "anchors": [
         {
           "text": "pub(super) fn applications(self: &Rc<Self>) -> Result<()> {",
-          "line": 35
+          "line": 37
         },
         {
           "text": "self.start_catalog()?;",
-          "line": 85
+          "line": 87
         },
         {
           "text": "let visible = model.results(&self.selected.borrow(), &query);",
-          "line": 469
+          "line": 492
         },
         {
           "text": "fn filter(&self) {",
-          "line": 278
+          "line": 294
         },
         {
           "text": "let query = self.query.get_text()?;",
-          "line": 466
+          "line": 489
         },
         {
           "text": "let key = id.clone();",
-          "line": 498
+          "line": 521
         },
         {
           "text": "query.editable().connect_text_changed(move |_| {",
-          "line": 197
+          "line": 212
         },
         {
           "text": "self.list.remove(row.slot)?;",
-          "line": 482
+          "line": 505
         },
         {
           "text": "let query = Entry::new(\"\")?;",
-          "line": 79
+          "line": 81
         },
         {
           "text": "let compact = Compact::new(",
-          "line": 135
+          "line": 140
         },
         {
           "text": "let button = self.result_button(",
-          "line": 509
+          "line": 532
         },
         {
           "text": "let viewport = hex_toolkit::ScrolledWindow::new()?;",
-          "line": 106
+          "line": 108
         },
         {
           "text": "self.dispatch_submit(app, model)?;",
-          "line": 535
+          "line": 558
         },
         {
           "text": "self.dispatch_submit(app, model)?;",
-          "line": 535
+          "line": 558
         },
         {
           "text": "query.connect_activate(move |_| {",
-          "line": 209
+          "line": 224
         },
         {
           "text": "launch.connect_clicked(move |_| {",
-          "line": 215
+          "line": 230
         },
         {
           "text": "self.dispatch_submit(app, model)?;",
-          "line": 422
+          "line": 445
         },
         {
           "text": "self.dispatch_submit(app, model)?;",
-          "line": 422
+          "line": 445
         },
         {
           "text": "startup: RefCell::new(startup_id.to_owned()),",
-          "line": 166
+          "line": 172
         },
         {
           "text": "self.dialog_with_options(&window::title(expanded),",
-          "line": 127
+          "line": 132
         },
         {
           "text": "pub(super) fn finder_window(",
-          "line": 70
+          "line": 72
         },
         {
           "text": "pub(super) fn start_catalog(&self) -> Result<()> {",
-          "line": 39
+          "line": 41
         },
         {
           "text": "pub(super) fn poll_finders(self: &Rc<Self>) -> Result<()> {",
-          "line": 45
+          "line": 47
         },
         {
           "text": "let end = (start + 32).min(matches.len());",
-          "line": 496
+          "line": 519
         },
         {
           "text": "self.finish_activation(app, model);",
-          "line": 536
+          "line": 559
         },
         {
           "text": "self.list.reorder_child(row.slot, index as i32 + 1)?;",
-          "line": 506
+          "line": 529
         },
         {
           "text": "fn categories(self: &Rc<Self>, app: &Rc<App>, model: &Catalog) -> Result<()> {",
-          "line": 342
+          "line": 364
         },
         {
           "text": "model.restore((!current.is_empty()).then_some(current.as_str()));",
-          "line": 345
+          "line": 367
         },
         {
           "text": "self.finish_activation(app, model);",
-          "line": 536
+          "line": 559
         },
         {
           "text": "self.finish_activation(app, model);",
-          "line": 536
+          "line": 559
         },
         {
           "text": "self.finish_activation(app, model);",
-          "line": 536
+          "line": 559
         },
         {
           "text": "fn select(&self, app: &App, model: &Catalog, id: Option<String>) -> Result<()> {",
-          "line": 285
+          "line": 301
         },
         {
           "text": "query.connect_icon_button(move |e| {",
-          "line": 189
+          "line": 204
         },
         {
           "text": "self.compact.update(app, model)?;",
-          "line": 421
+          "line": 444
         },
         {
           "text": "self.restore_focus.replace(Some(id.clone()));",
-          "line": 451
+          "line": 474
+        },
+        {
+          "text": "prefs.widget().set_name(Some(\"finder-preferences\"))?;",
+          "line": 121
         }
       ]
     },
@@ -1002,7 +1006,7 @@
     },
     "apps/hexface/tests/fixtures/appfinder.py": {
       "path": "apps/hexface/tests/fixtures/appfinder.py",
-      "sha256": "5a8c63fbd766326a1f74ae219b0dba4b46bde6832555b18397dce492bd2ab8f3",
+      "sha256": "94342bdbf6ef5ecff82f26d64c0a7f26f792023f6d7691c2d1ccc949f084ade0",
       "anchors": [
         {
           "text": "print(\"AF01: installed aliases, PATH and absolute paths in a spaced prefix\", flush=True)",
@@ -1026,161 +1030,189 @@
         },
         {
           "text": "print(\"AF06: hidden startup, repeated reopen, quit and service retirement\", flush=True)",
-          "line": 233
+          "line": 234
         },
         {
           "text": "print(\"AF07: environment, overrides and nested pools\", flush=True)",
-          "line": 314
+          "line": 315
         },
         {
           "text": "print(\"AF08: shared ID loses just one membership\", flush=True)",
-          "line": 333
+          "line": 334
         },
         {
           "text": "print(\"AF09: shared collector, independent query and consumer retirement\", flush=True)",
-          "line": 370
+          "line": 371
         },
         {
           "text": "print(\"AF10: live search, rename, category move, hide, remove and stale activation\", flush=True)",
-          "line": 396
+          "line": 397
         },
         {
           "text": "print(\"AF11: special rows, category sorting, command deduplication and counts\", flush=True)",
-          "line": 329
+          "line": 330
         },
         {
           "text": "print(\"AF12: restore, rename, disabled persistence and pane hiding\", flush=True)",
-          "line": 353
+          "line": 354
         },
         {
           "text": "print(\"AF13: folded metadata and field code boundaries\", flush=True)",
-          "line": 679
+          "line": 680
         },
         {
           "text": "print(\"AF14: split search and malformed input\", flush=True)",
-          "line": 684
+          "line": 685
         },
         {
           "text": "print(\"AF15: title hits before metadata and stable ties\", flush=True)",
-          "line": 687
+          "line": 688
         },
         {
           "text": "print(\"AF16: preference, weighted order and successful launch count\", flush=True)",
-          "line": 695
+          "line": 696
         },
         {
           "text": "print(\"AF17: edits during reload, preview, selection and Launch state\", flush=True)",
-          "line": 711
+          "line": 712
         },
         {
           "text": "print(\"AF18: inline and popup matches, Tab, Escape, Ctrl-selection and popup policy\", flush=True)",
-          "line": 781
+          "line": 782
         },
         {
           "text": "print(\"AF19: mode toggle, provisional suffix and shared entry\", flush=True)",
-          "line": 543
+          "line": 544
         },
         {
           "text": "print(\"AF20: expanded and compact sizes, reopen and focus loss\", flush=True)",
-          "line": 668
+          "line": 669
         },
         {
           "text": "print(\"AF21: grid, list, generic titles and stable selection\", flush=True)",
-          "line": 568
+          "line": 569
         },
         {
           "text": "print(\"AF22: item and category icons, tooltips and zoom\", flush=True)",
-          "line": 575
+          "line": 576
         },
         {
           "text": "print(\"AF23: entry, result and category navigation\", flush=True)",
-          "line": 584
+          "line": 585
         },
         {
           "text": "print(\"AF24: single and double click, cancelled drag and URI transfer\", flush=True)",
-          "line": 645
+          "line": 646
         },
         {
           "text": "print(\"AF25: empty, unselected, selected, Launch button and history activation\", flush=True)",
-          "line": 968
+          "line": 969
         },
         {
           "text": "print(\"AF26: exact ID, field codes, terminal, cwd, startup notification and GPU\", flush=True)",
-          "line": 961
+          "line": 962
         },
         {
           "text": "print(\"AF27: two named actions and removal during menu selection\", flush=True)",
-          "line": 932
+          "line": 933
         },
         {
           "text": "print(\"AF28: literal arguments, variable substitution, assignments and malformed quotes\", flush=True)",
-          "line": 986
+          "line": 987
         },
         {
           "text": "print(\"AF29: inline failure, edit, retry, dismissal, context launch and unwritable history\", flush=True)",
-          "line": 997
+          "line": 998
         },
         {
           "text": "print(\"AF30: replaced and empty startup IDs, two displays and removed display\", flush=True)",
-          "line": 1025
+          "line": 1026
         },
         {
           "text": "print(\"AF31: duplicate, damaged, failed and unsaved commands across restart\", flush=True)",
-          "line": 1176
+          "line": 1177
         },
         {
           "text": "print(\"AF32: live replace/delete, cancel, stale confirmation and isolated clear\", flush=True)",
-          "line": 1228
+          "line": 1229
         },
         {
           "text": "print(\"AF33: two-window bookmarks, deleted launcher, restart and rejected write\", flush=True)",
-          "line": 1238
+          "line": 1239
         },
         {
           "text": "print(\"AF34: successful launch counts survive restart, failed spawn and read-only cache\", flush=True)",
-          "line": 1266
+          "line": 1267
         },
         {
           "text": "print(\"AF35: literal URI, missing editor, cancel, replaced override and confirmed revert\", flush=True)",
-          "line": 1289
+          "line": 1290
         },
         {
           "text": "print(\"AF36: cancel, unwritable storage, hide and restore system and local entries\", flush=True)",
-          "line": 1315
+          "line": 1316
+        },
+        {
+          "text": "print(\"AF37: fresh profile, prefix first, longer prefix first\", flush=True)",
+          "line": 1417
+        },
+        {
+          "text": "print(\"AF38: full text, suffix, percent, unknown and empty substitutions, original history\", flush=True)",
+          "line": 1420
+        },
+        {
+          "text": "print(\"AF39: captures, rejected fallback, live cache replacement\", flush=True)",
+          "line": 1434
+        },
+        {
+          "text": "print(\"AF40: stable IDs, edit, stale confirmation, remove, reopen, empty and restore\", flush=True)",
+          "line": 1513
+        },
+        {
+          "text": "print(\"AF41: live changes, resets, invalid range and policy locks\", flush=True)",
+          "line": 1462
+        },
+        {
+          "text": "print(\"AF42: singleton, dependent controls, help and focus return\", flush=True)",
+          "line": 1471
         }
       ]
     },
     "hex-appfinder/mod.rs": {
       "path": "hex-appfinder/mod.rs",
-      "sha256": "99aa7b70fda7163ddd086f0e9f536bbeb241ba90f85fa9680c7234d2c4e555dc",
+      "sha256": "5ff9f095c208b569cd3de0f30f32f48e8bb7e57149098bcc1463afeb00951e70",
       "anchors": [
         {
           "text": "pub fn command(name: Option<&str>, args: impl Iterator<Item = String>) -> Result<()> {",
-          "line": 26
+          "line": 28
         },
         {
           "text": "fn read(channel: &mut Option<XfconfChannel>) -> Self {",
-          "line": 67
+          "line": 69
         },
         {
           "text": "if policy.enabled && policy.single {",
-          "line": 117
+          "line": 123
         },
         {
           "text": ".wait_future(native.present(), NATIVE_TIMEOUT)??;",
-          "line": 128
+          "line": 134
         },
         {
           "text": "app.start_catalog()?;",
-          "line": 98
+          "line": 104
         },
         {
           "text": "pub(super) fn tick(&mut self, app: &Rc<App>) -> Result<bool> {",
-          "line": 141
+          "line": 147
         },
         {
           "text": "app.renew_finder(window, &request.startup_id)?;",
-          "line": 122
+          "line": 128
+        },
+        {
+          "text": "settings::value(property, raw.as_ref())",
+          "line": 75
         }
       ]
     },
@@ -1228,91 +1260,95 @@
     },
     "hex-appfinder/catalog.rs": {
       "path": "hex-appfinder/catalog.rs",
-      "sha256": "b85a808f45ad618724f9bf4c33425c70e86e6aaeb4885cb791022409e4e6514c",
+      "sha256": "a6fa218a43273864c783b142582d3e431044ba51fe28ce5486c17090b9ecbdf3",
       "anchors": [
         {
           "text": "fn new(mut directories: DesktopDirectories) -> Self {",
-          "line": 134
+          "line": 117
         },
         {
           "text": "let inventory = MenuInventory::finder(&self.directories, &self.languages, stop)?;",
-          "line": 167
+          "line": 150
         },
         {
           "text": "fn visit(",
-          "line": 197
+          "line": 180
         },
         {
           "text": "seen.insert(index.command.clone());",
-          "line": 232
+          "line": 215
         },
         {
           "text": "result.items.insert(",
-          "line": 242
+          "line": 225
         },
         {
           "text": "fn spawn(",
-          "line": 291
+          "line": 274
         },
         {
           "text": "impl Drop for Worker {",
-          "line": 353
+          "line": 336
         },
         {
           "text": "match rx.recv_timeout(Duration::from_millis(900)) {",
-          "line": 324
+          "line": 307
         },
         {
           "text": "fn from_menu(",
-          "line": 190
+          "line": 173
         },
         {
           "text": "result.categories = vec![",
-          "line": 258
+          "line": 241
         },
         {
           "text": "pub fn store(&self, name: &str) -> super::Result<()> {",
-          "line": 96
+          "line": 79
         },
         {
           "text": "pub fn restore(&self, current: Option<&str>) -> String {",
-          "line": 268
+          "line": 251
         },
         {
           "text": "fn delayed_collection_does_not_block_readers_or_replay_obsolete_results() {",
-          "line": 367
+          "line": 350
         },
         {
           "text": "fn retirement_cancels_and_joins_the_collector() {",
-          "line": 399
+          "line": 382
         },
         {
           "text": "let index = Index::new(&entry);",
-          "line": 231
+          "line": 214
         },
         {
           "text": "result.rank(&usage, now());",
-          "line": 185
+          "line": 168
         },
         {
           "text": "prefs.close_on_blur = flag(\"/close-on-focus-lost\");",
-          "line": 65
+          "line": 63
         },
         {
           "text": "Records::History.lines(),",
-          "line": 171
+          "line": 154
         },
         {
           "text": "Records::Bookmarks.lines(),",
-          "line": 170
+          "line": 153
         },
         {
           "text": "if bookmarks.contains(&id) {",
-          "line": 237
+          "line": 220
         },
         {
           "text": "for line in Records::Usage.lines() {",
-          "line": 179
+          "line": 162
+        },
+        {
+          "text": "prefs.actions = super::actions::Rules::read(channel.cached_properties());",
+          "line": 57
         }
       ]
     },
@@ -1410,15 +1446,27 @@
     },
     "hex-appfinder/pattern.rs": {
       "path": "hex-appfinder/pattern.rs",
-      "sha256": "a8dad9c126994cdd199a3099f926bd9de790be2ee5d1d987f5180eaa26dbe238",
+      "sha256": "92ebb014106567311410d191044c9fe74f361c9b9701e3cf05c5162dbbf55f97",
       "anchors": [
         {
           "text": "fn group(&mut self, depth: u8) -> Option<Atom> {",
-          "line": 42
+          "line": 43
         },
         {
           "text": "fn step(&mut self, atom: &Atom, at: usize, fold: bool) -> Option<Vec<usize>> {",
-          "line": 181
+          "line": 189
+        },
+        {
+          "text": "impl Captures {",
+          "line": 277
+        },
+        {
+          "text": "fn emit(&mut self, atom: &Atom) -> Option<()> {",
+          "line": 304
+        },
+        {
+          "text": "pub fn find<'a>(",
+          "line": 349
         }
       ]
     },
@@ -1514,27 +1562,27 @@
     },
     "hex-appfinder/input.rs": {
       "path": "hex-appfinder/input.rs",
-      "sha256": "f9feb2cd558408ed0827dcb9e1010e8c7fe0ff85447f2436a6bad0a7a610802c",
+      "sha256": "aa5d8b2a18ede0bd9dfa9ee8de09d53634d023f2309fb9b1abf7b50b2665c1d3",
       "anchors": [
         {
           "text": "fn key(",
           "line": 144
         },
         {
-          "text": "c.set(\"/icon-view\", XfconfValue::Bool(key == 0x31))?;",
-          "line": 172
+          "text": "XfconfValue::Bool(key == 0x31),",
+          "line": 180
         },
         {
-          "text": "c.set(\"/item-icon-size\", XfconfValue::U32(n))?;",
-          "line": 183
+          "text": "finder::settings::change(&mut c, \"/item-icon-size\", XfconfValue::U32(n))?;",
+          "line": 189
         },
         {
           "text": "pub(super) fn bind_row(",
-          "line": 324
+          "line": 330
         },
         {
           "text": "fn context(self: &Rc<Self>, app: &Rc<App>, widget: &WidgetState, key: &str) -> Result<()> {",
-          "line": 284
+          "line": 290
         },
         {
           "text": "pub(super) fn track_drag(",
@@ -1546,13 +1594,17 @@
         },
         {
           "text": "widget.connect_drag_data_get(move |e| {",
-          "line": 448
+          "line": 454
+        },
+        {
+          "text": "self.open_preferences(app)?;",
+          "line": 165
         }
       ]
     },
     "hex-appfinder/launch.rs": {
       "path": "hex-appfinder/launch.rs",
-      "sha256": "5866150a6373a77f58b3c5735ed4f20722491007a63b9dfbec974c52287ee389",
+      "sha256": "96a2511da5ecc26a622fd2d783b356d2c5d7f1830ab0c5a595fb2b668b51bdbd",
       "anchors": [
         {
           "text": "enum Target<'a> {",
@@ -1564,43 +1616,43 @@
         },
         {
           "text": "pub(super) fn finish_activation(&self, app: &Rc<App>, model: &Arc<Catalog>) {",
-          "line": 123
+          "line": 124
         },
         {
           "text": "fn desktop(",
-          "line": 256
+          "line": 275
         },
         {
           "text": "wire.begin(&id, name, &cmd.get_program().to_string_lossy())?;",
-          "line": 312
+          "line": 331
         },
         {
           "text": "cmd.env(\"__NV_PRIME_RENDER_OFFLOAD\", \"1\")",
-          "line": 284
+          "line": 303
         },
         {
           "text": "pub(super) fn queue_launch(",
-          "line": 84
+          "line": 85
         },
         {
           "text": "fn run_command(text: &str, lookup: &dyn Fn(&str) -> Option<String>) -> Result<Command> {",
-          "line": 232
+          "line": 251
         },
         {
           "text": "cmd.envs(assignments).args(&args[n + 1..]);",
-          "line": 249
+          "line": 268
         },
         {
           "text": "fn failed(&self, app: &Rc<App>, message: &str) {",
-          "line": 209
+          "line": 228
         },
         {
           "text": "pub(super) fn clear_error(&self) {",
-          "line": 222
+          "line": 241
         },
         {
           "text": "if dismiss {",
-          "line": 204
+          "line": 223
         },
         {
           "text": "pub(in crate::session_host) fn renew_finder(&self, window: &Window, id: &str) -> Result<()> {",
@@ -1608,93 +1660,105 @@
         },
         {
           "text": "fn spawn(cmd: &mut Command, display: &str, startup: &str, notify: Option<&str>) -> Result<()> {",
-          "line": 296
+          "line": 315
         },
         {
           "text": ".wait_future(app.display.sync(), NATIVE_TIMEOUT)??;",
-          "line": 173
+          "line": 191
         },
         {
           "text": "Target::Desktop(entry, _) => storage::record(&entry.id, search::now()),",
-          "line": 197
+          "line": 216
         },
         {
-          "text": "Target::Typed(text) => storage::save_command(text, &model.prefs.history_policy),",
-          "line": 198
+          "text": "Target::Typed(text) => storage::save_command(text, save_history),",
+          "line": 217
+        },
+        {
+          "text": ".resolve_for_launch(text, &mut save_history)",
+          "line": 174
+        },
+        {
+          "text": "run_command(expanded.as_deref().unwrap_or(text), &|key| match key {",
+          "line": 200
+        },
+        {
+          "text": "save_history &= save;",
+          "line": 178
         }
       ]
     },
     "hex-appfinder/storage.rs": {
       "path": "hex-appfinder/storage.rs",
-      "sha256": "bf85c36cf70b01b8d4c35acf373cfdabb3b41636b6890cf25f762035e2f1d8ed",
+      "sha256": "70809c3fec507532c9f234eb7ddd27c64d9c2dca954286975c763f7ba19a47d6",
       "anchors": [
         {
           "text": "pub fn record(id: &str, clock: u64) -> Result<()> {",
-          "line": 323
+          "line": 247
         },
         {
-          "text": "pub fn save_command(text: &str, policy: &HistoryPolicy) -> Result<()> {",
-          "line": 278
+          "text": "pub fn save_command(text: &str, save: bool) -> Result<()> {",
+          "line": 202
         },
         {
           "text": "fn update(self, change: impl FnOnce(&[u8]) -> Result<Vec<u8>>) -> Result<()> {",
-          "line": 172
+          "line": 169
         },
         {
-          "text": "fn saves(&self, text: &str) -> bool {",
-          "line": 245
+          "text": "&& save",
+          "line": 206
         },
         {
           "text": "fn unique_lines<'a>(lines: impl Iterator<Item = &'a str>) -> Vec<u8> {",
-          "line": 189
+          "line": 186
         },
         {
           "text": "fn publish(&self, old: Option<&Version>, bytes: &[u8], desktop: bool) -> Result<()> {",
-          "line": 117
+          "line": 114
         },
         {
           "text": "pub fn clear_history(expected: &Version) -> Result<()> {",
-          "line": 293
+          "line": 217
         },
         {
           "text": "fn verify(&self, expected: Option<&Version>) -> Result<()> {",
-          "line": 106
+          "line": 103
         },
         {
           "text": "pub fn bookmark(id: &str, add: bool) -> Result<()> {",
-          "line": 296
+          "line": 220
         },
         {
           "text": "fn increment(old: &[u8], id: &str, clock: u64) -> Vec<u8> {",
-          "line": 329
+          "line": 253
         },
         {
           "text": "pub fn can_revert(&self) -> bool {",
-          "line": 442
+          "line": 366
         },
         {
           "text": "pub fn revert(&self, entry: &ApplicationEntry, dirs: &DesktopDirectories) -> Result<()> {",
-          "line": 451
+          "line": 375
         },
         {
           "text": "pub fn hide(&self, entry: &ApplicationEntry, dirs: &DesktopDirectories) -> Result<()> {",
-          "line": 459
+          "line": 383
         },
         {
           "text": "pub fn observe(entry: &ApplicationEntry, dirs: &DesktopDirectories) -> Result<Self> {",
-          "line": 361
+          "line": 285
         },
         {
           "text": "fn lock(path: &Path, create: bool) -> Result<Self> {",
-          "line": 89
+          "line": 86
         },
         {
-          "text": "fn history_recovery_preserves_text_and_applies_save_policy() {",
-          "line": 478
+          "text": "fn history_recovery_preserves_text() {",
+          "line": 402
         },
         {
           "text": "fn usage_preserves_other_ids_and_counts_only_one_increment() {",
-          "line": 502
+          "line": 409
         }
       ]
     },
@@ -1725,6 +1789,120 @@
         {
           "text": "fn management_result(&self, app: &Rc<App>, result: Result<()>) {",
           "line": 16
+        }
+      ]
+    },
+    "hex-appfinder/actions.rs": {
+      "path": "hex-appfinder/actions.rs",
+      "sha256": "912227dadf77b7b3ec683701f5ab78d5b6c90312800822149f597cea2e051574",
+      "anchors": [
+        {
+          "text": "impl Default for Rules {",
+          "line": 34
+        },
+        {
+          "text": "pub fn read(values: &BTreeMap<String, V>) -> Self {",
+          "line": 76
+        },
+        {
+          "text": "rules.sort_by(|(_, a), (_, b)| {",
+          "line": 157
+        },
+        {
+          "text": "fn expand(template: &str, groups: Option<&[&str]>, text: &str, rest: &str) -> Result<String> {",
+          "line": 336
+        },
+        {
+          "text": "let Some(rest) = text.strip_prefix(&r.pattern) else {",
+          "line": 190
+        },
+        {
+          "text": "let ordered = self.order.get_or_init(|| {",
+          "line": 150
+        },
+        {
+          "text": "pub fn resolve_for_launch(",
+          "line": 121
+        },
+        {
+          "text": "pub fn write(&self, c: &mut XfconfChannel, edit: Edit) -> Result<Option<i32>> {",
+          "line": 208
+        },
+        {
+          "text": "let mut used: BTreeSet<i32> = list.iter().map(|r| r.id).collect();",
+          "line": 251
+        },
+        {
+          "text": "fn missing_and_explicit_empty_are_distinct() {",
+          "line": 398
+        },
+        {
+          "text": "fn prefix_unicode_quotes_and_limits() {",
+          "line": 424
+        },
+        {
+          "text": "fn captures_follow_greedy_order_and_utf8_boundaries() {",
+          "line": 438
+        },
+        {
+          "text": "fn invalid_rules_and_resource_limits_do_not_fall_through() {",
+          "line": 465
+        }
+      ]
+    },
+    "hex-appfinder/preferences.rs": {
+      "path": "hex-appfinder/preferences.rs",
+      "sha256": "f883a4d3cb19f571f6fd33555354360e35ae4a3585118e157a41d254689ea6eb",
+      "anchors": [
+        {
+          "text": "fn populate(&self) -> Result<()> {",
+          "line": 300
+        },
+        {
+          "text": "fn clicked(&self, key: &'static str) -> Result<()> {",
+          "line": 325
+        },
+        {
+          "text": "fn poll(&self) -> Result<()> {",
+          "line": 222
+        },
+        {
+          "text": "fn sync(&self, reload: bool) -> Result<()> {",
+          "line": 231
+        },
+        {
+          "text": "pub(super) fn open_preferences(&self, app: &Rc<App>) -> Result<()> {",
+          "line": 41
+        },
+        {
+          "text": "pub(super) fn poll_preferences(&self, app: &App) -> Result<()> {",
+          "line": 53
+        },
+        {
+          "text": "fn page(&self, key: &str) -> Result<()> {",
+          "line": 216
+        }
+      ]
+    },
+    "hex-appfinder/settings.rs": {
+      "path": "hex-appfinder/settings.rs",
+      "sha256": "c840ffc575402bebad634c1a0c48a7c33454e36813a6063c6ad2b0ca251247fe",
+      "anchors": [
+        {
+          "text": "pub fn value(key: &str, raw: Option<&V>) -> Option<V> {",
+          "line": 37
+        },
+        {
+          "text": "pub fn change(c: &mut XfconfChannel, key: &str, new: V) -> Result<()> {",
+          "line": 66
+        },
+        {
+          "text": "pub fn enabled(c: &XfconfChannel, key: &str) -> bool {",
+          "line": 58
+        },
+        {
+          "text": "fn invalid_preferences_are_not_missing_values() {",
+          "line": 86
         }
       ]
     }
@@ -3867,6 +4045,10 @@
         {
           "file": "hex-appfinder/launch.rs",
           "anchor": 16
+        },
+        {
+          "file": "hex-appfinder/launch.rs",
+          "anchor": 19
         }
       ],
       "trigger": "Run a command eligible for history",
@@ -4273,16 +4455,47 @@
           "anchor": 3
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-appfinder/actions.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-appfinder/actions.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hex-appfinder/actions.rs",
+          "anchor": 2
+        }
+      ],
       "trigger": "Read or reset action definitions",
       "expected": "Load the default URI, terminal, web, manual and file actions when no custom list exists.",
       "edge_cases": "Distinguish a missing list from an explicitly empty one. Ignore incomplete entries during matching.",
-      "rust_plan": "Preserve action IDs, save flags, prefix-first ordering and reverse pattern ordering within each type.",
+      "rust_plan": "Keep IDs and history flags. Match prefixes before regular expressions, sorting each group in reverse pattern order.",
       "acceptance": "Compare a fresh profile, an empty list, overlapping prefixes and a rule matching the same input as a regex.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
-      "contract_kind": "upstream-parity"
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/fixtures/appfinder.py",
+          "anchor": 36
+        },
+        {
+          "file": "hex-appfinder/actions.rs",
+          "anchor": 9
+        }
+      ],
+      "verification": "scoped-passed",
+      "contract_kind": "upstream-parity",
+      "comment": "Five defaults apply when no list exists. An empty list disables actions. Longer matching prefixes win.",
+      "validation": {
+        "commands": [
+          "python3 tools/build_hexface.py",
+          "python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --actions",
+          "cargo test --offline --locked -p hexface --lib"
+        ],
+        "scope": "Private X11, D-Bus and Xfconf. Compare a fresh profile, an empty list, overlapping prefixes and a rule matching the same input as a regex."
+      }
     },
     {
       "id": "AF38",
@@ -4302,16 +4515,51 @@
           "anchor": 5
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-appfinder/actions.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hex-appfinder/actions.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hex-appfinder/launch.rs",
+          "anchor": 17
+        },
+        {
+          "file": "hex-appfinder/launch.rs",
+          "anchor": 18
+        }
+      ],
       "trigger": "Type a matching action prefix",
       "expected": "Expand %s to the trimmed suffix, %S to the full input and %% to a literal percent.",
       "edge_cases": "Respect the matched rule’s save flag. Handle an empty suffix and unknown substitutions deliberately.",
-      "rust_plan": "Implement bounded substitutions and feed the resulting text through the explicit argument parser.",
+      "rust_plan": "Expand bounded templates and pass the result through the existing argument parser. Honor both save settings.",
       "acceptance": "Record the output of each substitution with spaces, quotes, percent signs and Unicode input.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
-      "contract_kind": "upstream-parity"
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/fixtures/appfinder.py",
+          "anchor": 37
+        },
+        {
+          "file": "hex-appfinder/actions.rs",
+          "anchor": 10
+        }
+      ],
+      "verification": "scoped-passed",
+      "contract_kind": "upstream-parity",
+      "comment": "Run and search expand the suffix, full input and percent sign. History keeps eligible original input.",
+      "validation": {
+        "commands": [
+          "python3 tools/build_hexface.py",
+          "python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --actions",
+          "cargo test --offline --locked -p hexface --lib"
+        ],
+        "scope": "Private X11, D-Bus and Xfconf. Record the output of each substitution with spaces, quotes, percent signs and Unicode input."
+      }
     },
     {
       "id": "AF39",
@@ -4331,16 +4579,59 @@
           "anchor": 6
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-appfinder/pattern.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hex-appfinder/pattern.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hex-appfinder/pattern.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hex-appfinder/actions.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hex-appfinder/actions.rs",
+          "anchor": 6
+        }
+      ],
       "trigger": "Match a regular expression action",
       "expected": "Expand matching captures and recover cleanly from invalid rules.",
       "edge_cases": "Reject invalid references and excessive input without crashes or unintended command fallback.",
-      "rust_plan": "Cache compiled patterns, invalidate on edits and document syntax differences in the Rust matcher.",
+      "rust_plan": "Compile ordered branches with bounded work. Replace cached programs when the rules change. See the README for syntax limits.",
       "acceptance": "Try valid captures, a bad expression and a missing group. Modify the rule and confirm fresh matching.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
-      "contract_kind": "upstream-parity"
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/fixtures/appfinder.py",
+          "anchor": 38
+        },
+        {
+          "file": "hex-appfinder/actions.rs",
+          "anchor": 11
+        },
+        {
+          "file": "hex-appfinder/actions.rs",
+          "anchor": 12
+        }
+      ],
+      "verification": "scoped-passed",
+      "contract_kind": "upstream-parity",
+      "comment": "Cached expressions support numbered captures. Invalid references and excessive input stop the launch.",
+      "validation": {
+        "commands": [
+          "python3 tools/build_hexface.py",
+          "python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --actions",
+          "cargo test --offline --locked -p hexface --lib"
+        ],
+        "scope": "Private X11, D-Bus and Xfconf. Try valid captures, a bad expression and a missing group. Modify the rule and confirm fresh matching."
+      }
     },
     {
       "id": "AF40",
@@ -4374,16 +4665,46 @@
           "anchor": 7
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-appfinder/preferences.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-appfinder/preferences.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hex-appfinder/actions.rs",
+          "anchor": 7
+        },
+        {
+          "file": "hex-appfinder/actions.rs",
+          "anchor": 8
+        }
+      ],
       "trigger": "Add, edit or remove an action",
       "expected": "Manage stable action IDs, patterns, commands, types and history flags.",
       "edge_cases": "Do not reuse stale selection bindings after another editor changes the list.",
-      "rust_plan": "Build a HexTk editor with typed Xfconf bindings, unique IDs and confirmed removal.",
+      "rust_plan": "Refresh before writing. Check locks, save the fields before publishing new IDs and roll back failed field writes.",
       "acceptance": "Add two rules, edit and remove one, then reopen and check stored IDs and surviving fields.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
-      "contract_kind": "upstream-parity"
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/fixtures/appfinder.py",
+          "anchor": 39
+        }
+      ],
+      "verification": "scoped-passed",
+      "contract_kind": "upstream-parity",
+      "comment": "The editor adds and edits rules by ID. Removal and reset require confirmation. Stale drafts require reload.",
+      "validation": {
+        "commands": [
+          "python3 tools/build_hexface.py",
+          "python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --actions"
+        ],
+        "scope": "Private X11, D-Bus and Xfconf. Add two rules, edit and remove one, then reopen and check stored IDs and surviving fields."
+      }
     },
     {
       "id": "AF41",
@@ -4419,16 +4740,59 @@
           "anchor": 6
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-appfinder/settings.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-appfinder/settings.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hex-appfinder/preferences.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hex-appfinder/preferences.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hex-appfinder/catalog.rs",
+          "anchor": 21
+        },
+        {
+          "file": "hex-appfinder/mod.rs",
+          "anchor": 7
+        }
+      ],
       "trigger": "Update the xfce4-appfinder channel",
       "expected": "Apply typed appearance, service, search and action preferences while the finder is open.",
       "edge_cases": "Distinguish missing, invalid and locked values. Never overwrite a valid user preference on startup.",
-      "rust_plan": "Use one settings adapter with defaults, range validation, locked values and change notifications.",
+      "rust_plan": "Share typed defaults and range checks with the worker, service and shortcuts. Poll changes and periodically refresh.",
       "acceptance": "Change values from a second client, reset defaults and attempt edits to locked and invalid properties.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
-      "contract_kind": "upstream-parity"
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/fixtures/appfinder.py",
+          "anchor": 40
+        },
+        {
+          "file": "hex-appfinder/settings.rs",
+          "anchor": 3
+        }
+      ],
+      "verification": "scoped-passed",
+      "contract_kind": "upstream-parity",
+      "comment": "Settings update across clients. Invalid and locked values are disabled. Opening the finder preserves the profile.",
+      "validation": {
+        "commands": [
+          "python3 tools/build_hexface.py",
+          "python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --actions",
+          "cargo test --offline --locked -p hexface --lib"
+        ],
+        "scope": "Private X11, D-Bus and Xfconf. Change values from a second client, reset defaults and attempt edits to locked and invalid properties."
+      }
     },
     {
       "id": "AF42",
@@ -4469,16 +4833,54 @@
           "anchor": 14
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-appfinder/preferences.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hex-appfinder/preferences.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hex-appfinder/preferences.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hex-appfinder/settings.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hex-appfinder/input.rs",
+          "anchor": 8
+        },
+        {
+          "file": "apps/xfce_session/launcher.rs",
+          "anchor": 35
+        }
+      ],
       "trigger": "Open preferences from the finder",
       "expected": "Present one preferences dialog and enable controls only when their parent settings apply.",
       "edge_cases": "Respect the service, icon view and hidden category dependencies. Release temporary focus suppression on close.",
-      "rust_plan": "Build native controls for display and behavior. Handle help, close and focus restoration without dismissing the finder.",
+      "rust_plan": "Present a shared transient window from Preferences or Ctrl+comma. Return focus to the entry before checking focus loss.",
       "acceptance": "Open twice, toggle each dependency, request help and return focus to the original entry.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
-      "contract_kind": "upstream-parity"
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/fixtures/appfinder.py",
+          "anchor": 41
+        }
+      ],
+      "verification": "scoped-passed",
+      "contract_kind": "upstream-parity",
+      "comment": "Preferences opens once. Related controls follow their parent settings. Help stays local and close restores focus.",
+      "validation": {
+        "commands": [
+          "python3 tools/build_hexface.py",
+          "python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --actions"
+        ],
+        "scope": "Private X11, D-Bus and Xfconf. Open twice, toggle each dependency, request help and return focus to the original entry."
+      }
     },
     {
       "id": "AF43",
@@ -4813,7 +5215,7 @@
     "summary_heading": "Implementation by milestone",
     "section_label": "Milestone",
     "search_placeholder": "Try AF01, ranking, history, Wayland…",
-    "scoring_note": "36 complete, 4 partial and 8 open. Every goal counts equally. Testing is excluded.",
+    "scoring_note": "42 complete, 4 partial and 2 open. Every goal counts equally. Testing is excluded.",
     "focus_cards": [
       {
         "area": "M06 · History, bookmarks and desktop files",
@@ -4821,11 +5223,11 @@
       },
       {
         "area": "M07 · Custom actions and preferences",
-        "description": "Continue with custom actions, substitutions and preferences."
+        "description": "Review custom actions, substitutions and preferences."
       },
       {
         "area": "M08 · Hexface integration and platform support",
-        "description": "Review integration and the remaining platform work."
+        "description": "Continue with desktop integration and platform support."
       }
     ]
   },
@@ -4836,8 +5238,8 @@
       "The main overview scores U03 as one partial component. Here each AF goal has equal weight. The source freeze and tests have no effect on the score."
     ],
     "Implementation sequence": [
-      "M01 through M06 cover startup, discovery, search, windows, launching and persistence. Continue with AF37–AF42 for custom actions and preferences.",
-      "Complete action matching and substitution before adding the editor and live settings controls.",
+      "M01 through M07 cover startup, discovery, search, windows, launching, persistence and preferences. Continue with AF43–AF48.",
+      "Check managed installation, keyboard access, fractional scaling and color before platform qualification.",
       "Integrate with both backends. Keep X11 support available and qualify native Wayland independently, without DISPLAY or XWayland."
     ],
     "Compatibility decisions": [
@@ -4848,15 +5250,15 @@
     "Acceptance and release checks": [
       "Compare upstream and Rust under separate temporary XDG profiles and private buses. Use recording applications for argv, environment, startup context and desktop action checks.",
       "Use fixed times for ranking boundaries and synthetic catalogs for duplicate IDs, missing applications, Unicode and unavailable services.",
-      "AF01–AF36 passed in private X11 sessions. Upstream differential testing, physical display checks, native Wayland and release qualification remain separate."
+      "AF01–AF42 passed in private X11 sessions. Upstream differential testing, physical display checks, native Wayland and release qualification remain separate."
     ]
   },
   "validation_summary": {
     "date": "2026-12-12",
-    "scope": "M01 through M06 on X11 with private XDG roots and session services. No release qualification.",
+    "scope": "M01 through M07 on X11 with private XDG roots and session services. No release qualification.",
     "testing_counts": false,
     "implementation_credit_from_validation": 0,
-    "passed_scenarios": 36,
+    "passed_scenarios": 42,
     "failed_scenarios": 0,
     "suites": {
       "M02": {
@@ -4888,6 +5290,11 @@
         "command": "python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --storage",
         "passed": 6,
         "failed": 0
+      },
+      "M07": {
+        "command": "python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --actions",
+        "passed": 6,
+        "failed": 0
       }
     },
     "checks": [
@@ -4897,7 +5304,8 @@
       "Checked Unicode metadata, split matching, ordering, fixed-clock usage weights, selection during reload and visible popup text with keyboard and pointer activation.",
       "Verified shared input, window and divider restoration, owned-dialog focus, list and grid, fallback pixels, navigation and cross-process URI transfer including cancellation.",
       "Recorded argv, cwd and child environments on two X11 displays. Checked stale launchers and actions, error recovery and one launch per activation.",
-      "Checked restarts, two-window changes, disabled saving, damaged records, read-only storage and stale confirmations. A recording editor checked URI arguments. Fixed-clock tests checked usage counts."
+      "Checked restarts, two-window changes, disabled saving, damaged records, read-only storage and stale confirmations. A recording editor checked URI arguments. Fixed-clock tests checked usage counts.",
+      "A recording launcher checked argument expansion and history. Native preferences checks covered policy locks, live resets, stale drafts, empty actions, help and focus restoration."
     ]
   }
 }

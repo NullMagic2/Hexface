@@ -200,23 +200,23 @@
     },
     "apps/xfce_session/launcher.rs": {
       "path": "apps/xfce_session/launcher.rs",
-      "sha256": "6eeef55e7b92d7315eb826c075a46f68fddd1206168a9355e9c31499d14c6a9e",
+      "sha256": "9ec74d5b2244b7dd260b42931e5171ba9174c420c457e073ec4273317d2539c3",
       "anchors": [
         {
           "text": "pub(super) fn applications",
-          "line": 35
+          "line": 37
         },
         {
           "text": "pub(super) fn applications(self: &Rc<Self>) -> Result<()> {",
-          "line": 35
+          "line": 37
         },
         {
           "text": "self.dispatch_submit(app, model)?;",
-          "line": 422
+          "line": 445
         },
         {
           "text": "self.list.remove(row.slot)?;",
-          "line": 482
+          "line": 505
         }
       ]
     },
@@ -7775,7 +7775,7 @@
     },
     "reports/hex-appfinder-source-baseline.json": {
       "path": "reports/hex-appfinder-source-baseline.json",
-      "sha256": "e04aaaf6ad8cdd8a8cb838416ac2d5a167fc9a8ee6dc633d9d45ff8aea5d0694",
+      "sha256": "b085205055ae749e836405e9d1ff73bb90dac39ee279fa4444195970edac8d4e",
       "anchors": [
         {
           "text": "\"component\": \"hex-appfinder\",",
@@ -7785,7 +7785,7 @@
     },
     "reports/hex-appfinder-milestones.json": {
       "path": "reports/hex-appfinder-milestones.json",
-      "sha256": "3044a87ff817f3c837bbe858848b0681482cf95af519137f8acf49ef6b7f5b1d",
+      "sha256": "ceabcbfb15ec1935f761c9ca1b1c951dd6b4dd5293b72ea9145c772f0ea65af2",
       "anchors": [
         {
           "text": "\"desktop_name\": \"hex-appfinder\",",
@@ -7795,11 +7795,11 @@
     },
     "hex-appfinder/mod.rs": {
       "path": "hex-appfinder/mod.rs",
-      "sha256": "99aa7b70fda7163ddd086f0e9f536bbeb241ba90f85fa9680c7234d2c4e555dc",
+      "sha256": "5ff9f095c208b569cd3de0f30f32f48e8bb7e57149098bcc1463afeb00951e70",
       "anchors": [
         {
           "text": "pub fn command(name: Option<&str>, args: impl Iterator<Item = String>) -> Result<()> {",
-          "line": 26
+          "line": 28
         }
       ]
     },
@@ -7815,7 +7815,7 @@
     },
     "apps/hexface/tests/fixtures/appfinder.py": {
       "path": "apps/hexface/tests/fixtures/appfinder.py",
-      "sha256": "5a8c63fbd766326a1f74ae219b0dba4b46bde6832555b18397dce492bd2ab8f3",
+      "sha256": "94342bdbf6ef5ecff82f26d64c0a7f26f792023f6d7691c2d1ccc949f084ade0",
       "anchors": [
         {
           "text": "print(\"AF04: simultaneous election, forwarding, standalone and restart\", flush=True)",
@@ -7823,33 +7823,37 @@
         },
         {
           "text": "print(\"AF10: live search, rename, category move, hide, remove and stale activation\", flush=True)",
-          "line": 396
+          "line": 397
         },
         {
           "text": "print(\"AF18: inline and popup matches, Tab, Escape, Ctrl-selection and popup policy\", flush=True)",
-          "line": 781
+          "line": 782
         },
         {
           "text": "print(\"AF24: single and double click, cancelled drag and URI transfer\", flush=True)",
-          "line": 645
+          "line": 646
         },
         {
           "text": "print(\"AF30: replaced and empty startup IDs, two displays and removed display\", flush=True)",
-          "line": 1025
+          "line": 1026
         },
         {
           "text": "print(\"AF36: cancel, unwritable storage, hide and restore system and local entries\", flush=True)",
-          "line": 1315
+          "line": 1316
+        },
+        {
+          "text": "print(\"AF42: singleton, dependent controls, help and focus return\", flush=True)",
+          "line": 1471
         }
       ]
     },
     "hex-appfinder/catalog.rs": {
       "path": "hex-appfinder/catalog.rs",
-      "sha256": "b85a808f45ad618724f9bf4c33425c70e86e6aaeb4885cb791022409e4e6514c",
+      "sha256": "a6fa218a43273864c783b142582d3e431044ba51fe28ce5486c17090b9ecbdf3",
       "anchors": [
         {
           "text": "fn from_menu(",
-          "line": 190
+          "line": 173
         }
       ]
     },
@@ -7885,17 +7889,17 @@
     },
     "hex-appfinder/input.rs": {
       "path": "hex-appfinder/input.rs",
-      "sha256": "f9feb2cd558408ed0827dcb9e1010e8c7fe0ff85447f2436a6bad0a7a610802c",
+      "sha256": "aa5d8b2a18ede0bd9dfa9ee8de09d53634d023f2309fb9b1abf7b50b2665c1d3",
       "anchors": [
         {
           "text": "pub(super) fn bind_row(",
-          "line": 324
+          "line": 330
         }
       ]
     },
     "hex-appfinder/launch.rs": {
       "path": "hex-appfinder/launch.rs",
-      "sha256": "5866150a6373a77f58b3c5735ed4f20722491007a63b9dfbec974c52287ee389",
+      "sha256": "96a2511da5ecc26a622fd2d783b356d2c5d7f1830ab0c5a595fb2b668b51bdbd",
       "anchors": [
         {
           "text": "pub(super) fn dispatch_submit(&self, app: &Rc<App>, model: &Catalog) -> Result<()> {",
@@ -7903,17 +7907,17 @@
         },
         {
           "text": "fn desktop(",
-          "line": 256
+          "line": 275
         }
       ]
     },
     "hex-appfinder/storage.rs": {
       "path": "hex-appfinder/storage.rs",
-      "sha256": "bf85c36cf70b01b8d4c35acf373cfdabb3b41636b6890cf25f762035e2f1d8ed",
+      "sha256": "70809c3fec507532c9f234eb7ddd27c64d9c2dca954286975c763f7ba19a47d6",
       "anchors": [
         {
-          "text": "pub fn save_command(text: &str, policy: &HistoryPolicy) -> Result<()> {",
-          "line": 278
+          "text": "pub fn save_command(text: &str, save: bool) -> Result<()> {",
+          "line": 202
         }
       ]
     },
@@ -7924,6 +7928,26 @@
         {
           "text": "pub(super) fn management_items(",
           "line": 51
+        }
+      ]
+    },
+    "hex-appfinder/actions.rs": {
+      "path": "hex-appfinder/actions.rs",
+      "sha256": "912227dadf77b7b3ec683701f5ab78d5b6c90312800822149f597cea2e051574",
+      "anchors": [
+        {
+          "text": "pub fn resolve(&self, text: &str) -> Result<Option<(String, bool)>> {",
+          "line": 140
+        }
+      ]
+    },
+    "hex-appfinder/preferences.rs": {
+      "path": "hex-appfinder/preferences.rs",
+      "sha256": "f883a4d3cb19f571f6fd33555354360e35ae4a3585118e157a41d254689ea6eb",
+      "anchors": [
+        {
+          "text": "pub(super) fn open_preferences(&self, app: &Rc<App>) -> Result<()> {",
+          "line": 41
         }
       ]
     }
@@ -16557,7 +16581,7 @@
       "edge_cases": "The standalone switch bypasses the owner. Native Wayland support has separate acceptance criteria.",
       "status": "partial",
       "priority": "P1",
-      "rust_plan": "AF01–AF36 cover startup, discovery, search, windows, launching and persistence on X11. U03 scores 79.2% over 48 detailed goals and retains the overview’s 50% partial weight.",
+      "rust_plan": "AF01–AF42 cover startup, discovery, search, windows, launching, persistence and preferences on X11. U03 scores 91.7% over 48 detailed goals and retains the overview’s 50% partial weight.",
       "rust_refs": [
         {
           "file": "apps/xfce_session/launcher.rs",
@@ -16622,6 +16646,14 @@
         {
           "file": "hex-appfinder/management.rs",
           "anchor": 0
+        },
+        {
+          "file": "hex-appfinder/actions.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-appfinder/preferences.rs",
+          "anchor": 0
         }
       ],
       "acceptance": "Compare both invocation modes with private profiles and a recording launcher. Verify activation, ranking, persistence and service lifetime.",
@@ -16657,6 +16689,10 @@
         {
           "file": "apps/hexface/tests/fixtures/appfinder.py",
           "anchor": 5
+        },
+        {
+          "file": "apps/hexface/tests/fixtures/appfinder.py",
+          "anchor": 6
         }
       ],
       "depends_on": [
@@ -16664,7 +16700,7 @@
       ],
       "contract_kind": "upstream-parity",
       "verification": "not-run",
-      "comment": "M01 through M06 are complete. The X11 finder now manages history, bookmarks and personal launcher overrides."
+      "comment": "M01 through M07 are complete. The X11 finder supports custom actions and live preferences."
     },
     {
       "id": "U04",
@@ -16794,7 +16830,7 @@
   ],
   "guidance": {
     "Implementation sequence": [
-      "1. Continue U03 with custom actions and preferences in AF37–AF42. Freeze U04–U08 separately and extend the installed HexTk adapters under DP01.",
+      "1. Continue U03 with integration and platform support in AF43–AF48. Freeze U04–U08 separately and extend the installed HexTk adapters under DP01.",
       "2. Implement the Rust Wayland compositor and floating window manager in DP02–DP03. Reuse the existing snapping, scale and color policies in DP04–DP06.",
       "3. Move the panel, plugins and settings to native Wayland in DP07–DP08. Finish desktop consumers and session restore in DP09–DP10. Keep both login choices available.",
       "4. Integrate optional XWayland compatibility in XW01. Qualify X11, native Wayland and XWayland separately before promoting the Wayland login to the default."
@@ -16842,7 +16878,7 @@
       "Installed HexTk menu integration is corrected: native captions and tooltips paint through the SDK, with private pixel/lifecycle regression checks. No U component is required for the requested presentation changes. Fresh panels default to the bottom with larger logical controls; explicit saved preferences are preserved. Fractional percentages are explicit in display scaling. See reports/hexface-menu-rendering-assessment.json. Source acquisition and tests add no implementation credit.",
       "Installed HexTk menu integration is corrected: native captions and tooltips paint through the SDK, with private pixel/lifecycle regression checks. No U component is required for the requested presentation changes. Fresh panels default to the bottom with larger logical controls; explicit saved preferences are preserved. Fractional percentages are explicit in display scaling. See reports/hexface-menu-rendering-assessment.json. Source acquisition and tests add no implementation credit.",
       "U01 covers 46 Linux/X11 session contracts. U02 pins 337 xfdesktop files and five bundled D-Bus interfaces. XD01–XD64 have implementation paths in the frozen xfdesktop 4.20.3 inventory with installed HexTk SDK5. All nine milestones score 100% for these contracts. Testing and source acquisition add no credit. The managed Wayland desktop uses an external compositor. The Hexface panel and plugins, XSMP session restore and general preferences still use X11. Native layout import and arrangement persistence, media, thumbnails and external accessibility transport remain implementation gaps. Physical login and release qualification remain open.",
-      "U03 pins 219 files from xfce4-appfinder 4.20.0. M01 through M06 cover startup, shared discovery, search, windows, launching and persistence. AF37–AF48 track the remaining work."
+      "U03 pins 219 files from xfce4-appfinder 4.20.0. M01 through M07 cover startup, shared discovery, search, windows, launching, persistence and preferences. AF43–AF48 track the remaining work."
     ]
   },
   "generator": "tools/xfce_behavior_matrix.py",
@@ -16962,7 +16998,7 @@
       "SM01–SM44 native session settings/UI are implemented with 342 unique scoped session/regression checks; linked report 96.7%, M06 81.2%; tests add no root-matrix credit and retained managed default remains.",
       "U01 completed: frozen session source port SM01–SM46 at 100%; managed selection and typed capabilities accepted. 354 unique scoped checks; tests add no credit. Seven discovery components remain pending.",
       "U02 pins xfdesktop 4.20.3 with 337 source files and five bundled interfaces. See the desktop report for XD01–XD64 evidence.",
-      "U03 pins xfce4-appfinder 4.20.0. AF01–AF36 passed in private X11 and D-Bus sessions. Testing earns no credit."
+      "U03 pins xfce4-appfinder 4.20.0. AF01–AF42 passed in private X11 and D-Bus sessions. Testing earns no credit."
     ],
     "scope": "Latest session acceptance: 313 unique checks across 22 suites (21 complete plus selected legacy native panel action test), including 258 session/native UI/WM cases. Keyboard editing, real CLI picker/Escape, flags, passive autostarts, live drafts/stale selections and owned-only termination passed on private endpoints. Four SDK-based binaries; no host action, upstream differential or rollout/security release certification. Tests add no implementation credit; SDK/default unchanged."
   },

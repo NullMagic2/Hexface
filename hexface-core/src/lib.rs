@@ -2,5 +2,4 @@
 pub mod config;
 pub mod utils;
 
-/// Reserved for the shared HexTk UI helpers in the later UI milestones.
-pub mod ui {}
+pub mod ui;

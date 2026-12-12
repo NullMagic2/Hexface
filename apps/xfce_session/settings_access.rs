@@ -29,9 +29,6 @@ const LIMIT: usize = 2048;
 const FOCUS_MARGIN: f64 = 4.0;
 const ESCAPE: u32 = 0xff1b;
 const AUDIT_MS: u64 = 100;
-const FIT_INTERVAL_MS: u64 = 250;
-const FIT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(2);
-
 pub fn text(source: &str) -> String {
     let context = hex_toolkit::localization::TranslationContext::new();
     context
@@ -235,28 +232,6 @@ pub fn prepare_controls(window: &Window) -> Result<()> {
     Ok(())
 }
 
-// Fitting never waits inside the keyboard/navigation timer. The job owns its follower until
-// completion or deadline and rechecks the native binding before applying any geometry.
-async fn bounded_fit(
-    context: &hex_toolkit::MainContext,
-    follower: &mut hex_toolkit::desktop_ui::DialogFollower,
-) -> Result<()> {
-    use std::future::Future;
-    use std::task::Poll;
-    let mut work = std::pin::pin!(follower.refresh());
-    let mut deadline = std::pin::pin!(context.deadline(std::time::Instant::now() + FIT_TIMEOUT));
-    std::future::poll_fn(|cx| {
-        if let Poll::Ready(result) = work.as_mut().poll(cx) {
-            return Poll::Ready(result.map(|_| ()));
-        }
-        if deadline.as_mut().poll(cx).is_ready() {
-            return Poll::Ready(Err("Dialog fitting timed out".into()));
-        }
-        Poll::Pending
-    })
-    .await
-}
-
 // Inspection and focus mutation start only after the native window has finished mapping.
 pub fn install(
     main_loop: &MainLoop,
@@ -264,32 +239,7 @@ pub fn install(
     display: &hex_toolkit::GdkNativeDisplay,
     context: &hex_toolkit::MainContext,
 ) -> Result<()> {
-    let fitting = std::rc::Rc::new(std::cell::RefCell::new(Some(
-        hex_toolkit::desktop_ui::DialogFollower::new(window, display),
-    )));
-    let fit_context = context.clone();
-    let fit_window = window.downgrade();
-    let fit_task = std::rc::Rc::new(std::cell::Cell::new(None));
-    let task_state = fit_task.clone();
-    let fit_source = main_loop.timeout_add(FIT_INTERVAL_MS, move || {
-        if fit_window.upgrade().is_none_or(|w| closed_window(&w)) {
-            return false;
-        }
-        if let Some(mut follower) = fitting.borrow_mut().take() {
-            let state = fitting.clone();
-            let context = fit_context.clone();
-            let task = task_state.clone();
-            task_state.set(Some(fit_context.spawn_local(async move {
-                let result = bounded_fit(&context, &mut follower).await;
-                *state.borrow_mut() = Some(follower);
-                task.set(None);
-                if let Err(error) = result {
-                    eprintln!("Hexface dialog fitting: {error}");
-                }
-            })));
-        }
-        true
-    })?;
+    hex_toolkit::desktop_ui::follow(main_loop, window, display, context)?;
     let pending_focus = std::rc::Rc::new(std::cell::Cell::new(true));
     let changed = pending_focus.clone();
     window.connect_set_focus(true, move |_| {
@@ -369,14 +319,9 @@ pub fn install(
         true
     })?;
     let cleanup_loop = main_loop.clone();
-    let cleanup_context = context.clone();
     window.widget().connect_changed(move |change| {
         if matches!(change, hex_toolkit::widget::WidgetChange::Destroyed) {
-            cleanup_loop.source_remove(fit_source);
             cleanup_loop.source_remove(audit_source);
-            if let Some(task) = fit_task.take() {
-                cleanup_context.cancel(task);
-            }
         }
     })?;
     Ok(())

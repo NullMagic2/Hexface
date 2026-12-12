@@ -647,7 +647,7 @@ impl Drop for Worker {
 /// UI only: accepted names are queued; publication remains an independently qualified worker job.
 pub struct Prompt {
     dialog: crate::dialog::DialogWindow,
-    entry: crate::entry::Entry,
+    input: hexface_core::ui::filename::FilenameInput,
     answers: std::rc::Rc<std::cell::RefCell<Vec<Option<String>>>>,
     buttons: Vec<(i32, crate::widget::Button)>,
 }
@@ -671,32 +671,40 @@ impl Prompt {
         dialog.window().set_modal(true)?;
         dialog.window().set_default_size(460, 160)?;
         let content = dialog.get_content_area();
-        content.pack_start(
-            OwnedWidget::new(Label::new("Enter the name:")),
-            false,
-            true,
-            6,
+        dialog.window().set_destroy_with_parent(true);
+        let label = Label::new("Enter the name:");
+        content.pack_start(OwnedWidget::new(label.clone()), false, true, 6)?;
+        let cancel = dialog.add_button("Cancel", ResponseId::CANCEL)?;
+        let accept = dialog.add_button("Create", ResponseId::ACCEPT)?;
+        let input = hexface_core::ui::filename::FilenameInput::with_policy(
+            &runtime.main_loop(),
+            &label,
+            &accept,
+            Some(prefill),
+            Some(200),
+            |s| {
+                validate_name(s)
+                    .err()
+                    .map(|_| "Choose a valid file or folder name")
+            },
+            |_| {},
         )?;
-        let entry = crate::entry::Entry::new(prefill)?;
+        let entry = input.entry().clone();
         entry.widget().set_name(Some("hex-desktop-create-name"))?;
         entry
             .widget()
             .get_accessible()?
             .set_name(Some("File or folder name"));
-        entry.set_activates_default(true);
         content.pack_start(OwnedWidget::new(entry.clone()), false, true, 6)?;
-        let error = Label::new("");
-        error.set_line_wrap(true)?;
+        let error = input.hint().clone();
         content.pack_start(OwnedWidget::new(error.clone()), false, true, 6)?;
-        let cancel = dialog.add_button("Cancel", ResponseId::CANCEL)?;
-        let accept = dialog.add_button("Create", ResponseId::ACCEPT)?;
         dialog.set_default_response(ResponseId::ACCEPT)?;
         let answers = std::rc::Rc::new(std::cell::RefCell::new(vec![]));
         let queue = answers.clone();
-        let input = entry.clone();
+        let editor = entry.clone();
         dialog.connect_response(move |(dialog, response)| {
             if *response == ResponseId::ACCEPT {
-                match input
+                match editor
                     .get_text()
                     .map_err(bad)
                     .and_then(|text| validate_name(&text).map(str::to_owned))
@@ -724,7 +732,7 @@ impl Prompt {
         entry.editable().select_region(0, selected);
         Ok(Self {
             dialog,
-            entry,
+            input,
             answers,
             buttons: vec![
                 (ResponseId::CANCEL.value(), cancel),
@@ -747,7 +755,7 @@ impl Prompt {
     }
     pub fn status(&self) -> serde_json::Value {
         let widget = self.dialog.window().widget();
-        serde_json::json!({"window":widget.get_window().map(|w|w.native_window().id()),"text":self.entry.get_text().ok(),"buttons":self.buttons.iter().map(|(id,b)|{let a=b.widget().allocation();let(x,y)=b.widget().translate_coordinates(&widget,0,0).ok().flatten().unwrap_or((a.x,a.y));serde_json::json!({"response":id,"bounds":[x,y,a.width,a.height]})}).collect::<Vec<_>>()})
+        serde_json::json!({"window":widget.get_window().map(|w|w.native_window().id()),"text":self.input.entry().get_text().ok(),"buttons":self.buttons.iter().map(|(id,b)|{let a=b.widget().allocation();let(x,y)=b.widget().translate_coordinates(&widget,0,0).ok().flatten().unwrap_or((a.x,a.y));serde_json::json!({"response":id,"bounds":[x,y,a.width,a.height]})}).collect::<Vec<_>>()})
     }
 }
 impl Drop for Prompt {

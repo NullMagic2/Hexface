@@ -1,0 +1,9 @@
+//! Shared, display-lazy HexTk controls. Keep the owner on its main context.
+pub mod about;
+pub mod actions;
+pub mod dialogs;
+pub mod filename;
+pub mod help;
+pub mod placement;
+pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+mod notices;

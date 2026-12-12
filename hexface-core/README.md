@@ -93,6 +93,14 @@ Use `utils::desktop::Exec::parse` on the unescaped Exec value. Pass file URIs, l
 
 `utils::files` provides personal thumbnail cache names and shared paths for local files. Use `utils::trust::checksum` to identify reviewed launcher content, then pass that digest to `set_trusted`. The GVFS backend uses the same metadata key as XFCE. Only `Ok(true)` from `is_trusted` indicates approval. A missing metadata backend returns an unsupported error. The trust helpers never execute a launcher.
 
+## Shared HexTk controls
+
+Keep the handles in `hexface_core::ui` on the UI thread. Use `dialogs::Prompt::show_on` with the application runtime to track work areas. Check `answer()` for an explicit decision before closing tabs or applying a destructive operation. Escape, window dismissal and parent loss cancel the operation. Use `help::Help::begin_on` and poll for browser completion. The online manual preference lives in `xfce4/help.rc`.
+
+Keep one `actions::Actions` owner for a window’s commands. Recreate menu and toolbar widgets from the owner as needed. The desktop Create dialog uses `filename::FilenameInput` for validation, Ctrl+Z and delayed whitespace warnings. File operations still validate the final name independently.
+
+Collect `about::SystemInfo::current()` off the UI thread. Build `about::About::hexface(info).view(...)` on the UI thread and call `placement::present` once. The window follows changing work areas and keeps its logical size. HexTk provides scale and icon resources. The compositor handles the final output color conversion.
+
 ## Checks
 
 ```sh

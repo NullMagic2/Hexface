@@ -204,6 +204,7 @@ pub struct Inventory {
     pub owner: Option<String>,
     pub battery: bool,
     pub lid: bool,
+    pub closed: Option<bool>,
     pub devices: BTreeMap<String, Device>,
 }
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
@@ -286,6 +287,10 @@ impl Inventory {
             owner: Some(id),
             battery: *battery && !online,
             lid,
+            closed: match properties.get("LidIsClosed") {
+                Some(B::Bool(v)) if lid => Some(*v),
+                _ => None,
+            },
             devices,
         })
     }

@@ -5,6 +5,7 @@ use hexface_core::services::power::{self, Backend, Operation as Op, SystemCapabi
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Policy {
+    pub display: DisplayPolicy,
     pub threshold: u32,
     pub action: Option<Op>,
     pub notify: bool,
@@ -16,6 +17,12 @@ pub struct Policy {
 impl Default for Policy {
     fn default() -> Self {
         Self {
+            display: DisplayPolicy::read(&Profile {
+                owner: String::new(),
+                power: BTreeMap::new(),
+                screensaver: BTreeMap::new(),
+            })
+            .expect("valid built-in defaults"),
             threshold: 10,
             action: None,
             notify: true,
@@ -62,6 +69,7 @@ impl Policy {
             _ => return Err(XfconfError::Invalid("critical-power-action")),
         };
         Ok(Self {
+            display: DisplayPolicy::read(p)?,
             threshold,
             action,
             notify: boolean("general-notification", true)?,
@@ -179,4 +187,117 @@ pub fn dispatch(
         return Err(invalid("unexpected action reply"));
     }
     Ok(())
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Timers {
+    pub dim: u32,
+    pub percent: u32,
+    pub sleep: u32,
+    pub off: u32,
+    pub lid: u32,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DisplayPolicy {
+    pub source: [Timers; 2],
+    pub blank: u32,
+    pub dpms: bool,
+    pub suspend: bool,
+    pub minimum: Option<u32>,
+    pub steps: u32,
+    pub exponential: bool,
+    pub keys: bool,
+    pub popup: bool,
+    pub buttons: [u32; 4],
+    pub logind: [bool; 4],
+}
+impl DisplayPolicy {
+    fn read(p: &Profile) -> Result<Self, XfconfError> {
+        use XfconfValue as V;
+        let get = |key: &str| {
+            if key.starts_with('/') {
+                p.screensaver.get(key)
+            } else {
+                p.power.get(&format!("/xfce4-power-manager/{key}"))
+            }
+        };
+        let boolean = |key: &str, default| match get(key) {
+            None => Ok(default),
+            Some(V::Bool(v)) => Ok(*v),
+            _ => Err(XfconfError::TypeMismatch(key.into())),
+        };
+        let number = |key: &str, default, min, max| {
+            let v = match get(key) {
+                None => default,
+                Some(V::U32(v)) => *v,
+                Some(V::I32(v)) if *v >= 0 => *v as u32,
+                _ => return Err(XfconfError::TypeMismatch(key.into())),
+            };
+            if (min..=max).contains(&v) {
+                Ok(v)
+            } else {
+                Err(XfconfError::Invalid("display policy range"))
+            }
+        };
+        // Both backends use millisecond deadlines. Never wrap a long timeout
+        // into an immediate off request.
+        let minutes = |k: &str, d| number(k, d, 0, u32::MAX / 60000).map(|n| n * 60000);
+        let timers = |source: &str, dim, percent, sleep, off| -> Result<Timers, XfconfError> {
+            let seconds = number(&format!("brightness-on-{source}"), dim, 9, u32::MAX / 1000)?;
+            Ok(Timers {
+                dim: if seconds == 9 { 0 } else { seconds * 1000 },
+                percent: number(&format!("brightness-level-on-{source}"), percent, 1, 100)?,
+                sleep: minutes(&format!("dpms-on-{source}-sleep"), sleep)?,
+                off: minutes(&format!("dpms-on-{source}-off"), off)?,
+                lid: number(&format!("lid-action-on-{source}"), 3, 0, 6)?,
+            })
+        };
+        let button = |name: &str| number(&format!("{name}-button-action"), 0, 0, 5);
+        let minimum = match get("brightness-slider-min-level") {
+            None | Some(V::I32(-1)) => None,
+            _ => Some(number(
+                "brightness-slider-min-level",
+                0,
+                0,
+                i32::MAX as u32,
+            )?),
+        };
+        Ok(Self {
+            source: [
+                timers("ac", 9, 80, 10, 15)?,
+                timers("battery", 300, 20, 5, 10)?,
+            ],
+            blank: if boolean("/saver/enabled", true)?
+                && boolean("/saver/idle-activation/enabled", true)?
+            {
+                minutes("/saver/idle-activation/delay", 5)?
+            } else {
+                0
+            },
+            dpms: boolean("dpms-enabled", true)?,
+            suspend: match get("dpms-sleep-mode") {
+                None => false,
+                Some(V::String(s)) if s == "Standby" || s == "Suspend" => s == "Suspend",
+                _ => return Err(XfconfError::Invalid("dpms-sleep-mode")),
+            },
+            minimum,
+            steps: number("brightness-step-count", 10, 2, 100)?,
+            exponential: boolean("brightness-exponential", false)?,
+            keys: boolean("handle-brightness-keys", true)?,
+            popup: boolean("show-brightness-popup", true)?,
+            buttons: [
+                button("power")?,
+                button("sleep")?,
+                button("hibernate")?,
+                button("battery")?,
+            ],
+            logind: [
+                boolean("logind-handle-power-key", false)?,
+                boolean("logind-handle-suspend-key", false)?,
+                boolean("logind-handle-hibernate-key", false)?,
+                boolean("logind-handle-lid-switch", false)?,
+            ],
+        })
+    }
 }

@@ -13,7 +13,21 @@ In a dedicated test session with its own power services, `target/debug/hex-power
 * Query configuration through `org.xfce.Power.Manager` at `/org/xfce/PowerManager`. The same path offers `org.hexface.Power.Status.GetDevices` and `GetPolicy` for charge estimates, source, settings and profile status.
 * Applications use `org.freedesktop.PowerManagement` for capabilities and actions. Inhibitors on its `Inhibit` child belong to the calling connection and expire on disconnect.
 * The default warning and critical thresholds are 20% and 10%. Critical actions default to a prompt. An automatic request waits two seconds and rechecks the settings, system batteries, power source and permissions before dispatch. A peripheral cannot trigger system sleep.
-* The manager watches both settings channels, UPower and the power profile service. Missing or invalid settings pause automatic power actions. Hardware buttons and backlight controls remain future milestones.
+* The manager watches both settings channels, UPower and the power profile service. Missing or invalid settings pause automatic power actions.
+
+## Brightness and display power
+
+The power service uses Linux backlight devices with direct write access or logind session authorization. Keyboard lights use UPower. The daemon restores a dimmed brightness only if the same device still has the value it wrote. A change of power source, activity, presentation mode or an inhibitor cancels the previous idle policy.
+
+On X11 the service uses HexTk’s authenticated connection, XSync idle alarms, RandR outputs and checked key grabs. It saves the server’s screensaver and DPMS settings and restores them on normal exit. On Wayland it uses `ext_idle_notifier_v1` and `zwlr_output_power_manager_v1` when offered. The output protocol has two modes, so blank, standby and suspend all request off. The compositor and logind retain global keys on Wayland.
+
+`org.hexface.Power.Status.GetControls` reports display support, brightness bounds, keyboard availability and the requested mode. Wayland output entries distinguish pending, confirmed, unknown and failed modes. Use `StepBrightness` on the same interface for panel or compositor shortcuts. It takes one of `up`, `down`, `keyboard-up`, `keyboard-down` or `keyboard-cycle` and returns the resulting hardware level.
+
+```sh
+gdbus call --session --dest org.xfce.PowerManager --object-path /org/xfce/PowerManager --method org.hexface.Power.Status.GetControls
+```
+
+Input handling requires an active session and honors the logind delegation settings. A successful logind inhibitor is required when logind is present. The daemon uses the system libsystemd library to receive the inhibitor file descriptor. Lid actions require a fresh close event and a known output layout. Undocking while closed reevaluates the action. The lock option requests the existing screen locker and checks activation. Secure lock confirmation belongs to the separate locker milestones.
 
 ## Source references
 
@@ -24,10 +38,11 @@ python3 tools/fetch_references.py
 python3 tools/build_hexface.py
 cargo test --offline --locked -p hex-power_management
 /usr/bin/python3 hex-power_management/test_services.py target/debug
+/usr/bin/python3 hex-power_management/test_controls.py target/debug
 python3 tools/xfce_behavior_matrix.py --data reports/hex-power_management-milestones.json --output reports/hex-power_management-milestones.html --check
 ```
 
-The integration check uses Python Gio, two private D-Bus daemons, a temporary settings directory and simulated hardware and power actions.
+The integration checks use Python Gio, private buses, temporary settings and simulated power devices. The controls check runs as a normal user with Xvfb, xset, xdotool and a local Wayland protocol fixture. It sets `HEXFACE_POWER_SYSFS` to a temporary device tree, which disables logind brightness writes. Run the ignored `private_compositor` test only under `tools/run_wayland_fixture.py` with its two headless Sway outputs.
 
 The restoration tool verifies the archives before extracting the original source trees under this package’s ignored `upstream/` directory. Cargo builds only Rust code. The reference projects retain their own copyright notices and GPL licenses in their respective source trees.
 

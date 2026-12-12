@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""PM01–PM12 against private session/system buses. No host actions or settings."""
+"""PM01–PM24 against private session/system buses. No host actions or settings."""
 from pathlib import Path
 import os
 import pwd
@@ -97,7 +97,7 @@ class Buses:
         self.root=root
         self.children=[]
         self.env=dict(HOME=str(root),XDG_CONFIG_HOME=str(root/"user"),XDG_CONFIG_DIRS=str(root/"system"),
-                      PATH="/usr/bin:/bin",XDG_RUNTIME_DIR=str(root),LC_ALL="C.UTF-8")
+                      HEXFACE_POWER_SYSFS=str(root/"sys"),PATH="/usr/bin:/bin",XDG_RUNTIME_DIR=str(root),LC_ALL="C.UTF-8")
         self.session=self.start_bus("session")
         self.system=self.start_bus("system")
         self.env.update(DBUS_SESSION_BUS_ADDRESS=self.session,DBUS_SYSTEM_BUS_ADDRESS=self.system)
@@ -137,7 +137,10 @@ def register(bus,path,interface,methods,handler):
     def invoke(conn,sender,path,iface,method,args,request):
         try:
             result=handler(path,method,args.unpack())
-            request.return_value(result)
+            if isinstance(result,tuple):
+                request.return_value_with_unix_fd_list(*result)
+            else:
+                request.return_value(result)
         except Exception as e:
             request.return_dbus_error(DB+".Error.Failed",str(e))
     bus.register_object(path,info.interfaces[0],invoke,None,None)
@@ -153,6 +156,11 @@ class Fixtures:
     def __init__(self,buses):
         self.buses=buses
         self.actions=[]
+        self.lid=False
+        self.active=True
+        self.leases=[]
+        self.keyboard=0
+        self.kmax=1
         self.allow=True
         self.permission="yes"
         self.revoke=False
@@ -185,11 +193,33 @@ class Fixtures:
         self.login=connect(self.buses.system)
         self.connections.append(self.login)
         register(self.login,PATHS[LOGIN],INTERFACES[LOGIN],
-                 [("Can"+op,[],["s"]) for op in ["Suspend","Hibernate","HybridSleep","PowerOff","Reboot"]],
-                 lambda *_:V("(s)",(self.permission,)))
+                 [("Can"+op,[],["s"]) for op in ["Suspend","Hibernate","HybridSleep","PowerOff","Reboot"]]+[("Inhibit",["s"]*4,["h"])],
+                 self.authority)
+        register(self.login,PATHS[LOGIN]+"/session/auto",PROPS,[("Get",["s","s"],["v"])],
+                 lambda *_:V("(v)",(V("b",self.active),)))
         claim(self.login,LOGIN)
         self.upower()
         self.profiles()
+
+    def authority(self,path,method,args):
+        if method!="Inhibit":
+            return V("(s)",(self.permission,))
+        assert args[3]=="block"
+        reader,writer=os.pipe2(os.O_NONBLOCK)
+        self.leases.append((args[0],reader))
+        fds=Gio.UnixFDList.new()
+        fds.append(writer)
+        os.close(writer)
+        return V("(h)",(0,)),fds
+
+    def light(self,path,method,args):
+        if method=="GetMaxBrightness":
+            return V("(i)",(self.kmax,))
+        if method=="GetBrightness":
+            return V("(i)",(self.keyboard,))
+        assert 0<=args[0]<=self.kmax
+        self.keyboard=args[0]
+        return V("()",())
 
     def upower(self):
         self.up=connect(self.buses.system)
@@ -197,6 +227,8 @@ class Fixtures:
         register(self.up,ROOT,UP,[("EnumerateDevices",[],["ao"])],self.enumerate)
         for path in [ROOT,self.bat,self.other,self.mouse]:
             register(self.up,path,PROPS,[("GetAll",["s"],["a{sv}"])],self.properties)
+        register(self.up,ROOT+"/KbdBacklight",UP+".KbdBacklight",
+                 [("GetBrightness",[],["i"]),("GetMaxBrightness",[],["i"]),("SetBrightness",["i"],[])],self.light)
         claim(self.up,UP)
 
     def profiles(self):
@@ -215,7 +247,7 @@ class Fixtures:
 
     def properties(self,path,member,args):
         if path==ROOT:
-            return V("(a{sv})",({"OnBattery":V("b",not self.ac),"LidIsPresent":V("b",True)},))
+            return V("(a{sv})",({"OnBattery":V("b",not self.ac),"LidIsPresent":V("b",True),"LidIsClosed":V("b",self.lid)},))
         return V("(a{sv})",(self.devices[path],))
 
     def profile_call(self,path,member,args):
@@ -253,6 +285,8 @@ class Fixtures:
         self.pp.emit_signal(None,PATHS[PP],PROPS,"PropertiesChanged",V("(sa{sv}as)",(PP,{},["Profiles"])))
 
     def close(self):
+        for _,fd in self.leases:
+            os.close(fd)
         for bus in self.connections:
             if not bus.is_closed():
                 bus.close_sync(None)

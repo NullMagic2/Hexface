@@ -2,9 +2,14 @@
 //! generation. Releasing the connection also unwinds partial name acquisition.
 mod alerts;
 mod bus;
+mod controls;
 mod hardware;
+mod input;
+mod light;
 mod policy;
 mod service;
+mod wayland;
+mod xdisplay;
 
 use crate::{Endpoint, POWER, Profile, SCREENSAVER};
 use alerts::Alerts;
@@ -60,6 +65,8 @@ struct Manager {
     policy: Policy,
     valid: bool,
     config_due: Instant,
+    controls: controls::Controls,
+    inventory_current: bool,
     inventory: Inventory,
     low: bool,
     profiles: ProfileSelection,
@@ -69,7 +76,7 @@ struct Manager {
 
 fn system_bus() -> io::Result<Bus> {
     let mut bus = Bus::connect_system().map_err(other)?;
-    for name in [UPOWER, PROFILES[0].0, PROFILES[1].0] {
+    for name in [input::LOGIN, UPOWER, PROFILES[0].0, PROFILES[1].0] {
         bus.add_match(&format!("{OWNERS},arg0='{name}'"))
             .map_err(other)?;
         bus.add_match(&format!(
@@ -115,6 +122,8 @@ impl Manager {
             policy: Policy::default(),
             valid: false,
             config_due: now,
+            controls: controls::Controls::default(),
+            inventory_current: false,
             inventory: Inventory::default(),
             low: false,
             profiles: ProfileSelection::default(),
@@ -191,6 +200,7 @@ impl Manager {
                 Ok(Some(msg)) => msg,
                 Ok(None) => break,
                 Err(_) => {
+                    self.controls.invalidate();
                     self.system = None;
                     self.profiles = ProfileSelection::default();
                     self.devices_due = Instant::now();
@@ -200,7 +210,15 @@ impl Manager {
             if msg.kind != Kind::Signal {
                 continue;
             }
+            if msg.interface.as_deref() == Some(PROPERTIES)
+                && matches!(msg.body.first(),Some(B::String(s)) if s=="org.freedesktop.login1.Session")
+            {
+                self.controls.reprobe();
+            }
             if let Some((name, _, _)) = ownership(&msg) {
+                if name == input::LOGIN || name == UPOWER {
+                    self.controls.invalidate()
+                }
                 if PROFILES.iter().any(|(service, _)| *service == name) {
                     self.profiles = ProfileSelection::default()
                 }
@@ -228,6 +246,7 @@ impl Manager {
             } else {
                 RETRY
             };
+        self.inventory_current = next.is_some();
         let next = match next {
             Some(snapshot) => snapshot,
             None if self.system.is_some() => {
@@ -306,6 +325,7 @@ impl Manager {
             if self.devices_due <= Instant::now() {
                 self.refresh()?
             }
+            self.controls_tick();
             if let Some(op) = self.alerts.due() {
                 self.critical(op, true)
             }
@@ -331,6 +351,7 @@ pub fn serve(stop: impl Fn() -> bool) -> Result<(), Box<dyn std::error::Error>> 
     loop {
         let mut manager = Manager::start()?;
         let result = manager.run(&stop);
+        manager.controls.finish(manager.system.as_mut());
         manager.alerts.reset(&mut manager.session);
         if matches!(result?, Exit::Quit) || stop() {
             return Ok(());

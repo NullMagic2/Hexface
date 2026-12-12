@@ -1,5 +1,5 @@
 //! Xfce, freedesktop PowerManagement and inhibition contracts.
-//! The read-only status interface is separate from the original wire API.
+//! Hexface controls are separate from the original wire API.
 use super::*;
 
 const STATUS: &str = "org.hexface.Power.Status";
@@ -32,7 +32,12 @@ const METHODS: [&[(&str, &str, &str)]; 4] = [
         ("HasInhibit", "", "b"),
         ("GetInhibitors", "", "as"),
     ],
-    &[("GetDevices", "", "aa{sv}"), ("GetPolicy", "", "a{sv}")],
+    &[
+        ("GetDevices", "", "aa{sv}"),
+        ("GetPolicy", "", "a{sv}"),
+        ("GetControls", "", "a{sv}"),
+        ("StepBrightness", "s", "i"),
+    ],
 ];
 const SIGNALS: [&[&str]; 4] = [
     &[],
@@ -88,6 +93,9 @@ pub struct Inhibitors {
     entries: BTreeMap<u32, (String, String)>,
 }
 impl Inhibitors {
+    pub fn active(&self) -> bool {
+        !self.entries.is_empty()
+    }
     fn acquire(&mut self, sender: &str, app: &str) -> io::Result<u32> {
         if app.len() > 1024 || self.entries.len() >= 1024 {
             return Err(io::Error::other("inhibitor limit"));
@@ -137,17 +145,18 @@ impl Manager {
         let mut add = |key: &str, value: bool| {
             items.push(entry(key, text(if value { "TRUE" } else { "FALSE" })))
         };
-        // Physical key and backlight adapters are PM13 and PM23. Never claim
-        // an unmapped button or a brightness control that cannot be driven.
-        for key in [
-            "sleep-button",
+        for (name, value) in [
             "power-button",
+            "sleep-button",
             "hibernate-button",
             "battery-button",
-            "has-brightness",
-        ] {
-            add(key, false)
+        ]
+        .into_iter()
+        .zip(self.controls.buttons)
+        {
+            add(name, value)
         }
+        add("has-brightness", self.controls.lights.available());
         add("has-lid", self.inventory.lid);
         add(
             "has-battery",
@@ -275,6 +284,10 @@ impl Manager {
                     .map(Device::export)
                     .collect(),
             )),
+            (3, "GetControls", []) => reply.push(self.controls.status()),
+            (3, "StepBrightness", [B::String(action)]) => {
+                reply.push(B::I32(self.step(action, false)?))
+            }
             (3, "GetPolicy", []) => reply.push(self.status()),
             _ => return Err(invalid("method arguments")),
         }

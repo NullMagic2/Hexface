@@ -104,3 +104,6 @@ pub mod color_policy;
 
 #[path = "../../../hex-desktop/mod.rs"]
 pub mod hex_desktop;
+
+#[path = "../../xfce_session/mod.rs"]
+pub mod session_host;

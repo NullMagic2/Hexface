@@ -113,7 +113,15 @@ impl App {
                 &serde_json::json!({"version":1,"pid":std::process::id(),"role":self.role,"color_policy":self.color.snapshot().summary(),
                 "dialogs":self.dialogs.borrow().iter().filter(|w|!closed_window(w)).map(shell::dialog_status).chain(self.scale_dialogs.borrow().iter().filter(|d|!closed_window(&d.window)).map(|d|shell::dialog_status(&d.window))).collect::<Vec<_>>()}),
             )?;
-            hex_toolkit::display_scaling::replace_private_file(path, &data)?;
+            // A snapshot can contain several complete widget trees. Keep the
+            // smaller configuration limit separate from this diagnostic limit.
+            if data.len() > 8 * 1024 * 1024 {
+                return Err("Dialog status exceeds 8 MiB".into());
+            }
+            hex_toolkit::display_scaling::replace_file(path, false, |file| {
+                std::io::Write::write_all(file, &data)?;
+                Ok(())
+            })?;
         }
         Ok(())
     }

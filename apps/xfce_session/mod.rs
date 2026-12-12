@@ -13,6 +13,8 @@ mod customization;
 mod default_applications;
 mod device_settings;
 mod display_settings;
+#[path = "../../hex-appfinder/mod.rs"]
+pub mod finder;
 mod installation;
 mod launcher;
 mod notifications;
@@ -115,6 +117,7 @@ pub(super) struct App {
     backend: DesktopShell,
     menus: MenuEnvironment,
     registry: DesktopAppRegistry,
+    finder_catalog: std::cell::OnceCell<Vec<(String, String)>>,
     directories: DesktopDirectories,
     config: PathBuf,
     desktop_dir: PathBuf,
@@ -140,7 +143,13 @@ pub(super) struct App {
 }
 
 pub fn run() -> Result<()> {
-    let mut arguments = std::env::args().skip(1);
+    run_host(std::env::args().skip(1), None)
+}
+
+fn run_host(
+    mut arguments: impl Iterator<Item = String>,
+    mut finder: Option<finder::Host>,
+) -> Result<()> {
     let mut config = std::env::var_os("HEXTK_DESKTOP_SCALE_CONFIG").map(PathBuf::from);
     let mut duration = None;
     let mut display = None;
@@ -148,7 +157,7 @@ pub fn run() -> Result<()> {
     let mut status_file = None;
     let mut transaction_socket = None;
     let mut wm_session_path = None;
-    let invoked = std::env::args().next().and_then(|path| {
+    let invoked = std::env::args_os().next().and_then(|path| {
         PathBuf::from(path)
             .file_name()
             .map(|name| name.to_string_lossy().into_owned())
@@ -157,6 +166,9 @@ pub fn run() -> Result<()> {
         .iter()
         .find(|(command, _)| invoked.as_deref() == Some(command))
         .map_or("session", |(_, role)| *role);
+    if finder.is_some() {
+        role = "applications";
+    }
     let mut install = false;
     let mut uninstall = false;
     let mut prefix = None;
@@ -227,7 +239,6 @@ pub fn run() -> Result<()> {
                     _ => return Err("session backend must be native or retained".into()),
                 });
             }
-            "--applications" | "--collapsed" => role = "applications",
             "--minimal" => {}
             "--appearance" => role = "appearance",
             "--appearance-themes" => role = "appearance-themes",
@@ -396,9 +407,17 @@ pub fn run() -> Result<()> {
     } else {
         None
     };
-    let panel_items = hex_toolkit::desktop_panel::PanelItems::load(
-        &hex_toolkit::desktop_panel::PanelItems::path_for(&config),
-    )?;
+    // Finder startup is independent of the panel's configuration and migrations.
+    let (panel_items, customization) = if finder.is_some() {
+        (Default::default(), Default::default())
+    } else {
+        (
+            hex_toolkit::desktop_panel::PanelItems::load(
+                &hex_toolkit::desktop_panel::PanelItems::path_for(&config),
+            )?,
+            customization::CustomizationHost::load(&config)?,
+        )
+    };
     let notifications =
         notifications::NotificationHost::new(matches!(role, "session" | "notifications"))?;
     let session_application =
@@ -430,11 +449,12 @@ pub fn run() -> Result<()> {
         color,
         color_token: Cell::new(None),
         _color_owner: color_owner,
-        customization: RefCell::new(customization::CustomizationHost::load(&config)?),
+        customization: RefCell::new(customization),
         backend: DesktopShell::new(&display),
         display,
         menus,
         registry: DesktopAppRegistry::new(&directories),
+        finder_catalog: Default::default(),
         directories,
         desktop_dir: desktop_dir.unwrap_or_else(installation::desktop_directory),
         runtime: runtime.clone(),
@@ -489,7 +509,10 @@ pub fn run() -> Result<()> {
         "panel-profile" => app.profile_dialog()?,
         "workspace-preferences" => app.workspace_preferences()?,
         "desktop-preferences" => app.preferences_dialog(false)?,
-        "applications" => app.applications()?,
+        "applications" => finder
+            .as_mut()
+            .ok_or("Missing finder invocation")?
+            .start(&app)?,
         _ => app.refresh()?,
     }
     if role == "session" {
@@ -508,9 +531,11 @@ pub fn run() -> Result<()> {
         });
     }
     let weak = Rc::downgrade(&app);
-    app.session_application
-        .main_loop()
-        .timeout_add(UPDATE_MS, move || {
+    let failure = Rc::new(RefCell::new(None));
+    let loop_failure = failure.clone();
+    app.session_application.main_loop().timeout_add(
+        if finder.is_some() { 50 } else { UPDATE_MS },
+        move || {
             let Some(app) = weak.upgrade() else {
                 return false;
             };
@@ -563,6 +588,15 @@ pub fn run() -> Result<()> {
                     }
                     Ok(())
                 })());
+                if let Some(host) = &mut finder {
+                    match host.tick(&app) {
+                        Ok(true) => return true,
+                        Ok(false) => (),
+                        Err(error) => *loop_failure.borrow_mut() = Some(error),
+                    }
+                    app.session_application.main_loop().main_quit();
+                    return false;
+                }
                 if app.pending_jobs.get() == 0
                     && app
                         .dialogs
@@ -580,7 +614,8 @@ pub fn run() -> Result<()> {
                 }
             }
             true
-        })?;
+        },
+    )?;
     if let Some(seconds) = duration {
         let quit = app.session_application.main_loop();
         app.session_application.main_loop().timeout_add(
@@ -604,6 +639,9 @@ pub fn run() -> Result<()> {
     }
     for dialog in app.dialogs.borrow().iter() {
         dialog.widget().destroy();
+    }
+    if let Some(error) = failure.take() {
+        return Err(error);
     }
     if app.restart.get() {
         let mut command = roles::restart_command(&app, duration)?;
@@ -690,9 +728,28 @@ impl App {
     }
 
     fn dialog(&self, title: &str, root: &WidgetBox) -> Result<Window> {
+        self.dialog_with_options(title, root, "", false)
+    }
+
+    fn dialog_with_options(
+        &self,
+        title: &str,
+        root: &WidgetBox,
+        startup_id: &str,
+        compact: bool,
+    ) -> Result<Window> {
         let window = Window::with_environment(&self.runtime.window_environment())?;
         window.set_title(Some(title))?;
         settings_access::fit(&window, &self.display)?;
+        if compact {
+            let size = window.default_size();
+            window.set_default_size(size.width, size.height.min(144))?;
+        }
+        if !startup_id.is_empty() {
+            self.runtime
+                .context()
+                .wait_future(window.set_startup_id(Some(startup_id)), NATIVE_TIMEOUT)??;
+        }
         let viewport = hex_toolkit::ScrolledWindow::new()?;
         viewport.set_child(Some(OwnedWidget::new(root.clone())))?;
         window.set_child(Some(&OwnedWidget::new(viewport)))?;

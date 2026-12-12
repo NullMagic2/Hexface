@@ -43,3 +43,7 @@ desktop-applications-menu = []
 [[bin]]
 name = "hex-desktop-settings"
 path = "src/desktop_preferences_main.rs"
+
+[[bin]]
+name = "hex-appfinder"
+path = "../../hex-appfinder/main.rs"

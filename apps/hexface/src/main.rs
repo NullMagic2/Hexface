@@ -5,16 +5,27 @@
 
 extern crate hexface as hex_toolkit;
 
-#[path = "../../xfce_session/mod.rs"]
-mod desktop;
+use hexface::session_host as desktop;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let mut session_arguments = std::env::args().skip(1).collect::<Vec<_>>();
-    let alias = std::env::args().next().and_then(|p| {
+    let mut session_arguments = std::env::args_os()
+        .skip(1)
+        .map(|arg| arg.into_string().map_err(|_| "Arguments must be UTF-8"))
+        .collect::<Result<Vec<_>, _>>()?;
+    let alias = std::env::args_os().next().and_then(|p| {
         std::path::Path::new(&p)
             .file_name()
             .map(|s| s.to_string_lossy().into_owned())
     });
+    if matches!(
+        alias.as_deref(),
+        Some("hex-appfinder" | "xfce4-appfinder" | "xfrun4")
+    ) || session_arguments
+        .iter()
+        .any(|arg| matches!(arg.as_str(), "--applications" | "--collapsed"))
+    {
+        return desktop::finder::command(alias.as_deref(), session_arguments.into_iter());
+    }
     if let Some(result) =
         hexface::hex_desktop::managed::dispatch(alias.as_deref(), session_arguments.clone())
     {

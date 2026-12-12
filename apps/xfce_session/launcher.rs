@@ -9,20 +9,48 @@ use hex_toolkit::Entry;
 
 impl App {
     pub(super) fn applications(self: &Rc<Self>) -> Result<()> {
+        self.finder_window(true, "").map(|_| ())
+    }
+
+    pub(super) fn finder_catalog(&self) -> &[(String, String)] {
+        self.finder_catalog.get_or_init(|| {
+            let mut entries: Vec<_> = self
+                .registry
+                .applications()
+                .into_iter()
+                .filter(|app| app.should_show)
+                .map(|app| (app.name, app.id))
+                .collect();
+            entries.sort_by_cached_key(|(name, _)| name.to_lowercase());
+            entries
+        })
+    }
+
+    pub(super) fn finder_window(
+        self: &Rc<Self>,
+        expanded: bool,
+        startup_id: &str,
+    ) -> Result<Window> {
         let root = column();
         let query = Entry::new("")?;
         query.widget().set_name(Some("application-search"))?;
-        add(
-            &root,
-            OwnedWidget::new(Label::new("Find an installed application")),
-            false,
-        )?;
-        add(&root, OwnedWidget::new(query.clone()), false)?;
+        if expanded {
+            add(
+                &root,
+                OwnedWidget::new(Label::new("Find an installed application")),
+                false,
+            )?;
+            add(&root, OwnedWidget::new(query.clone()), false)?;
+        }
         let command = Entry::new("")?;
         command.widget().set_name(Some("run-command"))?;
         add(
             &root,
-            OwnedWidget::new(Label::new("Or run a command (arguments may be quoted)")),
+            OwnedWidget::new(Label::new(if expanded {
+                "Or run a command (arguments may be quoted)"
+            } else {
+                "Run a command (arguments may be quoted)"
+            })),
             false,
         )?;
         add(&root, OwnedWidget::new(command.clone()), false)?;
@@ -53,21 +81,28 @@ impl App {
         command.connect_activate(move |_| activate());
         run.connect_clicked(move |_| execute())?;
         add(&root, OwnedWidget::new(run), false)?;
+        if !expanded {
+            let window = self.dialog_with_options(
+                &format!("Run Program — {DESKTOP_SESSION_NAME}"),
+                &root,
+                startup_id,
+                true,
+            )?;
+            let _ = command.widget().grab_focus();
+            return Ok(window);
+        }
         let list = WidgetBox::new(BoxOrientation::Vertical, SPACING);
-        let mut applications = self.registry.applications();
-        applications.retain(|app| app.should_show);
-        applications.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
         let mut buttons = Vec::new();
-        for application in applications {
-            let button = Button::new(&application.name);
+        for (name, id) in self.finder_catalog() {
+            let button = Button::new(name);
             let weak = Rc::downgrade(self);
-            let id = application.id;
+            let id = id.clone();
             button.connect_clicked(move |_| {
                 if let Some(app) = weak.upgrade() {
                     app.launch(&id);
                 }
             })?;
-            buttons.push((application.name.to_lowercase(), button.widget().clone()));
+            buttons.push((name.to_lowercase(), button.widget().clone()));
             add(&list, OwnedWidget::new(button), false)?;
         }
         query.editable().connect_text_changed(move |snapshot| {
@@ -79,7 +114,13 @@ impl App {
         let viewport = hex_toolkit::ScrolledWindow::new()?;
         viewport.set_child(Some(OwnedWidget::new(list)))?;
         add(&root, OwnedWidget::new(viewport), true)?;
-        self.dialog(&format!("Applications — {DESKTOP_SESSION_NAME}"), &root)?;
-        Ok(())
+        let window = self.dialog_with_options(
+            &format!("Applications — {DESKTOP_SESSION_NAME}"),
+            &root,
+            startup_id,
+            false,
+        )?;
+        let _ = query.widget().grab_focus();
+        Ok(window)
     }
 }

@@ -1,12 +1,31 @@
 # hex-appfinder
 
-The Hexface application finder will let people browse installed applications, search by name or keyword, and run commands from a compact window. It will share preferences and launch behavior across X11 and native Wayland.
+Find an installed application by name or run a command with quoted arguments. Start the X11 finder after building Hexface with the installed HexTk development SDK.
 
-## Current scope
+```sh
+./target/debug/hex-appfinder
+./target/debug/hex-appfinder --collapsed --disable-server
+```
 
-The [session launcher](../apps/xfce_session/launcher.rs) already filters application names, launches desktop entries and runs quoted commands. Both `--applications` and `--collapsed` open the same dialog today. The standalone Rust executable is planned.
+The managed aliases `xfce4-appfinder` and `xfrun4` start the full finder and compact Run window respectively. The session host accepts `--applications` and `--collapsed`. All entry points use the same Rust service.
 
-The [U03 milestone report](../reports/hex-appfinder-milestones.html) covers AF01–AF48. Start with AF01–AF06 for the entry points, session bus and window lifetime. Expand **Details** on each row for references, implementation work and acceptance criteria.
+## Service behavior
+
+- The first instance owns `org.xfce.Appfinder` on the session bus. Other clients use `OpenWindow`, `ToggleWindow` or `Quit` at `/org/xfce/Appfinder`. A new window receives the caller's startup ID.
+- With both `/enable-service` and `/single-window` enabled in the `xfce4-appfinder` Xfconf channel, opening again raises the current window in its existing mode. Use `-t` to close or reopen it. Both settings default to true. Disabling either permits independent windows, up to 32 per process.
+- `--daemon` loads the catalog without creating a window. The first client selects the mode. Disabling the service retires the owner after the last window closes. `--quit` requests acknowledged shutdown and fails if there is no owner.
+- `--disable-server` opens an independent window. A visible launch also works independently if the session bus is unavailable. As in xfce4-appfinder 4.20.0, `--replace` accepts the option without taking over another process.
+- Help and version work without a display. A failed request after delivery is never replayed automatically.
+
+The [U03 milestone report](../reports/hex-appfinder-milestones.html) tracks entry points and service ownership in M01. Catalog refresh, richer search, installation of the dedicated executable and native Wayland support have separate goals.
+
+## Check M01
+
+Run from the project root with Xvfb, xauth, X11 utilities, xdotool, D-Bus, gdbus and Xfconf available. The fixture uses a temporary home, installation prefix, private buses and virtual display.
+
+```sh
+python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session
+```
 
 ## Reference source
 

@@ -265,7 +265,7 @@ fn editor_worker(
                         .as_mut()
                         .ok_or("Open the channel again before resetting.")?;
                     if let Err(error) = editor.reset(&path, recursive, &expected) {
-                        if let hexface::settings_editor::EditorError::ResetUncertain {
+                        if let hex_toolkit::settings_editor::EditorError::ResetUncertain {
                             observed: Some(snapshot),
                             ..
                         } = &error

@@ -11,7 +11,6 @@ use hex_toolkit::desktop_shell::{DesktopSnapshot, DesktopTaskAction};
 use hex_toolkit::gdk_window::GdkWindowTypeHint;
 use hex_toolkit::grid::{GridAttachment, GridChildId};
 use hex_toolkit::menu_button::MenuButton;
-use hex_toolkit::panel_tasks::TaskIntent;
 #[path = "application_panel.rs"]
 mod application_panel;
 #[path = "navigation.rs"]

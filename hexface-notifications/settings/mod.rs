@@ -125,6 +125,7 @@ struct Ui {
     counts: RefCell<BTreeMap<String, u32>>,
     minute: RefCell<String>,
     confirm: Cell<bool>,
+    cleanup: Cell<bool>,
     dirty: Cell<bool>,
     offset: Cell<Option<f64>>,
     removal: RefCell<Option<WidgetBox>>,
@@ -185,6 +186,7 @@ impl Ui {
         self.confirm.set(false);
         self.fields.borrow_mut().clear();
         self.status.set_text("")?;
+        self.redraw();
         self.refresh()?;
         self.offset.set(Some(0.));
         Ok(())
@@ -201,14 +203,20 @@ impl Ui {
         if self.page.get() != Page::Apps || self.owner.borrow().is_none() {
             self.counts.borrow_mut().clear()
         }
-        self.redraw();
         if self.owner.borrow().is_some() && matches!(self.page.get(), Page::History | Page::Apps) {
             self.fetch(String::new())?;
+        } else {
+            self.redraw()
         }
         Ok(())
     }
     fn fetch(&self, cursor: String) -> Result<()> {
-        self.send(Job::Fetch(self.token.get(), self.page.get(), cursor))?;
+        self.send(Job::Fetch(
+            self.token.get(),
+            self.page.get(),
+            cursor,
+            self.rows.borrow().len(),
+        ))?;
         self.pending.set(true);
         Ok(())
     }
@@ -245,6 +253,9 @@ impl Ui {
                         self.selected.borrow_mut().clear();
                         self.counts.borrow_mut().clear();
                         self.confirm.set(false);
+                        if matches!(self.page.get(), Page::History | Page::Apps) {
+                            self.redraw()
+                        }
                     }
                     refresh = matches!(self.page.get(), Page::History | Page::Apps);
                 }
@@ -362,6 +373,7 @@ pub(super) fn open(app: &Rc<App>, socket: u32) -> Result<()> {
         counts: Default::default(),
         minute: Default::default(),
         confirm: Cell::new(false),
+        cleanup: Cell::new(true),
         dirty: Cell::new(true),
         offset: Default::default(),
         removal: Default::default(),
@@ -391,6 +403,12 @@ pub(super) fn open(app: &Rc<App>, socket: u32) -> Result<()> {
     ui.bar.set_min_content_height(46)?;
     add(&root, OwnedWidget::new(ui.bar.clone()), false)?;
     ui.status.set_line_wrap(true)?;
+    ui.status
+        .widget()
+        .set_name(Some("notification-settings-status"))?;
+    ui.service
+        .widget()
+        .set_name(Some("notification-settings-service"))?;
     add(&root, OwnedWidget::new(ui.status.clone()), false)?;
     let w = if socket != 0 {
         match attach(app, socket, &root) {

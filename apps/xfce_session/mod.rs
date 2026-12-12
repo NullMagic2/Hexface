@@ -62,6 +62,7 @@ fn matches_status_role(role: &str) -> bool {
             | "settings"
             | "panel-profile"
             | "settings-manager"
+            | "notification-settings"
             | "display-settings"
             | "appearance-themes"
             | "accessibility-settings"

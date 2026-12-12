@@ -11,7 +11,7 @@ pub(super) const PAGE: usize = 24;
 pub(super) enum Job {
     Save(Values, Vec<(&'static str, Option<V>)>, bool),
     Edit(String, &'static str, Vec<String>),
-    Fetch(u64, Page, String),
+    Fetch(u64, Page, String, usize),
 }
 pub(super) enum Event {
     Settings(Option<Values>),
@@ -81,28 +81,16 @@ fn preview(l: &mut Log) -> Result<()> {
     }
     Ok(())
 }
-fn fetch(l: &mut Log, token: u64, page: Page, cursor: String) -> Result<Event> {
+fn fetch(l: &mut Log, token: u64, page: Page, cursor: String, loaded: usize) -> Result<Event> {
     let owner = l.owner.clone().ok_or("History unavailable")?;
-    let result = if page == Page::Apps {
-        l.call(&owner, "GetAppIdCounts", vec![])?
-    } else {
-        l.call(
-            &owner,
-            "List",
-            vec![
-                B::String(cursor.clone()),
-                B::U32((PAGE + 1) as u32),
-                B::Bool(false),
-            ],
-        )?
-    };
-    if l.dirty {
-        return Err("History changed".into());
-    }
-    let [B::Array { values, .. }] = result.as_slice() else {
-        return Err("Malformed log reply".into());
-    };
     if page == Page::Apps {
+        let result = l.call(&owner, "GetAppIdCounts", vec![])?;
+        if l.dirty {
+            return Err("History changed".into());
+        }
+        let [B::Array { values, .. }] = result.as_slice() else {
+            return Err("Malformed log reply".into());
+        };
         let mut counts = BTreeMap::new();
         for entry in values {
             if let B::DictEntry(k, v) = entry
@@ -111,14 +99,44 @@ fn fetch(l: &mut Log, token: u64, page: Page, cursor: String) -> Result<Event> {
                 counts.insert(id.clone(), *n);
             }
         }
-        Ok(Event::Counts(token, counts))
+        return Ok(Event::Counts(token, counts));
+    }
+    // A refresh reconciles every loaded page before publishing one snapshot.
+    // Fetching the next page only appends entries after the exact last ID.
+    let mut anchor = cursor.clone();
+    let goal = if cursor.is_empty() {
+        loaded.max(PAGE)
     } else {
-        let rows = values
-            .iter()
-            .take(PAGE)
-            .map(|v| Row::parse(v).ok_or("Invalid history entry"))
-            .collect::<std::result::Result<Vec<_>, _>>()?;
-        Ok(Event::Rows(token, cursor, rows, values.len() > PAGE))
+        PAGE
+    };
+    let mut rows = Vec::new();
+    loop {
+        let result = l.call(
+            &owner,
+            "List",
+            vec![
+                B::String(anchor.clone()),
+                B::U32((PAGE + 1) as u32),
+                B::Bool(false),
+            ],
+        )?;
+        if l.dirty {
+            return Err("History changed".into());
+        }
+        let [B::Array { values, .. }] = result.as_slice() else {
+            return Err("Malformed log reply".into());
+        };
+        for v in values.iter().take(PAGE) {
+            rows.push(Row::parse(v).ok_or("Invalid history entry")?);
+        }
+        if values.len() <= PAGE || rows.len() >= goal {
+            return Ok(Event::Rows(token, cursor, rows, values.len() > PAGE));
+        }
+        let last = &rows.last().ok_or("Missing notification cursor")?.id;
+        if *last == anchor {
+            return Err("Repeated notification cursor".into());
+        }
+        anchor.clone_from(last);
     }
 }
 fn settings(c: &mut Option<Channel>, force: bool) -> Result<Option<Values>> {
@@ -195,10 +213,10 @@ fn run(jobs: Receiver<Job>, events: mpsc::Sender<Event>) {
                     let _ = events.send(Event::Saved);
                     sync = Instant::now();
                 }
-                Job::Fetch(t, page, cursor) => {
+                Job::Fetch(t, page, cursor, loaded) => {
                     let reply = log
                         .as_mut()
-                        .and_then(|l| fetch(l, t, page, cursor).ok())
+                        .and_then(|l| fetch(l, t, page, cursor, loaded).ok())
                         .unwrap_or(Event::Failed(t));
                     let _ = events.send(reply);
                 }
@@ -217,6 +235,9 @@ fn run(jobs: Receiver<Job>, events: mpsc::Sender<Event>) {
                         l.dirty = true;
                         notify("History updated.".into());
                     } else {
+                        if let Some(l) = log.as_mut() {
+                            l.dirty = true;
+                        }
                         notify("Could not edit history. Check the notification service.".into())
                     }
                 }

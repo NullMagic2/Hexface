@@ -90,7 +90,11 @@ impl Ui {
             for (key, title, entries) in &controls {
                 let present = entries.contains(&id);
                 let enable = if *key == MUTED { present } else { !present };
-                let b = CheckButton::new(title);
+                let b = CheckButton::new(*title);
+                b.widget().set_name(Some(&format!(
+                    "notify-app-{}",
+                    key.rsplit('/').next().unwrap_or("rule")
+                )))?;
                 b.set_active(enable)?;
                 settings_access::name(&b.widget(), &format!("{id} · {title}"))?;
                 let weak = Rc::downgrade(self);
@@ -145,11 +149,12 @@ impl Ui {
         };
         let owner = self.owner.borrow().clone().ok_or("History unavailable")?;
         self.send(Job::Edit(owner, method, ids))?;
-        self.confirm.set(false);
+        if self.confirm.replace(false) {
+            self.redraw()
+        }
         self.token.set(self.token.get().wrapping_add(1));
         self.pending.set(false);
         self.more.set(false);
-        self.redraw();
         Ok(())
     }
     pub(super) fn history(self: &Rc<Self>, root: &WidgetBox, actions: &WidgetBox) -> Result<()> {
@@ -166,7 +171,14 @@ impl Ui {
         if self.confirm.get() {
             label(root, "Permanently delete all saved notifications?")?;
             let icons = CheckButton::new("Remove unused Hexface icons from the cache");
-            icons.set_active(true)?;
+            icons.widget().set_name(Some("notify-clean-icons"))?;
+            icons.set_active(self.cleanup.get())?;
+            let weak = Rc::downgrade(self);
+            icons.connect_toggled(move |change| {
+                if let Some(ui) = weak.upgrade() {
+                    ui.cleanup.set(change.current)
+                }
+            })?;
             add(root, OwnedWidget::new(icons.clone()), false)?;
             self.button(actions, "notify-cancel", "Cancel", |u| {
                 u.confirm.set(false);
@@ -199,6 +211,7 @@ impl Ui {
             u.edit("MarkAllRead")
         })?;
         self.button(actions, "notify-clear", "Clear…", |u| {
+            u.cleanup.set(true);
             u.confirm.set(true);
             u.offset.set(Some(0.));
             u.redraw();
@@ -230,6 +243,7 @@ impl Ui {
             }
             let row = line();
             let mark = CheckButton::new(if r.unread { "●" } else { "" });
+            mark.widget().set_name(Some("notify-select"))?;
             mark.set_active(self.selected.borrow().contains(&r.id))?;
             let id = r.id.clone();
             let weak = Rc::downgrade(self);

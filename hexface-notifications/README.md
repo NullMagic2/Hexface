@@ -12,6 +12,7 @@ target/debug/hexface-notifications --version
 /usr/bin/python3 hexface-notifications/test_service.py target/debug/hexface-notifications
 /usr/bin/python3 hexface-notifications/test_lifetime.py target/debug/hexface-notifications
 /usr/bin/python3 hexface-notifications/test_history.py target/debug/hexface-notifications
+/usr/bin/python3 hexface-notifications/test_settings.py target/debug/hexface-notifications
 /usr/bin/python3 hexface-notifications/test_indicator.py target/debug/hexface-notifications
 ```
 
@@ -47,7 +48,17 @@ In Panel Items, add **Notifications**. Click the bell for recent notifications o
 
 In **Indicator preferences**, choose the history icon size, a limit of 0 for unlimited paging or 1–100 entries, and whether to show only unread or current-day entries. The default policy marks all entries read on opening. Choose **Mark displayed entries read** to limit this to the visible page, or leave read status unchanged. Clearing asks for confirmation unless you turn it off.
 
-The settings command tries `hexface-notifications-settings` and falls back to the installed `xfce4-notifyd-config` while M06 is pending. The panel remains usable when the notification daemon is offline.
+Choose **Notification settings** to open the native editor. The panel uses the standalone settings command when available and can also launch the editor through the desktop host.
+
+## Edit preferences and browse history
+
+Run `target/debug/hexface-notifications-settings` or `target/debug/hextk-desktop-session --notification-settings`. On X11, pass `--socket-id ID` to embed the window in a settings manager. If the socket is unavailable, a standalone window opens.
+
+**Appearance** and **Behavior** let you apply changes and preview a real alert. The preview follows quiet mode and sender rules. **Reload** discards edits on the current page. **Reset page** restores its defaults. You can change preferences even while the notification service is offline.
+
+Under **Applications**, set separate permissions for muting, critical alerts and logging. Removing an application resets those rules while preserving its history. **Logging** controls retention and date formatting. Reducing the limit can delete older entries.
+
+**History** loads older entries as you scroll. Select entries to mark them read or delete them. Clearing all history requires confirmation and lets you keep cached icons. The viewer reconnects when the notification service returns.
 
 ## Activate in a dedicated Hexface session
 

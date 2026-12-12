@@ -1063,6 +1063,8 @@ pub(super) fn dialog_status(window: &Window) -> serde_json::Value {
             "display-modes-status",
             "display-confirm-status",
             "settings-manager-status",
+            "notification-settings-status",
+            "notification-settings-service",
             "appearance-theme-status",
             "configuration-status",
             "accessibility-status",

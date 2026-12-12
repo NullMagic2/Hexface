@@ -81,6 +81,22 @@ fn native_entries_aliases_selection_upgrade_and_removal_preserve_user_configurat
         );
         assert!(String::from_utf8_lossy(&result.stdout).contains("Hexface"));
     }
+    let settings_entry = f.file("data/applications/hexface-notifications-settings.desktop");
+    let entry = fs::read_to_string(&settings_entry).unwrap();
+    assert!(entry.contains(" --notification-settings\n"));
+    let settings = std::process::Command::new(f.installation.desktop().executable())
+        .args(["--notification-settings", "--version"])
+        .env_remove("DISPLAY")
+        .env_remove("DBUS_SESSION_BUS_ADDRESS")
+        .output()
+        .unwrap();
+    assert!(
+        settings.status.success()
+            && settings
+                .stdout
+                .starts_with(b"hexface-notifications-settings ")
+    );
+    assert!(f.file("prefix space/bin/hexface-notifications").is_file());
     let xml = f.installation.desktop().session_configuration();
     let user = fs::read_to_string(&xml).unwrap().replace(
         "</channel>",
@@ -107,6 +123,8 @@ fn native_entries_aliases_selection_upgrade_and_removal_preserve_user_configurat
         .unwrap();
     assert_eq!(fs::read_to_string(&xml).unwrap(), user);
     f.installation.uninstall().unwrap();
+    assert!(!settings_entry.exists());
+    assert!(!f.file("prefix space/bin/hexface-notifications").exists());
     assert!(!f.installation.desktop().executable().exists());
     assert!(!f.file("data/xsessions/hexface-native.desktop").exists());
     assert_eq!(fs::read_to_string(xml).unwrap(), user);

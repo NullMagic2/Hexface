@@ -1370,15 +1370,15 @@
     },
     "hexface-core/src/bin/hexconf.rs": {
       "path": "hexface-core/src/bin/hexconf.rs",
-      "sha256": "42ca104f551c3f5e1c8894a040e31d1fef0ed5789d4396c12318f073b1947799",
+      "sha256": "e56e94aa58dcdec1ae2667bc99f37bf5e3a5735587295bb732c6737cc10418c2",
       "anchors": [
         {
-          "line": 5,
+          "line": 4,
           "text": "fn main() -> ExitCode {"
         },
         {
-          "line": 18,
-          "text": "let mut client = XfconfChannel::connect_session(channel)?;"
+          "line": 5,
+          "text": "utils::command(\"hexconf\", query::USAGE, query::run)"
         }
       ]
     },
@@ -1410,7 +1410,7 @@
     },
     "hexface-core/src/config/service.rs": {
       "path": "hexface-core/src/config/service.rs",
-      "sha256": "a3a16838a54bba0565f2544319e14e7d5ef34a5226bd7a6d37f9ad69a0263a48",
+      "sha256": "05ec65bb6fafbed38045210c6cc4db24992374584869d73a3590e827329ad194",
       "anchors": [
         {
           "line": 350,
@@ -1478,18 +1478,18 @@
     },
     "hexface-core/src/config/mod.rs": {
       "path": "hexface-core/src/config/mod.rs",
-      "sha256": "96876139554de966741bbb5481b3e4feb866e10d6760cb1b3375e36959febf2e",
+      "sha256": "8adfef5608056205725ca3f5517867c2e19033c140f22f6fe836e349526ac094",
       "anchors": [
         {
-          "line": 41,
+          "line": 44,
           "text": "pub enum Scope {"
         },
         {
-          "line": 54,
+          "line": 57,
           "text": "pub fn new(channel: &'a str, path: &'a str, scope: Scope) -> Result<Self, Error> {"
         },
         {
-          "line": 98,
+          "line": 101,
           "text": "pub struct Value {"
         }
       ]
@@ -1664,7 +1664,7 @@
     },
     "hexface-core/src/config/xml.rs": {
       "path": "hexface-core/src/config/xml.rs",
-      "sha256": "a25143e21c8f3e6236194670277f78b530a8c8a9754d1ad5c1909c463160dfc9",
+      "sha256": "90b2af5563bc2dc2a212605e8f0229ba880619d898221ef8fc281e48a2b9c395",
       "anchors": [
         {
           "line": 127,
@@ -1693,6 +1693,10 @@
         {
           "line": 434,
           "text": "fn channel_policy_controls_layer_precedence() {"
+        },
+        {
+          "line": 92,
+          "text": "pub(super) fn scalar(kind: &str, text: &str, entry: &mut Entry, index: usize) -> Result<X, Error> {"
         }
       ]
     },
@@ -1959,6 +1963,160 @@
           "text": "use hex_toolkit::xfconf::{XfconfChannel, XfconfValue};"
         }
       ]
+    },
+    "hexface-core/src/config/wire.rs": {
+      "path": "hexface-core/src/config/wire.rs",
+      "sha256": "d187fb9fdd1c84592c6aaabebb024159754bf90765417a478a75e2339f9fb82f",
+      "anchors": [
+        {
+          "line": 102,
+          "text": "pub fn channels(&mut self) -> Result<Vec<String>> {"
+        },
+        {
+          "line": 136,
+          "text": "pub fn tree(&mut self, path: &str) -> Result<BTreeMap<String, Value>> {"
+        },
+        {
+          "line": 174,
+          "text": "pub fn preflight(&mut self, path: &str, recursive: bool) -> Result<()> {"
+        },
+        {
+          "line": 201,
+          "text": "pub fn receive(&mut self, timeout: Duration) -> Result<Option<Event>> {"
+        }
+      ]
+    },
+    "hexface-core/src/config/query.rs": {
+      "path": "hexface-core/src/config/query.rs",
+      "sha256": "021c5c1d5f179f9b6ea1f5b7eac82d014bbcd3eec109001465dedf8bd54cdf0f",
+      "anchors": [
+        {
+          "line": 221,
+          "text": "fn list(c: &mut Connection, o: &Options, out: &mut impl Write) -> Result<()> {"
+        },
+        {
+          "line": 203,
+          "text": "fn display(x: &X) -> String {"
+        },
+        {
+          "line": 148,
+          "text": "fn replacement(&self, old: Option<&Value>) -> Result<Value> {"
+        },
+        {
+          "line": 188,
+          "text": "fn type_name(x: &X) -> &'static str {"
+        },
+        {
+          "line": 334,
+          "text": "fn checked_widths_and_single_element_arrays() {"
+        },
+        {
+          "line": 40,
+          "text": "fn parse(args: &'a [String]) -> Result<Self> {"
+        },
+        {
+          "line": 269,
+          "text": "pub fn run(args: &[String]) -> Result<()> {"
+        },
+        {
+          "line": 316,
+          "text": "fn property_syntax_and_mode_conflicts() {"
+        },
+        {
+          "line": 241,
+          "text": "fn monitor(c: &mut Connection, o: &Options, out: &mut impl Write) -> Result<()> {"
+        }
+      ]
+    },
+    "hexface-core/test_query.py": {
+      "path": "hexface-core/test_query.py",
+      "sha256": "976bad8d222e743e897f52b129173bd15a9b880e6cac8bd5a5fbf81c11049ac0",
+      "anchors": [
+        {
+          "line": 26,
+          "text": "def commands(tmp, provider):"
+        },
+        {
+          "line": 107,
+          "text": "def monitors(tmp, provider):"
+        }
+      ]
+    },
+    "hexface-core/src/config/gsettings.rs": {
+      "path": "hexface-core/src/config/gsettings.rs",
+      "sha256": "537c7c12488eeb2c3f1b194a8aea0506f678c7558c5be018511da618aea3bdae",
+      "anchors": [
+        {
+          "line": 42,
+          "text": "pub fn read("
+        },
+        {
+          "line": 74,
+          "text": "pub fn write_tree(&mut self, edits: &[Edit<'_>], origin: u64) -> Result<()> {"
+        },
+        {
+          "line": 112,
+          "text": "pub fn subscribe(&mut self, token: u64, prefix: &str) -> Result<()> {"
+        },
+        {
+          "line": 130,
+          "text": "pub fn unsubscribe(&mut self, token: u64) {"
+        },
+        {
+          "line": 156,
+          "text": "fn drain(&mut self, mut echo: Option<(&str, Option<&Value>, u64)>) -> Result<()> {"
+        },
+        {
+          "line": 175,
+          "text": "pub fn poll(&mut self, timeout: Duration) -> Result<Option<Change>> {"
+        }
+      ]
+    },
+    "hexface-core/src/config/gsettings/variant.rs": {
+      "path": "hexface-core/src/config/gsettings/variant.rs",
+      "sha256": "054971a1db68bfd845d1d954660685834a801459599f98379e78e953afbdd3a7",
+      "anchors": [
+        {
+          "line": 124,
+          "text": "pub(super) fn encode(signature: &str, text: &str) -> Result<Value, Error> {"
+        },
+        {
+          "line": 179,
+          "text": "pub(super) fn decode(expected: &str, value: &Value) -> Option<String> {"
+        },
+        {
+          "line": 213,
+          "text": "fn variant_round_trips() {"
+        }
+      ]
+    },
+    "hexface-core/test_gsettings.py": {
+      "path": "hexface-core/test_gsettings.py",
+      "sha256": "8ee293c8235a2329ecb30995b843d98ac954ad613ec5fe3982a1f3d8f68d6694",
+      "anchors": [
+        {
+          "line": 41,
+          "text": "def native():"
+        },
+        {
+          "line": 73,
+          "text": "def exercise(tmp, provider, binary, modules):"
+        },
+        {
+          "line": 24,
+          "text": "def module(tmp):"
+        }
+      ]
+    },
+    "hexface-core/tests/gsettings.rs": {
+      "path": "hexface-core/tests/gsettings.rs",
+      "sha256": "358494e4973dfa9df3eb753c2884a6f2cc16fdb1189862cb5fab241f899f2c5b",
+      "anchors": [
+        {
+          "line": 5,
+          "text": "fn gsettings_clients() {"
+        }
+      ]
     }
   },
   "behaviors": [
@@ -2003,7 +2161,7 @@
       "trigger": "Start either command with help, version or invalid arguments.",
       "expected": "Build the shared library, hexconfd and hexconf from one hexface-core package.",
       "edge_cases": "Help and version must work without a display or session bus.",
-      "rust_plan": "The config, utils and ui modules load without a display. hexconf reads a single property. Its full query interface follows in M05.",
+      "rust_plan": "The config, utils and ui modules load without a display. hexconf lists, reads, edits and monitors settings.",
       "acceptance": "Build in a clean workspace and run both version commands without DISPLAY or WAYLAND_DISPLAY. Check invalid exits.",
       "status": "existing",
       "test_refs": [
@@ -3627,17 +3785,52 @@
           "anchor": 2
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-core/src/config/wire.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/config/wire.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-core/src/config/query.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/config/query.rs",
+          "anchor": 1
+        }
+      ],
       "trigger": "A script reads a channel with list or verbose output.",
       "expected": "Let hexconf list channels, inspect one property and print sorted paths with optional values.",
       "edge_cases": "Keep diagnostics separate from results and distinguish empty from missing channels.",
-      "rust_plan": "Reuse typed reads and format results with the option names accepted by xfconf-query.",
+      "rust_plan": "Use the installed HexTk bus for channel and subtree queries. Format typed results and align verbose columns.",
       "acceptance": "Compare output and exit status for -l, -lv and -c with scalar and array properties.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/test_query.py",
+          "anchor": 0
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Let hexconf list channels, inspect one property and print sorted paths with optional values."
+      "comment": "List channels and sorted properties. Read scalar and array values, including empty strings, with separate diagnostics.",
+      "validation": {
+        "commands": [
+          "cargo build --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface-core",
+          "/usr/bin/python3 hexface-core/test_service.py target/debug",
+          "/usr/bin/python3 hexface-core/test_storage.py target/debug",
+          "/usr/bin/python3 hexface-core/test_lifecycle.py target/debug",
+          "/usr/bin/python3 hexface-core/test_query.py target/debug",
+          "python3 -B tools/build_hexface.py",
+          "/usr/bin/python3 -B tools/run_hexface_demo.py --headless --duration 5"
+        ],
+        "scope": "HC01–HC30 passed on private buses with installed HexTk +hexface8. Both command lines and the original GIO module ran against both providers. Testing earns no implementation credit."
+      }
     },
     {
       "id": "HC26",
@@ -3658,17 +3851,52 @@
           "anchor": 4
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-core/src/config/query.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-core/src/config/query.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hexface-core/src/config/xml.rs",
+          "anchor": 7
+        }
+      ],
       "trigger": "Create a key or update an existing value from a shell.",
       "expected": "Support explicit types, inferred updates, repeated values and forced single-item arrays.",
       "edge_cases": "Missing types and mismatched value counts must fail before any write.",
-      "rust_plan": "Parse -n, -t, -s and -a into a single validated request.",
+      "rust_plan": "Validate repeated values against their explicit or existing types. Preserve one-item arrays, integer widths and numeric bounds.",
       "acceptance": "Compare scalar creation, type inference, forced arrays and mismatched counts with xfconf-query.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/test_query.py",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/config/query.rs",
+          "anchor": 4
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Support explicit types, inferred updates, repeated values and forced single-item arrays."
+      "comment": "Explicit and inferred types work for scalars and arrays. A malformed item prevents the entire write.",
+      "validation": {
+        "commands": [
+          "cargo build --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface-core",
+          "/usr/bin/python3 hexface-core/test_service.py target/debug",
+          "/usr/bin/python3 hexface-core/test_storage.py target/debug",
+          "/usr/bin/python3 hexface-core/test_lifecycle.py target/debug",
+          "/usr/bin/python3 hexface-core/test_query.py target/debug",
+          "python3 -B tools/build_hexface.py",
+          "/usr/bin/python3 -B tools/run_hexface_demo.py --headless --duration 5"
+        ],
+        "scope": "HC01–HC30 passed on private buses with installed HexTk +hexface8. Both command lines and the original GIO module ran against both providers. Testing earns no implementation credit."
+      }
     },
     {
       "id": "HC27",
@@ -3689,17 +3917,52 @@
           "anchor": 6
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-core/src/config/query.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hexface-core/src/config/query.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hexface-core/src/config/wire.rs",
+          "anchor": 2
+        }
+      ],
       "trigger": "A user combines toggle, reset or recursive flags.",
       "expected": "Toggle booleans and reset one key or an explicitly selected subtree.",
       "edge_cases": "Reject incompatible combinations and nonboolean toggles without altering values.",
-      "rust_plan": "Validate option combinations and map -T, -r and -R to the configuration API.",
+      "rust_plan": "Require a recursive flag for root resets. Preflight the selected keys and pin the operation to one provider.",
       "acceptance": "Exercise read-only keys, root and nested reset, mixed flags and invalid toggles in temporary channels.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/src/config/query.rs",
+          "anchor": 7
+        },
+        {
+          "file": "hexface-core/test_query.py",
+          "anchor": 0
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Toggle booleans and reset one key or an explicitly selected subtree."
+      "comment": "Toggle booleans or reset a key or subtree. Conflicting actions and locked selections fail before writing.",
+      "validation": {
+        "commands": [
+          "cargo build --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface-core",
+          "/usr/bin/python3 hexface-core/test_service.py target/debug",
+          "/usr/bin/python3 hexface-core/test_storage.py target/debug",
+          "/usr/bin/python3 hexface-core/test_lifecycle.py target/debug",
+          "/usr/bin/python3 hexface-core/test_query.py target/debug",
+          "python3 -B tools/build_hexface.py",
+          "/usr/bin/python3 -B tools/run_hexface_demo.py --headless --duration 5"
+        ],
+        "scope": "HC01–HC30 passed on private buses with installed HexTk +hexface8. Both command lines and the original GIO module ran against both providers. Testing earns no implementation credit."
+      }
     },
     {
       "id": "HC28",
@@ -3720,17 +3983,44 @@
           "anchor": 8
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-core/src/config/query.rs",
+          "anchor": 8
+        },
+        {
+          "file": "hexface-core/src/config/wire.rs",
+          "anchor": 3
+        }
+      ],
       "trigger": "Run hexconf in monitor mode while a second process writes.",
       "expected": "Stream property changes and removals for the requested scope.",
       "edge_cases": "Close subscriptions on interruption or bus loss without duplicate events.",
-      "rust_plan": "Implement the upstream monitor filter and output format, including verbose values.",
+      "rust_plan": "Use the authenticated signal payload, including the legacy array marker. Close the stream on bus loss or provider replacement.",
       "acceptance": "Compare two monitors on different paths as keys change and reset. Interrupt one and verify the other keeps working.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/test_query.py",
+          "anchor": 1
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Stream property changes and removals for the requested scope."
+      "comment": "Independent monitors stream changes and removals by prefix. Interrupting one listener leaves the others running.",
+      "validation": {
+        "commands": [
+          "cargo build --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface-core",
+          "/usr/bin/python3 hexface-core/test_service.py target/debug",
+          "/usr/bin/python3 hexface-core/test_storage.py target/debug",
+          "/usr/bin/python3 hexface-core/test_lifecycle.py target/debug",
+          "/usr/bin/python3 hexface-core/test_query.py target/debug",
+          "python3 -B tools/build_hexface.py",
+          "/usr/bin/python3 -B tools/run_hexface_demo.py --headless --duration 5"
+        ],
+        "scope": "HC01–HC30 passed on private buses with installed HexTk +hexface8. Both command lines and the original GIO module ran against both providers. Testing earns no implementation credit."
+      }
     },
     {
       "id": "HC29",
@@ -3755,17 +4045,60 @@
           "anchor": 2
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-core/src/config/gsettings.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/config/gsettings.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-core/src/config/gsettings/variant.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/config/gsettings/variant.rs",
+          "anchor": 1
+        }
+      ],
       "trigger": "An application reads a schema value, changes a tree or restores a default.",
       "expected": "Keep the gsettings channel readable by consumers of the optional GIO backend.",
       "edge_cases": "Handle serialized variants, mismatched types and non-writable keys.",
-      "rust_plan": "Preserve the existing module during migration and implement compatible key, variant and tree mapping in Core.",
+      "rust_plan": "Use GLib to parse typed variant text. Validate trees before writing in key order. Xfconf cannot roll back a committed prefix.",
       "acceptance": "Exercise a disposable schema through the original module and compare scalar, complex and locked writes.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/test_gsettings.py",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/tests/gsettings.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/config/gsettings/variant.rs",
+          "anchor": 2
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Keep the gsettings channel readable by consumers of the optional GIO backend."
+      "comment": "The GSettings bridge maps native values and serialized variants, checks locks and leaves defaults to the schema.",
+      "validation": {
+        "commands": [
+          "cargo build --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface-core",
+          "/usr/bin/python3 hexface-core/test_service.py target/debug",
+          "/usr/bin/python3 hexface-core/test_storage.py target/debug",
+          "/usr/bin/python3 hexface-core/test_lifecycle.py target/debug",
+          "/usr/bin/python3 hexface-core/test_query.py target/debug",
+          "python3 -B tools/build_hexface.py",
+          "/usr/bin/python3 -B tools/run_hexface_demo.py --headless --duration 5"
+        ],
+        "scope": "HC01–HC30 passed on private buses with installed HexTk +hexface8. Both command lines and the original GIO module ran against both providers. Testing earns no implementation credit."
+      }
     },
     {
       "id": "HC30",
@@ -3790,17 +4123,64 @@
           "anchor": 1
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-core/src/config/gsettings.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-core/src/config/gsettings.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hexface-core/src/config/gsettings.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hexface-core/src/config/gsettings.rs",
+          "anchor": 5
+        }
+      ],
       "trigger": "A retained application subscribes to a path and edits it through D-Bus.",
       "expected": "Keep existing libxfconf and GIO clients working while Hexface moves to the Rust service.",
       "edge_cases": "Respect unsubscribe, origin filtering and client shutdown. Do not install Rust objects under an existing C library name.",
-      "rust_plan": "Keep the native client libraries available and document the boundary between the D-Bus protocol and the C ABI.",
+      "rust_plan": "Filter local echoes by origin, discard queued deliveries on unsubscribe and close the private connection on drop.",
       "acceptance": "Run unmodified xfconf-query and a GSettings subscriber against hexconfd. Reverse the roles and compare the results.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/test_gsettings.py",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-core/test_gsettings.py",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-core/tests/gsettings.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/test_query.py",
+          "anchor": 1
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "hextk-extension",
-      "comment": "Keep existing libxfconf and GIO clients working while Hexface moves to the Rust service."
+      "comment": "Existing libxfconf and GIO clients keep their native libraries. The Rust service handles requests over D-Bus.",
+      "validation": {
+        "commands": [
+          "cargo build --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface-core",
+          "/usr/bin/python3 hexface-core/test_service.py target/debug",
+          "/usr/bin/python3 hexface-core/test_storage.py target/debug",
+          "/usr/bin/python3 hexface-core/test_lifecycle.py target/debug",
+          "/usr/bin/python3 hexface-core/test_query.py target/debug",
+          "python3 -B tools/build_hexface.py",
+          "/usr/bin/python3 -B tools/run_hexface_demo.py --headless --duration 5"
+        ],
+        "scope": "HC01–HC30 passed on private buses with installed HexTk +hexface8. Both command lines and the original GIO module ran against both providers. Testing earns no implementation credit."
+      }
     },
     {
       "id": "HC31",
@@ -4921,19 +5301,19 @@
   "presentation": {
     "title": "hexface-core milestone report",
     "browser_title": "hexface-core · U05 milestones",
-    "subtitle": "The shared Rust API connects desktop settings, live HexTk controls and the configuration service. Command line and compatibility work comes next.",
+    "subtitle": "Use hexconf to inspect, edit or monitor settings. Existing Xfconf and GSettings applications can use the Rust service. Resource lookup and kiosk rules are next.",
     "summary_heading": "Implementation by milestone",
     "section_label": "Milestone",
     "search_placeholder": "Try HC01, property locks, shortcuts, rollback…",
-    "scoring_note": "24 of 60 goals complete across 10 milestones. Testing earns no implementation credit.",
+    "scoring_note": "30 of 60 goals complete across 10 milestones. Testing earns no implementation credit.",
     "focus_cards": [
       {
         "area": "M01 · Configuration service and D-Bus",
         "description": "Start hexconfd and read or write a typed property on a private bus."
       },
       {
-        "area": "M04 · Shared Rust configuration API",
-        "description": "Inspect shared channels, typed records, live controls and recovery after a provider restart."
+        "area": "M05 · Command line and compatibility",
+        "description": "Inspect command line behavior, live monitors and compatibility with existing GSettings clients."
       },
       {
         "area": "M10 · Desktop services and deployment",
@@ -4945,7 +5325,7 @@
     "Package layout and first deliverable": [
       "Use one hexface-core Cargo package with the hexface_core library and two commands. The config, utils and ui modules share one compatibility policy.",
       "Use --memory for demos. For XML tests, isolate the session bus and XDG configuration roots. Run hexface-core/test_lifecycle.py to compare change delivery and file recovery.",
-      "Keep the existing desktop provider in place until managed deployment. Continue with HC25–HC30 for command line tools and compatibility."
+      "Keep the existing desktop provider in place until managed deployment. Continue with HC31–HC36 for resource lookup, RC files and kiosk rules."
     ],
     "What can be reused": [
       "F03 already provides a typed HexTk client. It talks to xfconfd, which still owns persistence, policy and notifications. Reuse the installed SDK without copying its sources into Core.",
@@ -4963,16 +5343,17 @@
   },
   "validation_summary": {
     "date": "2026-12-12",
-    "scope": "HC01–HC24 passed with installed HexTk +hexface7 on private buses. Checks covered libxfconf, two controls, interrupted writes and independent icon theme and quiet mode clients.",
+    "scope": "HC01–HC30 passed on private buses with installed HexTk +hexface8. Both command lines and the original GIO module ran against both providers. Testing earns no implementation credit.",
     "testing_counts": false,
     "implementation_credit_from_validation": 0,
-    "passed_scenarios": 24,
+    "passed_scenarios": 30,
     "failed_scenarios": 0,
     "suites": {
       "M01": 6,
       "M02": 6,
       "M03": 6,
-      "M04": 6
+      "M04": 6,
+      "M05": 6
     },
     "checks": [
       "Headless startup, competing providers, disconnect and Xfconf introspection.",
@@ -4982,7 +5363,9 @@
       "Compared typed subtrees and two independent signal traces with xfconfd. Reopened batch-written XML with the original daemon.",
       "Checked write and rename failures, conflict retry, idle expiry with an active call, bus loss and repeated stop signals.",
       "Compared defaults, wide integers and mixed arrays with libxfconf. Checked scoped subscriptions, two HexTk controls and RGBA resets.",
-      "Replaced a private daemon during a pending edit. Independent clients recovered icon theme and quiet mode without replaying the edit."
+      "Replaced a private daemon during a pending edit. Independent clients recovered icon theme and quiet mode without replaying the edit.",
+      "Compared both command lines on both providers, including typed values, locked resets, two monitors, interruption and connection loss.",
+      "Built the reference GIO module in a temporary directory. Verified schema defaults, delayed changes, local echo filtering and unsubscription."
     ]
   }
 }

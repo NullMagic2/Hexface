@@ -466,24 +466,30 @@
       "source_files_verified": 927,
       "planned_contracts": 60,
       "milestones": 10,
-      "implementation_percent": 40,
-      "scope": "HC01–HC24 passed with installed HexTk +hexface7 on private buses. Checks covered libxfconf, two controls, interrupted writes and independent icon theme and quiet mode clients.",
-      "implemented_contracts": 24,
+      "implementation_percent": 50,
+      "scope": "HC01–HC30 passed on private buses with installed HexTk +hexface8. Both command lines and the original GIO module ran against both providers. Testing earns no implementation credit.",
+      "implemented_contracts": 30,
       "commands": [
         "cargo build --offline --locked -p hexface-core",
         "cargo test --offline --locked -p hexface-core",
         "/usr/bin/python3 hexface-core/test_service.py target/debug",
         "/usr/bin/python3 hexface-core/test_storage.py target/debug",
         "/usr/bin/python3 hexface-core/test_lifecycle.py target/debug",
+        "/usr/bin/python3 hexface-core/test_query.py target/debug",
         "python3 -B tools/build_hexface.py",
-        "cargo test --offline --locked -j2 -p hexface --test hex_desktop_settings --test settings_device_policy --test session_manager --test panel_applications --test session_preferences --test settings_publication"
+        "/usr/bin/python3 -B tools/run_hexface_demo.py --headless --duration 5"
       ],
-      "source_commit": "49adb6038fea88d427095bb988d454a2faf0d48d",
-      "cargo_lock_sha256": "c425dc4da1d9a2e20584272f0ca29e2213ef024d4b8328e1030e5735dd81814a",
+      "source_commit": "9544e3f5edb83fc01bf459105b1fdf02e287ee0f",
+      "cargo_lock_sha256": "4afe03020a4e18d3170c920e6d9cd709185903c0015ed39a936df1e479e11355",
       "binaries": {
-        "hexconf": "97cc3c8d0d0d2aa31a54f97c773d36fdf36e70b22f4c6aae2031feaf601254ba",
-        "hexconfd": "f5e972d78add943fcc5ca7cd57abe798ac25be933a28fd50670b360c46627e19"
-      }
+        "hexconf": "8b322b6a6f9769905a7ad883d6f2b06b7695899cd5427a4a8f22ce65e65206e8",
+        "hexconfd": "106ee90b4187a220dc3297f3f1208e21cd5c408a65d355576da86f1dde49e1cd"
+      },
+      "sdk_manifest_sha256": "a41e8c13a5f529d6d8c2734c02344288d45996aa351626492bdde6f76926682b",
+      "sdk_checksum_manifest_sha256": "941fa24bb2f6bc626f7db197897f5da3383f462b08aec2b5e6f30bbf2a9bdf9e",
+      "sdk_package": "libhextk-dev 0.5.0-1+hexface8",
+      "build_profile": "Development build with a temporary opt-level 0 override for hex-toolkit.",
+      "demo_observations": "Both Xvfb runs exited with status 0 for the session and window manager. Both logged Native(Destroyed), an unavailable widget ancestor, owner or service and a workspace ownership change. These checks establish process startup and exit only."
     }
   },
   "historical_validation_note": "The original build hashes, 354 development acceptance passes and 22 relocation checks below predate the native menu/UI follow-up. They were not all rerun for that follow-up; current scoped checks are recorded separately."

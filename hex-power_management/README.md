@@ -1,6 +1,6 @@
 # hex-power_management
 
-Hexface brings power policy and screen locking together in one Rust package. A shared view of the two settings channels lets the desktop compare the user’s preferences without rewriting them. Power management and screen locking will run as separate services so a power service restart can leave the lock intact.
+Hexface brings power policy and screen locking together in one Rust package. A shared view of the two settings channels lets the desktop compare the user’s preferences without rewriting them. The power daemon and visual screensaver run independently. Authentication remains the responsibility of a separate locker.
 
 The current library exposes the 42 power settings and 19 screensaver settings named in the upstream headers. `Profile::read` reads both Xfconf channels through `hexface-core` on an explicit bus. `Profile::sleep_lock` reports the two preferences separately. Neither preference confirms that the screen is locked.
 
@@ -29,6 +29,16 @@ gdbus call --session --dest org.xfce.PowerManager --object-path /org/xfce/PowerM
 
 Input handling requires an active session and honors the logind delegation settings. A successful logind inhibitor is required when logind is present. The daemon uses the system libsystemd library to receive the inhibitor file descriptor. Lid actions require a fresh close event and a known output layout. Undocking while closed reevaluates the action. The lock option requests the existing screen locker and checks activation. Secure lock confirmation belongs to the separate locker milestones.
 
+## Visual screensaver
+
+Run `target/debug/hex-screensaver --daemon` only in a dedicated test session. It claims `org.xfce.ScreenSaver` without replacing an existing owner. A blank or animated screen offers **no access protection**. The explicit lock command delegates to an independent locker and fails when none is available. Keep your current locker enabled.
+
+Use `target/debug/hex-screensaver-command` with `--query`, `--time`, `--activate`, `--deactivate`, `--poke`, `--cycle`, `--lock` or `--exit`. The `--inhibit --application-name Player --reason Playback` command holds a cookie until it exits. Throttling pauses visual jobs separately. The daemon releases each client’s cookies on disconnect.
+
+The saver reads the Xfce idle delay and fullscreen preference. Under Wayland it needs layer shell for display, idle notification for automatic activation and foreign toplevel state for fullscreen detection. The panel or settings client can call `org.hexface.Power.Status.SetPresentation` with a boolean. Both daemons follow the same Xfconf value and keep independent application inhibitors.
+
+The `xfce4-screensaver` channel supports blank (mode 0), random rotation (1) and single theme (2). Select `hexface-popsquares` in `/saver/themes/list` for the bundled Rust visual. X11 saver entries use installed engines and `XSCREENSAVER_WINDOW`. Native Wayland external entries must support output selection through `HEXFACE_SAVER_OUTPUT` and declare `X-Hexface-Wayland=true`. Legacy X11-only themes fall back to black on Wayland. Each output has an independent visual job. Failure, throttling and theme changes leave the underlying blank surface intact.
+
 ## Source references
 
 Run these commands from the Hexface repository root.
@@ -39,10 +49,13 @@ python3 tools/build_hexface.py
 cargo test --offline --locked -p hex-power_management
 /usr/bin/python3 hex-power_management/test_services.py target/debug
 /usr/bin/python3 hex-power_management/test_controls.py target/debug
+/usr/bin/python3 hex-power_management/test_saver.py target/debug
 python3 tools/xfce_behavior_matrix.py --data reports/hex-power_management-milestones.json --output reports/hex-power_management-milestones.html --check
 ```
 
 The integration checks use Python Gio, private buses, temporary settings and simulated power devices. The controls check runs as a normal user with Xvfb, xset, xdotool and a local Wayland protocol fixture. It sets `HEXFACE_POWER_SYSFS` to a temporary device tree, which disables logind brightness writes. Run the ignored `private_compositor` test only under `tools/run_wayland_fixture.py` with its two headless Sway outputs.
+
+The saver checks use xwd to verify rendering and blank fallback. Add `--countdown` for real fullscreen and idle timing or `--rotate` for a one-minute theme change. For native Wayland run the command with `--wayland` inside `tools/run_wayland_fixture.py` with Sway and grim.
 
 The restoration tool verifies the archives before extracting the original source trees under this package’s ignored `upstream/` directory. Cargo builds only Rust code. The reference projects retain their own copyright notices and GPL licenses in their respective source trees.
 

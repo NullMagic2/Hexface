@@ -69,6 +69,7 @@ pub struct Wayland {
     rebuild: bool,
     reset: bool,
     sleeping: bool,
+    idle_only: bool,
 }
 impl Wayland {
     pub fn open(display: &str) -> io::Result<Self> {
@@ -80,6 +81,11 @@ impl Wayland {
             .join(path);
         }
         Self::new(UnixStream::connect(path)?)
+    }
+    pub(super) fn for_saver(display: &str) -> io::Result<Self> {
+        let mut w = Self::open(display)?;
+        w.idle_only = true;
+        Ok(w)
     }
     fn new(socket: UnixStream) -> io::Result<Self> {
         socket.set_nonblocking(true)?;
@@ -94,6 +100,7 @@ impl Wayland {
             rebuild: true,
             reset: true,
             sleeping: false,
+            idle_only: false,
         };
         client.send(1, 1, &[2])?;
         Ok(client)
@@ -124,6 +131,9 @@ impl Wayland {
     fn bind(&mut self, data: &[u8]) -> io::Result<()> {
         let name = word(data, 0)?;
         let (kind, end) = string(data, 4)?;
+        if self.idle_only && matches!(kind, POWER_MANAGER | "wl_output") {
+            return Ok(());
+        }
         let version = word(data, end)?.min(match kind {
             "wl_output" => 4,
             "wl_seat" => 5,

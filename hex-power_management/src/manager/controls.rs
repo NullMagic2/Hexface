@@ -258,8 +258,14 @@ impl Manager {
         let p = &self.policy.display;
         let ready = self.valid && c.active && c.available;
         let source = ready && self.inventory_current && self.inventory.owner.is_some();
+        // A running saver owns visual blanking. Keep DPMS deadlines
+        // independent so a theme is visible before the output powers down.
+        let mut display_policy = p.clone();
+        if self.saver_present {
+            display_policy.blank = 0;
+        }
         let plan = Plan::build(
-            p,
+            &display_policy,
             self.inventory.battery,
             !source || self.policy.presentation || self.inhibitors.active(),
         );

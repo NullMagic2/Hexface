@@ -7,6 +7,7 @@ mod hardware;
 mod input;
 mod light;
 mod policy;
+pub mod saver;
 mod service;
 mod wayland;
 mod xdisplay;
@@ -66,6 +67,7 @@ struct Manager {
     valid: bool,
     config_due: Instant,
     controls: controls::Controls,
+    saver_present: bool,
     inventory_current: bool,
     inventory: Inventory,
     low: bool,
@@ -112,8 +114,10 @@ impl Manager {
             ))
             .map_err(other)?;
         let now = Instant::now();
+        let saver_present = owner(&mut session, SCREENSAVER.endpoints[0].service)?.is_some();
         Ok(Self {
             session,
+            saver_present,
             address,
             system: None,
             exit: None,
@@ -163,6 +167,9 @@ impl Manager {
                 self.alerts.cancel_pending();
                 self.valid = false;
                 self.config_due = Instant::now()
+            }
+            if name == SCREENSAVER.endpoints[0].service {
+                self.saver_present = !new.is_empty()
             }
             if name == NOTIFY.service {
                 self.alerts.notify_replaced();

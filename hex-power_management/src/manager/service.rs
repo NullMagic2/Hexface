@@ -36,6 +36,7 @@ const METHODS: [&[(&str, &str, &str)]; 4] = [
         ("GetDevices", "", "aa{sv}"),
         ("GetPolicy", "", "a{sv}"),
         ("GetControls", "", "a{sv}"),
+        ("SetPresentation", "b", ""),
         ("StepBrightness", "s", "i"),
     ],
 ];
@@ -284,6 +285,23 @@ impl Manager {
                     .map(Device::export)
                     .collect(),
             )),
+            (3, "SetPresentation", [B::Bool(value)]) => {
+                let mut channel = hexface_core::config::XfconfChannel::connect_address(
+                    &self.address,
+                    POWER.channel,
+                )
+                .map_err(other)?;
+                channel
+                    .set(
+                        "/xfce4-power-manager/presentation-mode",
+                        XfconfValue::Bool(*value),
+                    )
+                    .map_err(other)?;
+                self.configuration();
+                if !self.valid || self.policy.presentation != *value {
+                    return Err(other("presentation mode not applied"));
+                }
+            }
             (3, "GetControls", []) => reply.push(self.controls.status()),
             (3, "StepBrightness", [B::String(action)]) => {
                 reply.push(B::I32(self.step(action, false)?))

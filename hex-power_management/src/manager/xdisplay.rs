@@ -8,18 +8,18 @@ use super::{
 use crate::native_wire::{NativeWire, Reply, put16, u32_at};
 use std::collections::BTreeSet;
 
-fn words(data: &[u32]) -> Vec<u8> {
+pub(super) fn words(data: &[u32]) -> Vec<u8> {
     data.iter().flat_map(|n| n.to_le_bytes()).collect()
 }
-fn query(w: &mut NativeWire, op: u8, minor: u8, body: Vec<u8>) -> io::Result<Reply> {
+pub(super) fn query(w: &mut NativeWire, op: u8, minor: u8, body: Vec<u8>) -> io::Result<Reply> {
     let seq = w.send(op, minor, body)?;
     w.reply(seq)
 }
-fn checked(w: &mut NativeWire, op: u8, minor: u8, body: Vec<u8>) -> io::Result<()> {
+pub(super) fn checked(w: &mut NativeWire, op: u8, minor: u8, body: Vec<u8>) -> io::Result<()> {
     w.send(op, minor, body)?;
     query(w, 43, 0, vec![]).map(drop)
 }
-fn extension(w: &mut NativeWire, name: &str) -> io::Result<(u8, u8)> {
+pub(super) fn extension(w: &mut NativeWire, name: &str) -> io::Result<(u8, u8)> {
     let mut data = words(&[name.len() as u32]);
     data.extend(name.as_bytes());
     let r = query(w, 98, 0, data)?;
@@ -212,6 +212,12 @@ impl XDisplay {
             config_failed: false,
             failed: false,
         })
+    }
+    pub(super) fn saver_idle(&mut self) -> io::Result<Option<u32>> {
+        let Some(s) = &self.sync else { return Ok(None) };
+        let r = query(&mut self.wire, s.op, 5, words(&[s.counter]))?;
+        self.wire.captured_events = Some(vec![]);
+        Ok(Some(if r.u32(8)? == 0 { r.u32(12)? } else { u32::MAX }))
     }
     pub fn idle_supported(&self) -> bool {
         self.sync.is_some()

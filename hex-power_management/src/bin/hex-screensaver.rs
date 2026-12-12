@@ -1,0 +1,17 @@
+//! Visual screensaver. The session locker owns authentication.
+use hex_power_management::manager::saver;
+use hexface_core::{services::signals::Guard, utils};
+fn main() -> std::process::ExitCode {
+    utils::command("hex-screensaver", "[--daemon]", |args| {
+        if let [flag, id] = args {
+            if flag == "--popsquares" {
+                return Ok(saver::popsquares(id.parse()?)?);
+            }
+        }
+        if !args.is_empty() && args != ["--daemon"] {
+            return Err("expected --daemon".into());
+        }
+        let guard = Guard::install(&[1, 2, 3, 15])?;
+        Ok(saver::serve(|| guard.take().is_some())?)
+    })
+}

@@ -7,4 +7,46 @@
       <arg direction="out" type="s" name="xml_data" />
     </method>
   </interface>
+  <interface name="org.xfce.Notifyd.Log">
+    <method name="Get">
+      <arg direction="in" name="id" type="s" />
+      <arg direction="out" name="entry" type="(sxssssssa(ss)ib)" />
+    </method>
+    <method name="List">
+      <arg direction="in" name="start_after_id" type="s" />
+      <arg direction="in" name="count" type="u" />
+      <arg direction="in" name="only_unread" type="b" />
+      <arg direction="out" name="entries" type="a(sxssssssa(ss)ib)" />
+    </method>
+    <method name="HasUnread">
+      <arg direction="out" name="has_unread" type="b" />
+    </method>
+    <method name="GetAppIdCounts">
+      <arg direction="out" name="app_id_counts" type="a{su}" />
+    </method>
+    <method name="MarkRead">
+      <arg direction="in" name="ids" type="as" />
+    </method>
+    <method name="MarkAllRead" />
+    <method name="Delete">
+      <arg direction="in" name="ids" type="as" />
+    </method>
+    <method name="Truncate">
+      <arg direction="in" name="entries_to_keep" type="u" />
+    </method>
+    <method name="Clear" />
+    <signal name="RowAdded">
+      <arg direction="out" name="id" type="s" />
+    </signal>
+    <signal name="RowChanged">
+      <arg direction="out" name="id" type="s" />
+    </signal>
+    <signal name="RowDeleted">
+      <arg direction="out" name="id" type="s" />
+    </signal>
+    <signal name="Truncated">
+      <arg direction="out" name="n_entries_kept" type="u" />
+    </signal>
+    <signal name="Cleared" />
+  </interface>
 </node>

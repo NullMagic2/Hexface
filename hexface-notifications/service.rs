@@ -1,5 +1,7 @@
 //! One private session connection owns both interfaces and all active IDs.
 use super::*;
+#[path = "history/mod.rs"]
+mod history;
 use hex_toolkit::desktop_bus::{BUS_NO_REPLY_EXPECTED, BusMessage, DesktopBusError};
 
 const PRIVATE: &str = "org.xfce.Notifyd";
@@ -59,6 +61,7 @@ fn lost_name(message: &BusMessage) -> bool {
 const REASON_UNKNOWN: u32 = 4;
 #[derive(Default)]
 struct Active {
+    history: Option<history::History>,
     tickets: BTreeMap<u32, (Ticket, bool)>,
     next: u32,
     generation: u64,
@@ -92,6 +95,9 @@ impl Active {
             return;
         }
         self.tickets.remove(&t.0);
+        if let Some(h) = &self.history {
+            h.close(t, reason == REASON_DISMISSED);
+        }
         if let Some(events) = events {
             let _ = events.send(UiEvent::Closed(t.0));
         }
@@ -112,6 +118,9 @@ impl Active {
         let was_quiet = policy.quiet;
         let old = policy.appearance.clone();
         policy.refresh(force);
+        if let Some(h) = &mut self.history {
+            h.update_limit(policy);
+        }
         if old != policy.appearance {
             let _ = events.send(UiEvent::Appearance(policy.appearance.clone()));
         }
@@ -133,12 +142,18 @@ pub(super) fn serve(
     commands: Receiver<Command>,
     events: Sender<UiEvent>,
 ) {
-    let mut active = Active::default();
+    let mut active = Active {
+        history: history::History::start(),
+        ..Default::default()
+    };
     let mut pending = 0usize;
     let mut policy = policy::Policy::new();
     let mut audio = sound::Audio::new();
     loop {
         audio.reap();
+        if let Some(h) = &active.history {
+            h.pump(bus);
+        }
         active.refresh(&mut policy, false, bus, &events);
         while let Ok(command) = commands.try_recv() {
             match command {
@@ -178,6 +193,12 @@ pub(super) fn serve(
             return;
         }
         if message.kind != BusMessageKind::MethodCall {
+            continue;
+        }
+        if message.interface.as_deref() == Some(history::LOG)
+            && message.path.as_deref() == Some(PRIVATE_OBJECT)
+        {
+            history::History::call(active.history.as_ref(), bus, message);
             continue;
         }
         let mut quit = false;
@@ -267,6 +288,9 @@ pub(super) fn serve(
                     notice.id = t.0;
                     notice.ticket = t;
                     active.tickets.insert(t.0, (t, notice.hints.urgency == 2));
+                    if let Some(h) = &active.history {
+                        h.append(&policy, &notice, replacing);
+                    }
                     if !visible && !replacing {
                         // A hidden arrival is acknowledged before its synthetic closure.
                         suppressed = Some(t);

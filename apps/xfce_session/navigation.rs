@@ -52,7 +52,7 @@ struct PagerMiniature {
 
 #[derive(Default)]
 pub(super) struct NavigationView {
-    toggle: Option<Button>,
+    strip: Option<Grid>,
     compact: Rc<Cell<bool>>,
     names: Vec<String>,
     settings: NavigationSettings,
@@ -82,7 +82,7 @@ impl NavigationView {
                 .unwrap_or((b.x, b.y));
             vec![x, y, b.width, b.height]
         };
-        serde_json::json!({"task_view":self.toggle.as_ref().map(|b|bounds(b.widget())),"compact":self.compact.get(),"settings":self.settings.value(),"active":self.active,"cells":self.cells.iter().zip(&self.buttons).map(|(cell,button)|serde_json::json!({"workspace":cell.workspace,"column":cell.column,"row":cell.row,"name":self.names[cell.workspace as usize],"bounds":bounds(button.widget())})).collect::<Vec<_>>(),"thumbnails":self.scene.iter().map(|w|serde_json::json!({"id":w.id,"workspace":w.workspace,"bounds":[w.bounds.x(),w.bounds.y(),w.bounds.width() as i64,w.bounds.height() as i64]})).collect::<Vec<_>>(),"show_desktop":{"active":self.show_active,"hover_owned":self.hover.borrow().owned(),"bounds":self.show_button.as_ref().map(|b|bounds(b.widget()))}})
+        serde_json::json!({"compact":self.compact.get(),"settings":self.settings.value(),"active":self.active,"cells":self.cells.iter().zip(&self.buttons).map(|(cell,button)|serde_json::json!({"workspace":cell.workspace,"column":cell.column,"row":cell.row,"name":self.names[cell.workspace as usize],"bounds":bounds(button.widget())})).collect::<Vec<_>>(),"thumbnails":self.scene.iter().map(|w|serde_json::json!({"id":w.id,"workspace":w.workspace,"bounds":[w.bounds.x(),w.bounds.y(),w.bounds.width() as i64,w.bounds.height() as i64]})).collect::<Vec<_>>(),"show_desktop":{"active":self.show_active,"hover_owned":self.hover.borrow().owned(),"bounds":self.show_button.as_ref().map(|b|bounds(b.widget()))}})
     }
 }
 
@@ -297,9 +297,14 @@ fn connect_pager_scroll(
 impl OutputSurfaces {
     pub(super) fn connect_navigation(&mut self, app: &Rc<App>, button: Button) -> Result<()> {
         let pressed_hover = self.navigation.hover.clone();
+        let compact = self.navigation.compact.clone();
         button
             .widget()
             .connect_specific_event(WidgetEventKind::ButtonPress, move |event| {
+                if event.event.get_button() == Some(SECONDARY_BUTTON) {
+                    compact.set(!compact.get());
+                    return true;
+                }
                 if event.event.get_button() == Some(PRIMARY_BUTTON) {
                     pressed_hover.borrow_mut().adopt();
                 }
@@ -413,30 +418,11 @@ impl OutputSurfaces {
         if rebuild {
             clear(&self.workspace_box)?;
             view.buttons.clear();
-            let task_view = control(
-                Symbol::Tasks,
-                29,
-                "panel-task-view",
-                "Task View · Super+Tab · Right-click to toggle miniatures",
-            )?;
-            let weak = Rc::downgrade(app);
-            task_view.connect_clicked(move |_| {
-                if let Some(app) = weak.upgrade() {
-                    app.report(app.open_task_view());
-                }
-            })?;
-            connect_pager_scroll(app, task_view.widget(), &self.panel_key, view.input.clone())?;
             add(
                 &self.workspace_box,
                 OwnedWidget::new(divider(horizontal)?),
                 false,
             )?;
-            add(
-                &self.workspace_box,
-                OwnedWidget::new(task_view.clone()),
-                false,
-            )?;
-            view.toggle = Some(task_view.clone());
             view.drawings.clear();
             view.cells = pager_cells(
                 snapshot.workspace_names.len() as u32,
@@ -470,13 +456,27 @@ impl OutputSurfaces {
                 button
                     .widget()
                     .set_name(Some(&format!("pager-workspace-{}", cell.workspace)))?;
-                button
-                    .widget()
-                    .set_tooltip_text(Some(&format!("{} · {name}", cell.workspace + 1)))?;
+                button.widget().set_tooltip_text(Some(&format!(
+                    "{} · {name} · Right-click for Task View",
+                    cell.workspace + 1
+                )))?;
                 button
                     .widget()
                     .get_style_context()?
                     .add_class("hextk-pager-cell")?;
+                let weak = Rc::downgrade(app);
+                button.widget().connect_specific_event(
+                    WidgetEventKind::ButtonPress,
+                    move |event| {
+                        if event.event.get_button() != Some(SECONDARY_BUTTON) {
+                            return false;
+                        }
+                        if let Some(app) = weak.upgrade() {
+                            app.report(app.open_task_view());
+                        }
+                        true
+                    },
+                )?;
                 let target = cell.workspace;
                 let weak = Rc::downgrade(app);
                 button.connect_clicked(move |_| {
@@ -508,29 +508,8 @@ impl OutputSurfaces {
                 view.buttons.push(button);
             }
             grid.widget().show_all()?;
-            let compact = view.compact.clone();
-            let weak_grid = grid.downgrade();
-            task_view.widget().connect_specific_event(
-                WidgetEventKind::ButtonPress,
-                move |event| {
-                    if event.event.get_button() != Some(SECONDARY_BUTTON) {
-                        return false;
-                    }
-                    compact.set(!compact.get());
-                    if let Some(grid) = weak_grid.upgrade() {
-                        let _ = if compact.get() {
-                            grid.widget().hide()
-                        } else {
-                            grid.widget().show()
-                        };
-                    }
-                    true
-                },
-            )?;
             add(&self.workspace_box, OwnedWidget::new(grid.clone()), false)?;
-            if view.compact.get() {
-                grid.widget().hide()?;
-            }
+            view.strip = Some(grid);
             add(
                 &self.workspace_box,
                 OwnedWidget::new(divider(horizontal)?),
@@ -539,6 +518,11 @@ impl OutputSurfaces {
             view.names = snapshot.workspace_names.clone();
             view.horizontal = horizontal;
             view.row_size = row_size;
+        }
+        if let Some(strip) = &view.strip {
+            if strip.widget().is_visible() == view.compact.get() {
+                strip.widget().set_visible(!view.compact.get())?;
+            }
         }
         let active_changed = view.active != snapshot.workspace;
         view.active = snapshot.workspace;
@@ -595,9 +579,9 @@ impl OutputSurfaces {
             view.show_active = snapshot.showing_desktop;
         }
         let tooltip = if snapshot.showing_desktop {
-            "Restore hidden windows · middle-click shades this workspace"
+            "Restore hidden windows · right-click toggles miniatures · middle-click shades this workspace"
         } else {
-            "Show Desktop · middle-click shades this workspace"
+            "Show Desktop · right-click toggles miniatures · middle-click shades this workspace"
         };
         if button.widget().get_tooltip_text().as_deref() != Some(tooltip) {
             button.widget().set_tooltip_text(Some(tooltip))?;

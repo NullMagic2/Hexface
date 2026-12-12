@@ -22,9 +22,9 @@ After building, run `python3 tools/run_hexface_demo.py --verano ocaso --duration
 
 ## Using Task View
 
-On X11, press **Super+Tab** or click the overlapping squares beside Start. Click a window to focus it, or drag its preview onto another desktop. Use **New desktop** and the × on a desktop to manage one to three desktops. **Escape** closes Task View.
+On X11, press **Super+Tab** or right-click a wallpaper miniature. Click a window to focus it, or drag its preview onto another desktop. Use **New desktop** and the × on a desktop to manage one to three desktops. **Escape** closes Task View.
 
-Right-click the overlapping squares to hide or reveal the wallpaper miniatures. Hover over a running app to read its title. To hide the whole taskbar, click the chevron near the clock. Move the pointer to the screen edge to bring it back.
+Right-click the single-square Show Desktop button to hide or reveal the wallpaper miniatures. Hover over a running app to read its title. To hide the whole taskbar, click the chevron near the clock. Move the pointer to the screen edge to bring it back.
 
 ## Build
 

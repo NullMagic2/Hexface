@@ -3123,11 +3123,11 @@
     },
     "apps/xfce_session/navigation.rs": {
       "path": "apps/xfce_session/navigation.rs",
-      "sha256": "896f11818a5111c8b22d77c363429f007336fb1f1361ccfdd9ad5d402d34d9fe",
+      "sha256": "aafadf4db3cab63a68bba91c8aae02b52892056c26efb6cb23be59fc1e15810a",
       "anchors": [
         {
           "text": "pub(super) fn refresh_navigation(",
-          "line": 375
+          "line": 380
         },
         {
           "text": "fn queue_workspace_scroll(",
@@ -3143,15 +3143,15 @@
         },
         {
           "text": "fn retire_navigation(",
-          "line": 670
+          "line": 654
         },
         {
           "text": "let row_size = self.panel_height.saturating_mul(span as i32);",
-          "line": 407
+          "line": 412
         },
         {
           "text": "pressed_hover.borrow_mut().adopt();",
-          "line": 304
+          "line": 309
         }
       ]
     },
@@ -10565,7 +10565,7 @@
       "edge_cases": "Workspace count changes and wrapping policy.",
       "status": "existing",
       "priority": "P1",
-      "rust_plan": "The panel shows up to three wallpaper-only miniatures with a turquoise outline on the active desktop. Right-click Task View to collapse the strip. Super+Tab opens window previews for switching and dragging between desktops. The overview allows removal down to one desktop and creation up to three. Old inactive names are retained.",
+      "rust_plan": "The panel shows up to three wallpaper-only miniatures with a theme-colored outline on the active desktop. Right-click Show Desktop to collapse the strip. Right-click a miniature or press Super+Tab to switch windows and drag them between desktops. The overview allows removal down to one desktop and creation up to three. Old inactive names are retained.",
       "rust_refs": [
         {
           "file": "apps/hexface/src/panel_navigation.rs",

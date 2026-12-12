@@ -194,16 +194,27 @@ pub fn symbol(kind: Symbol, size: u32) -> Result<CpuSurface> {
                 let stroke = |d: f32| (-1.8..=0.).contains(&d);
                 let mark = match kind {
                     Symbol::Start(state) => verano::current().logo(dx, dy, state),
-                    Symbol::Tasks | Symbol::Restore => {
-                        let front = box_d(1., 6., 16., 16., 3.);
-                        if stroke(front) {
+                    Symbol::Tasks => {
+                        let frame = box_d(1., 3., 22., 18., 3.);
+                        if frame > 0. {
+                            None
+                        } else if py < 8. {
+                            Some(verano::current().highlight())
+                        } else if stroke(frame) {
                             Some(INK)
-                        } else if front > 0. && stroke(box_d(6., 1., 16., 16., 3.)) {
-                            Some(if dx > 5. && dy < 0. {
-                                INK
-                            } else {
-                                verano::current().highlight()
-                            })
+                        } else {
+                            Some(Color::WHITE)
+                        }
+                    }
+                    Symbol::Restore => {
+                        let frame = box_d(3., 3., 18., 18., 3.);
+                        if stroke(frame) {
+                            Some(INK)
+                        } else if frame < 0.
+                            && (dy - 0.75 * dx.abs() + 2.).abs() < 1.2
+                            && dx.abs() < 5.
+                        {
+                            Some(verano::current().highlight())
                         } else {
                             None
                         }

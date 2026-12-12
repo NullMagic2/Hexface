@@ -103,6 +103,7 @@ These views cover session preferences, saved sessions, application autostart, an
 | Folder | Responsibility |
 | --- | --- |
 | `hex-appfinder/` | Application finder, compact Run mode and session bus service |
+| [`hex-power_management/`](hex-power_management/README.md) | Shared configuration for power management and locking. The [U06 milestones](reports/hex-power_management-milestones.html) track the service ports. |
 | [`hexface-core/`](hexface-core/README.md) | Shared Rust library, Xfconf XML service and headless settings reader |
 | [`hexface-notifications/`](hexface-notifications/README.md) | X11 and Wayland alerts, notification history, settings and panel indicator |
 | `hex-desktop/` | Desktop-only process, command service, X11 ownership and native Wayland background/output adapters |

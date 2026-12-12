@@ -1,0 +1,3599 @@
+{
+  "schema_version": 1,
+  "review_date": "2026-12-12",
+  "component": "hex-power_management",
+  "overview_id": "U06",
+  "baseline": [
+    {
+      "id": "xfce4-power-manager",
+      "directory": "xfce4-power-manager-4.20.1",
+      "version": "4.20.1",
+      "root": "hex-power_management/upstream/xfce4-power-manager-4.20.1",
+      "archive": "reference/downloads/xfce4-power-manager-4.20.1.tar.bz2",
+      "archive_sha256": "4fe18ef5f89c5ca9b96dde84dbd88ca7e36af1caf70ddd6429dc72128007edf7",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-power-manager/4.20/xfce4-power-manager-4.20.1.tar.bz2"
+    },
+    {
+      "id": "xfce4-screensaver",
+      "directory": "xfce4-screensaver-4.20.2",
+      "version": "4.20.2",
+      "root": "hex-power_management/upstream/xfce4-screensaver-4.20.2",
+      "archive": "reference/downloads/xfce4-screensaver-4.20.2.tar.xz",
+      "archive_sha256": "5032f60a31df5e50a80512e301b595be5ea6a6bd762cdd95cacc24cbd29a01d7",
+      "url": "https://archive.xfce.org/src/apps/xfce4-screensaver/4.20/xfce4-screensaver-4.20.2.tar.xz"
+    }
+  ],
+  "archives": [
+    {
+      "package": "xfce4-power-manager",
+      "sha256_confirmed_by": "https://archive.xfce.org/src/xfce/xfce4-power-manager/4.20/xfce4-power-manager-4.20.1.tar.bz2?sha256",
+      "regular_files": 400
+    },
+    {
+      "package": "xfce4-screensaver",
+      "sha256_confirmed_by": "https://archive.xfce.org/src/apps/xfce4-screensaver/4.20/xfce4-screensaver-4.20.2.tar.xz?sha256",
+      "regular_files": 178
+    }
+  ],
+  "total_regular_files": 578,
+  "configuration": [
+    {
+      "channel": "xfce4-power-manager",
+      "header": "common/xfpm-config.h",
+      "properties": [
+        "/xfce4-power-manager/inactivity-on-ac",
+        "/xfce4-power-manager/inactivity-on-battery",
+        "/xfce4-power-manager/inactivity-sleep-mode-on-ac",
+        "/xfce4-power-manager/inactivity-sleep-mode-on-battery",
+        "/xfce4-power-manager/critical-power-level",
+        "/xfce4-power-manager/critical-power-action",
+        "/xfce4-power-manager/dpms-enabled",
+        "/xfce4-power-manager/dpms-on-ac-sleep",
+        "/xfce4-power-manager/dpms-on-ac-off",
+        "/xfce4-power-manager/dpms-on-battery-sleep",
+        "/xfce4-power-manager/dpms-on-battery-off",
+        "/xfce4-power-manager/dpms-sleep-mode",
+        "/xfce4-power-manager/profile-on-ac",
+        "/xfce4-power-manager/profile-on-battery",
+        "/xfce4-power-manager/lock-screen-suspend-hibernate",
+        "/xfce4-power-manager/general-notification",
+        "/xfce4-power-manager/presentation-mode",
+        "/xfce4-power-manager/heartbeat-command",
+        "/xfce4-power-manager/show-tray-icon",
+        "/xfce4-power-manager/power-button-action",
+        "/xfce4-power-manager/hibernate-button-action",
+        "/xfce4-power-manager/sleep-button-action",
+        "/xfce4-power-manager/battery-button-action",
+        "/xfce4-power-manager/lid-action-on-ac",
+        "/xfce4-power-manager/lid-action-on-battery",
+        "/xfce4-power-manager/logind-handle-power-key",
+        "/xfce4-power-manager/logind-handle-suspend-key",
+        "/xfce4-power-manager/logind-handle-hibernate-key",
+        "/xfce4-power-manager/logind-handle-lid-switch",
+        "/xfce4-power-manager/brightness-on-ac",
+        "/xfce4-power-manager/brightness-on-battery",
+        "/xfce4-power-manager/brightness-level-on-ac",
+        "/xfce4-power-manager/brightness-level-on-battery",
+        "/xfce4-power-manager/brightness-slider-min-level",
+        "/xfce4-power-manager/brightness-step-count",
+        "/xfce4-power-manager/brightness-exponential",
+        "/xfce4-power-manager/brightness-switch",
+        "/xfce4-power-manager/brightness-switch-restore-on-exit",
+        "/xfce4-power-manager/handle-brightness-keys",
+        "/xfce4-power-manager/show-brightness-popup",
+        "/xfce4-power-manager/show-panel-label",
+        "/xfce4-power-manager/show-presentation-indicator"
+      ]
+    },
+    {
+      "channel": "xfce4-screensaver",
+      "header": "src/gs-prefs.h",
+      "properties": [
+        "/saver/enabled",
+        "/saver/mode",
+        "/saver/idle-activation/enabled",
+        "/saver/idle-activation/delay",
+        "/saver/fullscreen-inhibit",
+        "/saver/themes/list",
+        "/saver/themes/cycle-delay",
+        "/lock/enabled",
+        "/lock/saver-activation/enabled",
+        "/lock/saver-activation/delay",
+        "/lock/sleep-activation",
+        "/lock/embedded-keyboard/enabled",
+        "/lock/embedded-keyboard/command",
+        "/lock/embedded-keyboard/displayed",
+        "/lock/status-messages/enabled",
+        "/lock/logout/enabled",
+        "/lock/logout/delay",
+        "/lock/logout/command",
+        "/lock/user-switching/enabled"
+      ]
+    }
+  ],
+  "artifacts": {
+    "package": "hex-power_management",
+    "library": "hex_power_management",
+    "planned_services": [
+      "power manager",
+      "screen locker"
+    ]
+  },
+  "implementation_credit_from_source_acquisition_or_testing": 0,
+  "current_implementation": {
+    "implemented": 0,
+    "partial": 0,
+    "gap": 48,
+    "implementation_percent": 0
+  },
+  "files": [
+    {
+      "package": "xfce4-power-manager",
+      "path": "ABOUT-NLS",
+      "bytes": 94012,
+      "sha256": "39004a6f74a9a482bb70af3d17ba0d3ac32964e666302160dc8e6590eb1a35b8"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "AUTHORS",
+      "bytes": 184,
+      "sha256": "513dd5db4f5906f33ea9b2ce91e920ea6d3be3b5629c997e22e81542cfc9cdca"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "COPYING",
+      "bytes": 18002,
+      "sha256": "231f7edcc7352d7734a96eef0b8030f77982678c516876fcb81e25b32d68564c"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "ChangeLog",
+      "bytes": 1177548,
+      "sha256": "87cd793c84b961fa4e1a78f24e199cd5c022eef348c5a55c4a8a65721ea89010"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "Makefile.am",
+      "bytes": 638,
+      "sha256": "870b285b75f97cb41895f8118fd841545765d65c89fd014f7330e7e5889159f7"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "Makefile.in",
+      "bytes": 31858,
+      "sha256": "dba01bc7bafd4bf1864e60c8a1dfba70448567c82e22f0ec7fd5efee29436e5f"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "NEWS",
+      "bytes": 39511,
+      "sha256": "13074270e4c4344db767f3fa0ffaec576be88dacd86667888728cf9ca89e0929"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "README.md",
+      "bytes": 1686,
+      "sha256": "5ffee12a48cf14c0df7a19d7f91d402a00ccc3337696bef308ae4bd304cc0999"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "aclocal.m4",
+      "bytes": 92290,
+      "sha256": "f65fdeffecb54ede9c0768ffba319aaa1681c6804cd615587dda6e09ccd34180"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "common/Makefile.am",
+      "bytes": 2820,
+      "sha256": "cb791c0eef6e6c90370e42a1c1251e03c78b8b2e5fa895a03fbe736825e46ee6"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "common/Makefile.in",
+      "bytes": 39717,
+      "sha256": "e9468519d68b32dc5ef13cc2e708e72218ced6e4e81c0381e4b6822445fea480"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "common/xfpm-brightness-polkit.c",
+      "bytes": 5828,
+      "sha256": "869888db2e283691fecf064302eabf459a7c0109f4c0e91fcfc043c3ac0e16ba"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "common/xfpm-brightness-polkit.h",
+      "bytes": 1202,
+      "sha256": "b3cae25f5ed8a9a5a806aba6ed6307d1de0f08bea177547d9adfda28f57a94e2"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "common/xfpm-brightness-x11.c",
+      "bytes": 7526,
+      "sha256": "b01ee2511a9dfe9fe9a0abe49d766c404e7cdaa8bfa95977e91956fea01a4aaa"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "common/xfpm-brightness-x11.h",
+      "bytes": 1178,
+      "sha256": "d7cf9af2264eae29946b0e531a33bc5d2da7db37f13cc7aaf5571dffc2a0a0be"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "common/xfpm-brightness.c",
+      "bytes": 7746,
+      "sha256": "44de5a0d6363ff95b6d39c27ca4ea258a4954fde96c6735a98e68b3c0c65aa68"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "common/xfpm-brightness.h",
+      "bytes": 2776,
+      "sha256": "b8d1451e9857ecba2db54c403ccfc8c9d43143d9c312c6507cb3815a78bc7dd6"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "common/xfpm-common.c",
+      "bytes": 11362,
+      "sha256": "697f30ffd5e53d63a4f8f8a70bd0f2fbb01051eef0b06274835d4f78f48d6d2a"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "common/xfpm-common.h",
+      "bytes": 1520,
+      "sha256": "0ac7b51152d5f8a2064ae9329ecefe4b520d4b4c8130ca68fa31109de9ce069a"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "common/xfpm-config.h",
+      "bytes": 5672,
+      "sha256": "4af1336a73fe6bc5243d23f73d55e218b5df362b8cd6ed78711fd475304ade7a"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "common/xfpm-debug.c",
+      "bytes": 2647,
+      "sha256": "1cae0fb67d5c86ef2bb4951e5a76e9d09c77ef77f679975638f3750bea6aac1c"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "common/xfpm-debug.h",
+      "bytes": 2082,
+      "sha256": "2e947458c020df4cecb6de365fd2c196c0176bcea042558468a2a7fcac35edb6"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "common/xfpm-enum-glib.h",
+      "bytes": 2216,
+      "sha256": "5690d1249915ee4ec34b0373961edc1c7baa845113def839471b5f41ca7fd1e4"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "common/xfpm-enum-types.c",
+      "bytes": 4840,
+      "sha256": "9583644a33660b15606c81de768ba19654572949eb401bf01b2c879ac1681faf"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "common/xfpm-enum-types.h",
+      "bytes": 1087,
+      "sha256": "30a1b5efc1b317c87f2eef0d02277552fda24f77d2a08397590a094e484d8103"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "common/xfpm-enum.h",
+      "bytes": 1531,
+      "sha256": "058e4b714dcd59747e3dc81923169f7d994f003195628e2e68109f6947c91316"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "common/xfpm-icons.h",
+      "bytes": 1614,
+      "sha256": "5e8730bed2e187ff3bf14ecea2f3d52db45b536c9739b5ec13d87007ab6f1969"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "common/xfpm-power-common.c",
+      "bytes": 12891,
+      "sha256": "d58312d9e491a155087f6af663d8915753dc31dc8741c7f65ef478b807c61d37"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "common/xfpm-power-common.h",
+      "bytes": 2497,
+      "sha256": "06f1592d428267d10028e904a46abdfccd6913fced664643b36131d1e60d15fa"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "common/xfpm-ppd-common.c",
+      "bytes": 2407,
+      "sha256": "16acfcfd5b4d7691fbd7b4eadb4469229981b710268a66b047991512448eea2c"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "common/xfpm-ppd-common.h",
+      "bytes": 1062,
+      "sha256": "5ac33b370c46cf0202639eb9b02cb767899d318fc4af2a3740192573474c5913"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "compile",
+      "bytes": 8064,
+      "sha256": "92ed7feeda61ad958dc3c4cc4efd724e1414482f1cad60b74b09e0633a93dfd6"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "config.guess",
+      "bytes": 50850,
+      "sha256": "50205cf3ec5c7615b17f937a0a57babf4ec5cd0aade3d7b3cccbe5f1bf91a7ef"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "config.h.in",
+      "bytes": 8928,
+      "sha256": "8c0ef3acf67681f4376b2eec10155fe42da49338389b4fba6de50a84c22339bf"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "config.rpath",
+      "bytes": 18574,
+      "sha256": "b522487f9c47661d321367d133f3d41247dd16d435f2d4b9c643dee95bf65eee"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "config.sub",
+      "bytes": 39943,
+      "sha256": "26b852f75a637448360a956931439f7e818bf63150eaadb9b85484347628d1fd"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "configure",
+      "bytes": 846006,
+      "sha256": "f22221fcd7f596b12e281760e868f7f8529c8820a223cc4891eb6ee685cf4560"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "configure.ac",
+      "bytes": 11279,
+      "sha256": "0dc5e2efedc822a3e2195b6c1757e05294823e942651fbbd5a55008b87598eaa"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/Makefile.am",
+      "bytes": 46,
+      "sha256": "e8ad8a60d9f97caf216b89455e449251da2bcdb5b37f2fe44c19e7aaaa689ad2"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/Makefile.in",
+      "bytes": 23506,
+      "sha256": "4814b4ce4d804a52e385c80c3eda4a19c4927aac140d3f62346512748c9471a8"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/appdata/Makefile.am",
+      "bytes": 317,
+      "sha256": "961a4e0e146251289b80ce12bf6d24d67f0f6149371a88cb222cb8347d383a55"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/appdata/Makefile.in",
+      "bytes": 19704,
+      "sha256": "364c0e90a26579a57814a7b7b49dbb7854fec4256931f896bd09588772d79eb6"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/appdata/xfce4-power-manager.appdata.xml.in",
+      "bytes": 4152,
+      "sha256": "855b4528173d5beeabbbef8a281493d7530f9cd76dadd6d06a23a2bf39f4971b"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/128x128/Makefile.am",
+      "bytes": 135,
+      "sha256": "bcf9dbd4348ffe3ab214777cca02d358ebf1e61a5a7caa1c9a0739891d6da55c"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/128x128/Makefile.in",
+      "bytes": 19508,
+      "sha256": "3e9ac8d82f4e8193b9690e5d56c97d989b85cfb382f65debe087397657e9de8b"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/128x128/org.xfce.powermanager.png",
+      "bytes": 4800,
+      "sha256": "1331b9426e6fc67dbede86f9f95f13a807b10523abdf48567a3068f916c7b93c"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/16x16/Makefile.am",
+      "bytes": 133,
+      "sha256": "13865c43f3ce3e7693daf39759f4de44fc5d884924db2bf8f2862cf584de30d8"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/16x16/Makefile.in",
+      "bytes": 19500,
+      "sha256": "c6979ae0e414b539cce0fbcde9148142b0528b39ae8d0559c5c884fd108d69d3"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/16x16/org.xfce.powermanager.png",
+      "bytes": 735,
+      "sha256": "d7872eb3fcf34eb585587a26a6b04c0f1bce121b44a76df1f8b8d2f247f69ee8"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/24x24/Makefile.am",
+      "bytes": 133,
+      "sha256": "64d663ba02417a74f02acd14ca66a36854f04d78c67ee35d9dd86e244a6eed22"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/24x24/Makefile.in",
+      "bytes": 19500,
+      "sha256": "2eaa447022b1fa2c523c7dfa416e6567f3e81fd5a83c9f1bfcb1be5f0edfaa21"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/24x24/org.xfce.powermanager.png",
+      "bytes": 1183,
+      "sha256": "916d25f4dd18987390dc90589ce75ff492c1b41aaf1c9ae02e419ebe47bfe017"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/32x32/Makefile.am",
+      "bytes": 1164,
+      "sha256": "1be05640a543b98930276dd09f2e72cae63382cb0f6604724f7de136029218d3"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/32x32/Makefile.in",
+      "bytes": 21521,
+      "sha256": "47e6a4853e5296b0a9da296a304244723e57937001a2bfa943b26bfa3eb35818"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/32x32/ac-adapter.png",
+      "bytes": 2037,
+      "sha256": "feec9f616bd2e2b75492f5533903fb1b96c637646ee6c20f35106b9f543c2147"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/32x32/battery-caution-charging.png",
+      "bytes": 2589,
+      "sha256": "c719d1c7dc985be5efd4f8c12e9fe5a7837399766a4f1cb114df2a909c00a7e5"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/32x32/battery-caution.png",
+      "bytes": 1865,
+      "sha256": "920dedfb2584d34d9a04a3f71f51ac88d441d8edde05c2aeb1308a57fd50c91f"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/32x32/battery-empty-charging.png",
+      "bytes": 2577,
+      "sha256": "576e5f608c6164f20b69def98227eca74ba4113fcfa33020f9d20600dbe7a1af"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/32x32/battery-empty.png",
+      "bytes": 1275,
+      "sha256": "8988e166437c200e4de435ff096dab5a7bca3982502058e5080db330e6a843d1"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/32x32/battery-full-charged.png",
+      "bytes": 2268,
+      "sha256": "8527b306a568063fb9fb888fe3926bc696207356c381aeb1f8803bc633a27919"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/32x32/battery-full-charging.png",
+      "bytes": 2469,
+      "sha256": "562ec4bb9df028ef972e3ea10cee8d04c3e70104076bfb4d7c56147f07b84e6c"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/32x32/battery-full.png",
+      "bytes": 1223,
+      "sha256": "3f034dd1000cce6e8e0f2d7c1ea63bc3f510aaa16901111f41c9fec3bbeeb7c0"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/32x32/battery-good-charging.png",
+      "bytes": 2566,
+      "sha256": "81301dd6234eb4193c832e80fbab6ef9a43bf533e890c2c084af439f1fcee28c"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/32x32/battery-good.png",
+      "bytes": 1371,
+      "sha256": "17a555f35c0c5ace8452ae17d06ca8c219bc36d0111a43a2d5b8d71d2c8b5d97"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/32x32/battery-low-charging.png",
+      "bytes": 2599,
+      "sha256": "00a087823fc7779d237c729c803dfccdc4e715d4bd2b4793e6fa81c19121f673"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/32x32/battery-low.png",
+      "bytes": 1407,
+      "sha256": "21fc472e2892b6067e5da3557cfe5b52f657f99dacda6a1d5e00ee1702549cf7"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/32x32/battery-missing.png",
+      "bytes": 1561,
+      "sha256": "c44d3424e34093130e77f0db06c94b8c8fc318d9b5d11db51607b712db5bf30c"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/32x32/computer.png",
+      "bytes": 2013,
+      "sha256": "63916f71dc27a8ac54ff7f0293e279712d55cfe8f8e5fd560d7d66c2c7248831"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/32x32/input-keyboard.png",
+      "bytes": 972,
+      "sha256": "2e4f02b57646193c9fa41cc3bd74986ceeab1577ba7de356aabc274b5fe65153"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/32x32/input-mouse.png",
+      "bytes": 1793,
+      "sha256": "85021bba03e1237fe11eea0a2448842bf7fc36b5baf05978a5c821ddb536b37e"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/32x32/multimedia-player.png",
+      "bytes": 1240,
+      "sha256": "391e1620c2186efa3849ba21bc7f61ff724cf80e10cb99e8a324edd3b52a738c"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/32x32/org.xfce.powermanager.png",
+      "bytes": 1431,
+      "sha256": "c6b536350ccc6944584ceab36fc91f62540be9f5f9675cc275c6123076e6dc19"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/32x32/pda.png",
+      "bytes": 1059,
+      "sha256": "288778c1a3f5ccb0e5e07371795242195f68227427af220022065e8b9ba2d04a"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/32x32/phone.png",
+      "bytes": 1720,
+      "sha256": "3d85fe9a0cd70d6e80aa9ee1957437fa858f67237095df26e2eb409750d61e32"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/32x32/tablet.png",
+      "bytes": 1596,
+      "sha256": "34967b9dd26e79bd00973dc663d7a46e14f93693b70f43c4a3b5c23ef6b765a6"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/32x32/uninterruptible-power-supply.png",
+      "bytes": 1588,
+      "sha256": "0081e7cc3c1a1abece3704f7e7166a3dc40a8e89693d0a9703a4e8226fc59870"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/32x32/video-display.png",
+      "bytes": 1679,
+      "sha256": "7be137b02f1a62ae4d5131ee14afa1d4d1bb6763bdc0268808f7b854be48dd62"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/48x48/Makefile.am",
+      "bytes": 1246,
+      "sha256": "9ff5563ef09c97e148d2f40b8d9f0742205524779a982e570328601ac1d01fcc"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/48x48/Makefile.in",
+      "bytes": 21605,
+      "sha256": "66f5800fa558105adddb0c5ceadbe4af4bedae3e18b77c5e85171b3e1ec0787a"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/48x48/ac-adapter.png",
+      "bytes": 3249,
+      "sha256": "8b6bc859711db252f47cf69a97b757089f73484fd1e5c6e90ab93d89efe2579c"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/48x48/battery-caution-charging.png",
+      "bytes": 4589,
+      "sha256": "918424228019b637f52e1cb064c3dea600b71059c4e8580fda2370a19d973823"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/48x48/battery-caution.png",
+      "bytes": 3049,
+      "sha256": "e3b86aec2ecf58f32a6cd27c742c18492d1796cf1596ee6c9708b2411581204b"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/48x48/battery-empty-charging.png",
+      "bytes": 4459,
+      "sha256": "49d3ec3e37869a377bb0ee3b00d0a7bbca4122bf299cfe42772ce03e2999f7dd"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/48x48/battery-empty.png",
+      "bytes": 1969,
+      "sha256": "5c332c28a738e405f5ab8742ba1f379855300efe5753b817b3db6886779444d2"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/48x48/battery-full-charged.png",
+      "bytes": 3743,
+      "sha256": "fc4f8a4d45a1e194629cac73037961abcfd5d89724e27b9467105e27bf38388d"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/48x48/battery-full-charging.png",
+      "bytes": 4244,
+      "sha256": "cbb151679c097898adf384739f329cf9f28a75060674f144acc106be3b5a05d8"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/48x48/battery-full.png",
+      "bytes": 1854,
+      "sha256": "8f680eb53a7812accb4ff6706e42a9c37ee69cb088b3f9393c7ac9b2eaade679"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/48x48/battery-good-charging.png",
+      "bytes": 4497,
+      "sha256": "2776658af40dae18dadbd2268af1c6f53f72423c53a976d7c034e913023c63de"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/48x48/battery-good.png",
+      "bytes": 2125,
+      "sha256": "d0a54ad9b700b45507356a53a6e35213725d0bc8eab20bb0cb17f40a70aedab1"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/48x48/battery-low-charging.png",
+      "bytes": 4552,
+      "sha256": "71a7c76385acddadb66a4ad3c55bfd0a37977cfb3ce76fb8be081b7cd2ed5be9"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/48x48/battery-low.png",
+      "bytes": 2220,
+      "sha256": "7fc101430568c90142e09d0c6690fc3a32e2aef72e67bf209be99e653a052867"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/48x48/battery-missing.png",
+      "bytes": 2270,
+      "sha256": "8d92702a029e1b2a85ce170fa17f044c8af9d8cba45ef1bad706b93c77781840"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/48x48/computer.png",
+      "bytes": 3331,
+      "sha256": "f1cbb823d1dc6b4bb5f8c4e2281528f4ebb83825f66a52e3831383d589228663"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/48x48/display-brightness.png",
+      "bytes": 2212,
+      "sha256": "de21e0bf70f6049a247909be826d974a5fd6c0ffb4afadcf1d1cfbbb5d3e1b7e"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/48x48/input-keyboard.png",
+      "bytes": 1381,
+      "sha256": "fe8d1329406229e7363ba3a9f0a0a71b1fd76e234fba00930fb86b14392c6f35"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/48x48/input-mouse.png",
+      "bytes": 3016,
+      "sha256": "7b5cda0a189ac154317b7d3ee2c99e8c654541fbb2117d543985e81777895b50"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/48x48/keyboard-brightness.png",
+      "bytes": 1990,
+      "sha256": "35d201fe540b9939f7edc16965f27f91dbc3e4a04839c3c0d184e1d1cd7c4d8f"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/48x48/multimedia-player.png",
+      "bytes": 1902,
+      "sha256": "6f1466a67ee1b43aec145585cc74ce81f6ff50e67892253e5b766a7a774fdb8e"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/48x48/org.xfce.powermanager.png",
+      "bytes": 1829,
+      "sha256": "efb0b3e32e200240541ec0881c332868b8a8454745cf3306d84146ab605abc13"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/48x48/pda.png",
+      "bytes": 1728,
+      "sha256": "22d390321a382491d64fa2b70acb5167ba357abd24075f54ca950064952195d6"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/48x48/phone.png",
+      "bytes": 2765,
+      "sha256": "b3a4fa09d2636276631ec2820a01d81e95b1e4f36afb4ef7c443a6cf61a45b42"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/48x48/tablet.png",
+      "bytes": 2891,
+      "sha256": "5e7950770000517a0c76f698b27c2002c546cf6de2ff4ba5e8dd963d0fa223be"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/48x48/uninterruptible-power-supply.png",
+      "bytes": 2366,
+      "sha256": "3395e0a4ef150cb2f110accf71b6721846438defb9b84120d98a5abe31be0f81"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/48x48/video-display.png",
+      "bytes": 2405,
+      "sha256": "dbb6dd8d124a170806a2c51a48438e1e15808621b73b655e59a86bab66b84d4d"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/64x64/Makefile.am",
+      "bytes": 133,
+      "sha256": "6aec40760c1f5a65ff8c697e1401aa67c63b21e37b9b74d6f3346c6483b19838"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/64x64/Makefile.in",
+      "bytes": 19500,
+      "sha256": "9cdeb0e081b4c67fedf77b8c464ce2432f0d5d6715ce2f7aac4d944f8f4aa97f"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/64x64/org.xfce.powermanager.png",
+      "bytes": 2754,
+      "sha256": "6c1a7858b9fdc4b0a86706f7edc921f75af83c1f1c4e36cb46dc0902b7c90567"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/96x96/Makefile.am",
+      "bytes": 133,
+      "sha256": "d0cd75ca1fb4e0a585ec78f38e1de634deb5e9b5fac214b8e5af6ec03ec70795"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/96x96/Makefile.in",
+      "bytes": 19500,
+      "sha256": "e8650409d0ec4320ca7251d19e0a308a35a6c860c96b1c5e4c368c04443ff6a9"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/96x96/org.xfce.powermanager.png",
+      "bytes": 3888,
+      "sha256": "eeb8a5d7664ce05dde39dcb066575d9ab6e2587c458e2b3de6e3fdae63744175"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/Makefile.am",
+      "bytes": 549,
+      "sha256": "07cccf23131af08fb27b98361b20eb19726cb857d5c455e6930ac69c19337f31"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/Makefile.in",
+      "bytes": 24120,
+      "sha256": "362caa31d3af36fc2e8daa697121a81f7b1ae3905cab9db2202e7c9426cb95b5"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/Makefile.am",
+      "bytes": 2038,
+      "sha256": "c1061d5df208d0ef9cac5d60570e932b178a363ea54f7132c949cfecdd5646fb"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/Makefile.in",
+      "bytes": 22402,
+      "sha256": "794f181f720bde9282a9023a4067e88554d6f59b2d186f9bd991d893d994f2ca"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/ac-adapter-symbolic.svg",
+      "bytes": 6155,
+      "sha256": "fc506fa3cc3b4ecb4ac2303117bd254e230ddef3163c8e772247e03b480d17ec"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/ac-adapter.svg",
+      "bytes": 27830,
+      "sha256": "030aef71ef3592d139916bd65e96cdcebcd83b36f527dbf4a432e3c4ad81ecc8"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/battery-caution-charging-symbolic.svg",
+      "bytes": 7680,
+      "sha256": "78bb87a9b205c8b04a355a13162b75f9c718cac22db312eb37c00d25541ae5ae"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/battery-caution-charging.svg",
+      "bytes": 58152,
+      "sha256": "4f980abb846a6f137e994f30c844b5c89db1ddf9e93b1cafbb5341c68083b0d8"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/battery-caution-symbolic.svg",
+      "bytes": 5230,
+      "sha256": "d7dbc6a94e00cd40787f3b1780ad10c02427006a660815d2040646dc6e441808"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/battery-caution.svg",
+      "bytes": 37727,
+      "sha256": "35c6e645bff7f709c32dddcfef77e74814dc537e253f890e5837041cba122b0b"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/battery-empty-charging-symbolic.svg",
+      "bytes": 7483,
+      "sha256": "8898a2ffcec66f5466cdb083cb28a5b1a5d1921d8f62495929cce925896ae2e3"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/battery-empty-charging.svg",
+      "bytes": 51166,
+      "sha256": "06c884f5b0a1a59fd4a472fb219b1889941b6d5bd899ca29339c1cfd3ce61e55"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/battery-empty-symbolic.svg",
+      "bytes": 4488,
+      "sha256": "e835db99e7d427a17bb00c320eab516a9f608db7bad4636b708edd6c46cd51d2"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/battery-empty.svg",
+      "bytes": 25537,
+      "sha256": "97cf0b83cba72cf0a43750dcdcd311160559b43568f371dd71b16b7890755a07"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/battery-full-charged-symbolic.svg",
+      "bytes": 6155,
+      "sha256": "fc506fa3cc3b4ecb4ac2303117bd254e230ddef3163c8e772247e03b480d17ec"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/battery-full-charged.svg",
+      "bytes": 84609,
+      "sha256": "68dc731716d056f64c809973d5b07af8dec8277a4a6d982ac87ff6f37e3c0740"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/battery-full-charging-symbolic.svg",
+      "bytes": 5719,
+      "sha256": "fc276cb992ddf7b83a000ee393dd896c0dc8e808acccaa6975617b78430c6fff"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/battery-full-charging.svg",
+      "bytes": 87208,
+      "sha256": "aac0812385faf6d5d362756c80b33aaed33accba480390c4bfdcacae00bd2ae1"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/battery-full-symbolic.svg",
+      "bytes": 5274,
+      "sha256": "07356d90fbdac6bf3ea25284eb3bb28f5c437f6efc767444ee08fa690ef66d44"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/battery-full.svg",
+      "bytes": 31103,
+      "sha256": "a983e94dd962e878b56a74f8d48624114c37d5e6c4e0a844ceca0de05dfffb86"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/battery-good-charging-symbolic.svg",
+      "bytes": 7672,
+      "sha256": "1f0bfbe919ed9c2292da2d52544d701a8fe1676ebabccd08d5027fa1bfcf6b1b"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/battery-good-charging.svg",
+      "bytes": 58434,
+      "sha256": "4b4435f204d789523975b02fe048d65a8f6d640dc71afeb6eeb67d3170f45a15"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/battery-good-symbolic.svg",
+      "bytes": 4747,
+      "sha256": "3dd30329af84296317981ea1306c32ca97f7a7b229a2a05f6b428d4c7ff4e123"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/battery-good.svg",
+      "bytes": 32177,
+      "sha256": "6a9c1477a3b6be8e5e5c697c62afbbdcb37db1cdc7b0b13ab428b50a865dd3b2"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/battery-low-charging-symbolic.svg",
+      "bytes": 7656,
+      "sha256": "16ce81f1696f4387d89482c36f71b9a9a269a2652e0ab6ce3346484228eb9b89"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/battery-low-charging.svg",
+      "bytes": 58178,
+      "sha256": "4785494b49cdff038a4bbc23d022fcdf7e582e0970787b0229a2d1c33ba33e33"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/battery-low-symbolic.svg",
+      "bytes": 4603,
+      "sha256": "1392f9a3a0dccad70b3b95ab33630fe630dcf41e6dd5ea73885a45763c267c12"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/battery-low.svg",
+      "bytes": 32654,
+      "sha256": "2fbf9d85bd50c65304ba92d32d40259f6e220c0bae349708e5b3e45352e285e7"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/battery-missing-symbolic.svg",
+      "bytes": 6006,
+      "sha256": "3aa7ea0d6f85c318a1e50288a8290b3d847e3533fe80df87783c3d57d724fb35"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/battery-missing.svg",
+      "bytes": 33987,
+      "sha256": "f47aed822b71ad782eef0b84a285e785e039c1437f336f31a12ad77257ee3336"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/computer.svg",
+      "bytes": 331235,
+      "sha256": "73ecca48ab70d690036742c73143e6dd27504920c5ffcae2c093e62b20c7e269"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/display-brightness-symbolic.svg",
+      "bytes": 7038,
+      "sha256": "ba20e05c86a3cc2c51ed4a5c38551c891e2d80de9d1018da1da54967625e4437"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/display-brightness.svg",
+      "bytes": 18669,
+      "sha256": "ded0e7f8fc3660aacec53e2ab1f4fc0a60c514499c336fd7d8007677b9339e5b"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/keyboard-brightness-symbolic.svg",
+      "bytes": 5824,
+      "sha256": "8dfad3cd681804731f836416b207a23569a3f129111f14b18113550f593cafe4"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/keyboard-brightness.svg",
+      "bytes": 74125,
+      "sha256": "09d1f7605abe29c3b6a8a739b1c6b7da1562a1a3c279018f8d08e2dd9f1f364e"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/keyboard.svg",
+      "bytes": 296435,
+      "sha256": "f8761768060440b23684d3ed8b602fb9606b15bb6b01107f84ab422e30353f0d"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/mouse.svg",
+      "bytes": 54392,
+      "sha256": "47fcd85c9086775c82b2e506fd2010ef60670b4f874a0006cc1ddadfcb09acab"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/multimedia-player.svg",
+      "bytes": 65562,
+      "sha256": "cdd3b3f53bb805dc006432f95e544b1de12401c1a065dbb401fc5937d8f229ca"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/org.xfce.powermanager.svg",
+      "bytes": 8273,
+      "sha256": "0f7d12996de7123b46408f723e4fc5d65ceae2123ebdc361811da249b7206657"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/pda.svg",
+      "bytes": 14753,
+      "sha256": "a35485520f1a21832929ec1823707eeb839990095aca8ace8b2f8d69c05f5a4f"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/phone.svg",
+      "bytes": 188024,
+      "sha256": "c2444743c17e0f3f922984f3b07f08c6583e8d66272e22253e837d38b10f3b42"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/tablet.svg",
+      "bytes": 19925,
+      "sha256": "e26d3f4fb78247c2f7ea4b4dac5f9a5a1a82702df70aa158d94b2b280014d763"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/uninterruptible-power-supply.svg",
+      "bytes": 47387,
+      "sha256": "2a3f2cc9fe436540669b19c12afb49d70c030ce162226d72d0a9432efbc65ae2"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/icons/scalable/video-display.svg",
+      "bytes": 39467,
+      "sha256": "3ede98d7eefd3579ba730abc867f66d9bbcd0458d3ba4a2ba4adb5e48ea79889"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/interfaces/Makefile.am",
+      "bytes": 364,
+      "sha256": "be67d3ba725d8b18c3bfd3b7b51f099214b791f3afa4ee274042dc1b10269a04"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/interfaces/Makefile.in",
+      "bytes": 17774,
+      "sha256": "442bd2f0bdd9c77ab39d719844dd4b45ce457cbce215ba10137fc5c038305575"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/interfaces/xfpm-settings.ui",
+      "bytes": 111623,
+      "sha256": "32648c229ce5d3e847bf05e345130f8dbc5335b72c432dc57f57e4c112221fbe"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "data/interfaces/xfpm-settings_ui.h",
+      "bytes": 65104,
+      "sha256": "36131d5db50fc43cd733a769eb2585316012edf78953362e24b46c17bb4e7f9c"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "depcomp",
+      "bytes": 23700,
+      "sha256": "ac3ae010382a83144ff6ec1a4c368a3f16a14ea2b12751aa73ddfb548d931574"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "install-sh",
+      "bytes": 15442,
+      "sha256": "776876b3909b096439109a4c7642eb0f9100f6ba3fb42fa93d05351e50a0a7ef"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "libdbus/Makefile.am",
+      "bytes": 782,
+      "sha256": "b8a990ea263c35313f06d3523cc2c8db79cf5338ec86f27e9638c693c9513b87"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "libdbus/Makefile.in",
+      "bytes": 28583,
+      "sha256": "a4938edfca08ab127c021a596074de6fa1b5636f82f41fa41fea93ed72053a2a"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "libdbus/xfpm-dbus-marshal.c",
+      "bytes": 6032,
+      "sha256": "e929d1b573d85bedf3d2cf408dee6cbeaa319f4a9826cc2ecdd44d385f458389"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "libdbus/xfpm-dbus-marshal.h",
+      "bytes": 1465,
+      "sha256": "eed3b1bebadb74af7536b22e80279187c36fe093ace82af4412ddc3a4daa0796"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "libdbus/xfpm-dbus-marshal.list",
+      "bytes": 48,
+      "sha256": "531cbc8f174d82ee06368ba0f27f80c92c9e3122122d1ecdae6716f2e9635e2c"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "libdbus/xfpm-dbus-monitor.c",
+      "bytes": 13330,
+      "sha256": "38a96df00058727082cace351687bdf446bdc7fd714f171ff879978fa839b017"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "libdbus/xfpm-dbus-monitor.h",
+      "bytes": 3057,
+      "sha256": "d8e6f53a81ec561c30844efa84b41080904893cf7219a349a46c1f7e6b3f0579"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "libdbus/xfpm-dbus.c",
+      "bytes": 4589,
+      "sha256": "439f354f82f5828bc369138a0d9f3d8823353dc76e66df677c55c3a7787da715"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "libdbus/xfpm-dbus.h",
+      "bytes": 1238,
+      "sha256": "339ee814ffb53a7fd26c9ebb6c5beed723635f65ecd1dc1ee37be12f3015b2f3"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "ltmain.sh",
+      "bytes": 343541,
+      "sha256": "2edce8661f22be30e250ae223affc61f8df46825bff1e0063e1b8cd1b9a3fc55"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "m4/gettext.m4",
+      "bytes": 15859,
+      "sha256": "05781043516ad3ce11ac9a0302dae8f2b82f0cde1c2f6711467bc24251dc5a17"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "m4/iconv.m4",
+      "bytes": 9274,
+      "sha256": "ea7126a93d72d42024de92902b97595b3f298df0c102492e6e2048a60d7b23ae"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "m4/intlmacosx.m4",
+      "bytes": 2533,
+      "sha256": "c8a4436aa757d9eb81596b5300d0e165626b0fb0280c08f9cdb4c36f50d8262f"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "m4/lib-ld.m4",
+      "bytes": 3683,
+      "sha256": "bef6a690ec92c57c1d89d56f25a5644a8e08116dacaea7c8b4a8a519c23fa185"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "m4/lib-link.m4",
+      "bytes": 33059,
+      "sha256": "e4625bdea3e99a9cda6d8f914cb7e58bebfd5caa7475d2919344e6927e90ec9e"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "m4/lib-prefix.m4",
+      "bytes": 8466,
+      "sha256": "84e3d207d3380b82ac25a23e26dbea480bed7a66113409d230dc93293824a820"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "m4/libtool.m4",
+      "bytes": 324139,
+      "sha256": "3ab7a300db14a3aa7d1986dcec78ec21fbaaea614ca7d82c2f39a73ba0552c4a"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "m4/ltoptions.m4",
+      "bytes": 17520,
+      "sha256": "2b725d300784a63d5e71aaeac011e11b5b22f6f6017c29967085447632a7e0ae"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "m4/ltsugar.m4",
+      "bytes": 4395,
+      "sha256": "8a19df00dbbbb911d0e633d88e53c1bdce4b722469d43a105ed2d77e8a7b4dd8"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "m4/ltversion.m4",
+      "bytes": 714,
+      "sha256": "0275a2fb0b5f0cf402a9e03bfa99722da9f603ca03d81ba911ae7573558577dc"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "m4/lt~obsolete.m4",
+      "bytes": 6151,
+      "sha256": "e35bdbd17dcd0216a2b8a6148ffb5edb941e27f8f90eba8ba7c520043821af4e"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "m4/nls.m4",
+      "bytes": 1223,
+      "sha256": "6872d30fdef628a78aa715675b824ee76982f60b21713b3d64a17bf54b0dafe9"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "m4/po.m4",
+      "bytes": 18969,
+      "sha256": "abfd95d9a6eba788f8b816761b0312130218ac05c33cdf2788647345d9fe9e05"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "m4/progtest.m4",
+      "bytes": 3092,
+      "sha256": "d8666b6056cf0b428cc6a57e6decc7625afd0286bdbb3301b754da06fb941dc7"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "missing",
+      "bytes": 7733,
+      "sha256": "4f17c4a66ec5b8000d44573a576f6b5d9c0c84848e8fd1286f84a52f439db4e9"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "panel-plugins/Makefile.am",
+      "bytes": 46,
+      "sha256": "5dc4c4ddff80fe59469b6b69b8d53ec8c2334e8e82ad6bb9779e369e0fc1acfa"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "panel-plugins/Makefile.in",
+      "bytes": 23522,
+      "sha256": "6e6cb85d63eaae0ebb28dbc575e265d21e126885e9f9a8a647509b5e5c9278a4"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "panel-plugins/power-manager-plugin/Makefile.am",
+      "bytes": 80,
+      "sha256": "f477734df7a5e7279fc9413c15b5484d53470e893156b5280c1402257ca0aed7"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "panel-plugins/power-manager-plugin/Makefile.in",
+      "bytes": 23610,
+      "sha256": "bc93b72377e782c405fa40971a603a27a5aa2a17248844ec2631e5a816df5bac"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "panel-plugins/power-manager-plugin/power-manager-button.c",
+      "bytes": 56677,
+      "sha256": "718555e10116a63983352389970f174eb2b0a64486da641574e21b3179cdb062"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "panel-plugins/power-manager-plugin/power-manager-button.h",
+      "bytes": 2380,
+      "sha256": "27f94dae8f6e61f78131689f7f10d31044a796102974b1bdadca98afd959985c"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "panel-plugins/power-manager-plugin/scalemenuitem.c",
+      "bytes": 15727,
+      "sha256": "13314f999f0ef64dce037d7c52bfe44dc1b30354c240fe46c93bae26ca345134"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "panel-plugins/power-manager-plugin/scalemenuitem.h",
+      "bytes": 2939,
+      "sha256": "158fc43ddde78ebe6460eb174e18ad5993c6826a32baa4b182fa535a3e728ac8"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "panel-plugins/power-manager-plugin/xfce/Makefile.am",
+      "bytes": 2204,
+      "sha256": "1489bbc765f18cc680b2116ce3c7be00ef4b98f6c34b71e13e210d5864e9f9e0"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "panel-plugins/power-manager-plugin/xfce/Makefile.in",
+      "bytes": 34699,
+      "sha256": "2585e186413ffa3244f4e308fe93211040d57851fe1feb6718b12558d9756944"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "panel-plugins/power-manager-plugin/xfce/power-manager-plugin.desktop.in.in",
+      "bytes": 272,
+      "sha256": "f5af58f07c8234a8302fed7859981c34c4b8dcb9cb8dccfb4ba5f0a9640a3d53"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "panel-plugins/power-manager-plugin/xfce/xfce-power-manager-plugin.c",
+      "bytes": 10385,
+      "sha256": "ffce410fdbb233b1e8fae9f342392e15a7d93792b4d3e3f955fc1190d6d1b5ac"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/LINGUAS",
+      "bytes": 264,
+      "sha256": "953bb8fb5e32c7898b4b2e992e380ffd83e42ba0de0b049aacd5fe568903c6dc"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/Makefile.in.in",
+      "bytes": 17577,
+      "sha256": "ed85e3a2a4ce7157180b40ffab00bd8a24b4891c9ffc3e3bc94cb161d62e744c"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/Makevars",
+      "bytes": 3475,
+      "sha256": "9804428d8187e87bcc940ea00867d423bc511c720810a9c5c79a74b48aaecb72"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/POTFILES.in",
+      "bytes": 792,
+      "sha256": "cd58dc20608173146c7ebca4fdf26b8ff09a4d01a3eee03f078f231d2e6e98d0"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/Rules-quot",
+      "bytes": 2203,
+      "sha256": "01b364b311c593a1a80c02fe2dd68cbeff7014515f4d54b3bf62dc74370a1790"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/ar.gmo",
+      "bytes": 15664,
+      "sha256": "e49a33760abfeb8b87218c2d0fe1dc513b04c6af8303d2eb907bfcec08c37bcc"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/ar.po",
+      "bytes": 31281,
+      "sha256": "6ef8d6583f93852a91e6868b9389bdcd5723bfb1cd16ec423f0a57e38e9791c9"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/ast.gmo",
+      "bytes": 19039,
+      "sha256": "40643ac50c7e69a6ba45dd35b7ae9f281e684fc6988e3d303aec4a2998c38ea5"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/ast.po",
+      "bytes": 31215,
+      "sha256": "7ba99890725feca0b306111f3fdd83b009e9a16577bda0d82ff85ed0c40504a7"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/be.gmo",
+      "bytes": 20375,
+      "sha256": "0247ad2b478b07aba71be31788b97e4ff5666be1d6957cff92217278c5d06504"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/be.po",
+      "bytes": 34189,
+      "sha256": "374930051e0dca8d562b04324964506f89c7fda7ff27a0a44597b2b8acfb8540"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/bg.gmo",
+      "bytes": 25098,
+      "sha256": "a5cd0abd7fbecd7cc9923d80dceba2f40c398deccb61ff357709519b68d8196d"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/bg.po",
+      "bytes": 37535,
+      "sha256": "b223185e9482800bca41e54c77391b2bdf25b128b8c2eb85b7f365f12864a57d"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/boldquot.sed",
+      "bytes": 217,
+      "sha256": "33234736a58f1610c73e1c8c08faf1b2ef1397d878dd7d2cbd888ca0f2da4ffc"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/ca.gmo",
+      "bytes": 19592,
+      "sha256": "92e0144da6aa0b43be4e473b2a669dc3b97c29e1c71bb2f0b1a576cd84ff7e08"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/ca.po",
+      "bytes": 31849,
+      "sha256": "68a7dc3d8cfeb0ec8b7f5a71124433916806aaa6460af111a94955728628e35b"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/cs.gmo",
+      "bytes": 19591,
+      "sha256": "a810b2937dd5e8cbdfe3bb62fff4e30123ae7c635caaa298145f605ce33f6c03"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/cs.po",
+      "bytes": 32184,
+      "sha256": "6d0514bffc0aa641a7c7d7fe636e4783be35d07c08ef18663a840b6fdf5aaf26"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/da.gmo",
+      "bytes": 18459,
+      "sha256": "ddc9ab9d10f246cbc94e2c974540c5090d8b8f586b374f3046da7d0898f210a5"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/da.po",
+      "bytes": 30713,
+      "sha256": "a24b7a05747bd250aa9edf8089664b8f2de461206f031433a2092c2e5b1cf4fb"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/de.gmo",
+      "bytes": 19893,
+      "sha256": "8d4f1dc3c7c6f7ac85194715287f5905fe306cc06e4f169981b5a83f3e9f01ca"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/de.po",
+      "bytes": 32485,
+      "sha256": "b15ae5a6dd72e41753a750f54994b8aa1cf26f152aee1478b0f1fb76c9672ed2"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/el.gmo",
+      "bytes": 25635,
+      "sha256": "e237b44c7d7de179eb73720437d4c00c772a566df42495cf331708024cce3630"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/el.po",
+      "bytes": 38280,
+      "sha256": "bf091deafcba28c56e9d2dccc63cef3104b395ed8966c98a60ec728958288ed0"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/en@boldquot.header",
+      "bytes": 1337,
+      "sha256": "3b0b89aa6625c051e69cce1e341f973f62ca94aff62cbb36b4a452ce67eb261c"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/en@quot.header",
+      "bytes": 1203,
+      "sha256": "90e35325bf9b6b9562bd0882128ea4650b65c9389b35edf9ff534dc3a48e8bed"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/en_AU.gmo",
+      "bytes": 14459,
+      "sha256": "54114f0aa9d9a172c8c3e898ca5471f535fc4ddb50ebd4a615071db3fbadfbea"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/en_AU.po",
+      "bytes": 29008,
+      "sha256": "236496c0d422eb4a6ef2d44107213dcf7f85a022b5eca52bcea6d62ee75e1b85"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/en_CA.gmo",
+      "bytes": 15569,
+      "sha256": "1e4c1b002a7523220b9ac4639dbfb2de6cde5d96dfb3e4f5ca4308a0c232e1c0"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/en_CA.po",
+      "bytes": 29285,
+      "sha256": "2b0e4defd38f3f146978ab167d5b8216bd2f0f44a7b3999cb53cec94b65bd74b"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/en_GB.gmo",
+      "bytes": 18261,
+      "sha256": "9b2421958ccb4ed50398da548fcdcecb63be15d9346534fd7cc59da729483175"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/en_GB.po",
+      "bytes": 30490,
+      "sha256": "f73c8e59263d525a476eb97e923c42a6ee543455bdef9c7e733286fd61079ff9"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/es.gmo",
+      "bytes": 19995,
+      "sha256": "00a0cc26b32b680c2331d63be9d1f7e3cfce141a4078f585eb97cbc09a30992a"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/es.po",
+      "bytes": 32741,
+      "sha256": "fe9ee1cba7613964697490d61c28319fe2b2596288b9b7102e53cba660be1cca"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/et.gmo",
+      "bytes": 18435,
+      "sha256": "13d2f8fe7e56a1fa949e22979073745b8b396d2eec34f60c1e0f09f4e895ad24"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/et.po",
+      "bytes": 30681,
+      "sha256": "169b37af98b54a131b5c109b4d609da6841403ea6998e858fcfd1cbd726fe44a"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/eu.gmo",
+      "bytes": 18879,
+      "sha256": "a9c883b829aeffa194e31c3a78d38278e9bed32d18061c2e00e36a37e4f5ad81"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/eu.po",
+      "bytes": 31071,
+      "sha256": "34a1a859310bf6937f108031937365a208df4fec71e9b81c17e30e379b562bbe"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/fi.gmo",
+      "bytes": 16746,
+      "sha256": "418a8f3d44e1ca699411079804a42a6620c8357435ed8da04210dff8c0c638f6"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/fi.po",
+      "bytes": 30313,
+      "sha256": "403e0c3433fb5d8533671ba3e063a80df5d26d4b28ed7cdc08b999f8a70a7f24"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/fr.gmo",
+      "bytes": 20961,
+      "sha256": "7ce259b53084b7a8ea4aa42be71a4787d2215f925c5b37ef9435c9b964ee1a5c"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/fr.po",
+      "bytes": 33580,
+      "sha256": "b55364593ec719f3657ecd4535565a5a0c6a176fa783b32e1cd9795848943a93"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/gl.gmo",
+      "bytes": 19806,
+      "sha256": "628e1ad5f14342f08d67e78681d858d7991922c742febd6735b059453a076783"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/gl.po",
+      "bytes": 32042,
+      "sha256": "1aeff89c83ed3e81a8bf3db34ae4165ebeee9945299ec888d18f0f59c55c7434"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/he.gmo",
+      "bytes": 20381,
+      "sha256": "06388c856dc837391e61af65a1bd2a6f6bc385bc051e4dbafb0e4e3f54e35a95"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/he.po",
+      "bytes": 33063,
+      "sha256": "dc607e48b5bc326e47b0d8b9764ce7e7925f4f76df53f6ca68250cdd0a7191b9"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/hr.gmo",
+      "bytes": 15675,
+      "sha256": "230e9312339811523891cdb55471fc9a57f74d5c215aa1787d7e62b0f57f5edf"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/hr.po",
+      "bytes": 29998,
+      "sha256": "7fc7ec8a72bd4dde27fe5c930cab8f1f984dc26bbf6514eeadeac2c0ab718217"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/hu.gmo",
+      "bytes": 18270,
+      "sha256": "ef3d3f31ce19c2c3f2c70d8105248fb97623a74aff5f3a36b4bb1a19a0201f03"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/hu.po",
+      "bytes": 31578,
+      "sha256": "435f48cfcd941ee73c7ec2724964b75f24d89e756d3072d21c291f745eeb3d55"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/hy_AM.gmo",
+      "bytes": 19805,
+      "sha256": "5c69839cd21450f6f10aafc9ef3eaa6630da8759a57ce8bbe4da50ebfb2e47bd"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/hy_AM.po",
+      "bytes": 33885,
+      "sha256": "ab3fef559f9b42d96d9ce1575be58e5565a53a9cc66a13650d4c9a0681735b8d"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/hye.gmo",
+      "bytes": 19772,
+      "sha256": "d0d08b8d3178cba17cdb3f44e54bd2910b31c2c2a32418b1927215e10428060c"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/hye.po",
+      "bytes": 33951,
+      "sha256": "95109157af1e2d30a7ccfa540487686405ac8645164d41297342c0fdab7382cd"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/id.gmo",
+      "bytes": 15554,
+      "sha256": "3846297f61d4f7c12bb5b1ac672f435f652cda371fe6b0fda8ff4680938f09f8"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/id.po",
+      "bytes": 29443,
+      "sha256": "8ec7d3bc6180607bacb3194a03e8d16cf91769452baab02c6922db9fa7400826"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/ie.gmo",
+      "bytes": 12757,
+      "sha256": "99c5c5dfe079c182cc174a5464f9655d7c0973a63b87ccab7eaf3cbe10ca617d"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/ie.po",
+      "bytes": 28187,
+      "sha256": "7950bee6be1537d9ca0bade27ddb9822ecd3b14a198c54b723054f52a432c00a"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/insert-header.sin",
+      "bytes": 672,
+      "sha256": "73e650aeccc3ef0a7c2e1bbab934b0882b61f19569e96e4615d069dc50b6becd"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/is.gmo",
+      "bytes": 13346,
+      "sha256": "78a4222e6348810f9c15fae66be91aa7e4d1fba04e4d85c2a7694e5686f48e9d"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/is.po",
+      "bytes": 28808,
+      "sha256": "d92e834b7caa94cb3868aae7edca52fefb5fdfb615be25a41e322e28cf15e392"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/it.gmo",
+      "bytes": 19884,
+      "sha256": "b5e489185019c82b1332ca364f8b8c71cb943b05520301605fa1a1e8510283dc"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/it.po",
+      "bytes": 32395,
+      "sha256": "004e849ee3d668bcef92d2b68211aa99ce14e90dc738810af16f5d67fdbe8d03"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/ja.gmo",
+      "bytes": 20998,
+      "sha256": "c58623394e3286ea98824ed5ea7fb2f71148b1bb4b197c20c2701a652fa61cec"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/ja.po",
+      "bytes": 33222,
+      "sha256": "070bfffce797a56eff8850206d075b601269bcf56c5e211c825301b98de039db"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/kk.gmo",
+      "bytes": 24022,
+      "sha256": "0bebcace7f51fdf4ab57973ae8bb306f7d2bfe0986357020e6ff3d8b3659ac96"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/kk.po",
+      "bytes": 36133,
+      "sha256": "fad85d11153d02fa73b661b0e75dedfcdb76026a76d9da6fc0c66520a061c7d9"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/kn.gmo",
+      "bytes": 23145,
+      "sha256": "6f3bc055b35ed8c6a2504c3bf85f03a4f206ce090c66ed037258b82565c564ab"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/kn.po",
+      "bytes": 37877,
+      "sha256": "3ed96c1af5e01363dbd89f469b322ee0b8b565364703fa0c7c91af5d6f12eaeb"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/ko.gmo",
+      "bytes": 19894,
+      "sha256": "99598795a78264fb1508d53f189ebd1137c079b1fbbf233dcc3c9f803d65249b"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/ko.po",
+      "bytes": 32154,
+      "sha256": "80ebf00fe9083b2165280430375a0b49c59ed8673e3fa7c5a26beb102ac4535f"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/lt.gmo",
+      "bytes": 19534,
+      "sha256": "deadbd804330a5a876c929ea186ff25edfc48e7631cdff9f20402d67b767b4f2"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/lt.po",
+      "bytes": 31776,
+      "sha256": "877c7c7d6e215604de55d32c762a3e09fe63c176cc3103dc950b0d6f846790f6"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/ms.gmo",
+      "bytes": 15664,
+      "sha256": "e1ba697d7d8e88b97266300ca5cdf3dbfe4e5145ec90014f08f98afeb3aaff94"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/ms.po",
+      "bytes": 29279,
+      "sha256": "de2a4a5ca85ff89164ab209a9dec0cba7c76b2f9244887df1bcc6c38ffe1d6f3"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/nb.gmo",
+      "bytes": 18407,
+      "sha256": "3f11a0221fbe353a4ea5a098aa2074abb81216834e932fbb5ae19c6bb1ec9413"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/nb.po",
+      "bytes": 30722,
+      "sha256": "d488fb3bd6b5a0030b192f1f5ba1602b7fda473a2a69546b4ffdba37f31bb83d"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/nl.gmo",
+      "bytes": 19270,
+      "sha256": "90cd86d53ee0d2fe385d7639d55e0381b30c91c9e272382789a7f78081f16cad"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/nl.po",
+      "bytes": 31423,
+      "sha256": "fa9fa5bb947747b52eee4b69fb48cc001416a3b2d25c5d52f3aad92207ab5add"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/nn.gmo",
+      "bytes": 10163,
+      "sha256": "90d2a2e6fabd7fb5df9260bac6b093615d205debe6ccba65e10f0d9db16ccac3"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/nn.po",
+      "bytes": 27043,
+      "sha256": "47a222ecc52cc3ee7de78a58589f1fe7b537d4da769389e7ae13ce640ed383b4"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/oc.gmo",
+      "bytes": 19959,
+      "sha256": "51d79488bc8932bf6293520486c170b228c291be9a136d02ca192655ae57dfec"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/oc.po",
+      "bytes": 32164,
+      "sha256": "41704eb11045ad8da927a1a1ae706ee661701d5c1b8b5c317dcb7845ccaf3152"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/pa.gmo",
+      "bytes": 6767,
+      "sha256": "9a527dd501033c3d6b4182bbf225692f179a43d1950b7cc6784974a65350343e"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/pa.po",
+      "bytes": 21238,
+      "sha256": "417d03fd8fa2c43908831d19a057351f2e1bd67582da7b00bf0c65d9381481a6"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/pl.gmo",
+      "bytes": 20128,
+      "sha256": "6362a9fc989325937d5b0ec083bce0ca875f09c35d723f289c7a7c9bfc711921"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/pl.po",
+      "bytes": 32804,
+      "sha256": "03900a0b5a78d8ba22d00c3e4f598c99745d4006d5fc8b993aabde1175e3cbb5"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/pt.gmo",
+      "bytes": 19545,
+      "sha256": "1af6df75c8899754e25e92b9f2205efec91424b5c1e86fdbf023b8f96c0ac014"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/pt.po",
+      "bytes": 31956,
+      "sha256": "fe85db414f9ae366e5f8efc81a7c0f6d7b150dcb03019c945e38134cbcb291bc"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/pt_BR.gmo",
+      "bytes": 19754,
+      "sha256": "e57df546c92ea36a6be9617fd05d8dfc752cb01ed16791d2a16e3df3cd8d88da"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/pt_BR.po",
+      "bytes": 32328,
+      "sha256": "8f105168e7eac68b51b9185031c87633d65f5f9a00056f87a99d945c8047f6df"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/quot.sed",
+      "bytes": 153,
+      "sha256": "d19ab2cc69000c1206f1b8460952857f05d154158da8b89273ac2900a5c80ec0"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/remove-potcdate.sin",
+      "bytes": 432,
+      "sha256": "9a36cf3e93b6374521c81fa4f302350d3c04b95573f5570717284107689188e6"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/ro.gmo",
+      "bytes": 19873,
+      "sha256": "3ea4136e386573cfd69ede66e919654c287cdbc6c30d2c7c26de1aa876e263c9"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/ro.po",
+      "bytes": 32325,
+      "sha256": "002c7f6510342f44ae1b36f6036fee65964b69869ea02f9db446f2a936ce510d"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/ru.gmo",
+      "bytes": 24968,
+      "sha256": "9de40ce3cd99d927dc7d7ffd463c0994ddadfd369d98e11fed91a29635e47efc"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/ru.po",
+      "bytes": 37576,
+      "sha256": "757ff4313810b45469e8206a77c89edb8c310c6683e5502ee25c0e8029de487f"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/si.gmo",
+      "bytes": 9204,
+      "sha256": "2c52da97cc5ff44cc9a00ba6ee36d37418ed284e6ddc6be056f908a3dcb62748"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/si.po",
+      "bytes": 28496,
+      "sha256": "78569929821f7749914507e39312f21156d4fe1dc6bb23573413f45a25166c12"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/sk.gmo",
+      "bytes": 19319,
+      "sha256": "6a57df1119a7f9bf5e5d70537ebc0b26900b37a1cc588000ab11524194d89cbd"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/sk.po",
+      "bytes": 31794,
+      "sha256": "c7586bab1eb06a84a14734f0f0b77ade6bc52dc806cab7fb1285d7e17258d9c8"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/sl.gmo",
+      "bytes": 19091,
+      "sha256": "b70672a1f7752f27ab305a80944d925fd9ad7b3231a1d0a94c03ea15f71637c2"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/sl.po",
+      "bytes": 31490,
+      "sha256": "a5016ff387da57825db921236b24e36520d881325940a6a1f63a46878ceee0b7"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/sq.gmo",
+      "bytes": 19412,
+      "sha256": "601f08af45b8a69334ecc91cdcaf35c6ae1682ae05d34e5d52b818d9c8836afd"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/sq.po",
+      "bytes": 31615,
+      "sha256": "e283e8dff6525c025fbf6ad2c21d73623988ffcdf84cf33d48552492d0e57d8f"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/sr.gmo",
+      "bytes": 24006,
+      "sha256": "21078bb820d08454ed799f3a5b33ea3a3d58b16d5bf9d53bae965f90954acee1"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/sr.po",
+      "bytes": 36628,
+      "sha256": "408fc97ed5c9f95d1761334bfb556da109051f579e88803ab5b7c85f7e73483c"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/stamp-po",
+      "bytes": 10,
+      "sha256": "2cd8ec3de6a07e1fd39676100db57ba62372e820c19812fee55899f65746e192"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/sv.gmo",
+      "bytes": 18811,
+      "sha256": "e1b00552ad182e521b738df7b368242a86b3f78f88de0f9d3609ca6a0241a29a"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/sv.po",
+      "bytes": 31203,
+      "sha256": "fd197e4aaed2ad544120f08bce2445d12d4682b02b7e17c5d17030c1b5e280f1"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/te.gmo",
+      "bytes": 12330,
+      "sha256": "baaaddf60bc76650de1be1f5179d541b0303bc6e8c545ed4cb34835682489351"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/te.po",
+      "bytes": 31143,
+      "sha256": "afcedb76bf847c35f6b6f3c5ffaa40bb90ada11fb1d566f00e2250e23e753378"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/th.gmo",
+      "bytes": 24200,
+      "sha256": "1b7b32d984dffec193d0a80c2573840356876bd869890b629fe120d46785f948"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/th.po",
+      "bytes": 37888,
+      "sha256": "6bc37345f497370e7189262254702e393d94b4974b422b4680ad3dde63d738e7"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/tr.gmo",
+      "bytes": 18967,
+      "sha256": "7a473b1ee1eab95993ebd43b8a8ccc87bbdc810164ff3953865fa90fbcb9ca74"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/tr.po",
+      "bytes": 31670,
+      "sha256": "4f352eed17226d23f3a2c19dfef75cdc79273f225ddd05ca321bb576a4e135ef"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/ug.gmo",
+      "bytes": 9126,
+      "sha256": "9dc616879acdeb25739031576334f830172fa2b56688b3cd8860e6aa95790eff"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/ug.po",
+      "bytes": 28023,
+      "sha256": "2646db8df3849987d06d55dd75749f3c59632c86b20f91f00e0eee3b09867c36"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/uk.gmo",
+      "bytes": 24782,
+      "sha256": "f513be9f4f57c62a1e1d4bc7a7b57593f64a57648452aac8a84a16a423f82c16"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/uk.po",
+      "bytes": 37229,
+      "sha256": "972c9d43feacc162a2de8de1700230dc4f8aeda28c1f1ccdea6c95c6f16a5558"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/ur.gmo",
+      "bytes": 15262,
+      "sha256": "bfa43692f6e935b243f09c0b9c1b78a7e7600c5a20f0e291a3bcec57e1f9ca05"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/ur.po",
+      "bytes": 25710,
+      "sha256": "e69b5765d42f3296574d6f14fc99db1e058ec06cbf608077349e5b2c5a9d9bf0"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/ur_PK.gmo",
+      "bytes": 15262,
+      "sha256": "bfa43692f6e935b243f09c0b9c1b78a7e7600c5a20f0e291a3bcec57e1f9ca05"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/ur_PK.po",
+      "bytes": 25710,
+      "sha256": "e69b5765d42f3296574d6f14fc99db1e058ec06cbf608077349e5b2c5a9d9bf0"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/vi.gmo",
+      "bytes": 8224,
+      "sha256": "b01d7a045a81b0342210fe1bdc2d289c7deb8cbbe2af35a48b9b05e563c635ec"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/vi.po",
+      "bytes": 26870,
+      "sha256": "e7d4f8871cd57508d124fab80113028478086d2fe0395c2f0d9633d84a3326be"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/xfce4-power-manager.pot",
+      "bytes": 24998,
+      "sha256": "f824aa84bac2889eafc5fd1613ee87137e9cd2ca5ac67c34a0442ade582f7a86"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/zh_CN.gmo",
+      "bytes": 17566,
+      "sha256": "1d865c2fdf5942624cc5a97109526553b9fa1a4ef7426f756c79ac92f859b3bd"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/zh_CN.po",
+      "bytes": 30062,
+      "sha256": "9eeb3e831b9d921facf8bd28d2dc6f3d14847013916d3cf6f6eae6ff1848e83c"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/zh_HK.gmo",
+      "bytes": 7507,
+      "sha256": "783f356e3d40c0a0b7b31e8e70e27f6253c7827c4960a7c561e311baaf0ba5d5"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/zh_HK.po",
+      "bytes": 25993,
+      "sha256": "f4403a7e352a9439ab971a923d027a79949a408e6d5d43329fb15278035f3f02"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/zh_TW.gmo",
+      "bytes": 17537,
+      "sha256": "f59a5e88a876aa99f37bf95a7cfcc2e72a64bfffccf619903e2f04e90134e9c8"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "po/zh_TW.po",
+      "bytes": 29823,
+      "sha256": "08b8fdc78eef0400e78bec18b797d288fb4976ac303977a52baacd77c07d18ad"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "protocols/Makefile.am",
+      "bytes": 1961,
+      "sha256": "8eca9aabcc9be087e7d8be5182545c1092a1b2726b37c14c0f13aef9dea6ba60"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "protocols/Makefile.in",
+      "bytes": 32101,
+      "sha256": "936438614406bb9a2a9d53387f23348db928fd5db30f49b21b23e13de5fbb9dc"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "protocols/wlr-protocols/unstable/wlr-output-management-unstable-v1.xml",
+      "bytes": 25782,
+      "sha256": "890594ae68d47a441d47f34497e8e515f88de452b04615487ce97683c03ea9e1"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "protocols/wlr-protocols/unstable/wlr-output-power-management-unstable-v1.xml",
+      "bytes": 5597,
+      "sha256": "7ebd98f3449d246a57829e4b4dd9fbc3ef98e3dd42fa94ea102f14f490eb20de"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "settings/Makefile.am",
+      "bytes": 2172,
+      "sha256": "5e43cdaad3c87eab15dd01e58e1eeff4ba3a7618fee3445bf04eca6214e1f5d9"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "settings/Makefile.in",
+      "bytes": 42493,
+      "sha256": "ab74040ac80b6720bbf20e0311e3c6a87f826640bd03f09fafd1b961f630bd3f"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "settings/xfce-power-manager-dbus.c",
+      "bytes": 58592,
+      "sha256": "7f2b4e274d8d7eb3694e0d661ca945153e89f9a34c26282581481616b9a0f939"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "settings/xfce-power-manager-dbus.h",
+      "bytes": 8290,
+      "sha256": "bc25275d1f1701e0d4dfe9bc25c26cb10782a3e371e881e5518a696bf5355fba"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "settings/xfce4-power-manager-settings.1",
+      "bytes": 1959,
+      "sha256": "7a3d4dbf4067e22a88b20e95444681ebbd7d378c6212b1f253ac75903fac834f"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "settings/xfce4-power-manager-settings.desktop.in",
+      "bytes": 561,
+      "sha256": "aa7941d7fe3e4c1ae3e571c6031815b4e126cd357246886ae5aacf6b5fb8d03f"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "settings/xfpm-settings-app.c",
+      "bytes": 15502,
+      "sha256": "8d0ae28b474250af35496b73bb326b41482a7c9b167611e5865b7e9ef52ea110"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "settings/xfpm-settings-app.h",
+      "bytes": 2041,
+      "sha256": "db5b8d6f5c06aef146ef85aa0f39612a0d180b6b82b28ad1dd995c112425161e"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "settings/xfpm-settings-main.c",
+      "bytes": 1360,
+      "sha256": "f39d113c26de1a39072842fb8a675d8d936973de136bbbbac1dad26aec5e3c1d"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "settings/xfpm-settings.c",
+      "bytes": 61817,
+      "sha256": "b87568a5e62c60ad1e8607afa3de8aca7c83a4eab05cc9634cc252f4f3ba2370"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "settings/xfpm-settings.h",
+      "bytes": 2016,
+      "sha256": "6c265a5a79df42ceebd71fb0b474e721d9396d2adb089f4fbe20dd082c6de003"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/Makefile.am",
+      "bytes": 6132,
+      "sha256": "4cc2b2a43422da6cd80b853a0304a63f797453162eb169d381abc7434287f5a8"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/Makefile.in",
+      "bytes": 117375,
+      "sha256": "f87dca94d7722a22f0471e5f9d6efcc8f3b53a4042dbd40661971dd0d31c5b76"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/org.freedesktop.PowerManagement.Inhibit.c",
+      "bytes": 72312,
+      "sha256": "ff2dbbfcc92576e0b03de48846eef74dd8a2881d87b4e8580587fe1b5b70d3e2"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/org.freedesktop.PowerManagement.Inhibit.h",
+      "bytes": 10170,
+      "sha256": "3da2550b8869707626cfe992d97b373c55abfd63f1880d7699c86cba1d891697"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/org.freedesktop.PowerManagement.c",
+      "bytes": 117187,
+      "sha256": "b07adf74496a1e38ad7d1623e4ec24c7439a11b14b3e4336a5dd1c0f2f02e38c"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/org.freedesktop.PowerManagement.h",
+      "bytes": 14973,
+      "sha256": "821fa80ee076297b97d44dff2ffbc4b96ee453227baf1decdd08dc1c766b5e46"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/org.xfce.power.policy.in.in",
+      "bytes": 1783,
+      "sha256": "0be91fd7c77473885c2e4af51f377d5618a3131ec47abec1dcd9cd09fce81b5d"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfce-power-manager-dbus.c",
+      "bytes": 58592,
+      "sha256": "7f2b4e274d8d7eb3694e0d661ca945153e89f9a34c26282581481616b9a0f939"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfce-power-manager-dbus.h",
+      "bytes": 8290,
+      "sha256": "bc25275d1f1701e0d4dfe9bc25c26cb10782a3e371e881e5518a696bf5355fba"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfce4-power-manager.1",
+      "bytes": 2100,
+      "sha256": "08d64401800429ea4571faac17a0e627351828256902a89de77118d53143641c"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfce4-power-manager.desktop.in",
+      "bytes": 202,
+      "sha256": "42707b7b3c9261a1476fbf29ac61e6c5b2a07db45bebf5ba24fccbe52207f7f1"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-backlight-helper.c",
+      "bytes": 20390,
+      "sha256": "8d27ce6b02a198dabb0b3520fb47ba47c1bd11cb31a389b9207f2e3a6a57ce08"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-backlight.c",
+      "bytes": 20016,
+      "sha256": "2f7042fe493b847753d4cee239024573917b26e4c040b7ce6dfdc3ec5d3a7555"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-backlight.h",
+      "bytes": 1528,
+      "sha256": "9c2bd5147f001ac9d12dd2a17edad8b031ee9c97d213826fb0f0106a7b709979"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-battery.c",
+      "bytes": 14958,
+      "sha256": "13e1b8a1a5348aaa790ab40ce468479204bf404265a947769454c0820db1a5f1"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-battery.h",
+      "bytes": 2118,
+      "sha256": "6837133090df1feebceeb874a8b2576b1059588d1e8f7238b24fcd894d072fb6"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-button.c",
+      "bytes": 10091,
+      "sha256": "2d1c5a60902d206f0f9feedee4b2fa9cbf782f49fa8dea429723d3345d50ab7e"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-button.h",
+      "bytes": 1808,
+      "sha256": "3a672ca355393ad5e2dc006f10afb7e734b6c124d00b9b215458bca787ed681e"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-dpms-wayland.c",
+      "bytes": 9224,
+      "sha256": "f9d7e2733a31af5ecc77f2a4e98895fc4aaaf581920fbcf362dff79c4cad0284"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-dpms-wayland.h",
+      "bytes": 1192,
+      "sha256": "fa7f80dc60344b54451d5e4e468b5ee452abe463e8eaef673136d94bc52b12ef"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-dpms-x11.c",
+      "bytes": 4475,
+      "sha256": "8ff15177bed003e169062a0b1f2cbfd53b359755973f7a027b51727670b9e993"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-dpms-x11.h",
+      "bytes": 1156,
+      "sha256": "436d15023b3c92dd620d82aa7989faf42e56625fe664389ad0370faa36d1d6c5"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-dpms.c",
+      "bytes": 5178,
+      "sha256": "cc54a84b02b36f695bd8c9e78810ff4f715790fba3a8b50ba5c28cf8b99945d3"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-dpms.h",
+      "bytes": 1970,
+      "sha256": "7cb6cd989e5daaf5b6045b5aeabcd146a519379c07bb667a8c37db09066d1e3a"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-errors.c",
+      "bytes": 1881,
+      "sha256": "bbdf752e084871a1355d41fc80fc4697a140a846180d728948d5dd95b8934c97"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-errors.h",
+      "bytes": 1268,
+      "sha256": "a37e12e80f4bc53ac9a07e7ecaa552dd7377fa7179c5405aa4df26b2b56f4324"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-idle-wayland.c",
+      "bytes": 6709,
+      "sha256": "28acfff467b8d1646011a57ca6de69ddbb68b4e26c89ee560bc5471694f9cef7"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-idle-wayland.h",
+      "bytes": 1192,
+      "sha256": "d7133354cbe96f4185da7e05c3eb13fbea68ebcd8ec33f95b7e1b27ddcdc8541"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-idle-x11.c",
+      "bytes": 9366,
+      "sha256": "1958cef97996ace8ab7f66a73fc73e949ce70dcd8d8fe59069a1a53aa6b18da8"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-idle-x11.h",
+      "bytes": 1156,
+      "sha256": "6d24d795f9f14bd5b8f29b560715f2f446fe8072816aa7d270024bb8767f4642"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-idle.c",
+      "bytes": 4492,
+      "sha256": "c5347e75f81a4db57f9ca17e2b1768897b05b6c9d1f2503e825eea34a2bbe1d5"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-idle.h",
+      "bytes": 2065,
+      "sha256": "3ca4bb3779c3abac6aa0c8d60bf537a63b00544b181300409245b528f8c4b666"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-inhibit.c",
+      "bytes": 13379,
+      "sha256": "daa0703ff80d6e256b38ea6c4792f4e0828437c2719686f67fed7edc3822d276"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-inhibit.h",
+      "bytes": 1893,
+      "sha256": "a5a5340a8a7816128d9eb8c44ceb6dfe4013c8225cb7a8c60539828e3f19a790"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-kbd-backlight.c",
+      "bytes": 9947,
+      "sha256": "f7a5f09b6495610a7e17d71fe11c6b96fe3fb3d9d1e58e97d43cec6237653e0d"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-kbd-backlight.h",
+      "bytes": 1673,
+      "sha256": "fb5265d06e18264cca3d8c3aef9c4b0b12836ca158e817f91efe7f8eb6f06cdc"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-main.c",
+      "bytes": 13672,
+      "sha256": "aca721536162be3052a7af1e072474e7c4ac8ba93f7d3f3e505457175db48d17"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-manager.c",
+      "bytes": 40399,
+      "sha256": "d08a188dba5470edb814fea6f6c2a383fc68ad8da8875bbc4f6a252545700c52"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-manager.h",
+      "bytes": 1784,
+      "sha256": "61fa039af468543514274f8e7922ffe450e3f67a5082692f2b6e6e8964efdc79"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-marshal.c",
+      "bytes": 9074,
+      "sha256": "e65249b5fa22db02e5903775822e68177c5ee40789b1ffbef40f91be4e62f284"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-marshal.h",
+      "bytes": 2364,
+      "sha256": "bb6bdea5323b24140bd24f6cf44146ebdabfcfd9a32be5358089f7dc052657f3"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-marshal.list",
+      "bytes": 94,
+      "sha256": "5d4a934f89aef503209a146afc8be0a7977e5a2c45bdb5114ec48b1603df9516"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-notify.c",
+      "bytes": 10571,
+      "sha256": "82b44c6a41adff4487a2d04646e4d5a3f8218737e28070186f750c00a2d508dc"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-notify.h",
+      "bytes": 2892,
+      "sha256": "79010322cc49ab230e164da81a487d8770b7c1dd36de4d894c78cc0147c5fe53"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-pm-helper.c",
+      "bytes": 5314,
+      "sha256": "15218e4a0d88514474bd49e56f15d64b9359c7ddace62230ae33977e5227bde8"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-polkit.c",
+      "bytes": 11781,
+      "sha256": "2a88dcff3f2d6d98a52bb1aae1bf8e639440e872ec7f80e0ef80e29acef24008"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-polkit.h",
+      "bytes": 1622,
+      "sha256": "9c9422b69c0e73ae8d4601e960a27c9188b231a7dc4c5b4493df8dc1b98551e6"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-power.c",
+      "bytes": 59514,
+      "sha256": "97dc9c0e1d638a50e94cb12dcc01dbaabad071fbed2f37fed4007d0b63e190ea"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-power.h",
+      "bytes": 2375,
+      "sha256": "efe226de61457f1032d3c737ec725ba1736c8f22c6d3ee41239a69797c9edd94"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-ppd.c",
+      "bytes": 6815,
+      "sha256": "c196294b7f6eda6b72c06635f90385477163e916ba2ce66640d8a320ff0b1971"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-ppd.h",
+      "bytes": 1115,
+      "sha256": "d30bd848b484c17cad9e3803c9e92ddcda6fe7808d4edf3d93d1d840cdac9de3"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-suspend.c",
+      "bytes": 4595,
+      "sha256": "bf75d764dabb5fb436bd1d1d51c96ed0e27ed688528bbfead44fa84874d3349f"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-suspend.h",
+      "bytes": 1244,
+      "sha256": "3fde5b66c61be2841b12a61c2ed97af406d731f396832bfb75610008b6ad471f"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-xfconf.c",
+      "bytes": 28524,
+      "sha256": "bb6050bcc92dd5f60e00c96b9e519adf66d843c5fd979ea2f7f8d0ebda189e28"
+    },
+    {
+      "package": "xfce4-power-manager",
+      "path": "src/xfpm-xfconf.h",
+      "bytes": 1561,
+      "sha256": "254ab7638ecb221031cf4f6643a76810c2455a6d2f14b27847f0f14d3401e43d"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": ".clang-format",
+      "bytes": 1156,
+      "sha256": "46357a94c64b032eba67e9d8d8728344ff7024d760f2cca7cc54563c1673a615"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": ".gitlab-ci.yml",
+      "bytes": 79,
+      "sha256": "5260e1e5865899d20e24f5828f8da7c456db654116cdcc5e7d1c8f27d2b1a28b"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "AUTHORS",
+      "bytes": 234,
+      "sha256": "3a44904c2c836a35a1f0bdd0a582907990f0442bd1a280d4c4cef3478d86cc6a"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "COPYING",
+      "bytes": 18092,
+      "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "COPYING.LGPL",
+      "bytes": 26530,
+      "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "COPYING.LIB",
+      "bytes": 25383,
+      "sha256": "b7993225104d90ddd8024fd838faf300bea5e83d91203eab98e29512acebd69c"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "CPPLINT.cfg",
+      "bytes": 159,
+      "sha256": "058bf0466e4d6df41df7ae87d35814436ead71eefa6c70d42013798a446df962"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "NEWS",
+      "bytes": 21150,
+      "sha256": "207a7e3abc114d66477e62ad058fc1a61bcdec0ffb647e37fc51c40546b07b8d"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "README.md",
+      "bytes": 3261,
+      "sha256": "18fb8bc48c6d19bf854ca2bee3fcd6d74f172da429b9b4022f1198a3d0f45c0b"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "build-aux/bsdauth/test-build.c",
+      "bytes": 163,
+      "sha256": "54327b9bb2ef65f35be01b2f8572da83316f79ec47ceecb7b3945756f915a9ba"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "build-aux/pam/test-pam-strerror-1.c",
+      "bytes": 133,
+      "sha256": "6b7325b0aee5e4d367b9c4bb4ee6bf0a5749659c6a87993f739d222959b27dc6"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "build-aux/pam/test-pam-strerror-2.c",
+      "bytes": 183,
+      "sha256": "0e969b93354549a31afaa3c7c367d7d74561c6c95e70583ff9d8ca0ccc0afb1c"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "build-aux/pwent/test-dec-shadow-passwd.c",
+      "bytes": 322,
+      "sha256": "f93568faf3743726f7fae0b0464ff0ccbf1ca4195f8ca770e28770fa229a1362"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "build-aux/pwent/test-generic-shadow-passwd.c",
+      "bytes": 206,
+      "sha256": "8170ed62aa46a0d63531df798dabe6254406ee464324ec06919203cba39d7eab"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "build-aux/pwent/test-hp-shadow-passwd.c",
+      "bytes": 235,
+      "sha256": "8e1269b9e5d8a19977a03bbfdc8323df40c342a9bb6b00228df1e4c8d7e2098d"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "build-aux/pwent/test-sun-shadow-passwd.c",
+      "bytes": 249,
+      "sha256": "9bf458c727ba0b364291f2926919b49be675abacef683432de587546de7bb742"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "data/icons/128x128/org.xfce.ScreenSaver.png",
+      "bytes": 5451,
+      "sha256": "889ce61e8aa531375b24f97754ce0d8ab12e016cebc9d1909f3a6a1aa9ab18af"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "data/icons/16x16/org.xfce.ScreenSaver.png",
+      "bytes": 578,
+      "sha256": "9ae091f98a9b49e162ce8baeece3c4de167a3e9d957ca8ffbbf2605d21f9454f"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "data/icons/16x16/org.xfce.ScreenSaver.svg",
+      "bytes": 20209,
+      "sha256": "58883fb9815e720e77d6033b0541d21d9bb59652a41536abf61937511b0d8ab8"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "data/icons/24x24/org.xfce.ScreenSaver.png",
+      "bytes": 828,
+      "sha256": "fca4a5b55fc314a764b96935120fff020c0e9fb23796e60f0e51829e56c31df7"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "data/icons/24x24/org.xfce.ScreenSaver.svg",
+      "bytes": 18241,
+      "sha256": "e0a440c45ecb078450d2d01e3f7481eb2288bf1b06029279333b0f48ec9251e4"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "data/icons/32x32/org.xfce.ScreenSaver.png",
+      "bytes": 1024,
+      "sha256": "53b214ae9e6b95aeb3fd3e4c664ed78b2b164717d5023d9e9a2747c6edd40dd6"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "data/icons/32x32/org.xfce.ScreenSaver.svg",
+      "bytes": 9040,
+      "sha256": "e7635c02d71757ef0997a67ada63883664bdbb6469214ea2b595b4a6b70dc4ec"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "data/icons/48x48/org.xfce.ScreenSaver.png",
+      "bytes": 1594,
+      "sha256": "9063126589213d8984403d17f6d3a3762baace751f8b9fe323f1c40282ed8fc0"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "data/icons/48x48/org.xfce.ScreenSaver.svg",
+      "bytes": 9009,
+      "sha256": "c3c9ae2ac60d7926049ba84d07cebe627be718e10aeefc8b90e3f6dd580afebe"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "data/icons/meson.build",
+      "bytes": 424,
+      "sha256": "cbb515b20f0d5a52ae498d73b2ec2b16a095426ae62ff4fcfb32c14e319e3715"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "data/icons/scalable/org.xfce.ScreenSaver.svg",
+      "bytes": 14980,
+      "sha256": "8ea7bf8db7160ff9458af8884d589227bcb79221f741a0634efee8ed3190dbea"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "data/images/meson.build",
+      "bytes": 114,
+      "sha256": "6822f74e5e01a9097f6bfcca2f885bcdb55e6acb91caa86cb445a09cb1d28f9f"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "data/images/xfce-logo-white.svg",
+      "bytes": 6883,
+      "sha256": "429bd62a7e85c0ee7c1e6c9b77358ee14371f13f464111a846353406edeccfe5"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "data/meson.build",
+      "bytes": 2269,
+      "sha256": "4208267314b974f2cbe411f0392164d22f85870b5e790ba8252534f5b80395de"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "data/org.xfce.ScreenSaver.service.in",
+      "bytes": 83,
+      "sha256": "e44c952294128ced93cc74f0b81ee12e5264617201e1ece895b98fd4167b33a9"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "data/xfce4-screensaver-command.1",
+      "bytes": 2164,
+      "sha256": "c6a1d49c75f1810980d73e3281874aa6894386a6a78c148547091adeed64e14e"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "data/xfce4-screensaver-preferences.1",
+      "bytes": 1871,
+      "sha256": "504d241392829d3a6fea739b408e1e2c569e50495d54f3f06bfa473de4c01b72"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "data/xfce4-screensaver-preferences.desktop.in",
+      "bytes": 422,
+      "sha256": "ed75a0b76b6318e78bd26d1d5298d6f7b3ccb7cae95fe85d038d96e21f4a6c5e"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "data/xfce4-screensaver.1",
+      "bytes": 2346,
+      "sha256": "501392fba3c0a3640b8e52be63842a08908140b706660d0ecd774d5087ac501d"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "data/xfce4-screensaver.common-auth",
+      "bytes": 60,
+      "sha256": "ab52042d30b447fb10718a45f0b80d1faf5e2327cb1a7df9260ec22114744173"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "data/xfce4-screensaver.desktop.in",
+      "bytes": 150,
+      "sha256": "38f208576d137d011efc1843e3732c292c6a00aacba81fb081603953cc512c6a"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "data/xfce4-screensaver.system-auth",
+      "bytes": 61,
+      "sha256": "043b3a54dc39730e6fe7b2ff2cfa2747d92ebebce2833346bcb69bb5068a275b"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "data/xfce4-screensavers.menu",
+      "bytes": 488,
+      "sha256": "096989d0a6aed1f49df581270379837350a8a5174ae80373cb42457a4906b5fe"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "doc/config.xsl",
+      "bytes": 258,
+      "sha256": "5f9427345c45dcc25388d0aaeb79ecbea8b172e5e79577a44bbff4b80b1adef8"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "doc/dbus-interface.xml",
+      "bytes": 9913,
+      "sha256": "d2a13304d9867ec020a2797f39538d82069920ed8d1a2b498994fba869b60edb"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "doc/docbook.css",
+      "bytes": 192,
+      "sha256": "394118226916d68179e8b3c9e531c6495c92d509c025992fd30843e4b562a90b"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "doc/meson.build",
+      "bytes": 872,
+      "sha256": "0fad7c5c25569e4bcec90a9452f24523597627a215f39f9e7e11495db3624a1d"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "doc/xfce4-screensaver.xml.in",
+      "bytes": 718,
+      "sha256": "a6e64d739551869f640238356b505e70be9cf44b4c4cb2c9fd71ae7d566ac5fb"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "meson.build",
+      "bytes": 14059,
+      "sha256": "017a11fe6f2377b742fba636dca2031c048253435645814ac687a504259d2b6d"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "meson_options.txt",
+      "bytes": 1969,
+      "sha256": "a3f2fa14ed8aed8be4dc135245d9bb8b28303f53cbafadb853f383a3b3d17e62"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/LINGUAS",
+      "bytes": 228,
+      "sha256": "c17f7dba53102fd287c630da08fffcf611b422e3e349cb54c0556cb77e5a4fcc"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/POTFILES",
+      "bytes": 701,
+      "sha256": "e286dc7c862cfb37003a441918f8603500e8577baa27eff303d49afd16b35b04"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/be.po",
+      "bytes": 21330,
+      "sha256": "db30e7196b61ea690cb63305175515a964ff906f2d85e013e9299237fcf13e5e"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/bg.po",
+      "bytes": 23184,
+      "sha256": "577affb562e76295fd88ff99e953f17d216f58682b39e12f53188ecbe8dc0c9a"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/ca.po",
+      "bytes": 19387,
+      "sha256": "2888ef4e13af423807044a6bf637da7f090c48afc9828a452e8384ac6553d4bd"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/cs.po",
+      "bytes": 19238,
+      "sha256": "e0cb2d2a62bd62e7b2f18118b7aacd0c4fe7c0d141564bdd2163ec05d0db4abc"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/da.po",
+      "bytes": 18260,
+      "sha256": "fab26cfd842a48f740c195f05364032060aa3d7af793d7c78d937e186e9b8d9d"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/de.po",
+      "bytes": 19257,
+      "sha256": "dbd66e2983335e1c5aa875c0736eeb07f71ca52261123897a58032897a33d23a"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/el.po",
+      "bytes": 22356,
+      "sha256": "558ae9a33838b244cbe4069af0c34c8fc1c0bbc7d8f341b6d164a2dabc1b870f"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/en_AU.po",
+      "bytes": 17349,
+      "sha256": "932a755b5c7712e3451293689178d2993bf74cd3b32f960271c40a8d2d53abe6"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/en_CA.po",
+      "bytes": 17832,
+      "sha256": "e8684a951457b0acee9fc083f2da34f4a5d1257be71270f2c51d33c5521d037a"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/en_GB.po",
+      "bytes": 18119,
+      "sha256": "c36733e201e22c97d094be433c9ce0631027c2251c0a038a705349b9e45a1676"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/es.po",
+      "bytes": 19371,
+      "sha256": "56155dcd2754c43602ef4e3665a13a07cff2a7991ada48c4cc795202b5c52294"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/et.po",
+      "bytes": 18728,
+      "sha256": "32371cc8b95859da2f68867041422581101350ea762697a62591a029785e2dec"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/eu.po",
+      "bytes": 18907,
+      "sha256": "a30be07874b13524d1ccf982dc805df9edd4273e72774eae6041d7d24e6cc954"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/fi.po",
+      "bytes": 18538,
+      "sha256": "df29ae16b67183e5819d51efe2ce7b301220d8346432c213b31501c2e6e93648"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/fr.po",
+      "bytes": 20049,
+      "sha256": "57fae5be239ce02ef301a78c32e7209ea22a8d49e578d16a346698e19523db94"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/gl.po",
+      "bytes": 19272,
+      "sha256": "81d0484ec7f486234dc3c8a1c30bbfa21a38cb37bc1c72175f9b60cd44191f27"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/he.po",
+      "bytes": 19515,
+      "sha256": "1e1f6d3423592b52a3c892e449343157b76fa87ce0b443b5a986f332a4c53a83"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/hr.po",
+      "bytes": 16686,
+      "sha256": "5080a633a344025b598ca73d9d2d103f3e5d3689a3ed364ce1b414e9da2c3e33"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/hu.po",
+      "bytes": 19330,
+      "sha256": "944039b20f6268a475260bdbaf9a0e4950d64a437cfd7b63080473b9b4da2e7d"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/hy_AM.po",
+      "bytes": 20907,
+      "sha256": "b9ec97078e550fbf059bb5c6ac914d65e1325624d1d63d3d027e20622cf7cfd5"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/hye.po",
+      "bytes": 21032,
+      "sha256": "eb664c74144f408c81fc274f5aa709a3c000ddf3995d3208e1616235be492a24"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/id.po",
+      "bytes": 17923,
+      "sha256": "72a55893fbb409c90bfc402e96231ee8983b93e4c98a6765727050bffc64047d"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/is.po",
+      "bytes": 17661,
+      "sha256": "26d740136ec361fbfa12bdfe8bac34f37b3e07a2a370a93d1e9313c89a51a551"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/it.po",
+      "bytes": 19096,
+      "sha256": "d8211a3d7cc856b60be8d22e6fc6a2d42828e0827eccd99894c9865385cef271"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/ja.po",
+      "bytes": 20648,
+      "sha256": "08f1c3e587d143df36ecb99beec1465f1569ecfaa6bb7bc61bdf8bf14e81b2e5"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/kab.po",
+      "bytes": 16168,
+      "sha256": "8b024a350fb9b0bdba63d33208194660e51202e9c0662c14086b910a1f1590de"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/kk.po",
+      "bytes": 22257,
+      "sha256": "6e66282ae34d52d7271ddfa592de51d1a68ff44d42f708b0c98e5048d7dec64d"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/ko.po",
+      "bytes": 19308,
+      "sha256": "590d3b3fc1a2ce62c2801614406bdf5508067fbca4eee21f43f13e6e7aa2abc2"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/lt.po",
+      "bytes": 18968,
+      "sha256": "1f34ea6ccd0aeb05ec0cf693812ebb827c1225e65163da894b3583870baecae0"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/meson.build",
+      "bytes": 58,
+      "sha256": "d11296c08500ec611648b0ba1d2c90c10ebfc581702281bd5bc810c0fc3855a3"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/ms.po",
+      "bytes": 18008,
+      "sha256": "f37293218cd351d2c98459c490d1a8c69763a859ed9990cf1204cb5dab20a9cc"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/nb.po",
+      "bytes": 18320,
+      "sha256": "e04ad301ac65977183dbdd65ce2b82446825a6e95d82bbe4e419917ba9325343"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/nl.po",
+      "bytes": 19209,
+      "sha256": "bc4f2bdd2ac55fb139a115d671b3cb646345005ceea1b2719c60335a1d56a038"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/oc.po",
+      "bytes": 19283,
+      "sha256": "7b6247a96067a1190a3bc07cbea9f73e3637dc143d31e2809b54924d21252b93"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/pl.po",
+      "bytes": 18973,
+      "sha256": "480738c19acb118d703f272205cee44e76d8dae3dd2ca55b491e7b7e2ca33cae"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/pt.po",
+      "bytes": 19089,
+      "sha256": "c5b55d5ae70bab0842ae1f3f6b7e0f21cb3d54e23e506be3e0b49de01ee64350"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/pt_BR.po",
+      "bytes": 19180,
+      "sha256": "19fd7d20a21aa1c189e1af5fde99c112ee657e0d91979326a6623319a4a3a0f2"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/ro.po",
+      "bytes": 19314,
+      "sha256": "27d2c5d987d17586782153c33f5f2773429e1a4dbeb6fae4f7988dbeadea304c"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/ru.po",
+      "bytes": 22114,
+      "sha256": "a2c92c23e5a2788eb3cc078f7b43686eced3267ff8bf612fbe36bf21e1b07ab5"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/sk.po",
+      "bytes": 17046,
+      "sha256": "fa158cbdde08273ca7388c233b40600bc3463bc4fd414c5361ca6eaddd910cec"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/sl.po",
+      "bytes": 18462,
+      "sha256": "c882f9af733c90a1fc45d7feb7f10427f6424568cc0ae76249f0510dab5bb913"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/sq.po",
+      "bytes": 18689,
+      "sha256": "63913baff7832d60e498f383eeafbed60dfdcdf1092dbf6450e59f39262a9470"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/sr.po",
+      "bytes": 21707,
+      "sha256": "907b90df703c204a3e3ab94d779c88301b880d6780e01a576f341e725b11872e"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/sv.po",
+      "bytes": 18556,
+      "sha256": "2b6c482ee0b81591b956095e035cf26738f767e9c79e4d01c05b609ab15c29c6"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/th.po",
+      "bytes": 24982,
+      "sha256": "7893893495accad3c086b71460913c0e81ff17fa15eb7fb05e84f4e04d91382e"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/tr.po",
+      "bytes": 18811,
+      "sha256": "92dc00cb4818241c5db4b04201d0899b571c6f09637194717c26d943da7b7edc"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/ug.po",
+      "bytes": 21934,
+      "sha256": "e80675639d2fd1ec93908c5a83219a01d0a154b91f2e6d215ea9202167b9174a"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/uk.po",
+      "bytes": 22645,
+      "sha256": "dd773601793e3646056679e45661b0a634573794d13baf5153063280da0bb27a"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/vi.po",
+      "bytes": 19550,
+      "sha256": "682bea1685dd75540395b6c5a41d726b63f5afb1650c743b94727608c0546b8b"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/zh_CN.po",
+      "bytes": 17851,
+      "sha256": "99dc8fd43ecc300b175df83a54299911ed30a8c56c88cb970eb9839b57920741"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "po/zh_TW.po",
+      "bytes": 18065,
+      "sha256": "be6469a2cecb3e35650679d00459e962e2eb1632a8b127f98bb7461c3e91ab1b"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "protocols/ext-idle-notify-v1.xml",
+      "bytes": 4522,
+      "sha256": "1e4f45a04eed87b6cd886ae7c3422f68fa8e0cb67c735b8266690b75e4bcbffe"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "protocols/ext-session-lock-v1.xml",
+      "bytes": 16072,
+      "sha256": "a05df7d95c5e523e457037b3a149484e8064828cda66971f3c7caeb87d597a81"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "protocols/meson.build",
+      "bytes": 1490,
+      "sha256": "24f839521430f4901e2c8df59985663b4d20a441923967a885a05386eeda4e3b"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "savers/floaters.c",
+      "bytes": 41721,
+      "sha256": "fbe38e610db2f8e76c1060a3e8bddab3741903ee21a9d8d2fe28d59722eeccaa"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "savers/gs-theme-engine-marshal.list",
+      "bytes": 14,
+      "sha256": "3c46c527fdb4612dc6f028707bfb0d7fcba062889ce428d8303499c7668769e8"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "savers/gs-theme-engine.c",
+      "bytes": 4605,
+      "sha256": "0d3765100dc3915e3fd257a713c61ca9a471e246e78f42929240d51d1fa46dff"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "savers/gs-theme-engine.h",
+      "bytes": 3332,
+      "sha256": "a0b2a520b060009c0fce6bb85dfe5f8218a9263a752ef0e642e31d55a0e69919"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "savers/gste-popsquares.c",
+      "bytes": 12459,
+      "sha256": "663bbae1240b5338432d96fcf555bed35c0b69d482d4c566885dc9d5d6e1e148"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "savers/gste-popsquares.h",
+      "bytes": 1955,
+      "sha256": "593e01958600de2f59ced6e2f1ec6d9122403a1a4dfd220b833dc611cfb690e5"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "savers/gste-slideshow.c",
+      "bytes": 29634,
+      "sha256": "679a3106bfe1a13bfe58b6e745814fe889c13f4c6242558b6aeadb3677cbe615"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "savers/gste-slideshow.h",
+      "bytes": 2541,
+      "sha256": "2a54ece489abf80f1fa00cb95caa507e978d6b39051594dda7e6eacd395c3f37"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "savers/meson.build",
+      "bytes": 2395,
+      "sha256": "7d1e130307479cf80e40d85b3b51e7cbb09fb6b42095d4ee7d2434b2090eb6ef"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "savers/popsquares.c",
+      "bytes": 2881,
+      "sha256": "b11459066c150526bfbf4f6fbd457288edb57dbaf20967225f852cc0d4fa696c"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "savers/slideshow.c",
+      "bytes": 4797,
+      "sha256": "c163e8a55fb3da931fd3e271e573469b658c0c2f263d8ea8d8ad0f9bbfcfc699"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "savers/xdg-user-dir-lookup.c",
+      "bytes": 5202,
+      "sha256": "d5d8350915f1aaa72868fdf1a04f411733750640343e0e587602c6e399333fd6"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "savers/xdg-user-dir-lookup.h",
+      "bytes": 1454,
+      "sha256": "d1ab8045ff5ba58fb9b28f51643ccf9748ab7b8e009f887e6dda3f7349a3ea38"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "savers/xfce-floaters.desktop.in.in",
+      "bytes": 263,
+      "sha256": "77d30a76b8f9ee03222b290554339d8b6290cf768ba12156e1d39ab36e6a9d53"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "savers/xfce-personal-slideshow.desktop.in.in",
+      "bytes": 245,
+      "sha256": "6c471525a7284f618241fae235a553d301e0a3d494678b5a24d3a7b822733bce"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "savers/xfce-popsquares.desktop.in.in",
+      "bytes": 245,
+      "sha256": "5846266ebb9f02e41c183b4afa0e789b233e1cd25ec9cca9de757283defadd01"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/debug-screensaver.sh",
+      "bytes": 1408,
+      "sha256": "2502b2146efd755417b2bed1c0276fe0ed1a736b0db8db2bea3b48e65d2e4fee"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/gs-auth-bsdauth.c",
+      "bytes": 2403,
+      "sha256": "5d649f98d2fd9c1834f16310c28d7176a866e45bc6500627e677af0660583f1f"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/gs-auth-helper.c",
+      "bytes": 4702,
+      "sha256": "6766d0506171eaae8888339802e3af1f7a8dbd9e1816fb36027ddf66b85483d9"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/gs-auth-pam.c",
+      "bytes": 20346,
+      "sha256": "a55b5e76115ccc485d9abea0e3fa4b9ca3e55c47b77af49d5a90fa1149165bf3"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/gs-auth-pwent.c",
+      "bytes": 6517,
+      "sha256": "6903370d7cabe3347cd2506e3abbca22b6bb763a4b0155f0c8329cbae33962a3"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/gs-auth.h",
+      "bytes": 2179,
+      "sha256": "84ca7c4a61b77f6d61b19901913939995842e5b3bca388d248399ac5a167f0dd"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/gs-debug.c",
+      "bytes": 3768,
+      "sha256": "5f1c319d408de669d28416a4248285b222b891383260ea8eaf684dc2ce74379d"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/gs-debug.h",
+      "bytes": 2439,
+      "sha256": "9664438f32c68eeac3f685f52b44fe99da27e1db5fd6fb3bec1de42e93ce773e"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/gs-grab.c",
+      "bytes": 12259,
+      "sha256": "49580173ae494752b264cefcf717a862eb804a74433c19659bc65549813490a2"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/gs-grab.h",
+      "bytes": 2409,
+      "sha256": "d5c90dc9c69441d4b4fd7942a3807d362db6a0129b91e553f697b7d280c62b8e"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/gs-job.c",
+      "bytes": 14470,
+      "sha256": "9858fe7d8f86dfdecc6be71fca678907d88514c494fcdf83c1a7315e891421ea"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/gs-job.h",
+      "bytes": 2095,
+      "sha256": "af74badb02770ba8b6b2f8805706715b355f8fbb257193881686917263110c04"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/gs-listener-dbus.c",
+      "bytes": 74790,
+      "sha256": "de5687aeb1efc76d421922bb1de12c47afbc1e125abc001bee8764a97e1b2d29"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/gs-listener-dbus.h",
+      "bytes": 3137,
+      "sha256": "01d2b4b03f06809412207d399bc580f0363fc08f950e2507b136b0a3301e72ef"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/gs-listener-wayland.c",
+      "bytes": 10840,
+      "sha256": "a5f16fa8b72c0a2e2c4093b871ce195249cc50f33127f39e2c0fb3a563040865"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/gs-listener-wayland.h",
+      "bytes": 1099,
+      "sha256": "0cc50aad783543219a2521248f669560bdafdfd2260eaca296e9bf5d8fa813c7"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/gs-listener-x11.c",
+      "bytes": 10202,
+      "sha256": "c82ac1550a2d6994e01f3423fd574211f740742ef37d5baae71aef5208a62c0b"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/gs-listener-x11.h",
+      "bytes": 1893,
+      "sha256": "3952a7404cd81b11cca5ac91f9c0dcf8ddeac9f5f96f62699fd05a8fdc5e84f0"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/gs-listener.c",
+      "bytes": 4880,
+      "sha256": "d7d9c787f640f5f0ae637cbf5e82b95a5bcbf87b6d796e02afef34812b09a287"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/gs-listener.h",
+      "bytes": 1329,
+      "sha256": "6f33abad04cf1e26220337bbb10b28ed66939fc5743db26c2a6710bb4c19f1d8"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/gs-lock-plug.c",
+      "bytes": 58264,
+      "sha256": "ccd89d69cb5cc6ff8463fad953bbcfccca910136f58c608663dfff9ccaf6d248"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/gs-lock-plug.h",
+      "bytes": 2928,
+      "sha256": "50a565b738e1bd83a627a184b04998bb43fb504afc83f2a06d9788666e4d8458"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/gs-manager.c",
+      "bytes": 36204,
+      "sha256": "c79f3ca9c4aa263e6f9e0cddc14385cd554b086a230edff18e1ac0b6960faedd"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/gs-manager.h",
+      "bytes": 2890,
+      "sha256": "e999f074d3cb8edd601d63dc80025b3b2fc91f10c00a2eec4c8b17d096330fdf"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/gs-marshal.list",
+      "bytes": 67,
+      "sha256": "f363f47148f38603d4a47b9e3449950f81cbee885d617bd994dddc9af811e278"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/gs-monitor.c",
+      "bytes": 9006,
+      "sha256": "173fb7ae534f0f245a391b170a4010d24c25d83489f12b30297e61910dcaf54f"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/gs-monitor.h",
+      "bytes": 2135,
+      "sha256": "54b9a9b921a2a7af11be617972fd19262c7b1c0b895974c5839ec5169eeb5a22"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/gs-prefs.c",
+      "bytes": 18744,
+      "sha256": "07b4d4111fcac21955a9b9b77c9bdfa3c3087668b9c9b55e102bfdae4470d5d3"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/gs-prefs.h",
+      "bytes": 8554,
+      "sha256": "6b7662e4ee1c6ab43c25d7de994208228e32b4ea9725970f7ce65c700d4aac3d"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/gs-session-lock-manager.c",
+      "bytes": 9055,
+      "sha256": "6f69c63d080060b255778384e97dff4de01940a74cf1b4de5cca2e1f4d402091"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/gs-session-lock-manager.h",
+      "bytes": 1619,
+      "sha256": "c6bc99c39a2a9c58919c6c96cf58855872fa4edabfa05a696c0ea8cd80f5b831"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/gs-theme-manager.c",
+      "bytes": 8926,
+      "sha256": "f6e714a9010ab137edf57bd681d8f542ff032d6a8c690b27bf04eb0406d4abe2"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/gs-theme-manager.h",
+      "bytes": 2405,
+      "sha256": "b2e1d1c81842b4521048263438997e45e9867d83be19ad5af7f73aafa3f3f772"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/gs-window.c",
+      "bytes": 63605,
+      "sha256": "5fec2129f0217c7ff6e1d9d16a5d3c4878649a7aa6ba2121d41872a114e89c7f"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/gs-window.h",
+      "bytes": 3080,
+      "sha256": "5d215b01231f274253053e2f2ce4b19857b1363ee36efe733493a60607c924cd"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/meson.build",
+      "bytes": 5576,
+      "sha256": "f0fb8a323e1b77e9814c7bac1d5121ad79d515fd3f42121f248693f11fa91ff4"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/setuid.c",
+      "bytes": 7295,
+      "sha256": "7422402b2c3821372c4b3fb02691989473644c9df193b3888d40535e503491e9"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/setuid.h",
+      "bytes": 840,
+      "sha256": "7a993d132cb0939c1a721f72f0a6c5f2f97587049f5e57d2f77bfd53322902f5"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/subprocs.c",
+      "bytes": 2790,
+      "sha256": "032ac52e5fab36a5c5cd144fa276015c4a3556bab6f68ddb7cd8e1c5a42df065"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/subprocs.h",
+      "bytes": 948,
+      "sha256": "1a8564fc365599bf0b193ca59ef62b55e8ad09fb84a66313b310488c6f60c40e"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/test-passwd.c",
+      "bytes": 6405,
+      "sha256": "d1e010758b8d97622c8bb226bb2719e732b8a2ed3595fdc773a11062c4fe3506"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/test-window.c",
+      "bytes": 4991,
+      "sha256": "83bfc57dfc72002ae49212b5e42893c2fe9d734e03357b852b28ba7262b62d1a"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/xfce-bg.c",
+      "bytes": 59265,
+      "sha256": "8f455280b00d9a97754c882fda135e71a6fd1e6ec8f8313a6d54909b1bf9b74d"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/xfce-bg.h",
+      "bytes": 3203,
+      "sha256": "6184d7eeec411e04253c036499d3a521155b201ed601567d09a0dff2e4c5a60e"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/xfce-desktop-utils.c",
+      "bytes": 5598,
+      "sha256": "e17ca2521546403fc14b2b94fb8101fbc5fa3d83c84cba1c0513ef3c0527b004"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/xfce-desktop-utils.h",
+      "bytes": 2199,
+      "sha256": "b0a2867724d57c4e93cbad79639b7180a85d56eb49ffcf318fbb75a0ce9f6263"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/xfce4-screensaver-command.c",
+      "bytes": 10019,
+      "sha256": "2d330045bfa8bb57633afe304b6893f4df933ebf1b681b73af2fb97203571e8a"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/xfce4-screensaver-configure.py",
+      "bytes": 28440,
+      "sha256": "495cd1e951d693cd79d0a17ca245db6f8941b714e976f519991cf97f11bf3560"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/xfce4-screensaver-dialog.c",
+      "bytes": 15484,
+      "sha256": "88ee8a3009bbc72aac9c3b3ed53576a452fead5f549f05dadf612a092931b10c"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/xfce4-screensaver-dialog.css",
+      "bytes": 140,
+      "sha256": "d93f91ffb07496f53b2b4bc9997a2ba84fd79e87e630409bf0cbee8937b96821"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/xfce4-screensaver-dialog.ui",
+      "bytes": 20203,
+      "sha256": "9ec4c4dce36d7b090863557959839df231688c439709615c4417316203db958b"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/xfce4-screensaver-preferences.c",
+      "bytes": 69723,
+      "sha256": "f83085ce119f698ff2e7537de7bf43490910d8f41813ddd04674c74167f6555a"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/xfce4-screensaver-preferences.ui",
+      "bytes": 68956,
+      "sha256": "39e6a3bd41b2703f0b049c8ddbbbd51312fba6fb4b59677ef59dd3ca61f17ef1"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/xfce4-screensaver.c",
+      "bytes": 3743,
+      "sha256": "7eea11cf2aafa241993239324dbcc650e2539c26a60d1ed2e97f29553a753fa4"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/xfce4-screensaver.desktop.in",
+      "bytes": 206,
+      "sha256": "fe22ac8887f465e5ee0d279f77ced788101e941b1064a7831b2e470be1809f01"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/xfce4-screensaver.gresource.xml",
+      "bytes": 325,
+      "sha256": "fc9d676c3094fb8605e4dbbc7cbb00917dfebcb42f6ae4f12b24c9e069b91ffd"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/xfce4-screensaver.h",
+      "bytes": 1106,
+      "sha256": "4964a9d9555f53521413e7e7b6941b2ff5cf2b061bdae6a313420a0835c6881c"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/xfcekbd-indicator.c",
+      "bytes": 15634,
+      "sha256": "88f61773a7e553ed2b7725c4d2bc5174a5f410cb77774092d91e4d37588f151a"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "src/xfcekbd-indicator.h",
+      "bytes": 2499,
+      "sha256": "25f80556c0e99147c4c081816ed27c59d5aba2ff210dbd9415f9c9f0f15c9b82"
+    },
+    {
+      "package": "xfce4-screensaver",
+      "path": "xfce-revision.h.in",
+      "bytes": 367,
+      "sha256": "8ffa1ca711f2d7eb8f62d25c0857be3810d12fd89f9fcc2ef6d040c27a4ca178"
+    }
+  ]
+}

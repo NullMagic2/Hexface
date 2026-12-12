@@ -5766,11 +5766,11 @@
     },
     "tools/build_hexface.py": {
       "path": "tools/build_hexface.py",
-      "sha256": "614f5b6d9446bcc5d28b32c2457a0ef5f2577dac5b129d05fbee4cbe3993825f",
+      "sha256": "05ebe9b66c1486eac4a11edf903e7c3bbb8c8a6b0281ea744ab552e22a5cdbc0",
       "anchors": [
         {
           "text": "def prepare_sdk_cache",
-          "line": 40
+          "line": 44
         }
       ]
     },

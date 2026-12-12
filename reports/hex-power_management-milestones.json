@@ -1,0 +1,2429 @@
+{
+  "schema_version": 1,
+  "review_date": "2026-12-12",
+  "hextk_version": "0.5.0",
+  "hextk_git_head": "01a02d4ae0ebed9f44dfbe9918bf593cb1c1e4d1",
+  "desktop_name": "hex-power_management",
+  "scope": "One Rust package with separate power and lock services planned for X11 and Wayland. The shared settings reader is available. No running provider has been replaced.",
+  "baseline": [
+    {
+      "id": "xfce4-power-manager",
+      "directory": "xfce4-power-manager-4.20.1",
+      "version": "4.20.1",
+      "root": "hex-power_management/upstream/xfce4-power-manager-4.20.1",
+      "archive": "reference/downloads/xfce4-power-manager-4.20.1.tar.bz2",
+      "archive_sha256": "4fe18ef5f89c5ca9b96dde84dbd88ca7e36af1caf70ddd6429dc72128007edf7",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-power-manager/4.20/xfce4-power-manager-4.20.1.tar.bz2"
+    },
+    {
+      "id": "xfce4-screensaver",
+      "directory": "xfce4-screensaver-4.20.2",
+      "version": "4.20.2",
+      "root": "hex-power_management/upstream/xfce4-screensaver-4.20.2",
+      "archive": "reference/downloads/xfce4-screensaver-4.20.2.tar.xz",
+      "archive_sha256": "5032f60a31df5e50a80512e301b595be5ea6a6bd762cdd95cacc24cbd29a01d7",
+      "url": "https://archive.xfce.org/src/apps/xfce4-screensaver/4.20/xfce4-screensaver-4.20.2.tar.xz"
+    }
+  ],
+  "evidence": {
+    "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-manager.c": {
+      "path": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-manager.c",
+      "sha256": "d08a188dba5470edb814fea6f6c2a383fc68ad8da8875bbc4f6a252545700c52",
+      "anchors": [
+        {
+          "line": 840,
+          "text": "xfpm_manager_reserve_names (XfpmManager *manager)"
+        },
+        {
+          "line": 833,
+          "text": "xfpm_manager_release_names (XfpmManager *manager)"
+        },
+        {
+          "line": 1117,
+          "text": "xfpm_manager_dbus_get_config (XfpmManager *manager,"
+        },
+        {
+          "line": 1112,
+          "text": "xfpm_manager_dbus_restart (XfpmManager *manager,"
+        },
+        {
+          "line": 148,
+          "text": "xfpm_manager_system_bus_connection_changed_cb (XfpmDBusMonitor *monitor,"
+        },
+        {
+          "line": 470,
+          "text": "xfpm_manager_on_battery_changed_cb (XfpmPower *power,"
+        },
+        {
+          "line": 247,
+          "text": "xfpm_manager_button_pressed_cb (XfpmButton *bt,"
+        },
+        {
+          "line": 490,
+          "text": "xfpm_manager_get_systemd_events (XfpmManager *manager)"
+        },
+        {
+          "line": 305,
+          "text": "xfpm_manager_lid_changed_cb (XfpmPower *power,"
+        },
+        {
+          "line": 80,
+          "text": "xfpm_manager_show_tray_icon (XfpmManager *manager);"
+        },
+        {
+          "line": 391,
+          "text": "xfpm_manager_alarm_timeout_cb (XfpmIdle *idle,"
+        },
+        {
+          "line": 428,
+          "text": "xfpm_manager_set_idle_alarm_on_ac (XfpmManager *manager)"
+        },
+        {
+          "line": 211,
+          "text": "xfpm_manager_sleep_request (XfpmManager *manager,"
+        },
+        {
+          "line": 241,
+          "text": "xfpm_manager_reset_sleep_timer (XfpmManager *manager)"
+        }
+      ],
+      "package": "xfce4-power-manager",
+      "relative_path": "src/xfpm-manager.c",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-power-manager/4.20/xfce4-power-manager-4.20.1.tar.bz2"
+    },
+    "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-power.c": {
+      "path": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-power.c",
+      "sha256": "97dc9c0e1d638a50e94cb12dcc01dbaabad071fbed2f37fed4007d0b63e190ea",
+      "anchors": [
+        {
+          "line": 1426,
+          "text": "xfpm_power_dbus_get_on_battery (XfpmPower *power,"
+        },
+        {
+          "line": 1416,
+          "text": "xfpm_power_dbus_can_suspend (XfpmPower *power,"
+        },
+        {
+          "line": 829,
+          "text": "xfpm_power_get_power_devices (XfpmPower *power)"
+        },
+        {
+          "line": 896,
+          "text": "xfpm_power_device_removed_cb (UpClient *upower,"
+        },
+        {
+          "line": 170,
+          "text": "xfpm_power_check_power (XfpmPower *power,"
+        },
+        {
+          "line": 664,
+          "text": "xfpm_power_process_critical_action (XfpmPower *power,"
+        },
+        {
+          "line": 648,
+          "text": "xfpm_power_show_critical_action (XfpmPower *power,"
+        },
+        {
+          "line": 70,
+          "text": "xfpm_power_change_presentation_mode (XfpmPower *power,"
+        },
+        {
+          "line": 74,
+          "text": "xfpm_power_toggle_screensaver (XfpmPower *power);"
+        },
+        {
+          "line": 256,
+          "text": "xfpm_power_sleep (XfpmPower *power,"
+        },
+        {
+          "line": 1277,
+          "text": "xfpm_power_hybrid_sleep (XfpmPower *power,"
+        }
+      ],
+      "package": "xfce4-power-manager",
+      "relative_path": "src/xfpm-power.c",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-power-manager/4.20/xfce4-power-manager-4.20.1.tar.bz2"
+    },
+    "hexface-core/src/services/power.rs": {
+      "path": "hexface-core/src/services/power.rs",
+      "sha256": "5e6933b4511a4d8567e2d4e3dea8b5c94e258ecfd80a9cd870632c67834a9372",
+      "anchors": [
+        {
+          "line": 93,
+          "text": "pub fn discover(bus: &mut Bus, action: Operation) -> io::Result<SystemCapability> {"
+        }
+      ]
+    },
+    "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-xfconf.c": {
+      "path": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-xfconf.c",
+      "sha256": "bb6050bcc92dd5f60e00c96b9e519adf66d843c5fd979ea2f7f8d0ebda189e28",
+      "anchors": [
+        {
+          "line": 135,
+          "text": "xfpm_xfconf_load (XfpmXfconf *conf)"
+        }
+      ],
+      "package": "xfce4-power-manager",
+      "relative_path": "src/xfpm-xfconf.c",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-power-manager/4.20/xfce4-power-manager-4.20.1.tar.bz2"
+    },
+    "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-prefs.c": {
+      "path": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-prefs.c",
+      "sha256": "07b4d4111fcac21955a9b9b77c9bdfa3c3087668b9c9b55e102bfdae4470d5d3",
+      "anchors": [
+        {
+          "line": 297,
+          "text": "gs_prefs_load_from_settings (GSPrefs *prefs) {"
+        }
+      ],
+      "package": "xfce4-screensaver",
+      "relative_path": "src/gs-prefs.c",
+      "url": "https://archive.xfce.org/src/apps/xfce4-screensaver/4.20/xfce4-screensaver-4.20.2.tar.xz"
+    },
+    "hex-power_management/src/lib.rs": {
+      "path": "hex-power_management/src/lib.rs",
+      "sha256": "3f096915cce7953474403364014c5f8f0c11e1132caa299b3c8bd9ef0a941a7a",
+      "anchors": [
+        {
+          "line": 45,
+          "text": "pub fn read(address: &str) -> Result<Self, XfconfError> {"
+        },
+        {
+          "line": 73,
+          "text": "pub fn sleep_lock(&self) -> Result<SleepLockPreferences, XfconfError> {"
+        }
+      ]
+    },
+    "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-inhibit.c": {
+      "path": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-inhibit.c",
+      "sha256": "daa0703ff80d6e256b38ea6c4792f4e0828437c2719686f67fed7edc3822d276",
+      "anchors": [
+        {
+          "line": 118,
+          "text": "xfpm_inhibit_add_application (XfpmInhibit *inhibit,"
+        },
+        {
+          "line": 174,
+          "text": "xfpm_inhibit_connection_lost_cb (XfpmDBusMonitor *monitor,"
+        }
+      ],
+      "package": "xfce4-power-manager",
+      "relative_path": "src/xfpm-inhibit.c",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-power-manager/4.20/xfce4-power-manager-4.20.1.tar.bz2"
+    },
+    "hex-power_management/upstream/xfce4-power-manager-4.20.1/libdbus/xfpm-dbus-monitor.c": {
+      "path": "hex-power_management/upstream/xfce4-power-manager-4.20.1/libdbus/xfpm-dbus-monitor.c",
+      "sha256": "38a96df00058727082cace351687bdf446bdc7fd714f171ff879978fa839b017",
+      "anchors": [
+        {
+          "line": 135,
+          "text": "xfpm_dbus_monitor_name_owner_changed (XfpmDBusMonitor *monitor,"
+        }
+      ],
+      "package": "xfce4-power-manager",
+      "relative_path": "libdbus/xfpm-dbus-monitor.c",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-power-manager/4.20/xfce4-power-manager-4.20.1.tar.bz2"
+    },
+    "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-battery.c": {
+      "path": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-battery.c",
+      "sha256": "13e1b8a1a5348aaa790ab40ce468479204bf404265a947769454c0820db1a5f1",
+      "anchors": [
+        {
+          "line": 260,
+          "text": "xfpm_battery_refresh (XfpmBattery *battery,"
+        },
+        {
+          "line": 227,
+          "text": "xfpm_battery_check_charge (XfpmBattery *battery)"
+        },
+        {
+          "line": 201,
+          "text": "xfpm_battery_notify_state (XfpmBattery *battery)"
+        }
+      ],
+      "package": "xfce4-power-manager",
+      "relative_path": "src/xfpm-battery.c",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-power-manager/4.20/xfce4-power-manager-4.20.1.tar.bz2"
+    },
+    "hex-power_management/upstream/xfce4-power-manager-4.20.1/common/xfpm-power-common.c": {
+      "path": "hex-power_management/upstream/xfce4-power-manager-4.20.1/common/xfpm-power-common.c",
+      "sha256": "d58312d9e491a155087f6af663d8915753dc31dc8741c7f65ef478b807c61d37",
+      "anchors": [
+        {
+          "line": 128,
+          "text": "xfpm_battery_get_time_string (guint seconds)"
+        }
+      ],
+      "package": "xfce4-power-manager",
+      "relative_path": "common/xfpm-power-common.c",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-power-manager/4.20/xfce4-power-manager-4.20.1.tar.bz2"
+    },
+    "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-ppd.c": {
+      "path": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-ppd.c",
+      "sha256": "c196294b7f6eda6b72c06635f90385477163e916ba2ce66640d8a320ff0b1971",
+      "anchors": [
+        {
+          "line": 74,
+          "text": "xfpm_ppd_set_active_profile (XfpmPPD *ppd,"
+        }
+      ],
+      "package": "xfce4-power-manager",
+      "relative_path": "src/xfpm-ppd.c",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-power-manager/4.20/xfce4-power-manager-4.20.1.tar.bz2"
+    },
+    "hex-power_management/upstream/xfce4-power-manager-4.20.1/common/xfpm-ppd-common.c": {
+      "path": "hex-power_management/upstream/xfce4-power-manager-4.20.1/common/xfpm-ppd-common.c",
+      "sha256": "16acfcfd5b4d7691fbd7b4eadb4469229981b710268a66b047991512448eea2c",
+      "anchors": [
+        {
+          "line": 47,
+          "text": "xfpm_ppd_get_profiles (GDBusProxy *proxy)"
+        }
+      ],
+      "package": "xfce4-power-manager",
+      "relative_path": "common/xfpm-ppd-common.c",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-power-manager/4.20/xfce4-power-manager-4.20.1.tar.bz2"
+    },
+    "hex-power_management/upstream/xfce4-power-manager-4.20.1/common/xfpm-brightness.c": {
+      "path": "hex-power_management/upstream/xfce4-power-manager-4.20.1/common/xfpm-brightness.c",
+      "sha256": "44de5a0d6363ff95b6d39c27ca4ea258a4954fde96c6735a98e68b3c0c65aa68",
+      "anchors": [
+        {
+          "line": 74,
+          "text": "xfpm_brightness_new (void)"
+        },
+        {
+          "line": 168,
+          "text": "xfpm_brightness_set_step_count (XfpmBrightness *brightness,"
+        },
+        {
+          "line": 185,
+          "text": "xfpm_brightness_decrease (XfpmBrightness *brightness)"
+        }
+      ],
+      "package": "xfce4-power-manager",
+      "relative_path": "common/xfpm-brightness.c",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-power-manager/4.20/xfce4-power-manager-4.20.1.tar.bz2"
+    },
+    "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-backlight-helper.c": {
+      "path": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-backlight-helper.c",
+      "sha256": "8d27ce6b02a198dabb0b3520fb47ba47c1bd11cb31a389b9207f2e3a6a57ce08",
+      "anchors": [
+        {
+          "line": 485,
+          "text": "backlight_helper_get_best_backlight (void)"
+        }
+      ],
+      "package": "xfce4-power-manager",
+      "relative_path": "src/xfpm-backlight-helper.c",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-power-manager/4.20/xfce4-power-manager-4.20.1.tar.bz2"
+    },
+    "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-backlight.c": {
+      "path": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-backlight.c",
+      "sha256": "2f7042fe493b847753d4cee239024573917b26e4c040b7ce6dfdc3ec5d3a7555",
+      "anchors": [
+        {
+          "line": 228,
+          "text": "xfpm_backlight_button_pressed_cb (XfpmButton *button,"
+        },
+        {
+          "line": 144,
+          "text": "xfpm_backlight_show_notification (XfpmBacklight *backlight,"
+        },
+        {
+          "line": 93,
+          "text": "xfpm_backlight_dim_brightness (XfpmBacklight *backlight)"
+        },
+        {
+          "line": 202,
+          "text": "xfpm_backlight_reset_cb (XfpmIdle *idle,"
+        }
+      ],
+      "package": "xfce4-power-manager",
+      "relative_path": "src/xfpm-backlight.c",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-power-manager/4.20/xfce4-power-manager-4.20.1.tar.bz2"
+    },
+    "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-kbd-backlight.c": {
+      "path": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-kbd-backlight.c",
+      "sha256": "f7a5f09b6495610a7e17d71fe11c6b96fe3fb3d9d1e58e97d43cec6237653e0d",
+      "anchors": [
+        {
+          "line": 211,
+          "text": "xfpm_kbd_backlight_cycle (XfpmKbdBacklight *backlight)"
+        },
+        {
+          "line": 230,
+          "text": "xfpm_kbd_backlight_button_pressed_cb (XfpmButton *button,"
+        }
+      ],
+      "package": "xfce4-power-manager",
+      "relative_path": "src/xfpm-kbd-backlight.c",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-power-manager/4.20/xfce4-power-manager-4.20.1.tar.bz2"
+    },
+    "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-dpms.c": {
+      "path": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-dpms.c",
+      "sha256": "cc54a84b02b36f695bd8c9e78810ff4f715790fba3a8b50ba5c28cf8b99945d3",
+      "anchors": [
+        {
+          "line": 90,
+          "text": "refresh (XfpmDpms *dpms)"
+        },
+        {
+          "line": 181,
+          "text": "xfpm_dpms_set_inhibited (XfpmDpms *dpms,"
+        }
+      ],
+      "package": "xfce4-power-manager",
+      "relative_path": "src/xfpm-dpms.c",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-power-manager/4.20/xfce4-power-manager-4.20.1.tar.bz2"
+    },
+    "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-idle-x11.c": {
+      "path": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-idle-x11.c",
+      "sha256": "1958cef97996ace8ab7f66a73fc73e949ce70dcd8d8fe59069a1a53aa6b18da8",
+      "anchors": [
+        {
+          "line": 189,
+          "text": "event_filter_cb (GdkXEvent *gdkxevent,"
+        },
+        {
+          "line": 40,
+          "text": "xfpm_idle_x11_alarm_reset_all (XfpmIdle *idle);"
+        }
+      ],
+      "package": "xfce4-power-manager",
+      "relative_path": "src/xfpm-idle-x11.c",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-power-manager/4.20/xfce4-power-manager-4.20.1.tar.bz2"
+    },
+    "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-idle-wayland.c": {
+      "path": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-idle-wayland.c",
+      "sha256": "28acfff467b8d1646011a57ca6de69ddbb68b4e26c89ee560bc5471694f9cef7",
+      "anchors": [
+        {
+          "line": 48,
+          "text": "notification_idled (void *data, struct ext_idle_notification_v1 *notification);"
+        }
+      ],
+      "package": "xfce4-power-manager",
+      "relative_path": "src/xfpm-idle-wayland.c",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-power-manager/4.20/xfce4-power-manager-4.20.1.tar.bz2"
+    },
+    "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-listener-wayland.c": {
+      "path": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-listener-wayland.c",
+      "sha256": "a5f16fa8b72c0a2e2c4093b871ce195249cc50f33127f39e2c0fb3a563040865",
+      "anchors": [
+        {
+          "line": 44,
+          "text": "notification_resumed (void *data, struct ext_idle_notification_v1 *notification);"
+        },
+        {
+          "line": 263,
+          "text": "check_fullscreen_window (GSListenerWayland *listener) {"
+        }
+      ],
+      "package": "xfce4-screensaver",
+      "relative_path": "src/gs-listener-wayland.c",
+      "url": "https://archive.xfce.org/src/apps/xfce4-screensaver/4.20/xfce4-screensaver-4.20.2.tar.xz"
+    },
+    "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-dpms-x11.c": {
+      "path": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-dpms-x11.c",
+      "sha256": "8ff15177bed003e169062a0b1f2cbfd53b359755973f7a027b51727670b9e993",
+      "anchors": [
+        {
+          "line": 41,
+          "text": "xfpm_dpms_x11_set_timeouts (XfpmDpms *dpms,"
+        },
+        {
+          "line": 35,
+          "text": "xfpm_dpms_x11_set_mode (XfpmDpms *dpms,"
+        }
+      ],
+      "package": "xfce4-power-manager",
+      "relative_path": "src/xfpm-dpms-x11.c",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-power-manager/4.20/xfce4-power-manager-4.20.1.tar.bz2"
+    },
+    "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-dpms-wayland.c": {
+      "path": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-dpms-wayland.c",
+      "sha256": "f9d7e2733a31af5ecc77f2a4e98895fc4aaaf581920fbcf362dff79c4cad0284",
+      "anchors": [
+        {
+          "line": 54,
+          "text": "power_failed (void *data, struct zwlr_output_power_v1 *wl_power);"
+        },
+        {
+          "line": 104,
+          "text": "monitor_added (GdkDisplay *display,"
+        }
+      ],
+      "package": "xfce4-power-manager",
+      "relative_path": "src/xfpm-dpms-wayland.c",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-power-manager/4.20/xfce4-power-manager-4.20.1.tar.bz2"
+    },
+    "hex-power_management/upstream/xfce4-power-manager-4.20.1/common/xfpm-common.c": {
+      "path": "hex-power_management/upstream/xfce4-power-manager-4.20.1/common/xfpm-common.c",
+      "sha256": "697f30ffd5e53d63a4f8f8a70bd0f2fbb01051eef0b06274835d4f78f48d6d2a",
+      "anchors": [
+        {
+          "line": 275,
+          "text": "xfpm_is_multihead_connected (GObject *_lifetime)"
+        }
+      ],
+      "package": "xfce4-power-manager",
+      "relative_path": "common/xfpm-common.c",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-power-manager/4.20/xfce4-power-manager-4.20.1.tar.bz2"
+    },
+    "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-listener-dbus.c": {
+      "path": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-listener-dbus.c",
+      "sha256": "de5687aeb1efc76d421922bb1de12c47afbc1e125abc001bee8764a97e1b2d29",
+      "anchors": [
+        {
+          "line": 1953,
+          "text": "gs_listener_dbus_acquire (GSListenerDBus *listener,"
+        },
+        {
+          "line": 955,
+          "text": "listener_ref_entry_remove_for_connection (GSListenerDBus *listener,"
+        },
+        {
+          "line": 346,
+          "text": "listener_check_throttle (GSListenerDBus *listener) {"
+        },
+        {
+          "line": 503,
+          "text": "add_sleep_inhibit (GSListenerDBus *listener) {"
+        },
+        {
+          "line": 1463,
+          "text": "listener_dbus_handle_system_message (DBusConnection *connection,"
+        },
+        {
+          "line": 1725,
+          "text": "reinit_dbus (gpointer user_data) {"
+        }
+      ],
+      "package": "xfce4-screensaver",
+      "relative_path": "src/gs-listener-dbus.c",
+      "url": "https://archive.xfce.org/src/apps/xfce4-screensaver/4.20/xfce4-screensaver-4.20.2.tar.xz"
+    },
+    "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/xfce4-screensaver-command.c": {
+      "path": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/xfce4-screensaver-command.c",
+      "sha256": "2d330045bfa8bb57633afe304b6893f4df933ebf1b681b73af2fb97203571e8a",
+      "anchors": [
+        {
+          "line": 154,
+          "text": "do_command (gpointer user_data) {"
+        }
+      ],
+      "package": "xfce4-screensaver",
+      "relative_path": "src/xfce4-screensaver-command.c",
+      "url": "https://archive.xfce.org/src/apps/xfce4-screensaver/4.20/xfce4-screensaver-4.20.2.tar.xz"
+    },
+    "hexface-core/src/services/saver.rs": {
+      "path": "hexface-core/src/services/saver.rs",
+      "sha256": "23abb3a75c92a48ab52d80093f567455fe263a48946dc89faa6ed25ba36e0b15",
+      "anchors": [
+        {
+          "line": 5,
+          "text": "pub enum Locker {"
+        },
+        {
+          "line": 71,
+          "text": "pub struct Inhibitors {"
+        }
+      ]
+    },
+    "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-listener-x11.c": {
+      "path": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-listener-x11.c",
+      "sha256": "c82ac1550a2d6994e01f3423fd574211f740742ef37d5baae71aef5208a62c0b",
+      "anchors": [
+        {
+          "line": 99,
+          "text": "check_fullscreen_window (GSListenerX11 *listener) {"
+        }
+      ],
+      "package": "xfce4-screensaver",
+      "relative_path": "src/gs-listener-x11.c",
+      "url": "https://archive.xfce.org/src/apps/xfce4-screensaver/4.20/xfce4-screensaver-4.20.2.tar.xz"
+    },
+    "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-theme-manager.c": {
+      "path": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-theme-manager.c",
+      "sha256": "f6e714a9010ab137edf57bd681d8f542ff032d6a8c690b27bf04eb0406d4abe2",
+      "anchors": [
+        {
+          "line": 246,
+          "text": "gs_theme_manager_lookup_theme_info (GSThemeManager *manager,"
+        }
+      ],
+      "package": "xfce4-screensaver",
+      "relative_path": "src/gs-theme-manager.c",
+      "url": "https://archive.xfce.org/src/apps/xfce4-screensaver/4.20/xfce4-screensaver-4.20.2.tar.xz"
+    },
+    "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-manager.c": {
+      "path": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-manager.c",
+      "sha256": "c79f3ca9c4aa263e6f9e0cddc14385cd554b086a230edff18e1ac0b6960faedd",
+      "anchors": [
+        {
+          "line": 271,
+          "text": "gs_manager_cycle (GSManager *manager) {"
+        },
+        {
+          "line": 181,
+          "text": "gs_manager_set_throttled (GSManager *manager,"
+        },
+        {
+          "line": 221,
+          "text": "activate_lock_timeout (gpointer user_data) {"
+        },
+        {
+          "line": 590,
+          "text": "manager_maybe_grab_window (GSManager *manager,"
+        },
+        {
+          "line": 925,
+          "text": "on_display_monitor_added (GdkDisplay *display,"
+        },
+        {
+          "line": 935,
+          "text": "on_display_monitor_removed (GdkDisplay *display,"
+        }
+      ],
+      "package": "xfce4-screensaver",
+      "relative_path": "src/gs-manager.c",
+      "url": "https://archive.xfce.org/src/apps/xfce4-screensaver/4.20/xfce4-screensaver-4.20.2.tar.xz"
+    },
+    "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-job.c": {
+      "path": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-job.c",
+      "sha256": "9858fe7d8f86dfdecc6be71fca678907d88514c494fcdf83c1a7315e891421ea",
+      "anchors": [
+        {
+          "line": 476,
+          "text": "gs_job_start (GSJob *job) {"
+        },
+        {
+          "line": 529,
+          "text": "gs_job_stop (GSJob *job) {"
+        }
+      ],
+      "package": "xfce4-screensaver",
+      "relative_path": "src/gs-job.c",
+      "url": "https://archive.xfce.org/src/apps/xfce4-screensaver/4.20/xfce4-screensaver-4.20.2.tar.xz"
+    },
+    "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-monitor.c": {
+      "path": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-monitor.c",
+      "sha256": "173fb7ae534f0f245a391b170a4010d24c25d83489f12b30297e61910dcaf54f",
+      "anchors": [
+        {
+          "line": 84,
+          "text": "listener_dbus_lock_cb (GSListenerDBus *listener, GSMonitor *monitor) {"
+        }
+      ],
+      "package": "xfce4-screensaver",
+      "relative_path": "src/gs-monitor.c",
+      "url": "https://archive.xfce.org/src/apps/xfce4-screensaver/4.20/xfce4-screensaver-4.20.2.tar.xz"
+    },
+    "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-grab.c": {
+      "path": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-grab.c",
+      "sha256": "49580173ae494752b264cefcf717a862eb804a74433c19659bc65549813490a2",
+      "anchors": [
+        {
+          "line": 334,
+          "text": "gs_grab_grab_root (GSGrab *grab,"
+        }
+      ],
+      "package": "xfce4-screensaver",
+      "relative_path": "src/gs-grab.c",
+      "url": "https://archive.xfce.org/src/apps/xfce4-screensaver/4.20/xfce4-screensaver-4.20.2.tar.xz"
+    },
+    "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-session-lock-manager.c": {
+      "path": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-session-lock-manager.c",
+      "sha256": "6f69c63d080060b255778384e97dff4de01940a74cf1b4de5cca2e1f4d402091",
+      "anchors": [
+        {
+          "line": 35,
+          "text": "lock_locked (void *data, struct ext_session_lock_v1 *lock);"
+        },
+        {
+          "line": 37,
+          "text": "lock_finished (void *data, struct ext_session_lock_v1 *lock);"
+        },
+        {
+          "line": 39,
+          "text": "surface_configure (void *data, struct ext_session_lock_surface_v1 *surface, uint32_t serial, uint32_t width, uint32_t height);"
+        }
+      ],
+      "package": "xfce4-screensaver",
+      "relative_path": "src/gs-session-lock-manager.c",
+      "url": "https://archive.xfce.org/src/apps/xfce4-screensaver/4.20/xfce4-screensaver-4.20.2.tar.xz"
+    },
+    "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-window.c": {
+      "path": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-window.c",
+      "sha256": "5fec2129f0217c7ff6e1d9d16a5d3c4878649a7aa6ba2121d41872a114e89c7f",
+      "anchors": [
+        {
+          "line": 294,
+          "text": "update_geometry (GSWindow *window) {"
+        }
+      ],
+      "package": "xfce4-screensaver",
+      "relative_path": "src/gs-window.c",
+      "url": "https://archive.xfce.org/src/apps/xfce4-screensaver/4.20/xfce4-screensaver-4.20.2.tar.xz"
+    },
+    "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-auth-pam.c": {
+      "path": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-auth-pam.c",
+      "sha256": "a55b5e76115ccc485d9abea0e3fa4b9ca3e55c47b77af49d5a90fa1149165bf3",
+      "anchors": [
+        {
+          "line": 243,
+          "text": "pam_conversation (int nmsgs,"
+        },
+        {
+          "line": 630,
+          "text": "gs_auth_verify_user (const char *username,"
+        }
+      ],
+      "package": "xfce4-screensaver",
+      "relative_path": "src/gs-auth-pam.c",
+      "url": "https://archive.xfce.org/src/apps/xfce4-screensaver/4.20/xfce4-screensaver-4.20.2.tar.xz"
+    },
+    "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/xfce4-screensaver-dialog.c": {
+      "path": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/xfce4-screensaver-dialog.c",
+      "sha256": "88ee8a3009bbc72aac9c3b3ed53576a452fead5f549f05dadf612a092931b10c",
+      "anchors": [
+        {
+          "line": 266,
+          "text": "do_auth_check (GSLockPlug *plug) {"
+        }
+      ],
+      "package": "xfce4-screensaver",
+      "relative_path": "src/xfce4-screensaver-dialog.c",
+      "url": "https://archive.xfce.org/src/apps/xfce4-screensaver/4.20/xfce4-screensaver-4.20.2.tar.xz"
+    },
+    "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-lock-plug.c": {
+      "path": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-lock-plug.c",
+      "sha256": "ccd89d69cb5cc6ff8463fad953bbcfccca910136f58c608663dfff9ccaf6d248",
+      "anchors": [
+        {
+          "line": 1167,
+          "text": "gs_lock_plug_enable_prompt (GSLockPlug *plug,"
+        },
+        {
+          "line": 408,
+          "text": "capslock_update (GSLockPlug *plug,"
+        },
+        {
+          "line": 202,
+          "text": "do_user_switch (GSLockPlug *plug) {"
+        }
+      ],
+      "package": "xfce4-screensaver",
+      "relative_path": "src/gs-lock-plug.c",
+      "url": "https://archive.xfce.org/src/apps/xfce4-screensaver/4.20/xfce4-screensaver-4.20.2.tar.xz"
+    },
+    "hex-power_management/upstream/xfce4-power-manager-4.20.1/settings/xfpm-settings-app.c": {
+      "path": "hex-power_management/upstream/xfce4-power-manager-4.20.1/settings/xfpm-settings-app.c",
+      "sha256": "8d0ae28b474250af35496b73bb326b41482a7c9b167611e5865b7e9ef52ea110",
+      "anchors": [
+        {
+          "line": 149,
+          "text": "get_config (XfpmPowerManager *manager,"
+        }
+      ],
+      "package": "xfce4-power-manager",
+      "relative_path": "settings/xfpm-settings-app.c",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-power-manager/4.20/xfce4-power-manager-4.20.1.tar.bz2"
+    },
+    "hex-power_management/upstream/xfce4-power-manager-4.20.1/settings/xfpm-settings.c": {
+      "path": "hex-power_management/upstream/xfce4-power-manager-4.20.1/settings/xfpm-settings.c",
+      "sha256": "b87568a5e62c60ad1e8607afa3de8aca7c83a4eab05cc9634cc252f4f3ba2370",
+      "anchors": [
+        {
+          "line": 1431,
+          "text": "xfpm_settings_dialog_new (XfconfChannel *channel,"
+        },
+        {
+          "line": 270,
+          "text": "sleep_value_changed_cb (GtkWidget *scale,"
+        },
+        {
+          "line": 300,
+          "text": "off_value_changed_cb (GtkWidget *scale,"
+        },
+        {
+          "line": 1051,
+          "text": "update_device_details (UpDevice *device)"
+        },
+        {
+          "line": 1696,
+          "text": "xfpm_settings_show_device_id (gchar *device_id)"
+        }
+      ],
+      "package": "xfce4-power-manager",
+      "relative_path": "settings/xfpm-settings.c",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-power-manager/4.20/xfce4-power-manager-4.20.1.tar.bz2"
+    },
+    "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/xfce4-screensaver-preferences.c": {
+      "path": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/xfce4-screensaver-preferences.c",
+      "sha256": "f83085ce119f698ff2e7537de7bf43490910d8f41813ddd04674c74167f6555a",
+      "anchors": [
+        {
+          "line": 271,
+          "text": "config_set_theme (const char *theme_id) {"
+        },
+        {
+          "line": 133,
+          "text": "config_set_lock_delay (gint32 timeout) {"
+        }
+      ],
+      "package": "xfce4-screensaver",
+      "relative_path": "src/xfce4-screensaver-preferences.c",
+      "url": "https://archive.xfce.org/src/apps/xfce4-screensaver/4.20/xfce4-screensaver-4.20.2.tar.xz"
+    },
+    "hex-power_management/upstream/xfce4-power-manager-4.20.1/panel-plugins/power-manager-plugin/power-manager-button.c": {
+      "path": "hex-power_management/upstream/xfce4-power-manager-4.20.1/panel-plugins/power-manager-plugin/power-manager-button.c",
+      "sha256": "718555e10116a63983352389970f174eb2b0a64486da641574e21b3179cdb062",
+      "anchors": [
+        {
+          "line": 152,
+          "text": "power_manager_button_update_label (PowerManagerButton *button,"
+        },
+        {
+          "line": 1426,
+          "text": "display_inhibitors (PowerManagerButton *button,"
+        },
+        {
+          "line": 1514,
+          "text": "brightness_set_level_with_timeout (PowerManagerButton *button)"
+        },
+        {
+          "line": 146,
+          "text": "power_manager_button_toggle_presentation_mode (GtkMenuItem *mi,"
+        }
+      ],
+      "package": "xfce4-power-manager",
+      "relative_path": "panel-plugins/power-manager-plugin/power-manager-button.c",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-power-manager/4.20/xfce4-power-manager-4.20.1.tar.bz2"
+    },
+    "hexface-session/system.rs": {
+      "path": "hexface-session/system.rs",
+      "sha256": "7b49727acfeaf5cd39b29fa54fb3b57a9058134213c2fb078f850bed64cfeea5",
+      "anchors": [
+        {
+          "line": 134,
+          "text": "pub fn dispatch(&mut self, observed: &SystemObservation) -> io::Result<()> {"
+        }
+      ]
+    },
+    "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-main.c": {
+      "path": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-main.c",
+      "sha256": "aca721536162be3052a7af1e072474e7c4ac8ba93f7d3f3e505457175db48d17",
+      "anchors": [
+        {
+          "line": 171,
+          "text": "xfpm_start (GDBusConnection *bus,"
+        }
+      ],
+      "package": "xfce4-power-manager",
+      "relative_path": "src/xfpm-main.c",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-power-manager/4.20/xfce4-power-manager-4.20.1.tar.bz2"
+    }
+  },
+  "behaviors": [
+    {
+      "id": "PM01",
+      "area": "M01 · Service ownership and shared settings",
+      "behavior": "Power service startup",
+      "priority": "P0",
+      "depends_on": [],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-manager.c",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-manager.c",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Start a session or launch a second instance",
+      "expected": "Claim both power service names once and release both on shutdown.",
+      "edge_cases": "Another power daemon owns only one of the names.",
+      "rust_plan": "Acquire both bus names without queueing and unwind partial registration on error.",
+      "acceptance": "Start two daemons and deny the second name. Check for leaked ownership.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Claim both power service names once and release both on shutdown."
+    },
+    {
+      "id": "PM02",
+      "area": "M01 · Service ownership and shared settings",
+      "behavior": "Power control interface",
+      "priority": "P0",
+      "depends_on": [
+        "PM01"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-manager.c",
+          "anchor": 2
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-manager.c",
+          "anchor": 3
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Query capabilities or restart the service",
+      "expected": "Expose manager configuration, version, restart and quit through the original D-Bus interface.",
+      "edge_cases": "A requester disconnects during restart.",
+      "rust_plan": "Bind manager handlers to the unique owner and encode the original response signatures.",
+      "acceptance": "Compare method signatures and restart with a client connected.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Expose manager configuration, version, restart and quit through the original D-Bus interface."
+    },
+    {
+      "id": "PM03",
+      "area": "M01 · Service ownership and shared settings",
+      "behavior": "Desktop power API",
+      "priority": "P0",
+      "depends_on": [
+        "PM01"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-power.c",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-power.c",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-core/src/services/power.rs",
+          "anchor": 0
+        }
+      ],
+      "trigger": "An application queries power status or requests sleep",
+      "expected": "Publish power source and permission checks. Recheck authorization before every action.",
+      "edge_cases": "A capability expires before dispatch.",
+      "rust_plan": "Route capability queries through Core and delegate authorized actions to the session manager.",
+      "acceptance": "Change permissions between a query and a simulated request.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Publish power source and permission checks. Recheck authorization before every action."
+    },
+    {
+      "id": "PM04",
+      "area": "M01 · Service ownership and shared settings",
+      "behavior": "Live configuration",
+      "priority": "P0",
+      "depends_on": [
+        "PM01"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-xfconf.c",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-prefs.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/lib.rs",
+          "anchor": 0
+        }
+      ],
+      "trigger": "An application edits a power or saver preference",
+      "expected": "Follow both Xfconf channels and preserve unknown values, defaults and administrator locks.",
+      "edge_cases": "Two lock preferences disagree or a value has the wrong type.",
+      "rust_plan": "Feed both channel subscriptions into the profile reader and retain the last valid revision.",
+      "acceptance": "Edit, reset and lock values on both channels. Restart the provider mid-edit.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "hextk-extension",
+      "comment": "Follow both Xfconf channels and preserve unknown values, defaults and administrator locks."
+    },
+    {
+      "id": "PM05",
+      "area": "M01 · Service ownership and shared settings",
+      "behavior": "Power inhibitors",
+      "priority": "P0",
+      "depends_on": [
+        "PM03"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-inhibit.c",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-inhibit.c",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "A client requests temporary protection from idle sleep",
+      "expected": "Track inhibitors by cookie and owner. Remove the correct requests on release or disconnect.",
+      "edge_cases": "A client sends an expired cookie twice.",
+      "rust_plan": "Index pending inhibitors by caller and track changes to each unique bus name.",
+      "acceptance": "Use overlapping requests from two clients and disconnect one.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Track inhibitors by cookie and owner. Remove the correct requests on release or disconnect."
+    },
+    {
+      "id": "PM06",
+      "area": "M01 · Service ownership and shared settings",
+      "behavior": "Provider recovery",
+      "priority": "P0",
+      "depends_on": [
+        "PM02",
+        "PM04",
+        "PM05"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-manager.c",
+          "anchor": 4
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/libdbus/xfpm-dbus-monitor.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "The system bus or a watched service changes owner",
+      "expected": "Discard obsolete subscriptions and refresh capabilities when the provider returns.",
+      "edge_cases": "A delayed callback arrives from an obsolete owner.",
+      "rust_plan": "Rebuild proxies and subscriptions when a provider changes identity.",
+      "acceptance": "Replace the service while requests are pending. Check for duplicate signals.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Discard obsolete subscriptions and refresh capabilities when the provider returns."
+    },
+    {
+      "id": "PM07",
+      "area": "M02 · Power sources and battery policy",
+      "behavior": "UPower inventory",
+      "priority": "P0",
+      "depends_on": [
+        "PM06"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-power.c",
+          "anchor": 2
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-power.c",
+          "anchor": 3
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "A power device appears or disappears",
+      "expected": "Enumerate supplies and peripherals and track live device changes without duplicates.",
+      "edge_cases": "A device disappears while its details are loading.",
+      "rust_plan": "Key device snapshots by object path and subscribe before taking the first inventory.",
+      "acceptance": "Remove and reattach an external battery during initial enumeration.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Enumerate supplies and peripherals and track live device changes without duplicates."
+    },
+    {
+      "id": "PM08",
+      "area": "M02 · Power sources and battery policy",
+      "behavior": "AC and battery state",
+      "priority": "P0",
+      "depends_on": [
+        "PM07"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-power.c",
+          "anchor": 4
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-manager.c",
+          "anchor": 5
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "The charger connects or disconnects",
+      "expected": "Update the active power source and select its policy exactly once per transition.",
+      "edge_cases": "A machine has no battery or multiple power supplies.",
+      "rust_plan": "Select policy from the latest UPower state and coalesce repeated reports.",
+      "acceptance": "Replay repeated AC signals and systems without batteries.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Update the active power source and select its policy exactly once per transition."
+    },
+    {
+      "id": "PM09",
+      "area": "M02 · Power sources and battery policy",
+      "behavior": "Charge estimates",
+      "priority": "P1",
+      "depends_on": [
+        "PM07"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-battery.c",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/common/xfpm-power-common.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "A device reports charge, state or time remaining",
+      "expected": "Show device type, charge, icon and estimated duration. Handle missing estimates.",
+      "edge_cases": "A device reports stale estimates or zero capacity.",
+      "rust_plan": "Map charge states to localized descriptions, icons and optional duration estimates.",
+      "acceptance": "Compare charging, discharging, unknown and fully charged devices.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Show device type, charge, icon and estimated duration. Handle missing estimates."
+    },
+    {
+      "id": "PM10",
+      "area": "M02 · Power sources and battery policy",
+      "behavior": "Low charge alerts",
+      "priority": "P1",
+      "depends_on": [
+        "PM08",
+        "PM09"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-battery.c",
+          "anchor": 1
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-battery.c",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Battery charge crosses a warning threshold",
+      "expected": "Send the appropriate alert and suppress duplicates until the battery recovers.",
+      "edge_cases": "Repeated threshold crossings could flood the user with alerts.",
+      "rust_plan": "Track per-device charge transitions and replace active notifications by device ID.",
+      "acceptance": "Replay threshold crossings with multiple batteries and notifications disabled.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Send the appropriate alert and suppress duplicates until the battery recovers."
+    },
+    {
+      "id": "PM11",
+      "area": "M02 · Power sources and battery policy",
+      "behavior": "Critical charge actions",
+      "priority": "P0",
+      "depends_on": [
+        "PM10"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-power.c",
+          "anchor": 5
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-power.c",
+          "anchor": 6
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Remaining charge requires immediate action",
+      "expected": "Apply the configured critical action and handle unavailable actions or restored AC power.",
+      "edge_cases": "The machine returns to mains power while the prompt is visible.",
+      "rust_plan": "Recheck charge and action availability before presenting or dispatching a critical response.",
+      "acceptance": "Inject low-battery events and reconnect power before the action completes.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Apply the configured critical action and handle unavailable actions or restored AC power."
+    },
+    {
+      "id": "PM12",
+      "area": "M02 · Power sources and battery policy",
+      "behavior": "Power profiles",
+      "priority": "P1",
+      "depends_on": [
+        "PM08"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-ppd.c",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/common/xfpm-ppd-common.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Available performance profiles or power sources change",
+      "expected": "Select the configured profile for each power source when the provider offers it.",
+      "edge_cases": "The selected profile is unavailable or temporarily inhibited.",
+      "rust_plan": "Watch the profile service and rematch preferences when its advertised options change.",
+      "acceptance": "Remove the preferred profile, deny a change and restart the profile service.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Select the configured profile for each power source when the provider offers it."
+    },
+    {
+      "id": "PM13",
+      "area": "M03 · Brightness and display power",
+      "behavior": "Backlight discovery",
+      "priority": "P0",
+      "depends_on": [
+        "PM06"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/common/xfpm-brightness.c",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-backlight-helper.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "A display or brightness device becomes available",
+      "expected": "Discover the usable backlight and its bounds through supported display or system interfaces.",
+      "edge_cases": "A device reports an invalid maximum or disappears during an update.",
+      "rust_plan": "Probe brightness backends independently and select a bounded, authorized device interface.",
+      "acceptance": "Simulate multiple devices, missing hardware and denied writes.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Discover the usable backlight and its bounds through supported display or system interfaces."
+    },
+    {
+      "id": "PM14",
+      "area": "M03 · Brightness and display power",
+      "behavior": "Brightness steps",
+      "priority": "P1",
+      "depends_on": [
+        "PM13"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/common/xfpm-brightness.c",
+          "anchor": 1
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/common/xfpm-brightness.c",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "A user adjusts display brightness",
+      "expected": "Respect minimum level, step count, exponential controls and hardware limits.",
+      "edge_cases": "Rounding small steps could leave the value unchanged.",
+      "rust_plan": "Centralize bounded step calculations for keys and panel controls.",
+      "acceptance": "Compare linear and exponential steps at both endpoints.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Respect minimum level, step count, exponential controls and hardware limits."
+    },
+    {
+      "id": "PM15",
+      "area": "M03 · Brightness and display power",
+      "behavior": "Brightness keys and feedback",
+      "priority": "P1",
+      "depends_on": [
+        "PM14"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-backlight.c",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-backlight.c",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "A brightness key repeats or the handler changes",
+      "expected": "Apply each key action once and update the optional brightness popup.",
+      "edge_cases": "Firmware has already handled a key press.",
+      "rust_plan": "Coordinate desktop key ownership with platform handling and replace the previous feedback notification.",
+      "acceptance": "Switch key handling while holding a key. Confirm original hardware behavior returns.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Apply each key action once and update the optional brightness popup."
+    },
+    {
+      "id": "PM16",
+      "area": "M03 · Brightness and display power",
+      "behavior": "Idle dimming",
+      "priority": "P1",
+      "depends_on": [
+        "PM08",
+        "PM14"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-backlight.c",
+          "anchor": 2
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-backlight.c",
+          "anchor": 3
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "A dim timer expires and input resumes",
+      "expected": "Dim according to AC or battery settings and preserve manual adjustments on wake.",
+      "edge_cases": "An old reset arrives after an output is replaced.",
+      "rust_plan": "Save the brightness before dimming and invalidate it on manual adjustment.",
+      "acceptance": "Adjust brightness during dimming and resume after an AC change.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Dim according to AC or battery settings and preserve manual adjustments on wake."
+    },
+    {
+      "id": "PM17",
+      "area": "M03 · Brightness and display power",
+      "behavior": "Keyboard lighting",
+      "priority": "P1",
+      "depends_on": [
+        "PM08"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-kbd-backlight.c",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-kbd-backlight.c",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "The keyboard backlight changes",
+      "expected": "Support brightness steps, cycling and feedback on keyboards with backlight hardware.",
+      "edge_cases": "A keyboard reports a single level or no light.",
+      "rust_plan": "Use a separate keyboard backlight adapter and report its actual supported range.",
+      "acceptance": "Exercise a one-step keyboard and a missing backlight provider.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Support brightness steps, cycling and feedback on keyboards with backlight hardware."
+    },
+    {
+      "id": "PM18",
+      "area": "M03 · Brightness and display power",
+      "behavior": "Display power policy",
+      "priority": "P0",
+      "depends_on": [
+        "PM08",
+        "PM16"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-dpms.c",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-dpms.c",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Display timeouts change or idle suppression starts",
+      "expected": "Order blanking, sleep and power-off timers and restore display power after activity.",
+      "edge_cases": "Sleep and power-off are configured for the same instant.",
+      "rust_plan": "Derive display deadlines from power state and active inhibitors.",
+      "acceptance": "Set conflicting timeouts and inhibit the display during a countdown.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Order blanking, sleep and power-off timers and restore display power after activity."
+    },
+    {
+      "id": "PM19",
+      "area": "M04 · Input, idle and platform adapters",
+      "behavior": "X11 idle alarms",
+      "priority": "P0",
+      "depends_on": [
+        "PM18"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-idle-x11.c",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-idle-x11.c",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "X11 input stops or resumes",
+      "expected": "Track idle thresholds and clear stale XSync alarms on reset or session changes.",
+      "edge_cases": "A reset arrives after an alarm was removed.",
+      "rust_plan": "Associate XSync alarms with the current display connection and input generation.",
+      "acceptance": "Replace alarms while idle and verify one reset on new input.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Track idle thresholds and clear stale XSync alarms on reset or session changes."
+    },
+    {
+      "id": "PM20",
+      "area": "M04 · Input, idle and platform adapters",
+      "behavior": "Native Wayland idle",
+      "priority": "P0",
+      "depends_on": [
+        "PM18"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-idle-wayland.c",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-listener-wayland.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "The Wayland seat becomes idle or active",
+      "expected": "Bind idle notification per seat and report unsupported compositors explicitly.",
+      "edge_cases": "A seat disappears during a pending timeout.",
+      "rust_plan": "Manage idle objects per seat and retire them when their protocol globals disappear.",
+      "acceptance": "Remove the idle global and reconnect the seat while a timer is active.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Bind idle notification per seat and report unsupported compositors explicitly."
+    },
+    {
+      "id": "PM21",
+      "area": "M04 · Input, idle and platform adapters",
+      "behavior": "X11 display power",
+      "priority": "P0",
+      "depends_on": [
+        "PM19"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-dpms-x11.c",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-dpms-x11.c",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "An X11 monitor reaches its sleep timeout",
+      "expected": "Apply supported DPMS modes and restore settings when management ends.",
+      "edge_cases": "The X server has disabled DPMS.",
+      "rust_plan": "Save the original display policy and translate supported modes through the X11 backend.",
+      "acceptance": "Check disabled DPMS and monitors that reject a mode.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Apply supported DPMS modes and restore settings when management ends."
+    },
+    {
+      "id": "PM22",
+      "area": "M04 · Input, idle and platform adapters",
+      "behavior": "Wayland output power",
+      "priority": "P0",
+      "depends_on": [
+        "PM20"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-dpms-wayland.c",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-dpms-wayland.c",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "A Wayland output sleeps, wakes or disconnects",
+      "expected": "Track each output independently and surface compositor failures without guessing its state.",
+      "edge_cases": "A disconnected output is replaced under the same name.",
+      "rust_plan": "Bind output power objects to live monitor identities and wait for compositor events.",
+      "acceptance": "Unplug one sleeping display and reject a power change on another.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Track each output independently and surface compositor failures without guessing its state."
+    },
+    {
+      "id": "PM23",
+      "area": "M04 · Input, idle and platform adapters",
+      "behavior": "Power and sleep keys",
+      "priority": "P0",
+      "depends_on": [
+        "PM06",
+        "PM15",
+        "PM17"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-manager.c",
+          "anchor": 6
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-manager.c",
+          "anchor": 7
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "A power, suspend, hibernate or battery button is pressed",
+      "expected": "Coordinate desktop and logind handling so a key press produces only one request.",
+      "edge_cases": "Both logind and the desktop could process a single event.",
+      "rust_plan": "Separate platform key events from action dispatch and track logind delegation.",
+      "acceptance": "Change ownership, hold the button and simulate a rejected grab.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Coordinate desktop and logind handling so a key press produces only one request."
+    },
+    {
+      "id": "PM24",
+      "area": "M04 · Input, idle and platform adapters",
+      "behavior": "Lid and external displays",
+      "priority": "P0",
+      "depends_on": [
+        "PM08",
+        "PM21",
+        "PM22",
+        "PM23"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-manager.c",
+          "anchor": 8
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/common/xfpm-common.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "The lid closes while an external display is connected",
+      "expected": "Choose the lid action using the active power source, display layout and logind policy.",
+      "edge_cases": "An output disconnects while the lid remains closed.",
+      "rust_plan": "Evaluate lid state with the current monitor layout and selected power profile.",
+      "acceptance": "Dock, close the lid, unplug the display and reopen on battery.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Choose the lid action using the active power source, display layout and logind policy."
+    },
+    {
+      "id": "PM25",
+      "area": "M05 · Screensaver and presentation mode",
+      "behavior": "Screensaver service",
+      "priority": "P0",
+      "depends_on": [
+        "PM06"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-listener-dbus.c",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/xfce4-screensaver-command.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-core/src/services/saver.rs",
+          "anchor": 0
+        }
+      ],
+      "trigger": "The screensaver starts or receives a command",
+      "expected": "Own the Xfce screensaver name and support status, activation, lock and command-line requests.",
+      "edge_cases": "The display already has an active screensaver.",
+      "rust_plan": "Export the original screensaver methods and provide a client for command-line operations.",
+      "acceptance": "Compare command replies and a second instance without claiming a live session.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Own the Xfce screensaver name and support status, activation, lock and command-line requests."
+    },
+    {
+      "id": "PM26",
+      "area": "M05 · Screensaver and presentation mode",
+      "behavior": "Screensaver inhibition",
+      "priority": "P0",
+      "depends_on": [
+        "PM05",
+        "PM25"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-listener-dbus.c",
+          "anchor": 1
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-listener-dbus.c",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-core/src/services/saver.rs",
+          "anchor": 1
+        }
+      ],
+      "trigger": "Clients inhibit or throttle the screensaver",
+      "expected": "Keep inhibition and throttling separate and retire cookies when clients disappear.",
+      "edge_cases": "An inhibitor owner exits while a different client still throttles.",
+      "rust_plan": "Maintain independent cookie tables for inhibition and throttling with owner cleanup.",
+      "acceptance": "Nest two inhibitors and a throttle. Drop one connection at a time.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Keep inhibition and throttling separate and retire cookies when clients disappear."
+    },
+    {
+      "id": "PM27",
+      "area": "M05 · Screensaver and presentation mode",
+      "behavior": "Idle activation",
+      "priority": "P1",
+      "depends_on": [
+        "PM19",
+        "PM20",
+        "PM26"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-listener-x11.c",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-listener-wayland.c",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "A display becomes idle during playback or ordinary use",
+      "expected": "Respect idle delay, fullscreen suppression and user activity on both backends.",
+      "edge_cases": "The focused application enters fullscreen at the deadline.",
+      "rust_plan": "Feed platform idle events and focused-window changes into a single activation timer.",
+      "acceptance": "Change focus between a fullscreen window and a normal window near timeout.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Respect idle delay, fullscreen suppression and user activity on both backends."
+    },
+    {
+      "id": "PM28",
+      "area": "M05 · Screensaver and presentation mode",
+      "behavior": "Presentation mode",
+      "priority": "P1",
+      "depends_on": [
+        "PM18",
+        "PM27"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-power.c",
+          "anchor": 7
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-power.c",
+          "anchor": 8
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "Presentation mode is toggled from a panel or settings view",
+      "expected": "Coordinate the saver, idle sleep and display power without discarding unrelated inhibitors.",
+      "edge_cases": "An application releases its own inhibition during presentation.",
+      "rust_plan": "Share presentation state across the panel, display and idle policy without losing other requests.",
+      "acceptance": "End presentation mode while a different client still inhibits sleep.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Coordinate the saver, idle sleep and display power without discarding unrelated inhibitors."
+    },
+    {
+      "id": "PM29",
+      "area": "M05 · Screensaver and presentation mode",
+      "behavior": "Themes and cycling",
+      "priority": "P1",
+      "depends_on": [
+        "PM27"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-theme-manager.c",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-manager.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "A user selects a blank, single or rotating screensaver",
+      "expected": "Resolve available themes and honor the selected mode and cycle interval.",
+      "edge_cases": "A theme disappears while selected.",
+      "rust_plan": "Load available theme entries and schedule bounded rotation with a blank fallback.",
+      "acceptance": "Remove the selected theme and check fallback and timer cleanup.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Resolve available themes and honor the selected mode and cycle interval."
+    },
+    {
+      "id": "PM30",
+      "area": "M05 · Screensaver and presentation mode",
+      "behavior": "Saver process lifetime",
+      "priority": "P1",
+      "depends_on": [
+        "PM29"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-job.c",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-job.c",
+          "anchor": 1
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-manager.c",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "A visual theme starts, exits or is throttled",
+      "expected": "Supervise visual jobs per output and keep locker operation independent of theme failures.",
+      "edge_cases": "A theme exits while the prompt is active.",
+      "rust_plan": "Track child process lifetime per display and separate theme exit from unlock handling.",
+      "acceptance": "Terminate a theme unexpectedly and cycle while throttled.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Supervise visual jobs per output and keep locker operation independent of theme failures."
+    },
+    {
+      "id": "PM31",
+      "area": "M06 · Locking and authentication",
+      "behavior": "Manual and delayed locking",
+      "priority": "P0",
+      "depends_on": [
+        "PM25",
+        "PM27"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-manager.c",
+          "anchor": 2
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-monitor.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "The user requests a lock or the activation grace period ends",
+      "expected": "Distinguish a running saver from a confirmed lock and apply the configured delay.",
+      "edge_cases": "An explicit request arrives during the automatic grace period.",
+      "rust_plan": "Model saver activation, lock pending and confirmed locking as distinct states.",
+      "acceptance": "Cancel during the grace period, then request an immediate lock.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Distinguish a running saver from a confirmed lock and apply the configured delay."
+    },
+    {
+      "id": "PM32",
+      "area": "M06 · Locking and authentication",
+      "behavior": "X11 lock ownership",
+      "priority": "P0",
+      "depends_on": [
+        "PM31"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-grab.c",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-manager.c",
+          "anchor": 3
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "An X11 lock request needs exclusive input",
+      "expected": "Require successful input ownership and complete display coverage before acknowledging a lock.",
+      "edge_cases": "A lock request cannot acquire all required input devices.",
+      "rust_plan": "Coordinate X11 window readiness with the native input backend and surface acquisition errors.",
+      "acceptance": "Simulate a failed grab, focus loss and output reconfiguration on a private server.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Require successful input ownership and complete display coverage before acknowledging a lock."
+    },
+    {
+      "id": "PM33",
+      "area": "M06 · Locking and authentication",
+      "behavior": "Wayland session lock",
+      "priority": "P0",
+      "depends_on": [
+        "PM31"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-session-lock-manager.c",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-session-lock-manager.c",
+          "anchor": 1
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-session-lock-manager.c",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "The compositor accepts or rejects a session lock",
+      "expected": "Require the compositor lock event and configure a lock surface for each output.",
+      "edge_cases": "The compositor declines or terminates a pending request.",
+      "rust_plan": "Track protocol events and per-output configure sequences through the Wayland backend.",
+      "acceptance": "Exercise missing support, refusal, delayed configuration and compositor shutdown.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Require the compositor lock event and configure a lock surface for each output."
+    },
+    {
+      "id": "PM34",
+      "area": "M06 · Locking and authentication",
+      "behavior": "Monitor coverage",
+      "priority": "P0",
+      "depends_on": [
+        "PM32",
+        "PM33"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-manager.c",
+          "anchor": 4
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-manager.c",
+          "anchor": 5
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-window.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "A monitor is added, resized or removed while locked",
+      "expected": "Maintain screen coverage and keep one active prompt across mixed scales and rotations.",
+      "edge_cases": "The monitor showing the prompt is removed.",
+      "rust_plan": "Reconcile surfaces by output identity and retain prompt focus across hotplug changes.",
+      "acceptance": "Move the prompt between outputs at 100%, 125% and 200% scaling.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "hextk-extension",
+      "comment": "Maintain screen coverage and keep one active prompt across mixed scales and rotations."
+    },
+    {
+      "id": "PM35",
+      "area": "M06 · Locking and authentication",
+      "behavior": "Authentication service",
+      "priority": "P0",
+      "depends_on": [
+        "PM34"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-auth-pam.c",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-auth-pam.c",
+          "anchor": 1
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/xfce4-screensaver-dialog.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "A user attempts to unlock",
+      "expected": "Use system authentication and preserve the lock on denial, cancellation or helper failure.",
+      "edge_cases": "The authentication helper times out or terminates unexpectedly.",
+      "rust_plan": "Keep authentication in a dedicated process and handle only explicit verified results as success.",
+      "acceptance": "Use a test authentication provider for denial, retry, failure and success.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Use system authentication and preserve the lock on denial, cancellation or helper failure."
+    },
+    {
+      "id": "PM36",
+      "area": "M06 · Locking and authentication",
+      "behavior": "Unlock dialog and accessibility",
+      "priority": "P0",
+      "depends_on": [
+        "PM35"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-lock-plug.c",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-lock-plug.c",
+          "anchor": 1
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-lock-plug.c",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "A prompt opens, times out or switches user",
+      "expected": "Provide keyboard feedback, accessible prompts, user switching and policy-controlled logout.",
+      "edge_cases": "Keyboard layout and accessibility preferences change mid-prompt.",
+      "rust_plan": "Build the prompt with HexTk and show only actions permitted by the session policy.",
+      "acceptance": "Exercise Caps Lock, keyboard layout changes, timeout and disabled switching.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Provide keyboard feedback, accessible prompts, user switching and policy-controlled logout."
+    },
+    {
+      "id": "PM37",
+      "area": "M07 · Settings and panel integration",
+      "behavior": "Power preferences",
+      "priority": "P1",
+      "depends_on": [
+        "PM02",
+        "PM12",
+        "PM24"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/settings/xfpm-settings-app.c",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/settings/xfpm-settings.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "A user opens settings on a desktop or laptop",
+      "expected": "Expose only supported power actions and hardware controls in a HexTk settings window.",
+      "edge_cases": "Hardware availability changes while preferences remain open.",
+      "rust_plan": "Bind HexTk controls to the manager capability snapshot and Core configuration channels.",
+      "acceptance": "Compare available actions with and without batteries, lid and sleep support.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Expose only supported power actions and hardware controls in a HexTk settings window."
+    },
+    {
+      "id": "PM38",
+      "area": "M07 · Settings and panel integration",
+      "behavior": "Display and inactivity settings",
+      "priority": "P1",
+      "depends_on": [
+        "PM37"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/settings/xfpm-settings.c",
+          "anchor": 1
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/settings/xfpm-settings.c",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "The user edits dim, sleep and power-off delays",
+      "expected": "Keep timeout adjustments consistent and respect locked settings for both power sources.",
+      "edge_cases": "A related administrator-locked value prevents an adjustment.",
+      "rust_plan": "Validate timeout relationships before writing and refresh related controls on external edits.",
+      "acceptance": "Edit overlapping delays, switch power sources and reset defaults.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Keep timeout adjustments consistent and respect locked settings for both power sources."
+    },
+    {
+      "id": "PM39",
+      "area": "M07 · Settings and panel integration",
+      "behavior": "Device details",
+      "priority": "P1",
+      "depends_on": [
+        "PM09",
+        "PM37"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/settings/xfpm-settings.c",
+          "anchor": 3
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/settings/xfpm-settings.c",
+          "anchor": 4
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "A user selects a power device",
+      "expected": "Show live device details and support opening preferences for a specific device.",
+      "edge_cases": "A startup device identifier is no longer valid.",
+      "rust_plan": "Bind the selected object path to live device details and clear stale rows on removal.",
+      "acceptance": "Remove the selected device and open a missing device identifier.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Show live device details and support opening preferences for a specific device."
+    },
+    {
+      "id": "PM40",
+      "area": "M07 · Settings and panel integration",
+      "behavior": "Screensaver preferences",
+      "priority": "P1",
+      "depends_on": [
+        "PM30",
+        "PM36"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/xfce4-screensaver-preferences.c",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/xfce4-screensaver-preferences.c",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "A user edits saver themes, lock timing or accessibility",
+      "expected": "Preview themes and edit lock policy without disturbing the active lock or current session.",
+      "edge_cases": "A preview exits while the user changes themes.",
+      "rust_plan": "Use an isolated preview instance and load settings through the screensaver channel.",
+      "acceptance": "Preview a missing theme and edit a locked delay in a copied profile.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Preview themes and edit lock policy without disturbing the active lock or current session."
+    },
+    {
+      "id": "PM41",
+      "area": "M07 · Settings and panel integration",
+      "behavior": "Panel power indicator",
+      "priority": "P1",
+      "depends_on": [
+        "PM28",
+        "PM39"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/panel-plugins/power-manager-plugin/power-manager-button.c",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/panel-plugins/power-manager-plugin/power-manager-button.c",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "The panel updates its battery indicator or opens the menu",
+      "expected": "Display selected devices, charge labels, inhibitors and presentation state at panel scale.",
+      "edge_cases": "The selected battery vanishes while the menu is open.",
+      "rust_plan": "Drive the panel indicator from the display device and current inhibitor snapshot.",
+      "acceptance": "Change label style and panel orientation while removing a battery.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Display selected devices, charge labels, inhibitors and presentation state at panel scale."
+    },
+    {
+      "id": "PM42",
+      "area": "M07 · Settings and panel integration",
+      "behavior": "Panel actions and tray",
+      "priority": "P1",
+      "depends_on": [
+        "PM14",
+        "PM38",
+        "PM41"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/panel-plugins/power-manager-plugin/power-manager-button.c",
+          "anchor": 2
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/panel-plugins/power-manager-plugin/power-manager-button.c",
+          "anchor": 3
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-manager.c",
+          "anchor": 9
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "The user scrolls brightness or selects an action",
+      "expected": "Apply slider changes, switch presentation mode and coordinate tray visibility.",
+      "edge_cases": "A stale slider update targets a replaced panel.",
+      "rust_plan": "Route panel actions through the service API and retire pending slider events on teardown.",
+      "acceptance": "Repeat rapid scrolling and recreate the panel while the menu is open.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Apply slider changes, switch presentation mode and coordinate tray visibility."
+    },
+    {
+      "id": "PM43",
+      "area": "M08 · Sleep, recovery and deployment",
+      "behavior": "Automatic sleep",
+      "priority": "P0",
+      "depends_on": [
+        "PM11",
+        "PM24",
+        "PM28"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-manager.c",
+          "anchor": 10
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-manager.c",
+          "anchor": 11
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "The inactivity deadline is reached",
+      "expected": "Choose the correct AC or battery action and honor current inhibitors and supported modes.",
+      "edge_cases": "A final activity event races the sleep timer.",
+      "rust_plan": "Recompute one inactivity deadline per active policy and recheck inhibitors at expiry.",
+      "acceptance": "Inhibit just before the deadline and disconnect AC while idle.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Choose the correct AC or battery action and honor current inhibitors and supported modes."
+    },
+    {
+      "id": "PM44",
+      "area": "M08 · Sleep, recovery and deployment",
+      "behavior": "Lock before sleep",
+      "priority": "P0",
+      "depends_on": [
+        "PM36",
+        "PM40",
+        "PM43"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-power.c",
+          "anchor": 9
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-listener-dbus.c",
+          "anchor": 3
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/lib.rs",
+          "anchor": 1
+        }
+      ],
+      "trigger": "A sleep action requires locking",
+      "expected": "Coordinate session and locker requests and stop the normal sleep path if confirmation fails.",
+      "edge_cases": "The locker reports an active saver without confirming a lock.",
+      "rust_plan": "Coordinate the session and lock service through a bounded acknowledgement tied to the current provider.",
+      "acceptance": "Reject, delay or replace the locker and confirm no simulated sleep request escapes.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "hextk-extension",
+      "comment": "Coordinate session and locker requests and stop the normal sleep path if confirmation fails."
+    },
+    {
+      "id": "PM45",
+      "area": "M08 · Sleep, recovery and deployment",
+      "behavior": "Suspend and hibernate",
+      "priority": "P0",
+      "depends_on": [
+        "PM44"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-manager.c",
+          "anchor": 12
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-power.c",
+          "anchor": 10
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-session/system.rs",
+          "anchor": 0
+        }
+      ],
+      "trigger": "The session authorizes a sleep transition",
+      "expected": "Dispatch one authorized suspend, hibernate or hybrid sleep request and report failures.",
+      "edge_cases": "A second request arrives during an outstanding transition.",
+      "rust_plan": "Submit one transition through the session backend and propagate explicit refusal to the caller.",
+      "acceptance": "Reject authorization or replace the system service between discovery and dispatch.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Dispatch one authorized suspend, hibernate or hybrid sleep request and report failures."
+    },
+    {
+      "id": "PM46",
+      "area": "M08 · Sleep, recovery and deployment",
+      "behavior": "Resume and reactivation",
+      "priority": "P0",
+      "depends_on": [
+        "PM45"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-listener-dbus.c",
+          "anchor": 4
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-manager.c",
+          "anchor": 13
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "The desktop resumes after a sleep transition",
+      "expected": "Restore idle monitoring, display state, brightness and inhibitors without unlocking early.",
+      "edge_cases": "Duplicate resume signals arrive after the output layout changes.",
+      "rust_plan": "Refresh device and display state and rearm deadlines after the resume notification.",
+      "acceptance": "Replay duplicate resume events with a changed output layout and power source.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "upstream-parity",
+      "comment": "Restore idle monitoring, display state, brightness and inhibitors without unlocking early."
+    },
+    {
+      "id": "PM47",
+      "area": "M08 · Sleep, recovery and deployment",
+      "behavior": "Session integration",
+      "priority": "P0",
+      "depends_on": [
+        "PM42",
+        "PM46"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-main.c",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-listener-dbus.c",
+          "anchor": 5
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "A managed login starts power and locking services",
+      "expected": "Start each role independently and recover from a service failure without duplicating owners.",
+      "edge_cases": "One service already exists or restarts during login.",
+      "rust_plan": "Stage independent service launch entries and coordinate owner recovery with the session manager.",
+      "acceptance": "Start with one role already running and restart the other independently.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "hextk-extension",
+      "comment": "Start each role independently and recover from a service failure without duplicating owners."
+    },
+    {
+      "id": "PM48",
+      "area": "M08 · Sleep, recovery and deployment",
+      "behavior": "Reversible deployment",
+      "priority": "P0",
+      "depends_on": [
+        "PM47"
+      ],
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-manager.c",
+          "anchor": 1
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-listener-dbus.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "trigger": "A managed session adopts or removes the package",
+      "expected": "Select one provider per role and retain settings and a working fallback across upgrades.",
+      "edge_cases": "An interrupted upgrade leaves only one new provider available.",
+      "rust_plan": "Publish managed provider selection with preserved profile files and prior activation metadata.",
+      "acceptance": "Interrupt a staged change and restore the prior pair on isolated sessions.",
+      "status": "gap",
+      "test_refs": [],
+      "verification": "not-run",
+      "contract_kind": "hextk-extension",
+      "comment": "Select one provider per role and retain settings and a working fallback across upgrades."
+    }
+  ],
+  "implementation_scoring": {
+    "status_percent": {
+      "existing": 100,
+      "partial": 50,
+      "gap": 0,
+      "retained": 0,
+      "source-needed": 0
+    },
+    "weighting": "equal-per-contract",
+    "testing_counts": false,
+    "basis": "Full implementation earns 100%, partial implementation 50% and gaps 0%. Inventory, reuse and tests earn no credit.",
+    "denominator": "All 48 goals count equally, including filtered rows.",
+    "scope": "The overview counts U06 as one contract. This report tracks power and locking separately within U06."
+  },
+  "related_reports": [
+    {
+      "path": "reports/xfce-rust-behavior-matrix.html",
+      "label": "XFCE overview ↗"
+    },
+    {
+      "path": "reports/hex-power_management-source-baseline.json",
+      "label": "Source inventory ↗"
+    }
+  ],
+  "presentation": {
+    "title": "hex-power_management milestone report",
+    "browser_title": "hex-power_management · U06 milestones",
+    "subtitle": "Coordinate power, display sleep and screen locking across X11 and Wayland. Preserve existing settings and keep authentication independent of power management.",
+    "summary_heading": "Implementation by milestone",
+    "section_label": "Milestone",
+    "search_placeholder": "Try PM01, battery, brightness, lock, resume…",
+    "scoring_note": "48 goals across 8 milestones. Source discovery and testing earn no implementation credit.",
+    "focus_cards": [
+      {
+        "area": "M01 · Service ownership and shared settings",
+        "description": "Start with service ownership and settings on a private bus."
+      },
+      {
+        "area": "M06 · Locking and authentication",
+        "description": "Compare X11 input ownership and native Wayland lock confirmation."
+      },
+      {
+        "area": "M08 · Sleep, recovery and deployment",
+        "description": "Coordinate lock, sleep, wake and reversible deployment."
+      }
+    ]
+  },
+  "guidance": {
+    "Package layout and first deliverable": [
+      "Build hex-power_management as one Rust package with independent power and screen lock processes. Keep the active desktop providers in place during development.",
+      "Start with PM01–PM06 using a private session bus and simulated system services. Keep power and lock tests isolated from the host."
+    ],
+    "Shared settings and services": [
+      "The library reads 42 power and 19 saver settings defined by the original headers. Compare lock preferences without changing either channel.",
+      "Reuse Core for Xfconf, service discovery and inhibition. Coordinate with the session manager and panel so only one component dispatches an action."
+    ],
+    "Lock and resume requirements": [
+      "Screensaver activation alone cannot confirm a secure lock. Require backend confirmation before normal sleep and preserve a confirmed lock across resume.",
+      "Exercise lock failures and service replacement on private X11 and Wayland sessions. Check monitor coverage at fractional scales."
+    ],
+    "Source evidence and acceptance": [
+      "The inventory verifies 578 files from the two upstream releases. Open Details on a goal for the reference functions and acceptance scenario.",
+      "Keep unsupported hardware and missing compositor capabilities explicit. Physical deployment and authentication review remain separate."
+    ]
+  },
+  "validation_summary": {
+    "date": "2026-12-12",
+    "scope": "Verified release hashes, source inventory and the shared profile reader. Service behavior remains untested.",
+    "testing_counts": false,
+    "implementation_credit_from_validation": 0,
+    "passed_scenarios": 0,
+    "failed_scenarios": 0,
+    "suites": {},
+    "checks": [
+      "Compared extracted files with both upstream archives.",
+      "Read conflicting sleep preferences and unknown keys through Core on a private bus."
+    ]
+  }
+}

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "date": "2026-12-12",
   "repository": "https://github.com/NullMagic2/Hexface",
-  "workspace": "Root Cargo workspace with apps/hexface and hexface-core",
+  "workspace": "Root Cargo workspace with apps/hexface, hexface-core and hex-power_management",
   "session_component": "hexface-session/",
   "sdk": {
     "manifest": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/Cargo.toml",
@@ -35,8 +35,8 @@
       "Managed manager alias lifetime/lease: 1"
     ],
     "compatibility_launcher": "Direct rustc build of the root forwarding launcher selected the root target directory and returned a valid offline 21-feature manifest without display or bus",
-    "reports": "Six JSON and HTML pairs cover the overview and five components. Tests earn no implementation credit.",
-    "reference_restore": "The overview pins ten release archives. The Core inventory reuses libxfce4util and adds xfconf and libxfce4ui.",
+    "reports": "Seven JSON and HTML pairs cover the overview and six components. Tests earn no implementation credit.",
+    "reference_restore": "The overview pins twelve archives including both session references, the power manager and the screensaver.",
     "testing_counts_as_implementation": false
   },
   "implementation": {
@@ -51,14 +51,14 @@
       "U02",
       "U03",
       "U04",
-      "U05"
+      "U05",
+      "U06"
     ],
     "source_discovery_pending": [
-      "U06",
       "U07",
       "U08"
     ],
-    "source_discovery_percent": 62.5,
+    "source_discovery_percent": 75,
     "component_matrix_implementation_percent": 62.5,
     "overview_contracts_partial": 0
   },
@@ -79,7 +79,6 @@
       "implementation_percent": 100,
       "native_wayland": "Select Auto, X11 or Wayland from the managed receipt. Reject retained Wayland and missing protocols before desktop startup. Attach to a named Wayland compositor or start Sway with a bottom workspace bar. Supervise the installed desktop without DISPLAY, report readiness after surface presentation and restart failed children at most twice. Report native features separately from optional XWayland compatibility. The managed Wayland desktop uses an external compositor. The Hexface panel and plugins, XSMP session restore and general preferences still use X11. Native layout import and arrangement persistence, media, thumbnails and external accessibility transport remain implementation gaps.",
       "unbaselined_components": [
-        "U06",
         "U07",
         "U08"
       ],
@@ -489,6 +488,20 @@
       "sdk_package": "libhextk-dev 0.5.0-1+hexface8",
       "build_profile": "Development build with a temporary opt-level 0 override for hex-toolkit.",
       "demo_observations": "Both Xvfb runs exited with status 0 for the session and window manager. Both logged Native(Destroyed), an unavailable widget ancestor, owner or service and a workspace ownership change. These checks establish process startup and exit only."
+    },
+    "hex-power_management": {
+      "report": "reports/hex-power_management-milestones.html",
+      "source_manifest": "reports/hex-power_management-source-baseline.json",
+      "source_files_verified": 578,
+      "planned_contracts": 48,
+      "milestones": 8,
+      "implementation_percent": 0,
+      "scope": "Verified release hashes, source inventory and the shared profile reader. Service behavior remains untested.",
+      "commands": [
+        "cargo test --offline --locked -p hex-power_management",
+        "python3 -B tools/build_hexface.py"
+      ],
+      "cargo_lock_sha256": "efa9aee63b475a8dd2eb6c21a5912d93265399c70daf2e71a55f51a9671247b5"
     }
   },
   "historical_validation_note": "The original build hashes, 354 development acceptance passes and 22 relocation checks below predate the native menu/UI follow-up. They were not all rerun for that follow-up; current scoped checks are recorded separately."

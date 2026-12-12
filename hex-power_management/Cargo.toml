@@ -1,0 +1,12 @@
+[package]
+name = "hex-power_management"
+version = "0.5.0"
+edition = "2024"
+rust-version = "1.85"
+license = "LGPL-2.0-or-later"
+description = "Shared power management and screen locking integration for Hexface"
+publish = false
+exclude = ["upstream/"]
+
+[dependencies]
+hexface-core = { path = "../hexface-core" }

@@ -61,7 +61,7 @@ def main():
         with tempfile.TemporaryDirectory(dir=destination.parent) as staging:
             staging = Path(staging)
             total = 0
-            with tarfile.open(archive, "r:bz2") as source:
+            with tarfile.open(archive, "r:*") as source:
                 for member in source:
                     path = PurePosixPath(member.name)
                     if path.is_absolute() or ".." in path.parts or not path.parts or path.parts[0] != package["directory"]:

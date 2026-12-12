@@ -111,7 +111,7 @@ def validate(data):
     for package in data["baseline"]:
         archive = ROOT / package["archive"]
         assert digest(archive.read_bytes()) == package["archive_sha256"], archive
-        with tarfile.open(archive, "r:bz2") as source:
+        with tarfile.open(archive, "r:*") as source:
             for item in evidence.values():
                 if item.get("package") != package["id"]:
                     continue

@@ -7082,7 +7082,7 @@
           {
             "path": "tools/build_hexface.py",
             "text": "def prepare_sdk_cache",
-            "line": 40
+            "line": 44
           }
         ],
         "test_refs": [
@@ -7918,7 +7918,7 @@
     "src/desktop_installation.rs": "0abc34de26cf3e8ab02f64840497aee00bd334fae25367489517dff816e424bd",
     "tests/test_hex_desktop_qualification.py": "dd739a7de596249ea14ab66fcaf2a077d0e4e491d31842c0398a6a15e1cdb5ea",
     "tests/test_hexface_sdk_cache.py": "a8c3e4f53da287f76e9927f769d24a31615db83f7b79c25d4dddd53babe85f87",
-    "tools/build_hexface.py": "614f5b6d9446bcc5d28b32c2457a0ef5f2577dac5b129d05fbee4cbe3993825f",
+    "tools/build_hexface.py": "05ebe9b66c1486eac4a11edf903e7c3bbb8c8a6b0281ea744ab552e22a5cdbc0",
     "tools/qualify_hex_desktop.py": "650a3f0d50b7d1f1e0bed31706a6b263ec3b7080ef98f39759ea65d5ed96eb71",
     "tools/run_wayland_fixture.py": "6d09443640383cb99ab69e02ba904bc449514eb164603ffdb5b12f841655e01a"
   },

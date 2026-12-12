@@ -24,7 +24,11 @@ def metadata():
     sdk = [package for package in data["packages"] if package["name"] == "hex-toolkit"]
     if len(sdk) != 1 or Path(sdk[0]["manifest_path"]).resolve() != SDK_MANIFEST:
         raise SystemExit("Hexface must resolve hex-toolkit from the installed libhextk-dev package")
-    local = {"hexface": APPLICATION / "Cargo.toml", "hexface-core": ROOT / "hexface-core/Cargo.toml"}
+    local = {
+        "hexface": APPLICATION / "Cargo.toml",
+        "hexface-core": ROOT / "hexface-core/Cargo.toml",
+        "hex-power_management": ROOT / "hex-power_management/Cargo.toml",
+    }
     for package in data["packages"]:
         path = Path(package["manifest_path"]).resolve()
         if local.get(package["name"]) != path and not path.is_relative_to(VENDOR):

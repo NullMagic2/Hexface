@@ -73,7 +73,7 @@ def main():
                    "sdk_checksum_manifest": str(SDK_MANIFEST.parent / ".cargo-checksum.json"),
                    "sdk_checksum_manifest_sha256": hashlib.sha256((SDK_MANIFEST.parent / ".cargo-checksum.json").read_bytes()).hexdigest(),
                    "sdk_manifest_sha256": hashlib.sha256(SDK_MANIFEST.read_bytes()).hexdigest(),
-                   "cargo_lock_sha256": hashlib.sha256((ROOT / "Cargo.lock").read_bytes()).hexdigest(),
+                   "cargo_lock_sha256": hashlib.sha256((Path(data["workspace_root"]) / "Cargo.lock").read_bytes()).hexdigest(),
                    "binaries": {name: hashlib.sha256((directory / name).read_bytes()).hexdigest() for name in BINARIES}}
         (directory / "hexface-build.json").write_text(json.dumps(receipt, indent=2) + "\n")
     print(f"Hexface SDK: {SDK_MANIFEST}")

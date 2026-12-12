@@ -299,7 +299,7 @@
     },
     "apps/xfce_session/installation.rs": {
       "path": "apps/xfce_session/installation.rs",
-      "sha256": "2eafd9cf6181250d629fc15dfc30e2da61781aceec3ea9d2871023d4d88bd7c9",
+      "sha256": "acad85b61e72936dda7e533680411df718d6573a88835027d9d53c784bb63115",
       "anchors": [
         {
           "text": "pub(super) fn start_session(",
@@ -307,11 +307,11 @@
         },
         {
           "text": "let mut command = Command::new(\"xfce4-session\");",
-          "line": 247
+          "line": 248
         },
         {
           "text": "settings_ownership.check()?;",
-          "line": 254
+          "line": 255
         }
       ]
     },
@@ -568,23 +568,23 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "e3443e48d2c2064ab07fa9272b1370809b6de6af968f7efed3dcb8056d1d31c6",
+      "sha256": "377550d31db9e39a81e4e42770682f1fb0119294956de152aaf6513b26ce4061",
       "anchors": [
         {
           "text": "app.session_application.connect_query_end(move |_| {",
-          "line": 546
+          "line": 547
         },
         {
           "text": "hex_toolkit::wm_session::request_save(app.display.get_name())",
-          "line": 549
+          "line": 550
         },
         {
           "text": "--session-backend",
-          "line": 200
+          "line": 201
         },
         {
           "text": "HEXFACE_SESSION_MANAGED",
-          "line": 361
+          "line": 362
         }
       ]
     },
@@ -892,11 +892,11 @@
     },
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "a6d5f813e8da376a7314f933449ce71e603cdcdc6648ea5c464fdbe0318e78e1",
+      "sha256": "072e54d264564b9552a1dc845105aa20d96a9fd05e85cd2e0de37925f8e52d93",
       "anchors": [
         {
           "text": "pub(super) fn redraw_color(",
-          "line": 75
+          "line": 78
         }
       ]
     },
@@ -1438,7 +1438,7 @@
     },
     "apps/hexface/src/main.rs": {
       "path": "apps/hexface/src/main.rs",
-      "sha256": "5895c82230a12443610bc4c246eac314a2c251ca3aa920610f5b0aa05ae7e0ea",
+      "sha256": "7cc25e7925c7ef6cb613ae21057e419f6a62cab1adf8ed7f861f09fb4e068c71",
       "anchors": [
         {
           "text": "let mut session_arguments =",
@@ -1446,15 +1446,15 @@
         },
         {
           "text": "SessionExit",
-          "line": 116
+          "line": 122
         },
         {
           "text": "--session-manager-list-sessions",
-          "line": 60
+          "line": 66
         },
         {
           "text": "Some(\"xfce4-session-logout\" | \"hexface-session-logout\")",
-          "line": 86
+          "line": 92
         }
       ]
     },
@@ -4563,23 +4563,23 @@
     },
     "hexface-session/installation.rs": {
       "path": "hexface-session/installation.rs",
-      "sha256": "0aeba6a19bc36270915ecf544aa18fcb2264204282aae6bbb71950196e613079",
+      "sha256": "1c7133cec03615553d3d984107ae45c72b3a30a315d1c702094c468a3a08b68a",
       "anchors": [
         {
           "text": "pub struct ManagedSessionInstallation",
-          "line": 53
+          "line": 54
         },
         {
           "text": "pub fn select_backend(",
-          "line": 426
+          "line": 503
         },
         {
           "text": "pub fn initialize_managed_profile(",
-          "line": 573
+          "line": 650
         },
         {
           "text": "fn wayland_entry(",
-          "line": 79
+          "line": 80
         }
       ]
     },
@@ -4669,7 +4669,7 @@
     },
     "hex-desktop/wayland_session.rs": {
       "path": "hex-desktop/wayland_session.rs",
-      "sha256": "4b153a0a57172290c2813a83140a33f56caed95f39e4c7dacac43eff8c89b82c",
+      "sha256": "f445d40c623b869965534b6bdc7ee4b890c9ca10f9ce5be936365c10fc44e47b",
       "anchors": [
         {
           "text": "pub fn capabilities(",

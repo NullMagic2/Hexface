@@ -37,19 +37,19 @@
   "evidence": {
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "a6d5f813e8da376a7314f933449ce71e603cdcdc6648ea5c464fdbe0318e78e1",
+      "sha256": "072e54d264564b9552a1dc845105aa20d96a9fd05e85cd2e0de37925f8e52d93",
       "anchors": [
         {
           "text": "fn surface(",
-          "line": 1138
+          "line": 1150
         },
         {
           "text": "fn refresh_files(",
-          "line": 725
+          "line": 736
         },
         {
           "text": "pub(super) fn open_file(",
-          "line": 964
+          "line": 976
         }
       ]
     },
@@ -5456,35 +5456,35 @@
     },
     "hexface-session/installation.rs": {
       "path": "hexface-session/installation.rs",
-      "sha256": "0aeba6a19bc36270915ecf544aa18fcb2264204282aae6bbb71950196e613079",
+      "sha256": "1c7133cec03615553d3d984107ae45c72b3a30a315d1c702094c468a3a08b68a",
       "anchors": [
         {
           "text": "pub fn desktop_deployment",
-          "line": 67
+          "line": 68
         },
         {
           "text": "pub fn select_desktop_backend",
-          "line": 383
+          "line": 460
         },
         {
           "text": "install_files(source)",
-          "line": 356
+          "line": 433
         },
         {
           "text": "let mut transaction = InstallationTransaction::begin(paths)",
-          "line": 337
+          "line": 414
         },
         {
           "text": "pub fn uninstall",
-          "line": 453
+          "line": 530
         },
         {
           "text": ".mutation()",
-          "line": 300
+          "line": 377
         },
         {
           "text": "fn wayland_entry(",
-          "line": 79
+          "line": 80
         }
       ]
     },
@@ -5504,11 +5504,11 @@
     },
     "apps/hexface/src/main.rs": {
       "path": "apps/hexface/src/main.rs",
-      "sha256": "5895c82230a12443610bc4c246eac314a2c251ca3aa920610f5b0aa05ae7e0ea",
+      "sha256": "7cc25e7925c7ef6cb613ae21057e419f6a62cab1adf8ed7f861f09fb4e068c71",
       "anchors": [
         {
           "text": "hexface::hex_desktop::managed::dispatch",
-          "line": 30
+          "line": 36
         }
       ]
     },
@@ -5988,7 +5988,7 @@
     },
     "hex-desktop/wayland_session.rs": {
       "path": "hex-desktop/wayland_session.rs",
-      "sha256": "4b153a0a57172290c2813a83140a33f56caed95f39e4c7dacac43eff8c89b82c",
+      "sha256": "f445d40c623b869965534b6bdc7ee4b890c9ca10f9ce5be936365c10fc44e47b",
       "anchors": [
         {
           "text": "pub fn login(",
@@ -6006,7 +6006,7 @@
     },
     "apps/xfce_session/installation.rs": {
       "path": "apps/xfce_session/installation.rs",
-      "sha256": "2eafd9cf6181250d629fc15dfc30e2da61781aceec3ea9d2871023d4d88bd7c9",
+      "sha256": "acad85b61e72936dda7e533680411df718d6573a88835027d9d53c784bb63115",
       "anchors": [
         {
           "text": "return wayland_session::login(",

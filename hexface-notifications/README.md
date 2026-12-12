@@ -15,7 +15,11 @@ target/debug/hexface-notifications --version
 /usr/bin/python3 hexface-notifications/test_indicator.py target/debug/hexface-notifications
 ```
 
-Run `target/debug/hexface-notifications` or `target/debug/hextk-desktop-session --notifications` in a selected session. Use `--display DISPLAY` to select X11 explicitly. Starting the provider can replace a daemon that allows replacement. A Wayland-only display needs the native overlay planned for NT48.
+Run `target/debug/hexface-notifications` or `target/debug/hextk-desktop-session --notifications` in a selected session. Use `--display DISPLAY` to select X11 explicitly. Starting the provider can replace a daemon that allows replacement. Embedded and session-activated instances leave existing providers in place.
+
+On X11, run `hexface-notifications --focus-latest` to request keyboard focus for the most recent bubble. Escape dismisses it. The Xfconf key `/compat/use-override-redirect-windows` on the `xfce4-notifyd` channel controls compatibility mode.
+
+Native Wayland notifications require the HexTk layer-shell overlay and input-region APIs. Builds using `+hexface6` report that this feature is unavailable. The draft `+hexface7` SDK adds these APIs and still needs build and compositor verification.
 
 ## Control alerts
 

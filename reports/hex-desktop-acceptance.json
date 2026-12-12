@@ -6432,17 +6432,17 @@
           {
             "path": "hexface-session/installation.rs",
             "text": "pub fn desktop_deployment",
-            "line": 67
+            "line": 68
           },
           {
             "path": "hexface-session/installation.rs",
             "text": "pub fn select_desktop_backend",
-            "line": 383
+            "line": 460
           },
           {
             "path": "hexface-session/installation.rs",
             "text": "install_files(source)",
-            "line": 356
+            "line": 433
           },
           {
             "path": "hexface-session/startup.rs",
@@ -6457,7 +6457,7 @@
           {
             "path": "apps/hexface/src/main.rs",
             "text": "hexface::hex_desktop::managed::dispatch",
-            "line": 30
+            "line": 36
           }
         ],
         "test_refs": [
@@ -6552,17 +6552,17 @@
           {
             "path": "hexface-session/installation.rs",
             "text": "let mut transaction = InstallationTransaction::begin(paths)",
-            "line": 337
+            "line": 414
           },
           {
             "path": "hexface-session/installation.rs",
             "text": "pub fn uninstall",
-            "line": 453
+            "line": 530
           },
           {
             "path": "hexface-session/installation.rs",
             "text": ".mutation()",
-            "line": 300
+            "line": 377
           },
           {
             "path": "src/desktop_installation.rs",
@@ -7707,7 +7707,7 @@
           {
             "path": "hexface-session/installation.rs",
             "text": "fn wayland_entry(",
-            "line": 79
+            "line": 80
           },
           {
             "path": "apps/hexface/src/display_scaling.rs",
@@ -7751,7 +7751,7 @@
     "apps/hexface/src/desktop_preferences_main.rs": "3dc369f50c69bb7599ad9978ed5431a84aba6afd3d82a44e80296ec5ae2e8b62",
     "apps/hexface/src/display_scaling.rs": "7573427ca2ffc02e0d8773c68e5b187a85f59f837c56d07dfce641ccb04e6bb6",
     "apps/hexface/src/hex_desktop_main.rs": "c4ebb7ee6b3ee1245e194e889a570150f3f00ab69d62f0a0301a271345a7ea2d",
-    "apps/hexface/src/main.rs": "5895c82230a12443610bc4c246eac314a2c251ca3aa920610f5b0aa05ae7e0ea",
+    "apps/hexface/src/main.rs": "7cc25e7925c7ef6cb613ae21057e419f6a62cab1adf8ed7f861f09fb4e068c71",
     "apps/hexface/src/panel_applications.rs": "7197a73e1126203165778bf4edae32064a2a9b37f32491a88798ec2d4bbd03aa",
     "apps/hexface/tests/color_render_native.rs": "f452f582731ec1545b13003b79130f5ff14157fbb1e01b4c05e2dffdaf99e317",
     "apps/hexface/tests/default_applications.rs": "41a7914ae2af6c10746e073db2153592f5204441d64eb17e076b1532eb2f4645",
@@ -7792,7 +7792,7 @@
     "apps/hexface/tests/panel_applications.rs": "5d4165f40979929230e4b178d84e0f58b388d1fa917b3d5f3e9363ba8b2cccf3",
     "apps/hexface/tests/session_installation.rs": "43731212b5ff0bbd7b1761272f53333623824312efad0743ee3abd3a0228cf21",
     "apps/hexface/tests/support/media_fixture.rs": "49e68251aaa83f7441360181530d257ea46e0204c53d59e04ee2ab15c834c4c1",
-    "apps/xfce_session/installation.rs": "2eafd9cf6181250d629fc15dfc30e2da61781aceec3ea9d2871023d4d88bd7c9",
+    "apps/xfce_session/installation.rs": "acad85b61e72936dda7e533680411df718d6573a88835027d9d53c784bb63115",
     "hex-desktop/accessibility.rs": "67d1a92c57953bcc05287779e685654f86568770a712e850c91a16ce27239874",
     "hex-desktop/actions.rs": "13bb3be60f5203e3ce2513a1c71e15c9cc06bd3e72f27a597cd69b62ed04f94e",
     "hex-desktop/applications_menu.rs": "cf22edb8d8498acde3a0442cc923494d11550f74e2c95db5ff93f91e75be6e03",
@@ -7852,12 +7852,12 @@
     "hex-desktop/wayland_interaction.rs": "3b23c9b0544537434575670e2edac0e96815df1d50b659c5e695e382e571700c",
     "hex-desktop/wayland_platform.rs": "32b9e2b50ea62e3fad30a3c875e720dfa00464db1d6e293366b05f7611acdf81",
     "hex-desktop/wayland_scene.rs": "61f0f06c7a061785c91d9ba06c3a41f21a200b89152ee7635adf1a98c53efa32",
-    "hex-desktop/wayland_session.rs": "4b153a0a57172290c2813a83140a33f56caed95f39e4c7dacac43eff8c89b82c",
+    "hex-desktop/wayland_session.rs": "f445d40c623b869965534b6bdc7ee4b890c9ca10f9ce5be936365c10fc44e47b",
     "hex-desktop/wayland_transfer.rs": "3ea3439b25d47784241a1188df3a3597a87c0f64ff014625bdda2f54044dd09c",
     "hex-desktop/window_icons.rs": "86856a2ae02aa0626bfa5a6ecdd6433d8eb5b874bcf1321f135a5c84f2a3530d",
     "hex-desktop/window_menu.rs": "0c510ba241e962f4eaf89882b12b34c924ace88b97273049ae22999ff6f8411e",
     "hex-desktop/workspaces.rs": "c262b1deae786f87182a2818f3ee5c1b450f776ddaffb6da6686914ed7e3c8fe",
-    "hexface-session/installation.rs": "0aeba6a19bc36270915ecf544aa18fcb2264204282aae6bbb71950196e613079",
+    "hexface-session/installation.rs": "1c7133cec03615553d3d984107ae45c72b3a30a315d1c702094c468a3a08b68a",
     "hexface-session/startup.rs": "06df916b53bb0463cb77a0271d17fd9c809e21feb40529fab65bd117eb645e0b",
     "reference/sdk-review/src/wayland/color.rs": "9c77b1dd81c07bf8d0e6a24318ebb17fb4693032187699dfcb952eef488d9c40",
     "reference/sdk-review/src/wayland/data_device.rs": "8aa09dcf801520016578b71d46ae58df56fa07ab76fd1ed05b2a5ac917e71def",

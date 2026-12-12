@@ -131,8 +131,14 @@ pub(super) fn paint(app: &App, button: &Button, p: Paint) -> Result<()> {
     button.widget().set_tooltip_text(Some(&name))?;
     Ok(())
 }
-pub(super) fn history_icon(app: &App, key: &str, edge: u32, scale: ScaleFactor) -> Result<Image> {
-    if matches!(key.len(), 40 | 64) && key.bytes().all(|b| b.is_ascii_hexdigit()) {
+pub(in crate::session_host) fn history_icon(
+    app: &App,
+    key: &str,
+    edge: u32,
+    scale: ScaleFactor,
+) -> Result<Image> {
+    let hash = key.strip_prefix("hexface-").unwrap_or(key);
+    if matches!(hash.len(), 40 | 64) && hash.bytes().all(|b| b.is_ascii_hexdigit()) {
         let root = std::env::var_os("XDG_CACHE_HOME")
             .map(PathBuf::from)
             .filter(|p| p.is_absolute())

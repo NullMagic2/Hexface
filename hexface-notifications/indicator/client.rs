@@ -123,13 +123,13 @@ impl Client {
         self.tx.try_send(c).is_ok()
     }
 }
-struct Log {
-    bus: Bus,
-    owner: Option<String>,
-    dirty: bool,
+pub(in crate::session_host) struct Log {
+    pub(in crate::session_host) bus: Bus,
+    pub(in crate::session_host) owner: Option<String>,
+    pub(in crate::session_host) dirty: bool,
 }
 impl Log {
-    fn connect() -> Result<Self> {
+    pub(in crate::session_host) fn connect() -> Result<Self> {
         let mut bus = Bus::connect_session()?;
         bus.add_match("type='signal',sender='org.freedesktop.DBus',interface='org.freedesktop.DBus',member='NameOwnerChanged',arg0='org.xfce.Notifyd'")?;
         bus.add_match("type='signal',interface='org.xfce.Notifyd.Log',path='/org/xfce/Notifyd'")?;
@@ -140,7 +140,7 @@ impl Log {
             dirty: true,
         })
     }
-    fn poll(&mut self) -> Result<()> {
+    pub(in crate::session_host) fn poll(&mut self) -> Result<()> {
         for _ in 0..64 {
             let Some(m) = self.bus.receive(Duration::ZERO)? else {
                 break;
@@ -170,7 +170,12 @@ impl Log {
         }
         Ok(())
     }
-    fn call(&mut self, owner: &str, method: &str, args: Vec<B>) -> Result<Vec<B>> {
+    pub(in crate::session_host) fn call(
+        &mut self,
+        owner: &str,
+        method: &str,
+        args: Vec<B>,
+    ) -> Result<Vec<B>> {
         if self.owner.as_deref() != Some(owner) {
             return Err("notification service changed".into());
         }

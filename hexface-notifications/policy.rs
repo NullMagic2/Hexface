@@ -91,6 +91,7 @@ impl Policy {
         if self.channel.is_none() {
             let mut channel = XfconfChannel::connect_session("xfce4-notifyd")?;
             channel.refresh()?;
+            super::super::notification_settings::prefs::migrate(&mut channel);
             self.channel = Some(channel);
         }
         let Some(c) = self.channel.as_mut() else {

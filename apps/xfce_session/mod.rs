@@ -17,9 +17,11 @@ mod display_settings;
 pub mod finder;
 mod installation;
 mod launcher;
-mod notifications;
 #[path = "../../hexface-notifications/mod.rs"]
 pub mod notification_service;
+#[path = "../../hexface-notifications/settings/mod.rs"]
+pub mod notification_settings;
+mod notifications;
 mod panel;
 mod plugins;
 mod profiles;
@@ -182,6 +184,7 @@ fn run_host(
     if finder.is_some() {
         role = "applications";
     }
+    let mut notification_socket = 0;
     let mut activation = false;
     let mut install = false;
     let mut uninstall = false;
@@ -198,7 +201,7 @@ fn run_host(
   --color-settings           Native color profiles and capabilities
   --color-publication BOOL   Publish external working-profile metadata
   --color-calibration OUT MODE Native or external calibration ownership
-  --color-policy            Own native per-output color assignments\n  --color-status            Read native color catalog and active policy\n  --color-validate FILE     Validate an ICC display matrix/TRC profile\n  --color-import FILE       Import a private validated ICC copy\n  --color-assign OUT ID     Assign an imported profile to an output\n  --color-default OUT ID    Select an assigned default profile\n  --color-enable OUT BOOL   Enable or disable an output assignment\n  --color-remove OUT ID     Remove an assignment\n  --color-reset OUT         Reset an output to no native profile\n  --wm-session PATH         WM checkpoint file (save/restore data only)\n  --wm-save-session         Request an acknowledged native WM checkpoint\n  --start-session           Start the selected Hexface session backend\n  --start-wayland-session   Start a managed desktop under a dedicated Sway compositor\n  --session-backend MODE     Override managed native|retained selection\n  --select-session-backend MODE  Persist native|retained for the managed entry\n  --select-desktop-backend MODE  Select native|retained desktop for next login\n  --select-desktop-platform MODE  Select auto|x11|wayland desktop for next login\n  --retained-desktop PATH       Explicit external xfdesktop executable for selection\n  --retained-desktop-settings PATH  Optional explicit retained settings command\n  --desktop-selection           Inspect installed desktop selection without starting it\n  --applications            Find applications or run a command\n  --settings-manager        Native desktop settings dashboard\n  --accessibility-settings  Native keyboard accessibility controls\n  --default-applications    Native MIME/default application editor\n  --settings-daemon         Native profiles, lid policy and XSETTINGS (requires handoff)\n  --configuration-editor    Native typed configuration editor\n  --input-devices            Device inventory and policy capabilities\n  --panel-preferences       Native panel preferences\n  --panel-items             Native plugin and launcher management\n  --panel-profile           Native profile import/export editor\n  --workspace-preferences   Native workspace count and names\n  --desktop-preferences     Native desktop preferences\n  --appearance              Font/cursor appearance settings\n  --appearance-themes       Theme, icons and font rendering\n  --display-settings        Display modes, placement and safe confirmation\n  --settings                Display scale settings\n  --logout-dialog           Native session confirmation\n  --config PATH             Shared display scale preferences\n  --desktop-dir PATH        Desktop files directory\n  --display DISPLAY         Explicit X11 display\n  --duration SECONDS        Bound the process lifetime\n  --status-file PATH        Publish native component state for session diagnostics\n  --install                 Install native components under --prefix\n  --uninstall               Remove owned native component installation\n  --prefix PATH             Installation prefix (default: $HOME/.local)"
+  --color-policy            Own native per-output color assignments\n  --color-status            Read native color catalog and active policy\n  --color-validate FILE     Validate an ICC display matrix/TRC profile\n  --color-import FILE       Import a private validated ICC copy\n  --color-assign OUT ID     Assign an imported profile to an output\n  --color-default OUT ID    Select an assigned default profile\n  --color-enable OUT BOOL   Enable or disable an output assignment\n  --color-remove OUT ID     Remove an assignment\n  --color-reset OUT         Reset an output to no native profile\n  --wm-session PATH         WM checkpoint file (save/restore data only)\n  --wm-save-session         Request an acknowledged native WM checkpoint\n  --start-session           Start the selected Hexface session backend\n  --start-wayland-session   Start a managed desktop under a dedicated Sway compositor\n  --session-backend MODE     Override managed native|retained selection\n  --select-session-backend MODE  Persist native|retained for the managed entry\n  --select-desktop-backend MODE  Select native|retained desktop for next login\n  --select-desktop-platform MODE  Select auto|x11|wayland desktop for next login\n  --retained-desktop PATH       Explicit external xfdesktop executable for selection\n  --retained-desktop-settings PATH  Optional explicit retained settings command\n  --desktop-selection           Inspect installed desktop selection without starting it\n  --applications            Find applications or run a command\n  --notification-settings   Notification preferences and history\n  --settings-manager        Native desktop settings dashboard\n  --accessibility-settings  Native keyboard accessibility controls\n  --default-applications    Native MIME/default application editor\n  --settings-daemon         Native profiles, lid policy and XSETTINGS (requires handoff)\n  --configuration-editor    Native typed configuration editor\n  --input-devices            Device inventory and policy capabilities\n  --panel-preferences       Native panel preferences\n  --panel-items             Native plugin and launcher management\n  --panel-profile           Native profile import/export editor\n  --workspace-preferences   Native workspace count and names\n  --desktop-preferences     Native desktop preferences\n  --appearance              Font/cursor appearance settings\n  --appearance-themes       Theme, icons and font rendering\n  --display-settings        Display modes, placement and safe confirmation\n  --settings                Display scale settings\n  --logout-dialog           Native session confirmation\n  --config PATH             Shared display scale preferences\n  --desktop-dir PATH        Desktop files directory\n  --display DISPLAY         Explicit X11 display\n  --duration SECONDS        Bound the process lifetime\n  --status-file PATH        Publish native component state for session diagnostics\n  --install                 Install native components under --prefix\n  --uninstall               Remove owned native component installation\n  --prefix PATH             Installation prefix (default: $HOME/.local)"
                 );
                 return Ok(());
             }
@@ -262,6 +265,10 @@ fn run_host(
             "--default-applications" => role = "default-applications",
             "--settings" => role = "settings",
             "--logout-dialog" => role = "logout",
+            "--notification-settings" => role = "notification-settings",
+            "--notification-socket" if role == "notification-settings" => {
+                notification_socket = arguments.next().ok_or("missing socket")?.parse::<u32>()?;
+            }
             "--settings-manager" => role = "settings-manager",
             "--display-settings" => role = "display-settings",
             "--settings-daemon" => role = "settings-daemon",
@@ -524,6 +531,7 @@ fn run_host(
         "default-applications" => app.default_applications()?,
         "settings" => app.scaling()?,
         "logout" => app.logout_dialog()?,
+        "notification-settings" => notification_settings::open(&app, notification_socket)?,
         "settings-manager" => app.settings_manager()?,
         "display-settings" => app.display_modes_dialog()?,
         "configuration-editor" => app.configuration_editor()?,
@@ -556,23 +564,31 @@ fn run_host(
     }
     if matches!(role, "session" | "notifications") {
         let weak = Rc::downgrade(&app);
-        app.session_application.main_loop().timeout_add(25, move || {
-            let Some(app) = weak.upgrade() else { return false };
-            if !app.busy.replace(true) {
-                let result = app.notifications.tick(&app);
-                app.busy.set(false);
-                if result.is_err() {
-                    app.report(result);
+        app.session_application
+            .main_loop()
+            .timeout_add(25, move || {
+                let Some(app) = weak.upgrade() else {
+                    return false;
+                };
+                if !app.busy.replace(true) {
+                    let result = app.notifications.tick(&app);
+                    app.busy.set(false);
+                    if result.is_err() {
+                        app.report(result);
+                    }
                 }
-            }
-            true
-        })?;
+                true
+            })?;
     }
     let weak = Rc::downgrade(&app);
     let failure = Rc::new(RefCell::new(None));
     let loop_failure = failure.clone();
     app.session_application.main_loop().timeout_add(
-        if finder.is_some() || role == "notifications" { 50 } else { UPDATE_MS },
+        if finder.is_some() || role == "notifications" {
+            50
+        } else {
+            UPDATE_MS
+        },
         move || {
             let Some(app) = weak.upgrade() else {
                 return false;

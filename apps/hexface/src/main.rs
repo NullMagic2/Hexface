@@ -20,8 +20,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if alias.as_deref() == Some("hexface-notifications") {
         return desktop::notification_service::command(session_arguments);
     }
-    if session_arguments.as_slice() == ["--notification-settings"] {
-        return desktop::launch_notification_settings();
+    if alias.as_deref() == Some("hexface-notifications-settings") {
+        return desktop::notification_settings::command(session_arguments);
+    }
+    if session_arguments
+        .first()
+        .is_some_and(|v| v == "--notification-settings")
+    {
+        return desktop::notification_settings::command(
+            session_arguments.into_iter().skip(1).collect(),
+        );
     }
     if matches!(
         alias.as_deref(),

@@ -35,6 +35,7 @@
       <arg direction="in" name="entries_to_keep" type="u" />
     </method>
     <method name="Clear" />
+    <method name="ClearKeepIcons" />
     <signal name="RowAdded">
       <arg direction="out" name="id" type="s" />
     </signal>

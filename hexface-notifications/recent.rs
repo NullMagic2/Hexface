@@ -3,7 +3,7 @@ use hex_toolkit::{desktop_bus::BusValue as B, panel_plugins::ClockSettings};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct Row {
+pub(in crate::session_host) struct Row {
     pub id: String,
     pub seconds: i64,
     pub app: String,
@@ -12,7 +12,7 @@ pub(super) struct Row {
     pub body: String,
     pub unread: bool,
 }
-pub(super) fn plain(text: &str, limit: usize) -> String {
+pub(in crate::session_host) fn plain(text: &str, limit: usize) -> String {
     let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
     let mut chars = text.chars();
     let mut out: String = chars.by_ref().take(limit).collect();
@@ -54,7 +54,7 @@ impl Row {
         })
     }
 }
-pub(super) fn now() -> i64 {
+pub(in crate::session_host) fn now() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
@@ -70,10 +70,10 @@ fn format(seconds: i64, pattern: &str) -> Option<String> {
         .ok()
         .filter(|s| !s.trim().is_empty())
 }
-pub(super) fn day(seconds: i64) -> Option<String> {
+pub(in crate::session_host) fn day(seconds: i64) -> Option<String> {
     format(seconds, "%F")
 }
-pub(super) fn stamp(seconds: i64, now: i64, mode: &str, custom: &str) -> String {
+pub(in crate::session_host) fn stamp(seconds: i64, now: i64, mode: &str, custom: &str) -> String {
     let fallback = || format(seconds, "%x %R").unwrap_or_else(|| "Unknown time".into());
     match mode {
         "relative-times" if seconds <= now => match now.saturating_sub(seconds) {

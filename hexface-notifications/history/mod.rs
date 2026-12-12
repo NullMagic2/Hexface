@@ -74,6 +74,7 @@ enum Op {
     ReadAll,
     Delete(Vec<String>),
     Truncate(u32),
+    ClearKeepIcons,
 }
 
 fn parse_call(m: &BusMessage) -> std::result::Result<Op, &'static str> {
@@ -113,10 +114,11 @@ fn parse_call(m: &BusMessage) -> std::result::Result<Op, &'static str> {
             }
             ("MarkAllRead", []) => Op::ReadAll,
             ("Truncate", [B::U32(n)]) => Op::Truncate(*n),
+            ("ClearKeepIcons", []) => Op::ClearKeepIcons,
             ("Clear", []) => Op::Truncate(0),
             (
                 "Get" | "List" | "HasUnread" | "GetAppIdCounts" | "MarkRead" | "Delete"
-                | "MarkAllRead" | "Truncate" | "Clear",
+                | "MarkAllRead" | "Truncate" | "Clear" | "ClearKeepIcons",
                 _,
             ) => return Err(invalid),
             _ => return Err("org.freedesktop.DBus.Error.UnknownMethod"),

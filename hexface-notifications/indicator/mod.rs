@@ -6,15 +6,20 @@ use hex_toolkit::{
     panel_plugins::PluginSettings,
     widget::{WidgetEventKind, WidgetStateFlags},
 };
-mod client;
+pub(in crate::session_host) mod client;
 mod controls;
-mod images;
+pub(in crate::session_host) mod images;
 #[path = "../recent.rs"]
-mod recent;
+pub(in crate::session_host) mod recent;
 
 pub fn launch_notification_settings() -> Result<()> {
-    for program in ["hexface-notifications-settings", "xfce4-notifyd-config"] {
-        match std::process::Command::new(program).spawn() {
+    let mut direct = std::process::Command::new(std::env::current_exe()?);
+    direct.arg("--notification-settings");
+    for mut command in [
+        std::process::Command::new("hexface-notifications-settings"),
+        direct,
+    ] {
+        match command.spawn() {
             Ok(mut child) => {
                 std::thread::Builder::new()
                     .name("notification-settings".into())

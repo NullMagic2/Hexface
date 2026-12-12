@@ -280,6 +280,10 @@ impl Store {
                         }
                     }
                 }
+                Op::ClearKeepIcons => {
+                    self.truncate(0, &mut removed, &mut signals)?;
+                    removed.clear();
+                }
                 Op::Truncate(k) => self.truncate(k, &mut removed, &mut signals)?,
                 _ => return Err("invalid history operation".into()),
             }

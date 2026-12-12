@@ -5,6 +5,7 @@
 //! The session host supplies HexTk initialization and the same registry for all windows.
 pub(super) mod catalog;
 mod cli;
+pub(super) mod search;
 mod service;
 use super::{App, NATIVE_TIMEOUT, Result, Window, closed_window};
 use hex_toolkit::xfconf::{XfconfChannel, XfconfValue};

@@ -1,6 +1,7 @@
 //! Module: hexface.hex_appfinder.catalog
 //! Purpose: Shared, cancellable XDG menu collection and category preferences.
 //! Architecture: One worker publishes immutable snapshots. HexTk stays on its owner thread.
+use super::search::{Index, Usage, now};
 use crate::panel_applications::{
     ApplicationEntry, MAX_ENTRIES, MenuInventory, MenuNode, read_bounded,
 };
@@ -25,6 +26,8 @@ pub const HISTORY: &str = "Commands History";
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Preferences {
+    pub rank: bool,
+    pub disable_completion: bool,
     pub hidden: bool,
     pub remember: bool,
     pub last: Option<String>,
@@ -37,6 +40,14 @@ impl Preferences {
         };
         if let Ok(mut channel) = XfconfChannel::connect_session("xfce4-appfinder") {
             if channel.refresh().is_ok() {
+                prefs.rank = matches!(
+                    channel.cached("/sort-by-frecency"),
+                    Some(XfconfValue::Bool(true))
+                );
+                prefs.disable_completion = matches!(
+                    channel.cached("/disable-completion"),
+                    Some(XfconfValue::Bool(true))
+                );
                 prefs.hidden = !matches!(
                     channel.cached("/hide-category-pane"),
                     Some(XfconfValue::Bool(false))
@@ -68,6 +79,8 @@ impl Preferences {
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Item {
+    pub index: Index,
+    pub score: u64,
     pub entry: ApplicationEntry,
     pub categories: BTreeSet<String>,
 }
@@ -76,6 +89,7 @@ pub struct Catalog {
     pub items: BTreeMap<String, Item>,
     pub order: Vec<String>,
     pub categories: Vec<(String, usize)>,
+    pub suggestions: Vec<String>,
     pub commands: Vec<String>,
     pub prefs: Preferences,
     pub error: Option<String>,
@@ -156,6 +170,15 @@ impl Source {
             return Err(io::ErrorKind::Interrupted.into());
         }
         result.prefs = Preferences::read();
+        let mut usage = BTreeMap::new();
+        if result.prefs.rank {
+            for line in lines(self.history.as_ref().map(|p| p.with_file_name("frecency"))) {
+                if let Some((id, record)) = Usage::parse(&line) {
+                    usage.insert(id.to_owned(), record);
+                }
+            }
+        }
+        result.rank(&usage, now());
         Ok(result)
     }
 }
@@ -196,18 +219,13 @@ impl Catalog {
         let mut seen = BTreeSet::new();
         let mut counts = BTreeMap::new();
         let mut marked = 0;
-        let mut ordered = Vec::new();
+
         for (id, mut categories) in members {
             let Some(entry) = inventory.catalog.entries.remove(&id).filter(|e| e.visible) else {
                 continue;
             };
-            if let Some(exec) = &entry.exec {
-                seen.insert(
-                    exec.split_once(" %")
-                        .map_or(exec.as_str(), |(cmd, _)| cmd)
-                        .to_owned(),
-                );
-            }
+            let index = Index::new(&entry);
+            seen.insert(index.command.clone());
             categories.retain(|s| !matches!(s.as_str(), ALL | MARKS | HISTORY));
             for name in &categories {
                 *counts.entry(name.clone()).or_insert(0) += 1;
@@ -216,11 +234,18 @@ impl Catalog {
                 categories.insert(MARKS.into());
                 marked += 1;
             }
-            ordered.push((entry.name.to_lowercase(), id.clone()));
-            result.items.insert(id, Item { entry, categories });
+            result.order.push(id.clone());
+            result.items.insert(
+                id,
+                Item {
+                    entry,
+                    categories,
+                    index,
+                    score: 0,
+                },
+            );
         }
-        ordered.sort();
-        result.order = ordered.into_iter().map(|(_, id)| id).collect();
+
         result.commands = history
             .into_iter()
             .filter(|cmd| seen.insert(cmd.clone()))
@@ -243,12 +268,6 @@ impl Catalog {
             }
         }
         ALL.into()
-    }
-    pub fn visible(&self, id: &str, group: &str, query: &str) -> bool {
-        self.items.get(id).is_some_and(|item| {
-            (group == ALL || item.categories.contains(group))
-                && item.entry.name.to_lowercase().contains(query)
-        })
     }
 }
 

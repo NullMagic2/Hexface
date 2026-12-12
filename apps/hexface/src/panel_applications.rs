@@ -176,6 +176,7 @@ pub struct ApplicationEntry {
     pub name: String,
     pub generic_name: String,
     pub comment: String,
+    pub keywords: String,
     pub icon: Option<String>,
     pub categories: BTreeSet<String>,
     pub visible: bool,
@@ -248,6 +249,7 @@ impl ApplicationEntry {
             name,
             generic_name: localized(main, "GenericName", languages),
             comment: localized(main, "Comment", languages),
+            keywords: localized(main, "Keywords", languages),
             icon: main.get("Icon").filter(|s| !s.is_empty()).cloned(),
             categories: list(main.get("Categories").map(String::as_str).unwrap_or(""))
                 .into_iter()

@@ -83,6 +83,9 @@ window, viewport { background-color: #f6f5f4; color: #202020; }
 .hextk-panel, .hextk-panel viewport { background-color: #edf1f7; color: #17202e; font-size: 14px; }
 .hextk-desktop, .hextk-desktop viewport, .hextk-desktop flowbox { background-color: #253b53; color: #ffffff; }
 button, entry, spinbutton { background-color: #ffffff; color: #202020; border: 1px solid #8f8f8f; padding: 4px; }
+.finder-selected { background-color: #c4dcf6; color: #102440; border-color: #3584e4; }
+.finder-completion { background-color: #ffffff; color: #202020; }
+.finder-completion:selected { background-color: #c4dcf6; color: #102440; }
 button:hover { background-color: #dce9f9; }
 .hextk-panel button { background-color: transparent; border: 0px solid transparent; padding: 6px 8px; min-height: 28px; }
 .hextk-panel button:hover { background-color: #dce8f7; }
@@ -118,6 +121,7 @@ pub(super) struct App {
     menus: MenuEnvironment,
     registry: DesktopAppRegistry,
     finder_catalog: RefCell<Option<finder::catalog::Worker>>,
+    finder_runs: RefCell<Vec<Rc<launcher::Compact>>>,
     finder_views: RefCell<Vec<Rc<launcher::View>>>,
     directories: DesktopDirectories,
     config: PathBuf,
@@ -461,6 +465,7 @@ fn run_host(
         } else {
             DesktopAppRegistry::new(&directories)
         },
+        finder_runs: Default::default(),
         finder_views: Default::default(),
         finder_catalog: Default::default(),
         directories,

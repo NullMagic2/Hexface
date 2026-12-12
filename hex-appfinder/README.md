@@ -23,15 +23,26 @@ The expanded finder shares one background catalog between windows. It reads XDG 
 
 The category pane starts hidden, following xfce4-appfinder 4.20.0. In the `xfce4-appfinder` Xfconf channel, set `/hide-category-pane` to false to show it. Set `/remember-category` to true to restore `/last/category` on open. Missing categories fall back to All Applications.
 
-Bookmarks and Commands History read existing Xfce files. Selecting a history row copies its text to the Run field. Use Run to execute it. Bookmark editing, history writing, richer search and native Wayland support have separate goals in the [U03 milestone report](../reports/hex-appfinder-milestones.html).
+Bookmarks and Commands History read existing Xfce files. Selecting a history row copies its text to the Run field. Use Run to execute it. Bookmark editing, history writing, the grid view and native Wayland support have separate goals in the [U03 milestone report](../reports/hex-appfinder-milestones.html).
 
-## Check M01 and M02
+## Search and completion
 
-Run from the project root with Xvfb, xauth, X11 utilities, xdotool, D-Bus, gdbus and Xfconf available. The fixture uses a temporary home, installation prefix, private buses and virtual display.
+Search by title, description, generic name, keyword or the command before its first percent sign. Application searches use Unicode normalization and case folding. Try two parts in order, such as `CReader` for Café Reader. Commands preserve case in the first part and ignore case in a lowercase suffix.
+
+Patterns support groups, alternatives, character ranges, anchors and repetition. Lookaround and backreferences are unsupported. Pattern matching is limited to 96 bytes and split matching to 128 characters. Longer searches use literal matching through 1024 bytes.
+
+Enable `/sort-by-frecency` to rank applications by launch count and age. Only successful desktop launches increase the count. Otherwise, matches in titles come first, with ties sorted by title and desktop ID.
+
+Run completes the common prefix of visible commands. Select a row to fill the field or Ctrl-select to run it. Escape and Tab dismiss suggestions without launching. Set `/disable-completion` to true to hide the popup while keeping inline completion.
+
+## Check M01 through M03
+
+Run from the project root with Xvfb, xauth, X11 utilities including xwd, xdotool, D-Bus, gdbus and Xfconf available. The fixture uses a temporary home, installation prefix, private buses and virtual display.
 
 ```sh
 python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session
 python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --catalog
+python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --search
 ```
 
 ## Reference source

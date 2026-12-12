@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Module: hexface.tests.appfinder
-Purpose: Check AF01–AF12 against real binaries in an isolated session.
+Purpose: Check AF01–AF18 against real binaries in an isolated session.
 Created: 2026-12-12
 Architecture: Fresh Xvfb, session bus, XDG directories and temporary installation.
 Only independently observed X windows and bus replies qualify service requests.
@@ -9,6 +9,7 @@ import contextlib
 import json
 import os
 from pathlib import Path
+import struct
 import subprocess as sp
 import sys
 import tempfile
@@ -418,6 +419,169 @@ def catalog():
         assert child.wait(timeout=6) == 0
 
 
+def search():
+    root = Path(os.environ["HOME"])
+    assert root.name.startswith("hexface-af-") and os.environ["XDG_RUNTIME_DIR"] == str(root / "runtime")
+    assert os.environ["DISPLAY"].startswith(":") and "DBUS_SESSION_BUS_ADDRESS" in os.environ
+    data = root / "data/applications"
+    data.mkdir(parents=True)
+    status = root / "search.json"
+    cache = root / "cache/xfce4/appfinder"
+    cache.mkdir(parents=True)
+    os.environ.update(XDG_DATA_DIRS=str(root / "system"), XDG_CONFIG_DIRS=str(root / "settings"))
+    marker = root / "launched"
+    for cmd in ["demoalpha", "demoalpine", "singleton", "invisible"]:
+        script = root / cmd
+        script.write_text(f"#!/bin/sh\necho {cmd} >> '{marker}'\n")
+        script.chmod(0o700)
+    os.environ["PATH"] = str(root) + ":" + os.environ["PATH"]
+    for name, title, fields in [
+            ("demoalpha", "Café Reader", "GenericName=Document Viewer\nKeywords=leaf;paper;"),
+            ("demoalpine", "Delta", "Comment=Mountain cabin"),
+            ("singleton", "Alpha", "Keywords=reader;"),
+            ("invisible", "Hidden", "NoDisplay=true")]:
+        (data / (name + ".desktop")).write_text(
+            f"[Desktop Entry]\nType=Application\nName={title}\nExec={name} %f ignoretail\n{fields}\n")
+    (cache / "history").write_text("demoalpha\ndemoalpha\n")
+    usage = cache / "frecency"
+    usage.write_text(f"singleton.desktop:8:{int(time.time())}\ninvalid\n")
+    policy("sort-by-frecency", False)
+    policy("disable-completion", False)
+
+    def dialog():
+        return json.loads(status.read_text())["dialogs"][0]
+
+    def widget(name):
+        return next(w for w in dialog()["widgets"] if w["name"] == name)
+
+    def text():
+        return widget("run-command")["text"]
+
+    def popup():
+        return widget("run-command")["popup"]
+
+    def keys(*args):
+        run("xdotool", "windowfocus", "--sync", str(dialog()["id"]), "key", *args)
+
+    def type_in(value):
+        keys("ctrl+a", "BackSpace")
+        if value:
+            run("xdotool", "type", "--delay", "6", value)
+
+    def expect(*names, selected=None):
+        def check():
+            rows = [w for w in dialog()["widgets"] if w["visible"] and w["name"].startswith("finder-result-")]
+            rows.sort(key=lambda w: w["bounds"][1])
+            return ([w["text"] for w in rows] == list(names)
+                    and widget("finder-preview")["text"] == (selected or "")
+                    and widget("finder-launch")["sensitive"] == bool(selected))
+        try:
+            wait_for(check, child)
+        except AssertionError:
+            print("Expected", names, selected, [(w["name"], w["text"], w["visible"], w["bounds"]) for w in dialog()["widgets"] if w["name"].startswith("finder-")], flush=True)
+            raise
+
+    with own(FINDER, "--disable-server", "--duration", "60", "--status-file", status) as child:
+        inspect_mode(child, status, False)
+        expect("Alpha", "Café Reader", "Delta")
+        for word, title in [("leaf", "Café Reader"), ("viewer", "Café Reader"), ("mountain", "Delta"),
+                            ("singleton", "Alpha"), ("CAFE", "Café Reader")]:
+            type_in(word)
+            expect(title, selected=title)
+        type_in("ignoretail")
+        expect()
+        print("AF13: folded metadata and field code boundaries", flush=True)
+        type_in("CReader")
+        expect("Café Reader", selected="Café Reader")
+        type_in("[")
+        expect()
+        print("AF14: split search and malformed input", flush=True)
+        type_in("reader")
+        expect("Café Reader", "Alpha", selected="Café Reader")
+        print("AF15: title hits before metadata and stable ties", flush=True)
+        policy("sort-by-frecency", True)
+        expect("Alpha", "Café Reader", selected="Alpha")
+        keys("Return")
+        wait_for(marker.exists, child)
+        assert marker.read_text() == "singleton\n"
+        wait_for(lambda: "singleton.desktop:9:" in usage.read_text(), child)
+        print("AF16: preference, weighted order and successful launch count", flush=True)
+        marker.unlink()
+        type_in("mountain")
+        type_in("")
+        type_in("leaf")
+        expect("Café Reader", selected="Café Reader")
+        (data / "demoalpha.desktop").rename(root / "saved")
+        expect()
+        (root / "saved").rename(data / "demoalpha.desktop")
+        expect("Café Reader", selected="Café Reader")
+        type_in("")
+        expect("Alpha", "Café Reader", "Delta")
+        assert not marker.exists()
+        print("AF17: edits during reload, preview, selection and Launch state", flush=True)
+        keys("Escape")
+        assert child.wait(timeout=5) == 0
+
+    status.unlink()
+    with own(FINDER, "--disable-server", "-c", "--duration", "60", "--status-file", status) as child:
+        inspect_mode(child, status, True)
+        type_in("sing")
+        wait_for(lambda: text() == "singleton" and popup(), child)
+        xid = str(popup())
+        assert "IsViewable" in run("xwininfo", "-id", xid)
+
+        def readable():
+            # A mapped popup can still have an unrealized list or black-on-black text.
+            dump = sp.check_output(["xwd", "-silent", "-id", xid], timeout=5)
+            header = struct.unpack(">25I", dump[:100])
+            assert header[11] == 32
+            start = header[0] + 12 * header[19]
+            points = [dump[start + y * header[12] + x * 4]
+                      for y in range(3, min(36, header[5] - 2))
+                      for x in range(4, min(125, header[4] - 2))]
+            return sum(c < 100 for c in points) > 25 and sum(c > 215 for c in points) > len(points) // 2
+
+        wait_for(readable, child)
+        keys("Escape")
+        wait_for(lambda: not popup() and "IsUnMapped" in run("xwininfo", "-id", xid), child)
+        type_in("demo")
+        wait_for(lambda: text() == "demoalp" and popup(), child)
+        keys("Tab")
+        wait_for(lambda: not popup() and dialog()["focus_owner"] == "run-command", child)
+        assert not marker.exists()
+        type_in("invis")
+        time.sleep(.5)
+        assert text() == "invis" and not popup()
+        type_in("demo")
+        wait_for(popup, child)
+        keys("Down", "Return")
+        wait_for(lambda: text() in ("demoalpha", "demoalpine") and not popup(), child)
+        assert not marker.exists()
+        type_in("demo")
+        wait_for(popup, child)
+        run("xdotool", "mousemove", "--window", str(popup()), "15", "12", "click", "1")
+        wait_for(lambda: text() in ("demoalpha", "demoalpine") and not popup(), child)
+        assert not marker.exists()
+        for keyboard in (True, False):
+            type_in("sing")
+            wait_for(popup, child)
+            if keyboard:
+                keys("Down", "ctrl+Return")
+            else:
+                run("xdotool", "keydown", "Control_L", "mousemove", "--window", str(popup()),
+                    "15", "12", "click", "1", "keyup", "Control_L")
+            wait_for(lambda: marker.exists() and marker.read_text() == "singleton\n", child)
+            if keyboard:
+                marker.unlink()
+        policy("disable-completion", True)
+        time.sleep(1.4)
+        type_in("demo")
+        wait_for(lambda: text() == "demoalp", child)
+        time.sleep(.5)
+        assert not popup() and marker.read_text() == "singleton\n"
+        print("AF18: inline and popup matches, Tab, Escape, Ctrl-selection and popup policy", flush=True)
+
+
 def main():
     with tempfile.TemporaryDirectory(prefix="hexface-af-") as path:
         home = Path(path)
@@ -432,10 +596,12 @@ def main():
 
 
 if __name__ == "__main__":
-    if sys.argv[3:] == ["--private", "--catalog"]:
+    if sys.argv[3:] == ["--private", "--search"]:
+        search()
+    elif sys.argv[3:] == ["--private", "--catalog"]:
         catalog()
     elif sys.argv[3:] == ["--private"]:
         private()
     else:
-        assert sys.argv[3:] in ([], ["--catalog"])
+        assert sys.argv[3:] in ([], ["--catalog"], ["--search"])
         main()

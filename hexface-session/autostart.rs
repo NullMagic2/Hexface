@@ -335,6 +335,7 @@ impl AutostartEntry {
             path: self.path.clone(),
             name: self.name.clone(),
             generic_name: String::new(),
+            keywords: String::new(),
             comment: String::new(),
             icon: self.icon.clone(),
             categories: BTreeSet::new(),

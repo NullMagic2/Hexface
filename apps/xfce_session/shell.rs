@@ -1065,7 +1065,14 @@ pub(super) fn dialog_status(window: &Window) -> serde_json::Value {
             None
         };
         let event_window = widget.downcast_ref::<Button>().and_then(Button::get_event_window).map(|window| serde_json::json!({"id":window.native_window().id(),"scale":[window.get_scale_factor().numerator(),window.get_scale_factor().denominator()]}));
-        widgets.push(serde_json::json!({"name":w.get_name().to_string(),"bounds":[x,y,b.width,b.height],"visible":w.is_visible(),"sensitive":w.is_sensitive(),"text":text,"event_window":event_window,"access":dialog_accessibility(&widget)}));
+        let mut state = serde_json::json!({"name":w.get_name().to_string(),"bounds":[x,y,b.width,b.height],"visible":w.is_visible(),"sensitive":w.is_sensitive(),"text":text,"event_window":event_window,"access":dialog_accessibility(&widget)});
+        if w.get_name().as_ref() == "run-command" {
+            let popup = widget.downcast_ref::<crate::Entry>().and_then(|entry| entry.get_completion())
+                .and_then(|completion| completion.popup_control()).and_then(|popup| popup.widget().get_window())
+                .map(|native| native.native_window().id());
+            state["popup"] = serde_json::json!(popup);
+        }
+        widgets.push(state);
         if let Ok(children) = widget.all_children() {
             pending.extend(children);
         }

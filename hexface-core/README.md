@@ -34,7 +34,7 @@ A live channel reports unavailability while loading or reconnecting. Edits retur
 
 ## Build and try it
 
-From the Hexface repository root with the HexTk development SDK and libxml2 development files installed, run
+From the Hexface repository root with the HexTk development SDK, GLib and libxml2 development files installed, run
 
 ```sh
 cargo build --offline --locked -p hexface-core
@@ -43,12 +43,31 @@ dbus-run-session -- sh -eu -c '
   pid=$!
   trap "kill $pid 2>/dev/null || true" EXIT
   gdbus wait --session --timeout 5 org.xfce.Xfconf
-  xfconf-query -c example -p /message -n -t string -s "Hello Hexface"
-  target/debug/hexconf -c example -p /message
+  target/debug/hexconf -c example -p /message -n -t string -s "Hello Hexface"
+  xfconf-query -c example -p /message
+  target/debug/hexconf -c example -p /panel/visible -n -t bool -s true
+  target/debug/hexconf -c example -p /panel/visible -T
+  target/debug/hexconf -c example -p /panel/size -n -t int -s 40 -t int -s 56
+  target/debug/hexconf -c example -lv
+  target/debug/hexconf -c example -p /panel -rR
 '
 ```
 
-`hexconf` currently reads one property with HexTk. The full query and editing interface is planned for M05. The daemon accepts scalar values, mixed arrays of basic values and string vectors. The installed HexTk channel client reads scalars and mixed arrays. Use a D-Bus client for the distinct string-vector type.
+## Command line
+
+Use `hexconf -l` to list channels, `-c CHANNEL -lv` for sorted properties and values, and `-p PATH` to read one value. Add `-m` to monitor a channel, optionally filtering by literal path prefix. Interrupt with Ctrl+C. Monitoring stops if the provider or session bus disappears.
+
+Create properties with `-n` and one `-t TYPE` per `-s VALUE`. Existing values supply the types when omitted. Use `-a` for a one-item array and `-T` to invert a boolean. Use `-r` to reset a value. Only `-rR` includes descendants. Selecting `/` resets the whole channel.
+
+The command rejects conflicting actions, overflowing values and locked reset selections before writing. Use `double` for floating point. The 16-bit integer options preserve the number supplied, including on systems where the reference client converts it to zero. For parity with Xfconf 4.20, verbose monitors show `(null)` for arrays. Read the property or use `-lv` for the elements.
+
+## GSettings and existing clients
+
+`hexface_core::config::gsettings::Backend` uses the `gsettings` channel and absolute schema keys. Pass a definite GLib signature and GVariant text to `write`. Basic values, variant arrays and string vectors use native Xfconf types. Tuples and dictionaries use the original module’s serialized text format. Missing, incompatible or default-only reads return `None` so the caller can apply the schema default.
+
+`write_tree` validates all values and locks first, then applies keys in order. A transport failure can leave earlier keys committed. `sync` orders messages without forcing a disk save. Retain one subscription token per listener. A local change omits its originating token. Unsubscribing clears queued deliveries for that listener. Drop the backend on shutdown or provider loss and open a fresh one to reconnect.
+
+Existing applications keep using libxfconf and the optional Xfconf GIO module. They communicate with `hexconfd` over the Xfconf D-Bus interface. Core exports a Rust API and installs no replacement C library or GIO module. Keep the distribution’s provider active outside isolated tests until managed deployment is ready.
 
 ## Checks
 
@@ -57,7 +76,10 @@ cargo test --offline --locked -p hexface-core
 /usr/bin/python3 hexface-core/test_service.py target/debug
 /usr/bin/python3 hexface-core/test_storage.py target/debug
 /usr/bin/python3 hexface-core/test_lifecycle.py target/debug
+/usr/bin/python3 hexface-core/test_query.py target/debug
 ```
+
+The GSettings integration test builds the original Xfconf 4.20.0 module in a temporary directory with a C compiler, pkg-config, GIO development files, glib-compile-schemas and libxfconf-0.so.3. It runs a disposable schema against both providers.
 
 The private client test needs dbus-run-session, Python 3 and libxfconf. It checks controls, typed reads and a daemon restart with an edit pending. The interoperability check needs Python with PyGObject, dbus-daemon, xfconf-query and xfconfd. Set `XFCONFD` if the reference daemon is installed outside the default Debian amd64 path. The check launches separate private buses and temporary profiles. The suites compare the interface and errors, race providers, observe two subscribers, reopen XML with xfconfd and exercise retry and shutdown. Rust tests advance the idle clock and inject write and rename failures.
 

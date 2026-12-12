@@ -2,7 +2,10 @@
 mod live;
 pub use live::{Binding, Channel, EditResult, Subscription};
 mod client;
+pub mod gsettings;
+pub mod query;
 mod typed;
+mod wire;
 pub use client::XfconfChannel;
 pub use hextk::xfconf::{
     MAX_XFCONF_PROPERTIES, MAX_XFCONF_VALUE_BYTES, MAX_XFCONF_VALUE_NODES, XFCONF_PATH,

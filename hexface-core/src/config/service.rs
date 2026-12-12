@@ -26,7 +26,7 @@ fn error_name(error: Error) -> &'static str {
     }
 }
 
-fn decode(raw: &B) -> Result<Value, Error> {
+pub(super) fn decode(raw: &B) -> Result<Value, Error> {
     if let B::Array {
         element_signature,
         values,
@@ -49,7 +49,7 @@ fn decode(raw: &B) -> Result<Value, Error> {
     Value::new(XfconfValue::try_from(raw.clone()).map_err(|_| Error::InvalidValue)?)
 }
 
-fn variant(value: &Value) -> Result<B, Error> {
+pub(super) fn variant(value: &Value) -> Result<B, Error> {
     let raw = if value.is_string_vector() {
         let XfconfValue::Array(items) = value.inner() else {
             return Err(Error::InvalidValue);

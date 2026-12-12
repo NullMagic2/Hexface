@@ -89,7 +89,7 @@ fn integer(text: &str) -> Result<i128, Error> {
     Ok(if s.starts_with('-') { -n } else { n })
 }
 
-fn scalar(kind: &str, text: &str, entry: &mut Entry, index: usize) -> Result<X, Error> {
+pub(super) fn scalar(kind: &str, text: &str, entry: &mut Entry, index: usize) -> Result<X, Error> {
     let number = || integer(text);
     Ok(match kind {
         "string" => X::String(text.into()),

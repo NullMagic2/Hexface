@@ -466,24 +466,21 @@
       "source_files_verified": 927,
       "planned_contracts": 60,
       "milestones": 10,
-      "implementation_percent": 70,
-      "scope": "HC01–HC42 passed scoped checks with installed HexTk +hexface8. M07 compared libxfce4util, private GVFS metadata and Appfinder launches on X11 and Wayland. Testing earns no implementation credit.",
-      "implemented_contracts": 42,
+      "implementation_percent": 80,
+      "scope": "HC01–HC48 passed scoped checks with installed HexTk +hexface8. M08 checked dialogs, help, actions, filename edits, localized About pages and X11 output changes. Testing earns no implementation credit.",
+      "implemented_contracts": 48,
       "commands": [
         "cargo test --offline --locked -p hexface-core",
-        "cargo test --offline --locked -p hexface --test panel_applications --test hex_desktop_thumbnails",
-        "cargo test --offline --locked -p hexface --lib launcher::launch",
-        "python3 -B tools/build_hexface.py",
-        "python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --launch",
-        "python3 tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- python3 apps/hexface/tests/fixtures/appfinder_wayland.py target/debug/hex-appfinder",
-        "python3 tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- python3 apps/hexface/tests/fixtures/appfinder_wayland.py target/debug/hex-appfinder --limited"
+        "cargo test --offline --locked -p hexface --test desktop_ui --test color_render --test hex_desktop_creation",
+        "cargo test --offline --locked -p hexface --test desktop_ui_native -- --test-threads=1 session_saved_and_general_forms_follow_mixed_outputs_removal_and_profile_replacement moved_scrolled_launcher_keeps_input_and_reaches_surviving_workarea_after_output_removal",
+        "python3 -B tools/build_hexface.py"
       ],
-      "source_commit": "89c758a59f8c1db5349f4077f5e5394e233acf58",
+      "source_commit": "5216a8fa3a76ff46cbf59d6940fb79d5edd9fa9d",
       "cargo_lock_sha256": "4afe03020a4e18d3170c920e6d9cd709185903c0015ed39a936df1e479e11355",
       "binaries": {
-        "hexconf": "be9d14f7a07716e5e3b9f6da8403a4301b89edce21d39372ab7650ab7e928a70",
-        "hexconfd": "24309e67050c748a099e98a84f626ead3f66a47159bbb14a910cdc1625265070",
-        "hexface-kiosk-query": "60444623afd3510ad345c23310001214bcf820be079328c6675b19adc557d14c"
+        "hexconf": "36ef7c1b89a24d82cf4098ce42867a3636100765f823ef7127c740235983b803",
+        "hexconfd": "aaaf1aaf6f763d255b1fd8977b05ba48f499bef4f65707f18a6e5b633272be2f",
+        "hexface-kiosk-query": "12a02b0a3ec556c5e316abd85e52f7267117a86455b684016ed2a6d8c2332da6"
       },
       "sdk_manifest_sha256": "a41e8c13a5f529d6d8c2734c02344288d45996aa351626492bdde6f76926682b",
       "sdk_checksum_manifest_sha256": "941fa24bb2f6bc626f7db197897f5da3383f462b08aec2b5e6f30bbf2a9bdf9e",

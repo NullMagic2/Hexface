@@ -870,23 +870,23 @@
     },
     "apps/xfce_session/settings_access.rs": {
       "path": "apps/xfce_session/settings_access.rs",
-      "sha256": "83e0e92395e92b1895e61eb8d0c90c8b6c40966d9867238d2522e3843d52a554",
+      "sha256": "cc3c717a2ae09e33ad1c815bf171a3cc10309890e6594625f767e4c9b7d52dcc",
       "anchors": [
         {
           "text": "pub fn",
-          "line": 35
+          "line": 32
         },
         {
           "text": "pub fn prepare_controls(",
-          "line": 218
+          "line": 215
         },
         {
           "text": "pub fn install(",
-          "line": 261
+          "line": 236
         },
         {
           "text": "fn visit(",
-          "line": 48
+          "line": 45
         }
       ]
     },
@@ -4511,32 +4511,6 @@
         }
       ]
     },
-    "apps/hexface/src/desktop_ui.rs": {
-      "path": "apps/hexface/src/desktop_ui.rs",
-      "sha256": "df0adb469b80cf2e9b7f306ed1189d783733f3a78f53e6f46ce284ce5a41494a",
-      "anchors": [
-        {
-          "text": "pub struct DialogFollower",
-          "line": 185
-        },
-        {
-          "text": "observed_epoch",
-          "line": 275
-        },
-        {
-          "text": "impl Drop for DialogFollower",
-          "line": 373
-        },
-        {
-          "text": "last_scale_epoch",
-          "line": 193
-        },
-        {
-          "text": "fn observe_window(",
-          "line": 217
-        }
-      ]
-    },
     "apps/hexface/tests/desktop_ui_native.rs": {
       "path": "apps/hexface/tests/desktop_ui_native.rs",
       "sha256": "56496941390062c543fb7b7d2ec3124a25f8bc5fef956b54968b5148a9dbc28c",
@@ -4674,6 +4648,32 @@
         {
           "text": "pub fn capabilities(",
           "line": 56
+        }
+      ]
+    },
+    "hexface-core/src/ui/placement.rs": {
+      "path": "hexface-core/src/ui/placement.rs",
+      "sha256": "6e4263995211e2a2e75e7d6ba82f43061096aa549bb104d8b2ec00d08d91d9de",
+      "anchors": [
+        {
+          "text": "pub struct DialogFollower",
+          "line": 185
+        },
+        {
+          "text": "observed_epoch",
+          "line": 275
+        },
+        {
+          "text": "impl Drop for DialogFollower",
+          "line": 380
+        },
+        {
+          "text": "last_scale_epoch",
+          "line": 193
+        },
+        {
+          "text": "fn observe_window(",
+          "line": 217
         }
       ]
     }
@@ -10095,15 +10095,15 @@
           "anchor": 3
         },
         {
-          "file": "apps/hexface/src/desktop_ui.rs",
+          "file": "hexface-core/src/ui/placement.rs",
           "anchor": 0
         },
         {
-          "file": "apps/hexface/src/desktop_ui.rs",
+          "file": "hexface-core/src/ui/placement.rs",
           "anchor": 1
         },
         {
-          "file": "apps/hexface/src/desktop_ui.rs",
+          "file": "hexface-core/src/ui/placement.rs",
           "anchor": 2
         },
         {
@@ -10123,11 +10123,11 @@
           "anchor": 2
         },
         {
-          "file": "apps/hexface/src/desktop_ui.rs",
+          "file": "hexface-core/src/ui/placement.rs",
           "anchor": 3
         },
         {
-          "file": "apps/hexface/src/desktop_ui.rs",
+          "file": "hexface-core/src/ui/placement.rs",
           "anchor": 4
         }
       ],

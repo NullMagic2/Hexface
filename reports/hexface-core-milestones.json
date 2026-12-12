@@ -902,15 +902,19 @@
     },
     "apps/xfce_session/settings_access.rs": {
       "path": "apps/xfce_session/settings_access.rs",
-      "sha256": "83e0e92395e92b1895e61eb8d0c90c8b6c40966d9867238d2522e3843d52a554",
+      "sha256": "cc3c717a2ae09e33ad1c815bf171a3cc10309890e6594625f767e4c9b7d52dcc",
       "anchors": [
         {
-          "line": 198,
+          "line": 195,
           "text": "pub fn prepare(window: &Window, root: &WidgetBox) -> Result<()> {"
         },
         {
-          "line": 385,
+          "line": 330,
           "text": "pub fn fit(window: &Window, display: &hex_toolkit::GdkNativeDisplay) -> Result<()> {"
+        },
+        {
+          "line": 242,
+          "text": "hex_toolkit::desktop_ui::follow(main_loop, window, display, context)?;"
         }
       ]
     },
@@ -1336,7 +1340,7 @@
     },
     "hexface-core/src/lib.rs": {
       "path": "hexface-core/src/lib.rs",
-      "sha256": "66328b4087a91580c63c7a3e49c79e44842c28257140d17b79e08d8fdc8e0198",
+      "sha256": "1ecbc7c41a35c44c5e7b82dca64b233f2188d128f5ff02f905338afe80ea2bf5",
       "anchors": [
         {
           "line": 2,
@@ -2515,6 +2519,224 @@
         {
           "line": 361,
           "text": "launch::spawn(cmd, context, feedback)?;"
+        }
+      ]
+    },
+    "hexface-core/src/ui/dialogs.rs": {
+      "path": "hexface-core/src/ui/dialogs.rs",
+      "sha256": "88ef6bb92a56ff4517e94ebeb5358ff9599171a3bfe88caa0c053c0cc321a328",
+      "anchors": [
+        {
+          "line": 37,
+          "text": "pub fn notice("
+        },
+        {
+          "line": 59,
+          "text": "pub fn confirm("
+        },
+        {
+          "line": 79,
+          "text": "pub fn close_tabs("
+        },
+        {
+          "line": 187,
+          "text": "dialog.connect_response(move |(dialog, id)| {"
+        }
+      ]
+    },
+    "hexface-core/tests/ui.rs": {
+      "path": "hexface-core/tests/ui.rs",
+      "sha256": "3489e9965cedfa91256e1a3d7c1bbd16fbad3c610cbfdbec40f8f04c29b50c68",
+      "anchors": [
+        {
+          "line": 55,
+          "text": "fn confirmation_routes() -> Result<()> {"
+        },
+        {
+          "line": 111,
+          "text": "fn help_redirect_and_preference() -> Result<()> {"
+        },
+        {
+          "line": 210,
+          "text": "fn menu_and_toolbar() -> Result<()> {"
+        },
+        {
+          "line": 279,
+          "text": "fn filename_edits() -> Result<()> {"
+        },
+        {
+          "line": 333,
+          "text": "fn mixed_outputs() -> Result<()> {"
+        },
+        {
+          "line": 371,
+          "text": "fn about_and_system() -> Result<()> {"
+        }
+      ]
+    },
+    "hexface-core/src/ui/help.rs": {
+      "path": "hexface-core/src/ui/help.rs",
+      "sha256": "f19c73ab62d1560f1c073ecb2018e15d01fea6636fa1e02cfb79ea15bcc089be",
+      "anchors": [
+        {
+          "line": 41,
+          "text": "pub fn uri(&self) -> String {"
+        },
+        {
+          "line": 69,
+          "text": "pub fn auto_online(resources: &Resources) -> io::Result<bool> {"
+        },
+        {
+          "line": 158,
+          "text": "pub fn begin_on("
+        },
+        {
+          "line": 234,
+          "text": "pub fn poll(&mut self) -> Result<Status> {"
+        }
+      ]
+    },
+    "hexface-core/src/ui/actions.rs": {
+      "path": "hexface-core/src/ui/actions.rs",
+      "sha256": "5a5e79d7af805f839ace4cfcb8f95847eda9ef80ba0b4a1f3f21641d3ee8b00c",
+      "anchors": [
+        {
+          "line": 46,
+          "text": "pub struct Actions {"
+        },
+        {
+          "line": 189,
+          "text": "pub fn menu_item(&self, id: &str) -> Result<OwnedWidget> {"
+        },
+        {
+          "line": 192,
+          "text": "pub fn tool_button(&self, id: &str) -> Result<OwnedWidget> {"
+        },
+        {
+          "line": 208,
+          "text": "pub fn handle_tab(&self, keyval: u32, modifiers: u32) -> bool {"
+        }
+      ]
+    },
+    "hexface-core/src/ui/filename.rs": {
+      "path": "hexface-core/src/ui/filename.rs",
+      "sha256": "d6e46dcf74c59002bbbb29f968f807fcd2f6a16446da3cdee6318d89ee479412",
+      "anchors": [
+        {
+          "line": 36,
+          "text": "pub fn validate(text: &str, maximum: Option<usize>) -> Validity {"
+        },
+        {
+          "line": 87,
+          "text": "fn refresh(self: &Rc<Self>) -> Result<()> {"
+        },
+        {
+          "line": 159,
+          "text": "pub fn with_policy("
+        },
+        {
+          "line": 236,
+          "text": "pub fn undo(&self) -> Result<bool> {"
+        }
+      ]
+    },
+    "hexface-core/src/ui/placement.rs": {
+      "path": "hexface-core/src/ui/placement.rs",
+      "sha256": "6e4263995211e2a2e75e7d6ba82f43061096aa549bb104d8b2ec00d08d91d9de",
+      "anchors": [
+        {
+          "line": 434,
+          "text": "pub fn follow("
+        },
+        {
+          "line": 391,
+          "text": "pub fn label_control("
+        },
+        {
+          "line": 260,
+          "text": "pub async fn refresh(&mut self) -> Result<bool, Box<dyn std::error::Error>> {"
+        },
+        {
+          "line": 69,
+          "text": "pub fn fit_client("
+        }
+      ]
+    },
+    "hexface-core/src/ui/about.rs": {
+      "path": "hexface-core/src/ui/about.rs",
+      "sha256": "87af4d91423904932428cdecb3671fd91700fafabee23b41df118d94db3f7198",
+      "anchors": [
+        {
+          "line": 60,
+          "text": "pub fn collect(root: &Path) -> Self {"
+        },
+        {
+          "line": 188,
+          "text": "pub fn view("
+        },
+        {
+          "line": 159,
+          "text": "pub fn text(self, domain: &TextDomain) -> String {"
+        }
+      ]
+    },
+    "hexface-core/src/ui/notices.rs": {
+      "path": "hexface-core/src/ui/notices.rs",
+      "sha256": "8d71e9b746ed75c04cd911fd43e64cb66ab9787679a2d9469a42a4f215a7a3ad",
+      "anchors": [
+        {
+          "line": 40,
+          "text": "pub(super) const LGPL: &str = concat!("
+        }
+      ]
+    },
+    "hex-desktop/creation.rs": {
+      "path": "hex-desktop/creation.rs",
+      "sha256": "307a9190a56303202a1f52352cd00e5c2e253ea3edeba738f1b16e070a48355a",
+      "anchors": [
+        {
+          "line": 679,
+          "text": "let input = hexface_core::ui::filename::FilenameInput::with_policy("
+        }
+      ]
+    },
+    "apps/hexface/src/color_policy/render.rs": {
+      "path": "apps/hexface/src/color_policy/render.rs",
+      "sha256": "b6843597e845d018a6e69cd872f651586e183d916ec7b6b4790d0d85fc607ffc",
+      "anchors": [
+        {
+          "line": 267,
+          "text": "pub fn encode_pixel("
+        }
+      ]
+    },
+    "apps/hexface/tests/desktop_ui_native.rs": {
+      "path": "apps/hexface/tests/desktop_ui_native.rs",
+      "sha256": "56496941390062c543fb7b7d2ec3124a25f8bc5fef956b54968b5148a9dbc28c",
+      "anchors": [
+        {
+          "line": 555,
+          "text": "fn session_saved_and_general_forms_follow_mixed_outputs_removal_and_profile_replacement() {"
+        }
+      ]
+    },
+    "apps/hexface/tests/color_render.rs": {
+      "path": "apps/hexface/tests/color_render.rs",
+      "sha256": "e37e7fdd71f929c1007b2c50d732cc1f4f02da3ace66870928633e5d1e956970",
+      "anchors": [
+        {
+          "line": 170,
+          "text": "fn final_pass_reuses_profile_but_never_reuses_encoded_working_pixels() {"
+        }
+      ]
+    },
+    "apps/hexface/tests/desktop_ui.rs": {
+      "path": "apps/hexface/tests/desktop_ui.rs",
+      "sha256": "b967186ab9994a16281a70dfb016f7d4a0b73a3b60110323ff2d4dcd96451896",
+      "anchors": [
+        {
+          "line": 54,
+          "text": "fn dialog_frames_fit_current_usable_edges_without_compounding_logical_size_rounding() {"
         }
       ]
     }
@@ -5456,20 +5678,46 @@
       ],
       "rust_refs": [
         {
-          "file": "apps/xfce_session/settings_access.rs",
+          "file": "hexface-core/src/ui/dialogs.rs",
           "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/ui/dialogs.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-core/src/ui/dialogs.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-core/src/ui/dialogs.rs",
+          "anchor": 3
         }
       ],
       "trigger": "A component needs a response before closing tabs or applying a change.",
       "expected": "Present accessible information, warning, error and confirmation dialogs.",
       "edge_cases": "Closing the window must never accept a destructive action implicitly.",
-      "rust_plan": "Implement reusable HexTk dialogs with typed responses, parent lifetime and keyboard defaults.",
+      "rust_plan": "Return a typed answer once. Dismissal or parent loss cancels the request and discards the checkbox choice.",
       "acceptance": "Compare button order, default focus, Escape, window close and cancel with multiple open tabs.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/tests/ui.rs",
+          "anchor": 0
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Present accessible information, warning, error and confirmation dialogs."
+      "comment": "Cancel is the default for destructive actions. A tab prompt distinguishes closing one tab from closing the window.",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface --test desktop_ui --test color_render --test hex_desktop_creation",
+          "cargo test --offline --locked -p hexface --test desktop_ui_native -- --test-threads=1 session_saved_and_general_forms_follow_mixed_outputs_removal_and_profile_replacement moved_scrolled_launcher_keeps_input_and_reaches_surviving_workarea_after_output_removal",
+          "python3 -B tools/build_hexface.py"
+        ],
+        "scope": "HC01–HC48 passed scoped checks with installed HexTk +hexface8. M08 checked dialogs, help, actions, filename edits, localized About pages and X11 output changes. Testing earns no implementation credit."
+      }
     },
     {
       "id": "HC44",
@@ -5491,17 +5739,48 @@
           "anchor": 3
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-core/src/ui/help.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/ui/help.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-core/src/ui/help.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-core/src/ui/help.rs",
+          "anchor": 3
+        }
+      ],
       "trigger": "A user requests documentation for a component or version.",
       "expected": "Open the correct help page and respect the user’s saved help choice.",
       "edge_cases": "Allow cancellation and show a readable failure when no browser is available.",
-      "rust_plan": "Read the help RC preference and pass an encoded URI to the shared launcher.",
+      "rust_plan": "Read xfce4/help.rc, ask when needed and supervise the browser through the shared launcher.",
       "acceptance": "Use a capture handler to inspect version, component and page. Repeat with no handler and a canceled prompt.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/tests/ui.rs",
+          "anchor": 1
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Open the correct help page and respect the user’s saved help choice."
+      "comment": "Help remembers the online manual preference. It passes one encoded address to the browser and explains launch failures.",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface --test desktop_ui --test color_render --test hex_desktop_creation",
+          "cargo test --offline --locked -p hexface --test desktop_ui_native -- --test-threads=1 session_saved_and_general_forms_follow_mixed_outputs_removal_and_profile_replacement moved_scrolled_launcher_keeps_input_and_reaches_surviving_workarea_after_output_removal",
+          "python3 -B tools/build_hexface.py"
+        ],
+        "scope": "HC01–HC48 passed scoped checks with installed HexTk +hexface8. M08 checked dialogs, help, actions, filename edits, localized About pages and X11 output changes. Testing earns no implementation credit."
+      }
     },
     {
       "id": "HC45",
@@ -5526,17 +5805,48 @@
           "anchor": 2
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-core/src/ui/actions.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/ui/actions.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-core/src/ui/actions.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-core/src/ui/actions.rs",
+          "anchor": 3
+        }
+      ],
       "trigger": "Render commands in a menu and a toolbar or switch tabs from the keyboard.",
       "expected": "Keep labels, icons, accelerators and enabled states consistent across controls.",
       "edge_cases": "Avoid duplicate callbacks when rebuilding a menu and retain accessible labels for icon-only actions.",
-      "rust_plan": "Map shared action descriptors to HexTk widgets and scope accelerator connections to their owner.",
+      "rust_plan": "Bind each accelerator to its window and normalize reverse Tab. Disconnect handlers when their owner goes away.",
       "acceptance": "Build two views of one action, change its state, rebuild and verify a single activation per key press.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/tests/ui.rs",
+          "anchor": 2
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Keep labels, icons, accelerators and enabled states consistent across controls."
+      "comment": "Menu items and toolbar buttons share state and accessible names. Rebuilding the menu keeps one shortcut per action.",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface --test desktop_ui --test color_render --test hex_desktop_creation",
+          "cargo test --offline --locked -p hexface --test desktop_ui_native -- --test-threads=1 session_saved_and_general_forms_follow_mixed_outputs_removal_and_profile_replacement moved_scrolled_launcher_keeps_input_and_reaches_surviving_workarea_after_output_removal",
+          "python3 -B tools/build_hexface.py"
+        ],
+        "scope": "HC01–HC48 passed scoped checks with installed HexTk +hexface8. M08 checked dialogs, help, actions, filename edits, localized About pages and X11 output changes. Testing earns no implementation credit."
+      }
     },
     {
       "id": "HC46",
@@ -5561,17 +5871,52 @@
           "anchor": 2
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-core/src/ui/filename.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/ui/filename.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-core/src/ui/filename.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-core/src/ui/filename.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hex-desktop/creation.rs",
+          "anchor": 0
+        }
+      ],
       "trigger": "Edit a filename in a create or rename dialog.",
       "expected": "Explain invalid names, warn about whitespace and restore the original name on undo.",
       "edge_cases": "Distinguish blocking errors from delayed warnings. Cancel old timers when input changes.",
-      "rust_plan": "Share a validator and a HexTk entry with explicit validity changes and a linked submit button.",
+      "rust_plan": "Link the entry to its label and submit button. Cancel old warning timers and apply desktop basename rules.",
       "acceptance": "Check empty names, separators, Unicode length, whitespace, undo and closing during a pending warning.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/tests/ui.rs",
+          "anchor": 3
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Explain invalid names, warn about whitespace and restore the original name on undo."
+      "comment": "Create blocks invalid names immediately. Whitespace warns after one second. Ctrl+Z restores the original name.",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface --test desktop_ui --test color_render --test hex_desktop_creation",
+          "cargo test --offline --locked -p hexface --test desktop_ui_native -- --test-threads=1 session_saved_and_general_forms_follow_mixed_outputs_removal_and_profile_replacement moved_scrolled_launcher_keeps_input_and_reaches_surviving_workarea_after_output_removal",
+          "python3 -B tools/build_hexface.py"
+        ],
+        "scope": "HC01–HC48 passed scoped checks with installed HexTk +hexface8. M08 checked dialogs, help, actions, filename edits, localized About pages and X11 output changes. Testing earns no implementation credit."
+      }
     },
     {
       "id": "HC47",
@@ -5598,20 +5943,70 @@
       ],
       "rust_refs": [
         {
-          "file": "apps/xfce_session/settings_access.rs",
+          "file": "hexface-core/src/ui/placement.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/ui/placement.rs",
           "anchor": 1
+        },
+        {
+          "file": "hexface-core/src/ui/placement.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-core/src/ui/placement.rs",
+          "anchor": 3
+        },
+        {
+          "file": "apps/xfce_session/settings_access.rs",
+          "anchor": 2
+        },
+        {
+          "file": "apps/hexface/src/color_policy/render.rs",
+          "anchor": 0
         }
       ],
       "trigger": "Move a dialog or popup between monitors or remove its output.",
       "expected": "Keep shared controls readable and reachable on mixed-DPI and color-managed outputs.",
       "edge_cases": "Keep focus and label relationships intact. Avoid stale coordinates and double color conversion.",
-      "rust_plan": "Use HexTk work areas, scaling, icon resources, accessibility names and the shared output color policy.",
+      "rust_plan": "Follow mapped windows, reject stale display events and preserve label relationships, focus and logical size.",
       "acceptance": "Compare bounds, focus, labels and contrast at 100–200% scales, then change profile and unplug the active output.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/tests/ui.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hexface-core/tests/ui.rs",
+          "anchor": 3
+        },
+        {
+          "file": "apps/hexface/tests/desktop_ui_native.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/tests/color_render.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/tests/desktop_ui.rs",
+          "anchor": 0
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "hextk-extension",
-      "comment": "Keep shared controls readable and reachable on mixed-DPI and color-managed outputs."
+      "comment": "Dialogs follow the usable area across scale changes and monitor removal. The compositor applies the output profile once.",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface --test desktop_ui --test color_render --test hex_desktop_creation",
+          "cargo test --offline --locked -p hexface --test desktop_ui_native -- --test-threads=1 session_saved_and_general_forms_follow_mixed_outputs_removal_and_profile_replacement moved_scrolled_launcher_keeps_input_and_reaches_surviving_workarea_after_output_removal",
+          "python3 -B tools/build_hexface.py"
+        ],
+        "scope": "HC01–HC48 passed scoped checks with installed HexTk +hexface8. M08 checked dialogs, help, actions, filename edits, localized About pages and X11 output changes. Testing earns no implementation credit."
+      }
     },
     {
       "id": "HC48",
@@ -5641,17 +6036,48 @@
           "anchor": 0
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-core/src/ui/about.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/ui/about.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-core/src/ui/about.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-core/src/ui/notices.rs",
+          "anchor": 0
+        }
+      ],
       "trigger": "A user opens About on a machine with limited hardware information.",
       "expected": "Show desktop and system information, credits and licenses from a shared About view.",
       "edge_cases": "Handle missing OS metadata, several graphics devices and unavailable vendor files.",
-      "rust_plan": "Provide a reusable model for version, system details and license text with a HexTk presentation.",
+      "rust_plan": "Gather available system data, group matching CPUs and enumerate graphics cards. Read credits and notices from catalogs.",
       "acceptance": "Compare populated and incomplete system fixtures. Verify localized credits and readable license pages.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/tests/ui.rs",
+          "anchor": 5
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Show desktop and system information, credits and licenses from a shared About view."
+      "comment": "About shows system details, credits and scrollable license text. Missing hardware and vendor files are optional.",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface --test desktop_ui --test color_render --test hex_desktop_creation",
+          "cargo test --offline --locked -p hexface --test desktop_ui_native -- --test-threads=1 session_saved_and_general_forms_follow_mixed_outputs_removal_and_profile_replacement moved_scrolled_launcher_keeps_input_and_reaches_surviving_workarea_after_output_removal",
+          "python3 -B tools/build_hexface.py"
+        ],
+        "scope": "HC01–HC48 passed scoped checks with installed HexTk +hexface8. M08 checked dialogs, help, actions, filename edits, localized About pages and X11 output changes. Testing earns no implementation credit."
+      }
     },
     {
       "id": "HC49",
@@ -6142,19 +6568,19 @@
   "presentation": {
     "title": "hexface-core milestone report",
     "browser_title": "hexface-core · U05 milestones",
-    "subtitle": "The panel and Appfinder now share command parsing and process supervision. Core also checks launcher approvals and computes thumbnail paths. Shared HexTk controls and dialogs are next.",
+    "subtitle": "Core provides dialogs, contextual help, menu and toolbar actions, filename validation and an About view. The desktop and settings windows share work-area tracking. Shortcut providers and editing are next.",
     "summary_heading": "Implementation by milestone",
     "section_label": "Milestone",
     "search_placeholder": "Try HC01, property locks, shortcuts, rollback…",
-    "scoring_note": "42 of 60 goals complete across 10 milestones. Testing earns no implementation credit.",
+    "scoring_note": "48 of 60 goals complete across 10 milestones. Testing earns no implementation credit.",
     "focus_cards": [
       {
         "area": "M01 · Configuration service and D-Bus",
         "description": "Start hexconfd and read or write a typed property on a private bus."
       },
       {
-        "area": "M07 · Files, text and application launch",
-        "description": "Inspect field codes, file identities, approval checks and startup feedback on X11 and Wayland."
+        "area": "M08 · Shared HexTk controls and dialogs",
+        "description": "Inspect prompts, help preferences, shared actions, filename checks, display changes and the About view."
       },
       {
         "area": "M10 · Desktop services and deployment",
@@ -6166,11 +6592,11 @@
     "Package layout and first deliverable": [
       "One hexface-core package provides the hexface_core library and three commands, hexconf, hexconfd and hexface-kiosk-query.",
       "Use --memory for demos. For XML tests, isolate the session bus and XDG configuration roots. Run hexface-core/test_lifecycle.py to compare change delivery and file recovery.",
-      "Keep the existing desktop provider in place until managed deployment. Continue with HC43–HC48 for shared HexTk controls and dialogs."
+      "Keep the existing desktop provider in place until managed deployment. Continue with HC49–HC54 for shortcut providers and editing."
     ],
     "What can be reused": [
       "F03 already provides a typed HexTk client. It talks to xfconfd, which still owns persistence, policy and notifications. Reuse the installed SDK without copying its sources into Core.",
-      "The panel and Appfinder share Core launch helpers. The desktop uses Core thumbnail naming and the session uses Core kiosk policy."
+      "The Create dialog uses Core filename validation. Settings and desktop windows share work-area tracking. The panel and Appfinder share launch helpers."
     ],
     "Compatibility boundaries": [
       "Keep the D-Bus name, method signatures, channel file format and lock behavior compatible. Preserve existing C libraries for consumers that still link them.",
@@ -6184,10 +6610,10 @@
   },
   "validation_summary": {
     "date": "2026-12-12",
-    "scope": "HC01–HC42 passed scoped checks with installed HexTk +hexface8. M07 compared libxfce4util, private GVFS metadata and Appfinder launches on X11 and Wayland. Testing earns no implementation credit.",
+    "scope": "HC01–HC48 passed scoped checks with installed HexTk +hexface8. M08 checked dialogs, help, actions, filename edits, localized About pages and X11 output changes. Testing earns no implementation credit.",
     "testing_counts": false,
     "implementation_credit_from_validation": 0,
-    "passed_scenarios": 42,
+    "passed_scenarios": 48,
     "failed_scenarios": 0,
     "suites": {
       "M01": 6,
@@ -6196,7 +6622,8 @@
       "M04": 6,
       "M05": 6,
       "M06": 6,
-      "M07": 6
+      "M07": 6,
+      "M08": 6
     },
     "checks": [
       "Headless startup, competing providers, disconnect and Xfconf introspection.",
@@ -6212,7 +6639,9 @@
       "Compared resource ordering, nested overrides, translated RC entries and layered defaults. Checked rollback, conflicts and protected saves.",
       "Compared localized paths and kiosk decisions with the reference implementation. Checked both byte orders for message catalogs and session admission.",
       "Compared text, Exec arguments and thumbnail paths against libxfce4util. Checked GVFS approval in both directions and a local-only backend.",
-      "Verified one child completion after feedback timeout. Exercised actions and terminal launch under Xvfb, and Wayland activation with and without compositor support."
+      "Verified one child completion after feedback timeout. Exercised actions and terminal launch under Xvfb, and Wayland activation with and without compositor support.",
+      "Checked cancellation, browser arguments, menu rebuilds, filename undo, warning timers, translated credits and incomplete hardware data.",
+      "Checked 100–200% scaling and output color conversion. Ran private X11 checks for monitor removal and profile replacement."
     ]
   }
 }

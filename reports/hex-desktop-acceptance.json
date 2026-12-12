@@ -6057,7 +6057,7 @@
           {
             "path": "hex-desktop/creation.rs",
             "text": "super::accessibility::dialog",
-            "line": 717
+            "line": 725
           },
           {
             "path": "hex-desktop/preferences_ui.rs",
@@ -7802,7 +7802,7 @@
     "hex-desktop/backdrop_resources.rs": "59a812b2d645cfa2e29999ee9c1a4d74336d9c515e5b38b025f2a3adef542de9",
     "hex-desktop/capabilities.rs": "6444464c7b941bb5a8e8f0264462c7da639ff7e0be8497e119f417a02d52233b",
     "hex-desktop/clipboard.rs": "c6f36b80a76bccda73b299c6b3fbb1e8f2d24819942abfa01cd8a1e6ef189811",
-    "hex-desktop/creation.rs": "bb9124634c91675e9d26c37b00f236c4fce650dde344384c28377cc012cca2d0",
+    "hex-desktop/creation.rs": "307a9190a56303202a1f52352cd00e5c2e253ea3edeba738f1b16e070a48355a",
     "hex-desktop/cycle_catalog.rs": "cdae689e118fe32679d7fe92e0df8747c91418c7b470089f58841d8725e9f7d3",
     "hex-desktop/cycle_runtime.rs": "9d5927017f587db3a53304258f77ab36ad96df3a54107d27b2cad0754aecd758",
     "hex-desktop/cycling.rs": "76be23ed4f0d8828912c64e2a48c6b4d85e1084ddf3ba6afe516fef1c5fa30f4",

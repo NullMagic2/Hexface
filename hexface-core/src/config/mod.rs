@@ -12,7 +12,7 @@ pub use hextk::xfconf::{
     XFCONF_SERVICE, XfconfChange, XfconfError, XfconfResolvedValue, XfconfValue,
 };
 pub use typed::{FieldType, Layout, Layouts, Record, Setting};
-mod persistence;
+pub(crate) mod persistence;
 mod policy;
 mod providers;
 mod reader;

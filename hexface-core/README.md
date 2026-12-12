@@ -1,6 +1,6 @@
 # hexface-core
 
-Hexface shares desktop settings through one Rust package. The library separates configuration storage from the Xfconf session service. Both commands start without a display.
+Hexface shares desktop settings through one Rust package. The library separates configuration storage from the Xfconf session service. All three commands run without a display.
 
 **Development use only.** By default, `hexconfd` reads and writes Xfconf channel files. Use `--memory` for a disposable demo. A private bus alone does not isolate files. No activation file is installed. The daemon exits if another process owns `org.xfce.Xfconf`.
 
@@ -69,6 +69,22 @@ The command rejects conflicting actions, overflowing values and locked reset sel
 
 Existing applications keep using libxfconf and the optional Xfconf GIO module. They communicate with `hexconfd` over the Xfconf D-Bus interface. Core exports a Rust API and installs no replacement C library or GIO module. Keep the distribution’s provider active outside isolated tests until managed deployment is ready.
 
+## Resources and RC files
+
+Use `utils::resources::Resources::from_environment()` for XDG lookups. A temporary search path stays at the end of its resource list until its guard is dropped. Saves use the user directory, even during an override.
+
+Use `utils::rc::RcFile::layered` to edit user values over system defaults. Select a group before reading or writing. Deleting a user entry reveals its inherited value. Call `flush()` or `close()` explicitly to save. A failed flush leaves the edits available for retry. Calling `rollback()` restores the last saved values immediately. Dropping the handle discards pending edits.
+
+`utils::locale::Languages` selects localized entries, files, directories and singular gettext messages without changing the process locale. Missing or unreadable catalogs and unsupported encodings fall back to the source string when no usable translation remains.
+
+## Kiosk permissions
+
+```sh
+target/debug/hexface-kiosk-query xfce4-session Shutdown SaveSession
+```
+
+The query and session manager share the same policy reader. It uses the current OS account and supplementary groups. Under `/etc/xdg/xfce4/kiosk`, ungrouped entries in `MODULE.kioskrc` override the module section of `kioskrc`. Missing entries inherit `[General]` → `Default`, which defaults to `ALL`. Rules accept `ALL`, `NONE` or comma-separated users and `%group` names. Malformed files and duplicate entries raise an error. Xfconf property locks remain independent.
+
 ## Checks
 
 ```sh
@@ -78,6 +94,8 @@ cargo test --offline --locked -p hexface-core
 /usr/bin/python3 hexface-core/test_lifecycle.py target/debug
 /usr/bin/python3 hexface-core/test_query.py target/debug
 ```
+
+The utility checks use libxfce4util.so.7, the pt_BR.utf8 locale and /usr/sbin/xfce4-kiosk-query. They also compile the pinned libxfce4util 4.20.1 query tool with its policy directory redirected to a temporary profile.
 
 The GSettings integration test builds the original Xfconf 4.20.0 module in a temporary directory with a C compiler, pkg-config, GIO development files, glib-compile-schemas and libxfconf-0.so.3. It runs a disposable schema against both providers.
 

@@ -4,12 +4,7 @@
 //! Architecture: Xfconf remains the external settings authority. Rust reads the pinned kiosk
 //! format and current process identity; future action providers consume fresh decisions, not hints.
 use super::*;
-use std::process::Command;
-
-const KIOSK_DIRECTORY: &str = "/etc/xdg/xfce4/kiosk";
-const MAX_POLICY_BYTES: usize = 64 * 1024;
-const MAX_POLICY_ENTRIES: usize = 512;
-const MAX_IDENTITY_BYTES: usize = 16 * 1024;
+use hexface_core::utils::kiosk::{KIOSK_DIRECTORY, KioskPolicy, PolicyIdentity as Account};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PolicyIdentity {
@@ -19,45 +14,7 @@ pub struct PolicyIdentity {
 
 impl PolicyIdentity {
     pub fn current() -> io::Result<Self> {
-        let query = |option: &str| {
-            let output = crate::platform_command::run(Command::new("/usr/bin/id").arg(option))?;
-            if output.len() > MAX_IDENTITY_BYTES {
-                return Err(invalid("Session identity exceeds budget"));
-            }
-            Ok(output.trim_end().to_owned())
-        };
-        let user = query("-un")?;
-        let status = std::fs::read_to_string("/proc/self/status")?;
-        let ids = status
-            .lines()
-            .find_map(|line| line.strip_prefix("Groups:"))
-            .ok_or_else(|| invalid("Missing kernel group identity"))?
-            .split_whitespace()
-            .map(|id| id.parse::<u32>().map(|id| id.to_string()).map_err(other))
-            .collect::<io::Result<Vec<_>>>()?;
-        if ids.len() > MAX_POLICY_ENTRIES {
-            return Err(invalid("Too many supplementary groups"));
-        }
-        let mut groups = BTreeSet::new();
-        if !ids.is_empty() {
-            let output = crate::platform_command::run(
-                Command::new("/usr/bin/getent").arg("group").args(&ids),
-            )?;
-            if output.len() > MAX_IDENTITY_BYTES {
-                return Err(invalid("Group identity byte budget"));
-            }
-            for line in output.lines() {
-                let name = line
-                    .split(':')
-                    .next()
-                    .filter(|s| !s.is_empty())
-                    .ok_or_else(|| invalid("Invalid NSS group record"))?;
-                groups.insert(name.into());
-            }
-        }
-        if user.is_empty() || user.chars().any(char::is_control) {
-            return Err(invalid("Cannot determine kiosk user identity"));
-        }
+        let Account { user, groups } = Account::resolve(crate::platform_command::run)?;
         Ok(Self { user, groups })
     }
 }
@@ -72,54 +29,6 @@ pub struct KioskSource {
 pub struct KioskPermissions {
     pub shutdown: bool,
     pub save_session: bool,
-}
-
-fn read_policy(path: &Path) -> io::Result<String> {
-    let file = match OpenOptions::new()
-        .read(true)
-        .custom_flags(O_NOFOLLOW | O_NONBLOCK)
-        .open(path)
-    {
-        Ok(file) => file,
-        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(String::new()),
-        Err(e) => return Err(e),
-    };
-    if !file.metadata()?.is_file() {
-        return Err(invalid("Kiosk policy must be a regular file"));
-    }
-    let mut data = String::new();
-    file.take((MAX_POLICY_BYTES + 1) as u64)
-        .read_to_string(&mut data)?;
-    if data.len() > MAX_POLICY_BYTES {
-        return Err(invalid("Kiosk policy byte budget"));
-    }
-    Ok(data)
-}
-
-fn entries(text: &str) -> io::Result<BTreeMap<(String, String), String>> {
-    let mut result = BTreeMap::new();
-    let mut group = String::new();
-    for line in text.lines() {
-        let line = line.trim();
-        if line.is_empty() || line.starts_with(['#', ';']) {
-            continue;
-        }
-        if let Some(name) = line.strip_prefix('[').and_then(|s| s.strip_suffix(']')) {
-            group = name.into();
-            continue;
-        }
-        let (key, value) = line
-            .split_once('=')
-            .ok_or_else(|| invalid("Malformed kiosk policy entry"))?;
-        if key.trim().is_empty() || result.len() >= MAX_POLICY_ENTRIES {
-            return Err(invalid("Invalid or excessive kiosk entries"));
-        }
-        let key = (group.clone(), key.trim().into());
-        if result.insert(key, value.trim().into()).is_some() {
-            return Err(invalid("Duplicate kiosk policy entry"));
-        }
-    }
-    Ok(result)
 }
 
 impl KioskSource {
@@ -140,52 +49,25 @@ impl KioskSource {
     }
 
     pub fn read(&self) -> io::Result<KioskPermissions> {
-        let global = read_policy(&self.directory.join("kioskrc"))?;
-        let module = read_policy(&self.directory.join("xfce4-session.kioskrc"))?;
-        let result = Self::parse(&global, &module, &self.identity)?;
-        if global != read_policy(&self.directory.join("kioskrc"))?
-            || module != read_policy(&self.directory.join("xfce4-session.kioskrc"))?
-        {
-            return Err(invalid("Kiosk policy changed during observation"));
-        }
-        Ok(result)
+        let policy = KioskPolicy::load(&self.directory, "xfce4-session")?;
+        Ok(Self::permissions(&policy, &self.identity))
     }
 
-    // Precedence and exact comma/user/%group tokens follow the reviewed libxfce4util 4.20.1
-    // kiosk reader. Malformed/duplicate files fail closed; unsafe ALL-prefix quirks are excluded.
     pub fn parse(
         global: &str,
         module: &str,
         identity: &PolicyIdentity,
     ) -> io::Result<KioskPermissions> {
-        let global = entries(global)?;
-        let module = entries(module)?;
-        let allowed = |capability: &str| {
-            let default = global
-                .get(&("General".into(), "Default".into()))
-                .map(String::as_str)
-                .unwrap_or("ALL");
-            let rule = module
-                .get(&(String::new(), capability.into()))
-                .or_else(|| global.get(&("xfce4-session".into(), capability.into())))
-                .map(String::as_str)
-                .unwrap_or(default);
-            !identity.user.is_empty()
-                && match rule {
-                    "ALL" => true,
-                    "NONE" => false,
-                    value => value.split(',').any(|name| {
-                        name == identity.user
-                            || name
-                                .strip_prefix('%')
-                                .is_some_and(|g| identity.groups.contains(g))
-                    }),
-                }
-        };
-        Ok(KioskPermissions {
+        let policy = KioskPolicy::parse("xfce4-session", global, module)?;
+        Ok(Self::permissions(&policy, identity))
+    }
+
+    fn permissions(policy: &KioskPolicy, identity: &PolicyIdentity) -> KioskPermissions {
+        let allowed = |key| policy.allows(key, &identity.user, &identity.groups);
+        KioskPermissions {
             shutdown: allowed("Shutdown"),
             save_session: allowed("SaveSession"),
-        })
+        }
     }
 }
 

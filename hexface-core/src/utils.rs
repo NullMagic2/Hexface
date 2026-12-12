@@ -1,4 +1,8 @@
-//! Headless command startup shared by the configuration tools.
+//! Shared headless facilities for Hexface.
+pub mod kiosk;
+pub mod locale;
+pub mod rc;
+pub mod resources;
 use std::{env, process::ExitCode};
 
 pub fn command(

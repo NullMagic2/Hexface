@@ -61,7 +61,7 @@ fn stage(
     ))
 }
 
-pub(super) fn replace(
+pub(crate) fn replace(
     path: &Path,
     data: &str,
     unchanged: impl FnOnce() -> io::Result<()>,

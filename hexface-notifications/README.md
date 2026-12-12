@@ -1,0 +1,38 @@
+# hexface-notifications
+
+Hexface shows application alerts as native HexTk windows. You can dismiss a bubble, use its action buttons or let it expire. The standalone service and the [session host](../apps/xfce_session/notifications.rs) share the same X11 renderer and notification IDs within a running provider.
+
+## Try it in isolation
+
+Build against the installed HexTk development package. The test starts a disposable X server, temporary user directories and private session buses. It requires Xvfb, xauth, xwininfo, D-Bus and Python with PyGObject.
+
+```sh
+python3 tools/build_hexface.py
+target/debug/hexface-notifications --version
+/usr/bin/python3 hexface-notifications/test_service.py target/debug/hexface-notifications
+```
+
+Run `target/debug/hexface-notifications` or `target/debug/hextk-desktop-session --notifications` in a selected session. Use `--display DISPLAY` to select X11 explicitly. Starting the provider can replace a daemon that allows replacement. A Wayland-only display needs the native overlay planned for NT48.
+
+## Activate in a dedicated Hexface session
+
+Run `target/debug/hexface-notifications --install-activation NEW_DIRECTORY` once to generate an isolated profile. The command refuses an existing destination. It records the absolute executable path, so keep the executable in place. Add `--systemd` to generate a user unit and route activation through a user manager that supports it.
+
+Before launching the dedicated session bus, set `XDG_CONFIG_HOME` to the profile’s absolute `config` directory and `XDG_DATA_HOME` to its `data` directory. Supply `DISPLAY`, X authorization and `XDG_CURRENT_DESKTOP=Hexface:XFCE` to the session and its activation environment. Use these roots only for Hexface. They include the legacy autostart mask and both D-Bus service descriptors.
+
+The provider owns `org.freedesktop.Notifications` and `org.xfce.Notifyd` together. The latter exposes `Quit` at `/org/xfce/Notifyd` and on the legacy public object. In an embedded session, Quit leaves the desktop running. Standalone shutdown also accepts SIGQUIT.
+
+The [milestones](../reports/hexface-notifications-milestones.html) track delivery policy, history, settings, the panel indicator and platform support. The [overview](../reports/xfce-rust-behavior-matrix.html#U04) scores notifications as one component.
+
+## Reference source
+
+The [source inventory](../reports/hexface-notifications-source-baseline.json) records the release checksum, all 273 regular files, D-Bus methods and signals, Xfconf keys and log locations. Hexface uses the installed HexTk development package. The upstream archive serves as reference material.
+
+Run these commands from the Hexface repository root to restore the references and verify the report.
+
+```sh
+python3 tools/fetch_references.py
+python3 tools/xfce_behavior_matrix.py --data reports/hexface-notifications-milestones.json --output reports/hexface-notifications-milestones.html --check
+```
+
+Edit the [milestone data](../reports/hexface-notifications-milestones.json) and use `--render` to regenerate the HTML. Update the overview evidence when changing the report data. Tests and source discovery earn no implementation credit.

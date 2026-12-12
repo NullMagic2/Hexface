@@ -31,7 +31,7 @@ The build wrapper invalidates cached SDK artifacts when an installed source revi
 ./target/debug/hextk-desktop-session --session-manager-capabilities
 ```
 
-The build produces the desktop/session host, display-scaling controller, session logout utility, session settings utility, desktop settings utility, and standalone `hex-desktop` and [`hex-appfinder`](hex-appfinder/README.md) executables. The `hextk-desktop-session` command name is retained for launcher compatibility.
+The build produces the desktop/session host, display-scaling controller, session logout utility, session settings utility, desktop settings utility, and standalone `hex-desktop`, [`hex-appfinder`](hex-appfinder/README.md) and [`hexface-notifications`](hexface-notifications/README.md) executables. The `hextk-desktop-session` command name is retained for launcher compatibility.
 
 The standalone `hex-desktop` component executes reload, wallpaper-next, desktop-menu,
 window-list, arrange, debug and quit commands. Its native action profile is separate
@@ -101,7 +101,7 @@ These views cover session preferences, saved sessions, application autostart, an
 | Folder | Responsibility |
 | --- | --- |
 | `hex-appfinder/` | Application finder, compact Run mode and session bus service |
-| [`hexface-notications/`](hexface-notications/README.md) | Notification service, settings and panel plugin roadmap |
+| [`hexface-notifications/`](hexface-notifications/README.md) | Notification daemon, session activation and service interfaces |
 | `hex-desktop/` | Desktop-only process, command service, X11 ownership and native Wayland background/output adapters |
 | `hexface-session/` | Native session authority, application protocols, startup, save/restore, system policy, settings, capabilities, and deployment |
 | `apps/hexface/` | Rust application package, desktop policies, compositor, and executable entry points |
@@ -113,7 +113,7 @@ These views cover session preferences, saved sessions, application autostart, an
 
 The [X11 and Wayland roadmap](reports/xfce-rust-behavior-matrix.html#platform-roadmap) tracks the two backends independently. Wayland is the long-term primary target. X11 remains a supported login choice. XWayland compatibility has its own checks.
 
-Read the [session milestone report](reports/hexface-session-milestones.html) and [desktop behavior matrix](reports/xfce-rust-behavior-matrix.html) for the current scope. The [hex-desktop milestones](reports/hex-desktop-milestones.html) map the xfdesktop replacement and native Wayland prerequisites. The [hex-appfinder milestones](reports/hex-appfinder-milestones.html) cover application search, Run mode and custom actions. The [notification milestones](reports/hexface-notications-milestones.html) cover delivery, quiet mode, history and the panel indicator. Open the HTML reports locally to use their filters.
+Read the [session milestone report](reports/hexface-session-milestones.html) and [desktop behavior matrix](reports/xfce-rust-behavior-matrix.html) for the current scope. The [hex-desktop milestones](reports/hex-desktop-milestones.html) map the xfdesktop replacement and native Wayland prerequisites. The [hex-appfinder milestones](reports/hex-appfinder-milestones.html) cover application search, Run mode and custom actions. The [notification milestones](reports/hexface-notifications-milestones.html) cover delivery, quiet mode, history and the panel indicator. Open the HTML reports locally to use their filters.
 
 ## License
 

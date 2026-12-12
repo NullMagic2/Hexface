@@ -1,0 +1,10 @@
+<node name="/org/xfce/Notifyd">
+  <interface name="org.xfce.Notifyd">
+    <method name="Quit" />
+  </interface>
+  <interface name="org.freedesktop.DBus.Introspectable">
+    <method name="Introspect">
+      <arg direction="out" type="s" name="xml_data" />
+    </method>
+  </interface>
+</node>

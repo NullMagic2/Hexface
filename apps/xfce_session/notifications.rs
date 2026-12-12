@@ -14,6 +14,9 @@ use std::collections::BTreeSet;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::Instant;
 
+#[path = "../../hexface-notifications/service.rs"]
+mod service;
+
 const SERVICE: &str = "org.freedesktop.Notifications";
 const OBJECT: &str = "/org/freedesktop/Notifications";
 const DO_NOT_QUEUE: u32 = 4;
@@ -54,6 +57,7 @@ enum UiEvent {
 enum Command {
     Close(u32, u32),
     Action(u32, String),
+    Consumed,
     Stop,
 }
 struct Bubble {
@@ -87,29 +91,25 @@ impl Drop for NotificationHost {
 }
 
 impl NotificationHost {
-    pub(super) fn new(enabled: bool) -> Result<Self> {
+    pub(super) fn new(role: &str, activation: bool) -> Result<Self> {
         let (sender, commands) = mpsc::channel();
         let (events, receiver) = mpsc::channel();
-        let thread = if enabled {
+        let embedded = role == "session";
+        let thread = if embedded || role == "notifications" {
             let (ready, startup) = mpsc::channel();
             let thread = std::thread::Builder::new()
                 .name("hextk-native-notifications".into())
-                .spawn(move || {
-                    let bus = (|| -> Result<_> {
-                        let mut bus = DesktopBusConnection::connect_session()?;
-                        if bus.request_name(SERVICE, DO_NOT_QUEUE)? != PRIMARY_OWNER {
-                            return Err("another notification service is already running".into());
+                .spawn(move || match service::acquire(embedded, activation) {
+                    Ok(Some(mut bus)) => {
+                        if ready.send(Ok::<_, String>(())).is_ok() {
+                            service::serve(&mut bus, commands, events);
                         }
-                        Ok(bus)
-                    })();
-                    match bus {
-                        Ok(mut bus) => {
-                            let _ = ready.send(Ok::<_, String>(()));
-                            serve(&mut bus, commands, events);
-                        }
-                        Err(error) => {
-                            let _ = ready.send(Err(error.to_string()));
-                        }
+                    }
+                    Ok(None) => {
+                        let _ = ready.send(Ok(()));
+                    }
+                    Err(error) => {
+                        let _ = ready.send(Err(error.to_string()));
                     }
                 })?;
             startup.recv_timeout(STARTUP_TIMEOUT)??;
@@ -125,6 +125,12 @@ impl NotificationHost {
         })
     }
 
+    pub(super) fn finished(&self) -> bool {
+        self.thread
+            .as_ref()
+            .is_some_and(|worker| worker.is_finished())
+    }
+
     pub(super) fn redraw_color(&self) -> Result<()> {
         for bubble in self.windows.borrow().values() {
             bubble.window.widget().queue_draw()?;
@@ -132,7 +138,17 @@ impl NotificationHost {
         Ok(())
     }
     pub(super) fn poll(&self, app: &Rc<App>) -> Result<()> {
-        while let Ok(event) = self.receiver.try_recv() {
+        if self.finished() {
+            // Embedded mode releases the service without stopping the desktop.
+            while self.receiver.try_recv().is_ok() {}
+            for (_, bubble) in std::mem::take(&mut *self.windows.borrow_mut()) {
+                bubble.resource_epoch.retire();
+                bubble.window.widget().destroy();
+            }
+            return Ok(());
+        }
+        // Give the main loop a turn even when a client continually replaces a bubble.
+        for event in self.receiver.try_iter().take(16) {
             match event {
                 UiEvent::Closed(id) => {
                     if let Some(bubble) = self.windows.borrow_mut().remove(&id) {
@@ -141,6 +157,7 @@ impl NotificationHost {
                     }
                 }
                 UiEvent::Notify(notice) => {
+                    let _ = self.sender.send(Command::Consumed);
                     let root = column();
                     let image_root = column();
                     let image_scale = notice
@@ -427,127 +444,9 @@ fn notice_image(
     )?))
 }
 
-fn serve(bus: &mut DesktopBusConnection, commands: Receiver<Command>, events: Sender<UiEvent>) {
-    let mut ids = BTreeSet::new();
-    let mut next = 1u32;
-    let mut resident = BTreeSet::new();
-    loop {
-        while let Ok(command) = commands.try_recv() {
-            let (id, reason) = match command {
-                Command::Stop => return,
-                Command::Close(id, reason) => (id, reason),
-                Command::Action(id, action) => {
-                    if !ids.contains(&id) {
-                        continue;
-                    }
-                    let _ = bus.signal(
-                        OBJECT,
-                        SERVICE,
-                        "ActionInvoked",
-                        vec![BusValue::U32(id), BusValue::String(action)],
-                    );
-                    if resident.contains(&id) {
-                        continue;
-                    }
-                    (id, REASON_DISMISSED)
-                }
-            };
-            if ids.remove(&id) {
-                resident.remove(&id);
-                let _ = bus.signal(
-                    OBJECT,
-                    SERVICE,
-                    "NotificationClosed",
-                    vec![BusValue::U32(id), BusValue::U32(reason)],
-                );
-                let _ = events.send(UiEvent::Closed(id));
-            }
-        }
-        let message = match bus.receive(BUS_POLL) {
-            Ok(Some(message)) => message,
-            Ok(None) => continue,
-            Err(_) => break,
-        };
-        if message.kind != BusMessageKind::MethodCall {
-            continue;
-        }
-        let result = (|| -> Result<Vec<BusValue>> {
-            if message.path.as_deref() != Some(OBJECT)
-                || message.interface.as_deref() != Some(SERVICE)
-            {
-                return Err("unsupported notification object/interface".into());
-            }
-            match (message.member.as_deref(), message.body.as_slice()) {
-                (Some("GetCapabilities"), []) => Ok(vec![BusValue::Array {
-                    element_signature: "s".into(),
-                    values: ["body", "actions", "icon-static"]
-                        .map(|capability| BusValue::String(capability.into()))
-                        .into(),
-                }]),
-                (Some("GetServerInformation"), []) => Ok([
-                    DESKTOP_SESSION_NAME,
-                    "HexTk",
-                    env!("CARGO_PKG_VERSION"),
-                    "1.2",
-                ]
-                .map(|value| BusValue::String(value.into()))
-                .into()),
-                (Some("Notify"), body) => {
-                    let mut notice = parse(body)?;
-                    if notice.id == 0 || !ids.contains(&notice.id) {
-                        if ids.len() >= MAX_NOTIFICATIONS {
-                            return Err("too many active notifications".into());
-                        }
-                        notice.id = next;
-                        next = next.checked_add(1).ok_or("notification IDs exhausted")?;
-                    }
-                    let id = notice.id;
-                    ids.insert(id);
-                    if notice.resident {
-                        resident.insert(id);
-                    } else {
-                        resident.remove(&id);
-                    }
-                    events.send(UiEvent::Notify(notice))?;
-                    Ok(vec![BusValue::U32(id)])
-                }
-                (Some("CloseNotification"), [BusValue::U32(id)]) => {
-                    if !ids.remove(id) {
-                        return Err("notification does not exist".into());
-                    }
-                    resident.remove(id);
-                    bus.signal(
-                        OBJECT,
-                        SERVICE,
-                        "NotificationClosed",
-                        vec![BusValue::U32(*id), BusValue::U32(REASON_CLOSED)],
-                    )?;
-                    events.send(UiEvent::Closed(*id))?;
-                    Ok(Vec::new())
-                }
-                _ => Err("unsupported notification method or arguments".into()),
-            }
-        })();
-        match result {
-            Ok(body) => {
-                if bus.reply(&message, body).is_err() {
-                    return;
-                }
-            }
-            Err(error) => {
-                let _ = bus.reply_error(
-                    &message,
-                    "org.freedesktop.DBus.Error.InvalidArgs",
-                    vec![BusValue::String(error.to_string())],
-                );
-            }
-        }
-    }
-}
-
 fn parse(body: &[BusValue]) -> Result<Notice> {
     let [
-        BusValue::String(_app),
+        BusValue::String(app),
         BusValue::U32(id),
         BusValue::String(icon),
         BusValue::String(summary),
@@ -567,9 +466,10 @@ fn parse(body: &[BusValue]) -> Result<Notice> {
     };
     if action_kind != "s"
         || hint_kind != "{sv}"
+        || hints.len() > 64
         || actions.len() > MAX_ACTION_WORDS
         || actions.len() % 2 != 0
-        || [icon, summary, body]
+        || [app, icon, summary, body]
             .iter()
             .any(|text| text.len() > MAX_TEXT)
         || *timeout < -1
@@ -597,6 +497,9 @@ fn parse(body: &[BusValue]) -> Result<Notice> {
         else {
             return Err("invalid notification hint type".into());
         };
+        if key.len() > 255 || matches!(value.as_ref(), BusValue::String(s) if s.len() > MAX_TEXT) {
+            return Err("notification hint too long".into());
+        }
         match (key.as_str(), value.as_ref()) {
             ("x", BusValue::I32(x)) => position[0] = Some(*x),
             ("y", BusValue::I32(y)) => position[1] = Some(*y),
@@ -628,6 +531,10 @@ fn parse(body: &[BusValue]) -> Result<Notice> {
                     bytes.clone(),
                 )?);
             }
+            ("image-data" | "image_data" | "x" | "y" | "resident", _) => {
+                return Err("incorrect notification hint type".into());
+            }
+            // Extension hints are optional. Do not retain unknown payloads.
             _ => (),
         }
     }

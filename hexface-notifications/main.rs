@@ -1,0 +1,8 @@
+//! Standalone Hexface notification provider.
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let args = std::env::args_os()
+        .skip(1)
+        .map(|s| s.into_string().map_err(|_| "Arguments must be UTF-8"))
+        .collect::<Result<Vec<_>, _>>()?;
+    hexface::session_host::notification_service::command(args)
+}

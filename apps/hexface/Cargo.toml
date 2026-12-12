@@ -47,3 +47,7 @@ path = "src/desktop_preferences_main.rs"
 [[bin]]
 name = "hex-appfinder"
 path = "../../hex-appfinder/main.rs"
+
+[[bin]]
+name = "hexface-notifications"
+path = "../../hexface-notifications/main.rs"

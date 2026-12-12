@@ -380,8 +380,10 @@ fn panel_plugins_desktop_notifications_and_wm_frames_share_five_exact_scales_and
                 && u32::from(g.width) == expected
         });
         let id = visible(&f, &title).unwrap();
-        let pixel = f.pixel(id, 2, 2);
-        assert_ne!(pixel, [0, 0, 0]);
+        // X11 exposes the new geometry before the first native paint completes.
+        f.until("notification paints after the scale change", |f| {
+            f.pixel(id, 2, 2) != [0, 0, 0]
+        });
         let extents = f.words(client, b"_NET_FRAME_EXTENTS");
         assert!(extents.len() == 4 && extents[2] > 0);
         let geometry = f.x.query_window_geometry(f.peer(client)).unwrap().geometry;

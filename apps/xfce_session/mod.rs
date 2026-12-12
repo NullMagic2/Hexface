@@ -18,6 +18,8 @@ pub mod finder;
 mod installation;
 mod launcher;
 mod notifications;
+#[path = "../../hexface-notifications/mod.rs"]
+pub mod notification_service;
 mod panel;
 mod plugins;
 mod profiles;
@@ -149,7 +151,11 @@ pub(super) struct App {
 }
 
 pub fn run() -> Result<()> {
-    run_host(std::env::args().skip(1), None)
+    let mut args = std::env::args().skip(1).peekable();
+    if args.peek().is_some_and(|s| s == "--notifications") {
+        return notification_service::command(args.skip(1).collect());
+    }
+    run_host(args, None)
 }
 
 fn run_host(
@@ -175,6 +181,7 @@ fn run_host(
     if finder.is_some() {
         role = "applications";
     }
+    let mut activation = false;
     let mut install = false;
     let mut uninstall = false;
     let mut prefix = None;
@@ -226,6 +233,7 @@ fn run_host(
             "--panel" => role = "panel",
             "--desktop" => role = "desktop",
             "--notifications" => role = "notifications",
+            "--activate" if role == "notifications" => activation = true,
             "--window-manager" => role = "window-manager",
             "--wm-save-session" => role = "wm-save-session",
             "--wm-session" => {
@@ -414,7 +422,7 @@ fn run_host(
         None
     };
     // Finder startup is independent of the panel's configuration and migrations.
-    let (panel_items, customization) = if finder.is_some() {
+    let (panel_items, customization) = if finder.is_some() || role == "notifications" {
         (Default::default(), Default::default())
     } else {
         (
@@ -424,8 +432,10 @@ fn run_host(
             customization::CustomizationHost::load(&config)?,
         )
     };
-    let notifications =
-        notifications::NotificationHost::new(matches!(role, "session" | "notifications"))?;
+    let _shutdown = (role == "notifications")
+        .then(notification_service::signals::Guard::install)
+        .transpose()?;
+    let notifications = notifications::NotificationHost::new(role, activation)?;
     let session_application =
         hex_toolkit::application::Application::new(Some("org.hextk.Desktop"), &runtime)?;
     session_application.set_flags(hex_toolkit::application::ApplicationFlags::NON_UNIQUE)?;
@@ -459,7 +469,7 @@ fn run_host(
         backend: DesktopShell::new(&display),
         display,
         menus,
-        registry: if finder.is_some() {
+        registry: if finder.is_some() || role == "notifications" {
             // The panel registry scans XDG directories synchronously. Finder discovery
             // belongs exclusively to its background worker.
             DesktopAppRegistry::new(&DesktopDirectories::default())
@@ -547,11 +557,17 @@ fn run_host(
     let failure = Rc::new(RefCell::new(None));
     let loop_failure = failure.clone();
     app.session_application.main_loop().timeout_add(
-        if finder.is_some() { 50 } else { UPDATE_MS },
+        if finder.is_some() || role == "notifications" { 50 } else { UPDATE_MS },
         move || {
             let Some(app) = weak.upgrade() else {
                 return false;
             };
+            if role == "notifications"
+                && (notification_service::signals::pending() || app.notifications.finished())
+            {
+                app.session_application.main_loop().main_quit();
+                return false;
+            }
             app.report(app.refresh_color_policy());
             app.finish_jobs();
             app.report(app.poll_finders());

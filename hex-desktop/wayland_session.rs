@@ -291,6 +291,28 @@ fn supervise(
     let _signals = signals::Guard::install()?;
     let runtime = Runtime::new()?;
     let mut display = Display::start(&runtime, dedicated)?;
+    // The managed alias shares the admitted image. Run it on this socket
+    // only and let it exit quietly if the bus has another provider.
+    #[cfg(hextk_wayland_overlay)]
+    let _notifications = if installation
+        .base()
+        .executable()
+        .with_file_name("hexface-notifications")
+        .is_file()
+    {
+        let child = Command::new(installation.base().executable())
+            .args(["--notifications", "--activate"])
+            .env("WAYLAND_DISPLAY", &display.socket)
+            .env("XDG_SESSION_TYPE", "wayland")
+            .env("XDG_CURRENT_DESKTOP", "Hexface")
+            .env_remove("DISPLAY")
+            .env_remove("XAUTHORITY")
+            .env_remove("WAYLAND_SOCKET")
+            .spawn()?;
+        Some(OwnedChild(child))
+    } else {
+        None
+    };
     let began = Instant::now();
     let report = runtime.0.join("desktop.json");
     let mut generation = 0;

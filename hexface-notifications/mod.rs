@@ -13,9 +13,21 @@ pub fn command(args: Vec<String>) -> Result<()> {
             );
             return Ok(());
         }
+        [flag] if flag == "--focus-latest" => {
+            let mut bus = crate::desktop_bus::DesktopBusConnection::connect_session()?;
+            let owner = bus.get_name_owner("org.xfce.Notifyd")?;
+            bus.call(
+                &owner,
+                "/org/xfce/Notifyd",
+                "org.hexface.Notifications",
+                "FocusLatest",
+                vec![],
+            )?;
+            return Ok(());
+        }
         [flag] if matches!(flag.as_str(), "-h" | "--help") => {
             println!(
-                "hexface-notifications [--display DISPLAY] [--duration SECONDS] [--config PATH] [--status-file PATH]\n  -V, --version\n  --install-activation NEW_DIRECTORY [--systemd]\n  --activate    Start from a Hexface session activation entry"
+                "hexface-notifications [--display DISPLAY] [--duration SECONDS] [--config PATH] [--status-file PATH]\n  --focus-latest    Request keyboard access to the latest X11 bubble\n  -V, --version\n  --install-activation NEW_DIRECTORY [--systemd]\n  --activate    Start from a Hexface session activation entry"
             );
             return Ok(());
         }
@@ -54,6 +66,19 @@ pub fn command(args: Vec<String>) -> Result<()> {
                 }
             }
         }
+    }
+    let explicit = args.chunks_exact(2).any(|a| a[0] == "--display");
+    let session = env::var("XDG_SESSION_TYPE").unwrap_or_default();
+    if !explicit
+        && (session == "wayland"
+            || (session != "x11"
+                && env::var_os("DISPLAY").is_none()
+                && env::var_os("WAYLAND_DISPLAY").is_some()))
+    {
+        #[cfg(hextk_wayland_overlay)]
+        return super::notifications::wayland::run(&args);
+        #[cfg(not(hextk_wayland_overlay))]
+        return Err("native notifications require libhextk-dev 0.5.0-1+hexface7 or later".into());
     }
     super::run_host(std::iter::once("--notifications".into()).chain(args), None)
 }

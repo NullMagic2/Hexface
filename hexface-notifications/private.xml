@@ -49,4 +49,7 @@
     </signal>
     <signal name="Cleared" />
   </interface>
+  <interface name="org.hexface.Notifications">
+    <method name="FocusLatest"/>
+  </interface>
 </node>

@@ -17,6 +17,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .file_name()
             .map(|s| s.to_string_lossy().into_owned())
     });
+    if alias.as_deref() == Some("hexface-notifications") {
+        return desktop::notification_service::command(session_arguments);
+    }
+    if session_arguments.as_slice() == ["--notification-settings"] {
+        return desktop::launch_notification_settings();
+    }
     if matches!(
         alias.as_deref(),
         Some("hex-appfinder" | "xfce4-appfinder" | "xfrun4")

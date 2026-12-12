@@ -14,6 +14,7 @@ pub(super) enum Fields {
 
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct Appearance {
+    pub override_redirect: bool,
     pub layout: placement::Layout,
     pub fields: Fields,
     pub gauge_text: bool,
@@ -25,6 +26,7 @@ pub(super) struct Appearance {
 impl Default for Appearance {
     fn default() -> Self {
         Self {
+            override_redirect: false,
             layout: Default::default(),
             fields: Fields::Full,
             gauge_text: false,
@@ -37,6 +39,10 @@ impl Default for Appearance {
 impl Appearance {
     pub fn read(c: &XfconfChannel) -> Self {
         let mut a = Self::default();
+        a.override_redirect = matches!(
+            c.cached("/compat/use-override-redirect-windows"),
+            Some(V::Bool(true))
+        );
         a.layout = placement::Layout::read(c);
         a.fields = match c.cached("/notification-display-fields") {
             Some(V::String(v)) if v == "icon-summary" => Fields::Summary,
@@ -141,7 +147,7 @@ fn decoded(raw: &str) -> String {
 
 // Only emit a small, balanced subset. Keep the readable text in parallel
 // so broken nesting cannot leave a partial link or expose raw markup.
-fn sanitize(mut body: &str) -> (String, String) {
+pub(super) fn sanitize(mut body: &str) -> (String, String) {
     let mut markup = String::new();
     let mut plain = String::new();
     let mut stack = Vec::new();

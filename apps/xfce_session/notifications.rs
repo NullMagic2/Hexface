@@ -20,6 +20,9 @@ mod content;
 mod lifetime;
 #[path = "../../hexface-notifications/placement.rs"]
 mod placement;
+#[cfg(hextk_wayland_overlay)]
+#[path = "../../hexface-notifications/wayland.rs"]
+pub(super) mod wayland;
 use hex_toolkit::geometry::PixelRect;
 #[path = "../../hexface-notifications/policy.rs"]
 mod policy;
@@ -70,6 +73,7 @@ enum UiEvent {
     Appearance(content::Appearance),
     Notify(Notice),
     Closed(u32),
+    Focus(Ticket),
 }
 enum Command {
     Close(Ticket, u32),
@@ -80,6 +84,8 @@ enum Command {
 struct Bubble {
     window: Window,
     _links: Vec<hex_toolkit::LinkButton>,
+    buttons: Vec<Button>,
+    override_redirect: bool,
     size: (u32, u32),
     provider: hex_toolkit::css::CssProvider,
     current: Rc<Cell<Ticket>>,
@@ -243,14 +249,15 @@ impl NotificationHost {
         let (sender, commands) = mpsc::channel();
         let (events, receiver) = mpsc::channel();
         let embedded = role == "session";
-        let thread = if embedded || role == "notifications" {
+        let overlay = role == "wayland-notifications";
+        let thread = if embedded || overlay || role == "notifications" {
             let (ready, startup) = mpsc::channel();
             let thread = std::thread::Builder::new()
                 .name("hextk-native-notifications".into())
                 .spawn(move || match service::acquire(embedded, activation) {
                     Ok(Some(mut bus)) => {
                         if ready.send(Ok::<_, String>(())).is_ok() {
-                            service::serve(&mut bus, commands, events);
+                            service::serve(&mut bus, commands, events, !overlay);
                         }
                     }
                     Ok(None) => {
@@ -334,8 +341,15 @@ impl NotificationHost {
             add(&root, content::gauge(value)?, false)?;
         }
         let actions = WidgetBox::new(BoxOrientation::Vertical, SPACING);
-        let add_button = |button: Button, key: Option<String>| -> Result<()> {
+        let mut buttons = Vec::new();
+        let mut add_button = |button: Button, key: Option<String>| -> Result<()> {
             let sender = self.sender.clone();
+            let accessible = button.widget().get_accessible()?;
+            accessible.set_role(crate::accessibility::AccessibleRole::PUSH_BUTTON);
+            if key.is_none() {
+                accessible.set_name(Some("Dismiss"));
+            }
+            buttons.push(button.clone());
             button.widget().set_name(Some("notification-action"))?;
             content::apply(&button.widget(), &provider)?;
             button.connect_clicked(move |_| {
@@ -374,6 +388,15 @@ impl NotificationHost {
             .saturating_add(18 + 6 * actions_count)
             .clamp(80, 460);
         let size = (width as u32, height as u32);
+        // Override redirect is a map-time attribute. Replace only this view,
+        // preserving the notice revision, timeline and other monitor copies.
+        let old = match old {
+            Some(b) if b.override_redirect != appearance.override_redirect => {
+                b.retire();
+                None
+            }
+            value => value,
+        };
         let home = old.as_ref().and_then(|b| b.home);
         let clipped = old.as_ref().is_some_and(|b| b.clipped);
         let (window, current) = match old {
@@ -425,6 +448,18 @@ impl NotificationHost {
                         false
                     },
                 )?;
+                let sender = self.sender.clone();
+                let live = current.clone();
+                window.widget().connect_specific_event(
+                    WidgetEventKind::KeyPress,
+                    move |event| {
+                        if event.event.get_keyval() == Some(0xff1b) {
+                            let _ = sender.send(Command::Close(live.get(), REASON_DISMISSED));
+                            return true;
+                        }
+                        false
+                    },
+                )?;
                 window.request_decorated(false)?;
                 window.set_accept_focus(false);
                 window.set_default_size(width, height)?;
@@ -433,6 +468,10 @@ impl NotificationHost {
                     .widget()
                     .get_window()
                     .ok_or("notification realization failed")?;
+                app.runtime.context().wait_future(
+                    native.set_override_redirect(appearance.override_redirect),
+                    NATIVE_TIMEOUT,
+                )??;
                 app.runtime.context().wait_future(
                     native.set_type_hint(GdkWindowTypeHint::Notification),
                     NATIVE_TIMEOUT,
@@ -458,6 +497,16 @@ impl NotificationHost {
                 (window, current)
             }
         };
+        // ATK_ROLE_NOTIFICATION is the stable ATK role 99. Expose only
+        // the same redacted content as the rendered title and body.
+        let accessible = window.widget().get_accessible()?;
+        accessible.set_role(crate::accessibility::AccessibleRole(99));
+        accessible.set_name(Some(if summary.is_empty() {
+            "Notification"
+        } else {
+            summary
+        }));
+        accessible.set_description(Some(&content::sanitize(body).0));
         window.widget().set_name(Some("notification-window"))?;
         content::apply(&window.widget(), &provider)?;
         let viewport = hex_toolkit::ScrolledWindow::new()?;
@@ -482,6 +531,8 @@ impl NotificationHost {
         Ok(Bubble {
             window,
             _links: links,
+            buttons,
+            override_redirect: appearance.override_redirect,
             size,
             provider,
             current,
@@ -508,9 +559,11 @@ impl NotificationHost {
             windows.clear();
             return Ok(());
         }
+        let mut focus = None;
         let mut restyle = false;
         for event in self.receiver.try_iter().take(16) {
             match event {
+                UiEvent::Focus(ticket) => focus = Some(ticket),
                 UiEvent::Closed(id) => windows.retain(|w| w.notice.id != id),
                 UiEvent::Notify(notice) => {
                     let _ = self.sender.send(Command::Consumed);
@@ -582,7 +635,24 @@ impl NotificationHost {
                 w.copies.insert(output.name.clone(), b);
             }
         }
-        self.animate(app, &mut windows, pointer)
+        self.animate(app, &mut windows, pointer)?;
+        if let Some(ticket) = focus
+            && let Some(b) = windows
+                .iter()
+                .find(|w| w.notice.ticket == ticket)
+                .and_then(|w| w.copies.values().find(|b| b.bounds.is_some()))
+            && let Some(native) = b.window.widget().get_window()
+        {
+            // Only the explicit --focus-latest command may request activation.
+            app.runtime.context().wait_future(
+                native.focus(crate::x11::X11FocusTime::current_time()),
+                NATIVE_TIMEOUT,
+            )??;
+            if let Some(button) = b.buttons.first() {
+                button.widget().grab_focus()?;
+            }
+        }
+        Ok(())
     }
     pub(super) fn tick(&self, app: &App) -> Result<()> {
         let Ok(mut windows) = self.windows.try_borrow_mut() else {
@@ -601,9 +671,10 @@ impl NotificationHost {
         let now = Instant::now();
         for w in windows {
             let over = pointer.map(|p| {
-                w.copies
-                    .values()
-                    .any(|b| b.bounds.is_some_and(|r| placement::contains(r, p)))
+                w.copies.values().any(|b| {
+                    b.bounds
+                        .is_some_and(|r| b.window.has_toplevel_focus() || placement::contains(r, p))
+                })
             });
             match w
                 .life

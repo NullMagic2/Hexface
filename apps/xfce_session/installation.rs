@@ -151,6 +151,7 @@ pub(super) fn start_session(
         let mut environment = hex_toolkit::session_manager::SessionEnvironment::capture(&name)?;
         environment.set("XDG_CONFIG_HOME", installation.config_root())?;
         environment.set("XDG_DATA_HOME", installation.data_root())?;
+        environment.set("XDG_DATA_DIRS", managed.notification_data_dirs()?)?;
         let mut paths = vec![prefix.join("bin")];
         paths.extend(
             std::env::var_os("PATH")

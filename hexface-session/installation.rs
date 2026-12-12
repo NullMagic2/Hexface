@@ -22,6 +22,7 @@ const COMMANDS: &[&str] = &[
     "hexface-session-settings",
     "hexface-session-logout",
     "xfce4-session-settings",
+    "hexface-notifications",
 ];
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -119,6 +120,58 @@ impl ManagedSessionInstallation {
             .transpose()
             .map(|v| v.unwrap_or(SessionBackend::Retained))
     }
+    /// Session-only activation takes precedence on a *new native session
+    /// bus*. Never install an override in the global/user service directory.
+    pub fn notification_data_dirs(&self) -> Result<std::ffi::OsString, Error> {
+        let mut dirs = vec![self.desktop.data_root().join("hextk/notifications")];
+        let current = std::env::var_os("XDG_DATA_DIRS")
+            .filter(|v| !v.is_empty())
+            .unwrap_or_else(|| "/usr/local/share:/usr/share".into());
+        dirs.extend(std::env::split_paths(&current));
+        std::env::join_paths(dirs).map_err(|_| Error::Invalid("Invalid session data directory"))
+    }
+
+    fn notification_records(&self) -> Result<Vec<(PathBuf, String)>, Error> {
+        let base = self.desktop.data_root();
+        let path = self.bin().join("hexface-notifications");
+        let path = path
+            .to_str()
+            .ok_or(Error::Invalid("Notification command encoding"))?;
+        let exe = startup_argument(path)?;
+        let host = startup_argument(
+            self.desktop
+                .executable()
+                .to_str()
+                .ok_or(Error::Invalid("Settings command encoding"))?,
+        )?;
+        // D-Bus uses shell quoting, unlike desktop files with field codes.
+        let activation = format!("'{}' --activate", path.replace('\'', "'\"'\"'"));
+        let mut records = vec![
+            (
+                self.desktop
+                    .config_root()
+                    .join("autostart/hexface-notifications.desktop"),
+                format!(
+                    "[Desktop Entry]\nType=Application\nName=Hexface Notifications\nOnlyShowIn=Hexface;\nExec={exe} --activate\nStartupNotify=false\n{OWNER}\n"
+                ),
+            ),
+            (
+                base.join("applications/hexface-notifications-settings.desktop"),
+                format!(
+                    "[Desktop Entry]\nType=Application\nName=Notifications\nExec={host} --notification-settings\nOnlyShowIn=Hexface;\nIcon=preferences-system-notifications\nCategories=Settings;DesktopSettings;\nTerminal=false\n{OWNER}\n"
+                ),
+            ),
+        ];
+        for name in ["org.freedesktop.Notifications", "org.xfce.Notifyd"] {
+            records.push((
+                base.join(format!(
+                    "hextk/notifications/dbus-1/services/{name}.service"
+                )),
+                format!("[D-BUS Service]\nName={name}\nExec={activation}\n{OWNER}\n"),
+            ));
+        }
+        Ok(records)
+    }
     fn records(&self, backend: SessionBackend) -> Result<Vec<(PathBuf, String)>, Error> {
         let exe = startup_argument(
             self.desktop
@@ -167,6 +220,7 @@ impl ManagedSessionInstallation {
         ] {
             records.push((self.desktop.data_root().join("applications").join(file),format!("[Desktop Entry]\nType=Application\nName={name}\nExec={exe} --session-preferences {mode}\nCategories=Settings;DesktopSettings;\nTerminal=false\n{OWNER}\n")));
         }
+        records.extend(self.notification_records()?);
         Ok(records)
     }
     fn commands(&self) -> Vec<PathBuf> {
@@ -194,7 +248,7 @@ impl ManagedSessionInstallation {
             .map(|(p, t)| (p.to_string_lossy().into_owned(), t))
             .collect::<std::collections::BTreeMap<_, _>>();
         Ok(
-            json!({"version":2,"backend":backend.name(),"preferences":self.desktop.preferences_path(),"config_root":self.desktop.config_root(),"data_root":self.desktop.data_root(),"image":identity(self.desktop.executable())?,"records":records,"commands":self.commands(),"previous_entry":previous}),
+            json!({"version":3,"backend":backend.name(),"preferences":self.desktop.preferences_path(),"config_root":self.desktop.config_root(),"data_root":self.desktop.data_root(),"image":identity(self.desktop.executable())?,"records":records,"commands":self.commands(),"previous_entry":previous}),
         )
     }
     fn preflight_locked(&self) -> Result<(), Error> {
@@ -220,6 +274,29 @@ impl ManagedSessionInstallation {
                     .ok_or(Error::Invalid("invalid backend receipt"))?,
             )?;
             let mut expected = self.record(backend, actual["previous_entry"].clone())?;
+            if matches!(actual["version"].as_u64(), Some(1 | 2)) {
+                expected["version"] = actual["version"].clone();
+                let alias = self.bin().join("hexface-notifications");
+                if std::fs::symlink_metadata(&alias).is_ok() {
+                    return Err(Error::Invalid("Unowned notification command"));
+                }
+                expected["commands"]
+                    .as_array_mut()
+                    .ok_or(Error::Invalid("Invalid session command list"))?
+                    .retain(|p| p.as_str().map(Path::new) != Some(alias.as_path()));
+                for (path, _) in self.notification_records()? {
+                    if std::fs::symlink_metadata(&path).is_ok() {
+                        return Err(Error::Invalid("Unowned notification entry"));
+                    }
+                    expected["records"]
+                        .as_object_mut()
+                        .ok_or(Error::Invalid("Missing session entries"))?
+                        .remove(
+                            path.to_str()
+                                .ok_or(Error::Invalid("Notification entry encoding"))?,
+                        );
+                }
+            }
             // A version-one receipt owns no Wayland entry, even if a foreign file matches.
             if actual["version"] == 1 {
                 let entry = self.wayland_entry();

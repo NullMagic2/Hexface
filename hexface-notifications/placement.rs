@@ -151,6 +151,19 @@ pub(super) fn select(
     }
 }
 impl Output {
+    #[cfg(hextk_wayland_overlay)]
+    pub fn layer(name: String, size: [u32; 2]) -> Option<Self> {
+        let bounds = PixelRect::new(0, 0, size[0], size[1]).ok()?;
+        Some(Self {
+            name,
+            bounds,
+            scale: ScaleFactor::default(),
+            usable: Some(bounds),
+            primary: false,
+            occupied: vec![],
+        })
+    }
+
     pub fn allocate(&mut self, size: (u32, u32), layout: Layout) -> Option<PixelRect> {
         let a = self.usable?;
         let gap = self.scale.snap_edge(BUBBLE_GAP).ok()?;

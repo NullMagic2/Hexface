@@ -18,7 +18,15 @@ const CAPABILITIES: [&str; 6] = [
 ];
 
 pub(super) fn acquire(embedded: bool, activation: bool) -> Result<Option<DesktopBusConnection>> {
-    claim(embedded, activation, REPLACE_EXISTING | DO_NOT_QUEUE)
+    claim(
+        embedded,
+        activation,
+        if activation || embedded {
+            DO_NOT_QUEUE
+        } else {
+            REPLACE_EXISTING | DO_NOT_QUEUE
+        },
+    )
 }
 
 fn claim(embedded: bool, activation: bool, flags: u32) -> Result<Option<DesktopBusConnection>> {
@@ -141,6 +149,7 @@ pub(super) fn serve(
     bus: &mut DesktopBusConnection,
     commands: Receiver<Command>,
     events: Sender<UiEvent>,
+    keyboard_focus: bool,
 ) {
     let mut active = Active {
         history: history::History::start(),
@@ -221,6 +230,22 @@ pub(super) fn serve(
                         return Err("Introspect takes no arguments".into());
                     }
                     return Ok(vec![BusValue::String(xml.into())]);
+                }
+                Some("org.hexface.Notifications")
+                    if !public && member == Some("FocusLatest") && message.body.is_empty() =>
+                {
+                    if !keyboard_focus {
+                        error_name = "org.freedesktop.DBus.Error.NotSupported";
+                        return Err("Wayland notification overlays do not take focus".into());
+                    }
+                    let ticket = active
+                        .tickets
+                        .values()
+                        .map(|v| v.0)
+                        .max_by_key(|t| t.1)
+                        .ok_or("no current notification")?;
+                    events.send(UiEvent::Focus(ticket))?;
+                    return Ok(Vec::new());
                 }
                 Some(PRIVATE) if member == Some("Quit") => {
                     if !message.body.is_empty() {

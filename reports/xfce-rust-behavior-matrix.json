@@ -16683,7 +16683,7 @@
       "edge_cases": "Foreign/redirected installation targets, stale session receipts, missing services, live policy changes and unsupported platforms reject explicitly. User profiles/stores and unrelated files survive uninstall. Cooperative returned-failure rollback does not imply crash atomicity; actual host display-manager deployment is separate.",
       "status": "existing",
       "priority": "P0",
-      "rust_plan": "Frozen xfce4-session 4.20.4 is ported into the native Rust session component: all SM01–SM46 contracts are implemented (100% linked session report). Startup/protocols/persistence/layout/lifecycle, authorized live/system/update actions, native settings/UI, managed native/retained selection with owned-file rollback, and shared typed capabilities use the unchanged installed HexTk development SDK. Linux/X11 is the implemented target. Retained is the initial managed selection; actual host login, full upstream differential and physical/release qualification remain separate. Seven other discovery components are still pending.",
+      "rust_plan": "Frozen xfce4-session 4.20.4 is ported into the native Rust session component: all SM01–SM46 contracts are implemented (100% linked session report). Startup/protocols/persistence/layout/lifecycle, authorized live/system/update actions, native settings/UI, managed native/retained selection with owned-file rollback, and shared typed capabilities use the unchanged installed HexTk development SDK. Linux/X11 is the implemented target. Retained is the initial managed selection; actual host login, full upstream differential and physical/release qualification remain separate.",
       "rust_refs": [
         {
           "file": "src/desktop_installation.rs",
@@ -17194,7 +17194,7 @@
       ],
       "contract_kind": "upstream-parity",
       "verification": "scoped-passed",
-      "comment": "All 48 notification goals are implemented, including accessible alerts on X11 and native Wayland.",
+      "comment": "All 48 goals are implemented. Alerts support X11 and native Wayland. The panel and settings UI use X11.",
       "validation": {
         "commands": [
           "/usr/bin/python3 hexface-notifications/test_service.py target/debug/hexface-notifications",
@@ -17382,7 +17382,7 @@
   },
   "desktop_name": "Hexface",
   "validation_summary": {
-    "date": "2026-12-08",
+    "date": "2026-12-12",
     "passed_scenarios": 779,
     "failed_scenarios": 0,
     "suites": {
@@ -17479,12 +17479,12 @@
       "SM01–SM28 durable storage/chooser/restore and related regressions: 210 scoped checks",
       "SM01–SM44 native session settings/UI are implemented with 340 unique scoped session/regression checks; linked report 96.7%, M06 81.2%; tests add no root-matrix credit and retained managed default remains.",
       "SM01–SM44 native session settings/UI are implemented with 342 unique scoped session/regression checks; linked report 96.7%, M06 81.2%; tests add no root-matrix credit and retained managed default remains.",
-      "U01 completed: frozen session source port SM01–SM46 at 100%; managed selection and typed capabilities accepted. 354 unique scoped checks; tests add no credit. Seven discovery components remain pending.",
+      "U01 completed: frozen session source port SM01–SM46 at 100%; managed selection and typed capabilities accepted. 354 unique scoped checks; tests add no credit.",
       "U02 pins xfdesktop 4.20.3 with 337 source files and five bundled interfaces. See the desktop report for XD01–XD64 evidence.",
       "U03 covers 48 goals. Private X11, native Wayland and nested XWayland checks earn no implementation credit.",
       "U04 covers 48 goals. M01–M08 passed scoped checks. M08 used installed HexTk +hexface7 with private X11, XWayland and Sway. Hardware and release qualification remain separate."
     ],
-    "scope": "Latest session acceptance: 313 unique checks across 22 suites (21 complete plus selected legacy native panel action test), including 258 session/native UI/WM cases. Keyboard editing, real CLI picker/Escape, flags, passive autostarts, live drafts/stale selections and owned-only termination passed on private endpoints. Four SDK-based binaries; no host action, upstream differential or rollout/security release certification. Tests add no implementation credit; SDK/default unchanged."
+    "scope": "The original session run covered 313 checks across 22 suites. Component reports document later checks separately. Notification checks used private X11, XWayland and Wayland sessions with HexTk +hexface7. Physical login and release qualification remain open."
   },
   "sdk_baseline": "reports/hexface-sdk-baseline.json",
   "related_reports": [
@@ -17502,11 +17502,11 @@
     },
     {
       "path": "reports/hexface-notifications-milestones.html",
-      "label": "hexface-notifications · NT01–NT48 ↗"
+      "label": "hexface-notifications · NT01–NT48 · 100% ↗"
     }
   ],
   "presentation": {
-    "scoring_note": "U01–U04 link to separate component reports. The overview gives partial components 50% credit. Detailed reports score individual goals. Testing is excluded.",
+    "scoring_note": "92 of 96 contracts implemented. U04 counts once and links to all 48 notification goals. U05–U08 await source discovery. Testing is excluded.",
     "summary_heading": "Original XFCE behavior inventory",
     "subtitle": "One Rust desktop with two supported login targets. Follow the X11 and native Wayland roadmap, then explore the original behavior contracts.",
     "focus_cards": [
@@ -17537,9 +17537,12 @@
           "F04",
           "XD57",
           "XD60",
-          "XD61"
+          "XD61",
+          "NT44",
+          "NT47",
+          "NT48"
         ],
-        "work": "Wayland supports desktop surfaces, popups and file transfers. Add application windows, text input and dialogs."
+        "work": "Wayland supports windows, popups, file transfers and notification overlays. Extend text input and dialogs."
       },
       {
         "id": "DP02",
@@ -17590,9 +17593,10 @@
           "H01",
           "H03",
           "H08",
-          "XD59"
+          "XD59",
+          "NT45"
         ],
-        "work": "Extend fractional desktop scaling to windows, panels, frames, cursors and drag images."
+        "work": "Desktop icons and alerts support fractional scales. Extend scaling to panels, frames, cursors and drag images."
       },
       {
         "id": "DP06",
@@ -17603,9 +17607,10 @@
           "C01",
           "C05",
           "C07",
-          "XD63"
+          "XD63",
+          "NT46"
         ],
-        "work": "Wayland surfaces declare working color. Add profile selection and apply calibration once per output."
+        "work": "Alerts blend icons before the final output transform. Add Wayland profile selection and calibration per output."
       },
       {
         "id": "DP07",
@@ -17616,9 +17621,10 @@
           "P01",
           "P03",
           "P04",
-          "P22"
+          "P22",
+          "NT37"
         ],
-        "work": "Replace Swaybar with the Rust bottom panel, including autohide, tasks, workspaces and plugins."
+        "work": "The notification indicator runs on X11. Port the panel, tasks, workspaces, autohide and plugins to Wayland."
       },
       {
         "id": "DP08",
@@ -17658,9 +17664,10 @@
           "U01",
           "SM45",
           "SM46",
-          "XD64"
+          "XD64",
+          "NT43"
         ],
-        "work": "Wayland supervises the desktop. Add native compositor and panel startup, restore and logout."
+        "work": "Managed Wayland sessions start the desktop and alerts. Add native compositor and panel startup, restore and logout."
       }
     ],
     "compatibility": "XW01 · A separate XWayland guest runs under Sway. Add optional guest startup, window management, scaling, clipboard and drag support to the Hexface compositor.",

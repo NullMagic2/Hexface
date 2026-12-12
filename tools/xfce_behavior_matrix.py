@@ -25,12 +25,12 @@ def digest(data):
 
 
 def platform_targets(data):
-    # Resolve references against the actual inventories, including the two
-    # linked reports. Only the original 96 contracts enter the main score.
+    # Resolve component links against their inventories. Only the original
+    # 96 overview contracts enter the main score.
     targets = {row["id"]: "" for row in data["behaviors"]}
     for item in data["related_reports"]:
         path = Path(item["path"])
-        if path.name in {"hex-desktop-milestones.html", "hexface-session-milestones.html"}:
+        if path.name.endswith("-milestones.html"):
             inventory = json.loads((ROOT / path.with_suffix(".json")).read_text())
             targets.update({row["id"]: path.name for row in inventory["behaviors"]})
     return targets

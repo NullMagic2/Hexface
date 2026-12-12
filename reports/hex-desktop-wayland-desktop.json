@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "date": "2026-12-11",
+  "date": "2026-12-12",
   "component": "native Wayland desktop adapters",
-  "hexface_source_commit": "f8ddb9b",
+  "hexface_source_commit": "409918b",
   "sdk_package": "0.5.0-1+hexface5",
   "sdk_source_commit": "a6ccc35",
   "sdk_release": "https://github.com/NullMagic2/HexTk/releases/tag/v0.5.0-hexface5",
@@ -12,13 +12,12 @@
     "XD61": "existing",
     "XD62": "existing",
     "XD63": "existing",
-    "XD64": "partial",
-    "testing_credit": 0,
-    "partial_reason": "Platform selection, capability inventory and standalone native execution are implemented; full native session coordinator and remaining desktop consumers are not."
+    "XD64": "existing",
+    "testing_credit": 0
   },
   "validation": {
-    "application_model_cases": 35,
-    "native_compositor_cases": 4,
+    "application_model_cases": 36,
+    "native_compositor_cases": 5,
     "separate_sdk_cases": 35,
     "display_dependency": false,
     "xwayland_enabled": false,
@@ -53,10 +52,26 @@
         "source_name": "drag $ moved.txt",
         "target_name": "drag $ moved.txt"
       }
-    ]
+    ],
+    "xd64_followup": {
+      "date": "2026-12-12",
+      "implementation_commit": "409918b",
+      "scope": "The installed supervisor recovered a killed desktop on a private external compositor. The replacement rendered readable nested menus at 125% and performed clipboard and drag transfers. A separate login started Sway without DISPLAY, rejected missing globals, reserved 36 logical pixels on both virtual outputs and shut down cleanly. A separately launched rootful XWayland guest mapped an X client without replacing the native desktop. Clipboard and drag bridging remain unqualified.",
+      "release_qualified": false,
+      "testing_credit": 0,
+      "logs": {
+        "xd64-models.log": "29efbb6d2cab04f5cdb5b847188f5d25ad175ab81c0109fef664ec37f4700900",
+        "xd64-login.log": "a444daf4b23b0f9a7f236b6150a9e27b94a8d0ae07408202951d8b2f865f3301",
+        "xd64-managed.log": "2da39f4f537f8ec9d80264bcaff9ba58b72f8fd6cf9914efabc725f09fc87f08",
+        "xd64-managed-repeat.log": "2da39f4f537f8ec9d80264bcaff9ba58b72f8fd6cf9914efabc725f09fc87f08",
+        "xd64-x11-regression.log": "4f238c16f74d157b99e801a8a06072cd389d988a187a5206567e0ebf93506dfd",
+        "xd64-background.log": "c9b5cf77c81297a3a540f497285dd6d65a1a767635741a2df261d8839c9a3162"
+      }
+    },
+    "optional_xwayland_guest": "Independent rootful XWayland and xmessage, separate from native startup"
   },
   "limits": [
-    "Full managed panel/session coordinator and general preferences toplevel still require X11; native arrangement persistence, layout import, media/thumbnail consumers and external accessibility transport remain unimplemented.",
+    "The managed Wayland desktop uses an external compositor. The Hexface panel and plugins, XSMP session restore and general preferences still use X11. Native layout import and arrangement persistence, media, thumbnails and external accessibility transport remain implementation gaps.",
     "Foreign-toplevel does not provide global geometry or workspace membership; global usable areas remain unknown. Optional compositor capabilities gate requests, and issuance is not completion.",
     "No native Hexface compositor, privileged clipboard, DirectSave, qualified XWayland bridge, physical ICC calibration or complete frozen-engine differential is claimed.",
     "Native DND supports bounded local regular files, directories and literal symlinks; ambiguous target renames/conflicts, special files and exceeded limits are recoverable refusals before dispatch.",

@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
-  "review_date": "2026-12-09",
+  "review_date": "2026-12-12",
   "hextk_version": "0.5.0",
   "hextk_git_head": "88cb20b4e681acba2504e4c7022d7960468b95c7",
-  "scope": "Frozen xfce4-session 4.20.4 Rust port against installed libhextk-dev 0.5.0-1. All SM01–SM46 Linux/X11 contracts implement startup, protocols, durable sessions/lifecycle/layout, system/live/update actions, native settings/forms, managed selection/rollback and typed platform capabilities. Retained remains the initial managed selection. Upstream differential, physical hardware and deployment/release qualification remain separate; testing adds no implementation credit.",
+  "scope": "Frozen xfce4-session 4.20.4 Rust port against installed libhextk-dev 0.5.0-1+hexface5. All SM01–SM46 Linux/X11 contracts implement startup, protocols, durable sessions/lifecycle/layout, system/live/update actions, native settings/forms, managed selection/rollback and typed platform capabilities. Retained remains the initial managed selection. Upstream differential, physical hardware and deployment/release qualification remain separate; testing adds no implementation credit.",
   "baseline": [
     {
       "id": "session",
@@ -299,7 +299,7 @@
     },
     "apps/xfce_session/installation.rs": {
       "path": "apps/xfce_session/installation.rs",
-      "sha256": "0c3b4cf91e597b4607f6813f048bbd486766599e32744bcb2de9c2993ea5baf6",
+      "sha256": "2eafd9cf6181250d629fc15dfc30e2da61781aceec3ea9d2871023d4d88bd7c9",
       "anchors": [
         {
           "text": "pub(super) fn start_session(",
@@ -307,11 +307,11 @@
         },
         {
           "text": "let mut command = Command::new(\"xfce4-session\");",
-          "line": 223
+          "line": 247
         },
         {
           "text": "settings_ownership.check()?;",
-          "line": 230
+          "line": 254
         }
       ]
     },
@@ -568,15 +568,15 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "2e52b5bb908e28c07681f20ecf21ad208a26db45fda5cbc4bacc7852643e4501",
+      "sha256": "5c26c6a73fabff99eec323b25da67fe818c553787cf115774cd40113b65dab80",
       "anchors": [
         {
           "text": "app.session_application.connect_query_end(move |_| {",
-          "line": 491
+          "line": 500
         },
         {
           "text": "hex_toolkit::wm_session::request_save(app.display.get_name())",
-          "line": 494
+          "line": 503
         },
         {
           "text": "--session-backend",
@@ -584,7 +584,7 @@
         },
         {
           "text": "HEXFACE_SESSION_MANAGED",
-          "line": 327
+          "line": 336
         }
       ]
     },
@@ -1524,7 +1524,7 @@
     },
     "apps/hexface/tests/session_manager_native.rs": {
       "path": "apps/hexface/tests/session_manager_native.rs",
-      "sha256": "dce37b81ebf6392bbcdcb691827e37ab38eb0e210f6c8ab69c02872eb0255d3c",
+      "sha256": "417063b777082363962789396841266b1fe536560edf5472c39135028e9998ee",
       "anchors": [
         {
           "text": "fn admission_observes_locked_preferences_and_rejects_malformed_denied_or_changing_settings_before_authority()",
@@ -2032,7 +2032,7 @@
         },
         {
           "text": "fn managed_manager_alias_holds_its_lease_and_capability_queries_do_not_take_it()",
-          "line": 9066
+          "line": 9067
         },
         {
           "text": "fn native_capability_manifest_is_typed_side_effect_free_and_shared_with_settings()",
@@ -2040,7 +2040,7 @@
         },
         {
           "text": "fn runtime_manifest_rechecks_optional_services_and_current_policy_without_dispatching_actions()",
-          "line": 9002
+          "line": 9003
         }
       ]
     },
@@ -4563,7 +4563,7 @@
     },
     "hexface-session/installation.rs": {
       "path": "hexface-session/installation.rs",
-      "sha256": "4420b5e1b87cdb8f0f285c53c33f1bf7ff451ce4e07caac952391bc392b8dee6",
+      "sha256": "0aeba6a19bc36270915ecf544aa18fcb2264204282aae6bbb71950196e613079",
       "anchors": [
         {
           "text": "pub struct ManagedSessionInstallation",
@@ -4571,11 +4571,15 @@
         },
         {
           "text": "pub fn select_backend(",
-          "line": 402
+          "line": 426
         },
         {
           "text": "pub fn initialize_managed_profile(",
-          "line": 549
+          "line": 573
+        },
+        {
+          "text": "fn wayland_entry(",
+          "line": 79
         }
       ]
     },
@@ -4625,7 +4629,7 @@
     },
     "hexface-session/capabilities.rs": {
       "path": "hexface-session/capabilities.rs",
-      "sha256": "f30cf6b6e2136052ac205ff57b616725a4ec6dd8cb4685aef25509779fad4b1f",
+      "sha256": "e5c4a2ff525ff10e99b18f2f3faea3af816314508929b8ba7a7c4e685e6a9e88",
       "anchors": [
         {
           "text": "pub enum SessionCapability",
@@ -4647,7 +4651,7 @@
     },
     "apps/hexface/tests/session_capabilities.rs": {
       "path": "apps/hexface/tests/session_capabilities.rs",
-      "sha256": "c095a0ccb3f311bbf58207f4dea5da717251d9b09601b1edc20c47ec3b357444",
+      "sha256": "6deac1de41c65fe67a76683453f01a8939f9cfdb2616d3c144b41c098c06a476",
       "anchors": [
         {
           "text": "fn every_runtime_configuration_combination_has_one_consistent_manifest()",
@@ -4655,11 +4659,21 @@
         },
         {
           "text": "fn unknown_or_falsely_advertised_capabilities_and_platforms_are_rejected()",
-          "line": 53
+          "line": 57
         },
         {
           "text": "fn static_cli_manifest_needs_no_display_bus_or_file_creation()",
-          "line": 78
+          "line": 82
+        }
+      ]
+    },
+    "hex-desktop/wayland_session.rs": {
+      "path": "hex-desktop/wayland_session.rs",
+      "sha256": "4b153a0a57172290c2813a83140a33f56caed95f39e4c7dacac43eff8c89b82c",
+      "anchors": [
+        {
+          "text": "pub fn capabilities(",
+          "line": 56
         }
       ]
     }
@@ -10134,7 +10148,7 @@
       "edge_cases": "A foreign executable/owner, interrupted returned failure and uninstall while running cannot replace or remove unrelated files.",
       "status": "existing",
       "priority": "P0",
-      "rust_plan": "Managed native/retained X11 entries, four executable aliases and exact ownership receipt share one outer desktop/controller/session transaction. Explicit headless next-login selection, exclusive create-only native profiles and manager-held leases protect active installs. Foreign/redirected/replaced targets reject; returned late failures roll back all owned records. Removal preserves user profiles/preferences/stores and modified retained XML. Filesystem provenance and rollback are cooperative; crash recovery, display-manager deployment and host login remain release operations.",
+      "rust_plan": "An owned Wayland login entry with version-one receipt migration, managed native/retained X11 entries, four executable aliases and exact ownership receipt share one outer desktop/controller/session transaction. Explicit headless next-login selection, exclusive create-only native profiles and manager-held leases protect active installs. Foreign/redirected/replaced targets reject; returned late failures roll back all owned records. Removal preserves user profiles/preferences/stores and modified retained XML. Filesystem provenance and rollback are cooperative; crash recovery, display-manager deployment and host login remain release operations.",
       "source_refs": [
         {
           "file": "reference/upstream/xfce4-session-4.20.4/xfce.desktop.in",
@@ -10165,6 +10179,10 @@
         {
           "file": "reports/hexface-session-deployment-capabilities-audit.json",
           "anchor": 0
+        },
+        {
+          "file": "hexface-session/installation.rs",
+          "anchor": 3
         }
       ],
       "test_refs": [
@@ -10231,7 +10249,7 @@
       "edge_cases": "Wayland compositor startup, BSD privileged fallbacks and unknown helpers cannot be advertised by an X11/Linux build without implementations.",
       "status": "existing",
       "priority": "P1",
-      "rust_plan": "One typed 21-feature manifest drives platform/dependency validation, offline configuration queries, pinned-owner live queries and General Settings. Implemented support, configured intent and current availability are separate; optional-service/policy observation is read-only and never authorizes later actions. Linux/X11 protocols and optional services have explicit authority/reasons. Unknown helpers, Wayland startup, BSD privileged fallback, TCP ICE and GTK modules cannot advertise support.",
+      "rust_plan": "One typed 21-feature manifest drives platform/dependency validation, offline configuration queries, pinned-owner live queries and General Settings. Implemented support, configured intent and current availability are separate; optional-service/policy observation is read-only and never authorizes later actions. Linux/X11 protocols and optional services have explicit authority/reasons. Managed Wayland desktop startup is separate from the X11 manager and disabled in the X11 session manifest. Unknown helpers, BSD privileged fallback, TCP ICE and GTK modules cannot advertise support.",
       "source_refs": [
         {
           "file": "reference/upstream/xfce4-session-4.20.4/configure.ac",
@@ -10266,6 +10284,10 @@
         {
           "file": "reports/hexface-session-deployment-capabilities-audit.json",
           "anchor": 1
+        },
+        {
+          "file": "hex-desktop/wayland_session.rs",
+          "anchor": 0
         }
       ],
       "test_refs": [

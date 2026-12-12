@@ -52,7 +52,7 @@
           {
             "path": "hex-desktop/mod.rs",
             "text": "pub fn command(",
-            "line": 88
+            "line": 89
           },
           {
             "path": "hex-desktop/options.rs",
@@ -6427,7 +6427,7 @@
           {
             "path": "hex-desktop/managed.rs",
             "text": "pub fn dispatch",
-            "line": 351
+            "line": 353
           },
           {
             "path": "hexface-session/installation.rs",
@@ -6437,12 +6437,12 @@
           {
             "path": "hexface-session/installation.rs",
             "text": "pub fn select_desktop_backend",
-            "line": 359
+            "line": 383
           },
           {
             "path": "hexface-session/installation.rs",
             "text": "install_files(source)",
-            "line": 332
+            "line": 356
           },
           {
             "path": "hexface-session/startup.rs",
@@ -6552,17 +6552,17 @@
           {
             "path": "hexface-session/installation.rs",
             "text": "let mut transaction = InstallationTransaction::begin(paths)",
-            "line": 313
+            "line": 337
           },
           {
             "path": "hexface-session/installation.rs",
             "text": "pub fn uninstall",
-            "line": 429
+            "line": 453
           },
           {
             "path": "hexface-session/installation.rs",
             "text": ".mutation()",
-            "line": 276
+            "line": 300
           },
           {
             "path": "src/desktop_installation.rs",
@@ -6697,7 +6697,7 @@
           {
             "path": "hex-desktop/capabilities.rs",
             "text": "pub fn validate_start",
-            "line": 467
+            "line": 469
           },
           {
             "path": "hex-desktop/capabilities.rs",
@@ -6717,7 +6717,7 @@
           {
             "path": "hex-desktop/mod.rs",
             "text": "capabilities::validate_start",
-            "line": 107
+            "line": 108
           },
           {
             "path": "hex-desktop/actions.rs",
@@ -7007,42 +7007,42 @@
           {
             "path": "hex-desktop/wayland.rs",
             "text": "pub(super) fn validate",
-            "line": 285
+            "line": 297
           },
           {
             "path": "hex-desktop/wayland.rs",
             "text": "pub(super) fn run",
-            "line": 298
+            "line": 310
           },
           {
             "path": "hex-desktop/wayland.rs",
             "text": "fn poll(",
-            "line": 145
+            "line": 154
           },
           {
             "path": "hex-desktop/wayland.rs",
             "text": "present_color(",
-            "line": 250
-          },
-          {
-            "path": "hex-desktop/wayland.rs",
-            "text": "fn stop(",
             "line": 262
           },
           {
             "path": "hex-desktop/wayland.rs",
+            "text": "fn stop(",
+            "line": 274
+          },
+          {
+            "path": "hex-desktop/wayland.rs",
             "text": "\"compositor_protocols\"",
-            "line": 127
+            "line": 136
           },
           {
             "path": "hex-desktop/mod.rs",
             "text": "wayland::validate",
-            "line": 109
+            "line": 110
           },
           {
             "path": "hex-desktop/mod.rs",
             "text": "wayland::run",
-            "line": 123
+            "line": 124
           },
           {
             "path": "hex-desktop/capabilities.rs",
@@ -7061,8 +7061,8 @@
           },
           {
             "path": "hex-desktop/managed.rs",
-            "text": "Managed panel/session coordinator remains X11",
-            "line": 290
+            "text": "return super::wayland_session::components",
+            "line": 292
           },
           {
             "path": "reports/hex-desktop-wayland-platform.json",
@@ -7077,7 +7077,7 @@
           {
             "path": "reports/hex-desktop-wayland-platform.json",
             "text": "\"native_scope\"",
-            "line": 65
+            "line": 66
           },
           {
             "path": "tools/build_hexface.py",
@@ -7152,42 +7152,42 @@
           {
             "path": "hex-desktop/wayland.rs",
             "text": "pub(super) fn validate",
-            "line": 285
+            "line": 297
           },
           {
             "path": "hex-desktop/wayland.rs",
             "text": "pub(super) fn run",
-            "line": 298
+            "line": 310
           },
           {
             "path": "hex-desktop/wayland.rs",
             "text": "fn poll(",
-            "line": 145
+            "line": 154
           },
           {
             "path": "hex-desktop/wayland.rs",
             "text": "present_color(",
-            "line": 250
-          },
-          {
-            "path": "hex-desktop/wayland.rs",
-            "text": "fn stop(",
             "line": 262
           },
           {
             "path": "hex-desktop/wayland.rs",
+            "text": "fn stop(",
+            "line": 274
+          },
+          {
+            "path": "hex-desktop/wayland.rs",
             "text": "\"compositor_protocols\"",
-            "line": 127
+            "line": 136
           },
           {
             "path": "hex-desktop/mod.rs",
             "text": "wayland::validate",
-            "line": 109
+            "line": 110
           },
           {
             "path": "hex-desktop/mod.rs",
             "text": "wayland::run",
-            "line": 123
+            "line": 124
           },
           {
             "path": "hex-desktop/capabilities.rs",
@@ -7206,8 +7206,8 @@
           },
           {
             "path": "hex-desktop/managed.rs",
-            "text": "Managed panel/session coordinator remains X11",
-            "line": 290
+            "text": "return super::wayland_session::components",
+            "line": 292
           },
           {
             "path": "reports/hex-desktop-wayland-platform.json",
@@ -7222,7 +7222,7 @@
           {
             "path": "reports/hex-desktop-wayland-platform.json",
             "text": "\"native_scope\"",
-            "line": 65
+            "line": 66
           }
         ],
         "test_refs": [
@@ -7287,42 +7287,42 @@
           {
             "path": "hex-desktop/wayland.rs",
             "text": "pub(super) fn validate",
-            "line": 285
+            "line": 297
           },
           {
             "path": "hex-desktop/wayland.rs",
             "text": "pub(super) fn run",
-            "line": 298
+            "line": 310
           },
           {
             "path": "hex-desktop/wayland.rs",
             "text": "fn poll(",
-            "line": 145
+            "line": 154
           },
           {
             "path": "hex-desktop/wayland.rs",
             "text": "present_color(",
-            "line": 250
-          },
-          {
-            "path": "hex-desktop/wayland.rs",
-            "text": "fn stop(",
             "line": 262
           },
           {
             "path": "hex-desktop/wayland.rs",
+            "text": "fn stop(",
+            "line": 274
+          },
+          {
+            "path": "hex-desktop/wayland.rs",
             "text": "\"compositor_protocols\"",
-            "line": 127
+            "line": 136
           },
           {
             "path": "hex-desktop/mod.rs",
             "text": "wayland::validate",
-            "line": 109
+            "line": 110
           },
           {
             "path": "hex-desktop/mod.rs",
             "text": "wayland::run",
-            "line": 123
+            "line": 124
           },
           {
             "path": "hex-desktop/capabilities.rs",
@@ -7341,8 +7341,8 @@
           },
           {
             "path": "hex-desktop/managed.rs",
-            "text": "Managed panel/session coordinator remains X11",
-            "line": 290
+            "text": "return super::wayland_session::components",
+            "line": 292
           },
           {
             "path": "reports/hex-desktop-wayland-platform.json",
@@ -7357,7 +7357,7 @@
           {
             "path": "reports/hex-desktop-wayland-platform.json",
             "text": "\"native_scope\"",
-            "line": 65
+            "line": 66
           }
         ],
         "test_refs": [
@@ -7454,7 +7454,7 @@
           {
             "path": "apps/hexface/tests/hex_desktop_wayland_native_interaction.rs",
             "text": "fn native_inventory_has_readable_nested_menus",
-            "line": 556
+            "line": 576
           }
         ]
       }
@@ -7514,7 +7514,7 @@
           {
             "path": "apps/hexface/tests/hex_desktop_wayland_native_interaction.rs",
             "text": "fn native_inventory_has_readable_nested_menus",
-            "line": 556
+            "line": 576
           }
         ]
       }
@@ -7574,7 +7574,7 @@
           {
             "path": "apps/hexface/tests/hex_desktop_wayland_native_interaction.rs",
             "text": "fn native_inventory_has_readable_nested_menus",
-            "line": 556
+            "line": 576
           }
         ]
       }
@@ -7612,7 +7612,7 @@
           {
             "path": "hex-desktop/wayland.rs",
             "text": "present_color(",
-            "line": 250
+            "line": 262
           },
           {
             "path": "reference/sdk-review/src/wayland/color.rs",
@@ -7648,7 +7648,7 @@
       "id": "XD64",
       "behavior": "Native Wayland selection, capability reporting and independent acceptance",
       "kind": "hextk-extension",
-      "status": "partial",
+      "status": "existing",
       "acceptance": "scoped observations; full differential not inferred",
       "evidence": {
         "source_refs": [
@@ -7683,6 +7683,36 @@
             "path": "reports/hex-desktop-wayland-desktop.json",
             "text": "\"component\":",
             "line": 4
+          },
+          {
+            "path": "hex-desktop/wayland_session.rs",
+            "text": "pub fn login(",
+            "line": 218
+          },
+          {
+            "path": "hex-desktop/wayland_session.rs",
+            "text": "fn supervise(",
+            "line": 273
+          },
+          {
+            "path": "hex-desktop/wayland_session.rs",
+            "text": "fn admit(",
+            "line": 67
+          },
+          {
+            "path": "apps/xfce_session/installation.rs",
+            "text": "return wayland_session::login(",
+            "line": 122
+          },
+          {
+            "path": "hexface-session/installation.rs",
+            "text": "fn wayland_entry(",
+            "line": 79
+          },
+          {
+            "path": "apps/hexface/src/display_scaling.rs",
+            "text": "hexface-transaction.lock",
+            "line": 68
           }
         ],
         "test_refs": [
@@ -7699,7 +7729,17 @@
           {
             "path": "apps/hexface/tests/hex_desktop_wayland_native_interaction.rs",
             "text": "fn native_inventory_has_readable_nested_menus",
-            "line": 556
+            "line": 576
+          },
+          {
+            "path": "apps/hexface/tests/fixtures/wayland_login.py",
+            "text": "def main(",
+            "line": 42
+          },
+          {
+            "path": "apps/hexface/tests/hex_desktop_wayland_platform.rs",
+            "text": "fn legacy_session_upgrade_claims_only_an_absent_wayland_entry",
+            "line": 213
           }
         ]
       }
@@ -7709,12 +7749,14 @@
     "apps/hexface/Cargo.toml": "674757d3279596c991ccf8bdb40405551bffc4d953b802aa3363e8cb2e330bd1",
     "apps/hexface/src/compositor/color.rs": "5befa80fb37da3d39298e7197cea96050f4d54669bc0bd73a69fe4ac205240cc",
     "apps/hexface/src/desktop_preferences_main.rs": "3dc369f50c69bb7599ad9978ed5431a84aba6afd3d82a44e80296ec5ae2e8b62",
+    "apps/hexface/src/display_scaling.rs": "7573427ca2ffc02e0d8773c68e5b187a85f59f837c56d07dfce641ccb04e6bb6",
     "apps/hexface/src/hex_desktop_main.rs": "c4ebb7ee6b3ee1245e194e889a570150f3f00ab69d62f0a0301a271345a7ea2d",
     "apps/hexface/src/main.rs": "22bf7ca65b02e0d59eb0802c42c9b644716a56cbe983b9cd0704e6fdb4395d72",
     "apps/hexface/src/panel_applications.rs": "1b196f929affa53549f09fd858c10060ad35de7195b9054c8dc430e83cd0e65e",
     "apps/hexface/tests/color_render_native.rs": "f452f582731ec1545b13003b79130f5ff14157fbb1e01b4c05e2dffdaf99e317",
     "apps/hexface/tests/default_applications.rs": "41a7914ae2af6c10746e073db2153592f5204441d64eb17e076b1532eb2f4645",
     "apps/hexface/tests/fixtures/hex-desktop-editor.py": "61682df8ffccb50c013b9dfeebaf4a51c9c083bf01f7613821217a479b8d557e",
+    "apps/hexface/tests/fixtures/wayland_login.py": "9d2024a05355506505299db573d66a46874cecf3487ef0d0bba8ab88c6ce8a73",
     "apps/hexface/tests/hex_desktop_backdrop.rs": "e1bc89701b3ed95f66eb62938517a05775cf66819e99e64cea3efef6cc13f253",
     "apps/hexface/tests/hex_desktop_clipboard.rs": "36acb941cd7d3ac8312449d99113af0b9346bdb381d35be69e954983217bf8fc",
     "apps/hexface/tests/hex_desktop_creation.rs": "673efb45171d6a44c9e88abb6aa1c166b667026f9a08156567012255da54f516",
@@ -7744,12 +7786,13 @@
     "apps/hexface/tests/hex_desktop_wayland_capabilities.rs": "d2c6f4ef49651f7ee7c00cc7f0234bfe73fa8f88556b9403ffae618472524360",
     "apps/hexface/tests/hex_desktop_wayland_color.rs": "8d035de4de0444f2a7fb5525b864b2ada35239a64f6a3f448ab6017fd32af1c3",
     "apps/hexface/tests/hex_desktop_wayland_interaction.rs": "bcf2cd4653d7b4fc24d4ce2e0d39104f758c304e8d2a935df6da7f6a69f32d92",
-    "apps/hexface/tests/hex_desktop_wayland_native_interaction.rs": "b0cbc51fa593c787f55c50d4c311444a1c70b5fb1aa51c7e00eda9a0aebf8a07",
-    "apps/hexface/tests/hex_desktop_wayland_platform.rs": "cfb3d008ec53cc8e42c01361359682514e0bcfe2ff4b2f906f291897953f2677",
+    "apps/hexface/tests/hex_desktop_wayland_native_interaction.rs": "a8067027e25cf6a42a106ccf7fbb47f3cb4932aac280f73a7f86eb2a566161b0",
+    "apps/hexface/tests/hex_desktop_wayland_platform.rs": "d400d161543ae957c2e2126c24b6e0eaac9e45242dac64f3521d3403fd3aa888",
     "apps/hexface/tests/hex_desktop_workspaces.rs": "b2c44d0f32de6e38b72c6ca25acb0acc569205beb5d903fcdc65433d06587776",
     "apps/hexface/tests/panel_applications.rs": "5d4165f40979929230e4b178d84e0f58b388d1fa917b3d5f3e9363ba8b2cccf3",
     "apps/hexface/tests/session_installation.rs": "8638ad1785d2027dc2d54936d038afb25980e19a8543b7fad001e18fe9cb9cad",
     "apps/hexface/tests/support/media_fixture.rs": "49e68251aaa83f7441360181530d257ea46e0204c53d59e04ee2ab15c834c4c1",
+    "apps/xfce_session/installation.rs": "2eafd9cf6181250d629fc15dfc30e2da61781aceec3ea9d2871023d4d88bd7c9",
     "hex-desktop/accessibility.rs": "67d1a92c57953bcc05287779e685654f86568770a712e850c91a16ce27239874",
     "hex-desktop/actions.rs": "13bb3be60f5203e3ce2513a1c71e15c9cc06bd3e72f27a597cd69b62ed04f94e",
     "hex-desktop/applications_menu.rs": "cf22edb8d8498acde3a0442cc923494d11550f74e2c95db5ff93f91e75be6e03",
@@ -7757,7 +7800,7 @@
     "hex-desktop/backdrop.rs": "b47b9cd12c48c5625041eea3b35dd5739167791534780956997247ca84a7d7ee",
     "hex-desktop/backdrop_loader.rs": "55d9a62b50facb65044d139971ec45d936d4fa5a72a6693dff0b75be0ef61b39",
     "hex-desktop/backdrop_resources.rs": "59a812b2d645cfa2e29999ee9c1a4d74336d9c515e5b38b025f2a3adef542de9",
-    "hex-desktop/capabilities.rs": "9977ef917966ae47ef379a35ae7bb4a481f682837d9402fc8b5e7387491c72ff",
+    "hex-desktop/capabilities.rs": "6444464c7b941bb5a8e8f0264462c7da639ff7e0be8497e119f417a02d52233b",
     "hex-desktop/clipboard.rs": "c6f36b80a76bccda73b299c6b3fbb1e8f2d24819942abfa01cd8a1e6ef189811",
     "hex-desktop/creation.rs": "bb9124634c91675e9d26c37b00f236c4fce650dde344384c28377cc012cca2d0",
     "hex-desktop/cycle_catalog.rs": "cdae689e118fe32679d7fe92e0df8747c91418c7b470089f58841d8725e9f7d3",
@@ -7781,8 +7824,8 @@
     "hex-desktop/launcher.rs": "75ce07c1388b040a2f633edef640a010e020c0248f2aa36777094494d2c3ca50",
     "hex-desktop/layout_assignment.rs": "9d527603a81517317bbf1cc371c18af5d04fa7023b875086ff1556f3ebec0b2c",
     "hex-desktop/layout_migration.rs": "bd31809c0d2a99d8c1f7892015a3e936add2be0d04d8140abddcc07e1398f2a5",
-    "hex-desktop/managed.rs": "8b2c59dd1b9fb0bd48bb042686f67f36a955f820116c0ffa05a0e72290fe10c6",
-    "hex-desktop/mod.rs": "4b43600f3115fc896b8103d3cb2a1812a67beabebfef07b89b42b877354fdc19",
+    "hex-desktop/managed.rs": "1c69c72ab418bbef9af0f38244977f65f129d54cd0ff1fb10522184d10f41210",
+    "hex-desktop/mod.rs": "285fd10fd2deb585e6d607a99acdfdafc82accc256cead38ccfd09bf47378371",
     "hex-desktop/monitors.rs": "240686bbccb56334dd5a0d5068586061925f03bfb42edd51c15e5760c9d05ba3",
     "hex-desktop/native.rs": "371f73e4d4440d2a04626770baa6afc4b204793add52c531e33534323bbbba36",
     "hex-desktop/options.rs": "b8a40e584d99f0fbc4228fa4c85555538d7d3f971a7953b070635aa1a1e7bf0c",
@@ -7804,16 +7847,17 @@
     "hex-desktop/thumbnails.rs": "21dfc69f7c6f0a5546a1f6532e2fd2ce10b8f42ba38ff9945b65d8f6fa16ef7d",
     "hex-desktop/transfer_completion.rs": "dd60a6fecb8d2221da23c5884b97bab48f0c1d7bc5f80cf8c60dc0c8c0fd5a25",
     "hex-desktop/transfers.rs": "23b616a65b0828410c31908189d7f31c5f81658ce1f524103766bd808bcb7f40",
-    "hex-desktop/wayland.rs": "5c989d234da35081919f34faa40131f96e9dffbea3b0a24140d50f9340867b3f",
+    "hex-desktop/wayland.rs": "6420b4a6e2db3cce2be28f75aed40e93efec0351f86974f71f37ed9d8cdc94d8",
     "hex-desktop/wayland_color.rs": "cf83027ff30a49b2694c9fa81cb97f161419bacd75ffb0f97a3b6d80e49f99b8",
     "hex-desktop/wayland_interaction.rs": "3b23c9b0544537434575670e2edac0e96815df1d50b659c5e695e382e571700c",
     "hex-desktop/wayland_platform.rs": "32b9e2b50ea62e3fad30a3c875e720dfa00464db1d6e293366b05f7611acdf81",
     "hex-desktop/wayland_scene.rs": "61f0f06c7a061785c91d9ba06c3a41f21a200b89152ee7635adf1a98c53efa32",
+    "hex-desktop/wayland_session.rs": "4b153a0a57172290c2813a83140a33f56caed95f39e4c7dacac43eff8c89b82c",
     "hex-desktop/wayland_transfer.rs": "3ea3439b25d47784241a1188df3a3597a87c0f64ff014625bdda2f54044dd09c",
     "hex-desktop/window_icons.rs": "86856a2ae02aa0626bfa5a6ecdd6433d8eb5b874bcf1321f135a5c84f2a3530d",
     "hex-desktop/window_menu.rs": "0c510ba241e962f4eaf89882b12b34c924ace88b97273049ae22999ff6f8411e",
     "hex-desktop/workspaces.rs": "c262b1deae786f87182a2818f3ee5c1b450f776ddaffb6da6686914ed7e3c8fe",
-    "hexface-session/installation.rs": "4420b5e1b87cdb8f0f285c53c33f1bf7ff451ce4e07caac952391bc392b8dee6",
+    "hexface-session/installation.rs": "0aeba6a19bc36270915ecf544aa18fcb2264204282aae6bbb71950196e613079",
     "hexface-session/startup.rs": "06df916b53bb0463cb77a0271d17fd9c809e21feb40529fab65bd117eb645e0b",
     "reference/sdk-review/src/wayland/color.rs": "9c77b1dd81c07bf8d0e6a24318ebb17fb4693032187699dfcb952eef488d9c40",
     "reference/sdk-review/src/wayland/data_device.rs": "8aa09dcf801520016578b71d46ae58df56fa07ab76fd1ed05b2a5ac917e71def",
@@ -7868,19 +7912,19 @@
     "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-x11.c": "f6d2983426f69bd310204ab79e27ad4c167a51df21dfa32a2803d4e369cdc2be",
     "reference/upstream/xfdesktop-4.20.3/tests/test-icon-position-parsing.c": "a85030c9f220aa432eba071e16da43ecd912c70f4963e32670898c2ed6f746bf",
     "reference/upstream/xfdesktop-4.20.3/tests/test-icon-position-saving.c": "0554d42b9c51b8930778c8084a927dbff099c2efe44fa1b731a32fbf763ceaeb",
-    "reports/hex-desktop-wayland-desktop.json": "26aacf39abb8b333ea9e99d88d228014cd21dfb0d45fe554465a0013f9cb1634",
-    "reports/hex-desktop-wayland-platform.json": "69b10dad6926b740d3543fbdb45c5b907c6feb436ad2ac94a6f80d705e559c79",
+    "reports/hex-desktop-wayland-desktop.json": "01a6e4dcccbf9fe1fa3d9924c1a79b76bf962f69915f26a1675bcb349b5d6b3e",
+    "reports/hex-desktop-wayland-platform.json": "e76e331193f26bc9df8b5e874bb42bf0c1bfa20a6bef825de5fafafcbe5e389b",
     "reports/hexface-menu-rendering-assessment.json": "65511dfcbeec2a13f166cb5d38234eaa7b07f71f615e7b9a8626d373845065cf",
     "src/desktop_installation.rs": "8b61c66f8b88e505fe1f14c168fcaab089f906664336eb66159b7a7210897e82",
     "tests/test_hex_desktop_qualification.py": "dd739a7de596249ea14ab66fcaf2a077d0e4e491d31842c0398a6a15e1cdb5ea",
     "tests/test_hexface_sdk_cache.py": "a8c3e4f53da287f76e9927f769d24a31615db83f7b79c25d4dddd53babe85f87",
     "tools/build_hexface.py": "cce47fe678c24a6448c450b876fb06d8f5f50804bb602cf50f22bc754e7f9d24",
-    "tools/qualify_hex_desktop.py": "89da29c91dee6013b15218f77177c92d2740bf90cdb9434ecb8402094f190c61",
+    "tools/qualify_hex_desktop.py": "650a3f0d50b7d1f1e0bed31706a6b263ec3b7080ef98f39759ea65d5ed96eb71",
     "tools/run_wayland_fixture.py": "6d09443640383cb99ab69e02ba904bc449514eb164603ffdb5b12f841655e01a"
   },
   "implementation": {
     "total": 64,
-    "implemented": 63,
+    "implemented": 64,
     "testing_credit": 0
   },
   "recovery": [
@@ -7898,13 +7942,13 @@
     "Unsupported image metadata is a recoverable diagnostic; never a reason to panic",
     "Capabilities describe observations, not operation authorization or I/O completion",
     "Local accessible objects are implemented; external AT-SPI transport is unavailable",
-    "Full session uses Linux/X11; XD57–XD63 native desktop adapters are implemented; XD64 full session/remaining consumers are partial"
+    "XD57–XD64 cover managed Wayland desktop startup with external compositors. Hexface panel plugins and XSMP restore still require X11."
   ],
   "release_qualified": false,
   "remaining_release_gates": [
     "Full frozen xfdesktop 4.20.3 event-history/visual engine differential",
     "Physical multi-output input/DPI/color and actual login/deployment qualification",
     "Installed SDK rapid-release XDND timing and external AT-SPI transport",
-    "Remaining native XD64 consumers/full session, qualified XWayland bridge and a native Hexface compositor"
+    "Native panel, session restore, general preferences, layout and media consumers, XWayland bridge and a Hexface compositor"
   ]
 }

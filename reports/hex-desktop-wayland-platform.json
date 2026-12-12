@@ -38,13 +38,13 @@
     "real_headless_sway_scenarios": 2
   },
   "limits": [
-    "Full managed panel/session coordinator and general preferences toplevel still require X11; native arrangement persistence, layout import, media/thumbnail consumers and external accessibility transport remain unimplemented.",
+    "The managed Wayland desktop uses an external compositor. The Hexface panel and plugins, XSMP session restore and general preferences still use X11. Native layout import and arrangement persistence, media, thumbnails and external accessibility transport remain implementation gaps.",
     "Foreign-toplevel does not provide global geometry or workspace membership; global usable areas remain unknown. Optional compositor capabilities gate requests, and issuance is not completion.",
     "No native Hexface compositor, privileged clipboard, DirectSave, qualified XWayland bridge, physical ICC calibration or complete frozen-engine differential is claimed.",
     "Native DND supports bounded local regular files, directories and literal symlinks; ambiguous target renames/conflicts, special files and exceeded limits are recoverable refusals before dispatch.",
     "Clipboard backend admission is distinct from filesystem completion. Native DND finish requires current offer authority and immutable-source/destination postconditions; the source client never receives a deletion request."
   ],
-  "hexface_source_commit": "f8ddb9b",
+  "hexface_source_commit": "409918b",
   "sdk_github_commit": "a6ccc35",
   "sdk_github": "https://github.com/NullMagic2/HexTk/commit/a6ccc35",
   "installed_sdk_checksum_manifest_sha256": "9495d2fc15e9c73a5bb71d92b97a71daa444ccac853efc91f0ac903b2f8e4a2e",
@@ -58,12 +58,28 @@
     "sdk_cache": 3,
     "native_interaction": 1,
     "model_color": 4,
-    "model_platform": 4,
+    "model_platform": 5,
     "model_capabilities": 5,
-    "model_interaction": 8
+    "model_interaction": 8,
+    "managed_login": 1
   },
-  "native_scope": "Fixed 64-contract inventory against frozen xfdesktop 4.20.3 and installed HexTk 0.5.0-1+hexface5. XD01–XD63 implemented; XD64 partial. Overall 99.21875%, M09 93.75%. Native standalone desktop input, menus, files, transfers, optional windows/workspaces and compositor-owned color run without DISPLAY on an admitted external compositor. Full managed session and unfinished native consumers remain explicit implementation limits. Source discovery and testing add zero credit.",
+  "native_scope": "XD01–XD64 have implementation paths in the frozen xfdesktop 4.20.3 inventory with installed HexTk SDK5. All nine milestones score 100% for these contracts. Testing and source acquisition add no credit. The managed Wayland desktop uses an external compositor. The Hexface panel and plugins, XSMP session restore and general preferences still use X11. Native layout import and arrangement persistence, media, thumbnails and external accessibility transport remain implementation gaps. Physical login and release qualification remain open.",
   "working_images": "Working-frame P3/sRGB conversion, linear alpha and premultiplied ARGB buffers adopt current native color/configure receipts. Explicit working sRGB is declared only when admitted; missing/rejected color protocols report unified color unavailable. The compositor owns output ICC/LUT/final encoding. X11 root publication stays X11-only. Cross-output spanning and physical output calibration remain separate.",
-  "application_validation_date": "2026-12-11",
-  "buffer_backpressure": "Four resident 3072×1830 background buffers fit SDK bounds; replacement backpressure preserves per-output retry progress. Oversized/outstanding buffers remain bounded by SDK policy and pending states are explicit."
+  "application_validation_date": "2026-12-12",
+  "buffer_backpressure": "Four resident 3072×1830 background buffers fit SDK bounds; replacement backpressure preserves per-output retry progress. Oversized/outstanding buffers remain bounded by SDK policy and pending states are explicit.",
+  "xd64_followup": {
+    "date": "2026-12-12",
+    "implementation_commit": "409918b",
+    "scope": "The installed supervisor recovered a killed desktop on a private external compositor. The replacement rendered readable nested menus at 125% and performed clipboard and drag transfers. A separate login started Sway without DISPLAY, rejected missing globals, reserved 36 logical pixels on both virtual outputs and shut down cleanly. A separately launched rootful XWayland guest mapped an X client without replacing the native desktop. Clipboard and drag bridging remain unqualified.",
+    "release_qualified": false,
+    "testing_credit": 0,
+    "logs": {
+      "xd64-models.log": "29efbb6d2cab04f5cdb5b847188f5d25ad175ab81c0109fef664ec37f4700900",
+      "xd64-login.log": "a444daf4b23b0f9a7f236b6150a9e27b94a8d0ae07408202951d8b2f865f3301",
+      "xd64-managed.log": "2da39f4f537f8ec9d80264bcaff9ba58b72f8fd6cf9914efabc725f09fc87f08",
+      "xd64-managed-repeat.log": "2da39f4f537f8ec9d80264bcaff9ba58b72f8fd6cf9914efabc725f09fc87f08",
+      "xd64-x11-regression.log": "4f238c16f74d157b99e801a8a06072cd389d988a187a5206567e0ebf93506dfd",
+      "xd64-background.log": "c9b5cf77c81297a3a540f497285dd6d65a1a767635741a2df261d8839c9a3162"
+    }
+  }
 }

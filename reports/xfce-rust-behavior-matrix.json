@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
-  "review_date": "2026-12-09",
+  "review_date": "2026-12-12",
   "hextk_version": "0.5.0",
   "hextk_git_head": "88cb20b4e681acba2504e4c7022d7960468b95c7",
-  "scope": "Hexface Rust desktop against installed libhextk-dev 0.5.0-1+hexface2 and frozen panel/settings/window-manager/session/xfdesktop sources. The original 96-contract denominator is retained. U01 is implemented through the complete 46-contract Linux/X11 session inventory. U02 source discovery is complete and expanded into the 64-contract hex-desktop plan, including intended native Wayland work; XD01–XD28 foundation, workspace, wallpaper/cycling, file/thumbnail, grid/positions, layout migration, window-mode and pointer-selection contracts are implemented (45.3% in the detailed inventory), while the full component remains partial. U03–U08 still need their own baselines. Current runnable code is X11-based; native Wayland requires explicit SDK/compositor/platform implementation. Percentages record code scope, not source acquisition, testing or certified full upstream/platform parity.",
+  "scope": "Hexface uses installed libhextk-dev 0.5.0-1+hexface5. The 96-contract overview includes the 46-contract Linux/X11 session port and the 64-contract desktop inventory. U03–U08 require additional source baselines. The managed Wayland desktop uses an external compositor. The Hexface panel and plugins, XSMP session restore and general preferences still use X11. Native layout import and arrangement persistence, media, thumbnails and external accessibility transport remain implementation gaps.",
   "baseline": [
     {
       "id": "panel",
@@ -1389,11 +1389,11 @@
     },
     "apps/xfce_session/installation.rs": {
       "path": "apps/xfce_session/installation.rs",
-      "sha256": "0c3b4cf91e597b4607f6813f048bbd486766599e32744bcb2de9c2993ea5baf6",
+      "sha256": "2eafd9cf6181250d629fc15dfc30e2da61781aceec3ea9d2871023d4d88bd7c9",
       "anchors": [
         {
           "text": "let mut settings_ownership",
-          "line": 163
+          "line": 187
         },
         {
           "text": "managed.install(",
@@ -1581,19 +1581,19 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "2e52b5bb908e28c07681f20ecf21ad208a26db45fda5cbc4bacc7852643e4501",
+      "sha256": "5c26c6a73fabff99eec323b25da67fe818c553787cf115774cd40113b65dab80",
       "anchors": [
         {
           "text": "if app.restart.get()",
-          "line": 599
+          "line": 608
         },
         {
           "text": "if role == \"settings-daemon\"",
-          "line": 291
+          "line": 300
         },
         {
           "text": "fn dialog(",
-          "line": 683
+          "line": 692
         },
         {
           "text": "\"--wm-session\" =>",
@@ -1601,7 +1601,7 @@
         },
         {
           "text": "connect_query_end",
-          "line": 491
+          "line": 500
         },
         {
           "text": "fn matches_status_role(",
@@ -1609,7 +1609,7 @@
         },
         {
           "text": "fn refresh_color_policy(",
-          "line": 619
+          "line": 628
         }
       ]
     },
@@ -1651,7 +1651,7 @@
     },
     "apps/hexface/src/display_scaling.rs": {
       "path": "apps/hexface/src/display_scaling.rs",
-      "sha256": "a873c6418505e8a36ae1d744724717e0406c1f8e47918156d6aa8fbfa956096c",
+      "sha256": "7573427ca2ffc02e0d8773c68e5b187a85f59f837c56d07dfce641ccb04e6bb6",
       "anchors": [
         {
           "text": "pub(crate) fn installation_lock(",
@@ -7067,11 +7067,11 @@
     },
     "reports/hexface-session-milestones.json": {
       "path": "reports/hexface-session-milestones.json",
-      "sha256": "2fdd5c5544aa8e5646c573fe958764b0dd2bfe628bbef2c3dd4b3b749654c550",
+      "sha256": "5119fc69ca0228e2245b016dff66510d6a722c0333ea080de546b1b7de556984",
       "anchors": [
         {
           "text": "\"id\": \"SM01\"",
-          "line": 4669
+          "line": 4683
         }
       ]
     },
@@ -7359,7 +7359,7 @@
     },
     "apps/hexface/tests/session_capabilities.rs": {
       "path": "apps/hexface/tests/session_capabilities.rs",
-      "sha256": "c095a0ccb3f311bbf58207f4dea5da717251d9b09601b1edc20c47ec3b357444",
+      "sha256": "6deac1de41c65fe67a76683453f01a8939f9cfdb2616d3c144b41c098c06a476",
       "anchors": [
         {
           "text": "fn every_runtime_configuration_combination_has_one_consistent_manifest()",
@@ -7627,7 +7627,7 @@
     },
     "reports/hex-desktop-source-baseline.json": {
       "path": "reports/hex-desktop-source-baseline.json",
-      "sha256": "40b7a5c6d9650ebc0e01d4a49631548d43517bb716254198ef5eaea037fd0230",
+      "sha256": "41f7e0e84251ee58b4b2c4b6f26aa96a1c27bde83892de7ecc356cfe68654786",
       "anchors": [
         {
           "text": "\"archive_sha256\":",
@@ -7637,7 +7637,7 @@
     },
     "reports/hex-desktop-milestones.json": {
       "path": "reports/hex-desktop-milestones.json",
-      "sha256": "aa04a682d2a0339523103524e34c8f9475a943a2131c8b3ba9fc39654ce63f5e",
+      "sha256": "7e749e86c11f17894da88db43f5a51cce40ded92e3caa4d1b21d8d626a62d31b",
       "anchors": [
         {
           "text": "\"scope\":",
@@ -7662,6 +7662,16 @@
         {
           "text": "[profile.dev.package.\"*\"]",
           "line": 13
+        }
+      ]
+    },
+    "hex-desktop/wayland_session.rs": {
+      "path": "hex-desktop/wayland_session.rs",
+      "sha256": "4b153a0a57172290c2813a83140a33f56caed95f39e4c7dacac43eff8c89b82c",
+      "anchors": [
+        {
+          "text": "fn supervise(",
+          "line": 273
         }
       ]
     }
@@ -16217,10 +16227,10 @@
       ],
       "trigger": "Implement the frozen xfdesktop desktop replacement as hex-desktop.",
       "expected": "Implement source-backed wallpaper/workspace policy, file/window icons and layout, selection/DND, file-manager/device/trash clients and native settings, with explicit fractional-DPI/color and native Wayland platform adoption.",
-      "edge_cases": "Full managed session remains X11. Native standalone desktop adapters are implemented; XD64 retains missing consumers/full-session integration. Optional compositor capabilities never imply global geometry or operation completion.",
-      "status": "partial",
+      "edge_cases": "Native startup requires an admitted compositor. XWayland guest compatibility is independent. The managed Wayland desktop uses an external compositor. The Hexface panel and plugins, XSMP session restore and general preferences still use X11. Native layout import and arrangement persistence, media, thumbnails and external accessibility transport remain implementation gaps.",
+      "status": "existing",
       "priority": "P1",
-      "rust_plan": "hex-desktop implements XD01–XD63 with installed HexTk SDK5; XD64 partial. Detailed inventory: 63 implemented, one partial, zero gaps; 99.21875%. Native seat/popups, clipboard/DND, optional windows/workspaces and compositor-owned color extend the existing X11 desktop. Full native session, remaining consumers and a native Hexface compositor are separate. SDK a6ccc35 and development release v0.5.0-hexface5 are published. Full frozen-engine/physical/actual-login qualification remains open. Overview coarse partial weight stays 50%; testing adds zero credit.",
+      "rust_plan": "XD01–XD64 have implementation paths in the frozen xfdesktop 4.20.3 inventory with installed HexTk SDK5. All nine milestones score 100% for these contracts. Testing and source acquisition add no credit. The managed Wayland desktop uses an external compositor. The Hexface panel and plugins, XSMP session restore and general preferences still use X11. Native layout import and arrangement persistence, media, thumbnails and external accessibility transport remain implementation gaps. Physical login and release qualification remain open.",
       "rust_refs": [
         {
           "file": "apps/xfce_session/shell.rs",
@@ -16236,6 +16246,10 @@
         },
         {
           "file": "reports/hex-desktop-milestones.json",
+          "anchor": 0
+        },
+        {
+          "file": "hex-desktop/wayland_session.rs",
           "anchor": 0
         }
       ],
@@ -16386,7 +16400,7 @@
       "edge_cases": "The panel/settings downloads contain conditional Wayland paths, but no complete Wayland desktop baseline.",
       "status": "source-needed",
       "priority": "P2",
-      "rust_plan": "Freeze the selected compositor and plugin versions; add a separate platform/extension matrix. Current X11 ownership is not portable as-is.",
+      "rust_plan": "Freeze compositor and plugin versions and define the broader platform inventory. XD64 supplies a managed desktop on external Wayland compositors. The managed Wayland desktop uses an external compositor. The Hexface panel and plugins, XSMP session restore and general preferences still use X11. Native layout import and arrangement persistence, media, thumbnails and external accessibility transport remain implementation gaps. A native Hexface compositor and XWayland clipboard and drag bridging remain separate work.",
       "rust_refs": [],
       "acceptance": "Inventory required protocols and backend capabilities and establish isolated platform acceptance runs.",
       "test_refs": [],
@@ -16447,7 +16461,7 @@
       "C09 completes application-owned CPU/GPU cache lifetime policy and observable final-stage generation/counts, intent, execution, pre-scanout capture boundary and numerical acceptance tolerance. Independent fixed Little CMS data qualifies digital RGB8 output; a three-code bound accounts for the installed CSS-D50 versus reference ICC-D50 conventions at gamut boundaries, while alpha is exact. Test execution earns no implementation credit. Optical calibration, arbitrary external source inference, hardware-GPU/display certification and crash guardians remain outside the digital contract.",
       "Installed HexTk menu integration is corrected: native captions and tooltips paint through the SDK, with private pixel/lifecycle regression checks. No U component is required for the requested presentation changes. Fresh panels default to the bottom with larger logical controls; explicit saved preferences are preserved. Fractional percentages are explicit in display scaling. See reports/hexface-menu-rendering-assessment.json. Source acquisition and tests add no implementation credit.",
       "Installed HexTk menu integration is corrected: native captions and tooltips paint through the SDK, with private pixel/lifecycle regression checks. No U component is required for the requested presentation changes. Fresh panels default to the bottom with larger logical controls; explicit saved preferences are preserved. Fractional percentages are explicit in display scaling. See reports/hexface-menu-rendering-assessment.json. Source acquisition and tests add no implementation credit.",
-      "U01 is implemented against its 46-contract Linux/X11 session inventory. U02 desktop source discovery is now complete: xfdesktop 4.20.3, 337 regular-file hashes and five bundled D-Bus interfaces are pinned in reports/hex-desktop-source-baseline.json. reports/hex-desktop-milestones.html maps XD01–XD64 across nine milestones (initially 0%; now 45.3% after XD01–XD28 code), including native Wayland platform dependencies. Six U03–U08 components remain unbaselined. Source acquisition adds no runtime credit; current runnable code remains X11-based."
+      "U01 covers 46 Linux/X11 session contracts. U02 pins 337 xfdesktop files and five bundled D-Bus interfaces. XD01–XD64 have implementation paths in the frozen xfdesktop 4.20.3 inventory with installed HexTk SDK5. All nine milestones score 100% for these contracts. Testing and source acquisition add no credit. The managed Wayland desktop uses an external compositor. The Hexface panel and plugins, XSMP session restore and general preferences still use X11. Native layout import and arrangement persistence, media, thumbnails and external accessibility transport remain implementation gaps. Physical login and release qualification remain open."
     ]
   },
   "generator": "tools/xfce_behavior_matrix.py",
@@ -16566,7 +16580,7 @@
       "SM01–SM44 native session settings/UI are implemented with 340 unique scoped session/regression checks; linked report 96.7%, M06 81.2%; tests add no root-matrix credit and retained managed default remains.",
       "SM01–SM44 native session settings/UI are implemented with 342 unique scoped session/regression checks; linked report 96.7%, M06 81.2%; tests add no root-matrix credit and retained managed default remains.",
       "U01 completed: frozen session source port SM01–SM46 at 100%; managed selection and typed capabilities accepted. 354 unique scoped checks; tests add no credit. Seven discovery components remain pending.",
-      "U02 discovery complete: xfdesktop 4.20.3, 337 source files, five bundled protocol interfaces and XD01–XD64 planned contracts including native Wayland. XD01–XD28 are implemented (detailed inventory 45.3%); six discovery components remain unbaselined; testing/source acquisition excluded."
+      "U02 pins xfdesktop 4.20.3 with 337 source files and five bundled interfaces. See the desktop report for XD01–XD64 evidence."
     ],
     "scope": "Latest session acceptance: 313 unique checks across 22 suites (21 complete plus selected legacy native panel action test), including 258 session/native UI/WM cases. Keyboard editing, real CLI picker/Escape, flags, passive autostarts, live drafts/stale selections and owned-only termination passed on private endpoints. Four SDK-based binaries; no host action, upstream differential or rollout/security release certification. Tests add no implementation credit; SDK/default unchanged."
   },
@@ -16582,6 +16596,6 @@
     }
   ],
   "presentation": {
-    "scoring_note": "Recorded code status only; source acquisition and testing add no credit. U01 is implemented; U02 now has XD01–XD28 implemented, while its detailed inventory is 45.3%. Overview rows retain fixed weights: partial=50%, so the coarse U02 contribution does not claim half of xfdesktop is ported. U03–U08 remain unbaselined."
+    "scoring_note": "U01 and U02 cover their frozen session and desktop inventories. U08 tracks the broader Wayland and plugin port separately. Testing and source acquisition add no credit."
   }
 }

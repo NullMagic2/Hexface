@@ -53,14 +53,14 @@ A stored preference grants no compositor capability.
 
 Retained xfdesktop is X11 compatibility only. It requires an explicit X11 selection when the
 session is Wayland; the launcher never treats an XWayland process as a native Wayland port.
-The managed whole-session coordinator still requires X11 panel/session components. Selecting
-a native Wayland desktop enables the desktop role, rather than claiming that those other
-components have native Wayland implementations. Information-only options stay usable without
+The [managed Wayland session](README.md#managed-wayland-login) starts Sway or joins an
+existing compositor. Only the dedicated login supplies Swaybar. Both paths leave the X11
+panel and XSMP roles disabled. Information-only options stay usable without
 DISPLAY, a Wayland socket or a session bus.
 
 ## Implementation and verification evidence
 
-Readiness checked on 2026-12-11. Initial working-color/platform helpers are in `a4e1afb`; integrated native desktop interaction is in `f8ddb9b`, with independent native acceptance in `3a76768`.
+Managed login and recovery checked on 2026-12-12 at `409918b`. Initial working-color/platform helpers are in `a4e1afb`; integrated native desktop interaction is in `f8ddb9b`, with independent native acceptance in `3a76768`.
 The native host color integration additionally captures an SDK color receipt before rendering,
 uses `present_color`, invalidates presentation on color events and reports observed protocol
 availability. That host integration now builds against installed
@@ -73,34 +73,31 @@ current manifest and checksum hashes.
 | SDK optional desktop protocol lifetime | `tests/verify_wayland_desktop.rs` in the HexTk source: atomic done batches, staged capability denial, requests versus observations, server ID reuse, retired receipts, manager replacement and late finished events, owned proxy destruction, server namespace validation, omissions and connection identity | 5 passed |
 | SDK seat, popup and transfer lifetime | `tests/verify_wayland_interaction.rs` in the HexTk source: current proxy and focus ownership, queued descriptor draining, server offer reuse and namespace, cross-client/seat receipts, one-use implicit drag grabs, popup ordering and late configure, accepted MIME before finish, expiry, bounded yielding streams, numeric keysym normalization and non-ASCII no-panic rejection | 19 passed |
 | Application working pixels | `apps/hexface/tests/hex_desktop_wayland_color.rs`: source sRGB preservation, Display P3 conversion, linear-light alpha composition, placement, fractional scales and all output transforms | 4 passed |
-| Application managed platform selection | `apps/hexface/tests/hex_desktop_wayland_platform.rs`: explicit intent, version-one migration, upgrade persistence, activity exclusion, retained-backend refusal, pure query and information options | 4 passed |
+| Application managed platform selection | `apps/hexface/tests/hex_desktop_wayland_platform.rs`: explicit intent, version-one migration, upgrade persistence, activity exclusion, retained-backend refusal, pure query and information options | 5 passed |
 | Application native capability semantics | `apps/hexface/tests/hex_desktop_wayland_capabilities.rs`: compiled support versus fresh protocol observations, disabled or unwired consumers, owner presence, backend authority and startup requirement consistency | 5 passed |
 | Headless native command admission | Ordinary tests in `apps/hexface/tests/hex_desktop_wayland.rs`: pure native inventory and unavailable feature rejection before display/bus acquisition | 2 passed |
 | Installed-SDK5 native background application | Three ordinary-gated cases in `hex_desktop_wayland.rs`, executed on private Sway/Grim without DISPLAY or XWayland: independent pixels across fractional scales/rotations, recoverable invalid images, large-output fairness, output removal/new receipts and remote quit | 3 passed |
 | Native interaction safeguards | `hex_desktop_wayland_interaction.rs`: immutable content fingerprints, bounded/cancelled observation, source/destination replacement, collisions, symlinks and actual SDK caption rasters at five scales/eight transforms | 8 passed |
-| Integrated native inventory | `hex_desktop_wayland_native_interaction.rs`: private Sway nested menus/Escape, readable captions, native clipboard and separate copy/move drops with delayed actual backend I/O and no premature completion | 1 passed |
+| Dedicated managed login | `apps/hexface/tests/fixtures/wayland_login.py` checks private installation, refusal on missing globals, two outputs with bottom reservations, a separate optional XWayland guest, shutdown and removal | 1 passed |
+| Integrated native inventory | `hex_desktop_wayland_native_interaction.rs`: managed restart on private Sway, nested menus/Escape, readable captions, native clipboard and separate copy/move drops with delayed actual backend I/O and no premature completion | 1 passed |
 | Existing managed desktop deployment | `apps/hexface/tests/hex_desktop_deployment.rs`: ownership, preservation, rollback, explicit retained executables and activity guards | 12 passed |
 
 All three focused SDK suites passed 27 cases; including foundational geometry/wire and real
-compositor cases, the published SDK validation contains 35 cases. The final application run
-passed 35 focused Rust cases and four separately executed private compositor cases. The native
+compositor cases, the published SDK validation contains 35 cases. The XD64 application run
+passed 33 model and CLI checks, five Wayland cases and four X11 regressions. The native
 inventory uses an independent raw protocol peer and a disposable backend that records both
 method admission and actual filesystem work. Captions are inspected through independent Grim
 pixels. Evidence is summarized in [the desktop audit](../reports/hex-desktop-wayland-desktop.json).
 Tests receive no implementation credit.
 
 Seat, menu, file transfer, optional window/workspace and color consumers are integrated in the
-native host. XD60–XD63 are implemented; XD64 remains partial because the complete native session,
-general preferences and several desktop consumers are unfinished. Native capabilities retain
-those absences even when a background surface is active. Private protocol peers qualify declared
-color ownership and opaque mixed-output identities; they do not certify physical ICC transforms
-or calibrated hardware output.
-
-The current native wallpaper host explicitly reports per-output zoomed placement. Cross-output
-spanning requires compositor logical-origin/union policy and remains unavailable. The managed
-whole-session coordinator also retains its X11 panel/session boundary. Neither boundary is
-hidden by an XWayland startup or an unavailable optional protocol.
-
+native host. XD64 covers selection, protocol admission, capability reporting and recovery.
+The Hexface panel and plugins, XSMP session restore and general preferences still require
+X11. Native arrangement persistence, layout import, media, thumbnail and accessibility
+consumers remain open. The wallpaper host reports per-output zoomed placement. Spanning
+needs compositor logical origins and a union policy. A rootful XWayland guest ran an X
+client alongside the native desktop. Clipboard and drag bridges remain unqualified.
+Virtual outputs cannot establish physical ICC calibration or hardware login readiness.
 
 Seat and offer receipts refer to current native proxy identities. A retired keyboard's queued
 keymap descriptor is drained even when its event is ignored, so it cannot become a later data

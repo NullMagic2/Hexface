@@ -732,7 +732,7 @@ The [menu source baseline](../reports/hex-desktop-menu-baseline.json) pins Garco
 libxfce4windowing 4.20.7 as reference data. Golden cases are source-derived, with independent Rust
 private native/protocol fixtures; they are not an executed comparison against the complete legacy
 engines. No C bindings, legacy fallback, additional dependency or installed SDK change was added.
-Native Wayland desktop adapters implement XD57–XD63; XD64 retains unfinished consumers and full-session selection boundaries. Implementation percentages exclude testing.
+XD57–XD64 cover native Wayland desktop adapters and managed startup on an external compositor. Implementation percentages exclude testing.
 
 ## Native desktop preferences
 
@@ -888,7 +888,7 @@ reload, quit and user-data preservation. The executed upstream is version 4.20.1
 the frozen source baseline remains 4.20.3. Upstream information-only queries require
 a display in that installed build; Rust queries work headlessly. No complete frozen
 engine/visual differential, physical-hardware or actual-login qualification is implied.
-Testing never adds implementation credit. Native Wayland desktop adapters implement XD57–XD63; XD64 retains unfinished consumers and full-session selection boundaries.
+Testing never adds implementation credit. XD57–XD64 cover native Wayland desktop adapters and managed startup on an external compositor.
 
 ## Native Wayland desktop and outputs
 
@@ -925,10 +925,27 @@ are disabled. Working images retain alpha and declare sRGB only when the composi
 the color protocol; otherwise unified color is explicitly unavailable. The compositor owns
 output profiles, LUTs and the final encode. Physical calibration is not claimed.
 
-Managed platform selection and runtime capability observations are implemented. The complete
-panel/session coordinator and general settings UI still use X11. Native arrangement persistence,
-layout import, media/thumbnail consumers and an external accessibility bridge are unavailable.
-A native Hexface compositor is not delivered. Tests never add implementation credit.
+## Managed Wayland login
+
+The dedicated **Hexface (Wayland)** entry runs the installed manager with
+`--start-wayland-session`. It launches Sway and Swaybar with a private configuration.
+The bar reserves 36 logical pixels at the bottom. Use Super+1 through Super+9 to
+switch workspaces, Super+Shift+number to move a window, Super+Shift+Q to close
+the focused window and Super+Shift+E to end the session. The login disables XWayland.
+An absolute `HEXFACE_SWAY` path selects another Sway executable for private runs.
+
+With a named Wayland socket, a native managed selection and the Wayland platform,
+`--start-session` attaches to the existing compositor. Its bar and bindings stay unchanged.
+The supervisor checks required globals before launching the desktop and the child checks
+them on its own connection. Use `--status-file /absolute/path/status.json` to inspect
+`managed_session.ready`, the compositor mode, child PID and restart generation.
+A configured output must receive a commit before readiness. A failed desktop can restart
+twice after readiness. Explicit quit ends the session. The supervisor owns only the
+children it started.
+
+The X11 panel, plugins, XSMP manager and general preferences stay outside this path.
+Native arrangement persistence, layout import, media and thumbnail consumers, an external
+accessibility bridge and a Hexface compositor remain open. Testing adds no implementation credit.
 
 Private qualification uses `tools/run_wayland_fixture.py` with an explicitly selected
 headless Sway and optional library/Grim paths. The fixture disables XWayland and owns

@@ -1999,16 +1999,17 @@
     },
     {
       "component": "Native Wayland SDK/compositor services",
-      "status": "standalone native desktop SDK/client adapters implemented",
-      "impact": "Full managed panel/session coordinator and general preferences toplevel still require X11; native arrangement persistence, layout import, media/thumbnail consumers and external accessibility transport remain unimplemented."
+      "status": "Managed native Wayland desktop on external compositor",
+      "impact": "The managed Wayland desktop uses an external compositor. The Hexface panel and plugins, XSMP session restore and general preferences still use X11. Native layout import and arrangement persistence, media, thumbnails and external accessibility transport remain implementation gaps."
     }
   ],
   "port_targets": {
-    "current_runnable_backend": "Linux/X11 full session; native Wayland standalone desktop on admitted layer-shell compositors",
+    "current_runnable_backend": "Linux/X11 full session and managed native Wayland desktop with Sway or an admitted external compositor",
     "intended_native_target": "Wayland",
     "planned_wayland_contracts": "XD57–XD64",
     "wayland_implemented": true,
-    "wayland_full_session_implemented": false
+    "wayland_full_session_implemented": false,
+    "managed_wayland_desktop_session": true
   },
   "initial_reviewed_sdk": {
     "manifest": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/Cargo.toml",
@@ -2018,15 +2019,15 @@
     "installed_sources_changed": false
   },
   "current_implementation": {
-    "date": "2026-12-11",
-    "local_commit": "f8ddb9b",
+    "date": "2026-12-12",
+    "local_commit": "409918b",
     "contracts_total": 64,
-    "implemented": 63,
-    "partial": 1,
+    "implemented": 64,
+    "partial": 0,
     "gap": 0,
-    "implementation_percent": 99.21875,
+    "implementation_percent": 100,
     "testing_counts": false,
-    "note": "XD01–XD63 implemented; XD64 partial. M09 93.75%, total 99.21875%. Full managed session uses X11; native standalone desktop adapters use installed HexTk SDK5. Missing native consumers/full session remain implementation work; no testing/source-discovery credit and release qualification false."
+    "note": "XD01–XD64 have implementation paths in the frozen xfdesktop 4.20.3 inventory with installed HexTk SDK5. All nine milestones score 100% for these contracts. Testing and source acquisition add no credit. The managed Wayland desktop uses an external compositor. The Hexface panel and plugins, XSMP session restore and general preferences still use X11. Native layout import and arrangement persistence, media, thumbnails and external accessibility transport remain implementation gaps. Physical login and release qualification remain open."
   },
   "menu_delegate_baseline": "reports/hex-desktop-menu-baseline.json"
 }

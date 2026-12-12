@@ -12,7 +12,7 @@ A desktop should feel predictable when you move between monitors, arrange window
 - **Session continuity.** The native session component coordinates application protocols, startup, saving, restore, logout, and optional system services.
 - **Explicit control.** Managed native/retained selection, confirmed session editing, live policy checks, and capability reporting make the current behavior visible.
 
-Hexface is a development project. The complete desktop/session runs on **Linux/X11**. The standalone **native Wayland desktop component** runs on an admitted layer-shell compositor with seat input, readable nested menus, file icons, clipboard, file drops, optional window/workspace controls and compositor-owned output color. Native general preferences, icon arrangement persistence, media/thumbnails/accessibility consumers and a complete Wayland session coordinator remain unfinished. Its behavior matrices track implemented contracts and keep validation and release qualification separate. A native Hexface Wayland compositor and BSD privileged fallbacks are not currently implemented.
+Hexface is a development project. Choose the full Linux/X11 session for Hexface panels, plugins and saved sessions. The **native Wayland desktop** offers wallpaper, file icons, nested menus, clipboard and file drops. It can use your compositor or start a dedicated Sway session with a bottom workspace bar. Window controls, workspace integration and color management depend on compositor support. [Wayland coverage](hex-desktop/WAYLAND_COLOR.md) lists the remaining gaps.
 
 ## Build
 
@@ -76,6 +76,12 @@ XDG_CONFIG_HOME="$HOME/.config/hexface" \
 Managed installation creates explicit native and retained X11 session entries, together with a selected Hexface entry. Make the entries available through your display manager's configured session directory. Selection takes effect at the next login. The retained backend remains the initial selection; selecting `retained` restores it through the same command.
 
 The installer refuses foreign targets and changes to a running managed installation. Native login initializes a missing profile with the implemented startup/session services; existing user profiles and saved data are preserved. Retained mode uses the external Xfce session manager. Native mode uses external system-service authorities where declared by its capability manifest.
+
+### Wayland login
+
+The installer also writes `wayland-sessions/hexface.desktop` under the configured data root. The **Hexface (Wayland)** entry requires Sway at `/usr/bin/sway`, Swaybar, a native desktop selection and the Auto or Wayland platform. Your display manager must search that session directory. This entry starts its own compositor and leaves XWayland disabled.
+
+Inside an existing Wayland session, use the installed `hextk-desktop-session --start-session` with the native session and desktop selected and a named `WAYLAND_DISPLAY`. The compositor must support layer-shell v4, xdg popups, a seat and native data devices. See [managed login](hex-desktop/README.md#managed-wayland-login) for controls and diagnostics.
 
 ## Session settings
 

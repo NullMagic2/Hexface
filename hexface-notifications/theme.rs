@@ -82,7 +82,7 @@ fn contrast(background: &str, foreground: &str) -> String {
     }
 }
 
-pub(super) fn provider(theme: &str, dirs: &DesktopDirectories) -> Result<CssProvider> {
+pub(super) fn palette(theme: &str, dirs: &DesktopDirectories) -> [String; 4] {
     let css = source(theme, dirs).unwrap_or_default();
     let bg =
         color(&css, "#XfceNotifyWindow", "background-color").unwrap_or_else(|| "f8fafc".into());
@@ -96,6 +96,11 @@ pub(super) fn provider(theme: &str, dirs: &DesktopDirectories) -> Result<CssProv
         &button,
         &color(&css, "#XfceNotifyWindow button", "color").unwrap_or_else(|| fg.clone()),
     );
+    [bg, fg, button, caption]
+}
+
+pub(super) fn provider(theme: &str, dirs: &DesktopDirectories) -> Result<CssProvider> {
+    let [bg, fg, button, caption] = palette(theme, dirs);
     let p = CssProvider::new();
     p.load_from_data(&format!("#notification-window, #notification-viewport, #notification-content, #notification-summary, #notification-body {{ background-color: #{bg}; color: #{fg}; }}
 #notification-summary {{ font-weight: bold; }}

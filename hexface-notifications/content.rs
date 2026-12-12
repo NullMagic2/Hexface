@@ -71,6 +71,18 @@ impl Appearance {
         a
     }
 
+    pub(super) fn action_label(&self, index: usize, key: &str, caption: &str) -> String {
+        if self.fields == Fields::Application || caption.is_empty() {
+            if key == "default" {
+                "Open".into()
+            } else {
+                format!("Action {}", index + 1)
+            }
+        } else {
+            caption.chars().take(80).collect()
+        }
+    }
+
     pub fn visible<'a>(&self, n: &'a Notice, has_icon: bool) -> (&'a str, &'a str) {
         if (n.hints.icon_only && has_icon) || (n.hints.value.is_some() && !self.gauge_text) {
             return ("", "");

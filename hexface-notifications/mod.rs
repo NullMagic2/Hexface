@@ -27,7 +27,7 @@ pub fn command(args: Vec<String>) -> Result<()> {
         }
         [flag] if matches!(flag.as_str(), "-h" | "--help") => {
             println!(
-                "hexface-notifications [--display DISPLAY] [--duration SECONDS] [--config PATH] [--status-file PATH]\n  --focus-latest    Request keyboard access to the latest X11 bubble\n  -V, --version\n  --install-activation NEW_DIRECTORY [--systemd]\n  --activate    Start from a Hexface session activation entry"
+                "hexface-notifications [--display DISPLAY] [--duration SECONDS] [--config PATH] [--status-file PATH]\n  --focus-latest    Request keyboard access to the latest notification\n  -V, --version\n  --install-activation NEW_DIRECTORY [--systemd]\n  --activate    Start from a Hexface session activation entry"
             );
             return Ok(());
         }

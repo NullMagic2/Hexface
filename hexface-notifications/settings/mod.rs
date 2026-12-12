@@ -124,6 +124,7 @@ struct Ui {
     selected: RefCell<BTreeSet<String>>,
     counts: RefCell<BTreeMap<String, u32>>,
     minute: RefCell<String>,
+    resources: Cell<Option<(hex_toolkit::ScaleFactor, u64)>>,
     confirm: Cell<bool>,
     cleanup: Cell<bool>,
     dirty: Cell<bool>,
@@ -296,6 +297,17 @@ impl Ui {
         if self.service.text() != text {
             self.service.set_text(&text)?
         }
+        if matches!(self.page.get(), Page::History | Page::Apps)
+            && let Some(app) = self.app.upgrade()
+        {
+            let next = (
+                self.view.widget().get_scale_factor()?,
+                app.runtime.window_environment().icon_theme().revision(),
+            );
+            if self.resources.replace(Some(next)) != Some(next) {
+                self.redraw()
+            }
+        }
         if self.page.get() == Page::History {
             let now = recent::now();
             let key = format!(
@@ -372,6 +384,7 @@ pub(super) fn open(app: &Rc<App>, socket: u32) -> Result<()> {
         selected: Default::default(),
         counts: Default::default(),
         minute: Default::default(),
+        resources: Default::default(),
         confirm: Cell::new(false),
         cleanup: Cell::new(true),
         dirty: Cell::new(true),

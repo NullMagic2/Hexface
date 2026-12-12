@@ -149,7 +149,6 @@ pub(super) fn serve(
     bus: &mut DesktopBusConnection,
     commands: Receiver<Command>,
     events: Sender<UiEvent>,
-    keyboard_focus: bool,
 ) {
     let mut active = Active {
         history: history::History::start(),
@@ -234,10 +233,6 @@ pub(super) fn serve(
                 Some("org.hexface.Notifications")
                     if !public && member == Some("FocusLatest") && message.body.is_empty() =>
                 {
-                    if !keyboard_focus {
-                        error_name = "org.freedesktop.DBus.Error.NotSupported";
-                        return Err("Wayland notification overlays do not take focus".into());
-                    }
                     let ticket = active
                         .tickets
                         .values()

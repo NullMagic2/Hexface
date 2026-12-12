@@ -33,7 +33,7 @@ struct Entry {
     pin: Option<u32>,
     opacity: u8,
     slide: u32,
-    icon: Option<Arc<crate::image::ImagePixels>>,
+    icons: BTreeMap<u32, Option<Arc<crate::image::ImagePixels>>>,
 }
 #[derive(Default)]
 struct Scene {
@@ -44,36 +44,108 @@ struct Scene {
     painter: Painter,
     style: content::Appearance,
     commits: u64,
+    assets: Assets,
+    keyboard: Option<Keyboard>,
+    request: Option<Ticket>,
+    last_output: Option<u32>,
 }
-fn icon(n: &Notice) -> Option<Arc<crate::image::ImagePixels>> {
-    let raw = |image: &NotificationImageData| raw_image(image).ok()?.pixels();
-    if let Some(image) = n.image.as_ref().and_then(raw) {
-        return Some(image);
+struct Assets {
+    theme: crate::icon_theme::IconTheme,
+    theme_name: String,
+    palette: [u32; 4],
+    next: Instant,
+    dirs: DesktopDirectories,
+    settings: Option<crate::xfconf::XfconfChannel>,
+}
+impl Default for Assets {
+    fn default() -> Self {
+        Self {
+            theme: crate::icon_theme::IconTheme::new(),
+            theme_name: String::new(),
+            palette: [0xf8fafc, 0x162434, 0xdae6f4, 0x162434],
+            next: Instant::now(),
+            dirs: DesktopDirectories::from_environment(),
+            settings: None,
+        }
     }
-    for path in [n.hints.image_path.as_deref(), Some(&n.icon)]
-        .into_iter()
-        .flatten()
-    {
-        let Some(p) = crate::uri_launcher::file_uri_path(path)
-            .or_else(|| Path::new(path).is_absolute().then(|| PathBuf::from(path)))
-        else {
-            continue;
+}
+impl Assets {
+    fn update(&mut self, style: &content::Appearance, now: Instant) -> bool {
+        if now < self.next {
+            return false;
+        }
+        self.next = now + Duration::from_secs(1);
+        if self.settings.is_none() {
+            self.settings = crate::xfconf::XfconfChannel::connect_session("xsettings").ok()
+        }
+        let name = match self.settings.as_mut().map(|c| c.get("/Net/IconThemeName")) {
+            Some(Ok(Some(crate::xfconf::XfconfValue::String(s)))) => s,
+            Some(Err(_)) => {
+                self.settings = None;
+                self.theme_name.clone()
+            }
+            _ => std::env::var("XDG_ICON_THEME").unwrap_or_else(|_| "hicolor".into()),
         };
+        let mut changed = false;
+        if self.theme_name != name {
+            self.theme_name = name;
+            let _ = self.theme.set_custom_theme(Some(&self.theme_name));
+            changed = true;
+        }
+        let colors = theme::palette(&style.theme, &self.dirs)
+            .map(|s| u32::from_str_radix(&s, 16).unwrap_or_default());
+        changed |= colors != self.palette;
+        self.palette = colors;
+        changed || self.theme.rescan_if_needed().unwrap_or(false)
+    }
+    fn lookup(
+        &self,
+        name: &str,
+        scale: crate::ScaleFactor,
+    ) -> Option<Arc<crate::image::ImagePixels>> {
+        if name.is_empty() {
+            return None;
+        }
+        let path = crate::uri_launcher::file_uri_path(name)
+            .or_else(|| Path::new(name).is_absolute().then(|| PathBuf::from(name)))
+            .or_else(|| {
+                let edge = crate::density_resources::physical_edge(ICON_EDGE, scale).ok()?;
+                self.theme
+                    .lookup_icon(name, edge, Default::default())
+                    .ok()??
+                    .get_filename()
+            })?;
+        if !path.is_file() {
+            return None;
+        }
         let options = crate::png::PngDecodeOptions {
             unmarked_profile: Some(crate::color::RgbProfile::Srgb),
             max_decoded_bytes: 16 * 1024 * 1024,
             ..Default::default()
         };
-        if let Ok((image, _)) = crate::density_resources::file_asset_with_options(
-            &p,
-            ICON_EDGE,
-            crate::ScaleFactor::new(2, 1).ok()?,
-            options,
-        ) {
-            return Some(image);
-        }
+        crate::density_resources::file_asset_with_options(&path, ICON_EDGE, scale, options)
+            .ok()
+            .map(|a| a.0)
     }
-    n.hints.icon_data.as_ref().and_then(raw)
+    fn icon(&self, n: &Notice, units: u32) -> Option<Arc<crate::image::ImagePixels>> {
+        let scale = crate::ScaleFactor::new(units, 120).ok()?;
+        let raw = |image: &NotificationImageData| raw_image(image).ok()?.pixels();
+        n.image
+            .as_ref()
+            .and_then(raw)
+            .or_else(|| self.lookup(n.hints.image_path.as_deref()?, scale))
+            .or_else(|| self.lookup(&n.icon, scale))
+            .or_else(|| n.hints.icon_data.as_ref().and_then(raw))
+            .or_else(|| {
+                let id = n.hints.desktop.as_deref()?.trim_end_matches(".desktop");
+                let name = DesktopAppRegistry::new(&self.dirs)
+                    .applications()
+                    .into_iter()
+                    .find(|app| app.id.trim_end_matches(".desktop") == id)?
+                    .icon?;
+                self.lookup(&name, scale)
+            })
+    }
 }
 fn rect(x: i64, y: i64, width: u32, height: u32) -> Result<PixelRect> {
     Ok(PixelRect::new(x, y, width, height)?)
@@ -150,35 +222,46 @@ fn paint_icon(
         u32::from_be_bytes([255, out.red, out.green, out.blue])
     })
 }
+fn actions(n: &Notice, style: &content::Appearance) -> Vec<(Option<String>, String)> {
+    let mut actions = vec![];
+    if n.hints.value.is_none() {
+        for (id, caption) in n.actions.iter().take_while(|a| !a.0.is_empty()) {
+            actions.push((
+                Some(id.clone()),
+                style.action_label(actions.len(), id, caption),
+            ));
+        }
+    }
+    actions.push((None, "Dismiss".into()));
+    actions
+}
 fn paint_entry(
     painter: &mut Painter,
     t: &Configure,
     frame: &mut WorkingFrame,
-    e: &Entry,
+    e: &mut Entry,
+    assets: &Assets,
     style: &content::Appearance,
     output: &mut placement::Output,
     targets: &mut Vec<Target>,
     regions: &mut Vec<[u32; 4]>,
 ) -> Result<()> {
     let n = &e.notice;
-    let (summary, body) = style.visible(n, e.icon.is_some());
-    let body = content::sanitize(body).0;
-    let mut actions = vec![];
-    if n.hints.value.is_none() {
-        for (id, caption) in n.actions.iter().take_while(|a| !a.0.is_empty()) {
-            let name = if caption.is_empty() {
-                if id == "default" { "Open" } else { id.as_str() }
-            } else {
-                caption.as_str()
-            };
-            actions.push((Some(id.clone()), name.chars().take(80).collect::<String>()));
-        }
+    let units = t.geometry.scale_120;
+    if e.icons.len() >= 4 && !e.icons.contains_key(&units) {
+        e.icons.clear()
     }
-    actions.push((None, "Dismiss".into()));
+    let icon = e
+        .icons
+        .entry(units)
+        .or_insert_with(|| assets.icon(n, units));
+    let (summary, body) = style.visible(n, icon.is_some());
+    let body = content::sanitize(body).0;
+    let actions = actions(n, style);
     let width = style.width.max(180) as u32;
     let text_lines = body.lines().take(6).collect::<Vec<_>>();
     let top = 40 + 22 * text_lines.len() as u32 + if n.hints.value.is_some() { 18 } else { 0 };
-    let top = top.max(if e.icon.is_some() { 68 } else { 40 });
+    let top = top.max(if icon.is_some() { 68 } else { 40 });
     let Some(home) = output.allocate((width, top + 36 * actions.len() as u32 + 8), style.layout)
     else {
         return Ok(());
@@ -198,13 +281,27 @@ fn paint_entry(
         rect: b,
         action: None,
     });
-    pixels(t, frame, b, |_, _, _| 0xfff8fafc)?;
+    pixels(t, frame, b, |_, _, _| 0xff000000 | assets.palette[0])?;
     let mut inset = 0;
-    if let Some(image) = &e.icon
+    if let Some(image) = icon.as_ref()
         && b.width() >= 112
         && b.height() >= 64
     {
-        paint_icon(t, frame, rect(b.x() + 8, b.y() + 8, 48, 48)?, image)?;
+        let d = image.dimensions();
+        let edge = d.width().max(d.height());
+        let w = (d.width() * 48 / edge).max(1);
+        let h = (d.height() * 48 / edge).max(1);
+        paint_icon(
+            t,
+            frame,
+            rect(
+                b.x() + 8 + i64::from((48 - w) / 2),
+                b.y() + 8 + i64::from((48 - h) / 2),
+                w,
+                h,
+            )?,
+            image,
+        )?;
         inset = 56;
     }
     let mut items = Vec::new();
@@ -228,9 +325,9 @@ fn paint_entry(
         let bar = rect(b.x() + 8, b.y() + i64::from(top) - 14, b.width() - 16, 8)?;
         pixels(t, frame, bar, |_, x, _| {
             if x * 100 < (v.clamp(0, 100) as u32) * 65536 {
-                0xff185fa8
+                0xff000000 | assets.palette[1]
             } else {
-                0xffd7e0ec
+                0xff000000 | assets.palette[2]
             }
         })?;
     }
@@ -258,7 +355,120 @@ fn paint_entry(
     }
     Ok(())
 }
+// A user-requested XDG window owns keyboard navigation. Layer surfaces
+// never take focus or expand their input region to the whole screen.
+struct Keyboard {
+    surface: u32,
+    ticket: Ticket,
+    choices: Vec<(Option<String>, String)>,
+    cursor: usize,
+    dirty: bool,
+    done: bool,
+}
+impl Keyboard {
+    fn key(&mut self, key: &str, host: &NotificationHost) {
+        if self.done {
+            return;
+        }
+        let count = self.choices.len();
+        match key {
+            "Tab" | "Down" | "Right" => self.cursor = (self.cursor + 1) % count,
+            "ISO_Left_Tab" | "Up" | "Left" => self.cursor = (self.cursor + count - 1) % count,
+            "Home" => self.cursor = 0,
+            "End" => self.cursor = count - 1,
+            "Return" | "KP_Enter" | "space" | "Escape" => {
+                let action = if key == "Escape" {
+                    None
+                } else {
+                    self.choices[self.cursor].0.clone()
+                };
+                let _ = host.sender.send(match action {
+                    Some(id) => Command::Action(self.ticket, id),
+                    None => Command::Close(self.ticket, REASON_DISMISSED),
+                });
+                self.done = true;
+            }
+            _ => return,
+        }
+        self.dirty = true;
+    }
+    fn draw(&mut self, client: &mut Client, painter: &mut Painter) -> Result<()> {
+        if !self.dirty {
+            return Ok(());
+        }
+        let Some(t) = client.configured(self.surface) else {
+            return Ok(());
+        };
+        let [w, h] = t.geometry.logical;
+        let mut frame = wayland_color::render(
+            &t,
+            RgbaPixel::new(248, 250, 252, 255),
+            None,
+            ImageStyle::Zoomed,
+        )?;
+        let slots = (h.saturating_sub(42) / 36).max(1) as usize;
+        let start = (self.cursor + 1).saturating_sub(slots);
+        let mut items = vec![label(
+            rect(0, 0, w, 32)?,
+            "Choose an action · Esc to dismiss".into(),
+            false,
+        )];
+        for (i, (_, title)) in self.choices.iter().enumerate().skip(start).take(slots) {
+            items.push(label(
+                rect(0, 36 + (i - start) as i64 * 36, w, 32)?,
+                title.clone(),
+                i == self.cursor,
+            ));
+        }
+        painter.set_colors([0x172b40, 0x1864b4, 0xffffff]);
+        painter.paint(&t, &mut frame, &items, true)?;
+        let color = client.color_receipt(&t)?;
+        match client.present_color(&t, &color, frame.pixels()) {
+            Ok(()) => self.dirty = false,
+            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => (),
+            Err(e) => return Err(e.into()),
+        }
+        Ok(())
+    }
+}
 impl Scene {
+    fn update_keyboard(&mut self, client: &mut Client) -> Result<()> {
+        if self.keyboard.as_ref().is_some_and(|k| {
+            k.done
+                || self.request.is_some()
+                || !self.entries.iter().any(|e| e.notice.ticket == k.ticket)
+        }) && let Some(k) = self.keyboard.take()
+        {
+            client.retire_surface(k.surface)?
+        }
+        if let Some(ticket) = self.request.take()
+            && let Some(e) = self.entries.iter().find(|e| e.notice.ticket == ticket)
+        {
+            let choices = actions(&e.notice, &self.style);
+            if let Ok(surface) = client.create_toplevel(
+                "Notification actions",
+                "org.hexface.Notifications",
+                [380, 48 + 36 * choices.len().min(8) as u32],
+            ) {
+                self.keyboard = Some(Keyboard {
+                    surface,
+                    ticket,
+                    choices,
+                    cursor: 0,
+                    dirty: true,
+                    done: false,
+                })
+            }
+        }
+        if let Some(k) = self.keyboard.as_mut()
+            && let Err(err) = k.draw(client, &mut self.painter)
+        {
+            eprintln!("Notification keyboard window unavailable: {err}");
+            k.done = true;
+        }
+        Ok(())
+    }
+
     fn dirty(&mut self) {
         for v in self.views.values_mut() {
             v.dirty = true;
@@ -297,6 +507,9 @@ impl Scene {
             } => {
                 let [x, y] = Input::logical(position).map(|f| f.floor() as i64);
                 self.pointers.insert(seat, (surface, (x, y)));
+                if let Some((output, _)) = self.views.iter().find(|(_, v)| v.surface == surface) {
+                    self.last_output = Some(*output)
+                }
             }
             Input::Removed(seat) | Input::Leave { seat, .. } => {
                 self.pointers.remove(&seat);
@@ -330,9 +543,32 @@ impl Scene {
     }
     fn tick(&mut self, client: &mut Client, host: &NotificationHost) -> Result<()> {
         for e in client.poll()? {
+            if let Some(k) = self.keyboard.as_mut() {
+                match &e {
+                    Event::Input(Input::Key {
+                        surface,
+                        pressed: true,
+                        symbol: Some(key),
+                        ..
+                    }) if *surface == k.surface => {
+                        k.key(key, host);
+                        continue;
+                    }
+                    Event::Closed(id) if *id == k.surface => {
+                        k.done = true;
+                        continue;
+                    }
+                    Event::Color(_) | Event::Configure(_) => k.dirty = true,
+                    _ => (),
+                }
+            }
             match e {
                 Event::Configure(t) if client.is_current(&t) => {
-                    if let Some(v) = self.views.get_mut(&t.output) {
+                    if let Some(v) = self
+                        .views
+                        .get_mut(&t.output)
+                        .filter(|v| v.surface == t.surface)
+                    {
                         v.targets.clear();
                         self.pressed.retain(|_, p| p.0 != v.surface);
                         v.frame = Some(t);
@@ -351,12 +587,14 @@ impl Scene {
             }
         }
         let now = Instant::now();
+        let mut changed = false;
         for event in host.receiver.try_iter().take(16) {
+            changed = true;
             match event {
                 UiEvent::Notify(notice) => {
                     let _ = host.sender.send(Command::Consumed);
                     let next = Entry {
-                        icon: icon(&notice),
+                        icons: Default::default(),
                         life: lifetime::Life::new(notice.timeout, now),
                         notice,
                         pin: None,
@@ -379,13 +617,28 @@ impl Scene {
                             w.pin = None;
                         }
                     }
+                    if let Some(k) = self.keyboard.as_mut()
+                        && let Some(e) = self.entries.iter().find(|e| e.notice.ticket == k.ticket)
+                    {
+                        k.choices = actions(&e.notice, &style);
+                        k.dirty = true;
+                    }
+                    self.assets.next = now;
                     self.style = style;
                 }
                 UiEvent::Closed(id) => self.entries.retain(|w| w.notice.id != id),
-                UiEvent::Focus(_) => (), // Native overlays never take keyboard focus.
+                UiEvent::Focus(ticket) => self.request = Some(ticket),
             }
             self.dirty();
         }
+        if changed {
+            host.access.update(
+                self.entries.iter().map(|e| &e.notice),
+                &self.style,
+                &host.sender,
+            )
+        }
+        self.update_keyboard(client)?;
         if self.entries.is_empty() {
             for v in std::mem::take(&mut self.views).into_values() {
                 client.retire_surface(v.surface)?;
@@ -394,6 +647,14 @@ impl Scene {
             self.pressed.clear();
             return Ok(());
         }
+        if self.assets.update(&self.style, now) {
+            for e in &mut self.entries {
+                e.icons.clear()
+            }
+            self.dirty();
+        }
+        let [_, fg, button, caption] = self.assets.palette;
+        self.painter.set_colors([fg, button, caption]);
         let outputs = client
             .outputs()
             .into_iter()
@@ -415,7 +676,10 @@ impl Scene {
             .views
             .iter()
             .find(|(_, v)| self.pointers.values().any(|p| p.0 == v.surface))
-            .map_or(first.global, |(id, _)| *id);
+            .map(|(id, _)| *id)
+            .or(self.last_output)
+            .filter(|id| outputs.iter().any(|o| o.global == *id))
+            .unwrap_or(first.global);
         let mut dirty = false;
         let style = &self.style;
         let mut selected = Vec::new();
@@ -426,7 +690,13 @@ impl Scene {
             }
             let frame = w.life.frame(
                 now,
-                Some(hovered.contains(&w.notice.ticket)),
+                Some(
+                    hovered.contains(&w.notice.ticket)
+                        || self
+                            .keyboard
+                            .as_ref()
+                            .is_some_and(|k| k.ticket == w.notice.ticket),
+                ),
                 style.opacity,
                 style.layout.fade,
                 style.layout.slide,
@@ -487,7 +757,7 @@ impl Scene {
                 wayland_color::render(t, RgbaPixel::TRANSPARENT, None, ImageStyle::Zoomed)?;
             let mut targets = Vec::new();
             let mut regions = Vec::new();
-            for (e, pin) in self.entries.iter().zip(&selected) {
+            for (e, pin) in self.entries.iter_mut().zip(&selected) {
                 if pin.is_some_and(|s| s != output.global) {
                     continue;
                 }
@@ -496,6 +766,7 @@ impl Scene {
                     t,
                     &mut frame,
                     e,
+                    &self.assets,
                     &self.style,
                     &mut area,
                     &mut targets,
@@ -516,7 +787,7 @@ impl Scene {
         Ok(())
     }
     fn status(&self, client: &Client) -> serde_json::Value {
-        json!({"backend":"wayland","display_dependency":false,"commits":self.commits,"keyboard_focus":"none","device_color_owner":"compositor","color_management":client.color_status().unified_available(),
+        json!({"backend":"wayland","display_dependency":false,"commits":self.commits,"keyboard_focus":self.keyboard.as_ref().map(|k|k.surface),"keyboard_selection":self.keyboard.as_ref().map(|k|k.cursor),"device_color_owner":"compositor","color_management":client.color_status().unified_available(),
             "surfaces":self.views.iter().filter_map(|(output,v)|{
                 let t=v.frame.as_ref().filter(|t|client.is_current(t))?;
                 Some(json!({"output":output,"surface":v.surface,"generation":t.generation,"scale_120":t.geometry.scale_120,"logical_size":t.geometry.logical,"targets":v.targets.iter().map(|h|json!({"notice":h.ticket.0,"revision":h.ticket.1,"action":h.action.is_some(),"bounds":[h.rect.x(),h.rect.y(),h.rect.width(),h.rect.height()]})).collect::<Vec<_>>()}))

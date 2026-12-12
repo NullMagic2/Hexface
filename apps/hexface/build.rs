@@ -7,6 +7,17 @@ fn main() {
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0".into());
     println!("cargo:rustc-check-cfg=cfg(hextk_wayland_overlay)");
+    // Debian can preserve older source timestamps across upgrades. The
+    // installed-SDK build helper rewrites this marker on checksum changes.
+    if let Some(out) = std::env::var_os("OUT_DIR") {
+        for dir in std::path::Path::new(&out).ancestors() {
+            let stamp = dir.join("hexface-installed-sdk.json");
+            if stamp.is_file() {
+                println!("cargo:rerun-if-changed={}", stamp.display());
+                break;
+            }
+        }
+    }
     let layer = root.join("src/wayland.rs");
     println!("cargo:rerun-if-changed={}", layer.display());
     if std::fs::read_to_string(layer).is_ok_and(|src| {

@@ -14,6 +14,8 @@ use hex_toolkit::geometry::PixelDimensions;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::Instant;
 
+#[path = "../../hexface-notifications/access.rs"]
+mod access;
 #[path = "../../hexface-notifications/content.rs"]
 mod content;
 #[path = "../../hexface-notifications/lifetime.rs"]
@@ -232,6 +234,7 @@ pub(super) struct NotificationHost {
     thread: Option<std::thread::JoinHandle<()>>,
     windows: RefCell<Vec<Live>>,
     appearance: RefCell<content::Appearance>,
+    access: access::Bridge,
 }
 
 impl Drop for NotificationHost {
@@ -257,7 +260,7 @@ impl NotificationHost {
                 .spawn(move || match service::acquire(embedded, activation) {
                     Ok(Some(mut bus)) => {
                         if ready.send(Ok::<_, String>(())).is_ok() {
-                            service::serve(&mut bus, commands, events, !overlay);
+                            service::serve(&mut bus, commands, events);
                         }
                     }
                     Ok(None) => {
@@ -278,6 +281,7 @@ impl NotificationHost {
             thread,
             windows: Default::default(),
             appearance: Default::default(),
+            access: Default::default(),
         })
     }
 
@@ -361,12 +365,16 @@ impl NotificationHost {
             add(&actions, OwnedWidget::new(button), false)
         };
         if notice.hints.value.is_none() {
-            for (key, caption) in &notice.actions {
+            for (index, (key, caption)) in notice.actions.iter().enumerate() {
                 if key.is_empty() {
                     break;
                 }
                 add_button(
-                    content::action(app, key, caption, notice.hints.action_icons)?,
+                    if appearance.fields == content::Fields::Application {
+                        Button::new(&appearance.action_label(index, key, caption))
+                    } else {
+                        content::action(app, key, caption, notice.hints.action_icons)?
+                    },
                     Some(key.clone()),
                 )?;
             }
@@ -561,7 +569,9 @@ impl NotificationHost {
         }
         let mut focus = None;
         let mut restyle = false;
+        let mut changed = false;
         for event in self.receiver.try_iter().take(16) {
+            changed = true;
             match event {
                 UiEvent::Focus(ticket) => focus = Some(ticket),
                 UiEvent::Closed(id) => windows.retain(|w| w.notice.id != id),
@@ -591,6 +601,13 @@ impl NotificationHost {
                     restyle |= old != style;
                 }
             }
+        }
+        if changed {
+            self.access.update(
+                windows.iter().map(|w| &w.notice),
+                &self.appearance.borrow(),
+                &self.sender,
+            );
         }
         if windows.is_empty() {
             return Ok(());

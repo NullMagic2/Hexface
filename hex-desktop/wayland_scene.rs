@@ -36,6 +36,7 @@ pub struct PaintItem {
 pub struct Painter {
     labels: BTreeMap<(String, u32, u32, u32, bool, bool), Arc<ImagePixels>>,
     label_bytes: usize,
+    colors: Option<[u32; 3]>,
 }
 
 fn pixel(argb: u32) -> RgbaPixel {
@@ -63,6 +64,14 @@ fn edge(value: f64, scale: u32) -> u32 {
 }
 
 impl Painter {
+    /// RGB foreground, selection background and selection foreground.
+    pub fn set_colors(&mut self, colors: [u32; 3]) {
+        if self.colors != Some(colors) {
+            self.labels.clear();
+            self.label_bytes = 0;
+            self.colors = Some(colors);
+        }
+    }
     fn label(
         &mut self,
         text: &str,
@@ -89,13 +98,17 @@ impl Painter {
         label.set_xalign(0.0)?;
         label.set_single_line_mode(true)?;
         label.set_ellipsize(crate::text_layout::TextEllipsizeMode::End)?;
-        let color = if !enabled {
-            "#737b84"
-        } else if selected {
-            "#ffffff"
-        } else {
-            "#172b40"
-        };
+        let [fg, _, highlight] = self.colors.unwrap_or([0x172b40, 0x1864b4, 0xffffff]);
+        let color = format!(
+            "#{:06x}",
+            if !enabled {
+                0x737b84
+            } else if selected {
+                highlight
+            } else {
+                fg
+            }
+        );
         label.widget().get_style_context()?.add_provider(Arc::new(crate::css::CssStylesheet::parse(&format!("label {{ color: {color}; font-size: {FONT_SIZE}px; background-color: transparent; }}"),STYLE_PRIORITY)?));
         label.widget().show()?;
         label.widget().size_allocate(GdkRectangle {
@@ -151,7 +164,12 @@ impl Painter {
                 return Err("Invalid native paint bounds".into());
             }
             if item.selected {
-                fill(ticket, frame, b, RgbaPixel::new(24, 100, 180, 255))?;
+                fill(
+                    ticket,
+                    frame,
+                    b,
+                    pixel(0xff000000 | self.colors.map_or(0x1864b4, |v| v[1])),
+                )?;
             }
             let inset = if item.marker.is_some() { 8.0 } else { 10.0 };
             let mut text_box = Rect {

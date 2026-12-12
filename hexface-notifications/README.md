@@ -4,7 +4,7 @@ Hexface shows application alerts as native HexTk windows. You can dismiss a bubb
 
 ## Try it in isolation
 
-Build against the installed HexTk development package, SQLite 3.38 or later and OpenSSL libcrypto. On Debian-based systems the additional development packages are `libsqlite3-dev` and `libssl-dev`. Each test starts a disposable X server, temporary user directories and private session buses. It requires Xvfb, xauth, xwininfo, xwd, xdotool, D-Bus, Xfconf and Python with PyGObject and Pillow.
+Build against the installed HexTk development package, SQLite 3.38 or later and OpenSSL libcrypto. On Debian-based systems the additional development packages are `libsqlite3-dev` and `libssl-dev`. The X11 tests use a disposable X server, temporary user directories and private session buses. The platform checks also use xmessage and the AT-SPI registry. It requires Xvfb, xauth, xwininfo, xwd, xdotool, D-Bus, Xfconf and Python with PyGObject and Pillow.
 
 ```sh
 python3 tools/build_hexface.py
@@ -14,13 +14,22 @@ target/debug/hexface-notifications --version
 /usr/bin/python3 hexface-notifications/test_history.py target/debug/hexface-notifications
 /usr/bin/python3 hexface-notifications/test_settings.py target/debug/hexface-notifications
 /usr/bin/python3 hexface-notifications/test_indicator.py target/debug/hexface-notifications
+/usr/bin/python3 hexface-notifications/test_platform.py target/debug/hexface-notifications
 ```
 
 Run `target/debug/hexface-notifications` or `target/debug/hextk-desktop-session --notifications` in a selected session. Use `--display DISPLAY` to select X11 explicitly. Starting the provider can replace a daemon that allows replacement. Embedded and session-activated instances leave existing providers in place.
 
-On X11, run `hexface-notifications --focus-latest` to request keyboard focus for the most recent bubble. Escape dismisses it. The Xfconf key `/compat/use-override-redirect-windows` on the `xfce4-notifyd` channel controls compatibility mode.
+## Keyboard and display support
 
-Native Wayland notifications require the HexTk layer-shell overlay and input-region APIs. Builds using `+hexface6` report that this feature is unavailable. The draft `+hexface7` SDK adds these APIs and still needs build and compositor verification.
+Incoming alerts leave keyboard focus with the current application. Run `hexface-notifications --focus-latest` to operate the latest alert. On X11 this focuses the bubble. On Wayland it requests a separate action window. Use Tab or the arrow keys to choose an action, Enter or Space to activate it, and Escape to dismiss. The action window closes if the alert disappears or is replaced. AT-SPI clients can read and dismiss alerts through the accessibility bus. Announcements follow the visible text preference.
+
+Native Wayland requires the installed HexTk SDK `0.5.0-1+hexface7` or later and a compositor with layer-shell. A missing protocol stops startup before the service claims either bus name. Each output uses its own scale and input regions. The compositor handles the final output color transform. For X11 or XWayland, `/compat/use-override-redirect-windows` on the `xfce4-notifyd` channel selects compatibility mode.
+
+Run the Wayland checks in a private Sway session with grim and swaymsg available. Repeat with `--xwayland` for the XWayland compatibility check.
+
+```sh
+/usr/bin/python3 tools/run_wayland_fixture.py --sway "$(command -v sway)" --grim "$(command -v grim)" -- /usr/bin/python3 hexface-notifications/test_platform.py target/debug/hexface-notifications --wayland
+```
 
 ## Control alerts
 
@@ -32,7 +41,7 @@ The renderer reads hexadecimal background and text colors from the selected xfce
 
 ## Choose where and how long alerts appear
 
-Set `/show-notifications-on` to `active-monitor`, `primary-monitor` or `all-monitors`. The active monitor follows the pointer at arrival. Copies share one timer and dismissal. Use `/notify-location` to choose top or bottom with left, center or right alignment, such as `bottom-center`. Stacks respect panel reservations. If all columns fill, extra alerts stay hidden until space opens or their timers expire.
+Set `/show-notifications-on` to `active-monitor`, `primary-monitor` or `all-monitors`. On X11 the active monitor follows the pointer at arrival. On Wayland it follows the last notification surface the pointer entered, falling back to the first output until then. Copies share one timer and dismissal. Use `/notify-location` to choose top or bottom with left, center or right alignment, such as `bottom-center`. Stacks respect panel reservations. If all columns fill, extra alerts stay hidden until space opens or their timers expire.
 
 The default lifetime is ten seconds. Set `/expire-timeout` in seconds or disable `/expire-timeout-enabled`. Applications can request their own timeout, including zero for persistence, unless you disable `/expire-timeout-allow-override`. Critical alerts persist. Hovering pauses dismissal and leaving restarts the full interval. `/do-fadeout` needs a compositor. `/do-slideout` works independently.
 

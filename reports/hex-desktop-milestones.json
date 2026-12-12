@@ -37,11 +37,11 @@
   "evidence": {
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "072e54d264564b9552a1dc845105aa20d96a9fd05e85cd2e0de37925f8e52d93",
+      "sha256": "f326dd549217e8c6417f30e233b0456ef2b32f6f17023a4c421a36af0621bafe",
       "anchors": [
         {
           "text": "fn surface(",
-          "line": 1150
+          "line": 1152
         },
         {
           "text": "fn refresh_files(",
@@ -1595,7 +1595,7 @@
     },
     "apps/hexface/Cargo.toml": {
       "path": "apps/hexface/Cargo.toml",
-      "sha256": "1707d89bcb6b44c331cd7e46272e7de967fd9c78f26cff9625c70e21a3db7d73",
+      "sha256": "f9a7da1736656c623bc4acaf2d06ed23bd477b9bcedbfad7c8415c017527fa08",
       "anchors": [
         {
           "text": "name = \"hex-desktop\"",
@@ -5504,11 +5504,11 @@
     },
     "apps/hexface/src/main.rs": {
       "path": "apps/hexface/src/main.rs",
-      "sha256": "7cc25e7925c7ef6cb613ae21057e419f6a62cab1adf8ed7f861f09fb4e068c71",
+      "sha256": "f32b5ac45e0a029d41d05aed5239358b45b350ac4d18609bfffbcb6f7445bc1f",
       "anchors": [
         {
           "text": "hexface::hex_desktop::managed::dispatch",
-          "line": 36
+          "line": 44
         }
       ]
     },
@@ -5568,11 +5568,11 @@
     },
     "apps/hexface/tests/session_installation.rs": {
       "path": "apps/hexface/tests/session_installation.rs",
-      "sha256": "43731212b5ff0bbd7b1761272f53333623824312efad0743ee3abd3a0228cf21",
+      "sha256": "27af8e5957374041fda5238e2e6c030df8f74271be48a2e2044ec3aba63d736d",
       "anchors": [
         {
           "text": "fn returned_late_failure_",
-          "line": 181
+          "line": 199
         },
         {
           "text": "fn native_entries_",
@@ -5776,7 +5776,7 @@
     },
     "tools/build_hexface.py": {
       "path": "tools/build_hexface.py",
-      "sha256": "e694d675edf09c5398c3da4516f565d0ecbe28d3f0d56068ad5efefb82588098",
+      "sha256": "48b992739456738afed9f649bb72285c9bc01f1770365d59c0a9644a7740fc44",
       "anchors": [
         {
           "text": "def prepare_sdk_cache",

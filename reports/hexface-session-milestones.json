@@ -568,23 +568,23 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "377550d31db9e39a81e4e42770682f1fb0119294956de152aaf6513b26ce4061",
+      "sha256": "d3138ea1b603d707ea8757bb2c4edbbb18febe87067e2d7ba40e03d68f889996",
       "anchors": [
         {
           "text": "app.session_application.connect_query_end(move |_| {",
-          "line": 547
+          "line": 556
         },
         {
           "text": "hex_toolkit::wm_session::request_save(app.display.get_name())",
-          "line": 550
+          "line": 559
         },
         {
           "text": "--session-backend",
-          "line": 201
+          "line": 205
         },
         {
           "text": "HEXFACE_SESSION_MANAGED",
-          "line": 362
+          "line": 370
         }
       ]
     },
@@ -892,7 +892,7 @@
     },
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "072e54d264564b9552a1dc845105aa20d96a9fd05e85cd2e0de37925f8e52d93",
+      "sha256": "f326dd549217e8c6417f30e233b0456ef2b32f6f17023a4c421a36af0621bafe",
       "anchors": [
         {
           "text": "pub(super) fn redraw_color(",
@@ -1438,7 +1438,7 @@
     },
     "apps/hexface/src/main.rs": {
       "path": "apps/hexface/src/main.rs",
-      "sha256": "7cc25e7925c7ef6cb613ae21057e419f6a62cab1adf8ed7f861f09fb4e068c71",
+      "sha256": "f32b5ac45e0a029d41d05aed5239358b45b350ac4d18609bfffbcb6f7445bc1f",
       "anchors": [
         {
           "text": "let mut session_arguments =",
@@ -1446,15 +1446,15 @@
         },
         {
           "text": "SessionExit",
-          "line": 122
+          "line": 130
         },
         {
           "text": "--session-manager-list-sessions",
-          "line": 66
+          "line": 74
         },
         {
           "text": "Some(\"xfce4-session-logout\" | \"hexface-session-logout\")",
-          "line": 92
+          "line": 100
         }
       ]
     },
@@ -4599,7 +4599,7 @@
     },
     "apps/hexface/tests/session_installation.rs": {
       "path": "apps/hexface/tests/session_installation.rs",
-      "sha256": "43731212b5ff0bbd7b1761272f53333623824312efad0743ee3abd3a0228cf21",
+      "sha256": "27af8e5957374041fda5238e2e6c030df8f74271be48a2e2044ec3aba63d736d",
       "anchors": [
         {
           "text": "fn native_entries_aliases_selection_upgrade_and_removal_preserve_user_configuration(",
@@ -4607,23 +4607,23 @@
         },
         {
           "text": "fn active_managed_session_blocks_install_selection_and_uninstall(",
-          "line": 123
+          "line": 141
         },
         {
           "text": "fn foreign_files_images_helpers_and_redirected_parents_are_preserved(",
-          "line": 145
+          "line": 163
         },
         {
           "text": "fn returned_late_failure_rolls_back_desktop_image_aliases_receipts_and_selection(",
-          "line": 181
+          "line": 199
         },
         {
           "text": "fn managed_profile_is_complete_exclusive_and_never_replaces_user_data(",
-          "line": 205
+          "line": 223
         },
         {
           "text": "fn backend_selection_cli_is_headless_and_rejects_unknown_or_ambiguous_actions(",
-          "line": 238
+          "line": 256
         }
       ]
     },

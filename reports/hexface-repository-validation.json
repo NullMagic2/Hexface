@@ -438,19 +438,22 @@
       "source_files_verified": 273,
       "planned_contracts": 48,
       "milestones": 8,
-      "implemented": 37,
-      "partial": 5,
-      "gap": 6,
-      "implementation_percent": 82.291667,
+      "implemented": 44,
+      "partial": 4,
+      "gap": 0,
+      "implementation_percent": 95.833333,
       "testing_credit": 0,
-      "scope": "Earlier M01–M05 checks passed on private X11 displays and session buses. Host restarts interrupted M07 and M08 verification. The final source has not been rebuilt.",
-      "implementation_commit": "6a3107fff22e0f769d233f7a2295087019b11e00",
+      "scope": "M01–M06 passed scoped checks. The native M06 build and private X11 run used HexTk +hexface6. M07 and M08 still lack full acceptance runs.",
+      "implementation_commit": "f3c1c18b61df35943ba8aba956e52586753f46d4",
       "command": "/usr/bin/python3 hexface-notifications/test_service.py target/debug/hexface-notifications",
       "commands": [
         "/usr/bin/python3 hexface-notifications/test_service.py target/debug/hexface-notifications",
         "/usr/bin/python3 hexface-notifications/test_lifetime.py target/debug/hexface-notifications",
         "cd apps/hexface && cargo test --offline --locked --test desktop_ui_native notifications -- --test-threads=1",
-        "/usr/bin/python3 hexface-notifications/test_history.py target/debug/hexface-notifications"
+        "/usr/bin/python3 hexface-notifications/test_history.py target/debug/hexface-notifications",
+        "/usr/bin/python3 hexface-notifications/test_settings.py target/debug/hexface-notifications",
+        "cd apps/hexface && cargo test --offline --locked -j1 --lib notification_settings",
+        "cargo test --offline --locked -j1 -p hexface --test session_installation -- --test-threads=1"
       ]
     }
   },

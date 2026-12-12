@@ -91,7 +91,7 @@
     },
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "072e54d264564b9552a1dc845105aa20d96a9fd05e85cd2e0de37925f8e52d93",
+      "sha256": "f326dd549217e8c6417f30e233b0456ef2b32f6f17023a4c421a36af0621bafe",
       "anchors": [
         {
           "text": "pub(super) struct OutputSurfaces",
@@ -111,7 +111,7 @@
         },
         {
           "text": "fn paint_panel_grid(",
-          "line": 1216
+          "line": 1218
         },
         {
           "text": "let child = plugins::separator_widget(",
@@ -1589,39 +1589,39 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "377550d31db9e39a81e4e42770682f1fb0119294956de152aaf6513b26ce4061",
+      "sha256": "d3138ea1b603d707ea8757bb2c4edbbb18febe87067e2d7ba40e03d68f889996",
       "anchors": [
         {
           "text": "if app.restart.get()",
-          "line": 692
+          "line": 709
         },
         {
           "text": "if role == \"settings-daemon\"",
-          "line": 326
+          "line": 334
         },
         {
           "text": "fn dialog(",
-          "line": 771
+          "line": 788
         },
         {
           "text": "\"--wm-session\" =>",
-          "line": 240
+          "line": 244
         },
         {
           "text": "connect_query_end",
-          "line": 547
+          "line": 556
         },
         {
           "text": "fn matches_status_role(",
-          "line": 56
+          "line": 58
         },
         {
           "text": "fn refresh_color_policy(",
-          "line": 712
+          "line": 729
         },
         {
           "text": "let notifications = notifications::NotificationHost::new(role, activation)?;",
-          "line": 439
+          "line": 447
         }
       ]
     },
@@ -1805,7 +1805,7 @@
     },
     "apps/hexface/Cargo.toml": {
       "path": "apps/hexface/Cargo.toml",
-      "sha256": "1707d89bcb6b44c331cd7e46272e7de967fd9c78f26cff9625c70e21a3db7d73",
+      "sha256": "f9a7da1736656c623bc4acaf2d06ed23bd477b9bcedbfad7c8415c017527fa08",
       "anchors": [
         {
           "text": "hextk = { package = \"hex-toolkit\", version = \"=0.5.0\" }",
@@ -1829,7 +1829,7 @@
     },
     "tools/build_hexface.py": {
       "path": "tools/build_hexface.py",
-      "sha256": "e694d675edf09c5398c3da4516f565d0ecbe28d3f0d56068ad5efefb82588098",
+      "sha256": "48b992739456738afed9f649bb72285c9bc01f1770365d59c0a9644a7740fc44",
       "anchors": [
         {
           "text": "def metadata():",
@@ -7091,7 +7091,7 @@
     },
     "reports/hexface-session-milestones.json": {
       "path": "reports/hexface-session-milestones.json",
-      "sha256": "b17977c3f7664b18049b5956bc08b867c6329af020ad4902759dd9b2fb1b5541",
+      "sha256": "f17ebf1b2feab0793512f8b71b14ba213b4406f59f0cb9dad636b78343873c1b",
       "anchors": [
         {
           "text": "\"id\": \"SM01\"",
@@ -7373,11 +7373,11 @@
     },
     "apps/hexface/tests/session_installation.rs": {
       "path": "apps/hexface/tests/session_installation.rs",
-      "sha256": "43731212b5ff0bbd7b1761272f53333623824312efad0743ee3abd3a0228cf21",
+      "sha256": "27af8e5957374041fda5238e2e6c030df8f74271be48a2e2044ec3aba63d736d",
       "anchors": [
         {
           "text": "fn returned_late_failure_rolls_back_desktop_image_aliases_receipts_and_selection()",
-          "line": 181
+          "line": 199
         }
       ]
     },
@@ -7661,7 +7661,7 @@
     },
     "reports/hex-desktop-milestones.json": {
       "path": "reports/hex-desktop-milestones.json",
-      "sha256": "47eb0a906513b259c8b8df95ba08b73dc78e2f715c3b52ac16dca5a180581f10",
+      "sha256": "197fdf40af317625e50b5d76322fbf9f26926f77fdaa82583c2f0313f4e0dcf1",
       "anchors": [
         {
           "text": "\"scope\":",
@@ -7780,7 +7780,7 @@
     },
     "reports/hex-appfinder-milestones.json": {
       "path": "reports/hex-appfinder-milestones.json",
-      "sha256": "609db92119cc1e812aa929b48d80c523795714397efee58a9ef6d722be2294d1",
+      "sha256": "95bae946cf8262632dae555fcf6e04a6c420c52199f971f7be60f455c270b733",
       "anchors": [
         {
           "text": "\"desktop_name\": \"hex-appfinder\",",
@@ -8041,7 +8041,7 @@
     },
     "reports/hexface-notifications-source-baseline.json": {
       "path": "reports/hexface-notifications-source-baseline.json",
-      "sha256": "bc00aedfdfda36a30bb379ba06ed04526ed4b2a8a992ba548f2b18062ededbef",
+      "sha256": "9259d0f549f9488c95118cfcdc67065c64399a94937a95a45891c565bbb25559",
       "anchors": [
         {
           "text": "\"component\": \"hexface-notifications\",",
@@ -8051,7 +8051,7 @@
     },
     "reports/hexface-notifications-milestones.json": {
       "path": "reports/hexface-notifications-milestones.json",
-      "sha256": "227b551a63528fc4a1ed1d6652df2bc80afb57abdb73e8f07eba64938cdfe01a",
+      "sha256": "a7bea39e56d6c6b441131d54b87adc333f9cbf6446531414496d9fb3294c4fe2",
       "anchors": [
         {
           "text": "\"desktop_name\": \"hexface-notifications\",",
@@ -8105,11 +8105,11 @@
     },
     "hexface-notifications/policy.rs": {
       "path": "hexface-notifications/policy.rs",
-      "sha256": "97da3b5caa5ea8a102224991a0e28290b95476db1b9a80b5726f4dc56529f3c0",
+      "sha256": "536a0341e7cfc3f275489e835d3ce86e6076b1392a13df585da60c4acab7b21a",
       "anchors": [
         {
           "text": "pub fn route(&mut self, n: &mut Notice) -> bool {",
-          "line": 141
+          "line": 142
         }
       ]
     },
@@ -8185,21 +8185,21 @@
     },
     "hexface-notifications/history/mod.rs": {
       "path": "hexface-notifications/history/mod.rs",
-      "sha256": "717ce4e4bb0b76c61172b169bf7468e7c4273f3b4dadaf3e0f53ba8eff44d172",
+      "sha256": "cbec28a583738646b83b095e7c61528c41306b31b8cb211fd0a91f4b4bc80d33",
       "anchors": [
         {
           "text": "fn worker(rx: Receiver<Request>, tx: Sender<Response>, stopping: Arc<AtomicBool>) {",
-          "line": 160
+          "line": 162
         }
       ]
     },
     "hexface-notifications/indicator/mod.rs": {
       "path": "hexface-notifications/indicator/mod.rs",
-      "sha256": "42b0afe1567ceb41cfd463219cbde1ee96b1cbec6a62d8355b754f854ffec550",
+      "sha256": "75276cd65b15e89ea280e1b0c9f55409ba062b5e39af12a692083ed67c924d2b",
       "anchors": [
         {
           "text": "pub(super) fn refresh_indicators(&self, app: &Rc<App>) -> Result<()> {",
-          "line": 407
+          "line": 412
         }
       ]
     },
@@ -8210,6 +8210,26 @@
         {
           "text": "fn tick(&mut self, client: &mut Client, host: &NotificationHost) -> Result<()> {",
           "line": 331
+        }
+      ]
+    },
+    "hexface-notifications/settings/mod.rs": {
+      "path": "hexface-notifications/settings/mod.rs",
+      "sha256": "a721539cb0bf4367a4836a0e1a0d41d504dd5f7398d78c12c94d0d4bf296066b",
+      "anchors": [
+        {
+          "text": "pub(super) fn open(app: &Rc<App>, socket: u32) -> Result<()> {",
+          "line": 354
+        }
+      ]
+    },
+    "hexface-notifications/settings/viewer.rs": {
+      "path": "hexface-notifications/settings/viewer.rs",
+      "sha256": "c80b4f774f29f12240f9ea883c34113e60f597ed1f70fa37a476f2ba4afbec62",
+      "anchors": [
+        {
+          "text": "pub(super) fn history(self: &Rc<Self>, root: &WidgetBox, actions: &WidgetBox) -> Result<()> {",
+          "line": 160
         }
       ]
     }
@@ -17031,7 +17051,7 @@
       "edge_cases": "Treat suppressed delivery and log eligibility separately. Track native Wayland independently of XWayland.",
       "status": "partial",
       "priority": "P1",
-      "rust_plan": "The 48 notification goals score 82.3% overall. The overview counts U04 once at 50% until all milestones are complete.",
+      "rust_plan": "The 48 notification goals score 95.8% overall. The overview counts U04 once at 50% until all milestones are complete.",
       "rust_refs": [
         {
           "file": "apps/xfce_session/mod.rs",
@@ -17100,6 +17120,14 @@
         {
           "file": "hexface-notifications/wayland.rs",
           "anchor": 0
+        },
+        {
+          "file": "hexface-notifications/settings/mod.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-notifications/settings/viewer.rs",
+          "anchor": 0
         }
       ],
       "acceptance": "Check both bus names, delivery and log signals, settings, panel state and display changes in isolated sessions.",
@@ -17122,15 +17150,16 @@
       ],
       "contract_kind": "upstream-parity",
       "verification": "scoped-passed",
-      "comment": "The panel offers recent alerts and quiet mode. Native settings, the viewer and platform integration remain open.",
+      "comment": "Native settings, history and the panel are implemented. Wayland integration and external accessibility remain open.",
       "validation": {
         "commands": [
           "/usr/bin/python3 hexface-notifications/test_service.py target/debug/hexface-notifications",
           "/usr/bin/python3 hexface-notifications/test_lifetime.py target/debug/hexface-notifications",
           "cd apps/hexface && cargo test --offline --locked --test desktop_ui_native notifications -- --test-threads=1",
-          "/usr/bin/python3 hexface-notifications/test_history.py target/debug/hexface-notifications"
+          "/usr/bin/python3 hexface-notifications/test_history.py target/debug/hexface-notifications",
+          "/usr/bin/python3 hexface-notifications/test_settings.py target/debug/hexface-notifications"
         ],
-        "scope": "M01–M05 passed on private X11 displays and session buses. Fade checks measured native opacity with a simulated compositor selection. Hardware playback and Wayland remain unverified."
+        "scope": "M01–M06 passed scoped checks. The native M06 build and private X11 run used HexTk +hexface6. M07 and M08 still lack full acceptance runs."
       }
     },
     {
@@ -17281,7 +17310,7 @@
       "Installed HexTk menu integration is corrected: native captions and tooltips paint through the SDK, with private pixel/lifecycle regression checks. No U component is required for the requested presentation changes. Fresh panels default to the bottom with larger logical controls; explicit saved preferences are preserved. Fractional percentages are explicit in display scaling. See reports/hexface-menu-rendering-assessment.json. Source acquisition and tests add no implementation credit.",
       "U01 covers 46 Linux/X11 session contracts. U02 pins 337 xfdesktop files and five bundled D-Bus interfaces. XD01–XD64 have implementation paths in the frozen xfdesktop 4.20.3 inventory with installed HexTk SDK5. All nine milestones score 100% for these contracts. Testing and source acquisition add no credit. The managed Wayland desktop uses an external compositor. The Hexface panel and plugins, XSMP session restore and general preferences still use X11. Native layout import and arrangement persistence, media, thumbnails and external accessibility transport remain implementation gaps. Physical login and release qualification remain open.",
       "U03 pins 219 files from xfce4-appfinder 4.20.0. The finder implements AF01–AF48, including the native Wayland scope in AF48.",
-      "U04 tracks 273 files from xfce4-notifyd 0.9.7. M01–M05 and M07 are implemented. M06 is open and M08 is partial."
+      "U04 tracks 273 files from xfce4-notifyd 0.9.7. M01–M07 are implemented. M08 is partial."
     ]
   },
   "generator": "tools/xfce_behavior_matrix.py",
@@ -17402,7 +17431,7 @@
       "U01 completed: frozen session source port SM01–SM46 at 100%; managed selection and typed capabilities accepted. 354 unique scoped checks; tests add no credit. Seven discovery components remain pending.",
       "U02 pins xfdesktop 4.20.3 with 337 source files and five bundled interfaces. See the desktop report for XD01–XD64 evidence.",
       "U03 covers 48 goals. Private X11, native Wayland and nested XWayland checks earn no implementation credit.",
-      "U04 covers 48 goals. Earlier M01–M05 checks passed. The M07 and M08 checks were interrupted. Tests earn no implementation credit."
+      "U04 covers 48 goals. M01–M06 passed scoped checks. Verification of M07 and M08 remains incomplete. Testing earns no implementation credit."
     ],
     "scope": "Latest session acceptance: 313 unique checks across 22 suites (21 complete plus selected legacy native panel action test), including 258 session/native UI/WM cases. Keyboard editing, real CLI picker/Escape, flags, passive autostarts, live drafts/stale selections and owned-only termination passed on private endpoints. Four SDK-based binaries; no host action, upstream differential or rollout/security release certification. Tests add no implementation credit; SDK/default unchanged."
   },

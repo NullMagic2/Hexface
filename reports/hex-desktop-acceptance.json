@@ -6457,7 +6457,7 @@
           {
             "path": "apps/hexface/src/main.rs",
             "text": "hexface::hex_desktop::managed::dispatch",
-            "line": 36
+            "line": 44
           }
         ],
         "test_refs": [
@@ -6619,7 +6619,7 @@
           {
             "path": "apps/hexface/tests/session_installation.rs",
             "text": "fn returned_late_failure_",
-            "line": 181
+            "line": 199
           },
           {
             "path": "apps/hexface/tests/session_installation.rs",
@@ -7746,12 +7746,12 @@
     }
   ],
   "files": {
-    "apps/hexface/Cargo.toml": "1707d89bcb6b44c331cd7e46272e7de967fd9c78f26cff9625c70e21a3db7d73",
+    "apps/hexface/Cargo.toml": "f9a7da1736656c623bc4acaf2d06ed23bd477b9bcedbfad7c8415c017527fa08",
     "apps/hexface/src/compositor/color.rs": "5befa80fb37da3d39298e7197cea96050f4d54669bc0bd73a69fe4ac205240cc",
     "apps/hexface/src/desktop_preferences_main.rs": "3dc369f50c69bb7599ad9978ed5431a84aba6afd3d82a44e80296ec5ae2e8b62",
     "apps/hexface/src/display_scaling.rs": "7573427ca2ffc02e0d8773c68e5b187a85f59f837c56d07dfce641ccb04e6bb6",
     "apps/hexface/src/hex_desktop_main.rs": "c4ebb7ee6b3ee1245e194e889a570150f3f00ab69d62f0a0301a271345a7ea2d",
-    "apps/hexface/src/main.rs": "7cc25e7925c7ef6cb613ae21057e419f6a62cab1adf8ed7f861f09fb4e068c71",
+    "apps/hexface/src/main.rs": "f32b5ac45e0a029d41d05aed5239358b45b350ac4d18609bfffbcb6f7445bc1f",
     "apps/hexface/src/panel_applications.rs": "7197a73e1126203165778bf4edae32064a2a9b37f32491a88798ec2d4bbd03aa",
     "apps/hexface/tests/color_render_native.rs": "f452f582731ec1545b13003b79130f5ff14157fbb1e01b4c05e2dffdaf99e317",
     "apps/hexface/tests/default_applications.rs": "41a7914ae2af6c10746e073db2153592f5204441d64eb17e076b1532eb2f4645",
@@ -7790,7 +7790,7 @@
     "apps/hexface/tests/hex_desktop_wayland_platform.rs": "d400d161543ae957c2e2126c24b6e0eaac9e45242dac64f3521d3403fd3aa888",
     "apps/hexface/tests/hex_desktop_workspaces.rs": "b2c44d0f32de6e38b72c6ca25acb0acc569205beb5d903fcdc65433d06587776",
     "apps/hexface/tests/panel_applications.rs": "5d4165f40979929230e4b178d84e0f58b388d1fa917b3d5f3e9363ba8b2cccf3",
-    "apps/hexface/tests/session_installation.rs": "43731212b5ff0bbd7b1761272f53333623824312efad0743ee3abd3a0228cf21",
+    "apps/hexface/tests/session_installation.rs": "27af8e5957374041fda5238e2e6c030df8f74271be48a2e2044ec3aba63d736d",
     "apps/hexface/tests/support/media_fixture.rs": "49e68251aaa83f7441360181530d257ea46e0204c53d59e04ee2ab15c834c4c1",
     "apps/xfce_session/installation.rs": "acad85b61e72936dda7e533680411df718d6573a88835027d9d53c784bb63115",
     "hex-desktop/accessibility.rs": "67d1a92c57953bcc05287779e685654f86568770a712e850c91a16ce27239874",
@@ -7918,7 +7918,7 @@
     "src/desktop_installation.rs": "0abc34de26cf3e8ab02f64840497aee00bd334fae25367489517dff816e424bd",
     "tests/test_hex_desktop_qualification.py": "dd739a7de596249ea14ab66fcaf2a077d0e4e491d31842c0398a6a15e1cdb5ea",
     "tests/test_hexface_sdk_cache.py": "a8c3e4f53da287f76e9927f769d24a31615db83f7b79c25d4dddd53babe85f87",
-    "tools/build_hexface.py": "e694d675edf09c5398c3da4516f565d0ecbe28d3f0d56068ad5efefb82588098",
+    "tools/build_hexface.py": "48b992739456738afed9f649bb72285c9bc01f1770365d59c0a9644a7740fc44",
     "tools/qualify_hex_desktop.py": "650a3f0d50b7d1f1e0bed31706a6b263ec3b7080ef98f39759ea65d5ed96eb71",
     "tools/run_wayland_fixture.py": "6d09443640383cb99ab69e02ba904bc449514eb164603ffdb5b12f841655e01a"
   },

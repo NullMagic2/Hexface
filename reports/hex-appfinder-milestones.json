@@ -329,59 +329,59 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "377550d31db9e39a81e4e42770682f1fb0119294956de152aaf6513b26ce4061",
+      "sha256": "d3138ea1b603d707ea8757bb2c4edbbb18febe87067e2d7ba40e03d68f889996",
       "anchors": [
         {
           "text": "role = \"applications\";",
-          "line": 183
+          "line": 186
         },
         {
           "text": "app.report(app.poll_finders());",
-          "line": 588
+          "line": 605
         },
         {
           "text": "fn error_dialog(self: &Rc<Self>, message: &str) {",
-          "line": 743
+          "line": 760
         },
         {
           "text": "window.set_startup_id(Some(startup_id))",
-          "line": 791
+          "line": 808
         },
         {
           "text": "settings_access::prepare(&window, root)?;",
-          "line": 799
+          "line": 816
         },
         {
           "text": "let window = Window::with_environment(&self.runtime.window_environment())?;",
-          "line": 782
+          "line": 799
         },
         {
           "text": "settings_access::fit(&window, &self.display)?;",
-          "line": 784
+          "line": 801
         },
         {
           "text": ".wait_future(window.set_startup_id(Some(startup_id)), NATIVE_TIMEOUT)??;",
-          "line": 791
+          "line": 808
         },
         {
           "text": "match host.tick(&app) {",
-          "line": 637
+          "line": 654
         },
         {
           "text": "fn error_for(self: &Rc<Self>, message: &str, parent: Option<&Window>) {",
-          "line": 747
+          "line": 764
         },
         {
           "text": ".finder-selected { background-color: #c4dcf6; color: #102440; border-color: #3584e4; }",
-          "line": 91
+          "line": 94
         },
         {
           "text": "tooltip { background-color: #f9fafb; color: #17202e; font-size: 14px; border: 1px solid #c9d1dc; padding: 6px 8px; }",
-          "line": 104
+          "line": 107
         },
         {
           "text": "(\"Run Program…\", \"run-program\"),",
-          "line": 844
+          "line": 861
         }
       ]
     },
@@ -1022,11 +1022,11 @@
     },
     "apps/hexface/src/main.rs": {
       "path": "apps/hexface/src/main.rs",
-      "sha256": "7cc25e7925c7ef6cb613ae21057e419f6a62cab1adf8ed7f861f09fb4e068c71",
+      "sha256": "f32b5ac45e0a029d41d05aed5239358b45b350ac4d18609bfffbcb6f7445bc1f",
       "anchors": [
         {
           "text": "Some(\"hex-appfinder\" | \"xfce4-appfinder\" | \"xfrun4\")",
-          "line": 28
+          "line": 36
         }
       ]
     },
@@ -1988,15 +1988,15 @@
     },
     "apps/hexface/tests/session_installation.rs": {
       "path": "apps/hexface/tests/session_installation.rs",
-      "sha256": "43731212b5ff0bbd7b1761272f53333623824312efad0743ee3abd3a0228cf21",
+      "sha256": "27af8e5957374041fda5238e2e6c030df8f74271be48a2e2044ec3aba63d736d",
       "anchors": [
         {
           "text": "fn finder_v1_migration_preserves_data_and_rejects_foreign_launchers() {",
-          "line": 270
+          "line": 288
         },
         {
           "text": "fn returned_late_failure_rolls_back_desktop_image_aliases_receipts_and_selection() {",
-          "line": 181
+          "line": 199
         }
       ]
     },

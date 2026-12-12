@@ -110,7 +110,7 @@ impl DesktopWindowManager {
             && std::env::var_os("DBUS_SESSION_BUS_ADDRESS").is_some()
         {
             self.keyboard.retry = Instant::now();
-            match XfconfChannel::connect_session("xfce4-keyboard-shortcuts") {
+            match XfconfChannel::connect_session(hexface_core::shortcuts::CHANNEL) {
                 Ok(channel) => self.keyboard.channel = Some(channel),
                 Err(e) => eprintln!("Hexface WM shortcuts unavailable: {e}"),
             }

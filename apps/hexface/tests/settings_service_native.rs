@@ -112,13 +112,19 @@ impl Fixture {
         environment(&mut c, &self.directory);
         c.env("DBUS_SESSION_BUS_ADDRESS", &self.address)
             .env("DBUS_SYSTEM_BUS_ADDRESS", &self.address)
-            .env("DISPLAY", self.server.name());
+            .env("DISPLAY", self.server.name())
+            .env_remove("WAYLAND_DISPLAY")
+            .env("XDG_SESSION_TYPE", "x11");
         c
     }
     fn start(&self) -> Process {
+        self.start_session("x11")
+    }
+    fn start_session(&self, session: &str) -> Process {
         let log = std::fs::File::create(self.directory.join("native.log")).unwrap();
         Process(
             self.command()
+                .env("XDG_SESSION_TYPE", session)
                 .args([
                     "--settings-daemon",
                     "--duration",
@@ -1155,4 +1161,32 @@ fn workspace_editor_inserts_deletes_and_preserves_unsaved_names_before_topology_
     f.until("workspace editor closed", || {
         process.0.try_wait().unwrap().is_some()
     });
+}
+
+#[test]
+fn wayland_session_does_not_grab_xwayland() {
+    let f = Fixture::new();
+    let _power = Power::new(&f);
+    let mut keys =
+        hexface::xfconf::XfconfChannel::connect(f.bus(), "xfce4-keyboard-shortcuts").unwrap();
+    let file = f.directory.join("unapproved");
+    keys.set(
+        "/commands/custom/<Primary>y",
+        hexface::xfconf::XfconfValue::String(format!("/usr/bin/touch '{}'", file.display())),
+    )
+    .unwrap();
+    let _native = f.start_session("wayland");
+    f.until("Unavailable global shortcut portal reported", || {
+        std::fs::read(f.directory.join("status.json"))
+            .ok()
+            .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
+            .is_some_and(|j| {
+                j["application_shortcuts"]
+                    .to_string()
+                    .contains("Global shortcuts unavailable")
+            })
+    });
+    f.server.tool_ok("xdotool", &["key", "ctrl+y"]);
+    std::thread::sleep(Duration::from_millis(250));
+    assert!(!file.exists());
 }

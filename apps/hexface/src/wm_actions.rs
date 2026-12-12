@@ -3,17 +3,13 @@
 //! Created: 2026-12-08
 //! Architecture: Xfconf selects a bounded WM-only catalog, never commands. Native callers
 //! intersect Motif functions with actual roles/geometry before requests, menus or keys dispatch.
-use crate::accelerator::AcceleratorPolicy;
 use crate::desktop_snap::DesktopSnapLayout;
 use crate::wm_preferences::TitleAction;
 use crate::workspaces::{MAX_WORKSPACES, WorkspaceDirection};
 use crate::xfconf::XfconfValue as V;
-use std::collections::{BTreeMap, BTreeSet};
+use hexface_core::shortcuts::{Provider, WM};
+use std::collections::BTreeMap;
 use std::io;
-const CUSTOM: &str = "/xfwm4/custom/";
-const DEFAULT: &str = "/xfwm4/default/";
-const MAX_SHORTCUTS: usize = 256;
-const MAX_ACCELERATOR_BYTES: usize = 256;
 pub const URGENCY_HINT: u32 = 1 << 8;
 const MOTIF_FUNCTIONS: u32 = 1;
 const MOTIF_ALL: u32 = 1;
@@ -177,53 +173,20 @@ pub struct WmShortcut {
 }
 
 pub fn shortcuts(values: &BTreeMap<String, V>) -> io::Result<Vec<WmShortcut>> {
-    let custom = match values.get("/xfwm4/custom/override") {
-        Some(V::Bool(v)) => *v,
-        None => values.keys().any(|k| k.starts_with(CUSTOM)),
-        _ => return Err(io::Error::other("WM shortcut override requires bool")),
-    };
-    let prefix = if custom { CUSTOM } else { DEFAULT };
-    let mut configured = Vec::new();
-    let mut names = BTreeSet::new();
-    for (path, value) in values {
-        let Some(accelerator) = path.strip_prefix(prefix) else {
-            continue;
-        };
-        if accelerator == "override" || accelerator.contains('/') {
-            continue;
-        }
-        let V::String(name) = value else {
-            return Err(io::Error::other("WM shortcut action requires string"));
-        };
-        if name.is_empty() {
-            continue;
-        }
-        if accelerator.len() > MAX_ACCELERATOR_BYTES || accelerator.contains('\0') {
-            return Err(io::Error::other("Invalid WM accelerator length"));
-        }
-        let policy = AcceleratorPolicy::default();
-        let parsed = policy
-            .parse(accelerator)
-            .map_err(|_| io::Error::other("Invalid WM accelerator"))?;
-        if parsed.modifiers & crate::accelerator::ACCEL_RELEASE != 0 {
-            return Err(io::Error::other("WM release accelerators are unsupported"));
-        }
-        let canonical = policy.name(parsed);
-        if !names.insert(canonical) {
-            return Err(io::Error::other("Duplicate WM accelerator"));
-        }
-        configured.push(WmShortcut {
-            accelerator: accelerator.into(),
-            action: WmAction::parse(name)?,
-        });
-    }
-    if configured.len() > MAX_SHORTCUTS {
-        return Err(io::Error::other("Too many WM shortcuts"));
-    }
-    if !custom && !values.keys().any(|k| k.starts_with(DEFAULT)) {
+    let provider = Provider::active(values, WM)?;
+    if !provider.custom && !provider.has_defaults {
         return Ok(native_defaults());
     }
-    Ok(configured)
+    provider
+        .bindings
+        .values()
+        .map(|b| {
+            Ok(WmShortcut {
+                accelerator: b.accelerator.clone(),
+                action: WmAction::parse(&b.action)?,
+            })
+        })
+        .collect()
 }
 
 fn native_defaults() -> Vec<WmShortcut> {

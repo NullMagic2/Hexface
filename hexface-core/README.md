@@ -101,6 +101,14 @@ Keep one `actions::Actions` owner for a window’s commands. Recreate menu and t
 
 Collect `about::SystemInfo::current()` off the UI thread. Build `about::About::hexface(info).view(...)` on the UI thread and call `placement::present` once. The window follows changing work areas and keeps its logical size. HexTk provides scale and icon resources. The compositor handles the final output color conversion.
 
+## Keyboard shortcuts
+
+Use `shortcuts::Registry::session()` on a worker or use `Registry::at` with a private bus. Register `commands` or `xfwm4` to initialize a provider. The registry reads `xfce4-keyboard-shortcuts`, preserves custom settings and reports revisions through `poll`. A provider can be unregistered without erasing the saved bindings. The application and window manager can read older profiles without changing them.
+
+Use `edit` or `reset` to preview a change, then `apply` the proposal with an explicit decision. Passing an old accelerator with no replacement clears it. Use `OverlapGroups` only for mutually exclusive contexts. Reopen a stale proposal before confirming it. Xfconf writes one property at a time, so a transport failure during a multi-key change can require reloading the profile.
+
+Keep a `capture::Capture` handle alive on the UI thread while the editor has focus. On X11 the keyboard lease ends on acceptance, cancellation or device loss. On Wayland use focused input for recording and the [GlobalShortcuts portal](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.GlobalShortcuts.html) for global requests. The compositor decides which shortcuts it grants. The worker reports an unavailable portal and does not attempt an XWayland grab.
+
 ## Checks
 
 ```sh

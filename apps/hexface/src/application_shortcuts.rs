@@ -4,11 +4,10 @@
 //! Architecture: Installed SDK accelerator parsing, keymap discovery, exact passive grabs and
 //! event decoding are used. A dedicated worker keeps dispatch responsive during display changes;
 //! only this connection's successful grants are retired after config or mapping changes.
-use crate::accelerator::*;
-use crate::panel_applications::parse_exec;
 use crate::x11::drag_grab::X11DragKey;
 use crate::x11::*;
 use crate::xfconf::{XfconfChannel, XfconfValue as V};
+use hexface_core::shortcuts::{self, COMMANDS, Provider};
 use std::collections::BTreeMap;
 use std::io;
 use std::sync::{
@@ -16,8 +15,6 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 use std::time::{Duration, Instant};
-const PREFIX: &str = "/commands/custom/";
-const DEFAULT_PREFIX: &str = "/commands/default/";
 const MAX_BINDINGS: usize = 256;
 const MAX_COMMAND: usize = 16 * 1024;
 const MAX_CHILDREN: usize = 32;
@@ -39,47 +36,17 @@ pub struct ShortcutCommand {
 }
 
 pub fn commands(values: &BTreeMap<String, V>) -> io::Result<Vec<ShortcutCommand>> {
-    let custom = match values.get("/commands/custom/override") {
-        Some(V::Bool(b)) => *b,
-        None => values
-            .keys()
-            .any(|k| k.starts_with(PREFIX) && !k.ends_with("/startup-notify")),
-        _ => return Err(invalid("Shortcut override must be boolean")),
-    };
-    let prefix = if custom { PREFIX } else { DEFAULT_PREFIX };
-    let mut result = Vec::new();
-    for (path, value) in values {
-        let Some(accelerator) = path.strip_prefix(prefix) else {
-            continue;
-        };
-        if accelerator == "override" || accelerator.contains('/') {
-            continue;
-        }
-        let V::String(command) = value else {
-            return Err(invalid("Shortcut command must be a string"));
-        };
-        if command.is_empty() {
-            continue;
-        }
-        if command.len() > MAX_COMMAND {
-            return Err(invalid("Shortcut command limit"));
-        }
-        let argv = parse_exec(command)?;
-        if argv.first().is_none_or(|a| a.is_empty()) {
-            return Err(invalid("Empty shortcut executable"));
-        }
-        AcceleratorPolicy::default()
-            .parse(accelerator)
-            .map_err(|_| invalid("Invalid accelerator"))?;
-        result.push(ShortcutCommand {
-            accelerator: accelerator.into(),
-            argv,
-        });
-    }
-    if result.len() > MAX_BINDINGS {
-        return Err(invalid("Shortcut count limit"));
-    }
-    Ok(result)
+    let provider = Provider::active(values, COMMANDS)?;
+    provider
+        .bindings
+        .values()
+        .map(|binding| {
+            Ok(ShortcutCommand {
+                accelerator: binding.accelerator.clone(),
+                argv: shortcuts::command_argv(&binding.action)?,
+            })
+        })
+        .collect()
 }
 
 pub struct ApplicationShortcuts {
@@ -122,6 +89,7 @@ impl ApplicationShortcuts {
             return Err(invalid("Shortcut count limit"));
         }
         for command in commands {
+            shortcuts::accelerator(&command.accelerator)?;
             if command.argv.first().is_none_or(|s| s.is_empty())
                 || command.argv.len() > MAX_ARGUMENTS
                 || command.argv.iter().map(String::len).sum::<usize>() > MAX_COMMAND
@@ -142,34 +110,26 @@ impl ApplicationShortcuts {
             .connection
             .peer_window(self.connection.screen().root)
             .map_err(io::Error::other)?;
-        let mut desired = Vec::new();
+        let mut groups: Vec<(Vec<String>, Vec<X11DragKey>)> = Vec::new();
         self.conflicts.clear();
         for command in commands {
-            let resolved =
-                match crate::shortcut_bindings::resolve(&command.accelerator, &keys, &modifiers) {
-                    Ok(resolved) => resolved,
-                    Err(e) => {
-                        self.conflicts.push(format!("{}: {e}", command.accelerator));
-                        continue;
+            match crate::shortcut_bindings::resolve(&command.accelerator, &keys, &modifiers) {
+                Err(error) => self
+                    .conflicts
+                    .push(format!("{}: {error}", command.accelerator)),
+                Ok(resolved) => {
+                    if groups
+                        .iter()
+                        .any(|(_, keys)| keys.iter().any(|k| resolved.keys.contains(k)))
+                    {
+                        self.conflicts
+                            .push(format!("{}: duplicate accelerator", command.accelerator));
+                    } else {
+                        // Two shortcuts for one executable own independent lock variants.
+                        groups.push((command.argv.clone(), resolved.keys));
                     }
-                };
-            for grant in resolved.keys {
-                if desired
-                    .iter()
-                    .any(|(k, _): &(X11DragKey, Vec<String>)| *k == grant)
-                {
-                    self.conflicts
-                        .push(format!("{}: duplicate accelerator", command.accelerator));
-                    continue;
                 }
-                desired.push((grant, command.argv.clone()));
             }
-        }
-        // Acquire all lock variants of each command together. A conflict disables that
-        // command rather than allowing it to work only when an unrelated lock is enabled.
-        let mut groups: BTreeMap<Vec<String>, Vec<X11DragKey>> = BTreeMap::new();
-        for (key, argv) in desired {
-            groups.entry(argv).or_default().push(key);
         }
         let mut acquired = Vec::new();
         for (argv, keys) in groups {
@@ -309,6 +269,109 @@ impl Drop for ApplicationShortcuts {
     }
 }
 
+// A session may expose DISPLAY for XWayland. Never install X11 passive grabs
+// there as a substitute for compositor approval.
+fn portal_worker(stop: &AtomicBool, diagnostic: &Mutex<String>) -> io::Result<()> {
+    use hexface_core::{
+        shortcuts::portal::{Portal, Status},
+        utils::launch::{self, Startup, Watch},
+    };
+    let mut channel =
+        XfconfChannel::connect_session(shortcuts::CHANNEL).map_err(io::Error::other)?;
+    let mut generation = None;
+    let mut portal: Option<Portal> = None;
+    let mut children = Vec::<Watch>::new();
+    let mut last = None::<Instant>;
+    let mut refreshed = Instant::now() - REFRESH;
+    let status = |message: String| {
+        *diagnostic.lock().unwrap() = message;
+    };
+    while !stop.load(Ordering::Relaxed) {
+        if refreshed.elapsed() >= REFRESH {
+            channel.refresh().map_err(io::Error::other)?;
+            refreshed = Instant::now();
+            match Provider::active(channel.cached_properties(), COMMANDS) {
+                Ok(provider) if generation.as_ref() != Some(&provider) => {
+                    // Retire the old session before requesting the new generation.
+                    portal.take();
+                    if provider.bindings.is_empty() {
+                        status("No global shortcuts configured".into());
+                    } else {
+                        match Portal::begin(&provider, "") {
+                            Ok(session) => {
+                                portal = Some(session);
+                                status("Waiting for shortcut approval".into());
+                            }
+                            Err(error) => status(error.to_string()),
+                        }
+                    }
+                    generation = Some(provider);
+                }
+                Err(e) => status(format!("Retained application shortcuts: {e}")),
+                _ => (),
+            }
+        }
+        let Some(session) = portal.as_mut() else {
+            std::thread::sleep(TICK);
+            continue;
+        };
+        let before = (session.status().clone(), session.grants().len());
+        let event = match session.poll(TICK) {
+            Ok(event) => event,
+            Err(error) => {
+                status(format!("Global shortcut service unavailable: {error}"));
+                portal.take();
+                continue;
+            }
+        };
+        if matches!(session.status(), Status::Closed | Status::Denied) {
+            status(format!("Global shortcuts: {:?}", session.status()));
+            portal.take();
+            continue;
+        }
+        if before != (session.status().clone(), session.grants().len())
+            && *session.status() == Status::Active
+        {
+            status(format!(
+                "{} of {} global shortcuts approved",
+                session.grants().len(),
+                generation.as_ref().map_or(0, |p| p.bindings.len())
+            ));
+        }
+        let Some(event) = event else { continue };
+        children.retain(|w| {
+            matches!(
+                w.completion.try_recv(),
+                Err(std::sync::mpsc::TryRecvError::Empty)
+            )
+        });
+        if children.len() >= MAX_CHILDREN || last.is_some_and(|t| t.elapsed() < LAUNCH_INTERVAL) {
+            continue;
+        }
+        last = Some(Instant::now());
+        let argv = shortcuts::command_argv(&event.binding.action)?;
+        let mut cmd = match argv[0].as_str() {
+            "hex-appfinder" | "xfce4-appfinder" | "xfrun4" => {
+                let mut cmd = std::process::Command::new(std::env::current_exe()?);
+                cmd.arg(if argv[0] == "xfrun4" {
+                    "--collapsed"
+                } else {
+                    "--applications"
+                })
+                .args(&argv[1..]);
+                cmd
+            }
+            _ => launch::command(&argv, None)?,
+        };
+        cmd.stdin(std::process::Stdio::null());
+        match launch::spawn(&mut cmd, Startup::Wayland { token: event.token }, None) {
+            Ok(watch) => children.push(watch),
+            Err(error) => status(format!("Shortcut launch: {error}")),
+        }
+    }
+    Ok(())
+}
+
 pub struct ShortcutWorker {
     stop: Arc<AtomicBool>,
     thread: Option<std::thread::JoinHandle<()>>,
@@ -322,17 +385,37 @@ impl ShortcutWorker {
         let thread = std::thread::Builder::new()
             .name("hexface-command-shortcuts".into())
             .spawn(move || {
+                let session = std::env::var("XDG_SESSION_TYPE").unwrap_or_default();
+                if session == "wayland"
+                    || (session != "x11" && std::env::var_os("WAYLAND_DISPLAY").is_some())
+                {
+                    if let Err(error) = portal_worker(&stopped, &diagnostic) {
+                        *diagnostic.lock().unwrap() =
+                            format!("Wayland shortcuts unavailable: {error}");
+                    }
+                    return;
+                }
                 while !stopped.load(Ordering::Relaxed) {
                     let result = (|| -> io::Result<()> {
                         let mut service = ApplicationShortcuts::connect(&display)?;
-                        let mut channel =
-                            XfconfChannel::connect_session("xfce4-keyboard-shortcuts")
-                                .map_err(io::Error::other)?;
+                        let mut channel = XfconfChannel::connect_session(shortcuts::CHANNEL)
+                            .map_err(io::Error::other)?;
                         let mut refreshed = Instant::now() - REFRESH;
                         while !stopped.load(Ordering::Relaxed) {
                             if refreshed.elapsed() >= REFRESH {
                                 channel.refresh().map_err(io::Error::other)?;
-                                service.configure(&commands(channel.cached_properties())?)?;
+                                let next = match commands(channel.cached_properties()) {
+                                    Ok(next) => next,
+                                    Err(error) => {
+                                        *diagnostic.lock().unwrap() =
+                                            format!("Retained application shortcuts: {error}");
+                                        refreshed = Instant::now();
+                                        continue;
+                                    }
+                                };
+                                if service.configured != next || !service.conflicts.is_empty() {
+                                    service.configure(&next)?;
+                                }
                                 *diagnostic.lock().unwrap() = if service.conflicts.is_empty() {
                                     format!("{} application shortcut grants", service.owned_count())
                                 } else {

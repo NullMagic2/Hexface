@@ -37,7 +37,7 @@
   "evidence": {
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "c25e5a0b9af8439c3f010893e643bf99f83dde1ffc5a4ff2b9b971f832085da2",
+      "sha256": "a6d5f813e8da376a7314f933449ce71e603cdcdc6648ea5c464fdbe0318e78e1",
       "anchors": [
         {
           "text": "fn surface(",
@@ -1393,23 +1393,23 @@
     },
     "src/desktop_installation.rs": {
       "path": "src/desktop_installation.rs",
-      "sha256": "8b61c66f8b88e505fe1f14c168fcaab089f906664336eb66159b7a7210897e82",
+      "sha256": "0abc34de26cf3e8ab02f64840497aee00bd334fae25367489517dff816e424bd",
       "anchors": [
         {
           "text": "pub struct DesktopComponentInstallation",
-          "line": 38
+          "line": 39
         },
         {
           "text": "pub(crate) struct InstallationTransaction",
-          "line": 509
+          "line": 560
         },
         {
           "text": "fn rollback",
-          "line": 583
+          "line": 634
         },
         {
           "text": "desktop staging link changed",
-          "line": 439
+          "line": 490
         }
       ]
     },
@@ -5568,7 +5568,7 @@
     },
     "apps/hexface/tests/session_installation.rs": {
       "path": "apps/hexface/tests/session_installation.rs",
-      "sha256": "8638ad1785d2027dc2d54936d038afb25980e19a8543b7fad001e18fe9cb9cad",
+      "sha256": "43731212b5ff0bbd7b1761272f53333623824312efad0743ee3abd3a0228cf21",
       "anchors": [
         {
           "text": "fn returned_late_failure_",

@@ -6567,17 +6567,17 @@
           {
             "path": "src/desktop_installation.rs",
             "text": "pub(crate) struct InstallationTransaction",
-            "line": 509
+            "line": 560
           },
           {
             "path": "src/desktop_installation.rs",
             "text": "fn rollback",
-            "line": 583
+            "line": 634
           },
           {
             "path": "src/desktop_installation.rs",
             "text": "desktop staging link changed",
-            "line": 439
+            "line": 490
           }
         ],
         "test_refs": [
@@ -7790,7 +7790,7 @@
     "apps/hexface/tests/hex_desktop_wayland_platform.rs": "d400d161543ae957c2e2126c24b6e0eaac9e45242dac64f3521d3403fd3aa888",
     "apps/hexface/tests/hex_desktop_workspaces.rs": "b2c44d0f32de6e38b72c6ca25acb0acc569205beb5d903fcdc65433d06587776",
     "apps/hexface/tests/panel_applications.rs": "5d4165f40979929230e4b178d84e0f58b388d1fa917b3d5f3e9363ba8b2cccf3",
-    "apps/hexface/tests/session_installation.rs": "8638ad1785d2027dc2d54936d038afb25980e19a8543b7fad001e18fe9cb9cad",
+    "apps/hexface/tests/session_installation.rs": "43731212b5ff0bbd7b1761272f53333623824312efad0743ee3abd3a0228cf21",
     "apps/hexface/tests/support/media_fixture.rs": "49e68251aaa83f7441360181530d257ea46e0204c53d59e04ee2ab15c834c4c1",
     "apps/xfce_session/installation.rs": "2eafd9cf6181250d629fc15dfc30e2da61781aceec3ea9d2871023d4d88bd7c9",
     "hex-desktop/accessibility.rs": "67d1a92c57953bcc05287779e685654f86568770a712e850c91a16ce27239874",
@@ -7915,7 +7915,7 @@
     "reports/hex-desktop-wayland-desktop.json": "01a6e4dcccbf9fe1fa3d9924c1a79b76bf962f69915f26a1675bcb349b5d6b3e",
     "reports/hex-desktop-wayland-platform.json": "e76e331193f26bc9df8b5e874bb42bf0c1bfa20a6bef825de5fafafcbe5e389b",
     "reports/hexface-menu-rendering-assessment.json": "65511dfcbeec2a13f166cb5d38234eaa7b07f71f615e7b9a8626d373845065cf",
-    "src/desktop_installation.rs": "8b61c66f8b88e505fe1f14c168fcaab089f906664336eb66159b7a7210897e82",
+    "src/desktop_installation.rs": "0abc34de26cf3e8ab02f64840497aee00bd334fae25367489517dff816e424bd",
     "tests/test_hex_desktop_qualification.py": "dd739a7de596249ea14ab66fcaf2a077d0e4e491d31842c0398a6a15e1cdb5ea",
     "tests/test_hexface_sdk_cache.py": "a8c3e4f53da287f76e9927f769d24a31615db83f7b79c25d4dddd53babe85f87",
     "tools/build_hexface.py": "d235f17ab6bde6c65582c23661a186f5268feff9982409a5787a554245b72084",

@@ -16,7 +16,7 @@ Hexface is a development project. Choose the full Linux/X11 session for Hexface 
 
 ## Build
 
-Install the matching **HexTk 0.5.0 development SDK** (libhextk-dev 0.5.0-1+hexface5 or later for native Wayland desktop support) first. The development package supplies the Rust dependencies under `/usr/share/hextk/rust-vendor`; Hexface builds against that installed SDK. See [HexTk](https://github.com/NullMagic2/HexTk) for the toolkit project.
+Install the matching **HexTk 0.5.0 development SDK** first. Native Wayland desktop support requires update 5 or later. For native Wayland search and Run, install [update 6](https://github.com/NullMagic2/HexTk/releases/tag/v0.5.0-hexface6) or later. Hexface builds against the Rust dependencies installed under `/usr/share/hextk/rust-vendor`. See [HexTk](https://github.com/NullMagic2/HexTk) for the toolkit project.
 
 The Rust workspace requires Rust 1.85 or newer. From this repository:
 

@@ -568,7 +568,7 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "800d715400290ba32d322e56577aa3e1ef9f687f617e18fb7d197053529bd135",
+      "sha256": "44cde62050077e9ce21d2b1d719b5ec8cca126eb67dcabb60f7445e30268ae2f",
       "anchors": [
         {
           "text": "app.session_application.connect_query_end(move |_| {",
@@ -892,7 +892,7 @@
     },
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "c25e5a0b9af8439c3f010893e643bf99f83dde1ffc5a4ff2b9b971f832085da2",
+      "sha256": "a6d5f813e8da376a7314f933449ce71e603cdcdc6648ea5c464fdbe0318e78e1",
       "anchors": [
         {
           "text": "pub(super) fn redraw_color(",
@@ -915,19 +915,19 @@
     },
     "src/desktop_installation.rs": {
       "path": "src/desktop_installation.rs",
-      "sha256": "8b61c66f8b88e505fe1f14c168fcaab089f906664336eb66159b7a7210897e82",
+      "sha256": "0abc34de26cf3e8ab02f64840497aee00bd334fae25367489517dff816e424bd",
       "anchors": [
         {
           "text": "pub struct DesktopComponentInstallation",
-          "line": 38
+          "line": 39
         },
         {
           "text": "pub fn install_with_controller(",
-          "line": 344
+          "line": 395
         },
         {
           "text": "pub fn uninstall(",
-          "line": 452
+          "line": 503
         }
       ]
     },
@@ -4261,7 +4261,7 @@
     },
     "tests/verify_desktop_installation.rs": {
       "path": "tests/verify_desktop_installation.rs",
-      "sha256": "1d8bd33a7ca590958d57760734313f3bd29b6b615efcde70cb61c459d19eaa60",
+      "sha256": "cd10584414fbc544d94920d479397794e4d36ddad4d45a7e8bd7f71083b031d4",
       "anchors": [
         {
           "text": "fn installed_helpers_survive_source_removal_and_upgrade_preserves_rewritten_session()",
@@ -4599,7 +4599,7 @@
     },
     "apps/hexface/tests/session_installation.rs": {
       "path": "apps/hexface/tests/session_installation.rs",
-      "sha256": "8638ad1785d2027dc2d54936d038afb25980e19a8543b7fad001e18fe9cb9cad",
+      "sha256": "43731212b5ff0bbd7b1761272f53333623824312efad0743ee3abd3a0228cf21",
       "anchors": [
         {
           "text": "fn native_entries_aliases_selection_upgrade_and_removal_preserve_user_configuration(",

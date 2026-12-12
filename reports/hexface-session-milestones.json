@@ -970,75 +970,75 @@
     },
     "hexface-session/mod.rs": {
       "path": "hexface-session/mod.rs",
-      "sha256": "9125f47bf22057a93f817b3c28f29e418931c164e4be56e34e578001d334587a",
+      "sha256": "16f5e9115e4b83ed9b3f7eb8f57f4907b0c64c5d31e7fb908c1dd65134b4dd4a",
       "anchors": [
         {
           "text": "pub struct SessionLimits",
-          "line": 162
+          "line": 163
         },
         {
           "text": "pub struct SessionConfig",
-          "line": 194
+          "line": 195
         },
         {
           "text": "pub fn parse(bytes: &[u8])",
-          "line": 228
+          "line": 229
         },
         {
           "text": "pub fn load(path: &Path)",
-          "line": 412
+          "line": 413
         },
         {
           "text": "pub struct SessionSettings",
-          "line": 478
+          "line": 479
         },
         {
           "text": "pub struct SessionAdmission",
-          "line": 558
+          "line": 559
         },
         {
           "text": "pub enum InheritedManager",
-          "line": 623
+          "line": 624
         },
         {
           "text": "pub fn inspect(value: Option<&str>)",
-          "line": 632
+          "line": 633
         },
         {
           "text": "pub enum ManagerState",
-          "line": 666
+          "line": 667
         },
         {
           "text": "pub enum ManagerEvent",
-          "line": 688
+          "line": 689
         },
         {
           "text": "pub struct ManagerCore",
-          "line": 698
+          "line": 699
         },
         {
           "text": "pub fn transition(",
-          "line": 726
+          "line": 727
         },
         {
           "text": "pub fn client_registered(",
-          "line": 756
+          "line": 757
         },
         {
           "text": "pub const CONFIG_VERSION",
-          "line": 116
+          "line": 117
         },
         {
           "text": "SessionCapabilities::validate_configuration(self)?;",
-          "line": 406
+          "line": 407
         },
         {
           "text": "pub command_lifecycle: bool",
-          "line": 184
+          "line": 185
         },
         {
           "text": "system_actions: if value[\"version\"]",
-          "line": 361
+          "line": 362
         }
       ]
     },
@@ -2663,15 +2663,15 @@
     },
     "apps/hexface/src/panel_applications.rs": {
       "path": "apps/hexface/src/panel_applications.rs",
-      "sha256": "996386847505bbd0a59aedad2bd930e39fe522068cb4480f1b5e86098fad17ce",
+      "sha256": "7197a73e1126203165778bf4edae32064a2a9b37f32491a88798ec2d4bbd03aa",
       "anchors": [
         {
           "text": "pub fn launch_plan(",
-          "line": 1221
+          "line": 1233
         },
         {
           "text": "pub fn terminal_argv(",
-          "line": 1356
+          "line": 1368
         }
       ]
     },
@@ -4271,7 +4271,7 @@
     },
     "hexface-session/autostart_editor.rs": {
       "path": "hexface-session/autostart_editor.rs",
-      "sha256": "5bb3aff29bf48b0e1c521b04ec2bddf2477dc014b81fefb796ec3ab66ebfd978",
+      "sha256": "792c0a783c0a439a95c78e4c62dd6f10b4a1c8584792fbb45a62bb24a8e1a3d4",
       "anchors": [
         {
           "text": "pub struct AutostartEditor",

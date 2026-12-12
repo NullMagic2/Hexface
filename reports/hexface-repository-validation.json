@@ -369,13 +369,13 @@
       "sdk_manifest_sha256": "29f6589695e57e9e25b0b3d12b023a2ff1b11326953d471c88f1f90c85aaec38",
       "cargo_lock_sha256": "7763e3f3346a97becdd83c4f2209349130eb790a5aaf149037ddbab1a3f1f8a0",
       "binaries": {
-        "hextk-desktop-session": "91e7e9daac53246bc6dccb0ce60621e67c17c36d9f6e860b4df3693aaa70d40c",
-        "hextk-display-scaling": "5b92be786fe5d26900fe1b08c5c37c60370965397a2f3cbee86a43e9f89d05eb",
-        "hexface-session-logout": "08959afcf1554cef6f518577f6dcd42691f59fc47741c968ed28e553e977467b",
-        "hexface-session-settings": "f5c202b1e63475568473fc8a51d5170b00f109cdd86b700385445ceb148292b6",
-        "hex-desktop": "733c3dc8c84ffe804733488e8c84f3916ae74f0cb112762273cba0187b05fec1",
-        "hex-desktop-settings": "458a51de27b27285d2f63b51d22edafadabdee31ebac396888a484717edb68ac",
-        "hex-appfinder": "2ff8d0462b7b3b2ce652973f6ffb9a7b61155c5f642a45c4ee574b5881dc3b8c"
+        "hextk-desktop-session": "25e60d9a91a0a70741d5af7502b380e5d3915e638e327437fd895d3b0d84f618",
+        "hextk-display-scaling": "ef79b5af51e19b4d744d5e4dc1e29c87f13b93e1eb3faf59945a69f6e0e0a459",
+        "hexface-session-logout": "86d698a3fb361d1e0fa4d07ef1ebeb595902d162a0553cb9929df4672b16c515",
+        "hexface-session-settings": "6615dd5b3d35c827246595cf311ad43f912730eac807ffc957ae0021d10e7672",
+        "hex-desktop": "4f83f3d6f3809418f923b50e3a8b33210e089d539fc33a6776798e5766e10350",
+        "hex-desktop-settings": "52f9d4beb96bea738f325acd4af2cf8ef8cca814b31564ec5b8af6157b00918f",
+        "hex-appfinder": "5ba9560c4d906c0e9f2a93c8451bf798a1f112af48de061ea6c75cbe76775be3"
       }
     },
     "release_size": {
@@ -392,13 +392,13 @@
       "sdk_manifest_sha256": "29f6589695e57e9e25b0b3d12b023a2ff1b11326953d471c88f1f90c85aaec38",
       "cargo_lock_sha256": "7763e3f3346a97becdd83c4f2209349130eb790a5aaf149037ddbab1a3f1f8a0",
       "binaries": {
-        "hextk-desktop-session": "1f584bda3a3ad35bfb1572fc1dd14187544f6137f721287f985ab3ce33fa58a0",
-        "hextk-display-scaling": "5e33b4951815051c0ac53d7ac5c5eeeb73ac96219b158b395112b721f5624b55",
-        "hexface-session-logout": "eda53b44c2da1ca610be54daceff4ed51c239d663d78ffc5c947e93d80448197",
-        "hexface-session-settings": "8d6ee0b222c64c1b7a48129682478d79180aa205a39557bfbdd32eab2c07720a",
-        "hex-desktop": "73eb990c1e84b4f763548389a4703f279095c4b371cc5f0548edd3fd1ab4f7e7",
-        "hex-desktop-settings": "794de7a6b701a64d5fa2366093e77a3c8a7513ec53fa25588a64cf058a126a37",
-        "hex-appfinder": "b6d0cdf821024f588b3147a455d3ad5cc1bd542fe93d3c56d4e6f08d67bfa59a"
+        "hextk-desktop-session": "be39da369c04d8a042b6004e2b2dc1cb3ce6110284d0991ce5f1f0dfca0f6c8c",
+        "hextk-display-scaling": "7062b75478cf506cedd3df7bf2e639b675153ef69a9443e49194e08724ba7855",
+        "hexface-session-logout": "861e7d632f31ce7b9b0af115c0f69bbd1aa8c8d9066ef2ce9df5cac965f788cf",
+        "hexface-session-settings": "928cc71d4d901b17a38e81903316854d9a1ebf7b5f30a7ecb20ddd47640948de",
+        "hex-desktop": "663121db382e8e59a62255787d86c2c59167e5bb04b8fe9dc7f3e7d84b74f794",
+        "hex-desktop-settings": "38de2a605ef1d058570daae9feb55b1b3072bf96edc567943df51935c2b255ee",
+        "hex-appfinder": "90520f8f7d1f17169c9e4ff05093ee32daa8be284a08b9d921fbbf53b1c9e744"
       }
     },
     "hex-appfinder": {
@@ -408,18 +408,19 @@
       "source_files_verified": 219,
       "planned_contracts": 48,
       "milestones": 8,
-      "implemented": 30,
-      "partial": 5,
-      "gap": 13,
-      "implementation_percent": 67.708333,
+      "implemented": 36,
+      "partial": 4,
+      "gap": 8,
+      "implementation_percent": 79.166667,
       "testing_credit": 0,
-      "scope": "M01 through M05 on X11 with private XDG roots and session services. No release qualification.",
-      "implementation_commit": "658214edae1dc9f8bdecbb8edf812de76c0d9816",
+      "scope": "M01 through M06 on X11 with private XDG roots and session services. No release qualification.",
+      "implementation_commit": "fdf47a340ac779fcfdc84984054bf02021417c0f",
       "command": "python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session",
       "category_command": "python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --catalog",
       "search_command": "python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --search",
       "window_command": "python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --windows",
-      "launch_command": "python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --launch"
+      "launch_command": "python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --launch",
+      "storage_command": "python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --storage"
     }
   },
   "historical_validation_note": "The original build hashes, 354 development acceptance passes and 22 relocation checks below predate the native menu/UI follow-up. They were not all rerun for that follow-up; current scoped checks are recorded separately."

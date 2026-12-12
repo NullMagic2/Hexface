@@ -466,19 +466,20 @@
       "source_files_verified": 927,
       "planned_contracts": 60,
       "milestones": 10,
-      "implementation_percent": 10,
-      "scope": "HC01–HC06 passed on private buses with temporary profiles, xfconfd, xfconf-query and installed HexTk +hexface7. XML storage and policy start in M02.",
-      "implemented_contracts": 6,
+      "implementation_percent": 20,
+      "scope": "HC01–HC12 passed with private buses, temporary profiles, xfconfd, xfconf-query and installed HexTk +hexface7. Saves are synchronous. M03 covers deferred saves, recovery and shutdown.",
+      "implemented_contracts": 12,
       "commands": [
         "cargo build --offline --locked -p hexface-core",
         "cargo test --offline --locked -p hexface-core",
-        "/usr/bin/python3 hexface-core/test_service.py target/debug"
+        "/usr/bin/python3 hexface-core/test_service.py target/debug",
+        "/usr/bin/python3 hexface-core/test_storage.py target/debug"
       ],
-      "source_commit": "be8ec437a6bbb2ea4e57c48c4fd0aca7d4c3a1dc",
+      "source_commit": "faf0abe443a85abda398bdbda38e65d1a1bc1d15",
       "cargo_lock_sha256": "24cdecc4fe89eabdc9ae54c9be9e2cc7a46f15a1099b04303ce7c0158a0facad",
       "binaries": {
-        "hexconf": "ce2eecea3b2bb5f814f3fe7a6adfc987fd80ea4b42ace5105fc7ed922fdd57a8",
-        "hexconfd": "f14442005d00a22d328fc650ad9288fdbf7d707437e5861e1d1f1f5c874b6662"
+        "hexconf": "010da7be70f97eb1b22b3fea2ad257f4b134526110c907816d6ea5b3f0cde91a",
+        "hexconfd": "83dca476e3693ad1b07cbe8c1bcda40815243d0a915300eb629c1776beaab054"
       }
     }
   },

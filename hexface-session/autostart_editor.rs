@@ -61,7 +61,7 @@ fn basename(value: &str) -> io::Result<()> {
     Ok(())
 }
 
-fn directory(path: &Path, create: bool) -> io::Result<std::fs::File> {
+pub(crate) fn directory(path: &Path, create: bool) -> io::Result<std::fs::File> {
     if !path.is_absolute()
         || path.components().any(|p| {
             matches!(
@@ -70,7 +70,7 @@ fn directory(path: &Path, create: bool) -> io::Result<std::fs::File> {
             )
         })
     {
-        return Err(invalid("Autostart path must be absolute and normalized"));
+        return Err(invalid("Directory path must be absolute and normalized"));
     }
     let mut dir = OpenOptions::new()
         .read(true)
@@ -144,7 +144,7 @@ fn read_version(root: &Path, name: &str) -> io::Result<Option<FileVersion>> {
     }))
 }
 
-fn rewrite(text: &str, changes: &BTreeMap<&str, String>) -> io::Result<String> {
+pub(crate) fn rewrite(text: &str, changes: &BTreeMap<&str, String>) -> io::Result<String> {
     let file = startup::key_file(text)?;
     if !file.contains_key("Desktop Entry") {
         return Err(invalid("Missing Desktop Entry group"));
@@ -180,7 +180,7 @@ fn rewrite(text: &str, changes: &BTreeMap<&str, String>) -> io::Result<String> {
         }
     }
     if output.len() > startup::MAX_ENTRY_BYTES {
-        return Err(invalid("Autostart file byte limit"));
+        return Err(invalid("Desktop file byte limit"));
     }
     Ok(output)
 }

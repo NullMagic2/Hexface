@@ -327,6 +327,18 @@ fn checkpoint(stop: Option<&AtomicBool>) -> io::Result<()> {
     }
     Ok(())
 }
+/// Resolve one identity using the same precedence and nested-ID rules as
+/// the catalog, including a hidden or broken higher-priority override.
+pub(crate) fn desktop_path(roots: &[PathBuf], id: &str) -> io::Result<Option<PathBuf>> {
+    let mut files = BTreeMap::new();
+    for root in roots {
+        scan(root, root, 0, &mut files, None)?;
+        if let Some(path) = files.remove(id) {
+            return Ok(Some(path));
+        }
+    }
+    Ok(None)
+}
 fn scan(
     root: &Path,
     path: &Path,

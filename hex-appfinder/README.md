@@ -23,7 +23,25 @@ The expanded finder shares one background catalog between windows. It reads XDG 
 
 The category pane starts hidden, following xfce4-appfinder 4.20.0. In the `xfce4-appfinder` Xfconf channel, set `/hide-category-pane` to false to show it. Set `/remember-category` to true to restore `/last/category` on open. Missing categories fall back to All Applications.
 
-Bookmarks and Commands History read existing Xfce files. Selecting a history row copies its text to the shared entry. Bookmark editing, history writing and native Wayland support have separate goals in the [U03 milestone report](../reports/hex-appfinder-milestones.html).
+### History and bookmarks
+
+Right-click an application to add or remove its bookmark. The Bookmarks category updates across open windows. Bookmarks use the desktop ID, so applications with identical names stay distinct. A hidden or missing launcher disappears from the list and can reappear if restored.
+
+Run stores successful commands once, preserving the original quotes. Activate a Commands History row to run it again. **Clear history** asks for confirmation and leaves bookmarks and launch counts intact. Set `/save-history` to false on the `xfce4-appfinder` channel to stop recording new commands. The finder respects matching actions' save flags. Command substitutions and the action editor are tracked in M07.
+
+| Data | XDG location |
+| --- | --- |
+| Commands | `$XDG_CACHE_HOME/xfce4/appfinder/history` |
+| Launch counts and timestamps | `$XDG_CACHE_HOME/xfce4/appfinder/frecency` |
+| Bookmarked desktop IDs | `$XDG_CONFIG_HOME/xfce4/appfinder/bookmarks` |
+
+The defaults are `~/.cache` and `~/.config`. The collector checks for external edits, replacements and deletions. Each file is limited to 1 MiB. Invalid history records are skipped individually.
+
+### Desktop files
+
+- **Edit** opens the selected file in `exo-desktop-item-edit`. The finder passes the literal file URI and window ID.
+- **Revert** asks before deleting a user override with a system launcher underneath it. The finder checks for a replacement again when you confirm.
+- **Hide** writes `Hidden=true` under `$XDG_DATA_HOME/applications` (normally `~/.local/share/applications`). For a system application, remove the new override file to restore it. For an existing personal launcher, remove the added line. The confirmation identifies the exact path.
 
 ## Search and completion
 
@@ -59,7 +77,7 @@ In Run, try `LANG=C printf '%s' "two words"`. Leading assignments apply only to 
 
 Run rejects missing programs, invalid assignments, unmatched quotes and undefined variables. This is stricter than the Xfce parser. Edit the input to clear the error and retry. A cache write failure after startup never repeats the launch.
 
-## Check M01 through M05
+## Check M01 through M06
 
 Run from the project root with Xvfb, xauth, X11 utilities including xwd, xdotool, D-Bus, gdbus and Xfconf available. The window test uses PyGObject and GTK 3 for its independent drop receiver. The fixture uses a temporary home, installation prefix, private buses and virtual display.
 
@@ -69,6 +87,7 @@ python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder targ
 python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --search
 python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --windows
 python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --launch
+python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --storage
 ```
 
 ## Reference source

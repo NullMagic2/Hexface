@@ -9,6 +9,7 @@ mod agents;
 mod autostart;
 pub(crate) use autostart::LaunchNotification;
 mod autostart_editor;
+pub(crate) use autostart_editor::{directory as open_data_directory, rewrite as rewrite_desktop_entry};
 pub use autostart_editor::{AutostartEditor, AutostartFields, AutostartObservation};
 mod chooser;
 mod client_editor;

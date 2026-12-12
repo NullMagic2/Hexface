@@ -254,7 +254,32 @@ impl View {
         }
         if !model.prefs.close_on_blur {
             self.blur.set(None);
-        } else if let Some(native) = self.window.native_adapter() {
+            return Ok(());
+        }
+        // A popup or an owned prompt can hold focus for longer than the
+        // dismissal delay. Never charge that time to the parent on return.
+        let owned = app.dialogs.borrow().iter().any(|d| {
+            !closed_window(d)
+                && d.transient_for().is_some_and(|w| {
+                    w.widget()
+                        .get_window()
+                        .zip(self.window.widget().get_window())
+                        .is_some_and(|(a, b)| a.native_window().id() == b.native_window().id())
+                })
+        });
+        if owned
+            || self.compact.active()
+            || self
+                .menu
+                .borrow()
+                .as_ref()
+                .is_some_and(|m| m.shell().is_active())
+        {
+            self.blur.set(None);
+            self.focused.set(true);
+            return Ok(());
+        }
+        if let Some(native) = self.window.native_adapter() {
             if app
                 .runtime
                 .context()
@@ -270,26 +295,8 @@ impl View {
             .blur
             .get()
             .is_some_and(|at| at.elapsed() >= Duration::from_millis(150))
-            && !self.compact.active()
         {
-            let owned = app.dialogs.borrow().iter().any(|d| {
-                !closed_window(d)
-                    && d.transient_for().is_some_and(|w| {
-                        w.widget()
-                            .get_window()
-                            .zip(self.window.widget().get_window())
-                            .is_some_and(|(a, b)| a.native_window().id() == b.native_window().id())
-                    })
-            });
-            if !owned
-                && self
-                    .menu
-                    .borrow()
-                    .as_ref()
-                    .is_none_or(|m| !m.shell().is_active())
-            {
-                self.window.widget().destroy();
-            }
+            self.window.widget().destroy();
         }
         Ok(())
     }

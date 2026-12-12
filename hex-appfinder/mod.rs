@@ -7,6 +7,7 @@ pub(super) mod catalog;
 mod cli;
 pub(super) mod search;
 mod service;
+pub(super) mod storage;
 use super::{App, NATIVE_TIMEOUT, Result, Window, closed_window};
 use hex_toolkit::xfconf::{XfconfChannel, XfconfValue};
 use service::{Service, Startup};

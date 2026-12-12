@@ -8,7 +8,9 @@ use super::*;
 #[path = "../../hex-appfinder/launch.rs"]
 mod launch;
 use finder::catalog::{Catalog, Worker};
-use finder::search;
+use finder::{search, storage};
+#[path = "../../hex-appfinder/management.rs"]
+mod management;
 use launch::Pending;
 #[path = "../../hex-appfinder/completion.rs"]
 mod completion;
@@ -113,6 +115,9 @@ impl App {
         launch.widget().set_name(Some("finder-launch"))?;
         launch.widget().set_sensitive(false)?;
         add(&footer, OwnedWidget::new(preview.clone()), true)?;
+        let clear = Button::new("Clear history…");
+        clear.widget().set_name(Some("finder-clear-history"))?;
+        add(&footer, OwnedWidget::new(clear.clone()), false)?;
         add(&footer, OwnedWidget::new(launch.clone()), false)?;
         let close = Button::new("Close");
         close.widget().set_name(Some("settings-dialog-close"))?;
@@ -153,6 +158,7 @@ impl App {
             status,
             preview,
             launch: launch.clone(),
+            clear: clear.clone(),
             matches: Default::default(),
             choice: Default::default(),
             dirty: Cell::new(true),
@@ -169,7 +175,8 @@ impl App {
         });
         view.mode(self, expanded)?;
         view.bind_input(self)?;
-        for button in [&toggle, &launch, &close] {
+        view.bind_clear(self)?;
+        for button in [&toggle, &launch, &close, &clear] {
             view.bind_keys(self, &button.widget(), None)?;
         }
         let weak = Rc::downgrade(&view);
@@ -247,6 +254,7 @@ pub(super) struct View {
     selected: RefCell<String>,
     preview: Label,
     launch: Button,
+    clear: Button,
     startup: RefCell<String>,
     error: Cell<bool>,
     matches: RefCell<Vec<String>>,
@@ -396,6 +404,7 @@ impl View {
         self.mark_category(model)
     }
     fn update(self: &Rc<Self>, app: &Rc<App>, model: &Arc<Catalog>) -> Result<()> {
+        self.clear.widget().set_sensitive(model.has_history)?;
         if self.switch.replace(false) {
             self.mode(app, !self.expanded.get())?;
         }
@@ -410,7 +419,7 @@ impl View {
         }
         if !self.expanded.get() {
             self.compact.update(app, model)?;
-            self.dispatch_submit(app)?;
+            self.dispatch_submit(app, model)?;
             return Ok(());
         }
         if let Some(opening) = self.opening.take() {
@@ -523,7 +532,7 @@ impl View {
             self.restore_focus.take();
         }
         drop(matches);
-        self.dispatch_submit(app)?;
+        self.dispatch_submit(app, model)?;
         self.finish_activation(app, model);
         Ok(())
     }

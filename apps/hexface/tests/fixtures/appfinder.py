@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Module: hexface.tests.appfinder
-Purpose: Check AF01–AF30 against real binaries in an isolated session.
+Purpose: Check AF01–AF36 against real binaries in an isolated session.
 Created: 2026-12-12
 Architecture: Fresh Xvfb, session bus, XDG directories and temporary installation.
 Only independently observed X windows and bus replies qualify service requests.
@@ -861,14 +861,14 @@ Exec=record second %c
                 if '(has no name): ("hextk-desktop-session"' in line:
                     xid = line.split()[0]
                     # A tooltip is also an override-redirect popup. Only the menu
-                    # has a child event window for each of the three actions.
+                    # has a child event window for each of the seven menu items.
                     details = sp.run(["xwininfo", "-id", xid, "-tree", "-stats"],
                                      capture_output=True, text=True, timeout=5)
-                    if "IsViewable" in details.stdout and "3 children:" in details.stdout:
+                    if "IsViewable" in details.stdout and "7 children:" in details.stdout:
                         return xid
         return wait_for(popup, daemon)
 
-    def choose(xid, index, size=3):
+    def choose(xid, index, size=7):
         dims = dict(line.split("=") for line in run("xdotool", "getwindowgeometry", "--shell", xid).splitlines())
         y = int(dims["HEIGHT"]) * (2 * index + 1) // (size * 2)
         run("xdotool", "mousemove", "--window", xid, "24", str(y), "sleep", "0.5", "click", "1")
@@ -1025,6 +1025,296 @@ Exec=record second %c
         print("AF30: replaced and empty startup IDs, two displays and removed display", flush=True)
 
 
+def storage():
+    root = Path(os.environ["HOME"])
+    assert root.name.startswith("hexface-af-") and os.environ["DISPLAY"].startswith(":")
+    os.environ.update(XDG_DATA_DIRS=str(root / "system"), XDG_CONFIG_DIRS=str(root / "settings"))
+    cache = root / "cache/xfce4/appfinder"
+    marks = root / "config/xfce4/appfinder/bookmarks"
+    history, usage = cache / "history", cache / "frecency"
+    local = root / "data/applications"
+    system = root / "system/applications"
+    status = root / "storage.json"
+    for path in (cache, marks.parent, local, system):
+        path.mkdir(parents=True)
+    for key, value in [("hide-category-pane", False), ("single-window", False),
+                       ("single-click-execute", True), ("disable-completion", True)]:
+        policy(key, value)
+    history.write_bytes(b"old command\nold command\nbad\xffrecord\nbad\0line\n")
+    usage.write_bytes(b"other.desktop:8:10\nbad\xffline\n")
+    app = system / "sample's app.desktop"
+    user = local / app.name
+    original = "[Desktop Entry]\nType=Application\nName=Sample\nExec=/usr/bin/touch " + str(root / "started") + "\n"
+    app.write_text(original)
+    marks.write_text("missing.desktop\n")
+    # The editor intentionally has no shell. Record its exact arguments and
+    # write only our user override, even when passed the system URI.
+    editor = root / "exo-desktop-item-edit"
+    editor.write_text(f"""#!/usr/bin/python3
+from pathlib import Path
+import sys,json
+Path({str(root / 'edited')!r}).write_text(json.dumps(sys.argv[1:]))
+Path({str(user)!r}).write_text({original.replace('Sample','Custom')!r})
+""")
+    editor.chmod(0o700)
+
+    @contextlib.contextmanager
+    def service():
+        status.unlink(missing_ok=True)
+        # Exclude installed desktop editors from this test's search path.
+        env = dict(os.environ, PATH=str(root))
+        with own(FINDER, "--daemon", "--status-file", status, "--duration", "150", env=env) as daemon:
+            wait_for(owner, daemon)
+            yield daemon
+            run(FINDER, "-q")
+            assert daemon.wait(timeout=6) == 0
+
+    def dialogs():
+        return json.loads(status.read_text())["dialogs"] if status.exists() else []
+
+    def widget(name, index=0):
+        ds = dialogs()
+        return next((w for w in ds[index]["widgets"] if w["name"] == "finder-" + name
+                     and w["visible"]), {}) if len(ds) > index else {}
+
+    def expect(*labels, index=0):
+        def visible():
+            ds = dialogs()
+            if len(ds) <= index:
+                return False
+            rows = [w for w in ds[index]["widgets"] if w["name"].startswith("finder-result-") and w["visible"]]
+            return sorted(w["text"] for w in rows) == sorted(labels)
+        wait_for(visible, daemon)
+
+    def show(compact=False):
+        before = len(dialogs())
+        run(FINDER, *(["-c"] if compact else []))
+        wait_for(lambda: len(dialogs()) == before + 1 and widget("launch", before), daemon)
+        if not compact:
+            wait_for(lambda: widget("category-2", before), daemon)
+        return str(dialogs()[before]["id"])
+
+    def key(keysym, index=0):
+        xid = str(dialogs()[index]["id"])
+        run("xdotool", "windowraise", xid, "windowfocus", "--sync", xid, "key", keysym)
+
+    def click(name, index=0, button="1"):
+        w = wait_for(lambda: widget(name, index), daemon)
+        assert w["sensitive"], (name, w)
+        xid = str(dialogs()[index]["id"])
+        event = str(w["event_window"]["id"])
+        run("xdotool", "windowraise", xid, "windowfocus", "--sync", xid,
+            "mousemove", "--window", event, "10", "10", "sleep", "0.15", "click", button)
+
+    def action(n, index=0):
+        click("result-0", index, "3")
+        def popup():
+            for line in run("xwininfo", "-root", "-children").splitlines():
+                if '(has no name): ("hextk-desktop-session"' in line:
+                    candidate = line.split()[0]
+                    details = sp.run(["xwininfo", "-id", candidate, "-tree", "-stats"],
+                                     capture_output=True, text=True, timeout=5)
+                    if "IsViewable" in details.stdout and "5 children:" in details.stdout:
+                        return candidate
+        menu = wait_for(popup, daemon)
+        dims = dict(line.split("=") for line in run("xdotool", "getwindowgeometry", "--shell", menu).splitlines())
+        y = int(dims["HEIGHT"]) * (2 * n + 1) // 10
+        run("xdotool", "mousemove", "--window", menu, "24", str(y), "sleep", "0.55", "click", "1")
+
+    def confirm(accept=True):
+        wait_for(lambda: widget("confirm", 1), daemon)
+        click("confirm" if accept else "cancel", 1)
+        wait_for(lambda: not widget("confirm", 1), daemon)
+
+    def error():
+        wait_for(lambda: len(dialogs()) == 2 and dialogs()[1]["title"] == "Desktop action", daemon)
+        key("Escape", 1)
+        wait_for(lambda: len(dialogs()) == 1, daemon)
+
+    def submit(text):
+        xid = show(True)
+        run("xdotool", "windowfocus", "--sync", xid, "type", "--delay", "0", text)
+        wait_for(lambda: any(w["name"] == "run-command" and w["text"] == text for w in dialogs()[0]["widgets"]), daemon)
+        key("Return")
+
+    def closed():
+        wait_for(lambda: not dialogs(), daemon)
+
+    def category(label):
+        wait_for(lambda: widget("category-1").get("text", "").endswith(label), daemon)
+
+    # Store only original successful input. Read a damaged file line by line.
+    text = "true 'two words'"
+    (root / "true").symlink_to("/bin/true")
+    with service() as daemon:
+        for _ in range(2):
+            submit(text)
+            closed()
+        submit("missing-command")
+        error()
+        key("Escape")
+        closed()
+        policy("save-history", False)
+        submit("true private")
+        closed()
+        assert history.read_text().splitlines() == [text, "old command"]
+        assert history.stat().st_mode & 0o077 == 0
+        policy("save-history", True)
+        for field, kind, value in [("pattern", "string", "true no-save"), ("command", "string", "true"), ("save", "bool", "false")]:
+            run("xfconf-query", "-c", "xfce4-appfinder", "-p", "/actions/action-7/" + field,
+                "-n", "-t", kind, "-s", value)
+        run("xfconf-query", "-c", "xfce4-appfinder", "-p", "/actions", "-n", "-a", "-t", "int", "-s", "7")
+
+    with service() as daemon:
+        submit("true no-save")
+        closed()
+        assert history.read_text().splitlines() == [text, "old command"]
+        show()
+        expect("Sample")
+        click("category-2")
+        expect(text, "old command")
+        print("AF31: duplicate, damaged, failed and unsaved commands across restart", flush=True)
+        tmp = cache / "tmp"
+        tmp.write_text("external\n")
+        tmp.replace(history)
+        expect("external")
+        history.unlink()
+        expect()
+        history.write_text("keep\n")
+        expect("keep")
+        click("clear-history")
+        confirm(False)
+        assert history.read_text() == "keep\n"
+        click("clear-history")
+        wait_for(lambda: widget("confirm", 1), daemon)
+        tmp.write_text("replacement\n")
+        tmp.replace(history)
+        confirm()
+        error()
+        expect("replacement")
+        click("clear-history")
+        confirm()
+        wait_for(lambda: not history.exists(), daemon)
+        expect()
+        assert usage.read_bytes() == b"other.desktop:8:10\nbad\xffline\n"
+        assert marks.read_text() == "missing.desktop\n" and app.read_text() == original
+        click("category-0")
+        expect("Sample")
+        show()
+        expect("Sample", index=1)
+        click("category-1", 1)
+        expect(index=1)
+        action(1)
+        expect("Sample", index=1)
+        assert set(marks.read_text().splitlines()) == {"missing.desktop", app.name}
+        action(1, 1)
+        expect(index=1)
+        assert marks.read_text() == "missing.desktop\n"
+        marks.write_text((app.name + "\n") * 2)
+        expect("Sample", index=1)
+        saved = root / "saved"
+        app.rename(saved)
+        expect(index=1)
+        assert not widget("launch", 1)["sensitive"]
+        saved.rename(app)
+        expect("Sample", index=1)
+        key("Escape", 1)
+        wait_for(lambda: len(dialogs()) == 1, daemon)
+
+    with service() as daemon:
+        show()
+        expect("Sample")
+        assert widget("category-2")["text"].endswith("(0)") and not history.exists()
+        print("AF32: live replace/delete, cancel, stale confirmation and isolated clear", flush=True)
+        category("Bookmarks (1)")
+        marks.chmod(0o400)
+        action(1)
+        error()
+        category("Bookmarks (1)")
+        marks.chmod(0o600)
+        action(1)
+        category("Bookmarks (0)")
+        assert marks.read_bytes() == b""
+        print("AF33: two-window bookmarks, deleted launcher, restart and rejected write", flush=True)
+        click("result-0")
+        closed()
+        wait_for((root / "started").exists, daemon)
+        persisted = usage.read_bytes()
+        assert persisted.startswith(b"other.desktop:8:10\nbad\xffline\n")
+        assert persisted.splitlines()[-1].startswith((app.name + ":1:").encode())
+        app.write_text(original.replace("/usr/bin/touch", "missing"))
+        show()
+        expect("Sample")
+        click("result-0")
+        error()
+        assert usage.read_bytes() == persisted and not history.exists()
+        app.write_text(original)
+        key("Escape")
+        closed()
+
+    with service() as daemon:
+        show()
+        expect("Sample")
+        action(0)
+        wait_for(lambda: (app.name + ":2:").encode() in usage.read_bytes(), daemon)
+        usage.chmod(0o400)
+        (root / "started").unlink()
+        action(0)
+        wait_for((root / "started").exists, daemon)
+        assert (app.name + ":2:").encode() in usage.read_bytes()
+        usage.chmod(0o600)
+        print("AF34: successful launch counts survive restart, failed spawn and read-only cache", flush=True)
+        action(2)
+        expect("Custom")
+        argv = json.loads((root / "edited").read_text())
+        assert len(argv) == 2 and argv[0].startswith("--xid=0x") and argv[1] == app.as_uri(), argv
+        editor.unlink()
+        action(2)
+        error()
+        action(3)
+        confirm(False)
+        assert user.is_file()
+        action(3)
+        wait_for(lambda: widget("confirm", 1), daemon)
+        tmp = user.with_suffix(".tmp")
+        tmp.write_bytes(user.read_bytes())
+        tmp.replace(user)
+        confirm()
+        error()
+        assert user.exists() and app.read_text() == original
+        action(3)
+        confirm()
+        expect("Sample")
+        assert not user.exists() and app.read_text() == original
+        print("AF35: literal URI, missing editor, cancel, replaced override and confirmed revert", flush=True)
+        action(4)
+        confirm(False)
+        assert not user.exists()
+        local.chmod(0o500)
+        action(4)
+        confirm()
+        error()
+        local.chmod(0o700)
+        assert not user.exists()
+        action(4)
+        confirm()
+        expect()
+        assert "Hidden=true" in user.read_text() and app.read_text() == original
+        user.unlink()
+        expect("Sample")
+        custom = original.replace("Sample", "Custom") + "Hidden=false\n[Desktop Action X]\nName=Extra\n"
+        user.write_text(custom)
+        expect("Custom")
+        action(4)
+        confirm()
+        expect()
+        assert user.read_text() == custom.replace("Hidden=false", "Hidden=true")
+        user.write_text(custom)
+        expect("Custom")
+        assert app.read_text() == original
+        print("AF36: cancel, unwritable storage, hide and restore system and local entries", flush=True)
+
+
 def main():
     with tempfile.TemporaryDirectory(prefix="hexface-af-") as path:
         home = Path(path)
@@ -1035,7 +1325,7 @@ def main():
             (home / folder).mkdir(mode=0o700)
             env["XDG_" + key] = str(home / folder)
         sp.run(["dbus-run-session", "--", "xvfb-run", "-a", "-s", "-screen 0 1024x768x24 -nolisten tcp",
-                sys.executable, Path(__file__).resolve(), FINDER, SESSION, "--private", *sys.argv[3:]], env=env, check=True, timeout=130)
+                sys.executable, Path(__file__).resolve(), FINDER, SESSION, "--private", *sys.argv[3:]], env=env, check=True, timeout=240 if "--storage" in sys.argv else 130)
 
 
 if __name__ == "__main__":
@@ -1047,8 +1337,10 @@ if __name__ == "__main__":
         catalog()
     elif sys.argv[3:] == ["--private", "--launch"]:
         launch()
+    elif sys.argv[3:] == ["--private", "--storage"]:
+        storage()
     elif sys.argv[3:] == ["--private"]:
         private()
     else:
-        assert sys.argv[3:] in ([], ["--catalog"], ["--search"], ["--windows"], ["--launch"])
+        assert sys.argv[3:] in ([], ["--catalog"], ["--search"], ["--windows"], ["--launch"], ["--storage"])
         main()

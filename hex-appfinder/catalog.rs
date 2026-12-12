@@ -2,15 +2,13 @@
 //! Purpose: Shared, cancellable XDG menu collection and category preferences.
 //! Architecture: One worker publishes immutable snapshots. HexTk stays on its owner thread.
 use super::search::{Index, Usage, now};
-use crate::panel_applications::{
-    ApplicationEntry, MAX_ENTRIES, MenuInventory, MenuNode, read_bounded,
-};
+use super::storage::{self, Records};
+use crate::panel_applications::{ApplicationEntry, MenuInventory, MenuNode};
 use crate::uri_launcher::DesktopDirectories;
 use crate::xfconf::{XfconfChannel, XfconfValue};
 use std::{
     collections::{BTreeMap, BTreeSet},
     io,
-    path::PathBuf,
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
@@ -37,6 +35,7 @@ pub struct Preferences {
     pub category_size: usize,
     pub rank: bool,
     pub disable_completion: bool,
+    pub history_policy: storage::HistoryPolicy,
     pub hidden: bool,
     pub remember: bool,
     pub last: Option<String>,
@@ -58,6 +57,7 @@ impl Preferences {
                     Some(XfconfValue::I32(n)) if (0..=6).contains(n) => *n as usize,
                     _ => fallback,
                 };
+                prefs.history_policy = storage::HistoryPolicy::read(&channel);
                 prefs.grid = flag("/icon-view");
                 prefs.generic = flag("/generic-names");
                 prefs.single = flag("/single-click-execute");
@@ -121,30 +121,14 @@ pub struct Catalog {
     pub categories: Vec<(String, usize)>,
     pub suggestions: Vec<String>,
     pub commands: Vec<String>,
+    pub has_history: bool,
     pub prefs: Preferences,
     pub error: Option<String>,
 }
 
-fn lines(path: Option<PathBuf>) -> Vec<String> {
-    path.filter(|p| p.is_file())
-        .and_then(|path| read_bounded(&path, 1024 * 1024).ok())
-        .map(|bytes| {
-            String::from_utf8_lossy(&bytes)
-                .lines()
-                .filter(|line| {
-                    !line.is_empty() && line.len() <= 4096 && !line.contains(['\0', '\u{fffd}'])
-                })
-                .take(MAX_ENTRIES)
-                .map(str::to_owned)
-                .collect()
-        })
-        .unwrap_or_default()
-}
 struct Source {
     directories: DesktopDirectories,
     languages: Vec<String>,
-    bookmarks: Option<PathBuf>,
-    history: Option<PathBuf>,
 }
 impl Source {
     fn new(mut directories: DesktopDirectories) -> Self {
@@ -172,29 +156,19 @@ impl Source {
                 .iter()
                 .map(|s| s.to_ascii_uppercase()),
         );
-        let home = || std::env::var_os("HOME").map(PathBuf::from);
-        let root = |name: &str, fallback: &str| {
-            std::env::var_os(name)
-                .map(PathBuf::from)
-                .filter(|p| p.is_absolute())
-                .or_else(|| home().map(|p| p.join(fallback)))
-        };
         Self {
             directories,
             languages: crate::localization::MessageLanguages::from_environment()
                 .map(|l| l.names().to_vec())
                 .unwrap_or_default(),
-            bookmarks: root("XDG_CONFIG_HOME", ".config")
-                .map(|p| p.join("xfce4/appfinder/bookmarks")),
-            history: root("XDG_CACHE_HOME", ".cache").map(|p| p.join("xfce4/appfinder/history")),
         }
     }
     fn collect(&self, stop: &AtomicBool) -> io::Result<Catalog> {
         let inventory = MenuInventory::finder(&self.directories, &self.languages, stop)?;
         let mut result = Catalog::from_menu(
             inventory,
-            lines(self.bookmarks.clone()),
-            lines(self.history.clone()),
+            Records::Bookmarks.lines(),
+            Records::History.lines(),
         );
         if stop.load(Ordering::Relaxed) {
             return Err(io::ErrorKind::Interrupted.into());
@@ -202,7 +176,7 @@ impl Source {
         result.prefs = Preferences::read();
         let mut usage = BTreeMap::new();
         if result.prefs.rank {
-            for line in lines(self.history.as_ref().map(|p| p.with_file_name("frecency"))) {
+            for line in Records::Usage.lines() {
                 if let Some((id, record)) = Usage::parse(&line) {
                     usage.insert(id.to_owned(), record);
                 }
@@ -276,6 +250,7 @@ impl Catalog {
             );
         }
 
+        result.has_history = !history.is_empty();
         result.commands = history
             .into_iter()
             .filter(|cmd| seen.insert(cmd.clone()))

@@ -8,7 +8,7 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 #[path = "pattern.rs"]
-mod pattern;
+pub(super) mod pattern;
 
 pub fn now() -> u64 {
     SystemTime::now()
@@ -231,75 +231,6 @@ fn position(title: &str, text: &str) -> usize {
     } else {
         title.rfind(text).unwrap_or(usize::MAX)
     }
-}
-
-/// Only confirmed desktop launches contribute. Preserve unrelated records and
-/// leave an unreadable, oversized or linked cache alone.
-pub fn record(id: &str, clock: u64) -> super::Result<()> {
-    if id.contains(['\n', '\r', ':']) {
-        return Ok(());
-    }
-    update_cache("frecency", |old| {
-        let mut count = 0;
-        let mut next = String::new();
-        for line in old.lines() {
-            if let Some((key, u)) = Usage::parse(line) {
-                if key == id {
-                    count = u.count;
-                    continue;
-                }
-            }
-            next.push_str(line);
-            next.push('\n');
-        }
-        next.push_str(&format!("{id}:{}:{clock}\n", count.saturating_add(1)));
-        next
-    })
-}
-
-pub fn save_command(text: &str) -> super::Result<()> {
-    if text.contains(['\n', '\r']) || text.trim().is_empty() {
-        return Ok(());
-    }
-    update_cache("history", |old| {
-        let mut next = format!("{text}\n");
-        for line in old.lines().filter(|line| *line != text) {
-            next.push_str(line);
-            next.push('\n');
-        }
-        next
-    })
-}
-
-fn update_cache(file: &str, change: impl FnOnce(&str) -> String) -> super::Result<()> {
-    use crate::display_scaling::{PolicyFileLock, replace_file};
-    use std::io::Write;
-    let Some(path) = std::env::var_os("XDG_CACHE_HOME")
-        .map(std::path::PathBuf::from)
-        .filter(|p| p.is_absolute())
-        .or_else(|| std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".cache")))
-        .map(|p| p.join("xfce4/appfinder").join(file))
-    else {
-        return Ok(());
-    };
-    let Some(_lock) = PolicyFileLock::try_acquire(&path.with_extension("lock"))? else {
-        return Ok(());
-    };
-    let old = match std::fs::symlink_metadata(&path) {
-        Ok(m) if m.is_file() => {
-            String::from_utf8(crate::panel_applications::read_bounded(&path, 1024 * 1024)?)?
-        }
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
-        _ => return Ok(()),
-    };
-    let next = change(&old);
-    if next.len() <= 1024 * 1024 {
-        replace_file(&path, false, |f| {
-            f.write_all(next.as_bytes())?;
-            Ok(())
-        })?;
-    }
-    Ok(())
 }
 
 #[cfg(test)]

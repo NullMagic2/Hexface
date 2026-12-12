@@ -53,7 +53,7 @@ impl App {
 }
 
 impl View {
-    pub(super) fn dispatch_submit(&self, app: &Rc<App>) -> Result<()> {
+    pub(super) fn dispatch_submit(&self, app: &Rc<App>, model: &Catalog) -> Result<()> {
         if !self.submit.replace(false) || closed_window(&self.window) {
             return Ok(());
         }
@@ -67,7 +67,7 @@ impl View {
         } else {
             let text = self.query.get_text()?;
             if !text.trim().is_empty() {
-                self.dispatch(app, Target::Typed(&text), true);
+                self.dispatch(app, model, Target::Typed(&text), true);
             }
         }
         Ok(())
@@ -160,10 +160,10 @@ impl View {
             }
             Target::Desktop(&item.entry, pending.action.as_deref())
         };
-        self.dispatch(app, target, pending.dismiss);
+        self.dispatch(app, model, target, pending.dismiss);
     }
 
-    fn dispatch(&self, app: &Rc<App>, target: Target<'_>, dismiss: bool) {
+    fn dispatch(&self, app: &Rc<App>, model: &Catalog, target: Target<'_>, dismiss: bool) {
         let result = (|| -> Result<()> {
             if app.display.is_closed() {
                 return Err("Display disconnected".into());
@@ -194,8 +194,8 @@ impl View {
         self.startup.take();
         self.clear_error();
         let save = match target {
-            Target::Desktop(entry, _) => search::record(&entry.id, search::now()),
-            Target::Typed(text) => search::save_command(text),
+            Target::Desktop(entry, _) => storage::record(&entry.id, search::now()),
+            Target::Typed(text) => storage::save_command(text, &model.prefs.history_policy),
             Target::History(_) => Ok(()),
         };
         if let Err(e) = save {

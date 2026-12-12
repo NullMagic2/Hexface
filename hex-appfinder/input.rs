@@ -308,6 +308,9 @@ impl View {
             });
             menu.shell().append(&action)?;
         }
+        if let Some(item) = snapshot.items.get(key) {
+            self.management_items(app, &menu, item)?;
+        }
         menu.attach_to_widget(widget, None)?;
         menu.widget().show_all()?;
         menu.popup_at_widget(

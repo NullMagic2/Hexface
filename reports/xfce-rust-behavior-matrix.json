@@ -7057,7 +7057,7 @@
     },
     "reports/hexface-session-milestones.json": {
       "path": "reports/hexface-session-milestones.json",
-      "sha256": "29861c5177acc6d994cea2a892e96828bf57d0ae08e252417196c1f32fd9df1f",
+      "sha256": "bb59a53913ad3dd7862d9fac465f0bd12011aab37dcf64c503a7a8b840973827",
       "anchors": [
         {
           "text": "\"id\": \"SM01\"",
@@ -8345,15 +8345,19 @@
     },
     "hexface-core/src/config/storage.rs": {
       "path": "hexface-core/src/config/storage.rs",
-      "sha256": "1d50c822343e91ff969c86f86c556a3daaa02d8bbe5ba009d60737b975d918b8",
+      "sha256": "c344b41abc7f0ae73ea0a49c83e142eb8bd4bf6710b894a3605d921efb3aa868",
       "anchors": [
         {
-          "line": 323,
+          "line": 357,
           "text": "impl Store for XmlStore {"
         },
         {
-          "line": 328,
+          "line": 362,
           "text": "fn flush(&mut self) -> io::Result<()> {"
+        },
+        {
+          "line": 234,
+          "text": "pub fn preflight(&self) -> io::Result<()> {"
         }
       ]
     },
@@ -8756,6 +8760,56 @@
         {
           "line": 305,
           "text": "fn wayland_grants_and_revocation() {"
+        }
+      ]
+    },
+    "hexface-core/src/services/session.rs": {
+      "path": "hexface-core/src/services/session.rs",
+      "sha256": "006a6fd2fee0f28f588b789ce5353430e1a080a5fcc03002c3b78619273c6894",
+      "anchors": [
+        {
+          "line": 79,
+          "text": "pub fn connect_async(self, previous: String) -> thread::JoinHandle<io::Result<Client>> {"
+        }
+      ]
+    },
+    "hexface-core/src/services/clipboard.rs": {
+      "path": "hexface-core/src/services/clipboard.rs",
+      "sha256": "6742836c2fb69cbc59166692852a4cad9655592a1adebf044e013c2f30ea2301",
+      "anchors": [
+        {
+          "line": 142,
+          "text": "pub fn start_x11(display: &str) -> io::Result<Self> {"
+        }
+      ]
+    },
+    "hexface-core/src/services/profile.rs": {
+      "path": "hexface-core/src/services/profile.rs",
+      "sha256": "2dc3cc5f922daf943006fc19da2898beb76077591032bdafefa005d7a967e900",
+      "anchors": [
+        {
+          "line": 133,
+          "text": "fn publish(root: &Path, id: &Path) -> io::Result<()> {"
+        }
+      ]
+    },
+    "hexface-core/test_deployment.py": {
+      "path": "hexface-core/test_deployment.py",
+      "sha256": "db3ae15ed50caaafee5ff43565e36c3a6502114818319e93bf5da68706805c44",
+      "anchors": [
+        {
+          "line": 66,
+          "text": "def exercise(tmp):"
+        }
+      ]
+    },
+    "hexface-core/src/services/clipboard/tests.rs": {
+      "path": "hexface-core/src/services/clipboard/tests.rs",
+      "sha256": "316141d6a4257367b05e9010f6f9ea80cf5d122a86ef9abef80a28b8533f5f17",
+      "anchors": [
+        {
+          "line": 131,
+          "text": "fn interrupt(display: &str) -> io::Result<()> {"
         }
       ]
     }
@@ -17744,9 +17798,9 @@
       "trigger": "Start a session, change a setting or use a shared desktop control.",
       "expected": "Keep Xfconf data, permissions, change events and shared desktop behavior compatible across upgrades.",
       "edge_cases": "Respect existing providers and C clients. Keep user data recoverable when switching back.",
-      "status": "partial",
+      "status": "existing",
       "priority": "P0",
-      "rust_plan": "M01–M09 cover configuration, utilities, shared UI and shortcuts. M10 covers desktop services, managed rollout and rollback.",
+      "rust_plan": "Use the shared Rust package and choose one configuration provider per managed session. Keep existing C clients.",
       "rust_refs": [
         {
           "file": "reference/sdk-review/src/desktop_scale_bridge.rs",
@@ -17863,6 +17917,22 @@
         {
           "file": "hexface-core/src/shortcuts/portal.rs",
           "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/services/session.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/services/clipboard.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/services/profile.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/config/storage.rs",
+          "anchor": 2
         }
       ],
       "acceptance": "Compare both providers on private buses and copied profiles. Check upgrades and rollback across Hexface consumers.",
@@ -17962,6 +18032,14 @@
         {
           "file": "hexface-core/tests/shortcuts.rs",
           "anchor": 2
+        },
+        {
+          "file": "hexface-core/test_deployment.py",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/services/clipboard/tests.rs",
+          "anchor": 0
         }
       ],
       "depends_on": [
@@ -17970,15 +18048,17 @@
       ],
       "contract_kind": "upstream-parity",
       "verification": "scoped-passed",
-      "comment": "Core has 54 of 60 goals complete (90%). Shortcut providers and editing are ready. Desktop services and deployment remain.",
+      "comment": "Core covers all 60 goals, including session services and managed rollback. Wayland clipboard support is compositor-led.",
       "validation": {
         "commands": [
           "HEXFACE_SHORTCUT_DEFAULTS=\"$PWD/reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce4-keyboard-shortcuts.xml\" cargo test --offline --locked -p hexface-core",
-          "cargo test --locked --offline -p hexface --test shortcut_capture --test wm_cycle_actions --test input_policy --test wm_cycle_actions_native -- --test-threads=1",
-          "cargo test --locked --offline -p hexface --test settings_service_native -- --test-threads=1 native_input_service_applies_layout_commands_pointer_profiles_and_reloads_configuration wayland_session_does_not_grab_xwayland",
-          "python3 -B tools/build_hexface.py"
+          "cargo test --locked --offline -p hexface --test session_system --test session_ice",
+          "python3 -B tools/build_hexface.py",
+          "/usr/bin/python3 -B hexface-core/test_deployment.py target/debug",
+          "/usr/bin/python3 -B hexface-core/test_lifecycle.py target/debug",
+          "/usr/bin/python3 -B hexface-core/test_service.py target/debug"
         ],
-        "scope": "HC01–HC54 passed scoped checks with installed HexTk +hexface8. M09 used XFCE defaults, private Xorg and D-Bus, and a simulated Wayland shortcut portal. A live compositor portal remains unverified. Tests earn no implementation credit."
+        "scope": "HC01–HC60 passed scoped checks with installed HexTk +hexface8. M10 used local ICE, Xvfb, fake system and locker services, and copied profiles on private buses. Native Wayland clipboard retention depends on the compositor. Testing earns no implementation credit."
       }
     },
     {
@@ -18051,7 +18131,7 @@
   ],
   "guidance": {
     "Implementation sequence": [
-      "1. Continue U05 with desktop services and deployment in HC55–HC60. Inventory U06–U08 separately.",
+      "1. Inventory the remaining U06–U08 sources, starting with locking and power management in U06.",
       "2. Implement the Rust Wayland compositor and floating window manager in DP02–DP03. Reuse the existing snapping, scale and color policies in DP04–DP06.",
       "3. Move the panel, plugins and settings to native Wayland in DP07–DP08. Finish desktop consumers and session restore in DP09–DP10. Keep both login choices available.",
       "4. Integrate optional XWayland compatibility in XW01. Qualify X11, native Wayland and XWayland separately before promoting the Wayland login to the default."
@@ -18117,7 +18197,7 @@
     "weighting": "equal-per-contract",
     "testing_counts": false,
     "basis": "Coarse source-status implementation estimate, following the existing roadmap convention. Existing paths receive 100, partial paths 50 and missing/delegated/discovery paths 0. Test existence, execution, passing and parity verification do not affect the score.",
-    "denominator": "All 96 overview contracts, including filtered rows. U01–U04 are implemented in their recorded scope. U05 is partial. U06–U08 still require discovery.",
+    "denominator": "All 96 overview contracts, including filtered rows. U01–U05 are implemented in their recorded scope. U06–U08 still require discovery.",
     "scope": "Percentages measure the recorded contract inventory, not engineering effort or certified upstream parity. Overall is weighted by contract count, not an average of matrix percentages."
   },
   "desktop_name": "Hexface",
@@ -18223,7 +18303,7 @@
       "U02 pins xfdesktop 4.20.3 with 337 source files and five bundled interfaces. See the desktop report for XD01–XD64 evidence.",
       "U03 covers 48 goals. Private X11, native Wayland and nested XWayland checks earn no implementation credit.",
       "U04 covers 48 goals. M01–M08 passed scoped checks. M08 used installed HexTk +hexface7 with private X11, XWayland and Sway. Hardware and release qualification remain separate.",
-      "U05 covers 927 source files. HC01–HC54 passed scoped checks with installed HexTk +hexface8. M09 used XFCE defaults, private Xorg and D-Bus, and a simulated Wayland shortcut portal. A live compositor portal remains unverified. Tests earn no implementation credit."
+      "U05 covers 927 source files. HC01–HC60 passed scoped checks with installed HexTk +hexface8. M10 used local ICE, Xvfb, fake system and locker services, and copied profiles on private buses. Native Wayland clipboard retention depends on the compositor. Testing earns no implementation credit."
     ],
     "scope": "The original session run covered 313 checks across 22 suites. Component reports document later checks separately. Notification checks used private X11, XWayland and Wayland sessions with HexTk +hexface7. Physical login and release qualification remain open."
   },
@@ -18251,7 +18331,7 @@
     }
   ],
   "presentation": {
-    "scoring_note": "92 of 96 contracts complete. U05 earns partial credit here. Its Core report tracks 54 of 60 goals complete. U06–U08 await discovery. Testing is excluded.",
+    "scoring_note": "93 of 96 contracts complete. U05 covers all 60 Core goals. U06–U08 await discovery. Testing is excluded.",
     "summary_heading": "Original XFCE behavior inventory",
     "subtitle": "One Rust desktop with two supported login targets. Follow the X11 and native Wayland roadmap, then explore the original behavior contracts.",
     "focus_cards": [

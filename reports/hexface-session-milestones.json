@@ -3170,7 +3170,7 @@
     },
     "apps/hexface/tests/session_ice.rs": {
       "path": "apps/hexface/tests/session_ice.rs",
-      "sha256": "4819b9fc4a5c83218a0923cc7dc89f441e5f90476c4bb2310535089bb662b3f7",
+      "sha256": "e9430b6390b9bdd0adeb051ba910da8550de2e1cc9a247b2412b576378b0b743",
       "anchors": [
         {
           "text": "fn both_byte_orders_and_dynamic_major_opcode_decode_typed_properties_and_lists()",
@@ -3981,67 +3981,67 @@
     },
     "hexface-session/system.rs": {
       "path": "hexface-session/system.rs",
-      "sha256": "8c885331afacf9af2f3da0d5738149db8bcd50a8a68fabd29432246c5ce888b8",
+      "sha256": "7b49727acfeaf5cd39b29fa54fb3b57a9058134213c2fb078f850bed64cfeea5",
       "anchors": [
         {
           "text": "pub enum SystemAction",
-          "line": 22
+          "line": 21
         },
         {
-          "text": "pub enum SystemCapability",
-          "line": 62
+          "text": "pub use hexface_core::services::power::SystemCapability;",
+          "line": 64
         },
         {
           "text": "pub struct SystemBackend",
-          "line": 127
+          "line": 110
         },
         {
           "text": "pub fn observe(",
-          "line": 141
+          "line": 124
         },
         {
           "text": "pub fn dispatch(",
-          "line": 167
+          "line": 134
         },
         {
           "text": "pub fn lock_before_sleep(",
-          "line": 234
+          "line": 201
         },
         {
           "text": "pub fn sleep_signals(",
-          "line": 205
+          "line": 172
         },
         {
           "text": "pub fn lock_capability(",
-          "line": 319
+          "line": 260
         },
         {
           "text": "pub fn observe_switch(",
-          "line": 329
+          "line": 270
         },
         {
           "text": "pub fn switch_user(",
-          "line": 359
+          "line": 300
         },
         {
           "text": "pub struct OfflineObservation",
-          "line": 280
+          "line": 221
         },
         {
           "text": "pub fn caption(",
-          "line": 286
+          "line": 227
         },
         {
           "text": "pub fn offline(",
-          "line": 391
+          "line": 332
         },
         {
           "text": "pub fn validate_offline(",
-          "line": 422
+          "line": 363
         },
         {
           "text": "pub fn trigger_offline(",
-          "line": 432
+          "line": 373
         }
       ]
     },

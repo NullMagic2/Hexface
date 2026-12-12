@@ -43,9 +43,9 @@
     "session_contracts_implemented": 46,
     "session_contracts_total": 46,
     "session_percent": 100,
-    "overview_contracts_implemented": 92,
+    "overview_contracts_implemented": 93,
     "overview_contracts_total": 96,
-    "overview_percent": 96.4,
+    "overview_percent": 96.9,
     "source_discovery_completed": [
       "U01",
       "U02",
@@ -59,8 +59,8 @@
       "U08"
     ],
     "source_discovery_percent": 62.5,
-    "component_matrix_implementation_percent": 56.25,
-    "overview_contracts_partial": 1
+    "component_matrix_implementation_percent": 62.5,
+    "overview_contracts_partial": 0
   },
   "limits": [
     "External Wayland compositors support managed native desktop sessions. The full Hexface panel and XSMP session manager require X11.",
@@ -466,21 +466,23 @@
       "source_files_verified": 927,
       "planned_contracts": 60,
       "milestones": 10,
-      "implementation_percent": 90,
-      "scope": "HC01–HC54 passed scoped checks with installed HexTk +hexface8. M09 used XFCE defaults, private Xorg and D-Bus, and a simulated Wayland shortcut portal. A live compositor portal remains unverified. Tests earn no implementation credit.",
-      "implemented_contracts": 54,
+      "implementation_percent": 100,
+      "scope": "HC01–HC60 passed scoped checks with installed HexTk +hexface8. M10 used local ICE, Xvfb, fake system and locker services, and copied profiles on private buses. Native Wayland clipboard retention depends on the compositor. Testing earns no implementation credit.",
+      "implemented_contracts": 60,
       "commands": [
         "HEXFACE_SHORTCUT_DEFAULTS=\"$PWD/reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce4-keyboard-shortcuts.xml\" cargo test --offline --locked -p hexface-core",
-        "cargo test --locked --offline -p hexface --test shortcut_capture --test wm_cycle_actions --test input_policy --test wm_cycle_actions_native -- --test-threads=1",
-        "cargo test --locked --offline -p hexface --test settings_service_native -- --test-threads=1 native_input_service_applies_layout_commands_pointer_profiles_and_reloads_configuration wayland_session_does_not_grab_xwayland",
-        "python3 -B tools/build_hexface.py"
+        "cargo test --locked --offline -p hexface --test session_system --test session_ice",
+        "python3 -B tools/build_hexface.py",
+        "/usr/bin/python3 -B hexface-core/test_deployment.py target/debug",
+        "/usr/bin/python3 -B hexface-core/test_lifecycle.py target/debug",
+        "/usr/bin/python3 -B hexface-core/test_service.py target/debug"
       ],
-      "source_commit": "bd1d48085fe2387d572a2254f1031256712fd47b",
+      "source_commit": "e7c5102e72904c4497ba2595a32d12ca2a295e7f",
       "cargo_lock_sha256": "4afe03020a4e18d3170c920e6d9cd709185903c0015ed39a936df1e479e11355",
       "binaries": {
-        "hexconf": "491c8883a977e5928dc5c2fe8373dc20f3f7f8a6de7f0fc8d6734bc90a61c800",
-        "hexconfd": "f1936a6823915c1bca3c574a050c7e01e1a49e3ba614430ba5cd6504ec2a57e0",
-        "hexface-kiosk-query": "8237905b3bb05221f074d7740e17598581073d947b993161ece830cf6e078555"
+        "hexconf": "5bdf846a640c3f6ecd31cea3169018a1b11bb857dc41acd61fd60f9561dffc5f",
+        "hexconfd": "2b09b225a070ccf16f439124f08a49b6a47b11a267310d1550efcf2728c05530",
+        "hexface-kiosk-query": "09861eae00b969be962a1b3de04d2173d06dc5984bcf477cb5c68e8afac04abc"
       },
       "sdk_manifest_sha256": "a41e8c13a5f529d6d8c2734c02344288d45996aa351626492bdde6f76926682b",
       "sdk_checksum_manifest_sha256": "941fa24bb2f6bc626f7db197897f5da3383f462b08aec2b5e6f30bbf2a9bdf9e",

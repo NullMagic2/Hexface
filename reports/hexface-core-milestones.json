@@ -1342,7 +1342,7 @@
     },
     "hexface-core/src/lib.rs": {
       "path": "hexface-core/src/lib.rs",
-      "sha256": "d4f33eb7a2117f67e4c27c635dbb2c64ea2f25fd3f7241659eaea9ec8e9211c6",
+      "sha256": "06954d27386c3a88f2d41990f6495b0a21e83b8b1abd0dcaefd8a7f8b4c2db6f",
       "anchors": [
         {
           "line": 2,
@@ -1362,19 +1362,23 @@
     },
     "hexface-core/src/bin/hexconfd.rs": {
       "path": "hexface-core/src/bin/hexconfd.rs",
-      "sha256": "4e4fc0898529503baf8fc62f48ea63743ac3f10bda0de4e20c601e8765adf546",
+      "sha256": "ad97c05d7122ebe784595c5738a4455d3d270a1a845247ec0907693eb9af90f2",
       "anchors": [
         {
-          "line": 27,
+          "line": 8,
           "text": "fn main() -> ExitCode {"
         },
         {
-          "line": 33,
+          "line": 28,
           "text": "config::serve_until(config::Providers::from_args(args)?, || {"
         },
         {
-          "line": 15,
-          "text": "fn watch_shutdown() -> std::io::Result<()> {"
+          "line": 18,
+          "text": "let stop = Guard::install("
+        },
+        {
+          "line": 21,
+          "text": "let mut manager = clipboard::Manager::start_x11(display)?;"
         }
       ]
     },
@@ -1602,18 +1606,18 @@
     },
     "hexface-core/src/config/storage.rs": {
       "path": "hexface-core/src/config/storage.rs",
-      "sha256": "1d50c822343e91ff969c86f86c556a3daaa02d8bbe5ba009d60737b975d918b8",
+      "sha256": "c344b41abc7f0ae73ea0a49c83e142eb8bd4bf6710b894a3605d921efb3aa868",
       "anchors": [
         {
           "line": 181,
           "text": "pub fn from_env() -> io::Result<Self> {"
         },
         {
-          "line": 233,
+          "line": 267,
           "text": "fn load(&self, name: &str) -> Result<Channel, Error> {"
         },
         {
-          "line": 282,
+          "line": 316,
           "text": "fn channel(&mut self, name: &str) -> Result<&Channel, Error> {"
         },
         {
@@ -1629,11 +1633,11 @@
           "text": "fn locked(&self, path: &str) -> bool {"
         },
         {
-          "line": 424,
+          "line": 458,
           "text": "fn reset(&mut self, key: Key<'_>, recursive: bool) -> Result<Vec<String>, Error> {"
         },
         {
-          "line": 348,
+          "line": 382,
           "text": "fn channels(&self) -> Vec<String> {"
         },
         {
@@ -1645,20 +1649,24 @@
           "text": "const WRITE_DELAY: Duration = Duration::from_secs(5);"
         },
         {
-          "line": 293,
+          "line": 327,
           "text": "fn update(&mut self, name: &str, user: Layer, remove: bool) -> Result<(), Error> {"
         },
         {
-          "line": 328,
+          "line": 362,
           "text": "fn flush(&mut self) -> io::Result<()> {"
         },
         {
-          "line": 489,
+          "line": 523,
           "text": "fn coalesced_saves_survive_eviction_and_retry() -> io::Result<()> {"
         },
         {
-          "line": 263,
+          "line": 297,
           "text": "fn reserve(&mut self, name: &str, additional: usize) -> Result<(), Error> {"
+        },
+        {
+          "line": 234,
+          "text": "pub fn preflight(&self) -> io::Result<()> {"
         }
       ]
     },
@@ -2961,6 +2969,224 @@
         {
           "line": 1167,
           "text": "fn wayland_session_does_not_grab_xwayland() {"
+        }
+      ]
+    },
+    "hexface-core/src/services/session.rs": {
+      "path": "hexface-core/src/services/session.rs",
+      "sha256": "006a6fd2fee0f28f588b789ce5353430e1a080a5fcc03002c3b78619273c6894",
+      "anchors": [
+        {
+          "line": 79,
+          "text": "pub fn connect_async(self, previous: String) -> thread::JoinHandle<io::Result<Client>> {"
+        },
+        {
+          "line": 253,
+          "text": "pub fn publish("
+        },
+        {
+          "line": 247,
+          "text": "pub fn save_state(&self, cache: &Path, program: &str, state: &str) -> io::Result<PathBuf> {"
+        },
+        {
+          "line": 309,
+          "text": "pub fn next_event(&mut self) -> io::Result<Event> {"
+        },
+        {
+          "line": 402,
+          "text": "pub fn phase_two(&mut self) -> io::Result<()> {"
+        }
+      ]
+    },
+    "hexface-core/src/services/clipboard.rs": {
+      "path": "hexface-core/src/services/clipboard.rs",
+      "sha256": "6742836c2fb69cbc59166692852a4cad9655592a1adebf044e013c2f30ea2301",
+      "anchors": [
+        {
+          "line": 142,
+          "text": "pub fn start_x11(display: &str) -> io::Result<Self> {"
+        },
+        {
+          "line": 194,
+          "text": "fn collect("
+        },
+        {
+          "line": 19,
+          "text": "pub fn capability(wayland: bool) -> Persistence {"
+        }
+      ]
+    },
+    "hexface-core/src/services/clipboard/tests.rs": {
+      "path": "hexface-core/src/services/clipboard/tests.rs",
+      "sha256": "316141d6a4257367b05e9010f6f9ea80cf5d122a86ef9abef80a28b8533f5f17",
+      "anchors": [
+        {
+          "line": 48,
+          "text": "fn private_x11_persists_incremental_formats_and_abandons_failed_handoffs() -> io::Result<()> {"
+        },
+        {
+          "line": 131,
+          "text": "fn interrupt(display: &str) -> io::Result<()> {"
+        }
+      ]
+    },
+    "hexface-core/src/services/power.rs": {
+      "path": "hexface-core/src/services/power.rs",
+      "sha256": "5e6933b4511a4d8567e2d4e3dea8b5c94e258ecfd80a9cd870632c67834a9372",
+      "anchors": [
+        {
+          "line": 49,
+          "text": "pub fn query("
+        },
+        {
+          "line": 93,
+          "text": "pub fn discover(bus: &mut Bus, action: Operation) -> io::Result<SystemCapability> {"
+        }
+      ]
+    },
+    "hexface-core/src/services/signals.rs": {
+      "path": "hexface-core/src/services/signals.rs",
+      "sha256": "13f4a90c0143b1522b19f985bebb7e8f423e4d7d67c65ffea78463275a826a78",
+      "anchors": [
+        {
+          "line": 56,
+          "text": "pub fn watch("
+        },
+        {
+          "line": 73,
+          "text": "impl Drop for Guard {"
+        }
+      ]
+    },
+    "hexface-core/tests/services.rs": {
+      "path": "hexface-core/tests/services.rs",
+      "sha256": "ba31ce3330615cbe3520546ecdcae29e80ce580985eb2b3abe43f184e78fc05d",
+      "anchors": [
+        {
+          "line": 73,
+          "text": "fn consolekit_discovery_only_falls_back_for_missing_methods() {"
+        },
+        {
+          "line": 129,
+          "text": "fn managed_signal_source_restores_old_disposition() {"
+        },
+        {
+          "line": 103,
+          "text": "fn nested_inhibition_reacquires_after_disconnect_and_releases_only_the_new_cookie() {"
+        }
+      ]
+    },
+    "hexface-core/src/services/saver.rs": {
+      "path": "hexface-core/src/services/saver.rs",
+      "sha256": "23abb3a75c92a48ab52d80093f567455fe263a48946dc89faa6ed25ba36e0b15",
+      "anchors": [
+        {
+          "line": 38,
+          "text": "pub fn lock(self, bus: &mut Bus, timeout: Duration) -> io::Result<String> {"
+        },
+        {
+          "line": 88,
+          "text": "pub fn acquire(&mut self) -> io::Result<()> {"
+        },
+        {
+          "line": 97,
+          "text": "pub fn refresh(&mut self) -> io::Result<()> {"
+        },
+        {
+          "line": 142,
+          "text": "fn clear(&mut self) -> io::Result<()> {"
+        }
+      ]
+    },
+    "hexface-core/src/services/profile.rs": {
+      "path": "hexface-core/src/services/profile.rs",
+      "sha256": "2dc3cc5f922daf943006fc19da2898beb76077591032bdafefa005d7a967e900",
+      "anchors": [
+        {
+          "line": 150,
+          "text": "fn select(root: &Path, bin: &Path, unit: bool) -> io::Result<()> {"
+        },
+        {
+          "line": 133,
+          "text": "fn publish(root: &Path, id: &Path) -> io::Result<()> {"
+        },
+        {
+          "line": 202,
+          "text": "fn verify(program: &str, activate: bool) -> io::Result<()> {"
+        },
+        {
+          "line": 230,
+          "text": "fn run(dir: &Path, args: &[String]) -> io::Result<()> {"
+        },
+        {
+          "line": 253,
+          "text": "pub fn command(prefix: &Path, args: &[String]) -> io::Result<()> {"
+        }
+      ]
+    },
+    "hexface-core/test_deployment.py": {
+      "path": "hexface-core/test_deployment.py",
+      "sha256": "db3ae15ed50caaafee5ff43565e36c3a6502114818319e93bf5da68706805c44",
+      "anchors": [
+        {
+          "line": 45,
+          "text": "def race(provider):"
+        },
+        {
+          "line": 20,
+          "text": "def client(root, provider, previous, new):"
+        },
+        {
+          "line": 66,
+          "text": "def exercise(tmp):"
+        }
+      ]
+    },
+    "hexface-core/README.md": {
+      "path": "hexface-core/README.md",
+      "sha256": "6290899c1e3f0d8a17164e307254cfcc8a5c02484241173dff6b724a01d0fbf2",
+      "anchors": [
+        {
+          "line": 141,
+          "text": "## Managed profiles and rollback"
+        }
+      ]
+    },
+    "apps/hexface/tests/session_ice.rs": {
+      "path": "apps/hexface/tests/session_ice.rs",
+      "sha256": "e9430b6390b9bdd0adeb051ba910da8550de2e1cc9a247b2412b576378b0b743",
+      "anchors": [
+        {
+          "line": 433,
+          "text": "fn core_client_retries_stale_id_and_drives_save_callbacks() {"
+        }
+      ]
+    },
+    "apps/hexface/tests/session_system.rs": {
+      "path": "apps/hexface/tests/session_system.rs",
+      "sha256": "068cefa4b277ad0b084a6623359b245cfbb570fba222dc840215affd1718db1b",
+      "anchors": [
+        {
+          "line": 52,
+          "text": "fn all_logind_capabilities_are_typed_and_dispatch_rechecks_authority() {"
+        },
+        {
+          "line": 168,
+          "text": "fn failed_inactive_or_replaced_locker_cannot_be_treated_as_a_successful_lock() {"
+        }
+      ]
+    },
+    "hexface-session/system.rs": {
+      "path": "hexface-session/system.rs",
+      "sha256": "7b49727acfeaf5cd39b29fa54fb3b57a9058134213c2fb078f850bed64cfeea5",
+      "anchors": [
+        {
+          "line": 124,
+          "text": "pub fn observe(&mut self, action: SystemAction) -> io::Result<SystemObservation> {"
+        },
+        {
+          "line": 201,
+          "text": "pub fn lock_before_sleep(bus: &mut DesktopBusConnection) -> io::Result<String> {"
         }
       ]
     }
@@ -6776,20 +7002,52 @@
       ],
       "rust_refs": [
         {
-          "file": "hexface-session/ice.rs",
+          "file": "hexface-core/src/services/session.rs",
           "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/services/session.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-core/src/services/session.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-core/src/services/session.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hexface-core/src/services/session.rs",
+          "anchor": 4
         }
       ],
       "trigger": "An application joins a session, saves state or reconnects.",
       "expected": "Register a desktop client, publish restart data and respond to save or cancel requests.",
       "edge_cases": "Handle missing XSMP, a canceled shutdown and stale client IDs without blocking launch.",
-      "rust_plan": "Expose client callbacks alongside the existing session manager. Keep platform availability explicit.",
+      "rust_plan": "Use ICE authority records, retry stale IDs once and deliver save, interaction and disconnect callbacks.",
       "acceptance": "Use a private manager to exercise registration, state files, save phases, cancellation and disconnect.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/session_ice.rs",
+          "anchor": 0
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Register a desktop client, publish restart data and respond to save or cancel requests."
+      "comment": "Local XSMP clients register off the UI thread, publish restart arguments and save state. Cancellation ends a pending save.",
+      "validation": {
+        "commands": [
+          "HEXFACE_SHORTCUT_DEFAULTS=\"$PWD/reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce4-keyboard-shortcuts.xml\" cargo test --offline --locked -p hexface-core",
+          "cargo test --locked --offline -p hexface --test session_system --test session_ice",
+          "python3 -B tools/build_hexface.py",
+          "/usr/bin/python3 -B hexface-core/test_deployment.py target/debug",
+          "/usr/bin/python3 -B hexface-core/test_lifecycle.py target/debug",
+          "/usr/bin/python3 -B hexface-core/test_service.py target/debug"
+        ],
+        "scope": "HC01–HC60 passed scoped checks with installed HexTk +hexface8. M10 used local ICE, Xvfb, fake system and locker services, and copied profiles on private buses. Native Wayland clipboard retention depends on the compositor. Testing earns no implementation credit."
+      }
     },
     {
       "id": "HC56",
@@ -6816,20 +7074,52 @@
       ],
       "rust_refs": [
         {
-          "file": "hex-desktop/clipboard.rs",
+          "file": "hexface-core/src/services/clipboard.rs",
           "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/services/clipboard.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-core/src/services/clipboard.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-core/src/bin/hexconfd.rs",
+          "anchor": 3
         }
       ],
       "trigger": "A client requests SAVE_TARGETS or sends a large incremental transfer.",
       "expected": "Preserve offered clipboard formats when the original application exits where the backend permits it.",
       "edge_cases": "Do not replace a foreign manager implicitly. Abandon interrupted transfers cleanly.",
-      "rust_plan": "Handle X11 selection ownership, target negotiation and incremental transfer limits. Report Wayland capabilities separately.",
+      "rust_plan": "Negotiate targets in a fresh X11 window and keep ownership with the source when transfer fails.",
       "acceptance": "Test two owners, text and binary targets, interrupted large transfers and owner exit in private sessions.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/src/services/clipboard/tests.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/services/clipboard/tests.rs",
+          "anchor": 1
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Preserve offered clipboard formats when the original application exits where the backend permits it."
+      "comment": "X11 keeps saved formats after the owner exits. HexTk limits each to 1 MiB. Wayland needs compositor support.",
+      "validation": {
+        "commands": [
+          "HEXFACE_SHORTCUT_DEFAULTS=\"$PWD/reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce4-keyboard-shortcuts.xml\" cargo test --offline --locked -p hexface-core",
+          "cargo test --locked --offline -p hexface --test session_system --test session_ice",
+          "python3 -B tools/build_hexface.py",
+          "/usr/bin/python3 -B hexface-core/test_deployment.py target/debug",
+          "/usr/bin/python3 -B hexface-core/test_lifecycle.py target/debug",
+          "/usr/bin/python3 -B hexface-core/test_service.py target/debug"
+        ],
+        "scope": "HC01–HC60 passed scoped checks with installed HexTk +hexface8. M10 used local ICE, Xvfb, fake system and locker services, and copied profiles on private buses. Native Wayland clipboard retention depends on the compositor. Testing earns no implementation credit."
+      }
     },
     {
       "id": "HC57",
@@ -6856,20 +7146,60 @@
       ],
       "rust_refs": [
         {
-          "file": "hexface-session/policy.rs",
+          "file": "hexface-core/src/services/power.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/services/power.rs",
           "anchor": 1
+        },
+        {
+          "file": "hexface-core/src/services/signals.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/services/signals.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-session/system.rs",
+          "anchor": 0
         }
       ],
       "trigger": "A consumer queries available suspend, restart or shutdown operations.",
       "expected": "Expose power and session capabilities through existing desktop services.",
       "edge_cases": "Distinguish unavailable, denied and authorization-required results. Never trigger an action during discovery.",
-      "rust_plan": "Share logind and ConsoleKit adapters with session code and route process signals through a managed event source.",
+      "rust_plan": "Query logind first and fall back to ConsoleKit only when absent. Queue process events for the HexTk main loop.",
       "acceptance": "Use mock services for permission changes, disconnects and cancellation. Verify signal registration and restoration.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/tests/services.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/tests/services.rs",
+          "anchor": 1
+        },
+        {
+          "file": "apps/hexface/tests/session_system.rs",
+          "anchor": 0
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Expose power and session capabilities through existing desktop services."
+      "comment": "Power queries distinguish denial, missing support and authorization. Dropping a signal watch restores the prior handler.",
+      "validation": {
+        "commands": [
+          "HEXFACE_SHORTCUT_DEFAULTS=\"$PWD/reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce4-keyboard-shortcuts.xml\" cargo test --offline --locked -p hexface-core",
+          "cargo test --locked --offline -p hexface --test session_system --test session_ice",
+          "python3 -B tools/build_hexface.py",
+          "/usr/bin/python3 -B hexface-core/test_deployment.py target/debug",
+          "/usr/bin/python3 -B hexface-core/test_lifecycle.py target/debug",
+          "/usr/bin/python3 -B hexface-core/test_service.py target/debug"
+        ],
+        "scope": "HC01–HC60 passed scoped checks with installed HexTk +hexface8. M10 used local ICE, Xvfb, fake system and locker services, and copied profiles on private buses. Native Wayland clipboard retention depends on the compositor. Testing earns no implementation credit."
+      }
     },
     {
       "id": "HC58",
@@ -6890,17 +7220,58 @@
           "anchor": 1
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-core/src/services/saver.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/services/saver.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-core/src/services/saver.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-core/src/services/saver.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hexface-session/system.rs",
+          "anchor": 1
+        }
+      ],
       "trigger": "An application starts a presentation, releases it or requests a lock.",
       "expected": "Share inhibition and lock requests with the active screensaver service.",
       "edge_cases": "Handle service replacement and failed lock requests without reporting false success.",
-      "rust_plan": "Track inhibitor ownership and service changes. Keep the actual locker and power manager in U06.",
+      "rust_plan": "Pin each cookie to its service owner and release it after the final request or on shutdown.",
       "acceptance": "Use a fake service to compare nested requests, release, disconnect and failed locking without touching the live desktop.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/tests/services.rs",
+          "anchor": 2
+        },
+        {
+          "file": "apps/hexface/tests/session_system.rs",
+          "anchor": 1
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Share inhibition and lock requests with the active screensaver service."
+      "comment": "Nested requests share one inhibitor. Refresh reacquires it after a service change. A lock needs active confirmation.",
+      "validation": {
+        "commands": [
+          "HEXFACE_SHORTCUT_DEFAULTS=\"$PWD/reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce4-keyboard-shortcuts.xml\" cargo test --offline --locked -p hexface-core",
+          "cargo test --locked --offline -p hexface --test session_system --test session_ice",
+          "python3 -B tools/build_hexface.py",
+          "/usr/bin/python3 -B hexface-core/test_deployment.py target/debug",
+          "/usr/bin/python3 -B hexface-core/test_lifecycle.py target/debug",
+          "/usr/bin/python3 -B hexface-core/test_service.py target/debug"
+        ],
+        "scope": "HC01–HC60 passed scoped checks with installed HexTk +hexface8. M10 used local ICE, Xvfb, fake system and locker services, and copied profiles on private buses. Native Wayland clipboard retention depends on the compositor. Testing earns no implementation credit."
+      }
     },
     {
       "id": "HC59",
@@ -6928,20 +7299,52 @@
       ],
       "rust_refs": [
         {
-          "file": "hexface-session/installation.rs",
+          "file": "hexface-core/src/services/profile.rs",
           "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/services/profile.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-core/src/services/profile.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-core/src/services/profile.rs",
+          "anchor": 3
         }
       ],
       "trigger": "Install, upgrade or revert a managed Hexface profile.",
       "expected": "Activate exactly one configuration daemon in the chosen session and keep a reversible fallback.",
       "edge_cases": "Avoid duplicate D-Bus activation entries and leave unrelated system providers untouched.",
-      "rust_plan": "Install scoped service metadata and an optional user unit. Select the provider before starting configuration clients.",
+      "rust_plan": "Stage activation metadata and an optional user unit. Switch one link while holding the profile lock.",
       "acceptance": "Exercise a private prefix with activation races, an existing owner and an interrupted upgrade. Verify rollback and ownership.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/test_deployment.py",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/test_deployment.py",
+          "anchor": 1
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "hextk-extension",
-      "comment": "Activate exactly one configuration daemon in the chosen session and keep a reversible fallback."
+      "comment": "A managed profile selects one Xfconf provider. Startup verifies the owner. The host provider stays in place.",
+      "validation": {
+        "commands": [
+          "HEXFACE_SHORTCUT_DEFAULTS=\"$PWD/reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce4-keyboard-shortcuts.xml\" cargo test --offline --locked -p hexface-core",
+          "cargo test --locked --offline -p hexface --test session_system --test session_ice",
+          "python3 -B tools/build_hexface.py",
+          "/usr/bin/python3 -B hexface-core/test_deployment.py target/debug",
+          "/usr/bin/python3 -B hexface-core/test_lifecycle.py target/debug",
+          "/usr/bin/python3 -B hexface-core/test_service.py target/debug"
+        ],
+        "scope": "HC01–HC60 passed scoped checks with installed HexTk +hexface8. M10 used local ICE, Xvfb, fake system and locker services, and copied profiles on private buses. Native Wayland clipboard retention depends on the compositor. Testing earns no implementation credit."
+      }
     },
     {
       "id": "HC60",
@@ -6979,17 +7382,50 @@
           "anchor": 7
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-core/src/config/storage.rs",
+          "anchor": 14
+        },
+        {
+          "file": "hexface-core/src/services/profile.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hexface-core/README.md",
+          "anchor": 0
+        }
+      ],
       "trigger": "An upgraded profile contains settings from every ported component.",
       "expected": "Switch a configured desktop to Core and back with its user data intact.",
       "edge_cases": "Preserve unknown keys, lock semantics and user overrides. Keep malformed data recoverable.",
-      "rust_plan": "Keep compatible on-disk formats and expose migration errors. Document retained C consumers and optional integrations.",
+      "rust_plan": "Preflight XML and retain the preceding activation directory. Keep C clients on the Xfconf D-Bus interface.",
       "acceptance": "Round-trip copied profiles through both daemons on separate buses. Compare values, locks, shortcuts, read-only files and startup.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/test_deployment.py",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-core/test_deployment.py",
+          "anchor": 1
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "hextk-extension",
-      "comment": "Switch a configured desktop to Core and back with its user data intact."
+      "comment": "Rollback keeps settings, policy and shortcuts. A malformed channel stops selection and leaves its file intact.",
+      "validation": {
+        "commands": [
+          "HEXFACE_SHORTCUT_DEFAULTS=\"$PWD/reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce4-keyboard-shortcuts.xml\" cargo test --offline --locked -p hexface-core",
+          "cargo test --locked --offline -p hexface --test session_system --test session_ice",
+          "python3 -B tools/build_hexface.py",
+          "/usr/bin/python3 -B hexface-core/test_deployment.py target/debug",
+          "/usr/bin/python3 -B hexface-core/test_lifecycle.py target/debug",
+          "/usr/bin/python3 -B hexface-core/test_service.py target/debug"
+        ],
+        "scope": "HC01–HC60 passed scoped checks with installed HexTk +hexface8. M10 used local ICE, Xvfb, fake system and locker services, and copied profiles on private buses. Native Wayland clipboard retention depends on the compositor. Testing earns no implementation credit."
+      }
     }
   ],
   "implementation_scoring": {
@@ -7019,11 +7455,11 @@
   "presentation": {
     "title": "hexface-core milestone report",
     "browser_title": "hexface-core · U05 milestones",
-    "subtitle": "Core now shares keyboard shortcuts between applications and the window manager. Editors can record keys, review conflicts and restore defaults. Desktop services and deployment are next.",
+    "subtitle": "Hexface Core shares configuration, desktop utilities, controls, shortcuts and session services. Managed profiles can switch between Core and XFCE while keeping existing settings.",
     "summary_heading": "Implementation by milestone",
     "section_label": "Milestone",
     "search_placeholder": "Try HC01, property locks, shortcuts, rollback…",
-    "scoring_note": "54 of 60 goals complete across 10 milestones. Testing earns no implementation credit.",
+    "scoring_note": "60 of 60 goals complete across 10 milestones. Testing earns no implementation credit.",
     "focus_cards": [
       {
         "area": "M01 · Configuration service and D-Bus",
@@ -7043,10 +7479,10 @@
     "Package layout and first deliverable": [
       "One hexface-core package provides the hexface_core library and three commands, hexconf, hexconfd and hexface-kiosk-query.",
       "Use --memory for demos. For XML tests, isolate the session bus and XDG configuration roots. Run hexface-core/test_lifecycle.py to compare change delivery and file recovery.",
-      "Keep the existing desktop provider in place until managed deployment. Continue with HC55–HC60 for desktop services and deployment."
+      "Use hexconfd --profile with a copied configuration tree to try managed activation and rollback. Keep the host provider in place."
     ],
     "What can be reused": [
-      "F03 already provides a typed HexTk client. It talks to xfconfd, which still owns persistence, policy and notifications. Reuse the installed SDK without copying its sources into Core.",
+      "The typed client in F03 works with either Xfconf provider. Both use the same channel XML and D-Bus contracts.",
       "The command worker and window manager use Core shortcut parsing and X11 resolution. Editors share conflict review and focused capture."
     ],
     "Compatibility boundaries": [
@@ -7061,10 +7497,10 @@
   },
   "validation_summary": {
     "date": "2026-12-12",
-    "scope": "HC01–HC54 passed scoped checks with installed HexTk +hexface8. M09 used XFCE defaults, private Xorg and D-Bus, and a simulated Wayland shortcut portal. A live compositor portal remains unverified. Tests earn no implementation credit.",
+    "scope": "HC01–HC60 passed scoped checks with installed HexTk +hexface8. M10 used local ICE, Xvfb, fake system and locker services, and copied profiles on private buses. Native Wayland clipboard retention depends on the compositor. Testing earns no implementation credit.",
     "testing_counts": false,
     "implementation_credit_from_validation": 0,
-    "passed_scenarios": 54,
+    "passed_scenarios": 60,
     "failed_scenarios": 0,
     "suites": {
       "M01": 6,
@@ -7075,7 +7511,8 @@
       "M06": 6,
       "M07": 6,
       "M08": 6,
-      "M09": 6
+      "M09": 6,
+      "M10": 6
     },
     "checks": [
       "Headless startup, competing providers, disconnect and Xfconf introspection.",
@@ -7095,7 +7532,9 @@
       "Checked cancellation, browser arguments, menu rebuilds, filename undo, warning timers, translated credits and incomplete hardware data.",
       "Checked 100–200% scaling and output color conversion. Ran private X11 checks for monitor removal and profile replacement.",
       "Loaded the original shortcut defaults on a private bus. Checked provider restart, live edits, stale confirmations and all 80 window actions.",
-      "Verified key capture, map changes and competing grabs on private Xorg. Checked approval, denial and revocation with a test portal, plus missing portal behavior."
+      "Verified key capture, map changes and competing grabs on private Xorg. Checked approval, denial and revocation with a test portal, plus missing portal behavior.",
+      "Exercised XSMP retry, save and cancellation, X11 clipboard persistence and interrupted transfers, signal restoration and locker replacement.",
+      "Raced eight activations and round-tripped 13 copied channels through both providers. Checked C client reads, locks, malformed data, read-only files and rollback."
     ]
   }
 }

@@ -108,6 +108,7 @@ tooltip { background-color: #f9fafb; color: #17202e; font-size: 14px; border: 1p
 "#;
 
 pub(super) struct App {
+    icon_preference: Option<crate::xfconf::Binding<String>>,
     color: hex_toolkit::color_policy::ColorFeed,
     color_token: Cell<Option<hex_toolkit::color_policy::PolicyToken>>,
     _color_owner: Option<hex_toolkit::color_policy::ColorService>,
@@ -490,6 +491,10 @@ fn run_host(
         directories,
         desktop_dir: desktop_dir.unwrap_or_else(installation::desktop_directory),
         runtime: runtime.clone(),
+        icon_preference: crate::xfconf::Binding::icon_theme(
+            runtime.window_environment().icon_theme(),
+        )
+        .ok(),
         role,
         desktop_owner: RefCell::new(desktop_owner),
         panel_process: RefCell::new(None),
@@ -599,6 +604,9 @@ fn run_host(
             {
                 app.session_application.main_loop().main_quit();
                 return false;
+            }
+            if let Some(binding) = &app.icon_preference {
+                binding.sync();
             }
             app.report(app.refresh_color_policy());
             app.finish_jobs();

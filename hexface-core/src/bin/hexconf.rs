@@ -1,5 +1,5 @@
+use hexface_core::config::{XfconfChannel, XfconfValue};
 use hexface_core::utils;
-use hextk::xfconf::{XfconfChannel, XfconfValue};
 use std::process::ExitCode;
 
 fn main() -> ExitCode {

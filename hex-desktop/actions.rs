@@ -231,6 +231,7 @@ pub(super) struct Actions {
     position_backup: Option<PathBuf>,
     recovery_dismissed: Option<PathBuf>,
     icon_theme_revision: u64,
+    icon_preference: Option<crate::xfconf::Binding<String>>,
     icon_theme_poll: Instant,
     policy: Policy,
     views: Vec<View>,
@@ -358,6 +359,10 @@ impl Actions {
             position_backup: None,
             recovery_dismissed: None,
             icon_theme_revision: runtime.window_environment().icon_theme().revision(),
+            icon_preference: crate::xfconf::Binding::icon_theme(
+                runtime.window_environment().icon_theme(),
+            )
+            .ok(),
             icon_theme_poll: Instant::now(),
             policy: Policy::default(),
             views: vec![],
@@ -806,6 +811,9 @@ impl Actions {
             self.thumbnail_observation = snapshot.thumbnail;
             self.file_events = snapshot.events;
             changed = true;
+        }
+        if let Some(binding) = &self.icon_preference {
+            binding.sync();
         }
         let theme = self.runtime.window_environment().icon_theme();
         if self.icon_theme_poll.elapsed() >= Duration::from_secs(1) {

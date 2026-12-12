@@ -55,7 +55,7 @@ struct Assets {
     palette: [u32; 4],
     next: Instant,
     dirs: DesktopDirectories,
-    settings: Option<crate::xfconf::XfconfChannel>,
+    settings: Option<crate::xfconf::Channel>,
 }
 impl Default for Assets {
     fn default() -> Self {
@@ -65,7 +65,7 @@ impl Default for Assets {
             palette: [0xf8fafc, 0x162434, 0xdae6f4, 0x162434],
             next: Instant::now(),
             dirs: DesktopDirectories::from_environment(),
-            settings: None,
+            settings: crate::xfconf::Channel::shared("xsettings").ok(),
         }
     }
 }
@@ -75,15 +75,9 @@ impl Assets {
             return false;
         }
         self.next = now + Duration::from_secs(1);
-        if self.settings.is_none() {
-            self.settings = crate::xfconf::XfconfChannel::connect_session("xsettings").ok()
-        }
-        let name = match self.settings.as_mut().map(|c| c.get("/Net/IconThemeName")) {
+        let name = match self.settings.as_ref().map(|c| c.get("/Net/IconThemeName")) {
             Some(Ok(Some(crate::xfconf::XfconfValue::String(s)))) => s,
-            Some(Err(_)) => {
-                self.settings = None;
-                self.theme_name.clone()
-            }
+            Some(Err(_)) if !self.theme_name.is_empty() => self.theme_name.clone(),
             _ => std::env::var("XDG_ICON_THEME").unwrap_or_else(|_| "hicolor".into()),
         };
         let mut changed = false;

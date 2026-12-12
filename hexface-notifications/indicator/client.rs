@@ -296,6 +296,7 @@ fn worker(jobs: Receiver<Command>, events: Sender<Event>, stopped: Arc<AtomicBoo
         }
         let toggle = matches!(cmd, Some(Command::Toggle));
         if let Some(c) = channel.as_mut() {
+            let owner = c.owner().to_owned();
             let sync = (|| -> Result<Options> {
                 for _ in 0..16 {
                     if c.poll(Duration::ZERO)?.is_none() {
@@ -304,6 +305,9 @@ fn worker(jobs: Receiver<Command>, events: Sender<Event>, stopped: Arc<AtomicBoo
                 }
                 if toggle {
                     c.refresh()?;
+                    if c.owner() != owner {
+                        return Err("Quiet mode provider changed. Reload the menu.".into());
+                    }
                     let enabled = !matches!(c.cached(DND), Some(V::Bool(true)));
                     c.set(DND, V::Bool(enabled))?;
                 }

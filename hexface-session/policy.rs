@@ -4,7 +4,6 @@
 //! Architecture: Xfconf remains the external settings authority. Rust reads the pinned kiosk
 //! format and current process identity; future action providers consume fresh decisions, not hints.
 use super::*;
-use crate::desktop_bus::DesktopBusConnection;
 use std::process::Command;
 
 const KIOSK_DIRECTORY: &str = "/etc/xdg/xfce4/kiosk";
@@ -316,13 +315,7 @@ impl SessionPolicy {
         json!({"policy":self.value(),"rows":rows})
     }
     pub fn connect(address: &str, channel_name: &str, kiosk: KioskSource) -> io::Result<Self> {
-        let connect = |name| {
-            XfconfChannel::connect(
-                DesktopBusConnection::connect_address(address).map_err(other)?,
-                name,
-            )
-            .map_err(other)
-        };
+        let connect = |name| XfconfChannel::connect_address(address, name).map_err(other);
         let mut channel = connect(channel_name)?;
         let canonical = if channel_name != DEFAULT_CHANNEL {
             Some(connect(DEFAULT_CHANNEL)?)
@@ -353,6 +346,7 @@ impl SessionPolicy {
     }
 
     pub fn refresh(&mut self) -> io::Result<bool> {
+        let owner = self.channel.owner().to_owned();
         let observed = (|| {
             let mut settings = SessionSettings::read(&mut self.channel)?;
             if let Some(canonical) = &mut self.canonical {
@@ -371,6 +365,13 @@ impl SessionPolicy {
                     }
                     settings.locked.insert(key.clone());
                 }
+            }
+            if self.channel.owner() != owner
+                || self.canonical.as_ref().is_some_and(|c| c.owner() != owner)
+            {
+                return Err(invalid(
+                    "Session settings provider changed during policy read",
+                ));
             }
             Ok::<_, io::Error>((settings, self.kiosk.read()?))
         })();
@@ -410,6 +411,7 @@ impl SessionPolicy {
         &mut self,
     ) -> io::Result<(SessionSettings, BTreeMap<String, XfconfValue>)> {
         self.refresh()?;
+        let owner = self.channel.owner().to_owned();
         let selected = self.channel.cached_properties().clone();
         let mut result = selected.clone();
         let mut locks = BTreeMap::new();
@@ -451,6 +453,13 @@ impl SessionPolicy {
                     return Err(invalid("Startup locks changed during selection"));
                 }
             }
+        }
+        if self.channel.owner() != owner
+            || self.canonical.as_ref().is_some_and(|c| c.owner() != owner)
+        {
+            return Err(invalid(
+                "Session settings provider changed during selection",
+            ));
         }
         Ok((self.settings.clone(), result))
     }

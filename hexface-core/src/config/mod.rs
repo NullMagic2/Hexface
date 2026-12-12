@@ -1,4 +1,14 @@
 //! Configuration storage and the Xfconf session service.
+mod live;
+pub use live::{Binding, Channel, EditResult, Subscription};
+mod client;
+mod typed;
+pub use client::XfconfChannel;
+pub use hextk::xfconf::{
+    MAX_XFCONF_PROPERTIES, MAX_XFCONF_VALUE_BYTES, MAX_XFCONF_VALUE_NODES, XFCONF_PATH,
+    XFCONF_SERVICE, XfconfChange, XfconfError, XfconfResolvedValue, XfconfValue,
+};
+pub use typed::{FieldType, Layout, Layouts, Record, Setting};
 mod persistence;
 mod policy;
 mod providers;
@@ -12,7 +22,6 @@ pub use policy::Identity;
 pub use providers::Providers;
 pub use storage::XmlStore;
 
-use hextk::xfconf::XfconfValue;
 pub use service::{serve, serve_until};
 pub use store::{MemoryStore, Store};
 

@@ -451,7 +451,7 @@ impl<B: Backend> Configuration<B> {
         if self.backend.locked(path)? {
             return Err(format!("Desktop property is locked: {path}").into());
         }
-        if self.backend.get(path)?.as_ref() != expected {
+        if self.backend.get(path)?.as_ref() != expected || self.backend.owner() != owner {
             return Err("Desktop property changed; reload the draft".into());
         }
         admitted()?;
@@ -463,7 +463,7 @@ impl<B: Backend> Configuration<B> {
         admitted()?;
         let actual = self.backend.get(path)?;
         // A reset may reveal a system default, so only direct writes require exact readback.
-        if value.is_some() && actual != value {
+        if self.backend.owner() != owner || (value.is_some() && actual != value) {
             return Err("Desktop property readback differs; an external edit may have won".into());
         }
         Ok(())

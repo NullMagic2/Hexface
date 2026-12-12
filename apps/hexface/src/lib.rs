@@ -16,8 +16,7 @@ pub mod desktop_scale_bridge;
 #[path = "../../../src/desktop_settings.rs"]
 pub mod desktop_settings;
 pub mod display_scaling;
-#[path = "../../../src/xfconf.rs"]
-pub mod xfconf;
+pub use hexface_core::config as xfconf;
 
 pub mod native_plugins;
 

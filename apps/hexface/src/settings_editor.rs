@@ -222,12 +222,18 @@ impl ConfigurationEditor {
     }
 
     pub fn observe(&mut self, path: &str) -> Result<PropertyObservation, EditorError> {
+        let value = self.channel.get(path)?;
+        let owner = self.channel.owner().to_owned();
+        let locked = self.channel.is_locked(path)?;
+        if owner != self.channel.owner() {
+            return Err(EditorError::Conflict(path.into()));
+        }
         Ok(PropertyObservation {
             channel: self.name.clone(),
-            owner: self.channel.owner().into(),
+            owner,
             path: path.into(),
-            value: self.channel.get(path)?,
-            locked: self.channel.is_locked(path)?,
+            value,
+            locked,
         })
     }
 
@@ -254,7 +260,7 @@ impl ConfigurationEditor {
             return Err(EditorError::Conflict(expected.path.clone()));
         }
         let current = self.observe(&expected.path)?;
-        if current.value != expected.value {
+        if current.owner != expected.owner || current.value != expected.value {
             return Err(EditorError::Conflict(expected.path.clone()));
         }
         if current.locked {
@@ -262,7 +268,7 @@ impl ConfigurationEditor {
         }
         self.channel.set(&expected.path, value.clone())?;
         let observed = self.observe(&expected.path)?;
-        if observed.value != Some(value) {
+        if observed.owner != expected.owner || observed.value != Some(value) {
             return Err(EditorError::PublicationChanged(expected.path.clone()));
         }
         Ok(observed)
@@ -290,7 +296,9 @@ impl ConfigurationEditor {
                 .map(|(key, value)| (key.clone(), value.clone()))
                 .collect::<BTreeMap<_, _>>()
         };
-        if selected(&current.properties) != selected(&expected.properties) {
+        if current.owner != expected.owner
+            || selected(&current.properties) != selected(&expected.properties)
+        {
             return Err(EditorError::Conflict(path.into()));
         }
         if path != "/" && self.channel.is_locked(path)? {
@@ -300,6 +308,9 @@ impl ConfigurationEditor {
             if self.channel.is_locked(key)? {
                 return Err(XfconfError::Locked(key.clone()).into());
             }
+        }
+        if self.channel.owner() != expected.owner {
+            return Err(EditorError::Conflict(path.into()));
         }
         if let Err(cause) = self.channel.reset(path, recursive) {
             let observed = self.snapshot().ok();

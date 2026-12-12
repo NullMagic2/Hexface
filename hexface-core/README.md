@@ -22,6 +22,16 @@ The daemon writes a private sibling file, syncs it, checks the close and renames
 
 The service exits after 300 idle seconds when no saves remain pending. It flushes on session bus loss, name loss or a HUP, INT, QUIT or TERM signal. If the final flush fails, the daemon reports the error and exits unsuccessfully. A forced kill can lose pending edits.
 
+## Shared settings
+
+Hexface routes its Xfconf imports through `hexface_core::config`. Use `Channel::shared` to share one background connection per session and channel, or `Channel::independent` for a separate observer. A base such as `/panel` scopes reads, edits and subscriptions to descendants. Both `size` and `/size` resolve to `/panel/size`. Each subscription coalesces changes since its previous snapshot.
+
+On the UI thread, retain a `Binding` and call `sync()` during updates. A check button submits changes automatically. Custom views call `change` on local edits and return false from their callback when the view is gone. Dropping or unbinding disconnects the control. RGBA values use four finite doubles from 0 to 1 including alpha.
+
+Use `XfconfChannel` for synchronous workers and command line tools. Both APIs keep missing values distinct from false, zero and empty strings. Typed reads use the supplied default for missing or incompatible properties. Integers require the exact width and sign. A string list requires an array containing only strings. For mixed scalar arrays use `Vec<XfconfValue>`. Named layouts validate every field in order before writing a single array.
+
+A live channel reports unavailability while loading or reconnecting. Edits return a receiver for the result. The worker checks the displayed value and provider before writing, then refreshes even after rejection. Xfconf has no atomic compare-and-set, so concurrent writers can still race. An interrupted edit can have taken effect on the old provider. Core never retries a write on a new owner. Explicitly supplied bus connections remain pinned.
+
 ## Build and try it
 
 From the Hexface repository root with the HexTk development SDK and libxml2 development files installed, run
@@ -49,6 +59,6 @@ cargo test --offline --locked -p hexface-core
 /usr/bin/python3 hexface-core/test_lifecycle.py target/debug
 ```
 
-The interoperability check needs Python with PyGObject, dbus-daemon, xfconf-query and xfconfd. Set `XFCONFD` if the reference daemon is installed outside the default Debian amd64 path. The check launches separate private buses and temporary profiles. The suites compare the interface and errors, race providers, observe two subscribers, reopen XML with xfconfd and exercise retry and shutdown. Rust tests advance the idle clock and inject write and rename failures.
+The private client test needs dbus-run-session, Python 3 and libxfconf. It checks controls, typed reads and a daemon restart with an edit pending. The interoperability check needs Python with PyGObject, dbus-daemon, xfconf-query and xfconfd. Set `XFCONFD` if the reference daemon is installed outside the default Debian amd64 path. The check launches separate private buses and temporary profiles. The suites compare the interface and errors, race providers, observe two subscribers, reopen XML with xfconfd and exercise retry and shutdown. Rust tests advance the idle clock and inject write and rename failures.
 
 See the [Core milestones](../reports/hexface-core-milestones.html) for the remaining work.

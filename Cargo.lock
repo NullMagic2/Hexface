@@ -127,6 +127,7 @@ name = "hexface"
 version = "0.5.0"
 dependencies = [
  "hex-toolkit",
+ "hexface-core",
  "serde_json",
 ]
 

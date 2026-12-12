@@ -545,17 +545,6 @@ impl View {
             .is_none_or(|t| t.elapsed() >= Duration::from_secs(1))
         {
             self.theme_check.set(Some(Instant::now()));
-            if let Ok(mut c) = XfconfChannel::connect_session("xsettings") {
-                match c.get("/Net/IconThemeName") {
-                    Ok(Some(XfconfValue::String(name))) => {
-                        let _ = theme.set_custom_theme(Some(&name));
-                    }
-                    Ok(None) => {
-                        let _ = theme.set_custom_theme(None);
-                    }
-                    _ => (),
-                }
-            }
             let _ = theme.rescan_if_needed();
         }
         if let Some(native) = self.window.widget().get_window() {

@@ -10,6 +10,7 @@ rust-version = "1.85"
 license = "LGPL-2.0-or-later"
 
 [dependencies]
+hexface-core = { path = "../../hexface-core" }
 hextk = { package = "hex-toolkit", version = "=0.5.0" }
 serde_json = "1.0"
 

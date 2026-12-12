@@ -1865,7 +1865,7 @@
     },
     "tools/build_hexface.py": {
       "path": "tools/build_hexface.py",
-      "sha256": "05ebe9b66c1486eac4a11edf903e7c3bbb8c8a6b0281ea744ab552e22a5cdbc0",
+      "sha256": "7a5fcaa907b2b3f7277c424146f98322a102ff441fda64cb889b7b3818f15e72",
       "anchors": [
         {
           "text": "def metadata():",
@@ -7645,7 +7645,7 @@
     },
     "reports/hex-desktop-milestones.json": {
       "path": "reports/hex-desktop-milestones.json",
-      "sha256": "995310c44d2098e07d60e3640c5a4b19c4e760538e4b7661d774a83c1f696e2b",
+      "sha256": "02d4a7db9374a57e98028feed9e46058dd1b395ced7e9f6fbdb652d3a34acfd0",
       "anchors": [
         {
           "text": "\"scope\":",
@@ -8911,11 +8911,51 @@
     },
     "hex-power_management/src/lib.rs": {
       "path": "hex-power_management/src/lib.rs",
-      "sha256": "3f096915cce7953474403364014c5f8f0c11e1132caa299b3c8bd9ef0a941a7a",
+      "sha256": "d773515afc7826458d3358387a5e928dbd1db174376c8b6b04ce3bcf81716e01",
       "anchors": [
         {
           "line": 45,
           "text": "pub fn read(address: &str) -> Result<Self, XfconfError> {"
+        }
+      ]
+    },
+    "hex-power_management/src/manager/mod.rs": {
+      "path": "hex-power_management/src/manager/mod.rs",
+      "sha256": "25a063b15e90794e32da1c38f3bac36d0cb477bc7700cc51bca3c036e45391f3",
+      "anchors": [
+        {
+          "line": 330,
+          "text": "pub fn serve(stop: impl Fn() -> bool) -> Result<(), Box<dyn std::error::Error>> {"
+        }
+      ]
+    },
+    "hex-power_management/src/manager/hardware.rs": {
+      "path": "hex-power_management/src/manager/hardware.rs",
+      "sha256": "9cdfe3b53304bb60d690dfd7b8294fa7311c0e53345db83a5a20f6588b9123ed",
+      "anchors": [
+        {
+          "line": 238,
+          "text": "pub fn read(bus: &mut Bus) -> io::Result<Self> {"
+        }
+      ]
+    },
+    "hex-power_management/src/manager/alerts.rs": {
+      "path": "hex-power_management/src/manager/alerts.rs",
+      "sha256": "1feb10fd16523f9e7b82382a64925747da6f567932e72690fde69b24360f214a",
+      "anchors": [
+        {
+          "line": 104,
+          "text": "pub fn update(&mut self, bus: &mut Bus, inv: &Inventory, policy: &Policy, enabled: bool) {"
+        }
+      ]
+    },
+    "hex-power_management/test_services.py": {
+      "path": "hex-power_management/test_services.py",
+      "sha256": "103b85baa5491acd3d4a5681d1339fbc13b668765c90709fb62ce723db51294b",
+      "anchors": [
+        {
+          "line": 513,
+          "text": "def exercise(buses):"
         }
       ]
     }
@@ -18200,24 +18240,49 @@
       "trigger": "A session changes power source, goes idle or requests sleep.",
       "expected": "Coordinate power, backlight, idle and locking policies across X11 and Wayland.",
       "edge_cases": "Handle missing devices, failed locks, service replacement and resume with a changed monitor layout.",
-      "status": "gap",
+      "status": "partial",
       "priority": "P1",
-      "rust_plan": "Implement PM01–PM48 in one Rust package. Keep power management and locking in separate processes.",
+      "rust_plan": "Continue with PM13–PM18 for brightness control. Keep the locker independent of the power daemon.",
       "rust_refs": [
         {
           "file": "hex-power_management/src/lib.rs",
           "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/mod.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/hardware.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/alerts.rs",
+          "anchor": 0
         }
       ],
       "acceptance": "Verify private service ownership, power changes, lock failure, monitor coverage, sleep, resume and rollback.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_services.py",
+          "anchor": 0
+        }
+      ],
       "depends_on": [
         "F01",
         "P20"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Two source releases are pinned. The shared reader covers 61 settings. Power and lock services remain to be ported."
+      "verification": "scoped-passed",
+      "comment": "12 of 48 goals complete. Power services, battery alerts and profiles are available. Backlight and locking remain.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --locked --offline -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug"
+        ],
+        "scope": "PM01–PM12 passed on private buses with temporary settings, simulated devices and mock power actions. No physical sleep, shutdown or lock was exercised."
+      }
     },
     {
       "id": "U07",
@@ -18268,7 +18333,7 @@
   ],
   "guidance": {
     "Implementation sequence": [
-      "1. Start U06 with private service ownership in PM01–PM06. Inventory U07 and U08 separately.",
+      "1. Continue U06 with PM13–PM18 for brightness control. Inventory U07 and U08 separately.",
       "2. Implement the Rust Wayland compositor and floating window manager in DP02–DP03. Reuse the existing snapping, scale and color policies in DP04–DP06.",
       "3. Move the panel, plugins and settings to native Wayland in DP07–DP08. Finish desktop consumers and session restore in DP09–DP10. Keep both login choices available.",
       "4. Integrate optional XWayland compatibility in XW01. Qualify X11, native Wayland and XWayland separately before promoting the Wayland login to the default."
@@ -18335,7 +18400,7 @@
     "weighting": "equal-per-contract",
     "testing_counts": false,
     "basis": "Coarse source-status implementation estimate, following the existing roadmap convention. Existing paths receive 100, partial paths 50 and missing/delegated/discovery paths 0. Test existence, execution, passing and parity verification do not affect the score.",
-    "denominator": "All 96 overview contracts, including filtered rows. U01–U05 are implemented in their recorded scope. U06 is planned. U07 and U08 still require discovery.",
+    "denominator": "All 96 overview contracts, including filtered rows. U06 counts as one partial contract. Its own report scores 48 goals individually.",
     "scope": "Percentages measure the recorded contract inventory, not engineering effort or certified upstream parity. Overall is weighted by contract count, not an average of matrix percentages."
   },
   "desktop_name": "Hexface",
@@ -18442,7 +18507,7 @@
       "U03 covers 48 goals. Private X11, native Wayland and nested XWayland checks earn no implementation credit.",
       "U04 covers 48 goals. M01–M08 passed scoped checks. M08 used installed HexTk +hexface7 with private X11, XWayland and Sway. Hardware and release qualification remain separate.",
       "U05 covers 927 source files. HC01–HC60 passed scoped checks with installed HexTk +hexface8. M10 used local ICE, Xvfb, fake system and locker services, and copied profiles on private buses. Native Wayland clipboard retention depends on the compositor. Testing earns no implementation credit.",
-      "U06 pins 578 source files in two verified archives. The settings reader passed private-bus checks. The services remain planned."
+      "U06 passed private service and simulated battery checks for PM01–PM12 using installed HexTk +hexface11."
     ],
     "scope": "The original session run covered 313 checks across 22 suites. Component reports document later checks separately. Notification checks used private X11, XWayland and Wayland sessions with HexTk +hexface7. Physical login and release qualification remain open."
   },
@@ -18474,7 +18539,7 @@
     }
   ],
   "presentation": {
-    "scoring_note": "93 of 96 contracts complete. U06 has 48 planned goals. U07 and U08 await discovery. Testing is excluded.",
+    "scoring_note": "93 complete contracts, one partial and two awaiting discovery. U06 has 12 of 48 goals implemented. Testing is excluded.",
     "summary_heading": "Original XFCE behavior inventory",
     "subtitle": "One Rust desktop with two supported login targets. Follow the X11 and native Wayland roadmap, then explore the original behavior contracts.",
     "focus_cards": [

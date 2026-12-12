@@ -6,9 +6,11 @@
   "session_component": "hexface-session/",
   "sdk": {
     "manifest": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/Cargo.toml",
-    "manifest_sha256": "29f6589695e57e9e25b0b3d12b023a2ff1b11326953d471c88f1f90c85aaec38",
-    "dependencies": "Both local packages resolve external Rust dependencies from the installed /usr/share/hextk/rust-vendor directory.",
-    "initial_unchanged_source_files_verified": 300
+    "manifest_sha256": "a41e8c13a5f529d6d8c2734c02344288d45996aa351626492bdde6f76926682b",
+    "dependencies": "All three workspace packages resolve external Rust dependencies from the installed /usr/share/hextk/rust-vendor directory.",
+    "initial_unchanged_source_files_verified": 300,
+    "checksum_manifest_sha256": "16a5e3132dc5d4dc2965e55a48d4122f7d5c5c22f22f0af24f794b35f76c1eef",
+    "package": "libhextk-dev 0.5.0-1+hexface11"
   },
   "build": {
     "command": "PATH=/usr/bin:/bin python3 tools/build_hexface.py",
@@ -45,7 +47,7 @@
     "session_percent": 100,
     "overview_contracts_implemented": 93,
     "overview_contracts_total": 96,
-    "overview_percent": 96.9,
+    "overview_percent": 97.4,
     "source_discovery_completed": [
       "U01",
       "U02",
@@ -59,8 +61,8 @@
       "U08"
     ],
     "source_discovery_percent": 75,
-    "component_matrix_implementation_percent": 62.5,
-    "overview_contracts_partial": 0
+    "component_matrix_implementation_percent": 68.75,
+    "overview_contracts_partial": 1
   },
   "limits": [
     "External Wayland compositors support managed native desktop sessions. The full Hexface panel and XSMP session manager require X11.",
@@ -495,13 +497,36 @@
       "source_files_verified": 578,
       "planned_contracts": 48,
       "milestones": 8,
-      "implementation_percent": 0,
-      "scope": "Verified release hashes, source inventory and the shared profile reader. Service behavior remains untested.",
+      "implementation_percent": 25,
+      "scope": "PM01–PM12 passed on private buses with temporary settings, simulated devices and mock power actions. No physical sleep, shutdown or lock was exercised.",
       "commands": [
-        "cargo test --offline --locked -p hex-power_management",
-        "python3 -B tools/build_hexface.py"
+        "python3 -B tools/build_hexface.py",
+        "cargo test --locked --offline -p hex-power_management",
+        "/usr/bin/python3 -B hex-power_management/test_services.py target/debug"
       ],
-      "cargo_lock_sha256": "efa9aee63b475a8dd2eb6c21a5912d93265399c70daf2e71a55f51a9671247b5"
+      "cargo_lock_sha256": "6dfffb37090468b1509833be1709067a72cced65ce86b593f46e47c14530c939",
+      "implemented_contracts": 12,
+      "source_commit": "c40ccb9af10ec9be2fa3d8d6b654fa95061491c8",
+      "sdk_package": "libhextk-dev 0.5.0-1+hexface11",
+      "build_profile": "Development profile with opt-level 2 for external dependencies, including HexTk.",
+      "demo_observations": "Xvfb showed the desktop, panel and WM. Both launchers exited successfully with the previously recorded panel frame and WM ownership warnings.",
+      "binaries": {
+        "hextk-desktop-session": "b86c1ed488f89f590dd4b6cacc3d800bb14bba5264b9a3a8e7104052de67a9c4",
+        "hextk-display-scaling": "a953247f194a2683dc77f45c2bc435ae15caee9e077e06e19a32bb822eaa1c46",
+        "hexface-session-logout": "4bd910d68e409f2d1b178df679372a5b39112b55a40cea8cd375541bd0143bdd",
+        "hexface-session-settings": "49cfcb5f390fbcf245e92e9b141789d81f21a64e35f7892ca987bcf3e0ca1022",
+        "hex-desktop": "9c3ce877de1d02129f2322d3b9beac726fbd579595fc7618ea0f4de1470383d5",
+        "hex-desktop-settings": "23249875716f3668bba96a9ea8b28f35b3b9cfdbe95dbbe037559f1495b7fdf4",
+        "hex-appfinder": "68b0d6b6164a0594ed5de26c0d801786c9366cedee1fb5cdf5135eb411895c6b",
+        "hexface-notifications": "3b09dd19924fd9829d70dadf76e2b53a254dc2ac3eca76255139c9304807be13",
+        "hexface-notifications-settings": "d2e9a8a6a9e1b6ae14cd14d02f783859911d1de4ee064560ea787b39d4568384",
+        "hexconf": "f14660cf1dd8ce4560dd3b1036c017e27a3dbcbb450a821db8919eb08edacc0d",
+        "hexconfd": "1d459d541ba5b48b236099c367537c7e0e345249bf51bdbe6a8e34ad79f9ca78",
+        "hexface-kiosk-query": "8f847e68668e323a7ca06fca2803d145fcf631d08e2fd1c15f8fc29a928f56e7",
+        "hex-power-manager": "bd6f2641ecd0053095bb5a1a7beca1f35437360a99cf7f7efac10b74fbb00a87"
+      },
+      "sdk_manifest_sha256": "a41e8c13a5f529d6d8c2734c02344288d45996aa351626492bdde6f76926682b",
+      "sdk_checksum_manifest_sha256": "16a5e3132dc5d4dc2965e55a48d4122f7d5c5c22f22f0af24f794b35f76c1eef"
     }
   },
   "historical_validation_note": "The original build hashes, 354 development acceptance passes and 22 relocation checks below predate the native menu/UI follow-up. They were not all rerun for that follow-up; current scoped checks are recorded separately."

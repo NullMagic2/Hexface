@@ -121,10 +121,11 @@
   },
   "implementation_credit_from_source_acquisition_or_testing": 0,
   "current_implementation": {
-    "implemented": 0,
+    "implemented": 12,
     "partial": 0,
-    "gap": 48,
-    "implementation_percent": 0
+    "gap": 36,
+    "implementation_percent": 25,
+    "source_commit": "c40ccb9af10ec9be2fa3d8d6b654fa95061491c8"
   },
   "files": [
     {

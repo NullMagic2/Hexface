@@ -4,7 +4,7 @@
   "hextk_version": "0.5.0",
   "hextk_git_head": "01a02d4ae0ebed9f44dfbe9918bf593cb1c1e4d1",
   "desktop_name": "hex-power_management",
-  "scope": "One Rust package with separate power and lock services planned for X11 and Wayland. The shared settings reader is available. No running provider has been replaced.",
+  "scope": "The opt-in power service handles shared settings, inhibitors, battery warnings and profiles. Screen locking and deployment remain planned.",
   "baseline": [
     {
       "id": "xfce4-power-manager",
@@ -182,7 +182,7 @@
     },
     "hex-power_management/src/lib.rs": {
       "path": "hex-power_management/src/lib.rs",
-      "sha256": "3f096915cce7953474403364014c5f8f0c11e1132caa299b3c8bd9ef0a941a7a",
+      "sha256": "d773515afc7826458d3358387a5e928dbd1db174376c8b6b04ce3bcf81716e01",
       "anchors": [
         {
           "line": 45,
@@ -824,6 +824,178 @@
       "package": "xfce4-power-manager",
       "relative_path": "src/xfpm-main.c",
       "url": "https://archive.xfce.org/src/xfce/xfce4-power-manager/4.20/xfce4-power-manager-4.20.1.tar.bz2"
+    },
+    "hex-power_management/src/manager/mod.rs": {
+      "path": "hex-power_management/src/manager/mod.rs",
+      "sha256": "25a063b15e90794e32da1c38f3bac36d0cb477bc7700cc51bca3c036e45391f3",
+      "anchors": [
+        {
+          "line": 88,
+          "text": "fn start() -> io::Result<Self> {"
+        },
+        {
+          "line": 330,
+          "text": "pub fn serve(stop: impl Fn() -> bool) -> Result<(), Box<dyn std::error::Error>> {"
+        },
+        {
+          "line": 125,
+          "text": "fn configuration(&mut self) {"
+        },
+        {
+          "line": 185,
+          "text": "fn system_events(&mut self) {"
+        },
+        {
+          "line": 70,
+          "text": "fn system_bus() -> io::Result<Bus> {"
+        },
+        {
+          "line": 215,
+          "text": "fn refresh(&mut self) -> io::Result<()> {"
+        },
+        {
+          "line": 267,
+          "text": "fn critical(&mut self, op: Op, automatic: bool) {"
+        }
+      ]
+    },
+    "hex-power_management/test_services.py": {
+      "path": "hex-power_management/test_services.py",
+      "sha256": "103b85baa5491acd3d4a5681d1339fbc13b668765c90709fb62ce723db51294b",
+      "anchors": [
+        {
+          "line": 291,
+          "text": "def ownership(buses,bus):"
+        },
+        {
+          "line": 273,
+          "text": "def contracts(bus):"
+        },
+        {
+          "line": 328,
+          "text": "def authorization(bus,f):"
+        },
+        {
+          "line": 349,
+          "text": "def settings(buses,bus,conf):"
+        },
+        {
+          "line": 311,
+          "text": "def inhibitors(buses,bus,signals):"
+        },
+        {
+          "line": 498,
+          "text": "def recovery(buses,bus,f):"
+        },
+        {
+          "line": 370,
+          "text": "def sources(bus,f,signals):"
+        },
+        {
+          "line": 417,
+          "text": "def critical(bus,f):"
+        },
+        {
+          "line": 464,
+          "text": "def profiles(bus,f):"
+        }
+      ]
+    },
+    "hex-power_management/src/manager/service.rs": {
+      "path": "hex-power_management/src/manager/service.rs",
+      "sha256": "ee503e4cfc8367e68adc15586db46a47086424fda1679f1ce040ba6708160803",
+      "anchors": [
+        {
+          "line": 135,
+          "text": "fn config(&mut self) -> B {"
+        },
+        {
+          "line": 208,
+          "text": "fn execute("
+        },
+        {
+          "line": 91,
+          "text": "fn acquire(&mut self, sender: &str, app: &str) -> io::Result<u32> {"
+        },
+        {
+          "line": 124,
+          "text": "pub fn lost(&mut self, bus: &mut Bus, sender: &str) -> io::Result<()> {"
+        }
+      ]
+    },
+    "hex-power_management/src/manager/policy.rs": {
+      "path": "hex-power_management/src/manager/policy.rs",
+      "sha256": "303d02f5e3abb2ca76ade455773b273b4d1e2082e1d99834fc7a090e1dfc028b",
+      "anchors": [
+        {
+          "line": 129,
+          "text": "pub fn capability(session: &mut Bus, system: Option<&mut Bus>, op: Op) -> (bool, bool) {"
+        },
+        {
+          "line": 139,
+          "text": "pub fn dispatch("
+        },
+        {
+          "line": 33,
+          "text": "pub fn read(p: &Profile) -> Result<Self, XfconfError> {"
+        }
+      ]
+    },
+    "hex-power_management/src/manager/hardware.rs": {
+      "path": "hex-power_management/src/manager/hardware.rs",
+      "sha256": "9cdfe3b53304bb60d690dfd7b8294fa7311c0e53345db83a5a20f6588b9123ed",
+      "anchors": [
+        {
+          "line": 238,
+          "text": "pub fn read(bus: &mut Bus) -> io::Result<Self> {"
+        },
+        {
+          "line": 97,
+          "text": "fn parse(path: String, data: &B) -> io::Result<Self> {"
+        },
+        {
+          "line": 223,
+          "text": "pub fn level(&self, threshold: u32) -> Level {"
+        },
+        {
+          "line": 147,
+          "text": "pub fn description(&self) -> String {"
+        },
+        {
+          "line": 61,
+          "text": "fn duration(seconds: Option<i64>) -> String {"
+        },
+        {
+          "line": 71,
+          "text": "fn icon(kind: u32, state: u32, percent: Option<u32>, present: bool) -> String {"
+        },
+        {
+          "line": 215,
+          "text": "pub fn level(percent: Option<u32>, threshold: u32) -> Level {"
+        },
+        {
+          "line": 301,
+          "text": "pub fn refresh("
+        }
+      ]
+    },
+    "hex-power_management/src/manager/alerts.rs": {
+      "path": "hex-power_management/src/manager/alerts.rs",
+      "sha256": "1feb10fd16523f9e7b82382a64925747da6f567932e72690fde69b24360f214a",
+      "anchors": [
+        {
+          "line": 104,
+          "text": "pub fn update(&mut self, bus: &mut Bus, inv: &Inventory, policy: &Policy, enabled: bool) {"
+        },
+        {
+          "line": 178,
+          "text": "pub fn due(&mut self) -> Option<Op> {"
+        },
+        {
+          "line": 188,
+          "text": "pub fn action(&mut self, msg: &BusMessage) -> Option<Op> {"
+        }
+      ]
     }
   },
   "behaviors": [
@@ -843,17 +1015,39 @@
           "anchor": 1
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/mod.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/mod.rs",
+          "anchor": 1
+        }
+      ],
       "trigger": "Start a session or launch a second instance",
       "expected": "Claim both power service names once and release both on shutdown.",
       "edge_cases": "Another power daemon owns only one of the names.",
       "rust_plan": "Acquire both bus names without queueing and unwind partial registration on error.",
       "acceptance": "Start two daemons and deny the second name. Check for leaked ownership.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_services.py",
+          "anchor": 0
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Claim both power service names once and release both on shutdown."
+      "comment": "The daemon claims both bus names together. A conflicting owner leaves both original services intact.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --locked --offline -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug"
+        ],
+        "scope": "PM01–PM12 passed on private buses with temporary settings, simulated devices and mock power actions. No physical sleep, shutdown or lock was exercised."
+      }
     },
     {
       "id": "PM02",
@@ -873,17 +1067,39 @@
           "anchor": 3
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/service.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/service.rs",
+          "anchor": 1
+        }
+      ],
       "trigger": "Query capabilities or restart the service",
       "expected": "Expose manager configuration, version, restart and quit through the original D-Bus interface.",
       "edge_cases": "A requester disconnects during restart.",
       "rust_plan": "Bind manager handlers to the unique owner and encode the original response signatures.",
       "acceptance": "Compare method signatures and restart with a client connected.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_services.py",
+          "anchor": 1
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Expose manager configuration, version, restart and quit through the original D-Bus interface."
+      "comment": "Clients can query settings and version, quit or restart. Restart retires old cookies and opens a new connection.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --locked --offline -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug"
+        ],
+        "scope": "PM01–PM12 passed on private buses with temporary settings, simulated devices and mock power actions. No physical sleep, shutdown or lock was exercised."
+      }
     },
     {
       "id": "PM03",
@@ -905,8 +1121,12 @@
       ],
       "rust_refs": [
         {
-          "file": "hexface-core/src/services/power.rs",
+          "file": "hex-power_management/src/manager/policy.rs",
           "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/policy.rs",
+          "anchor": 1
         }
       ],
       "trigger": "An application queries power status or requests sleep",
@@ -914,11 +1134,24 @@
       "edge_cases": "A capability expires before dispatch.",
       "rust_plan": "Route capability queries through Core and delegate authorized actions to the session manager.",
       "acceptance": "Change permissions between a query and a simulated request.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_services.py",
+          "anchor": 2
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Publish power source and permission checks. Recheck authorization before every action."
+      "comment": "Each request checks the current power authority and session permissions before dispatch.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --locked --offline -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug"
+        ],
+        "scope": "PM01–PM12 passed on private buses with temporary settings, simulated devices and mock power actions. No physical sleep, shutdown or lock was exercised."
+      }
     },
     {
       "id": "PM04",
@@ -940,6 +1173,14 @@
       ],
       "rust_refs": [
         {
+          "file": "hex-power_management/src/manager/mod.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hex-power_management/src/manager/policy.rs",
+          "anchor": 2
+        },
+        {
           "file": "hex-power_management/src/lib.rs",
           "anchor": 0
         }
@@ -949,11 +1190,24 @@
       "edge_cases": "Two lock preferences disagree or a value has the wrong type.",
       "rust_plan": "Feed both channel subscriptions into the profile reader and retain the last valid revision.",
       "acceptance": "Edit, reset and lock values on both channels. Restart the provider mid-edit.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_services.py",
+          "anchor": 3
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "hextk-extension",
-      "comment": "Follow both Xfconf channels and preserve unknown values, defaults and administrator locks."
+      "comment": "Both channels update live. Invalid settings pause automatic actions and preserve the last valid preferences.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --locked --offline -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug"
+        ],
+        "scope": "PM01–PM12 passed on private buses with temporary settings, simulated devices and mock power actions. No physical sleep, shutdown or lock was exercised."
+      }
     },
     {
       "id": "PM05",
@@ -973,17 +1227,39 @@
           "anchor": 1
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/service.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hex-power_management/src/manager/service.rs",
+          "anchor": 3
+        }
+      ],
       "trigger": "A client requests temporary protection from idle sleep",
       "expected": "Track inhibitors by cookie and owner. Remove the correct requests on release or disconnect.",
       "edge_cases": "A client sends an expired cookie twice.",
       "rust_plan": "Index pending inhibitors by caller and track changes to each unique bus name.",
       "acceptance": "Use overlapping requests from two clients and disconnect one.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_services.py",
+          "anchor": 4
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Track inhibitors by cookie and owner. Remove the correct requests on release or disconnect."
+      "comment": "Each inhibitor belongs to its caller. Disconnecting releases that caller’s cookies together.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --locked --offline -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug"
+        ],
+        "scope": "PM01–PM12 passed on private buses with temporary settings, simulated devices and mock power actions. No physical sleep, shutdown or lock was exercised."
+      }
     },
     {
       "id": "PM06",
@@ -1005,17 +1281,39 @@
           "anchor": 0
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/mod.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hex-power_management/src/manager/mod.rs",
+          "anchor": 4
+        }
+      ],
       "trigger": "The system bus or a watched service changes owner",
       "expected": "Discard obsolete subscriptions and refresh capabilities when the provider returns.",
       "edge_cases": "A delayed callback arrives from an obsolete owner.",
       "rust_plan": "Rebuild proxies and subscriptions when a provider changes identity.",
       "acceptance": "Replace the service while requests are pending. Check for duplicate signals.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_services.py",
+          "anchor": 5
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Discard obsolete subscriptions and refresh capabilities when the provider returns."
+      "comment": "Owner changes trigger fresh queries. A system bus restart rebuilds subscriptions and drops stale devices.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --locked --offline -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug"
+        ],
+        "scope": "PM01–PM12 passed on private buses with temporary settings, simulated devices and mock power actions. No physical sleep, shutdown or lock was exercised."
+      }
     },
     {
       "id": "PM07",
@@ -1035,17 +1333,39 @@
           "anchor": 3
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/hardware.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/hardware.rs",
+          "anchor": 1
+        }
+      ],
       "trigger": "A power device appears or disappears",
       "expected": "Enumerate supplies and peripherals and track live device changes without duplicates.",
       "edge_cases": "A device disappears while its details are loading.",
       "rust_plan": "Key device snapshots by object path and subscribe before taking the first inventory.",
       "acceptance": "Remove and reattach an external battery during initial enumeration.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_services.py",
+          "anchor": 6
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Enumerate supplies and peripherals and track live device changes without duplicates."
+      "comment": "UPower snapshots deduplicate device paths. An interrupted enumeration retries without triggering a power action.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --locked --offline -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug"
+        ],
+        "scope": "PM01–PM12 passed on private buses with temporary settings, simulated devices and mock power actions. No physical sleep, shutdown or lock was exercised."
+      }
     },
     {
       "id": "PM08",
@@ -1065,17 +1385,39 @@
           "anchor": 5
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/mod.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hex-power_management/src/manager/hardware.rs",
+          "anchor": 2
+        }
+      ],
       "trigger": "The charger connects or disconnects",
       "expected": "Update the active power source and select its policy exactly once per transition.",
       "edge_cases": "A machine has no battery or multiple power supplies.",
       "rust_plan": "Select policy from the latest UPower state and coalesce repeated reports.",
       "acceptance": "Replay repeated AC signals and systems without batteries.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_services.py",
+          "anchor": 6
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Update the active power source and select its policy exactly once per transition."
+      "comment": "A source change updates policy once. Repeated events and a missing battery do not trigger extra actions.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --locked --offline -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug"
+        ],
+        "scope": "PM01–PM12 passed on private buses with temporary settings, simulated devices and mock power actions. No physical sleep, shutdown or lock was exercised."
+      }
     },
     {
       "id": "PM09",
@@ -1095,17 +1437,43 @@
           "anchor": 0
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/hardware.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hex-power_management/src/manager/hardware.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hex-power_management/src/manager/hardware.rs",
+          "anchor": 5
+        }
+      ],
       "trigger": "A device reports charge, state or time remaining",
       "expected": "Show device type, charge, icon and estimated duration. Handle missing estimates.",
       "edge_cases": "A device reports stale estimates or zero capacity.",
       "rust_plan": "Map charge states to localized descriptions, icons and optional duration estimates.",
       "acceptance": "Compare charging, discharging, unknown and fully charged devices.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_services.py",
+          "anchor": 6
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Show device type, charge, icon and estimated duration. Handle missing estimates."
+      "comment": "The device list shows charge, state, icon and estimated duration. Missing estimates remain unknown.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --locked --offline -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug"
+        ],
+        "scope": "PM01–PM12 passed on private buses with temporary settings, simulated devices and mock power actions. No physical sleep, shutdown or lock was exercised."
+      }
     },
     {
       "id": "PM10",
@@ -1126,17 +1494,39 @@
           "anchor": 2
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/alerts.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/hardware.rs",
+          "anchor": 6
+        }
+      ],
       "trigger": "Battery charge crosses a warning threshold",
       "expected": "Send the appropriate alert and suppress duplicates until the battery recovers.",
       "edge_cases": "Repeated threshold crossings could flood the user with alerts.",
       "rust_plan": "Track per-device charge transitions and replace active notifications by device ID.",
       "acceptance": "Replay threshold crossings with multiple batteries and notifications disabled.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_services.py",
+          "anchor": 6
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Send the appropriate alert and suppress duplicates until the battery recovers."
+      "comment": "Warnings follow discharge episodes. System and peripheral alerts remain separate and respect user preferences.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --locked --offline -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug"
+        ],
+        "scope": "PM01–PM12 passed on private buses with temporary settings, simulated devices and mock power actions. No physical sleep, shutdown or lock was exercised."
+      }
     },
     {
       "id": "PM11",
@@ -1156,17 +1546,43 @@
           "anchor": 6
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/mod.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hex-power_management/src/manager/alerts.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hex-power_management/src/manager/alerts.rs",
+          "anchor": 2
+        }
+      ],
       "trigger": "Remaining charge requires immediate action",
       "expected": "Apply the configured critical action and handle unavailable actions or restored AC power.",
       "edge_cases": "The machine returns to mains power while the prompt is visible.",
       "rust_plan": "Recheck charge and action availability before presenting or dispatching a critical response.",
       "acceptance": "Inject low-battery events and reconnect power before the action completes.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_services.py",
+          "anchor": 7
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Apply the configured critical action and handle unavailable actions or restored AC power."
+      "comment": "A critical action rechecks charge, settings and permissions. Restoring AC cancels a pending request.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --locked --offline -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug"
+        ],
+        "scope": "PM01–PM12 passed on private buses with temporary settings, simulated devices and mock power actions. No physical sleep, shutdown or lock was exercised."
+      }
     },
     {
       "id": "PM12",
@@ -1186,17 +1602,35 @@
           "anchor": 0
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/hardware.rs",
+          "anchor": 7
+        }
+      ],
       "trigger": "Available performance profiles or power sources change",
       "expected": "Select the configured profile for each power source when the provider offers it.",
       "edge_cases": "The selected profile is unavailable or temporarily inhibited.",
       "rust_plan": "Watch the profile service and rematch preferences when its advertised options change.",
       "acceptance": "Remove the preferred profile, deny a change and restart the profile service.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_services.py",
+          "anchor": 8
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Select the configured profile for each power source when the provider offers it."
+      "comment": "AC and battery preferences follow available profiles. Profile holds defer a change and denied writes do not loop.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --locked --offline -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug"
+        ],
+        "scope": "PM01–PM12 passed on private buses with temporary settings, simulated devices and mock power actions. No physical sleep, shutdown or lock was exercised."
+      }
     },
     {
       "id": "PM13",
@@ -2379,11 +2813,11 @@
     "summary_heading": "Implementation by milestone",
     "section_label": "Milestone",
     "search_placeholder": "Try PM01, battery, brightness, lock, resume…",
-    "scoring_note": "48 goals across 8 milestones. Source discovery and testing earn no implementation credit.",
+    "scoring_note": "12 of 48 goals implemented. M01 and M02 are complete. Testing earns no implementation credit.",
     "focus_cards": [
       {
         "area": "M01 · Service ownership and shared settings",
-        "description": "Start with service ownership and settings on a private bus."
+        "description": "Inspect service ownership, settings and power permissions."
       },
       {
         "area": "M06 · Locking and authentication",
@@ -2398,7 +2832,7 @@
   "guidance": {
     "Package layout and first deliverable": [
       "Build hex-power_management as one Rust package with independent power and screen lock processes. Keep the active desktop providers in place during development.",
-      "Start with PM01–PM06 using a private session bus and simulated system services. Keep power and lock tests isolated from the host."
+      "Next, implement brightness and backlight control in PM13–PM18. Keep hardware tests isolated from the host."
     ],
     "Shared settings and services": [
       "The library reads 42 power and 19 saver settings defined by the original headers. Compare lock preferences without changing either channel.",
@@ -2415,15 +2849,16 @@
   },
   "validation_summary": {
     "date": "2026-12-12",
-    "scope": "Verified release hashes, source inventory and the shared profile reader. Service behavior remains untested.",
+    "scope": "PM01–PM12 passed on private buses with temporary settings, simulated devices and mock power actions. No physical sleep, shutdown or lock was exercised.",
     "testing_counts": false,
     "implementation_credit_from_validation": 0,
-    "passed_scenarios": 0,
+    "passed_scenarios": 12,
     "failed_scenarios": 0,
     "suites": {},
     "checks": [
-      "Compared extracted files with both upstream archives.",
-      "Read conflicting sleep preferences and unknown keys through Core on a private bus."
+      "Verified both release archives and 578 source files.",
+      "Checked ownership, restart, authorization, settings, inhibitor cleanup and provider recovery on private buses.",
+      "Simulated device removal, source changes, alerts, critical actions, profile restrictions and provider replacement."
     ]
   }
 }

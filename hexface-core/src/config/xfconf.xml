@@ -1,0 +1,51 @@
+<node name="/org/xfce/Xfconf">
+  <interface name="org.xfce.Xfconf">
+    <method name="SetProperty">
+      <arg direction="in" name="channel" type="s" />
+      <arg direction="in" name="property" type="s" />
+      <arg direction="in" name="value" type="v" />
+    </method>
+    <method name="GetProperty">
+      <arg direction="in" name="channel" type="s" />
+      <arg direction="in" name="property" type="s" />
+      <arg direction="out" name="value" type="v" />
+    </method>
+    <method name="GetAllProperties">
+      <arg direction="in" name="channel" type="s" />
+      <arg direction="in" name="property_base" type="s" />
+      <arg direction="out" name="properties" type="a{sv}" />
+    </method>
+    <method name="PropertyExists">
+      <arg direction="in" name="channel" type="s" />
+      <arg direction="in" name="property" type="s" />
+      <arg direction="out" name="exists" type="b" />
+    </method>
+    <method name="ResetProperty">
+      <arg direction="in" name="channel" type="s" />
+      <arg direction="in" name="property" type="s" />
+      <arg direction="in" name="recursive" type="b" />
+    </method>
+    <method name="ListChannels">
+      <arg direction="out" name="channels" type="as" />
+    </method>
+    <method name="IsPropertyLocked">
+      <arg direction="in" name="channel" type="s" />
+      <arg direction="in" name="property" type="s" />
+      <arg direction="out" name="locked" type="b" />
+    </method>
+    <signal name="PropertyChanged">
+      <arg name="channel" type="s" />
+      <arg name="property" type="s" />
+      <arg name="value" type="v" />
+    </signal>
+    <signal name="PropertyRemoved">
+      <arg name="channel" type="s" />
+      <arg name="property" type="s" />
+    </signal>
+  </interface>
+  <interface name="org.freedesktop.DBus.Introspectable">
+    <method name="Introspect">
+      <arg name="xml_data" direction="out" type="s" />
+    </method>
+  </interface>
+</node>

@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 APPLICATION = ROOT / "apps/hexface"
 VENDOR = Path("/usr/share/hextk/rust-vendor").resolve()
 SDK_MANIFEST = VENDOR / "hex-toolkit-0.5.0/Cargo.toml"
-BINARIES = ("hextk-desktop-session", "hextk-display-scaling", "hexface-session-logout", "hexface-session-settings", "hex-desktop", "hex-desktop-settings", "hex-appfinder", "hexface-notifications", "hexface-notifications-settings")
+BINARIES = ("hextk-desktop-session", "hextk-display-scaling", "hexface-session-logout", "hexface-session-settings", "hex-desktop", "hex-desktop-settings", "hex-appfinder", "hexface-notifications", "hexface-notifications-settings", "hexconf", "hexconfd")
 
 
 def metadata():
@@ -24,9 +24,10 @@ def metadata():
     sdk = [package for package in data["packages"] if package["name"] == "hex-toolkit"]
     if len(sdk) != 1 or Path(sdk[0]["manifest_path"]).resolve() != SDK_MANIFEST:
         raise SystemExit("Hexface must resolve hex-toolkit from the installed libhextk-dev package")
+    local = {"hexface": APPLICATION / "Cargo.toml", "hexface-core": ROOT / "hexface-core/Cargo.toml"}
     for package in data["packages"]:
         path = Path(package["manifest_path"]).resolve()
-        if package["name"] != "hexface" and not path.is_relative_to(VENDOR):
+        if local.get(package["name"]) != path and not path.is_relative_to(VENDOR):
             raise SystemExit(f"dependency outside installed development package: {path}")
     return data
 
@@ -60,7 +61,7 @@ def main():
     args = parser.parse_args()
     data = metadata()
     inputs = prepare_sdk_cache(data)
-    command = ["cargo", "check" if args.check else "build", "--offline", "--locked", "--lib", "--bins"]
+    command = ["cargo", "check" if args.check else "build", "--offline", "--locked", "--workspace", "--lib", "--bins"]
     if args.release:
         command.append("--release")
     print("Building against the installed HexTk SDK. After an SDK update, the first build can take several minutes; later launches reuse it.", flush=True)

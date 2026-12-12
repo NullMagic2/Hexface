@@ -1,10 +1,10 @@
 # Module: hexface.workspace
 # Purpose: Build Hexface components against the installed HexTk development SDK.
 # Created: 2026-12-09
-# Architecture: Application services share one SDK-backed Rust package.
+# Architecture: Application services share the installed SDK across workspace packages.
 [workspace]
-members = ["apps/hexface"]
-default-members = ["apps/hexface"]
+members = ["apps/hexface", "hexface-core"]
+default-members = ["apps/hexface", "hexface-core"]
 resolver = "3"
 
 [profile.dev]

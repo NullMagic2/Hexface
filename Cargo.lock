@@ -131,6 +131,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "hexface-core"
+version = "0.5.0"
+dependencies = [
+ "hex-toolkit",
+]
+
+[[package]]
 name = "indexmap"
 version = "1.9.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"

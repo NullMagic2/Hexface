@@ -33,6 +33,8 @@ The build wrapper invalidates cached SDK artifacts when an installed source revi
 
 The build produces the desktop/session host, display-scaling controller, session logout utility, session settings utility, desktop settings utility, and standalone `hex-desktop`, [`hex-appfinder`](hex-appfinder/README.md) and [`hexface-notifications`](hexface-notifications/README.md) executables. Use `hexface-notifications-settings` to manage alerts and browse history. The `hextk-desktop-session` command name is retained for launcher compatibility.
 
+The [Core package](hexface-core/README.md) also builds `hexconf` and `hexconfd`. Use the in-memory service only on a private session bus. It discards settings on exit.
+
 The standalone `hex-desktop` component executes reload, wallpaper-next, desktop-menu,
 window-list, arrange, debug and quit commands. Its native action profile is separate
 from scaling: `--config /path/scales.json` uses `/path/scales.hex-desktop.json` for
@@ -101,6 +103,7 @@ These views cover session preferences, saved sessions, application autostart, an
 | Folder | Responsibility |
 | --- | --- |
 | `hex-appfinder/` | Application finder, compact Run mode and session bus service |
+| [`hexface-core/`](hexface-core/README.md) | Shared Rust library, temporary Xfconf service and headless settings reader |
 | [`hexface-notifications/`](hexface-notifications/README.md) | X11 and Wayland alerts, notification history, settings and panel indicator |
 | `hex-desktop/` | Desktop-only process, command service, X11 ownership and native Wayland background/output adapters |
 | `hexface-session/` | Native session authority, application protocols, startup, save/restore, system policy, settings, capabilities, and deployment |

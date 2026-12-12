@@ -556,17 +556,7 @@ impl Drop for Client {
     }
 }
 pub fn cache_paths(home: &Path, cache: &Path, flavor: &str, uri: &str) -> io::Result<[PathBuf; 2]> {
-    if !["normal", "large", "x-large", "xx-large"].contains(&flavor)
-        || !home.is_absolute()
-        || !cache.is_absolute()
-    {
-        return Err(bad("Thumbnail cache roots/flavor"));
-    }
-    let name = format!("{}.png", md5(uri.as_bytes()));
-    Ok([
-        cache.join("thumbnails").join(flavor).join(&name),
-        home.join(".thumbnails").join(flavor).join(name),
-    ])
+    hexface_core::utils::files::cache_paths(home, cache, flavor, uri)
 }
 fn cached(
     home: &Path,
@@ -621,53 +611,6 @@ fn cached(
     }
     Ok((path.clone(), stamp, target, pixels))
 }
-/// RFC 1321 MD5 identifies thumbnail filenames; it is not used as an integrity primitive.
 pub fn md5(input: &[u8]) -> String {
-    let mut bytes = input.to_vec();
-    let bits = (bytes.len() as u64).wrapping_mul(8);
-    bytes.push(128);
-    while bytes.len() % 64 != 56 {
-        bytes.push(0);
-    }
-    bytes.extend(bits.to_le_bytes());
-    let mut h = [0x67452301u32, 0xefcdab89, 0x98badcfe, 0x10325476];
-    let shifts = [
-        [7, 12, 17, 22],
-        [5, 9, 14, 20],
-        [4, 11, 16, 23],
-        [6, 10, 15, 21],
-    ];
-    for block in bytes.chunks_exact(64) {
-        let mut words = [0u32; 16];
-        for (i, w) in words.iter_mut().enumerate() {
-            *w = u32::from_le_bytes(block[i * 4..i * 4 + 4].try_into().unwrap());
-        }
-        let [mut a, mut b, mut c, mut d] = h;
-        for i in 0..64 {
-            let (f, g) = match i {
-                0..=15 => ((b & c) | (!b & d), i),
-                16..=31 => ((d & b) | (!d & c), (5 * i + 1) % 16),
-                32..=47 => (b ^ c ^ d, (3 * i + 5) % 16),
-                _ => (c ^ (b | !d), (7 * i) % 16),
-            };
-            let k = (((i + 1) as f64).sin().abs() * 4294967296.0).floor() as u32;
-            let n = b.wrapping_add(
-                a.wrapping_add(f)
-                    .wrapping_add(k)
-                    .wrapping_add(words[g])
-                    .rotate_left(shifts[i / 16][i % 4]),
-            );
-            a = d;
-            d = c;
-            c = b;
-            b = n;
-        }
-        for (i, v) in [a, b, c, d].into_iter().enumerate() {
-            h[i] = h[i].wrapping_add(v);
-        }
-    }
-    h.into_iter()
-        .flat_map(u32::to_le_bytes)
-        .map(|b| format!("{b:02x}"))
-        .collect()
+    hexface_core::utils::files::md5(input)
 }

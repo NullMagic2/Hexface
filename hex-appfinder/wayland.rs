@@ -526,20 +526,8 @@ impl Host {
                 _ => std::env::var(key).ok(),
             })?
         };
-        cmd.env_remove("DISPLAY")
-            .env_remove("DESKTOP_STARTUP_ID")
-            .env_remove("XDG_ACTIVATION_TOKEN");
-        if let Some(receipt) = receipt {
-            if let Some(token) = self.client.launch_token(receipt)? {
-                cmd.env("XDG_ACTIVATION_TOKEN", token);
-            }
-        }
-        let mut child = cmd.spawn()?;
-        let _ = std::thread::Builder::new()
-            .name("finder-launch".into())
-            .spawn(move || {
-                let _ = child.wait();
-            });
+        let context = hexface_core::utils::launch::Startup::wayland(&mut self.client, receipt)?;
+        hexface_core::utils::launch::spawn(&mut cmd, context, None)?;
         if !edit {
             let saved = match id {
                 Some(id) => storage::record(id, search::now()),

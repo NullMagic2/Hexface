@@ -848,6 +848,10 @@ Exec=record second %c
     def type_in(value):
         keys("ctrl+l", "BackSpace")
         run("xdotool", "type", "--delay", "0", value)
+        # The X event queue can outlive xdotool. Submit only after the
+        # finder has consumed the complete query, even on slower builds.
+        wait_for(lambda: any(widget(name).get("text") == value
+                             for name in ("application-search", "run-command")), daemon)
 
     def click(name, button="1"):
         x, y, w, h = wait_for(lambda: widget(name).get("bounds"), daemon)

@@ -1266,128 +1266,31 @@ pub fn launch_plan(
             action: action.map(str::to_owned),
         });
     }
-    let args = parse_exec(exec.ok_or_else(|| invalid("missing Exec"))?)
-        .map_err(|_| invalid("Exec quoting"))?;
-    let mut codes = Vec::new();
-    for arg in &args {
-        let mut chars = arg.chars();
-        while let Some(c) = chars.next() {
-            if c == '%' {
-                let code = chars.next().ok_or_else(|| invalid("trailing Exec field"))?;
-                if "fFuU".contains(code) {
-                    codes.push(code);
-                } else if !"%ickdDnNvm".contains(code) {
-                    return Err(invalid("invalid Exec field"));
-                }
-            }
-        }
-    }
-    if codes.len() > 1 {
-        return Err(invalid("multiple operand fields"));
-    }
-    if !uris.is_empty() && codes.is_empty() {
-        return Err(invalid("launcher does not accept file/URI operands"));
-    }
-    let inputs = if matches!(codes.first(), Some('f' | 'u')) && !uris.is_empty() {
-        uris.iter().map(|s| vec![s.clone()]).collect::<Vec<_>>()
-    } else {
-        vec![uris.to_vec()]
+    use hexface_core::utils::desktop::{Exec, Fields};
+    let parsed = Exec::parse(exec.ok_or_else(|| invalid("missing Exec"))?)?;
+    let fields = Fields {
+        uris,
+        icon: app.icon.as_deref(),
+        name: Some(&app.name),
+        location: app.path.to_str(),
     };
-    let mut commands = Vec::new();
-    for inputs in inputs {
-        let mut argv = Vec::new();
-        for token in &args {
-            if token == "%F" || token == "%U" {
-                for uri in &inputs {
-                    argv.push(if token == "%F" {
-                        local_operand(uri)?
-                    } else {
-                        uri.clone()
-                    });
-                }
-                continue;
-            }
-            if token == "%i" {
-                if let Some(icon) = &app.icon {
-                    argv.extend(["--icon".into(), icon.clone()]);
-                }
-                continue;
-            }
-            let mut value = String::new();
-            let mut chars = token.chars();
-            let mut removed = false;
-            while let Some(c) = chars.next() {
-                if c != '%' {
-                    value.push(c);
-                    continue;
-                }
-                match chars.next().ok_or_else(|| invalid("Exec field"))? {
-                    '%' => value.push('%'),
-                    'c' => value.push_str(&app.name),
-                    'k' => value.push_str(
-                        app.path
-                            .to_str()
-                            .ok_or_else(|| invalid("desktop-file path"))?,
-                    ),
-                    'f' | 'u' if inputs.is_empty() => removed = true,
-                    'f' => value.push_str(&local_operand(&inputs[0])?),
-                    'u' => value.push_str(&inputs[0]),
-                    'F' | 'U' | 'i' => {
-                        return Err(invalid("multi-value Exec fields must be standalone"));
-                    }
-                    'd' | 'D' | 'n' | 'N' | 'v' | 'm' => removed = true,
-                    _ => return Err(invalid("Exec field")),
-                }
-            }
-            if !removed || !value.is_empty() {
-                argv.push(value);
-            }
-        }
-        if argv.first().is_none_or(|s| s.is_empty()) {
-            return Err(invalid("empty Exec program"));
-        }
-        commands.push(CommandPlan {
+    let commands = parsed
+        .launch_plans(&fields)?
+        .into_iter()
+        .map(|argv| CommandPlan {
             argv,
             directory: app.directory.clone(),
             terminal: app.terminal,
-        });
-    }
+        })
+        .collect();
     Ok(LaunchPlan::Commands(commands))
 }
-fn local_operand(uri: &str) -> io::Result<String> {
-    let path =
-        file_uri_path(uri).ok_or_else(|| invalid("file operand requires a local file URI"))?;
-    let path = path
-        .to_str()
-        .filter(|p| !p.contains('\0'))
-        .ok_or_else(|| invalid("file operand encoding"))?;
-    Ok(path.into())
-}
 
-/// Wrap a checked argv with an available terminal, using the caller's selected PATH resolver.
 pub fn terminal_argv(
-    mut argv: Vec<String>,
-    mut resolve: impl FnMut(&str) -> Option<PathBuf>,
+    argv: Vec<String>,
+    resolve: impl FnMut(&str) -> Option<PathBuf>,
 ) -> io::Result<Vec<String>> {
-    let terminal = [
-        ("xdg-terminal-exec", None),
-        ("xfce4-terminal", Some("-x")),
-        ("x-terminal-emulator", Some("-e")),
-        ("xterm", Some("-e")),
-    ]
-    .into_iter()
-    .find_map(|(name, flag)| resolve(name).map(|path| (path, flag)))
-    .ok_or_else(|| invalid("terminal unavailable"))?;
-    let mut prefix = vec![
-        terminal
-            .0
-            .to_str()
-            .ok_or_else(|| invalid("terminal path encoding"))?
-            .to_owned(),
-    ];
-    prefix.extend(terminal.1.map(str::to_owned));
-    prefix.append(&mut argv);
-    Ok(prefix)
+    hexface_core::utils::desktop::terminal_argv(argv, resolve)
 }
 
 pub fn execute_plan(plan: LaunchPlan, display: &str) -> io::Result<()> {
@@ -1419,25 +1322,16 @@ fn execute_plan_platform(
                 if plan.terminal {
                     argv = terminal_argv(argv, find_program)?;
                 }
-                let mut command = std::process::Command::new(&argv[0]);
-                command.args(&argv[1..]);
-                if let Some(display) = display {
-                    command.env("DISPLAY", display);
-                } else {
-                    command.env_remove("DISPLAY").env_remove("XAUTHORITY");
-                }
-                if let Some(time) = time {
-                    command.env("DESKTOP_STARTUP_ID", format!("_TIME{time}"));
-                }
-                if let Some(directory) = plan.directory {
-                    command.current_dir(directory);
-                }
-                let mut child = command.spawn()?;
-                std::thread::Builder::new()
-                    .name("hexface-launcher-reaper".into())
-                    .spawn(move || {
-                        let _ = child.wait();
-                    })?;
+                use hexface_core::utils::launch::{self, Startup};
+                let mut command = launch::command(&argv, plan.directory.as_deref())?;
+                let context = match display {
+                    Some(display) => Startup::X11 {
+                        display: display.into(),
+                        id: time.map(|t| format!("_TIME{t}")),
+                    },
+                    None => Startup::Wayland { token: None },
+                };
+                launch::spawn(&mut command, context, None)?;
             }
         }
         LaunchPlan::Bus { name, uris, action } => {
@@ -1527,27 +1421,10 @@ fn parse_ini(bytes: &[u8]) -> io::Result<BTreeMap<String, BTreeMap<String, Strin
     Ok(groups)
 }
 fn desktop_unescape(value: &str) -> io::Result<String> {
-    let mut result = String::new();
-    let mut chars = value.chars();
-    while let Some(c) = chars.next() {
-        if c != '\\' {
-            result.push(c);
-            continue;
-        }
-        match chars.next() {
-            Some('s') => result.push(' '),
-            Some('n') => result.push('\n'),
-            Some('t') => result.push('\t'),
-            Some('r') => result.push('\r'),
-            Some('\\') => result.push('\\'),
-            Some(c) => {
-                result.push('\\');
-                result.push(c);
-            }
-            None => return Err(invalid("desktop entry escape")),
-        }
+    if value.bytes().rev().take_while(|b| *b == b'\\').count() % 2 != 0 {
+        return Err(invalid("desktop entry escape"));
     }
-    Ok(result)
+    Ok(hexface_core::utils::desktop::unescape_value(value))
 }
 pub(crate) fn localized(
     values: &BTreeMap<String, String>,
@@ -1622,86 +1499,5 @@ pub(crate) fn parse_arguments(
     command: &str,
     lookup: Option<&dyn Fn(&str) -> Option<String>>,
 ) -> io::Result<Vec<String>> {
-    let mut args = Vec::new();
-    let mut value = String::new();
-    let mut quote = None;
-    let mut escaped = false;
-    let mut started = false;
-    let mut chars = command.chars().peekable();
-    let mut budget = 1024usize * 1024;
-    while let Some(c) = chars.next() {
-        if c == '\0' {
-            return Err(invalid("Exec NUL"));
-        }
-        if escaped {
-            value.push(c);
-            escaped = false;
-            started = true;
-            continue;
-        }
-        if c == '\\' && quote != Some('\'') {
-            escaped = true;
-            started = true;
-            continue;
-        }
-        if let Some(lookup) = lookup.filter(|_| quote != Some('\'')) {
-            let home =
-                c == '~' && !started && chars.peek().is_none_or(|v| *v == '/' || v.is_whitespace());
-            if home
-                || (c == '$'
-                    && chars
-                        .peek()
-                        .is_some_and(|v| *v == '{' || *v == '_' || v.is_ascii_alphabetic()))
-            {
-                let mut name = String::new();
-                if home {
-                    name.push_str("HOME");
-                } else {
-                    let braced = chars.next_if_eq(&'{').is_some();
-                    while let Some(ch) = chars.next_if(|v| *v == '_' || v.is_ascii_alphanumeric()) {
-                        name.push(ch);
-                    }
-                    if braced
-                        && (chars.next() != Some('}')
-                            || name.is_empty()
-                            || name.starts_with(|v: char| v.is_ascii_digit()))
-                    {
-                        return Err(invalid("Invalid variable reference"));
-                    }
-                }
-                let replacement = lookup(&name).ok_or_else(|| invalid("Undefined variable"))?;
-                budget = budget
-                    .checked_sub(replacement.len())
-                    .ok_or_else(|| invalid("Command expansion too large"))?;
-                value.push_str(&replacement);
-                started = true;
-                continue;
-            }
-        }
-        if Some(c) == quote {
-            quote = None;
-            continue;
-        }
-        if quote.is_none() && (c == '\"' || c == '\'') {
-            quote = Some(c);
-            started = true;
-            continue;
-        }
-        if quote.is_none() && c.is_whitespace() {
-            if started {
-                args.push(std::mem::take(&mut value));
-                started = false;
-            }
-        } else {
-            value.push(c);
-            started = true;
-        }
-    }
-    if escaped || quote.is_some() {
-        return Err(invalid("Exec quoting"));
-    }
-    if started {
-        args.push(value);
-    }
-    Ok(args)
+    hexface_core::utils::desktop::parse_arguments(command, lookup)
 }

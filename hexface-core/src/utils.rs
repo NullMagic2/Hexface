@@ -1,8 +1,13 @@
 //! Shared headless facilities for Hexface.
+pub mod desktop;
+pub mod files;
 pub mod kiosk;
+pub mod launch;
 pub mod locale;
 pub mod rc;
 pub mod resources;
+pub mod text;
+pub mod trust;
 use std::{env, process::ExitCode};
 
 pub fn command(

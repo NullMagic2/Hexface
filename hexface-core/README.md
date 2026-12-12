@@ -85,6 +85,14 @@ target/debug/hexface-kiosk-query xfce4-session Shutdown SaveSession
 
 The query and session manager share the same policy reader. It uses the current OS account and supplementary groups. Under `/etc/xdg/xfce4/kiosk`, ungrouped entries in `MODULE.kioskrc` override the module section of `kioskrc`. Missing entries inherit `[General]` → `Default`, which defaults to `ALL`. Rules accept `ALL`, `NONE` or comma-separated users and `%group` names. Malformed files and duplicate entries raise an error. Xfconf property locks remain independent.
 
+## Files and launching applications
+
+Use `utils::desktop::Exec::parse` on the unescaped Exec value. Pass file URIs, labels and icons through `Fields` so these values remain separate arguments. The panel uses `launch_plans` for single-file fan-out and selection validation. Appfinder uses `parse_arguments` for Run commands. Simple configuration strings use the separate Xfce rules in `utils::text::expand_variables`.
+
+`utils::launch::spawn` applies the selected display and fresh startup context. Appfinder obtains Wayland activation tokens through the installed HexTk client. Startup feedback ends at exit, on launch failure or after 30 seconds. Each successful spawn has one completion receiver. The watcher reaps the child even when the caller drops the receiver.
+
+`utils::files` provides personal thumbnail cache names and shared paths for local files. Use `utils::trust::checksum` to identify reviewed launcher content, then pass that digest to `set_trusted`. The GVFS backend uses the same metadata key as XFCE. Only `Ok(true)` from `is_trusted` indicates approval. A missing metadata backend returns an unsupported error. The trust helpers never execute a launcher.
+
 ## Checks
 
 ```sh
@@ -94,6 +102,8 @@ cargo test --offline --locked -p hexface-core
 /usr/bin/python3 hexface-core/test_lifecycle.py target/debug
 /usr/bin/python3 hexface-core/test_query.py target/debug
 ```
+
+The launch checks use Python 3, dbus-run-session, GLib, GIO and GVFS. They use temporary profiles for both the metadata daemon and the local-only backend.
 
 The utility checks use libxfce4util.so.7, the pt_BR.utf8 locale and /usr/sbin/xfce4-kiosk-query. They also compile the pinned libxfce4util 4.20.1 query tool with its policy directory redirected to a temporary profile.
 

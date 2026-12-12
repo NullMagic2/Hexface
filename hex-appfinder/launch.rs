@@ -323,11 +323,7 @@ pub(in crate::session_host) fn desktop_command(
     } else {
         plan.argv.clone()
     };
-    let mut cmd = Command::new(&argv[0]);
-    cmd.args(&argv[1..]);
-    if let Some(path) = &plan.directory {
-        cmd.current_dir(path);
-    }
+    let mut cmd = hexface_core::utils::launch::command(&argv, plan.directory.as_deref())?;
     if entry.prefers_non_default_gpu {
         cmd.env("__NV_PRIME_RENDER_OFFLOAD", "1")
             .env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
@@ -338,9 +334,7 @@ pub(in crate::session_host) fn desktop_command(
 
 fn spawn(cmd: &mut Command, display: &str, startup: &str, notify: Option<&str>) -> Result<()> {
     static NEXT: AtomicU64 = AtomicU64::new(1);
-    cmd.env("DISPLAY", display)
-        .env_remove("DESKTOP_STARTUP_ID")
-        .env_remove("XDG_ACTIVATION_TOKEN");
+    use hexface_core::utils::launch::{self, Feedback, Startup};
     let mut id = startup.to_owned();
     let mut notice = None;
     if let Some(name) = notify {
@@ -355,37 +349,16 @@ fn spawn(cmd: &mut Command, display: &str, startup: &str, notify: Option<&str>) 
         wire.begin(&id, name, &cmd.get_program().to_string_lossy())?;
         notice = Some(wire);
     }
-    if !id.is_empty() {
-        cmd.env("DESKTOP_STARTUP_ID", &id);
-    }
-    let mut child = match cmd.spawn() {
-        Ok(child) => child,
-        Err(e) => {
-            if let Some(wire) = notice.as_mut() {
-                let _ = wire.remove(&id);
-            }
-            return Err(e.into());
-        }
+    let context = Startup::X11 {
+        display: display.into(),
+        id: Some(id.clone()),
     };
-    if let Err(e) = std::thread::Builder::new()
-        .name("finder-child".into())
-        .spawn(move || {
-            if let Some(mut wire) = notice {
-                // Match session autostart's deadline. Long-running applications
-                // should not keep a launch indicator or a second X connection.
-                let started = Instant::now();
-                while started.elapsed() < std::time::Duration::from_secs(30)
-                    && matches!(child.try_wait(), Ok(None))
-                {
-                    std::thread::sleep(std::time::Duration::from_millis(250));
-                }
-                let _ = wire.remove(&id);
-            }
-            let _ = child.wait();
+    let feedback = notice.map(|mut wire| {
+        Feedback::new(move || {
+            let _ = wire.remove(&id);
         })
-    {
-        eprintln!("Finder child already started. Could not monitor exit: {e}");
-    }
+    });
+    launch::spawn(cmd, context, feedback)?;
     Ok(())
 }
 

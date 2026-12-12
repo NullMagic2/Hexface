@@ -1080,15 +1080,27 @@
     },
     "apps/hexface/src/application_shortcuts.rs": {
       "path": "apps/hexface/src/application_shortcuts.rs",
-      "sha256": "2d7d95a6dc89187b0f4ce260e29574a44f89cb37db13566f6343bf6155cbde9e",
+      "sha256": "9f3bae1362a323cee3b607582d5133aabb49ab0b91d323f0913073b4e52afad0",
       "anchors": [
         {
-          "line": 41,
+          "line": 38,
           "text": "pub fn commands(values: &BTreeMap<String, V>) -> io::Result<Vec<ShortcutCommand>> {"
         },
         {
-          "line": 312,
+          "line": 375,
           "text": "pub struct ShortcutWorker {"
+        },
+        {
+          "line": 274,
+          "text": "fn portal_worker(stop: &AtomicBool, diagnostic: &Mutex<String>) -> io::Result<()> {"
+        },
+        {
+          "line": 87,
+          "text": "pub fn configure(&mut self, commands: &[ShortcutCommand]) -> io::Result<()> {"
+        },
+        {
+          "line": 179,
+          "text": "pub fn poll(&mut self, timeout: Duration) -> io::Result<bool> {"
         }
       ]
     },
@@ -1163,16 +1175,6 @@
       "package": "libxfce4ui",
       "relative_path": "libxfce4kbd-private/xfce-shortcuts-grabber.c",
       "url": "https://archive.xfce.org/src/xfce/libxfce4ui/4.20/libxfce4ui-4.20.2.tar.bz2"
-    },
-    "apps/hexface/src/shortcut_bindings.rs": {
-      "path": "apps/hexface/src/shortcut_bindings.rs",
-      "sha256": "f802885b939b0cfccdc26c90d548d4e0ed1c1dcbc0f0462f39775ec21584703b",
-      "anchors": [
-        {
-          "line": 75,
-          "text": "pub fn resolve("
-        }
-      ]
     },
     "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-sm-client.c": {
       "path": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-sm-client.c",
@@ -1340,7 +1342,7 @@
     },
     "hexface-core/src/lib.rs": {
       "path": "hexface-core/src/lib.rs",
-      "sha256": "1ecbc7c41a35c44c5e7b82dca64b233f2188d128f5ff02f905338afe80ea2bf5",
+      "sha256": "d4f33eb7a2117f67e4c27c635dbb2c64ea2f25fd3f7241659eaea9ec8e9211c6",
       "anchors": [
         {
           "line": 2,
@@ -2737,6 +2739,228 @@
         {
           "line": 54,
           "text": "fn dialog_frames_fit_current_usable_edges_without_compounding_logical_size_rounding() {"
+        }
+      ]
+    },
+    "hexface-core/src/shortcuts/x11.rs": {
+      "path": "hexface-core/src/shortcuts/x11.rs",
+      "sha256": "5139d64e9214622a04de95f3678bba494cfaabaaea6a6f0960c82b5f180241b3",
+      "anchors": [
+        {
+          "line": 75,
+          "text": "pub fn resolve("
+        }
+      ]
+    },
+    "hexface-core/src/shortcuts/mod.rs": {
+      "path": "hexface-core/src/shortcuts/mod.rs",
+      "sha256": "bfd4609c6a8a4374a0b5e6255a6b3c8dddf1220fd8e431d394545109d5ec2f9d",
+      "anchors": [
+        {
+          "line": 38,
+          "text": "pub fn providers(values: &Properties) -> io::Result<Vec<String>> {"
+        },
+        {
+          "line": 201,
+          "text": "pub fn update(&mut self, values: &Properties) -> io::Result<Vec<Change>> {"
+        },
+        {
+          "line": 284,
+          "text": "pub fn poll(&mut self, timeout: std::time::Duration) -> io::Result<Vec<Change>> {"
+        },
+        {
+          "line": 116,
+          "text": "pub fn active(values: &Properties, name: &str) -> io::Result<Self> {"
+        }
+      ]
+    },
+    "hexface-core/src/shortcuts/editor.rs": {
+      "path": "hexface-core/src/shortcuts/editor.rs",
+      "sha256": "971e7ccc5fb8f1b04d7bda095a557af94f8b9a345f46800ca9d4053eb0f63d12",
+      "anchors": [
+        {
+          "line": 96,
+          "text": "pub fn register(&mut self, name: &str) -> io::Result<Vec<Change>> {"
+        },
+        {
+          "line": 69,
+          "text": "fn clone_defaults(values: &mut Properties, name: &str) {"
+        },
+        {
+          "line": 83,
+          "text": "fn ensure_custom(values: &mut Properties, name: &str) -> io::Result<()> {"
+        },
+        {
+          "line": 129,
+          "text": "pub fn reset(&mut self, name: &str, groups: &OverlapGroups) -> io::Result<Proposal> {"
+        },
+        {
+          "line": 13,
+          "text": "pub fn permits(&self, a: &str, b: &str) -> bool {"
+        },
+        {
+          "line": 42,
+          "text": "pub fn prompt(&self, parent: &hextk::Window) -> crate::ui::Result<Option<Prompt>> {"
+        },
+        {
+          "line": 132,
+          "text": "fn prepare("
+        },
+        {
+          "line": 219,
+          "text": "pub fn apply(&mut self, proposal: Proposal, decision: Decision) -> io::Result<Vec<Change>> {"
+        },
+        {
+          "line": 235,
+          "text": "fn commit(&mut self, before: Properties, after: Properties) -> io::Result<Vec<Change>> {"
+        }
+      ]
+    },
+    "hexface-core/src/shortcuts/features.rs": {
+      "path": "hexface-core/src/shortcuts/features.rs",
+      "sha256": "603c67c9770784fc3b21b9122f9487638719b7811fae09afe0065409e317852b",
+      "anchors": [
+        {
+          "line": 2,
+          "text": "pub const WM_FEATURES: &[(&str, &str)] = &["
+        }
+      ]
+    },
+    "hexface-core/tests/shortcuts.rs": {
+      "path": "hexface-core/tests/shortcuts.rs",
+      "sha256": "6c1389e667efbe352e648b32d79d71880d9b1e23e5bc01bb4be7ebf86065c14b",
+      "anchors": [
+        {
+          "line": 22,
+          "text": "fn provider_order_and_aliases() {"
+        },
+        {
+          "line": 466,
+          "text": "fn registration_survives_restart() {"
+        },
+        {
+          "line": 161,
+          "text": "fn source_defaults() {"
+        },
+        {
+          "line": 200,
+          "text": "fn changes_and_conflicts() {"
+        },
+        {
+          "line": 54,
+          "text": "fn capture_one_release() {"
+        },
+        {
+          "line": 305,
+          "text": "fn wayland_grants_and_revocation() {"
+        }
+      ]
+    },
+    "hexface-core/src/shortcuts/capture.rs": {
+      "path": "hexface-core/src/shortcuts/capture.rs",
+      "sha256": "672ab5a401fc00ec1aa98ed205e6d20a4283646fe2afea3a7251e91d1db39bf4",
+      "anchors": [
+        {
+          "line": 54,
+          "text": "pub fn press(&mut self, code: u16, mut keyval: u32, state: u32, mut consumed: u32) {"
+        },
+        {
+          "line": 91,
+          "text": "pub fn release(&mut self, code: u16) {"
+        },
+        {
+          "line": 145,
+          "text": "pub fn focused("
+        },
+        {
+          "line": 220,
+          "text": "pub async fn x11("
+        }
+      ]
+    },
+    "hexface-core/src/shortcuts/portal.rs": {
+      "path": "hexface-core/src/shortcuts/portal.rs",
+      "sha256": "321a619f4c3dfef42bec550af8747839bbc2597865baa69ed0b7f412ab0e537b",
+      "anchors": [
+        {
+          "line": 108,
+          "text": "pub fn begin(provider: &Provider, parent: &str) -> io::Result<Self> {"
+        },
+        {
+          "line": 234,
+          "text": "pub fn poll(&mut self, timeout: Duration) -> io::Result<Option<Activation>> {"
+        },
+        {
+          "line": 316,
+          "text": "impl Drop for Portal {"
+        }
+      ]
+    },
+    "apps/hexface/src/wm_actions.rs": {
+      "path": "apps/hexface/src/wm_actions.rs",
+      "sha256": "bb0eaed07761a870a5b026d7b69b1a542219fb1b12ce6ec45a8c0da7241d6db3",
+      "anchors": [
+        {
+          "line": 175,
+          "text": "pub fn shortcuts(values: &BTreeMap<String, V>) -> io::Result<Vec<WmShortcut>> {"
+        }
+      ]
+    },
+    "apps/hexface/src/desktop_wm/manager/keyboard.rs": {
+      "path": "apps/hexface/src/desktop_wm/manager/keyboard.rs",
+      "sha256": "cc18b7e83545b6e69274a545e03811c6261c271541ab76e0fa3d2695e0e226b2",
+      "anchors": [
+        {
+          "line": 107,
+          "text": "pub(super) fn install_snap_keyboard(&mut self) -> DesktopWmResult<()> {"
+        }
+      ]
+    },
+    "apps/hexface/tests/shortcut_capture.rs": {
+      "path": "apps/hexface/tests/shortcut_capture.rs",
+      "sha256": "4bfca72c957367dc2d6f0099dc2fc11df90b59cca80a8b4d1a0bc8a510e1f8ff",
+      "anchors": [
+        {
+          "line": 104,
+          "text": "fn advertised_actions_are_dispatchable() {"
+        },
+        {
+          "line": 14,
+          "text": "fn focused_and_grabbed_capture() {"
+        }
+      ]
+    },
+    "apps/hexface/tests/wm_cycle_actions_native.rs": {
+      "path": "apps/hexface/tests/wm_cycle_actions_native.rs",
+      "sha256": "4018a4386637c460b20f75b6f0738f5d42ca93e220e06b7a6ae0d2f2d5ac6b25",
+      "anchors": [
+        {
+          "line": 595,
+          "text": "fn shortcut_live_rebinding_invalid_updates_and_semantic_alt_remap_preserve_typed_dispatch() {"
+        },
+        {
+          "line": 554,
+          "text": "fn foreign_conflicts_roll_back_all_lock_variants_retry_and_retire_only_owned_configured_grants() {"
+        }
+      ]
+    },
+    "apps/hexface/tests/input_policy.rs": {
+      "path": "apps/hexface/tests/input_policy.rs",
+      "sha256": "098cbfc99e177276b8ae1e61a59691a7a509b86c5d30fa206088e2837ae7840c",
+      "anchors": [
+        {
+          "line": 130,
+          "text": "fn native_shortcuts_launch_with_lock_modifiers_refresh_after_maps_and_release_owned_grabs() {"
+        }
+      ]
+    },
+    "apps/hexface/tests/settings_service_native.rs": {
+      "path": "apps/hexface/tests/settings_service_native.rs",
+      "sha256": "a3f9247ee7661024d390c4e312dd9afc1b3a2a9578607b67a0cc29e4a3f14507",
+      "anchors": [
+        {
+          "line": 1167,
+          "text": "fn wayland_session_does_not_grab_xwayland() {"
         }
       ]
     }
@@ -6104,20 +6328,58 @@
       ],
       "rust_refs": [
         {
+          "file": "hexface-core/src/shortcuts/mod.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/shortcuts/editor.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/shortcuts/features.rs",
+          "anchor": 0
+        },
+        {
           "file": "apps/hexface/src/application_shortcuts.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/src/wm_actions.rs",
           "anchor": 0
         }
       ],
       "trigger": "An application registers a provider or reads its bindings.",
       "expected": "Discover keyboard command and window manager shortcut providers.",
       "edge_cases": "Avoid duplicates and preserve settings belonging to other providers.",
-      "rust_plan": "Share provider names and the xfce4-keyboard-shortcuts channel with the existing command and window manager paths.",
+      "rust_plan": "Register each name once and read saved bindings through the same provider parser as both consumers.",
       "acceptance": "Register two providers in both orders, restart and compare their visible actions and bindings.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/tests/shortcuts.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/tests/shortcuts.rs",
+          "anchor": 1
+        },
+        {
+          "file": "apps/hexface/tests/shortcut_capture.rs",
+          "anchor": 0
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Discover keyboard command and window manager shortcut providers."
+      "comment": "Commands and the window manager share the shortcut channel. The editor lists 80 window actions and retains other providers.",
+      "validation": {
+        "commands": [
+          "HEXFACE_SHORTCUT_DEFAULTS=\"$PWD/reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce4-keyboard-shortcuts.xml\" cargo test --offline --locked -p hexface-core",
+          "cargo test --locked --offline -p hexface --test shortcut_capture --test wm_cycle_actions --test input_policy --test wm_cycle_actions_native -- --test-threads=1",
+          "cargo test --locked --offline -p hexface --test settings_service_native -- --test-threads=1 native_input_service_applies_layout_commands_pointer_profiles_and_reloads_configuration wayland_session_does_not_grab_xwayland",
+          "python3 -B tools/build_hexface.py"
+        ],
+        "scope": "HC01–HC54 passed scoped checks with installed HexTk +hexface8. M09 used XFCE defaults, private Xorg and D-Bus, and a simulated Wayland shortcut portal. A live compositor portal remains unverified. Tests earn no implementation credit."
+      }
     },
     {
       "id": "HC50",
@@ -6138,17 +6400,48 @@
           "anchor": 3
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-core/src/shortcuts/editor.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-core/src/shortcuts/editor.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-core/src/shortcuts/editor.rs",
+          "anchor": 3
+        }
+      ],
       "trigger": "A profile starts for the first time or resets one provider.",
       "expected": "Populate custom mappings from defaults and restore defaults on explicit reset.",
       "edge_cases": "Preserve custom overrides across upgrades and keep other providers intact.",
-      "rust_plan": "Track override flags, clone the correct default subtree and retain command metadata.",
+      "rust_plan": "Clone the selected default tree, retain custom overrides and publish registration after the bindings.",
       "acceptance": "Compare first use, customized restart, updated defaults and a provider-specific reset.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/tests/shortcuts.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-core/tests/shortcuts.rs",
+          "anchor": 3
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Populate custom mappings from defaults and restore defaults on explicit reset."
+      "comment": "First use copies defaults and startup flags. Customized bindings survive upgrades until the user resets that provider.",
+      "validation": {
+        "commands": [
+          "HEXFACE_SHORTCUT_DEFAULTS=\"$PWD/reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce4-keyboard-shortcuts.xml\" cargo test --offline --locked -p hexface-core",
+          "cargo test --locked --offline -p hexface --test shortcut_capture --test wm_cycle_actions --test input_policy --test wm_cycle_actions_native -- --test-threads=1",
+          "cargo test --locked --offline -p hexface --test settings_service_native -- --test-threads=1 native_input_service_applies_layout_commands_pointer_profiles_and_reloads_configuration wayland_session_does_not_grab_xwayland",
+          "python3 -B tools/build_hexface.py"
+        ],
+        "scope": "HC01–HC54 passed scoped checks with installed HexTk +hexface8. M09 used XFCE defaults, private Xorg and D-Bus, and a simulated Wayland shortcut portal. A live compositor portal remains unverified. Tests earn no implementation credit."
+      }
     },
     {
       "id": "HC51",
@@ -6175,20 +6468,58 @@
       ],
       "rust_refs": [
         {
+          "file": "hexface-core/src/shortcuts/mod.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-core/src/shortcuts/mod.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-core/src/shortcuts/mod.rs",
+          "anchor": 3
+        },
+        {
           "file": "apps/hexface/src/application_shortcuts.rs",
           "anchor": 1
+        },
+        {
+          "file": "apps/hexface/src/desktop_wm/manager/keyboard.rs",
+          "anchor": 0
         }
       ],
       "trigger": "A shortcut changes in a second process or through the settings editor.",
       "expected": "Propagate additions, edits and removals to every interested consumer.",
       "edge_cases": "Reject invalid changes before removing a working binding and suppress duplicate events.",
-      "rust_plan": "Apply typed provider updates and maintain a revisioned snapshot for dispatch.",
+      "rust_plan": "Refresh the typed snapshot after change notifications. Deduplicate aliases and ignore unchanged revisions.",
       "acceptance": "Change a shortcut twice, reset it externally and compare the event sequence and resulting command.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/tests/shortcuts.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hexface-core/tests/shortcuts.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/tests/wm_cycle_actions_native.rs",
+          "anchor": 0
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Propagate additions, edits and removals to every interested consumer."
+      "comment": "Live changes identify the old and new bindings. Invalid updates keep the last working shortcuts.",
+      "validation": {
+        "commands": [
+          "HEXFACE_SHORTCUT_DEFAULTS=\"$PWD/reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce4-keyboard-shortcuts.xml\" cargo test --offline --locked -p hexface-core",
+          "cargo test --locked --offline -p hexface --test shortcut_capture --test wm_cycle_actions --test input_policy --test wm_cycle_actions_native -- --test-threads=1",
+          "cargo test --locked --offline -p hexface --test settings_service_native -- --test-threads=1 native_input_service_applies_layout_commands_pointer_profiles_and_reloads_configuration wayland_session_does_not_grab_xwayland",
+          "python3 -B tools/build_hexface.py"
+        ],
+        "scope": "HC01–HC54 passed scoped checks with installed HexTk +hexface8. M09 used XFCE defaults, private Xorg and D-Bus, and a simulated Wayland shortcut portal. A live compositor portal remains unverified. Tests earn no implementation credit."
+      }
     },
     {
       "id": "HC52",
@@ -6213,17 +6544,52 @@
           "anchor": 2
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-core/src/shortcuts/capture.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/shortcuts/capture.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-core/src/shortcuts/capture.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-core/src/shortcuts/capture.rs",
+          "anchor": 3
+        }
+      ],
       "trigger": "A user presses a modifier combination in a shortcut dialog.",
       "expected": "Capture one valid accelerator and release input ownership on completion or cancellation.",
       "edge_cases": "Handle modifier-only input, Escape, failed grabs and disappearing keyboards.",
-      "rust_plan": "Use HexTk input events and limit capture to the focused editor on Wayland.",
+      "rust_plan": "Track the physical key through modifier releases. Use a keyboard grab on X11 and focused input on Wayland.",
       "acceptance": "Compare press and release ordering, cancellation and a second capture after device removal.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/tests/shortcuts.rs",
+          "anchor": 4
+        },
+        {
+          "file": "apps/hexface/tests/shortcut_capture.rs",
+          "anchor": 1
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Capture one valid accelerator and release input ownership on completion or cancellation."
+      "comment": "Capture accepts a complete key press and release. Escape, focus loss or keyboard removal ends recording.",
+      "validation": {
+        "commands": [
+          "HEXFACE_SHORTCUT_DEFAULTS=\"$PWD/reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce4-keyboard-shortcuts.xml\" cargo test --offline --locked -p hexface-core",
+          "cargo test --locked --offline -p hexface --test shortcut_capture --test wm_cycle_actions --test input_policy --test wm_cycle_actions_native -- --test-threads=1",
+          "cargo test --locked --offline -p hexface --test settings_service_native -- --test-threads=1 native_input_service_applies_layout_commands_pointer_profiles_and_reloads_configuration wayland_session_does_not_grab_xwayland",
+          "python3 -B tools/build_hexface.py"
+        ],
+        "scope": "HC01–HC54 passed scoped checks with installed HexTk +hexface8. M09 used XFCE defaults, private Xorg and D-Bus, and a simulated Wayland shortcut portal. A live compositor portal remains unverified. Tests earn no implementation credit."
+      }
     },
     {
       "id": "HC53",
@@ -6248,17 +6614,52 @@
           "anchor": 0
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-core/src/shortcuts/editor.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hexface-core/src/shortcuts/editor.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hexface-core/src/shortcuts/editor.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hexface-core/src/shortcuts/editor.rs",
+          "anchor": 7
+        },
+        {
+          "file": "hexface-core/src/shortcuts/editor.rs",
+          "anchor": 8
+        }
+      ],
       "trigger": "Assign the same combination to two actions or restore a conflicting default.",
       "expected": "Explain conflicts, allow valid overlaps and preserve old bindings on cancel.",
       "edge_cases": "An overlap allowed by one editor may be invalid in another context.",
-      "rust_plan": "Model editor groups, validate proposed bindings and apply only a confirmed resolution.",
+      "rust_plan": "Use the same conflict review for moves and resets. Cancel without writing and preflight locked properties.",
       "acceptance": "Try a permitted overlap, unrelated conflict, canceled reassignment, clear and reset. Compare stored keys.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/tests/shortcuts.rs",
+          "anchor": 3
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Explain conflicts, allow valid overlaps and preserve old bindings on cancel."
+      "comment": "The editor previews conflicting actions, permits explicit overlaps and checks for newer edits before saving.",
+      "validation": {
+        "commands": [
+          "HEXFACE_SHORTCUT_DEFAULTS=\"$PWD/reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce4-keyboard-shortcuts.xml\" cargo test --offline --locked -p hexface-core",
+          "cargo test --locked --offline -p hexface --test shortcut_capture --test wm_cycle_actions --test input_policy --test wm_cycle_actions_native -- --test-threads=1",
+          "cargo test --locked --offline -p hexface --test settings_service_native -- --test-threads=1 native_input_service_applies_layout_commands_pointer_profiles_and_reloads_configuration wayland_session_does_not_grab_xwayland",
+          "python3 -B tools/build_hexface.py"
+        ],
+        "scope": "HC01–HC54 passed scoped checks with installed HexTk +hexface8. M09 used XFCE defaults, private Xorg and D-Bus, and a simulated Wayland shortcut portal. A live compositor portal remains unverified. Tests earn no implementation credit."
+      }
     },
     {
       "id": "HC54",
@@ -6285,20 +6686,70 @@
       ],
       "rust_refs": [
         {
-          "file": "apps/hexface/src/shortcut_bindings.rs",
+          "file": "hexface-core/src/shortcuts/x11.rs",
           "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/shortcuts/portal.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/shortcuts/portal.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-core/src/shortcuts/portal.rs",
+          "anchor": 2
+        },
+        {
+          "file": "apps/hexface/src/application_shortcuts.rs",
+          "anchor": 2
+        },
+        {
+          "file": "apps/hexface/src/application_shortcuts.rs",
+          "anchor": 3
+        },
+        {
+          "file": "apps/hexface/src/application_shortcuts.rs",
+          "anchor": 4
         }
       ],
       "trigger": "The keyboard map changes, a provider disappears or another client holds a grab.",
       "expected": "Rebuild active bindings after layout changes and report unavailable global shortcuts.",
       "edge_cases": "Never leave obsolete grabs active or treat XWayland grabs as native Wayland support.",
-      "rust_plan": "Reuse the X11 resolver and grab lifecycle. Route Wayland requests through supported compositor interfaces.",
+      "rust_plan": "Retire obsolete grants, retry X11 conflicts and dispatch only approved portal IDs. Report missing support.",
       "acceptance": "Switch layouts with held modifiers, simulate a conflicting grab and verify removal, recovery and explicit unsupported states.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/tests/shortcuts.rs",
+          "anchor": 5
+        },
+        {
+          "file": "apps/hexface/tests/input_policy.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/tests/settings_service_native.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/tests/wm_cycle_actions_native.rs",
+          "anchor": 1
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "hextk-extension",
-      "comment": "Rebuild active bindings after layout changes and report unavailable global shortcuts."
+      "comment": "X11 refreshes grabs after keymap changes. Wayland uses portal grants. Portal checks used a private test service.",
+      "validation": {
+        "commands": [
+          "HEXFACE_SHORTCUT_DEFAULTS=\"$PWD/reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce4-keyboard-shortcuts.xml\" cargo test --offline --locked -p hexface-core",
+          "cargo test --locked --offline -p hexface --test shortcut_capture --test wm_cycle_actions --test input_policy --test wm_cycle_actions_native -- --test-threads=1",
+          "cargo test --locked --offline -p hexface --test settings_service_native -- --test-threads=1 native_input_service_applies_layout_commands_pointer_profiles_and_reloads_configuration wayland_session_does_not_grab_xwayland",
+          "python3 -B tools/build_hexface.py"
+        ],
+        "scope": "HC01–HC54 passed scoped checks with installed HexTk +hexface8. M09 used XFCE defaults, private Xorg and D-Bus, and a simulated Wayland shortcut portal. A live compositor portal remains unverified. Tests earn no implementation credit."
+      }
     },
     {
       "id": "HC55",
@@ -6568,19 +7019,19 @@
   "presentation": {
     "title": "hexface-core milestone report",
     "browser_title": "hexface-core · U05 milestones",
-    "subtitle": "Core provides dialogs, contextual help, menu and toolbar actions, filename validation and an About view. The desktop and settings windows share work-area tracking. Shortcut providers and editing are next.",
+    "subtitle": "Core now shares keyboard shortcuts between applications and the window manager. Editors can record keys, review conflicts and restore defaults. Desktop services and deployment are next.",
     "summary_heading": "Implementation by milestone",
     "section_label": "Milestone",
     "search_placeholder": "Try HC01, property locks, shortcuts, rollback…",
-    "scoring_note": "48 of 60 goals complete across 10 milestones. Testing earns no implementation credit.",
+    "scoring_note": "54 of 60 goals complete across 10 milestones. Testing earns no implementation credit.",
     "focus_cards": [
       {
         "area": "M01 · Configuration service and D-Bus",
         "description": "Start hexconfd and read or write a typed property on a private bus."
       },
       {
-        "area": "M08 · Shared HexTk controls and dialogs",
-        "description": "Inspect prompts, help preferences, shared actions, filename checks, display changes and the About view."
+        "area": "M09 · Shortcut providers and editing",
+        "description": "Inspect provider defaults, live updates, key capture, conflict decisions and dispatch on X11 and Wayland."
       },
       {
         "area": "M10 · Desktop services and deployment",
@@ -6592,11 +7043,11 @@
     "Package layout and first deliverable": [
       "One hexface-core package provides the hexface_core library and three commands, hexconf, hexconfd and hexface-kiosk-query.",
       "Use --memory for demos. For XML tests, isolate the session bus and XDG configuration roots. Run hexface-core/test_lifecycle.py to compare change delivery and file recovery.",
-      "Keep the existing desktop provider in place until managed deployment. Continue with HC49–HC54 for shortcut providers and editing."
+      "Keep the existing desktop provider in place until managed deployment. Continue with HC55–HC60 for desktop services and deployment."
     ],
     "What can be reused": [
       "F03 already provides a typed HexTk client. It talks to xfconfd, which still owns persistence, policy and notifications. Reuse the installed SDK without copying its sources into Core.",
-      "The Create dialog uses Core filename validation. Settings and desktop windows share work-area tracking. The panel and Appfinder share launch helpers."
+      "The command worker and window manager use Core shortcut parsing and X11 resolution. Editors share conflict review and focused capture."
     ],
     "Compatibility boundaries": [
       "Keep the D-Bus name, method signatures, channel file format and lock behavior compatible. Preserve existing C libraries for consumers that still link them.",
@@ -6610,10 +7061,10 @@
   },
   "validation_summary": {
     "date": "2026-12-12",
-    "scope": "HC01–HC48 passed scoped checks with installed HexTk +hexface8. M08 checked dialogs, help, actions, filename edits, localized About pages and X11 output changes. Testing earns no implementation credit.",
+    "scope": "HC01–HC54 passed scoped checks with installed HexTk +hexface8. M09 used XFCE defaults, private Xorg and D-Bus, and a simulated Wayland shortcut portal. A live compositor portal remains unverified. Tests earn no implementation credit.",
     "testing_counts": false,
     "implementation_credit_from_validation": 0,
-    "passed_scenarios": 48,
+    "passed_scenarios": 54,
     "failed_scenarios": 0,
     "suites": {
       "M01": 6,
@@ -6623,7 +7074,8 @@
       "M05": 6,
       "M06": 6,
       "M07": 6,
-      "M08": 6
+      "M08": 6,
+      "M09": 6
     },
     "checks": [
       "Headless startup, competing providers, disconnect and Xfconf introspection.",
@@ -6641,7 +7093,9 @@
       "Compared text, Exec arguments and thumbnail paths against libxfce4util. Checked GVFS approval in both directions and a local-only backend.",
       "Verified one child completion after feedback timeout. Exercised actions and terminal launch under Xvfb, and Wayland activation with and without compositor support.",
       "Checked cancellation, browser arguments, menu rebuilds, filename undo, warning timers, translated credits and incomplete hardware data.",
-      "Checked 100–200% scaling and output color conversion. Ran private X11 checks for monitor removal and profile replacement."
+      "Checked 100–200% scaling and output color conversion. Ran private X11 checks for monitor removal and profile replacement.",
+      "Loaded the original shortcut defaults on a private bus. Checked provider restart, live edits, stale confirmations and all 80 window actions.",
+      "Verified key capture, map changes and competing grabs on private Xorg. Checked approval, denial and revocation with a test portal, plus missing portal behavior."
     ]
   }
 }

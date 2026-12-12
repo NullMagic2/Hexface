@@ -466,21 +466,21 @@
       "source_files_verified": 927,
       "planned_contracts": 60,
       "milestones": 10,
-      "implementation_percent": 80,
-      "scope": "HC01–HC48 passed scoped checks with installed HexTk +hexface8. M08 checked dialogs, help, actions, filename edits, localized About pages and X11 output changes. Testing earns no implementation credit.",
-      "implemented_contracts": 48,
+      "implementation_percent": 90,
+      "scope": "HC01–HC54 passed scoped checks with installed HexTk +hexface8. M09 used XFCE defaults, private Xorg and D-Bus, and a simulated Wayland shortcut portal. A live compositor portal remains unverified. Tests earn no implementation credit.",
+      "implemented_contracts": 54,
       "commands": [
-        "cargo test --offline --locked -p hexface-core",
-        "cargo test --offline --locked -p hexface --test desktop_ui --test color_render --test hex_desktop_creation",
-        "cargo test --offline --locked -p hexface --test desktop_ui_native -- --test-threads=1 session_saved_and_general_forms_follow_mixed_outputs_removal_and_profile_replacement moved_scrolled_launcher_keeps_input_and_reaches_surviving_workarea_after_output_removal",
+        "HEXFACE_SHORTCUT_DEFAULTS=\"$PWD/reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce4-keyboard-shortcuts.xml\" cargo test --offline --locked -p hexface-core",
+        "cargo test --locked --offline -p hexface --test shortcut_capture --test wm_cycle_actions --test input_policy --test wm_cycle_actions_native -- --test-threads=1",
+        "cargo test --locked --offline -p hexface --test settings_service_native -- --test-threads=1 native_input_service_applies_layout_commands_pointer_profiles_and_reloads_configuration wayland_session_does_not_grab_xwayland",
         "python3 -B tools/build_hexface.py"
       ],
-      "source_commit": "5216a8fa3a76ff46cbf59d6940fb79d5edd9fa9d",
+      "source_commit": "bd1d48085fe2387d572a2254f1031256712fd47b",
       "cargo_lock_sha256": "4afe03020a4e18d3170c920e6d9cd709185903c0015ed39a936df1e479e11355",
       "binaries": {
-        "hexconf": "36ef7c1b89a24d82cf4098ce42867a3636100765f823ef7127c740235983b803",
-        "hexconfd": "aaaf1aaf6f763d255b1fd8977b05ba48f499bef4f65707f18a6e5b633272be2f",
-        "hexface-kiosk-query": "12a02b0a3ec556c5e316abd85e52f7267117a86455b684016ed2a6d8c2332da6"
+        "hexconf": "491c8883a977e5928dc5c2fe8373dc20f3f7f8a6de7f0fc8d6734bc90a61c800",
+        "hexconfd": "f1936a6823915c1bca3c574a050c7e01e1a49e3ba614430ba5cd6504ec2a57e0",
+        "hexface-kiosk-query": "8237905b3bb05221f074d7740e17598581073d947b993161ece830cf6e078555"
       },
       "sdk_manifest_sha256": "a41e8c13a5f529d6d8c2734c02344288d45996aa351626492bdde6f76926682b",
       "sdk_checksum_manifest_sha256": "941fa24bb2f6bc626f7db197897f5da3383f462b08aec2b5e6f30bbf2a9bdf9e",

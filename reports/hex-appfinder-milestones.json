@@ -2068,11 +2068,11 @@
     },
     "apps/hexface/src/application_shortcuts.rs": {
       "path": "apps/hexface/src/application_shortcuts.rs",
-      "sha256": "2d7d95a6dc89187b0f4ce260e29574a44f89cb37db13566f6343bf6155cbde9e",
+      "sha256": "9f3bae1362a323cee3b607582d5133aabb49ab0b91d323f0913073b4e52afad0",
       "anchors": [
         {
           "text": "crate::session_host::finder::x11_command(argv[0] == \"xfrun4\")?;",
-          "line": 266
+          "line": 226
         }
       ]
     }

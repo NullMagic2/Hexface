@@ -2,5 +2,6 @@
 pub mod config;
 pub mod utils;
 
+pub mod services;
 pub mod shortcuts;
 pub mod ui;

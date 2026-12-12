@@ -14,7 +14,6 @@ pub const LOCK_PATH: &str = "/org/freedesktop/ScreenSaver";
 pub const SYSTEM_TIMEOUT: Duration = Duration::from_millis(500);
 pub const SYSTEM_ACTION_TIMEOUT: Duration = Duration::from_secs(30);
 pub const LOCK_TIMEOUT: Duration = Duration::from_secs(2);
-const LOCK_POLL: Duration = Duration::from_millis(20);
 const SIGNAL_BATCH: usize = 16;
 const SWITCH_TIMEOUT: Duration = Duration::from_secs(5);
 
@@ -36,14 +35,18 @@ impl SystemAction {
             Self::HybridSleep => "HybridSleep",
         }
     }
-    pub fn capability(self) -> &'static str {
+    pub fn discovery(self) -> hexface_core::services::power::Operation {
+        use hexface_core::services::power::Operation;
         match self {
-            Self::Restart => "CanReboot",
-            Self::Shutdown => "CanPowerOff",
-            Self::Suspend => "CanSuspend",
-            Self::Hibernate => "CanHibernate",
-            Self::HybridSleep => "CanHybridSleep",
+            Self::Restart => Operation::Restart,
+            Self::Shutdown => Operation::Shutdown,
+            Self::Suspend => Operation::Suspend,
+            Self::Hibernate => Operation::Hibernate,
+            Self::HybridSleep => Operation::HybridSleep,
         }
+    }
+    pub fn capability(self) -> &'static str {
+        self.discovery().capability()
     }
     pub fn operation(self) -> PolicyOperation {
         match self {
@@ -58,27 +61,7 @@ impl SystemAction {
         matches!(self, Self::Suspend | Self::Hibernate | Self::HybridSleep)
     }
 }
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum SystemCapability {
-    Yes,
-    Challenge,
-    No,
-    Unavailable,
-}
-impl SystemCapability {
-    pub fn parse(value: &str) -> io::Result<Self> {
-        match value {
-            "yes" => Ok(Self::Yes),
-            "challenge" => Ok(Self::Challenge),
-            "no" => Ok(Self::No),
-            "na" => Ok(Self::Unavailable),
-            _ => Err(invalid("Invalid logind capability reply")),
-        }
-    }
-    pub fn permits(self) -> bool {
-        matches!(self, Self::Yes | Self::Challenge)
-    }
-}
+pub use hexface_core::services::power::SystemCapability;
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SystemObservation {
     pub action: SystemAction,
@@ -139,25 +122,9 @@ impl SystemBackend {
         owner(&mut self.bus, LOGIND_SERVICE)
     }
     pub fn observe(&mut self, action: SystemAction) -> io::Result<SystemObservation> {
-        let current = self.owner()?;
-        let reply = method(
-            &mut self.bus,
-            &current,
-            LOGIND_PATH,
-            LOGIND_INTERFACE,
-            action.capability(),
-            vec![],
-        )?;
-        let [B::String(value)] = reply.body.as_slice() else {
-            return Err(invalid("Logind capability signature"));
-        };
-        let capability = SystemCapability::parse(value)?;
-        if self.owner().ok().as_ref() != Some(&current) {
-            return Err(io::Error::new(
-                io::ErrorKind::WouldBlock,
-                "Logind owner changed during capability query",
-            ));
-        }
+        use hexface_core::services::power::{Backend, query};
+        let (current, capability) = query(&mut self.bus, Backend::Logind, action.discovery())?
+            .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "logind unavailable"))?;
         Ok(SystemObservation {
             action,
             owner: current,
@@ -232,33 +199,7 @@ impl SystemBackend {
 /// The external locker owns secure locking. A qualified Lock plus GetActive acknowledgement
 /// is required; this is an authority check, not optical/security certification of the locker.
 pub fn lock_before_sleep(bus: &mut DesktopBusConnection) -> io::Result<String> {
-    let current = owner(bus, LOCK_SERVICE)?;
-    let reply = method(bus, &current, LOCK_PATH, LOCK_SERVICE, "Lock", vec![])?;
-    if !reply.body.is_empty() {
-        return Err(invalid("Locker Lock reply signature"));
-    }
-    let deadline = std::time::Instant::now() + LOCK_TIMEOUT;
-    loop {
-        if owner(bus, LOCK_SERVICE)? != current {
-            return Err(invalid("Locker owner changed"));
-        }
-        let reply = method(bus, &current, LOCK_PATH, LOCK_SERVICE, "GetActive", vec![])?;
-        if owner(bus, LOCK_SERVICE)? != current {
-            return Err(invalid("Locker owner changed after acknowledgement"));
-        }
-        match reply.body.as_slice() {
-            [B::Bool(true)] => return Ok(current),
-            [B::Bool(false)] => (),
-            _ => return Err(invalid("Locker active reply signature")),
-        }
-        if std::time::Instant::now() >= deadline {
-            return Err(io::Error::new(
-                io::ErrorKind::TimedOut,
-                "Required locker did not acknowledge active state",
-            ));
-        }
-        std::thread::sleep(LOCK_POLL);
-    }
+    hexface_core::services::saver::Locker::Freedesktop.lock(bus, LOCK_TIMEOUT)
 }
 
 pub const DISPLAY_MANAGER_SERVICE: &str = "org.freedesktop.DisplayManager";

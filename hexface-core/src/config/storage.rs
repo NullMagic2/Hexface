@@ -230,6 +230,40 @@ impl XmlStore {
         })
     }
 
+    /// Check a proposed profile without rewriting, resetting or caching channels.
+    pub fn preflight(&self) -> io::Result<()> {
+        let mut names = BTreeSet::new();
+        for dir in std::iter::once(&self.home).chain(&self.roots) {
+            for entry in fs::read_dir(dir)? {
+                let path = entry?.path();
+                if path.extension().is_none_or(|s| s != "xml") {
+                    continue;
+                }
+                let name = path
+                    .file_stem()
+                    .and_then(|s| s.to_str())
+                    .ok_or(io::ErrorKind::InvalidData)?;
+                Key::new(name, "/", Scope::Tree)
+                    .map_err(|_| io::Error::other(format!("invalid channel {}", path.display())))?;
+                names.insert(name.to_owned());
+                if names.len() > MAX_CHANNELS {
+                    return Err(io::Error::other("too many profile channels"));
+                }
+            }
+        }
+        for name in names {
+            self.load(&name)
+                .and_then(|c| c.checked_cost(&c.user))
+                .map_err(|e| {
+                    io::Error::new(
+                        io::ErrorKind::InvalidData,
+                        format!("cannot load {name}.xml: {e:?}"),
+                    )
+                })?;
+        }
+        Ok(())
+    }
+
     fn load(&self, name: &str) -> Result<Channel, Error> {
         let filename = format!("{name}.xml");
         let mut system = Layer::default();

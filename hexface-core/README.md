@@ -1,8 +1,8 @@
 # hexface-core
 
-Hexface shares desktop settings through one Rust package. The library separates configuration storage from the Xfconf session service. All three commands run without a display.
+Hexface shares desktop settings through one Rust package. The library separates configuration storage from the Xfconf session service. The configuration commands run without a display.
 
-**Development use only.** By default, `hexconfd` reads and writes Xfconf channel files. Use `--memory` for a disposable demo. A private bus alone does not isolate files. No activation file is installed. The daemon exits if another process owns `org.xfce.Xfconf`.
+**Development use only.** By default, `hexconfd` reads and writes Xfconf channel files. Use `--memory` for a disposable demo. A private bus alone does not isolate files. Activation metadata is opt-in and scoped to a managed profile. The daemon exits if another process owns `org.xfce.Xfconf`.
 
 ## Storage and policy
 
@@ -67,7 +67,7 @@ The command rejects conflicting actions, overflowing values and locked reset sel
 
 `write_tree` validates all values and locks first, then applies keys in order. A transport failure can leave earlier keys committed. `sync` orders messages without forcing a disk save. Retain one subscription token per listener. A local change omits its originating token. Unsubscribing clears queued deliveries for that listener. Drop the backend on shutdown or provider loss and open a fresh one to reconnect.
 
-Existing applications keep using libxfconf and the optional Xfconf GIO module. They communicate with `hexconfd` over the Xfconf D-Bus interface. Core exports a Rust API and installs no replacement C library or GIO module. Keep the distribution’s provider active outside isolated tests until managed deployment is ready.
+Existing applications keep using libxfconf and the optional Xfconf GIO module. They communicate with `hexconfd` over the Xfconf D-Bus interface. Core exports a Rust API and installs no replacement C library or GIO module. Keep the distribution’s provider active for sessions outside the managed profile.
 
 ## Resources and RC files
 
@@ -114,6 +114,7 @@ Keep a `capture::Capture` handle alive on the UI thread while the editor has foc
 ```sh
 cargo test --offline --locked -p hexface-core
 /usr/bin/python3 hexface-core/test_service.py target/debug
+/usr/bin/python3 hexface-core/test_deployment.py target/debug
 /usr/bin/python3 hexface-core/test_storage.py target/debug
 /usr/bin/python3 hexface-core/test_lifecycle.py target/debug
 /usr/bin/python3 hexface-core/test_query.py target/debug
@@ -127,4 +128,36 @@ The GSettings integration test builds the original Xfconf 4.20.0 module in a tem
 
 The private client test needs dbus-run-session, Python 3 and libxfconf. It checks controls, typed reads and a daemon restart with an edit pending. The interoperability check needs Python with PyGObject, dbus-daemon, xfconf-query and xfconfd. Set `XFCONFD` if the reference daemon is installed outside the default Debian amd64 path. The check launches separate private buses and temporary profiles. The suites compare the interface and errors, race providers, observe two subscribers, reopen XML with xfconfd and exercise retry and shutdown. Rust tests advance the idle clock and inject write and rename failures.
 
-See the [Core milestones](../reports/hexface-core-milestones.html) for the remaining work.
+See the [Core milestones](../reports/hexface-core-milestones.html) for implementation coverage and verification scope.
+
+## Desktop services
+
+Use `services::session::Endpoint::environment` and `connect_async` for an optional local ICE/XSMP connection. Leave startup independent of the worker. Pass complete argument vectors to `publish`, including the assigned client ID in the restart command. Drive `Client::run` on that worker. On Save, write state with `save_state` and call `done`, or request phase two. Cancellation ends the pending save. Reconnect with the last ID after a disconnect. Only filesystem Unix sockets and the Hexface manager’s little-endian protocol are supported.
+
+For an X11 session without an existing clipboard manager, run `hexconfd --clipboard-x11 "$DISPLAY"` as a separate process. SAVE_TARGETS stores transferable formats in memory until ownership changes or this process stops. The limits are 128 target IDs, 1 MiB per format, 8 MiB total and five seconds for conversion. The X11 service does not control native Wayland selections. That requires compositor support.
+
+`services::power::discover` queries logind and uses ConsoleKit when logind is absent. Only the session manager dispatches power actions. Use `services::signals::Guard` for process signals and retain its watch for the main loop lifetime. On a bus worker, balance each `Inhibitors::acquire` with `release` and call `refresh` after owner changes and every ten seconds while presenting. Lock requests require a positive active-state reply. The locker and power manager remain external services.
+
+## Managed profiles and rollback
+
+Use an absolute private directory per managed session. To try the switch on disposable settings, run this example from the build directory containing the binaries. Set `XFCONFD` when the distribution daemon is elsewhere.
+
+```sh
+(
+  set -eu
+  sandbox=$(mktemp -d)
+  export XDG_CONFIG_HOME="$sandbox/config" XDG_CONFIG_DIRS="$sandbox/defaults"
+  managed="$sandbox/provider"
+  ./hexconfd --profile "$managed" select-xfce "${XFCONFD:-/usr/lib/x86_64-linux-gnu/xfce4/xfconf/xfconfd}"
+  ./hexconfd --profile "$managed" select-core
+  ./hexconfd --profile "$managed" run ./hexconf -c demo -p /name -n -t string -s Hexface
+  ./hexconfd --profile "$managed" rollback
+  ./hexconfd --profile "$managed" run xfconf-query -c demo -p /name
+)
+```
+
+Each selection writes one activation entry in a new directory and switches the `current` link atomically. Keep previous directories and binaries available for rollback. The optional `--user-unit` flag on either selection also stages a matching systemd user unit under `current/config/systemd/user`. The private runner uses direct D-Bus activation. It never installs or enables a host unit.
+
+`run` holds the profile lock, creates a bus with just the selected activation directory, verifies the owner executable and starts the command. Use one foreground command for the session lifetime. `verify` checks an existing bus without starting or replacing a service. An external session integrator must choose a single activation entry for org.xfce.Xfconf before launching clients. Keep unrelated session services in their own search paths.
+
+For migration, stop writers and back up the entire configuration tree first. Try a copy with the same XDG defaults and account. Selection and startup preflight the XML files. If validation fails, keep the original files and repair a copy of the named channel. Rollback reselects the previous provider and retains compatible edits. Restore the backup separately to undo data changes. Never run both daemons against the same writable files. Existing libxfconf, GTK and GIO clients can stay installed.

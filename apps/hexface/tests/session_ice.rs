@@ -428,3 +428,101 @@ fn failed_endpoint_creation_removes_private_partial_directory_without_editing_en
     assert!(environment.get("ICEAUTHORITY").is_none());
     assert_eq!(fs::read_dir(&base).unwrap().count(), 0);
 }
+
+#[test]
+fn core_client_retries_stale_id_and_drives_save_callbacks() {
+    use hexface_core::services::session::{Endpoint, Event};
+    let mut f = Fixture::new(1);
+    let server = f.server.as_ref().unwrap();
+    let ep = Endpoint::local(server.endpoint(), server.authority().into()).unwrap();
+    let cache = f.root.clone();
+    let mut published = false;
+    let mut saved = false;
+    let mut stale = false;
+    let mut registered = false;
+    f.run(
+        move |_, _| {
+            let mut c = ep.connect_async("old".into()).join().unwrap().unwrap();
+            assert_eq!(c.id(), "fixture");
+            c.publish(
+                &["demo".into(), "--sm-client-id=fixture".into()],
+                &["demo".into()],
+                2,
+                45,
+            )
+            .unwrap();
+            let mut events = vec![];
+            c.run(|c, event| {
+                events.push(event);
+                match event {
+                    Event::Save {
+                        shutdown: false, ..
+                    } => c.phase_two()?,
+                    Event::PhaseTwo => {
+                        let file = c.save_state(&cache, "demo", "saved")?;
+                        assert_eq!(fs::read_to_string(file)?, "saved");
+                        c.done(true)?
+                    }
+                    Event::Save { shutdown: true, .. } => c.interact(false)?,
+                    Event::Interact => c.interaction_done(true)?,
+                    Event::Cancelled => {
+                        assert!(c.done(true).is_err());
+                        c.publish(&["demo".into()], &["demo".into()], 0, 45)?
+                    }
+                    _ => (),
+                }
+                Ok(())
+            })
+            .unwrap();
+            assert_eq!(events.len(), 7);
+            assert_eq!(events[2], Event::Complete);
+            assert_eq!(events.last(), Some(&Event::Disconnected));
+        },
+        |server, event| {
+            if let IceEvent::Request {
+                connection,
+                sequence,
+                minor,
+                request,
+            } = event
+            {
+                match request {
+                    XsmpRequest::Register(previous) if !previous.is_empty() => {
+                        assert_eq!(previous, "old");
+                        stale = true;
+                        server.error(connection, minor, sequence, false).unwrap()
+                    }
+                    XsmpRequest::Register(_) => {
+                        registered = true;
+                        let mut b = vec![];
+                        array(&mut b, b"fixture", false);
+                        server.send(connection, 2, [0; 2], b).unwrap()
+                    }
+                    XsmpRequest::Set(_) if saved => server.close(connection),
+                    XsmpRequest::Set(values) => {
+                        assert!(values.iter().any(|(name, _)| name == "RestartCommand"));
+                        published = true;
+                        server
+                            .send(connection, 3, [0; 2], vec![1, 0, 0, 0, 0, 0, 0, 0])
+                            .unwrap()
+                    }
+                    XsmpRequest::PhaseTwo => server.send(connection, 17, [0; 2], vec![]).unwrap(),
+                    XsmpRequest::Done(true) => {
+                        saved = true;
+                        server.send(connection, 18, [0; 2], vec![]).unwrap();
+                        server
+                            .send(connection, 3, [0; 2], vec![2, 1, 2, 0, 0, 0, 0, 0])
+                            .unwrap()
+                    }
+                    XsmpRequest::Interact(1) => server.send(connection, 6, [0; 2], vec![]).unwrap(),
+                    XsmpRequest::InteractDone(true) => {
+                        server.send(connection, 10, [0; 2], vec![]).unwrap()
+                    }
+                    _ => panic!("unexpected client request {request:?}"),
+                }
+            }
+        },
+    );
+    assert!(published && saved && stale && registered);
+    assert!(Endpoint::local("tcp/host:42", f.root.clone()).is_err());
+}

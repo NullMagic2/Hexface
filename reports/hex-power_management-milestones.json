@@ -4,7 +4,7 @@
   "hextk_version": "0.5.0",
   "hextk_git_head": "01a02d4ae0ebed9f44dfbe9918bf593cb1c1e4d1",
   "desktop_name": "hex-power_management",
-  "scope": "The opt-in service manages energy profiles, brightness, idle display power, keys and lid actions. Screensaver and lock services remain planned.",
+  "scope": "The opt-in power and screensaver services manage display power, idle behavior, presentation and visual themes. Lock requests require a separate locker.",
   "baseline": [
     {
       "id": "xfce4-power-manager",
@@ -827,34 +827,34 @@
     },
     "hex-power_management/src/manager/mod.rs": {
       "path": "hex-power_management/src/manager/mod.rs",
-      "sha256": "5e0ebca6f392da0286a7b06af210427e49de4d571ae1ccaa26d01a05f88a70c1",
+      "sha256": "d1c9e3619f287d78a33e4666fea313d322456750bdaac8c3e62ee776ce8ee56a",
       "anchors": [
         {
-          "line": 95,
+          "line": 97,
           "text": "fn start() -> io::Result<Self> {"
         },
         {
-          "line": 350,
+          "line": 357,
           "text": "pub fn serve(stop: impl Fn() -> bool) -> Result<(), Box<dyn std::error::Error>> {"
         },
         {
-          "line": 134,
+          "line": 138,
           "text": "fn configuration(&mut self) {"
         },
         {
-          "line": 194,
+          "line": 201,
           "text": "fn system_events(&mut self) {"
         },
         {
-          "line": 77,
+          "line": 79,
           "text": "fn system_bus() -> io::Result<Bus> {"
         },
         {
-          "line": 233,
+          "line": 240,
           "text": "fn refresh(&mut self) -> io::Result<()> {"
         },
         {
-          "line": 286,
+          "line": 293,
           "text": "fn critical(&mut self, op: Op, automatic: bool) {"
         }
       ]
@@ -903,23 +903,27 @@
     },
     "hex-power_management/src/manager/service.rs": {
       "path": "hex-power_management/src/manager/service.rs",
-      "sha256": "594dbadc47ea4fdf72ed9da1942bef4339fa6639b28c1f510dc7bb073c2bc440",
+      "sha256": "703e01b9c0c5a2dc5273e9dcbab7bba47a24b45cca55ca8527f5652d5929679a",
       "anchors": [
         {
-          "line": 143,
+          "line": 144,
           "text": "fn config(&mut self) -> B {"
         },
         {
-          "line": 217,
+          "line": 218,
           "text": "fn execute("
         },
         {
-          "line": 99,
+          "line": 100,
           "text": "fn acquire(&mut self, sender: &str, app: &str) -> io::Result<u32> {"
         },
         {
-          "line": 132,
+          "line": 133,
           "text": "pub fn lost(&mut self, bus: &mut Bus, sender: &str) -> io::Result<()> {"
+        },
+        {
+          "line": 288,
+          "text": "(3, \"SetPresentation\", [B::Bool(value)]) => {"
         }
       ]
     },
@@ -1061,7 +1065,7 @@
     },
     "hex-power_management/test_controls.py": {
       "path": "hex-power_management/test_controls.py",
-      "sha256": "c81ba38328db645d4e3c3d48458568266445ded402123a6e941c01f729f7954e",
+      "sha256": "412ef365802a0da45964583b0262103647b2dd11663b3c5c06fb6fe7e6910bd1",
       "anchors": [
         {
           "line": 33,
@@ -1079,10 +1083,10 @@
     },
     "hex-power_management/src/manager/xdisplay.rs": {
       "path": "hex-power_management/src/manager/xdisplay.rs",
-      "sha256": "d6141877bb620941c50dad0ef6f1a336621518ac4a844bdef04b361bb5878ad0",
+      "sha256": "ae29719761e912b1590bcef1f27eef48b04620e4b02b78e98d90ff11e9eb6203",
       "anchors": [
         {
-          "line": 246,
+          "line": 252,
           "text": "fn keys(&mut self, wanted: [bool; 9]) -> io::Result<()> {"
         },
         {
@@ -1090,7 +1094,7 @@
           "text": "fn configure(&mut self, w: &mut NativeWire, times: &[u32]) -> io::Result<()> {"
         },
         {
-          "line": 303,
+          "line": 309,
           "text": "pub fn poll("
         },
         {
@@ -1106,14 +1110,14 @@
           "text": "fn restore(&self, w: &mut impl DpmsServer) {"
         },
         {
-          "line": 480,
+          "line": 486,
           "text": "fn disabled_server_and_rejected_mode() {"
         }
       ]
     },
     "hex-power_management/src/manager/controls.rs": {
       "path": "hex-power_management/src/manager/controls.rs",
-      "sha256": "c234979b029890aea4b06c9d6a9937229f0f1a1801dc34f2b129d806dabcb405",
+      "sha256": "feac76eaa42deb0250491f5d72e85d33381f5afac15d683e068beb1f35466d72",
       "anchors": [
         {
           "line": 239,
@@ -1124,7 +1128,7 @@
           "text": "fn build(p: &DisplayPolicy, battery: bool, paused: bool) -> Self {"
         },
         {
-          "line": 372,
+          "line": 378,
           "text": "fn order_and_pause() {"
         },
         {
@@ -1132,49 +1136,49 @@
           "text": "pub fn external<'a>(names: impl Iterator<Item = &'a str>) -> Option<bool> {"
         },
         {
-          "line": 390,
+          "line": 396,
           "text": "fn lid_requires_an_edge_and_layout() {"
         }
       ]
     },
     "hex-power_management/src/manager/wayland.rs": {
       "path": "hex-power_management/src/manager/wayland.rs",
-      "sha256": "56174b1badf9d3e00ad17b86a21bcd34cfe3433779f064ab63031c460e298ced",
+      "sha256": "3a377d7ff086a475afb49ea384cf52b0f2e05adb23f43fa446d074cfac9bc750",
       "anchors": [
         {
-          "line": 124,
+          "line": 131,
           "text": "fn bind(&mut self, data: &[u8]) -> io::Result<()> {"
         },
         {
-          "line": 161,
+          "line": 171,
           "text": "fn clear_alarms(&mut self) -> io::Result<()> {"
         },
         {
-          "line": 289,
+          "line": 299,
           "text": "pub fn poll(&mut self, times: &[u32], refresh: bool) -> io::Result<Frame> {"
         },
         {
-          "line": 427,
+          "line": 437,
           "text": "fn idle_seat_and_global_replacement() {"
         },
         {
-          "line": 490,
+          "line": 500,
           "text": "fn private_compositor() {"
         },
         {
-          "line": 213,
+          "line": 223,
           "text": "fn event(&mut self, id: u32, op: u32, data: &[u8]) -> io::Result<()> {"
         },
         {
-          "line": 168,
+          "line": 178,
           "text": "fn remove(&mut self, name: u32) -> io::Result<()> {"
         },
         {
-          "line": 380,
+          "line": 390,
           "text": "pub fn mode(&mut self, mode: Mode) -> io::Result<()> {"
         },
         {
-          "line": 458,
+          "line": 468,
           "text": "fn output_ack_failure_and_replacement() {"
         }
       ]
@@ -1194,6 +1198,132 @@
         {
           "line": 175,
           "text": "impl Lid {"
+        }
+      ]
+    },
+    "hex-power_management/src/manager/saver/mod.rs": {
+      "path": "hex-power_management/src/manager/saver/mod.rs",
+      "sha256": "ade24935ed8c1fb9fd3a92584794aed845e07e539e6fdfa7e069a0f90c1b1699",
+      "anchors": [
+        {
+          "line": 479,
+          "text": "fn execute(&mut self, caller: &str, member: &str, args: &[B]) -> io::Result<Vec<B>> {"
+        },
+        {
+          "line": 359,
+          "text": "fn lock(&mut self) -> io::Result<()> {"
+        },
+        {
+          "line": 147,
+          "text": "impl Cookies {"
+        },
+        {
+          "line": 591,
+          "text": "fn signal(&mut self, msg: &BusMessage) {"
+        },
+        {
+          "line": 393,
+          "text": "fn idle(&mut self, sample: Sample) -> io::Result<()> {"
+        },
+        {
+          "line": 286,
+          "text": "fn power_hold(&mut self, wanted: bool) {"
+        },
+        {
+          "line": 74,
+          "text": "impl Prefs {"
+        },
+        {
+          "line": 378,
+          "text": "fn visuals(&mut self, cycle: bool) -> io::Result<()> {"
+        }
+      ]
+    },
+    "hex-power_management/src/manager/saver/client.rs": {
+      "path": "hex-power_management/src/manager/saver/client.rs",
+      "sha256": "9c6362f0d9f30a14842bb259584428d86205f0f4705b672f113639b00f1b6f79",
+      "anchors": [
+        {
+          "line": 3,
+          "text": "pub fn command(args: &[String], stop: impl Fn() -> bool) -> io::Result<()> {"
+        }
+      ]
+    },
+    "hex-power_management/test_saver.py": {
+      "path": "hex-power_management/test_saver.py",
+      "sha256": "73e10a37bc6474157c9b2c6e8bcc62feb4a95e8f47e86bcb6476bc81fa6905fc",
+      "anchors": [
+        {
+          "line": 43,
+          "text": "def contracts(buses,bus):"
+        },
+        {
+          "line": 145,
+          "text": "def delegation(buses,bus):"
+        },
+        {
+          "line": 68,
+          "text": "def cookies_and_presentation(buses,bus):"
+        },
+        {
+          "line": 187,
+          "text": "def countdown(buses,bus,wayland):"
+        },
+        {
+          "line": 166,
+          "text": "def rotation(bus,daemon,expected):"
+        },
+        {
+          "line": 102,
+          "text": "def themes(buses,bus,daemon,wayland):"
+        },
+        {
+          "line": 94,
+          "text": "def pixels(buses,wayland):"
+        }
+      ]
+    },
+    "hex-power_management/src/manager/saver/surface.rs": {
+      "path": "hex-power_management/src/manager/saver/surface.rs",
+      "sha256": "f3621280231c706c075bf7daa90c105de9364156fddf3fca496309461be8ee0f",
+      "anchors": [
+        {
+          "line": 225,
+          "text": "impl X {"
+        },
+        {
+          "line": 96,
+          "text": "impl W {"
+        },
+        {
+          "line": 351,
+          "text": "pub(super) fn squares(id: u32) -> io::Result<()> {"
+        }
+      ]
+    },
+    "hex-power_management/src/manager/saver/themes.rs": {
+      "path": "hex-power_management/src/manager/saver/themes.rs",
+      "sha256": "e894ec444c6ecac7346f21a5c9f96dfea70ef40b85daec6dddc5a7530209f491",
+      "anchors": [
+        {
+          "line": 118,
+          "text": "fn resolve(name: &str, extra: &str, wayland: bool) -> Option<Theme> {"
+        },
+        {
+          "line": 217,
+          "text": "pub fn sync("
+        },
+        {
+          "line": 295,
+          "text": "fn missing_and_untrusted_theme_fall_back() {"
+        },
+        {
+          "line": 141,
+          "text": "fn launch(target: Target, theme: &Theme) -> io::Result<Self> {"
+        },
+        {
+          "line": 188,
+          "text": "impl Drop for Job {"
         }
       ]
     }
@@ -2567,7 +2697,15 @@
       ],
       "rust_refs": [
         {
-          "file": "hexface-core/src/services/saver.rs",
+          "file": "hex-power_management/src/manager/saver/mod.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/mod.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/client.rs",
           "anchor": 0
         }
       ],
@@ -2576,11 +2714,31 @@
       "edge_cases": "The display already has an active screensaver.",
       "rust_plan": "Export the original screensaver methods and provide a client for command-line operations.",
       "acceptance": "Compare command replies and a second instance without claiming a live session.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_saver.py",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/test_saver.py",
+          "anchor": 1
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Own the Xfce screensaver name and support status, activation, lock and command-line requests."
+      "comment": "The service owns the Xfce name and handles CLI requests. Lock requires an independent locker.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug --countdown"
+        ],
+        "scope": "Private D-Bus, Xvfb and headless Sway checks passed. Output pixels, idle deadlines and rotation were exercised. Lock delegation used a mock provider. No physical sleep or authentication was tested."
+      }
     },
     {
       "id": "PM26",
@@ -2603,8 +2761,12 @@
       ],
       "rust_refs": [
         {
-          "file": "hexface-core/src/services/saver.rs",
-          "anchor": 1
+          "file": "hex-power_management/src/manager/saver/mod.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/mod.rs",
+          "anchor": 3
         }
       ],
       "trigger": "Clients inhibit or throttle the screensaver",
@@ -2612,11 +2774,27 @@
       "edge_cases": "An inhibitor owner exits while a different client still throttles.",
       "rust_plan": "Maintain independent cookie tables for inhibition and throttling with owner cleanup.",
       "acceptance": "Nest two inhibitors and a throttle. Drop one connection at a time.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_saver.py",
+          "anchor": 2
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Keep inhibition and throttling separate and retire cookies when clients disappear."
+      "comment": "Inhibitors and throttles use separate tables. A disconnect removes only the departing client’s cookies.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug --countdown"
+        ],
+        "scope": "Private D-Bus, Xvfb and headless Sway checks passed. Output pixels, idle deadlines and rotation were exercised. Lock delegation used a mock provider. No physical sleep or authentication was tested."
+      }
     },
     {
       "id": "PM27",
@@ -2638,17 +2816,46 @@
           "anchor": 1
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/saver/mod.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/surface.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/surface.rs",
+          "anchor": 1
+        }
+      ],
       "trigger": "A display becomes idle during playback or ordinary use",
       "expected": "Respect idle delay, fullscreen suppression and user activity on both backends.",
       "edge_cases": "The focused application enters fullscreen at the deadline.",
       "rust_plan": "Feed platform idle events and focused-window changes into a single activation timer.",
       "acceptance": "Change focus between a fullscreen window and a normal window near timeout.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_saver.py",
+          "anchor": 3
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Respect idle delay, fullscreen suppression and user activity on both backends."
+      "comment": "X11 and Wayland track idle, focused fullscreen apps and activity. Returning from fullscreen restarts the delay.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug --countdown"
+        ],
+        "scope": "Private D-Bus, Xvfb and headless Sway checks passed. Output pixels, idle deadlines and rotation were exercised. Lock delegation used a mock provider. No physical sleep or authentication was tested."
+      }
     },
     {
       "id": "PM28",
@@ -2669,17 +2876,50 @@
           "anchor": 8
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/saver/mod.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/mod.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hex-power_management/src/manager/service.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hex-power_management/src/manager/controls.rs",
+          "anchor": 0
+        }
+      ],
       "trigger": "Presentation mode is toggled from a panel or settings view",
       "expected": "Coordinate the saver, idle sleep and display power without discarding unrelated inhibitors.",
       "edge_cases": "An application releases its own inhibition during presentation.",
       "rust_plan": "Share presentation state across the panel, display and idle policy without losing other requests.",
       "acceptance": "End presentation mode while a different client still inhibits sleep.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_saver.py",
+          "anchor": 2
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Coordinate the saver, idle sleep and display power without discarding unrelated inhibitors."
+      "comment": "Both daemons read the same presentation setting. Switching it off preserves independent application holds.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug --countdown"
+        ],
+        "scope": "Private D-Bus, Xvfb and headless Sway checks passed. Output pixels, idle deadlines and rotation were exercised. Lock delegation used a mock provider. No physical sleep or authentication was tested."
+      }
     },
     {
       "id": "PM29",
@@ -2699,17 +2939,50 @@
           "anchor": 0
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/saver/themes.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/themes.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/mod.rs",
+          "anchor": 6
+        }
+      ],
       "trigger": "A user selects a blank, single or rotating screensaver",
       "expected": "Resolve available themes and honor the selected mode and cycle interval.",
       "edge_cases": "A theme disappears while selected.",
       "rust_plan": "Load available theme entries and schedule bounded rotation with a blank fallback.",
       "acceptance": "Remove the selected theme and check fallback and timer cleanup.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_saver.py",
+          "anchor": 4
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/themes.rs",
+          "anchor": 2
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Resolve available themes and honor the selected mode and cycle interval."
+      "comment": "Blank, single and random modes honor the cycle interval. Missing or incompatible entries fall back to black.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug --countdown"
+        ],
+        "scope": "Private D-Bus, Xvfb and headless Sway checks passed. Output pixels, idle deadlines and rotation were exercised. Lock delegation used a mock provider. No physical sleep or authentication was tested."
+      }
     },
     {
       "id": "PM30",
@@ -2733,17 +3006,54 @@
           "anchor": 1
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/saver/themes.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/themes.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/surface.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/mod.rs",
+          "anchor": 7
+        }
+      ],
       "trigger": "A visual theme starts, exits or is throttled",
       "expected": "Supervise visual jobs per output and keep locker operation independent of theme failures.",
       "edge_cases": "A theme exits while the prompt is active.",
       "rust_plan": "Track child process lifetime per display and separate theme exit from unlock handling.",
       "acceptance": "Terminate a theme unexpectedly and cycle while throttled.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_saver.py",
+          "anchor": 5
+        },
+        {
+          "file": "hex-power_management/test_saver.py",
+          "anchor": 6
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Supervise visual jobs per output and keep locker operation independent of theme failures."
+      "comment": "Each output has a visual job over a blank surface. A crash or throttle leaves the saver active.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug --countdown"
+        ],
+        "scope": "Private D-Bus, Xvfb and headless Sway checks passed. Output pixels, idle deadlines and rotation were exercised. Lock delegation used a mock provider. No physical sleep or authentication was tested."
+      }
     },
     {
       "id": "PM31",
@@ -3361,11 +3671,11 @@
     "summary_heading": "Implementation by milestone",
     "section_label": "Milestone",
     "search_placeholder": "Try PM01, battery, brightness, lock, resume…",
-    "scoring_note": "24 of 48 goals implemented. M01 through M04 are complete. Testing earns no implementation credit.",
+    "scoring_note": "30 of 48 goals implemented. M01 through M05 are complete. Testing earns no implementation credit.",
     "focus_cards": [
       {
-        "area": "M03 · Brightness and display power",
-        "description": "Review brightness steps, idle dimming and display sleep."
+        "area": "M05 · Screensaver and presentation mode",
+        "description": "Review activation, presentation, themes and independent inhibitors."
       },
       {
         "area": "M06 · Locking and authentication",
@@ -3380,7 +3690,7 @@
   "guidance": {
     "Package layout and first deliverable": [
       "Build hex-power_management as one Rust package with independent power and screen lock processes. Keep the active desktop providers in place during development.",
-      "Next, implement PM25–PM30 for the screensaver service, presentation mode and themes."
+      "Next, implement PM31–PM36 for locking and authentication. Keep visual activation separate from secure lock confirmation."
     ],
     "Shared settings and services": [
       "The library reads 42 power and 19 saver settings defined by the original headers. Compare lock preferences without changing either channel.",
@@ -3397,10 +3707,10 @@
   },
   "validation_summary": {
     "date": "2026-12-12",
-    "scope": "Private D-Bus, Xvfb and headless Sway checks passed. Hardware, DPMS rejection and system actions used fixtures. No physical sleep or lock was exercised.",
+    "scope": "Private D-Bus, Xvfb and headless Sway checks passed. Output pixels, idle deadlines and rotation were exercised. Lock delegation used a mock provider. No physical sleep or authentication was tested.",
     "testing_counts": false,
     "implementation_credit_from_validation": 0,
-    "passed_scenarios": 24,
+    "passed_scenarios": 30,
     "failed_scenarios": 0,
     "suites": {},
     "checks": [
@@ -3408,7 +3718,9 @@
       "Checked ownership, restart, authorization, settings, inhibitor cleanup and provider recovery on private buses.",
       "Simulated device removal, source changes, alerts, critical actions, profile restrictions and provider replacement.",
       "Checked brightness, manual changes, key handoff and docked lid actions with simulated hardware and Xvfb.",
-      "Verified idle and power acknowledgements on two headless Sway outputs. Simulated DPMS rejection and output replacement."
+      "Verified idle and power acknowledgements on two headless Sway outputs. Simulated DPMS rejection and output replacement.",
+      "Checked CLI commands, cookie cleanup, presentation and independent lock delegation on private buses.",
+      "Verified X11 and Wayland rendering, real idle deadlines, theme crashes, rotation and rapid restarts."
     ]
   }
 }

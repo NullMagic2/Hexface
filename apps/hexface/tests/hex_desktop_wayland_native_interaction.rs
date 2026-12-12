@@ -193,8 +193,28 @@ impl App {
         .unwrap();
         let status = root.join("status.json");
         let log = fs::File::create(root.join("desktop.log")).unwrap();
-        let child = Command::new(PROGRAM)
-            .args(["--backend", "wayland", "--config"])
+        // Exercise the actual installed login path in the independent inventory.
+        let session = env!("CARGO_BIN_EXE_hextk-desktop-session");
+        let prefix = root.join("prefix");
+        let base = hexface::desktop_installation::DesktopComponentInstallation::new(
+            &prefix,
+            &PathBuf::from(std::env::var_os("XDG_CONFIG_HOME").unwrap()),
+            &PathBuf::from(std::env::var_os("XDG_DATA_HOME").unwrap()),
+            &config,
+        )
+        .unwrap();
+        let managed = hexface::session_manager::ManagedSessionInstallation::new(base);
+        managed.install(Path::new(session), None).unwrap();
+        managed
+            .select_desktop_platform(
+                hexface::hex_desktop::wayland_platform::DesktopPlatform::Wayland,
+            )
+            .unwrap();
+        managed
+            .select_backend(hexface::session_manager::SessionBackend::Native)
+            .unwrap();
+        let child = Command::new(prefix.join("bin/hextk-desktop-session"))
+            .args(["--start-session", "--config"])
             .arg(&config)
             .arg("--status-file")
             .arg(&status)
@@ -558,8 +578,9 @@ fn native_inventory_has_readable_nested_menus_clipboard_and_postcondition_fenced
     let backend = FileManager::new();
     let mut peer = Peer::new();
     let mut app = App::start();
-    app.until(|s| {
-        s["interaction"]["file_count"].as_u64().unwrap_or(0) >= 1
+    let interactive = |s: &Value| {
+        s["managed_session"]["ready"] == true
+            && s["interaction"]["file_count"].as_u64().unwrap_or(0) >= 1
             && s["interaction"]["views"]
                 .as_array()
                 .is_some_and(|a| a.len() == 2)
@@ -569,7 +590,27 @@ fn native_inventory_has_readable_nested_menus_clipboard_and_postcondition_fenced
                     a.iter()
                         .any(|r| r["id"] == "applications-menu" && r["available"] == true)
                 })
-    });
+    };
+    let initial = app.until(interactive);
+    assert_eq!(initial["managed_session"]["compositor"], "external");
+    let pid = initial["process_id"].as_u64().unwrap();
+    let children =
+        fs::read_to_string(format!("/proc/{0}/task/{0}/children", app.child.id())).unwrap();
+    assert!(
+        children
+            .split_whitespace()
+            .any(|p| p.parse::<u64>().ok() == Some(pid))
+    );
+    assert!(
+        Command::new("/usr/bin/kill")
+            .args(["-KILL", &pid.to_string()])
+            .status()
+            .unwrap()
+            .success()
+    );
+    let fresh = app.until(|s| s["managed_session"]["generation"] == 1 && interactive(s));
+    assert_ne!(fresh["process_id"], pid);
+    assert_eq!(fresh["managed_session"]["x11_roles_started"], false);
     let result = Command::new(std::env::var_os("HEXTK_SWAYMSG").unwrap())
         .args(["output", "HEADLESS-1", "scale", "1.25"])
         .output()

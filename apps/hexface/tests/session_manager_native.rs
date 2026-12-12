@@ -8962,8 +8962,9 @@ fn native_capability_manifest_is_typed_side_effect_free_and_shared_with_settings
         capabilities.feature(SessionCapability::Store).available,
         None
     );
+    assert!(capabilities.feature(SessionCapability::Wayland).implemented);
+    assert_eq!(capabilities.feature(SessionCapability::Wayland).enabled, Some(false));
     for feature in [
-        SessionCapability::Wayland,
         SessionCapability::BsdPower,
         SessionCapability::TcpIce,
         SessionCapability::GtkModules,

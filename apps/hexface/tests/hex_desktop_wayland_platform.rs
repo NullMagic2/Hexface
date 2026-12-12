@@ -208,3 +208,37 @@ fn selected_platform_query_is_information_only_and_mismatch_refuses_before_bus()
         );
     }
 }
+
+#[test]
+fn legacy_session_upgrade_claims_only_an_absent_wayland_entry() {
+    let f = Fixture::new();
+    let entry = f.root.join("data/wayland-sessions/hexface.desktop");
+    let receipt = f.root.join("prefix/share/hextk/session-install.json");
+    let mut record: serde_json::Value =
+        serde_json::from_slice(&fs::read(&receipt).unwrap()).unwrap();
+    assert!(
+        fs::read_to_string(&entry)
+            .unwrap()
+            .contains("--start-wayland-session")
+    );
+    record["version"] = 1.into();
+    record["records"]
+        .as_object_mut()
+        .unwrap()
+        .remove(entry.to_str().unwrap())
+        .unwrap();
+    fs::write(&receipt, serde_json::to_vec(&record).unwrap()).unwrap();
+    fs::write(&entry, "foreign session").unwrap();
+    assert!(f.managed.install(Path::new(PROGRAM), None).is_err());
+    assert!(f.managed.uninstall().is_err());
+    assert_eq!(fs::read_to_string(&entry).unwrap(), "foreign session");
+    fs::remove_file(&entry).unwrap();
+    f.managed.install(Path::new(PROGRAM), None).unwrap();
+    assert!(
+        fs::read_to_string(&entry)
+            .unwrap()
+            .contains("--start-wayland-session")
+    );
+    f.managed.uninstall().unwrap();
+    assert!(!entry.exists());
+}

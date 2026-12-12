@@ -76,6 +76,12 @@ impl ManagedSessionInstallation {
             .unwrap()
             .join("share/hextk/session-install.json")
     }
+    fn wayland_entry(&self) -> PathBuf {
+        self.desktop
+            .data_root()
+            .join("wayland-sessions/hexface.desktop")
+    }
+
     fn selected_entry(&self) -> PathBuf {
         self.desktop
             .data_root()
@@ -146,6 +152,7 @@ impl ManagedSessionInstallation {
         ] {
             records.push((path,format!("[Desktop Entry]\nType=Application\nName={label}\nExec={exe} --start-session --session-backend {} --config {prefs}\nDesktopNames=Hexface;XFCE;HexTk;\n{OWNER}\n",mode.name())));
         }
+        records.push((self.wayland_entry(), format!("[Desktop Entry]\nType=Application\nName=Hexface (Wayland)\nExec={exe} --start-wayland-session --config {prefs}\nTryExec=/usr/bin/sway\nDesktopNames=Hexface;\n{OWNER}\n")));
         for (file, name, mode) in [
             (
                 "hexface-session-settings.desktop",
@@ -187,7 +194,7 @@ impl ManagedSessionInstallation {
             .map(|(p, t)| (p.to_string_lossy().into_owned(), t))
             .collect::<std::collections::BTreeMap<_, _>>();
         Ok(
-            json!({"version":1,"backend":backend.name(),"preferences":self.desktop.preferences_path(),"config_root":self.desktop.config_root(),"data_root":self.desktop.data_root(),"image":identity(self.desktop.executable())?,"records":records,"commands":self.commands(),"previous_entry":previous}),
+            json!({"version":2,"backend":backend.name(),"preferences":self.desktop.preferences_path(),"config_root":self.desktop.config_root(),"data_root":self.desktop.data_root(),"image":identity(self.desktop.executable())?,"records":records,"commands":self.commands(),"previous_entry":previous}),
         )
     }
     fn preflight_locked(&self) -> Result<(), Error> {
@@ -212,8 +219,25 @@ impl ManagedSessionInstallation {
                     .as_str()
                     .ok_or(Error::Invalid("invalid backend receipt"))?,
             )?;
+            let mut expected = self.record(backend, actual["previous_entry"].clone())?;
+            // A version-one receipt owns no Wayland entry, even if a foreign file matches.
+            if actual["version"] == 1 {
+                let entry = self.wayland_entry();
+                if read(&entry)?.is_some() {
+                    return Err(Error::Invalid("Unowned Wayland session entry"));
+                }
+                expected["version"] = json!(1);
+                expected["records"]
+                    .as_object_mut()
+                    .ok_or(Error::Invalid("Missing session entries"))?
+                    .remove(
+                        entry
+                            .to_str()
+                            .ok_or(Error::Invalid("Wayland entry encoding"))?,
+                    );
+            }
             if !(actual["previous_entry"].is_string() || actual["previous_entry"].is_null())
-                || actual != self.record(backend, actual["previous_entry"].clone())?
+                || actual != expected
             {
                 return Err(Error::Invalid(
                     "foreign or changed managed session receipt/image",

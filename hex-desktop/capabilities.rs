@@ -453,6 +453,8 @@ impl Manifest {
             "component":"hex-desktop", "version":1, "runtime":self.runtime,
             "backend":self.backend.map(|backend|match backend { Backend::X11=>"x11", Backend::Wayland=>"wayland" }),
             "observation_policy":"last admitted snapshot, never mutation authorization",
+            "managed_wayland_session":super::wayland_session::capabilities(),
+            "xwayland":{"native_backend":false,"display_required_for_wayland":false,"bridge_qualified":false},
             "features":self.features.iter().map(|record| {
                 let definition=DEFINITIONS.iter().find(|definition|definition.feature == record.feature)
                     .expect("All typed desktop features have one definition");

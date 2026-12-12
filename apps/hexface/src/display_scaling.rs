@@ -59,8 +59,15 @@ impl OutputScaleInstallation {
         .map(Self)
     }
     pub(crate) fn installation_lock(&self) -> Result<PolicyFileLock, OutputScaleConfigError> {
-        PolicyFileLock::acquire(&self.0.receipt_path().with_extension("install.lock"))
-            .map_err(Into::into)
+        // The public SDK takes its own install.lock inside install/uninstall.
+        // This outer lock spans the application transaction, including rollback.
+        PolicyFileLock::acquire(
+            &self
+                .0
+                .receipt_path()
+                .with_extension("hexface-transaction.lock"),
+        )
+        .map_err(Into::into)
     }
     pub fn install(
         &self,

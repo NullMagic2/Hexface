@@ -53,6 +53,7 @@ pub mod wayland_color;
 pub mod wayland_interaction;
 pub mod wayland_platform;
 pub mod wayland_scene;
+pub mod wayland_session;
 pub mod wayland_transfer;
 pub mod window_icons;
 pub mod window_menu;
@@ -93,7 +94,7 @@ pub fn command(arguments: impl IntoIterator<Item = String>) -> Result<()> {
         }
         Invocation::Version => {
             println!(
-                "Hex-desktop {VERSION}\nRust / installed HexTk 0.5.0 SDK\nNative backends: Linux/X11 and admitted Wayland layer-shell desktop\nWayland seats, popups, clipboard, file drops, optional windows/workspaces and compositor-owned color\nX11 desktop actions: reload, next, menu, windowlist, arrange, debug, quit\nWayland actions: reload, next, menu, windowlist, debug, quit; menus require fresh seat input\nFull managed session remains X11; native arrangement and general preferences are unavailable"
+                "Hex-desktop {VERSION}\nRust / installed HexTk 0.5.0 SDK\nNative backends: Linux/X11 and admitted Wayland layer-shell desktop\nWayland seats, popups, clipboard, file drops, optional windows/workspaces and compositor-owned color\nX11 desktop actions: reload, next, menu, windowlist, arrange, debug, quit\nWayland actions: reload, next, menu, windowlist, debug, quit; menus require fresh seat input\nManaged Wayland desktop sessions require an admitted compositor. X11 panel plugins and general preferences remain separate."
             );
             Ok(())
         }

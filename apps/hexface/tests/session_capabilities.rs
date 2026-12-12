@@ -38,8 +38,12 @@ fn every_runtime_configuration_combination_has_one_consistent_manifest() {
             assert_eq!(caps.feature(feature).enabled, Some(enabled));
             assert_eq!(caps.require_enabled(feature).is_ok(), enabled);
         }
+        assert!(caps.feature(SessionCapability::Wayland).implemented);
+        assert_eq!(
+            caps.feature(SessionCapability::Wayland).enabled,
+            Some(false)
+        );
         for feature in [
-            SessionCapability::Wayland,
             SessionCapability::BsdPower,
             SessionCapability::TcpIce,
             SessionCapability::GtkModules,

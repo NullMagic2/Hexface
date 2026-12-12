@@ -163,9 +163,9 @@ const DEFINITIONS: &[Definition] = &[
     Definition {
         feature: SessionCapability::Wayland,
         id: "wayland-session",
-        label: "Wayland compositor startup",
-        authority: "unimplemented",
-        implemented: false,
+        label: "Managed Wayland desktop session",
+        authority: "Hexface desktop coordinator with external layer-shell compositor",
+        implemented: true,
     },
     Definition {
         feature: SessionCapability::BsdPower,
@@ -274,7 +274,7 @@ impl SessionCapabilities {
         if !cfg!(target_os = "linux") {
             return Err(io::Error::new(
                 io::ErrorKind::Unsupported,
-                "Native session requires Linux/X11; Wayland and BSD fallbacks are not implemented",
+                "The session manager requires Linux",
             ));
         }
         if (config.features.autostart
@@ -294,7 +294,7 @@ impl SessionCapabilities {
         if backend != "x11" || !cfg!(target_os = "linux") {
             return Err(io::Error::new(
                 io::ErrorKind::Unsupported,
-                "Only Linux/X11 session startup is implemented",
+                "The XSMP session manager requires X11. Managed Wayland uses its own desktop coordinator",
             ));
         }
         Ok(())
@@ -384,7 +384,8 @@ impl SessionCapabilities {
             };
             let enabled = boolean("enabled")?;
             let available = boolean("available")?;
-            if implemented != (d.implemented && cfg!(target_os = "linux"))
+            if (feature == SessionCapability::Wayland && enabled != Some(false))
+                || implemented != (d.implemented && cfg!(target_os = "linux"))
                 || (!implemented && (enabled != Some(false) || available != Some(false)))
                 || (available == Some(true) && enabled != Some(true))
             {

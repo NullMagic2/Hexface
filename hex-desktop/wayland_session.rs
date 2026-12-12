@@ -1,0 +1,412 @@
+//! Module: hexface.hex_desktop.wayland_session
+//! Purpose: Supervise an installed desktop on an admitted Wayland compositor.
+//! Created: 2026-12-12
+//! Architecture: The login entry owns a dedicated Sway process or joins an explicitly
+//! supplied display. A private per-run directory separates readiness across children.
+//! Only the installed Rust desktop owns its D-Bus service, buffers and interaction state.
+use super::{
+    Backend, Options, Result,
+    installation::{DesktopBackend, Installation},
+    managed::{OwnedChild, bus_free},
+    signals,
+    wayland_platform::resolve,
+};
+use crate::{session_manager::ManagedSessionInstallation, wayland::Client};
+use serde_json::{Value, json};
+use std::{
+    fs,
+    io::{Read, Write},
+    os::unix::{
+        fs::{DirBuilderExt, FileTypeExt, MetadataExt},
+        net::UnixStream,
+        process::CommandExt,
+    },
+    path::{Path, PathBuf},
+    process::Command,
+    time::{Duration, Instant},
+};
+
+const START_TIMEOUT: Duration = Duration::from_secs(12);
+const IO_TIMEOUT: Duration = Duration::from_secs(2);
+const TICK: Duration = Duration::from_millis(50);
+const MAX_RESTARTS: u32 = 2;
+const MAX_STATUS: u64 = 8 * 1024 * 1024;
+const SWAY: &str = "/usr/bin/sway";
+const CONFIG: &str = "xwayland disable
+swaybg_command -
+default_border pixel 2
+floating_modifier Mod4 normal
+bindsym Mod4+Shift+q kill
+bindsym Mod4+Shift+e exit
+bindsym Mod4+f fullscreen toggle
+bindsym Mod4+space floating toggle
+bindsym Mod4+Tab focus next
+bindsym Mod4+Left focus left
+bindsym Mod4+Right focus right
+bindsym Mod4+Up focus up
+bindsym Mod4+Down focus down
+bar {
+    position bottom
+    workspace_buttons yes
+    height 36
+    font sans 12
+    tray_output none
+}
+";
+pub fn capabilities() -> Value {
+    json!({"implemented":cfg!(target_os="linux"),"available":null,
+        "platform":"wayland","compositor":"external","dedicated_compositor":SWAY,
+        "requires":["wl_compositor v4","wl_shm ARGB8888","zwlr_layer_shell_v1 v4","xdg_wm_base","wl_seat","wl_data_device_manager v3"],
+        "xwayland":{"required":false,"enabled_by_login":false,"bridge_qualified":false},
+        "x11_session_manager":false,"panel_plugins":false,
+        "optional":["foreign-toplevel","ext-workspace","fractional-scale","color-management"]})
+}
+
+/// Reject background-only compositors for managed interactive sessions. Seats can
+/// acquire a pointer or keyboard after startup, including in virtual sessions.
+pub(super) fn admit(client: &Client) -> Result<()> {
+    if !client
+        .globals()
+        .iter()
+        .any(|g| g.interface == "zwlr_layer_shell_v1" && g.version >= 4)
+        || !client.popup_supported()
+        || !client.data_supported()
+    {
+        return Err(
+            "Managed Wayland needs layer-shell v4, an xdg popup seat and native data devices"
+                .into(),
+        );
+    }
+    Ok(())
+}
+
+struct Runtime(PathBuf);
+impl Runtime {
+    fn new() -> Result<Self> {
+        let base =
+            PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR").ok_or("Missing XDG_RUNTIME_DIR")?);
+        let meta = fs::symlink_metadata(&base)?;
+        if !base.is_absolute() || !meta.is_dir() || meta.mode() & 0o077 != 0 {
+            return Err("Managed Wayland requires a private absolute runtime directory".into());
+        }
+        let path = base.join(format!("hexface-wl-{}", std::process::id()));
+        fs::DirBuilder::new().mode(0o700).create(&path)?;
+        Ok(Self(path))
+    }
+}
+impl Drop for Runtime {
+    fn drop(&mut self) {
+        // Only remove files created by this run. Never recursively remove client data.
+        for file in ["sway.conf", "desktop.json"] {
+            let _ = fs::remove_file(self.0.join(file));
+        }
+        let _ = fs::remove_dir(&self.0);
+    }
+}
+
+struct Display {
+    socket: PathBuf,
+    compositor: Option<OwnedChild>,
+    ipc: Option<PathBuf>,
+}
+impl Display {
+    fn start(runtime: &Runtime, dedicated: bool) -> Result<Self> {
+        if !dedicated {
+            let name = PathBuf::from(
+                std::env::var_os("WAYLAND_DISPLAY")
+                    .ok_or("Missing WAYLAND_DISPLAY for managed Wayland components")?,
+            );
+            if std::env::var_os("WAYLAND_SOCKET").is_some()
+                || (!name.is_absolute() && name.components().count() != 1)
+            {
+                return Err("Managed Wayland requires a named compositor socket".into());
+            }
+            let socket = runtime
+                .0
+                .parent()
+                .ok_or("Missing runtime parent")?
+                .join(name);
+            return Ok(Self {
+                socket,
+                compositor: None,
+                ipc: None,
+            });
+        }
+        let sway = std::env::var_os("HEXFACE_SWAY")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| SWAY.into());
+        if !sway.is_absolute() || !sway.is_file() {
+            return Err("Install Sway for dedicated Wayland login or provide an absolute HEXFACE_SWAY executable".into());
+        }
+        let config = runtime.0.join("sway.conf");
+        let mut text = CONFIG.to_string();
+        for workspace in 1..=9 {
+            text.push_str(&format!("bindsym Mod4+{workspace} workspace number {workspace}\nbindsym Mod4+Shift+{workspace} move container to workspace number {workspace}\n"));
+        }
+        fs::write(&config, text)?;
+        let mut command = Command::new(&sway);
+        let mut paths = vec![sway.parent().ok_or("Invalid Sway path")?.to_owned()];
+        paths.extend(std::env::split_paths(
+            &std::env::var_os("PATH").unwrap_or_default(),
+        ));
+        command
+            .args(["-c"])
+            .arg(config)
+            .env("PATH", std::env::join_paths(paths)?)
+            .env("XDG_SESSION_TYPE", "wayland")
+            .env("XDG_RUNTIME_DIR", &runtime.0);
+        for key in [
+            "DISPLAY",
+            "XAUTHORITY",
+            "WAYLAND_DISPLAY",
+            "WAYLAND_SOCKET",
+            "SWAYSOCK",
+            "I3SOCK",
+        ] {
+            command.env_remove(key);
+        }
+        let mut compositor = OwnedChild(command.spawn()?);
+        let until = Instant::now() + START_TIMEOUT;
+        loop {
+            if let Some(exit) = compositor.0.try_wait()? {
+                return Err(format!("Sway failed to start ({exit})").into());
+            }
+            if signals::pending().is_some() || Instant::now() >= until {
+                return Err("Wayland compositor startup interrupted or timed out".into());
+            }
+            let mut socket = None;
+            let mut ipc = None;
+            for entry in fs::read_dir(&runtime.0)? {
+                let entry = entry?;
+                if !entry.file_type()?.is_socket() {
+                    continue;
+                }
+                let name = entry.file_name();
+                let name = name.to_string_lossy();
+                if name.starts_with("wayland-") {
+                    socket = Some(entry.path())
+                }
+                if name.starts_with("sway-ipc.") {
+                    ipc = Some(entry.path())
+                }
+            }
+            if let (Some(socket), Some(ipc)) = (socket, ipc) {
+                return Ok(Self {
+                    socket,
+                    compositor: Some(compositor),
+                    ipc: Some(ipc),
+                });
+            }
+            std::thread::sleep(TICK);
+        }
+    }
+    fn check(&self, runtime: &Runtime) -> Result<()> {
+        if !fs::symlink_metadata(&self.socket)?.file_type().is_socket() {
+            return Err("Invalid Wayland session endpoint".into());
+        }
+        let mut client = Client::from_stream(
+            UnixStream::connect(&self.socket)?,
+            runtime.0.clone(),
+            IO_TIMEOUT,
+        )?;
+        admit(&client)?;
+        client.shutdown();
+        Ok(())
+    }
+}
+
+pub fn login(
+    managed: &ManagedSessionInstallation,
+    dedicated: bool,
+    duration: Option<u64>,
+    status: Option<PathBuf>,
+) -> Result<()> {
+    let installation = managed.desktop_deployment();
+    installation.preflight()?;
+    if installation.selected()? != DesktopBackend::Native {
+        return Err("Wayland sessions require a native desktop selection".into());
+    }
+    if duration.is_some_and(|n| !(1..=86400).contains(&n)) {
+        return Err("Duration must be 1–86400 seconds".into());
+    }
+    if std::env::var_os("DBUS_SESSION_BUS_ADDRESS").is_none() {
+        if std::env::var_os("HEXFACE_STARTING_WAYLAND_BUS").is_some() {
+            return Err("The session bus starter did not supply a session address".into());
+        }
+        let mut command = Command::new("/usr/bin/dbus-run-session");
+        command
+            .env("HEXFACE_STARTING_WAYLAND_BUS", "1")
+            .env_remove("DISPLAY")
+            .env_remove("XAUTHORITY");
+        command.arg("--").arg(installation.base().executable());
+        if dedicated {
+            command.arg("--start-wayland-session");
+        } else {
+            command.args(["--start-session", "--session-backend", "native"]);
+        }
+        command
+            .arg("--config")
+            .arg(installation.base().preferences_path());
+        if let Some(n) = duration {
+            command.arg("--duration").arg(n.to_string());
+        }
+        if let Some(path) = status {
+            command.arg("--status-file").arg(path);
+        }
+        return Err(command.exec().into());
+    }
+    let _session = managed.acquire_session()?;
+    let launch = dedicated || std::env::var_os("WAYLAND_DISPLAY").is_none();
+    supervise(&installation, launch, duration, status.as_deref(), &[])
+}
+
+pub(super) fn components(installation: &Installation, options: Options) -> Result<()> {
+    supervise(
+        installation,
+        false,
+        options.duration,
+        options.status_file.as_deref(),
+        &options.required,
+    )
+}
+
+fn supervise(
+    installation: &Installation,
+    dedicated: bool,
+    duration: Option<u64>,
+    status: Option<&Path>,
+    required: &[super::capabilities::Feature],
+) -> Result<()> {
+    let _lease = installation.activity("components")?;
+    installation.preflight()?;
+    resolve(
+        installation.selected_platform()?,
+        Some(Backend::Wayland),
+        None,
+    )?;
+    if installation.selected()? != DesktopBackend::Native {
+        return Err("Wayland sessions require the native desktop".into());
+    }
+    bus_free()?;
+    let _signals = signals::Guard::install()?;
+    let runtime = Runtime::new()?;
+    let mut display = Display::start(&runtime, dedicated)?;
+    let began = Instant::now();
+    let report = runtime.0.join("desktop.json");
+    let mut generation = 0;
+    loop {
+        if generation > MAX_RESTARTS {
+            return Err("Managed Wayland desktop exhausted its restart limit".into());
+        }
+        display.check(&runtime)?;
+        bus_free()?;
+        let mut command = installation.desktop_command()?;
+        command
+            .args(["--backend", "wayland", "--config"])
+            .arg(installation.base().preferences_path())
+            .arg("--status-file")
+            .arg(&report)
+            .env("WAYLAND_DISPLAY", &display.socket)
+            .env("XDG_SESSION_TYPE", "wayland")
+            .env("XDG_CURRENT_DESKTOP", "Hexface")
+            .env("HEXFACE_MANAGED_WAYLAND", "1")
+            .env_remove("HEXFACE_STARTING_WAYLAND_BUS")
+            .env_remove("DISPLAY")
+            .env_remove("XAUTHORITY")
+            .env_remove("WAYLAND_SOCKET")
+            .env_remove("DESKTOP_AUTOSTART_ID")
+            .env_remove("SESSION_MANAGER");
+        if let Some(ipc) = &display.ipc {
+            command.env("SWAYSOCK", ipc);
+        }
+        for feature in required {
+            command.arg("--require-feature").arg(feature.id());
+        }
+        let mut desktop = OwnedChild(command.spawn()?);
+        let deadline = Instant::now() + START_TIMEOUT;
+        let mut ready = false;
+        let mut last = None;
+        loop {
+            let compositor_exit = match &mut display.compositor {
+                Some(compositor) => compositor.0.try_wait()?,
+                None => None,
+            };
+            let exit = desktop.0.try_wait()?;
+            let stop = compositor_exit.is_some()
+                || signals::pending().is_some()
+                || duration.is_some_and(|n| began.elapsed() >= Duration::from_secs(n));
+            if stop && exit.is_none() {
+                super::signals::terminate(desktop.0.id())?;
+                let until = Instant::now() + super::managed::STOP_WAIT;
+                while desktop.0.try_wait()?.is_none() && Instant::now() < until {
+                    std::thread::sleep(TICK)
+                }
+            }
+            match fs::File::open(&report) {
+                Ok(file) => {
+                    let meta = file.metadata()?;
+                    let revision = (meta.ino(), meta.mtime(), meta.mtime_nsec());
+                    if last != Some(revision) || stop || exit.is_some() {
+                        let mut bytes = Vec::new();
+                        file.take(MAX_STATUS + 1).read_to_end(&mut bytes)?;
+                        if bytes.len() as u64 > MAX_STATUS {
+                            return Err("Desktop readiness message too large".into());
+                        }
+                        let mut value: Value = serde_json::from_slice(&bytes)?;
+                        if value["process_id"] != desktop.0.id()
+                            || value["backend"] != "wayland"
+                            || value["display_dependency"] != false
+                        {
+                            return Err("Unexpected native desktop identity".into());
+                        }
+                        ready |= value["commits"].as_u64().unwrap_or(0) > 0
+                            && value["surfaces"].as_array().is_some_and(|v| !v.is_empty());
+                        if let Some(path) = status {
+                            let current = ready
+                                && !stop
+                                && exit.is_none()
+                                && value["active"] == true
+                                && value["surfaces"].as_array().is_some_and(|v| !v.is_empty());
+                            value["managed_session"] = json!({
+                                "generation": generation, "ready": current,
+                                "compositor": if dedicated {"owned-sway"} else {"external"},
+                                "native": true, "xwayland_required": false, "x11_roles_started": false
+                            });
+                            let data = serde_json::to_vec_pretty(&value)?;
+                            crate::display_scaling::replace_file(path, false, |file| {
+                                file.write_all(&data)?;
+                                Ok(())
+                            })?;
+                        }
+                        last = Some(revision);
+                    }
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => (),
+                Err(e) => return Err(e.into()),
+            }
+            if let Some(exit) = compositor_exit {
+                if !exit.success() || !ready {
+                    return Err(format!("Owned Wayland compositor exited ({exit})").into());
+                }
+            }
+            if stop {
+                return Ok(());
+            }
+            if let Some(exit) = exit {
+                if exit.success() {
+                    return Ok(());
+                }
+                if !ready {
+                    return Err(format!("Native desktop failed before readiness ({exit})").into());
+                }
+                fs::remove_file(&report)?;
+                generation += 1;
+                break;
+            }
+            if !ready && Instant::now() >= deadline {
+                return Err("Native desktop did not present a configured output".into());
+            }
+            std::thread::sleep(TICK);
+        }
+    }
+}

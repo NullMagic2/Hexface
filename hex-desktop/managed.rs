@@ -14,8 +14,8 @@ use std::{
     time::{Duration, Instant},
 };
 const STEP: Duration = Duration::from_millis(25);
-const STOP_WAIT: Duration = Duration::from_secs(2);
-struct OwnedChild(Child);
+pub(super) const STOP_WAIT: Duration = Duration::from_secs(2);
+pub(super) struct OwnedChild(pub(super) Child);
 impl Drop for OwnedChild {
     fn drop(&mut self) {
         if self.0.try_wait().ok().flatten().is_some() {
@@ -75,7 +75,7 @@ fn current_config(install: &Installation, args: &[String]) -> Result<()> {
     Ok(())
 }
 
-fn bus_free() -> Result<()> {
+pub(super) fn bus_free() -> Result<()> {
     let mut bus = crate::desktop_bus::DesktopBusConnection::connect_session()?;
     for name in [super::SERVICE, "org.hextk.DesktopComponents"] {
         match bus.get_name_owner(name) {
@@ -287,7 +287,9 @@ fn components(install: &Installation, args: &[String]) -> Result<()> {
         return Err("Use xfdesktop for individual desktop actions".into());
     }
     if backend == super::Backend::Wayland {
-        return Err("Managed panel/session coordinator remains X11; use hex-desktop --backend wayland for the native background/output component".into());
+        current_config(install, args)?;
+        super::wayland::validate(&options)?;
+        return super::wayland_session::components(install, options);
     }
     current_config(install, args)?;
     let name = display(args)?;
@@ -442,7 +444,7 @@ pub fn dispatch(alias: Option<&str>, args: Vec<String>) -> Option<Result<()>> {
             current_config(&i, &args)?;
             println!(
                 "{}",
-                serde_json::json!({"backend":i.selected()?.name(),"platform":i.selected_platform()?.name(),"execution":false})
+                serde_json::json!({"backend":i.selected()?.name(),"platform":i.selected_platform()?.name(),"execution":false,"wayland_session":super::wayland_session::capabilities()})
             );
             Ok(())
         })());
@@ -484,6 +486,14 @@ pub fn dispatch(alias: Option<&str>, args: Vec<String>) -> Option<Result<()>> {
             } else {
                 None
             };
+            if resolve(
+                selected.selected_platform()?,
+                None,
+                std::env::var("XDG_SESSION_TYPE").ok().as_deref(),
+            )? == super::Backend::Wayland
+            {
+                return Err("Standalone desktop preferences require X11. Use the native Desktop icons menu on Wayland.".into());
+            }
             let mut cmd = selected.settings_command()?;
             let mut skip = false;
             for arg in args {

@@ -89,6 +89,9 @@ pub(super) fn start_session(
     config: &Path,
     display_name: Option<&str>,
     native_manager: Option<bool>,
+    dedicated_wayland: bool,
+    duration: Option<u64>,
+    status: Option<PathBuf>,
 ) -> Result<()> {
     let installation = DesktopComponentInstallation::from_receipt(prefix)?
         .ok_or("no managed native desktop selection under this prefix")?;
@@ -97,6 +100,27 @@ pub(super) fn start_session(
     }
     let managed =
         hex_toolkit::session_manager::ManagedSessionInstallation::new(installation.clone());
+    use hex_toolkit::hex_desktop::{Backend, wayland_platform, wayland_session};
+    let deployment = managed.desktop_deployment();
+    let platform = wayland_platform::resolve(
+        deployment.selected_platform()?,
+        dedicated_wayland.then_some(Backend::Wayland),
+        std::env::var("XDG_SESSION_TYPE").ok().as_deref(),
+    )?;
+    if platform == Backend::Wayland {
+        if display_name.is_some() || native_manager == Some(false) {
+            return Err("Native Wayland login cannot use an X11 display override or retained session manager".into());
+        }
+        if !dedicated_wayland
+            && native_manager.is_none()
+            && managed.selected_backend()? != hex_toolkit::session_manager::SessionBackend::Native
+        {
+            return Err(
+                "Select the native session manager before starting a Wayland session".into(),
+            );
+        }
+        return wayland_session::login(&managed, dedicated_wayland, duration, status);
+    }
     let native_manager = native_manager.unwrap_or(
         managed.selected_backend()? == hex_toolkit::session_manager::SessionBackend::Native,
     );

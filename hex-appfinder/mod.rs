@@ -3,10 +3,12 @@
 //! Created: 2026-12-12
 //! Architecture: The standalone binary and managed aliases share this coordinator.
 //! The session host supplies HexTk initialization and the same registry for all windows.
+pub(super) mod actions;
 pub(super) mod catalog;
 mod cli;
 pub(super) mod search;
 mod service;
+pub(super) mod settings;
 pub(super) mod storage;
 use super::{App, NATIVE_TIMEOUT, Result, Window, closed_window};
 use hex_toolkit::xfconf::{XfconfChannel, XfconfValue};
@@ -69,7 +71,11 @@ impl Policy {
             *channel = XfconfChannel::connect_session("xfce4-appfinder").ok();
         }
         let mut enabled = |property: &str| match channel.as_mut().map(|c| c.get(property)) {
-            Some(Ok(Some(XfconfValue::Bool(value)))) => value,
+            Some(Ok(raw)) => matches!(
+                settings::value(property, raw.as_ref())
+                    .unwrap_or_else(|| settings::default_for(property)),
+                XfconfValue::Bool(true)
+            ),
             Some(Err(_)) => {
                 *channel = None;
                 true

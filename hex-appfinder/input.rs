@@ -161,6 +161,10 @@ impl View {
         let ctrl = state & 4 != 0;
         if ctrl {
             match key {
+                0x2c => {
+                    self.open_preferences(app)?;
+                    return Ok(true);
+                }
                 0x6c | 0x4c => {
                     self.query.widget().grab_focus()?;
                     self.query.editable().select_region(0, None);
@@ -168,19 +172,21 @@ impl View {
                 }
                 0x31 | 0x32 | 0x2b | 0x3d | 0xffab | 0x2d | 0xffad | 0x30 | 0xffb0 => {
                     let mut c = XfconfChannel::connect_session("xfce4-appfinder")?;
+                    c.refresh()?;
                     if matches!(key, 0x31 | 0x32) {
-                        c.set("/icon-view", XfconfValue::Bool(key == 0x31))?;
+                        finder::settings::change(
+                            &mut c,
+                            "/icon-view",
+                            XfconfValue::Bool(key == 0x31),
+                        )?;
                     } else {
-                        let previous = match c.get("/item-icon-size")? {
-                            Some(XfconfValue::U32(n)) => n.min(6),
-                            _ => 2,
-                        };
+                        let previous = finder::settings::size(&c, "/item-icon-size") as u32;
                         let n = match key {
                             0x30 | 0xffb0 => 2,
                             0x2d | 0xffad => previous.saturating_sub(1),
                             _ => (previous + 1).min(6),
                         };
-                        c.set("/item-icon-size", XfconfValue::U32(n))?;
+                        finder::settings::change(&mut c, "/item-icon-size", XfconfValue::U32(n))?;
                     }
                     return Ok(true);
                 }

@@ -11,6 +11,8 @@ use finder::catalog::{Catalog, Worker};
 use finder::{search, storage};
 #[path = "../../hex-appfinder/management.rs"]
 mod management;
+#[path = "../../hex-appfinder/preferences.rs"]
+mod preferences;
 use launch::Pending;
 #[path = "../../hex-appfinder/completion.rs"]
 mod completion;
@@ -115,6 +117,9 @@ impl App {
         launch.widget().set_name(Some("finder-launch"))?;
         launch.widget().set_sensitive(false)?;
         add(&footer, OwnedWidget::new(preview.clone()), true)?;
+        let prefs = Button::new("Preferences…");
+        prefs.widget().set_name(Some("finder-preferences"))?;
+        add(&footer, OwnedWidget::new(prefs.clone()), false)?;
         let clear = Button::new("Clear history…");
         clear.widget().set_name(Some("finder-clear-history"))?;
         add(&footer, OwnedWidget::new(clear.clone()), false)?;
@@ -146,6 +151,7 @@ impl App {
             layout: Default::default(),
             lines: Default::default(),
             blur: Default::default(),
+            preferences: Default::default(),
             drag: Default::default(),
             drag_filter: Default::default(),
             drop_pending: Default::default(),
@@ -176,7 +182,16 @@ impl App {
         view.mode(self, expanded)?;
         view.bind_input(self)?;
         view.bind_clear(self)?;
-        for button in [&toggle, &launch, &close, &clear] {
+        let weak = Rc::downgrade(&view);
+        let owner = Rc::downgrade(self);
+        prefs.connect_clicked(move |_| {
+            if let (Some(view), Some(app)) = (weak.upgrade(), owner.upgrade()) {
+                if let Err(e) = view.open_preferences(&app) {
+                    app.error_for(&e.to_string(), Some(&view.window));
+                }
+            }
+        })?;
+        for button in [&toggle, &launch, &close, &clear, &prefs] {
             view.bind_keys(self, &button.widget(), None)?;
         }
         let weak = Rc::downgrade(&view);
@@ -238,6 +253,7 @@ pub(super) struct View {
     viewport: ScrolledWindow,
     geometry: Cell<Geometry>,
     blur: Cell<Option<Instant>>,
+    preferences: RefCell<Option<Rc<preferences::Dialog>>>,
     drag: RefCell<Option<crate::widget::WidgetDragContext>>,
     drag_filter: RefCell<Option<input::DragFilter>>,
     drop_pending: Cell<Option<Instant>>,
@@ -320,7 +336,13 @@ impl View {
             })),
             Some(icons::provider(app)),
         );
-        self.launch.widget().set_sensitive(id.is_some())?;
+        self.launch.widget().set_sensitive(
+            id.is_some()
+                || matches!(
+                    model.prefs.actions.resolve(&self.query.get_text()?),
+                    Ok(Some(_))
+                ),
+        )?;
         Ok(())
     }
     fn mark_category(&self, model: &Catalog) -> Result<()> {
@@ -404,6 +426,7 @@ impl View {
         self.mark_category(model)
     }
     fn update(self: &Rc<Self>, app: &Rc<App>, model: &Arc<Catalog>) -> Result<()> {
+        self.poll_preferences(app)?;
         self.clear.widget().set_sensitive(model.has_history)?;
         if self.switch.replace(false) {
             self.mode(app, !self.expanded.get())?;

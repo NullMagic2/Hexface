@@ -27,7 +27,7 @@ The category pane starts hidden, following xfce4-appfinder 4.20.0. In the `xfce4
 
 Right-click an application to add or remove its bookmark. The Bookmarks category updates across open windows. Bookmarks use the desktop ID, so applications with identical names stay distinct. A hidden or missing launcher disappears from the list and can reappear if restored.
 
-Run stores successful commands once, preserving the original quotes. Activate a Commands History row to run it again. **Clear history** asks for confirmation and leaves bookmarks and launch counts intact. Set `/save-history` to false on the `xfce4-appfinder` channel to stop recording new commands. The finder respects matching actions' save flags. Command substitutions and the action editor are tracked in M07.
+Run stores successful commands once, preserving the original quotes. Activate a Commands History row to run it again. **Clear history** asks for confirmation and leaves bookmarks and launch counts intact. Set `/save-history` to false on the `xfce4-appfinder` channel to stop recording new commands. The finder respects matching actions' save flags.
 
 | Data | XDG location |
 | --- | --- |
@@ -59,6 +59,7 @@ The Run and Find buttons switch the same window between command entry and applic
 
 | Shortcut | Action |
 | --- | --- |
+| Ctrl+, | Open preferences |
 | Ctrl+L | Focus the entry and select its contents |
 | Up or Ctrl+P in the search entry | Switch to Run |
 | Down or Ctrl+N in the entry | Expand Run or move to results when the suggestion popup is closed |
@@ -71,13 +72,25 @@ Double-click an application to launch it, or enable `/single-click-execute` in t
 
 ## Launching applications and commands
 
-Press Enter or click Launch to start the selection and close the finder. A search with no selection never runs as a command. Right-click to launch without closing, or choose a named action from the desktop file. The finder checks the desktop ID and action again before starting it. It passes the working directory, terminal preference, GPU environment and startup notification to the new program.
+Press Enter or click Launch to start the selection and close the finder. With no selection, only a matching custom action can launch from search. Right-click to launch without closing, or choose a named action from the desktop file. The finder checks the desktop ID and action again before starting it. It passes the working directory, terminal preference, GPU environment and startup notification to the new program.
 
 In Run, try `LANG=C printf '%s' "two words"`. Leading assignments apply only to that child. Use a letter or underscore first and letters, digits or underscores thereafter. Empty values and additional equals signs are allowed. Variable references such as `$HOME` and `${HOME}` expand outside single quotes, and an initial `~/` resolves to your home directory. Expansion preserves argument boundaries. Pipes, redirection, wildcards and command substitution have no shell behavior.
 
 Run rejects missing programs, invalid assignments, unmatched quotes and undefined variables. This is stricter than the Xfce parser. Edit the input to clear the error and retry. A cache write failure after startup never repeats the launch.
 
-## Check M01 through M06
+## Preferences and custom actions
+
+Open **Preferences** or press **Ctrl+,**. General settings apply immediately. Locked and invalid properties are disabled. **Help** explains the editor. Closing the window returns focus to the finder.
+
+In **Custom actions**, select a rule or choose **New**. Choose Prefix or Regular expression, enter a pattern and command, then click **Save**. Reload discards a draft if another editor has changed the rules. Confirm removal by pressing **Remove** again. An empty list disables all actions. **Restore defaults** resets the list after confirmation.
+
+A missing list on the `xfce4-appfinder` channel enables five `exo-open` actions. They handle file and web URIs, terminal commands (`$`), Wikipedia (`!w`), manual pages (`#`) and absolute paths (`/`). Prefix rules take priority over expressions. Both groups use reverse pattern order. Run and saved history use the same rules. Only the original input is eligible for history, subject to both save settings.
+
+- Prefix commands substitute `%s` for the suffix without leading whitespace, `%S` for the full input and `%%` for a percent sign. A final percent sign is literal. Unknown pairs are discarded.
+- Expressions support anchors, alternation, groups, character ranges, `\w`, `\s`, `\d` and greedy repetition. Use `\0` for the match and `\1` or `\g<1>` for a group. The bounded Rust matcher omits lookaround, named groups, lazy repetition and pattern backreferences. Invalid references and match limits stop dispatch.
+- Quote substitutions that should stay in one argument. The result goes through the Run argument parser. Input, patterns and templates allow 4096 bytes each. Expansion allows 16 KiB. The limits are 256 rules, 32 capture groups, eight nested groups and 2048 compiled instructions per expression.
+
+## Check M01 through M07
 
 Run from the project root with Xvfb, xauth, X11 utilities including xwd, xdotool, D-Bus, gdbus and Xfconf available. The window test uses PyGObject and GTK 3 for its independent drop receiver. The fixture uses a temporary home, installation prefix, private buses and virtual display.
 
@@ -88,6 +101,7 @@ python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder targ
 python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --windows
 python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --launch
 python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --storage
+python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --actions
 ```
 
 ## Reference source

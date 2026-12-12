@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Module: hexface.tests.appfinder
-Purpose: Check AF01–AF36 against real binaries in an isolated session.
+Purpose: Check AF01–AF42 against real binaries in an isolated session.
 Created: 2026-12-12
 Architecture: Fresh Xvfb, session bus, XDG directories and temporary installation.
 Only independently observed X windows and bus replies qualify service requests.
@@ -215,6 +215,7 @@ def private():
     wait_for(lambda: not owner())
     with own(FINDER, "-c", "--duration", "20") as child:
         xid = next(iter(count(1, child)))
+        wait_for(lambda: "IsViewable" in run("xwininfo", "-id", xid, "-stats"), child)
         run("xdotool", "windowfocus", "--sync", xid, "key", "Escape")
         assert child.wait(timeout=6) == 0
         assert not owner()
@@ -1315,6 +1316,205 @@ Path({str(user)!r}).write_text({original.replace('Sample','Custom')!r})
         print("AF36: cancel, unwritable storage, hide and restore system and local entries", flush=True)
 
 
+def actions():
+    root = Path(os.environ["HOME"])
+    assert root.name.startswith("hexface-af-") and os.environ["DISPLAY"].startswith(":")
+    os.environ.update(PATH=str(root) + ":" + os.environ["PATH"], XDG_DATA_DIRS=str(root / "system"))
+    (root / "data/applications").mkdir()
+    status, log = root / "actions.json", root / "args"
+    history = root / "cache/xfce4/appfinder/history"
+    policy("disable-completion", True)
+    for name in ("record", "exo-open"):
+        script = root / name
+        script.write_text(f"""#!/usr/bin/python3
+import json, sys
+from pathlib import Path
+Path({str(log)!r}).write_text(json.dumps(sys.argv[1:]))
+""")
+        script.chmod(0o700)
+
+    def conf(key, *args):
+        return run("xfconf-query", "-c", "xfce4-appfinder", "-p", "/" + key, *args).strip()
+
+    def put(key, kind, value):
+        conf(key, "-n", "-t", kind, "-s", value)
+
+    def dialogs():
+        return json.loads(status.read_text())["dialogs"] if status.exists() else []
+
+    def widget(key, index=1):
+        ds = dialogs()
+        return next((w for w in ds[index]["widgets"] if w["name"] == "finder-" + key), {}) if len(ds) > index else {}
+
+    def key(sym, i=0):
+        xid = str(dialogs()[i]["id"])
+        run("xdotool", "windowraise", xid, "windowfocus", "--sync", xid, "key", sym)
+
+    def click(name, i=1, sensitive=True):
+        w = wait_for(lambda: widget(name, i), daemon)
+        assert w["sensitive"] == sensitive and w["visible"], w
+        xid = str(dialogs()[i]["id"])
+        event = str(w["event_window"]["id"])
+        run("xdotool", "windowraise", xid, "windowfocus", "--sync", xid,
+            "mousemove", "--window", event, "10", "10", "sleep", "0.15", "click", "1")
+        time.sleep(.16)
+
+    def show(compact=False):
+        run(FINDER, *(["-c"] if compact else []))
+        wait_for(lambda: widget("launch", 0), daemon)
+
+    def submit(text, expected=None, expanded=False):
+        log.unlink(missing_ok=True)
+        show(not expanded)
+        xid = str(dialogs()[0]["id"])
+        run("xdotool", "windowfocus", "--sync", xid, "type", "--delay", "4", text)
+        wait_for(lambda: any(w["name"] in ("run-command", "application-search") and w["text"] == text for w in dialogs()[0]["widgets"]), daemon)
+        if expanded:
+            wait_for(lambda: widget("launch", 0)["sensitive"], daemon)
+        key("Return")
+        if expected is None:
+            wait_for(lambda: len(dialogs()) == 2, daemon)
+            assert not log.exists()
+            key("Escape", 1)
+            wait_for(lambda: len(dialogs()) == 1, daemon)
+            key("Escape")
+        else:
+            wait_for(log.exists, daemon)
+            assert json.loads(log.read_text()) == expected, (text, log.read_text())
+        wait_for(lambda: not dialogs(), daemon)
+
+    def message(part):
+        wait_for(lambda: part in (widget("pref-status").get("text") or ""), daemon)
+
+    def fill(name, value):
+        w = widget("pref-" + name)
+        x, y, width, height = w["bounds"]
+        xid = str(dialogs()[1]["id"])
+        run("xdotool", "mousemove", "--window", xid, str(x + width // 2), str(y + height // 2),
+            "click", "1", "key", "ctrl+a", "type", "--delay", "5", value)
+
+    def prefs():
+        click("preferences", 0)
+        wait_for(lambda: widget("pref-actions"), daemon)
+
+    with own(FINDER, "--daemon", "--status-file", status, "--duration", "170") as daemon:
+        wait_for(owner, daemon)
+        submit("https://example.org", ["https://example.org"])
+        submit("$ myterm", ["--launch", "TerminalEmulator", "myterm"])
+        assert history.read_text().splitlines() == ["$ myterm"]
+        assert "/actions" not in run("xfconf-query", "-c", "xfce4-appfinder", "-l")
+        for n, pattern, command, regex in [
+                (7, "!", "record shorter", False),
+                (8, "!x", 'record "%s" "%S" %% %z end%', False),
+                (9, r"^(!x|rec) (.*)$", r"record \2 \g<1> \0", True)]:
+            path = f"actions/action-{n}/"
+            put(path + "pattern", "string", pattern)
+            put(path + "command", "string", command)
+            put(path + "type", "int", str(int(regex)))
+        conf("actions", "-n", "-a", "-t", "int", "-s", "9", "-t", "int", "-s", "7", "-t", "int", "-s", "8")
+        time.sleep(1.5)
+        submit("!x two words", ["two words", "!x two words", "%", "end%"], True)
+        print("AF37: fresh profile, prefix first, longer prefix first", flush=True)
+        submit("!x", ["", "!x", "%", "end%"])
+        assert history.read_text().splitlines() == ["$ myterm"]
+        print("AF38: full text, suffix, percent, unknown and empty substitutions, original history", flush=True)
+        submit("rec abc", ["abc", "rec", "rec", "abc"])
+        path = "actions/action-9/"
+        put(path + "pattern", "string", r"^record (.*)$")
+        put(path + "command", "string", r"record \2")
+        time.sleep(1.5)
+        submit("record badref")
+        put(path + "pattern", "string", "(")
+        time.sleep(1.5)
+        submit("record invalid")
+        put(path + "pattern", "string", "^record (.*)$")
+        put(path + "command", "string", r"record replaced \1")
+        time.sleep(1.5)
+        submit("record now", ["replaced", "now"])
+        print("AF39: captures, rejected fallback, live cache replacement", flush=True)
+        policy("close-on-focus-lost", True)
+        show()
+        prefs()
+        first = dialogs()[1]["id"]
+        key("ctrl+comma")
+        time.sleep(.5)
+        assert len(dialogs()) == 2 and dialogs()[1]["id"] == first
+        for parent, child in [("icon-view", "text-beside-icons"), ("hide-category-pane", "category-icon-size"),
+                              ("enable-service", "single-window")]:
+            before = widget("pref-" + child)["sensitive"]
+            click("pref-" + parent)
+            wait_for(lambda: widget("pref-" + child)["sensitive"] != before, daemon)
+            click("pref-" + parent)
+        policy("icon-view", True)
+        wait_for(lambda: widget("pref-text-beside-icons")["sensitive"], daemon)
+        conf("icon-view", "-r")
+        wait_for(lambda: not widget("pref-text-beside-icons")["sensitive"], daemon)
+        put("item-icon-size", "uint", "99")
+        wait_for(lambda: not widget("pref-item-icon-size")["sensitive"], daemon)
+        click("pref-item-icon-size", sensitive=False)
+        assert conf("item-icon-size") == "99"
+        conf("item-icon-size", "-r")
+        wait_for(lambda: widget("pref-item-icon-size")["sensitive"], daemon)
+        assert "locked" in widget("pref-generic-names")["text"], widget("pref-generic-names")
+        assert not widget("pref-generic-names")["sensitive"]
+        click("pref-generic-names", sensitive=False)
+        assert conf("generic-names") == "true"
+        print("AF41: live changes, resets, invalid range and policy locks", flush=True)
+        click("pref-help")
+        wait_for(lambda: widget("pref-guide")["visible"], daemon)
+        key("Escape", 1)
+        wait_for(lambda: len(dialogs()) == 1, daemon)
+        wait_for(lambda: int(run("xdotool", "getwindowfocus")) == int(dialogs()[0]["id"]), daemon)
+        wait_for(lambda: dialogs()[0]["focus_owner"] == "application-search", daemon)
+        time.sleep(.65)
+        assert widget("launch", 0)
+        print("AF42: singleton, dependent controls, help and focus return", flush=True)
+        prefs()
+        click("pref-actions")
+        time.sleep(.65)
+        for n in (1, 2):
+            click("pref-new")
+            fill("pattern", "test" + str(n))
+            fill("command", "record added" + str(n))
+            click("pref-save")
+            message("Saved action #" + str(n))
+        click("pref-history")
+        click("pref-type")
+        fill("command", "record edited")
+        click("pref-save")
+        message("Saved action #2")
+        assert conf("actions/action-2/type") == "1" and conf("actions/action-2/save") == "true"
+        assert conf("actions/action-2/command") == "record edited"
+        click("pref-remove")
+        assert "2" in conf("actions").splitlines()
+        put("actions/action-2/command", "string", "record external")
+        message("changed elsewhere")
+        assert not widget("pref-remove")["sensitive"]
+        click("pref-reload")
+        click("pref-remove")
+        click("pref-remove")
+        message("Actions updated")
+        key("Escape", 1)
+        wait_for(lambda: len(dialogs()) == 1, daemon)
+        prefs()
+        click("pref-actions")
+        time.sleep(.65)
+        assert "2" not in conf("actions").splitlines() and conf("actions/action-1/pattern") == "test1"
+        for _ in range(4):
+            click("pref-remove")
+            click("pref-remove")
+            message("Actions updated")
+        assert "empty" in conf("actions").lower() or "0" in conf("actions"), conf("actions")
+        assert "2" not in conf("actions").splitlines()
+        click("pref-reset")
+        click("pref-reset")
+        message("Actions updated")
+        assert "/actions" not in run("xfconf-query", "-c", "xfce4-appfinder", "-l")
+        print("AF40: stable IDs, edit, stale confirmation, remove, reopen, empty and restore", flush=True)
+        run(FINDER, "-q")
+        assert daemon.wait(timeout=6) == 0
+
+
 def main():
     with tempfile.TemporaryDirectory(prefix="hexface-af-") as path:
         home = Path(path)
@@ -1324,8 +1524,13 @@ def main():
                            ("CACHE_HOME", "cache"), ("RUNTIME_DIR", "runtime")]:
             (home / folder).mkdir(mode=0o700)
             env["XDG_" + key] = str(home / folder)
+        if "--actions" in sys.argv:
+            env["XDG_CONFIG_DIRS"] = str(home / "system-config")
+            xml = home / "system-config/xfce4/xfconf/xfce-perchannel-xml/xfce4-appfinder.xml"
+            xml.parent.mkdir(parents=True)
+            xml.write_text('<channel name="xfce4-appfinder" version="1.0"><property name="generic-names" type="bool" value="true" unlocked="root"/></channel>')
         sp.run(["dbus-run-session", "--", "xvfb-run", "-a", "-s", "-screen 0 1024x768x24 -nolisten tcp",
-                sys.executable, Path(__file__).resolve(), FINDER, SESSION, "--private", *sys.argv[3:]], env=env, check=True, timeout=240 if "--storage" in sys.argv else 130)
+                sys.executable, Path(__file__).resolve(), FINDER, SESSION, "--private", *sys.argv[3:]], env=env, check=True, timeout=240 if "--storage" in sys.argv or "--actions" in sys.argv else 130)
 
 
 if __name__ == "__main__":
@@ -1339,8 +1544,10 @@ if __name__ == "__main__":
         launch()
     elif sys.argv[3:] == ["--private", "--storage"]:
         storage()
+    elif sys.argv[3:] == ["--private", "--actions"]:
+        actions()
     elif sys.argv[3:] == ["--private"]:
         private()
     else:
-        assert sys.argv[3:] in ([], ["--catalog"], ["--search"], ["--windows"], ["--launch"], ["--storage"])
+        assert sys.argv[3:] in ([], ["--catalog"], ["--search"], ["--windows"], ["--launch"], ["--storage"], ["--actions"])
         main()

@@ -61,9 +61,10 @@ impl View {
             let choice = self.choice.borrow().clone();
             if let Some(key) = choice {
                 self.activate(app, &key)?;
+            } else {
+                let text = self.query.get_text()?;
+                self.dispatch(app, model, Target::Typed(&text), true);
             }
-            // Unmatched searches are reserved for custom actions (M07).
-            // They must never fall through to the general Run parser.
         } else {
             let text = self.query.get_text()?;
             if !text.trim().is_empty() {
@@ -164,6 +165,23 @@ impl View {
     }
 
     fn dispatch(&self, app: &Rc<App>, model: &Catalog, target: Target<'_>, dismiss: bool) {
+        let mut save_history = model.prefs.save_history;
+        let mut expanded = None;
+        if let Target::Typed(text) | Target::History(text) = target {
+            match model
+                .prefs
+                .actions
+                .resolve_for_launch(text, &mut save_history)
+            {
+                Ok(Some((command, save))) => {
+                    expanded = Some(command);
+                    save_history &= save;
+                }
+                Ok(None) if self.expanded.get() && matches!(target, Target::Typed(_)) => return,
+                Ok(None) => (),
+                Err(e) => return self.failed(app, &e.to_string()),
+            }
+        }
         let result = (|| -> Result<()> {
             if app.display.is_closed() {
                 return Err("Display disconnected".into());
@@ -178,12 +196,13 @@ impl View {
                 Target::Typed(text) | Target::History(text) => {
                     // A daemon's own environment may still describe its initial
                     // invocation. Expand request-specific variables from this view.
-                    let mut cmd = run_command(text, &|key| match key {
-                        "DISPLAY" => Some(display.to_owned()),
-                        "DESKTOP_STARTUP_ID" => Some(id.clone()),
-                        "XDG_ACTIVATION_TOKEN" => None,
-                        _ => std::env::var(key).ok(),
-                    })?;
+                    let mut cmd =
+                        run_command(expanded.as_deref().unwrap_or(text), &|key| match key {
+                            "DISPLAY" => Some(display.to_owned()),
+                            "DESKTOP_STARTUP_ID" => Some(id.clone()),
+                            "XDG_ACTIVATION_TOKEN" => None,
+                            _ => std::env::var(key).ok(),
+                        })?;
                     spawn(&mut cmd, display, &id, None)
                 }
             }
@@ -195,7 +214,7 @@ impl View {
         self.clear_error();
         let save = match target {
             Target::Desktop(entry, _) => storage::record(&entry.id, search::now()),
-            Target::Typed(text) => storage::save_command(text, &model.prefs.history_policy),
+            Target::Typed(text) => storage::save_command(text, save_history),
             Target::History(_) => Ok(()),
         };
         if let Err(e) = save {

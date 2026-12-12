@@ -1,14 +1,11 @@
 //! Private XDG stores and desktop overrides. A confirmed operation applies
 //! only to the file the user saw. The collector remains the source of UI state.
-use super::{
-    Result,
-    search::{Usage, pattern::Pattern},
-};
+use super::{Result, search::Usage};
 use crate::display_scaling::{PolicyFileLock, replace_file};
 use crate::panel_applications::{ApplicationEntry, MAX_ENTRIES, MAX_ENTRY_BYTES, desktop_path};
 use crate::session_manager::{open_data_directory, rewrite_desktop_entry};
 use crate::uri_launcher::DesktopDirectories;
-use crate::xfconf::{XfconfChannel, XfconfValue as V};
+
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs::{self, File, OpenOptions},
@@ -202,84 +199,11 @@ fn unique_lines<'a>(lines: impl Iterator<Item = &'a str>) -> Vec<u8> {
     out
 }
 
-#[derive(Default, Debug, PartialEq, Eq)]
-pub struct HistoryPolicy {
-    disabled: bool,
-    rules: Option<Vec<(bool, String, bool)>>,
-}
-impl HistoryPolicy {
-    pub fn read(c: &XfconfChannel) -> Self {
-        let disabled = matches!(c.cached("/save-history"), Some(V::Bool(false)));
-        let rules = if let Some(V::Array(ids)) = c.cached("/actions") {
-            let mut rules = Vec::new();
-            for key in ids.iter().take(MAX_ENTRIES) {
-                let V::I32(id) = key else { continue };
-                let get = |field: &str| c.cached(&format!("/actions/action-{id}/{field}"));
-                let regex = match get("type") {
-                    Some(V::I32(1)) => true,
-                    Some(V::I32(0)) | None => false,
-                    _ => continue,
-                };
-                let (Some(V::String(pattern)), Some(V::String(command))) =
-                    (get("pattern"), get("command"))
-                else {
-                    continue;
-                };
-                if !pattern.is_empty() && !command.is_empty() {
-                    rules.push((
-                        regex,
-                        pattern.clone(),
-                        matches!(get("save"), Some(V::Bool(true))),
-                    ));
-                }
-            }
-            rules.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| b.1.cmp(&a.1)));
-            Some(rules)
-        } else {
-            None
-        };
-        Self { disabled, rules }
-    }
-    // Only the save decision belongs here. Substitutions and the rule editor
-    // belong to the custom actions milestone.
-    fn saves(&self, text: &str) -> bool {
-        if self.disabled {
-            return false;
-        }
-        let Some(rules) = &self.rules else {
-            return !["file://", "http://", "https://", "!w", "#", "/"]
-                .iter()
-                .any(|prefix| text.starts_with(prefix));
-        };
-        let mut budget = 100_000;
-        for (regex, pattern, save) in rules {
-            let matched = if *regex {
-                if pattern.len() > MAX_LINE {
-                    return false;
-                }
-                let Some(re) = Pattern::compile("^", pattern, false) else {
-                    continue;
-                };
-                let matches = re.matches(text, &mut budget);
-                if budget == 0 {
-                    return false;
-                }
-                matches
-            } else {
-                text.starts_with(pattern)
-            };
-            if matched {
-                return *save;
-            }
-        }
-        true
-    }
-}
-pub fn save_command(text: &str, policy: &HistoryPolicy) -> Result<()> {
+pub fn save_command(text: &str, save: bool) -> Result<()> {
     if text.len() <= MAX_LINE
         && !text.trim().is_empty()
         && !text.contains(['\n', '\r', '\0'])
-        && policy.saves(text)
+        && save
     {
         Records::History
             .update(|data| Ok(unique_lines(std::iter::once(text).chain(valid_lines(data)))))?;
@@ -475,27 +399,10 @@ impl LauncherFile {
 mod tests {
     use super::*;
     #[test]
-    fn history_recovery_preserves_text_and_applies_save_policy() {
+    fn history_recovery_preserves_text() {
         assert_eq!(
             unique_lines(valid_lines(b"  run 'x y' \r\nbad\xff\nok\nok\nx\0y\nlast")),
             b"  run 'x y' \nok\nlast\n"
-        );
-        let policy = HistoryPolicy {
-            disabled: false,
-            rules: Some(vec![
-                (false, "private".into(), false),
-                (true, "^record .*secret".into(), false),
-            ]),
-        };
-        assert!(!policy.saves("private command"));
-        assert!(!policy.saves("record my secret"));
-        assert!(policy.saves("record text"));
-        assert!(
-            !HistoryPolicy {
-                disabled: true,
-                ..Default::default()
-            }
-            .saves("record text")
         );
     }
     #[test]

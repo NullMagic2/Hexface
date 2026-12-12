@@ -2,7 +2,7 @@
 //! Purpose: Shared, cancellable XDG menu collection and category preferences.
 //! Architecture: One worker publishes immutable snapshots. HexTk stays on its owner thread.
 use super::search::{Index, Usage, now};
-use super::storage::{self, Records};
+use super::storage::Records;
 use crate::panel_applications::{ApplicationEntry, MenuInventory, MenuNode};
 use crate::uri_launcher::DesktopDirectories;
 use crate::xfconf::{XfconfChannel, XfconfValue};
@@ -35,7 +35,8 @@ pub struct Preferences {
     pub category_size: usize,
     pub rank: bool,
     pub disable_completion: bool,
-    pub history_policy: storage::HistoryPolicy,
+    pub actions: super::actions::Rules,
+    pub save_history: bool,
     pub hidden: bool,
     pub remember: bool,
     pub last: Option<String>,
@@ -44,6 +45,7 @@ impl Preferences {
     pub(crate) fn read() -> Self {
         let mut prefs = Self {
             hidden: true,
+            save_history: true,
             center: true,
             item_size: 2,
             category_size: 1,
@@ -51,41 +53,22 @@ impl Preferences {
         };
         if let Ok(mut channel) = XfconfChannel::connect_session("xfce4-appfinder") {
             if channel.refresh().is_ok() {
-                let flag = |key: &str| matches!(channel.cached(key), Some(XfconfValue::Bool(true)));
-                let size = |key: &str, fallback: usize| match channel.cached(key) {
-                    Some(XfconfValue::U32(n)) if *n <= 6 => *n as usize,
-                    Some(XfconfValue::I32(n)) if (0..=6).contains(n) => *n as usize,
-                    _ => fallback,
-                };
-                prefs.history_policy = storage::HistoryPolicy::read(&channel);
+                let flag = |key: &str| super::settings::flag(&channel, key);
+                prefs.actions = super::actions::Rules::read(channel.cached_properties());
+                prefs.save_history = flag("/save-history");
                 prefs.grid = flag("/icon-view");
                 prefs.generic = flag("/generic-names");
                 prefs.single = flag("/single-click-execute");
                 prefs.beside = flag("/text-beside-icons");
                 prefs.close_on_blur = flag("/close-on-focus-lost");
                 prefs.undecorated = flag("/hide-window-decorations");
-                prefs.center = !matches!(
-                    channel.cached("/always-center"),
-                    Some(XfconfValue::Bool(false))
-                );
-                prefs.item_size = size("/item-icon-size", 2);
-                prefs.category_size = size("/category-icon-size", 1);
-                prefs.rank = matches!(
-                    channel.cached("/sort-by-frecency"),
-                    Some(XfconfValue::Bool(true))
-                );
-                prefs.disable_completion = matches!(
-                    channel.cached("/disable-completion"),
-                    Some(XfconfValue::Bool(true))
-                );
-                prefs.hidden = !matches!(
-                    channel.cached("/hide-category-pane"),
-                    Some(XfconfValue::Bool(false))
-                );
-                prefs.remember = matches!(
-                    channel.cached("/remember-category"),
-                    Some(XfconfValue::Bool(true))
-                );
+                prefs.center = flag("/always-center");
+                prefs.item_size = super::settings::size(&channel, "/item-icon-size");
+                prefs.category_size = super::settings::size(&channel, "/category-icon-size");
+                prefs.rank = flag("/sort-by-frecency");
+                prefs.disable_completion = flag("/disable-completion");
+                prefs.hidden = flag("/hide-category-pane");
+                prefs.remember = flag("/remember-category");
                 if let Some(XfconfValue::String(name)) = channel.cached("/last/category") {
                     prefs.last = Some(name.clone());
                 }

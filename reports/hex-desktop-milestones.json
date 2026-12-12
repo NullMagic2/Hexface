@@ -1346,7 +1346,7 @@
     },
     "apps/hexface/src/density_resources.rs": {
       "path": "apps/hexface/src/density_resources.rs",
-      "sha256": "b449f90f65b25098c72c62d1cef6da6e1506b7149389f801a3dc9ebe88b752f0",
+      "sha256": "fe60c9deec3a8320a88b8adba6c9a67e4787476ca550492ee339fa5f0484d4dd",
       "anchors": [
         {
           "text": "pub struct",

@@ -5734,7 +5734,7 @@
     },
     "apps/hexface/src/density_resources.rs": {
       "path": "apps/hexface/src/density_resources.rs",
-      "sha256": "b449f90f65b25098c72c62d1cef6da6e1506b7149389f801a3dc9ebe88b752f0",
+      "sha256": "fe60c9deec3a8320a88b8adba6c9a67e4787476ca550492ee339fa5f0484d4dd",
       "anchors": [
         {
           "text": "pub struct ResourceEpoch",
@@ -5766,7 +5766,7 @@
         },
         {
           "text": "pub fn drag_marker(",
-          "line": 225
+          "line": 234
         }
       ]
     },
@@ -7661,7 +7661,7 @@
     },
     "reports/hex-desktop-milestones.json": {
       "path": "reports/hex-desktop-milestones.json",
-      "sha256": "d096ba483dddf8947ecee075bd0c8152c15ac068db01e227db88ca180985a7b3",
+      "sha256": "29e80183a27681b5d0ddf539b19fcc9a2838e4a87bc7bc7434873afa76144ddd",
       "anchors": [
         {
           "text": "\"scope\":",
@@ -8041,7 +8041,7 @@
     },
     "reports/hexface-notifications-source-baseline.json": {
       "path": "reports/hexface-notifications-source-baseline.json",
-      "sha256": "95383261f67fa62b1ec4301ace3065ab2b7f24c9f6ba1381c11e0a8f14547e89",
+      "sha256": "a375c1b3d70162b3b293f662b38997c67458b2da484a8b4327b3db952c00ef01",
       "anchors": [
         {
           "text": "\"component\": \"hexface-notifications\",",
@@ -8051,7 +8051,7 @@
     },
     "reports/hexface-notifications-milestones.json": {
       "path": "reports/hexface-notifications-milestones.json",
-      "sha256": "200e4966fa4b650084ab5d0c9f1910e1e38cba2978fd20dc2248dafd0e0bfca7",
+      "sha256": "1d0d06572c3922d1a112d7129be56aa0cec8d189e40e5cfe28cbbaa70b406bfa",
       "anchors": [
         {
           "text": "\"desktop_name\": \"hexface-notifications\",",
@@ -8061,49 +8061,49 @@
     },
     "apps/xfce_session/notifications.rs": {
       "path": "apps/xfce_session/notifications.rs",
-      "sha256": "68b5ff53e65b1e07dcb0d625bfc57dbcf35500cb88ce9e9ea333fd9db6ba29f1",
+      "sha256": "b2603f45b0e288cfae128e977a9646935ed977abf525b400b7a1f5e74e51566a",
       "anchors": [
         {
           "text": "if bubble.resource_epoch.bind(binding)? {",
-          "line": 342
+          "line": 474
         },
         {
           "text": "match notice_image(app, &bubble.notice, snapshot.scale) {",
-          "line": 346
+          "line": 478
         },
         {
           "text": "let viewport = match hex_toolkit::desktop_ui::OutputViewport::from_monitor(&snapshot) {",
-          "line": 312
+          "line": 449
         },
         {
           "text": "bubble.resource_epoch.retire();",
-          "line": 84
+          "line": 102
         },
         {
           "text": "let Some(bounds) = viewport.notification(",
-          "line": 322
+          "line": 459
         },
         {
           "text": "UiEvent::Notify(notice) => {",
-          "line": 159
+          "line": 383
         },
         {
           "text": "fn parse(body: &[BusValue]) -> Result<Notice> {",
-          "line": 447
+          "line": 636
         }
       ]
     },
     "hexface-notifications/service.rs": {
       "path": "hexface-notifications/service.rs",
-      "sha256": "bd162128a1b98ffb2467feff98d631badb32ca9aa123e78a7de34a0ae043d72d",
+      "sha256": "13959505670e4e20e805d0af5d816acb688ce8834278b74233409d462b6dff14",
       "anchors": [
         {
           "text": "if bus.request_name(name, flags)? != PRIMARY_OWNER {",
-          "line": 21
+          "line": 27
         },
         {
           "text": "pub(super) fn serve(",
-          "line": 53
+          "line": 131
         }
       ]
     },
@@ -8129,11 +8129,41 @@
     },
     "hexface-notifications/test_service.py": {
       "path": "hexface-notifications/test_service.py",
-      "sha256": "eb1c1bb19780145237626c2e53c95e0a1600e5d37a439bf111f0461f2478766b",
+      "sha256": "8bdc7f02db606ab63be52cb82a259037ab71a6e8e1eb36662b33bc2b3138a7cf",
       "anchors": [
         {
           "text": "def check_activation():",
           "line": 206
+        }
+      ]
+    },
+    "hexface-notifications/policy.rs": {
+      "path": "hexface-notifications/policy.rs",
+      "sha256": "a28b25eba539a4a07edf4ffda8aa6f1f7592ac1bd364a9a982866ea1183791a0",
+      "anchors": [
+        {
+          "text": "pub fn route(&mut self, n: &mut Notice) -> bool {",
+          "line": 132
+        }
+      ]
+    },
+    "hexface-notifications/content.rs": {
+      "path": "hexface-notifications/content.rs",
+      "sha256": "4f9eef4400cffc829bc0378a8ab057ff27cf7fc37886fab5f6977de76f91d9c3",
+      "anchors": [
+        {
+          "text": "pub fn visible<'a>(&self, n: &'a Notice, has_icon: bool) -> (&'a str, &'a str) {",
+          "line": 65
+        }
+      ]
+    },
+    "hexface-notifications/sound.rs": {
+      "path": "hexface-notifications/sound.rs",
+      "sha256": "a327a0087ac8eae0fa203237e2ec226b452abff6b7d44f21c75ee2d0919ad91d",
+      "anchors": [
+        {
+          "text": "pub fn play(&mut self, hints: &policy::Hints) {",
+          "line": 78
         }
       ]
     }
@@ -16955,7 +16985,7 @@
       "edge_cases": "Treat suppressed delivery and log eligibility separately. Track native Wayland independently of XWayland.",
       "status": "partial",
       "priority": "P1",
-      "rust_plan": "The 48 notification goals score 30.2% overall. The overview counts U04 once at 50% until all milestones are complete.",
+      "rust_plan": "The 48 notification goals score 46.9% overall. The overview counts U04 once at 50% until all milestones are complete.",
       "rust_refs": [
         {
           "file": "apps/xfce_session/mod.rs",
@@ -16992,6 +17022,18 @@
         {
           "file": "hexface-notifications/mod.rs",
           "anchor": 0
+        },
+        {
+          "file": "hexface-notifications/policy.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-notifications/content.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-notifications/sound.rs",
+          "anchor": 0
         }
       ],
       "acceptance": "Check both bus names, delivery and log signals, settings, panel state and display changes in isolated sessions.",
@@ -17014,12 +17056,12 @@
       ],
       "contract_kind": "upstream-parity",
       "verification": "scoped-passed",
-      "comment": "M01 is complete. The daemon handles startup, ownership and delivery. Policy, history, settings and the indicator remain.",
+      "comment": "M01–M03 cover service ownership, delivery policy and bubble content. Placement, history and desktop integration remain.",
       "validation": {
         "commands": [
           "/usr/bin/python3 hexface-notifications/test_service.py target/debug/hexface-notifications"
         ],
-        "scope": "M01 on private X11 displays and session buses with the installed HexTk SDK. Live login and native Wayland remain separate."
+        "scope": "M01–M03 on private X11 displays with D-Bus and Xfconf. Playback requests used a recorder. Hardware audio and live compositor opacity remain unverified."
       }
     },
     {
@@ -17170,7 +17212,7 @@
       "Installed HexTk menu integration is corrected: native captions and tooltips paint through the SDK, with private pixel/lifecycle regression checks. No U component is required for the requested presentation changes. Fresh panels default to the bottom with larger logical controls; explicit saved preferences are preserved. Fractional percentages are explicit in display scaling. See reports/hexface-menu-rendering-assessment.json. Source acquisition and tests add no implementation credit.",
       "U01 covers 46 Linux/X11 session contracts. U02 pins 337 xfdesktop files and five bundled D-Bus interfaces. XD01–XD64 have implementation paths in the frozen xfdesktop 4.20.3 inventory with installed HexTk SDK5. All nine milestones score 100% for these contracts. Testing and source acquisition add no credit. The managed Wayland desktop uses an external compositor. The Hexface panel and plugins, XSMP session restore and general preferences still use X11. Native layout import and arrangement persistence, media, thumbnails and external accessibility transport remain implementation gaps. Physical login and release qualification remain open.",
       "U03 pins 219 files from xfce4-appfinder 4.20.0. The finder implements AF01–AF48, including the native Wayland scope in AF48.",
-      "U04 pins 273 files from xfce4-notifyd 0.9.7. M01 covers NT01–NT06. M02 continues with replacement, dismissal and delivery policy."
+      "U04 pins 273 files from xfce4-notifyd 0.9.7. M01–M03 implement NT01–NT18. M04 covers bubble lifetime and placement."
     ]
   },
   "generator": "tools/xfce_behavior_matrix.py",
@@ -17291,7 +17333,7 @@
       "U01 completed: frozen session source port SM01–SM46 at 100%; managed selection and typed capabilities accepted. 354 unique scoped checks; tests add no credit. Seven discovery components remain pending.",
       "U02 pins xfdesktop 4.20.3 with 337 source files and five bundled interfaces. See the desktop report for XD01–XD64 evidence.",
       "U03 covers 48 goals. Private X11, native Wayland and nested XWayland checks earn no implementation credit.",
-      "U04 covers 48 goals. M01 passed private X11 and session bus checks. Testing earns no implementation credit."
+      "U04 covers 48 goals. M01–M03 passed scoped checks on private X11 displays and session buses. Testing earns no implementation credit."
     ],
     "scope": "Latest session acceptance: 313 unique checks across 22 suites (21 complete plus selected legacy native panel action test), including 258 session/native UI/WM cases. Keyboard editing, real CLI picker/Escape, flags, passive autostarts, live drafts/stale selections and owned-only termination passed on private endpoints. Four SDK-based binaries; no host action, upstream differential or rollout/security release certification. Tests add no implementation credit; SDK/default unchanged."
   },

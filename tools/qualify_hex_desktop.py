@@ -105,14 +105,14 @@ def inventory(root, traces):
             "Unsupported image metadata is a recoverable diagnostic; never a reason to panic",
             "Capabilities describe observations, not operation authorization or I/O completion",
             "Local accessible objects are implemented; external AT-SPI transport is unavailable",
-            "Full session uses Linux/X11; XD57–XD59 implement native Wayland background/outputs; XD60–XD64 remain separate",
+            "Full session uses Linux/X11; XD57–XD63 native desktop adapters are implemented; XD64 full session/remaining consumers are partial",
         ],
         "release_qualified": False,
         "remaining_release_gates": [
             "Full frozen xfdesktop 4.20.3 event-history/visual engine differential",
             "Physical multi-output input/DPI/color and actual login/deployment qualification",
             "Installed SDK rapid-release XDND timing and external AT-SPI transport",
-            "Native Wayland seat/data/workspace/settings/color inventory XD60–XD64 and a native Hexface compositor",
+            "Remaining native XD64 consumers/full session, qualified XWayland bridge and a native Hexface compositor",
         ],
     }
 

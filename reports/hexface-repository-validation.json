@@ -466,20 +466,21 @@
       "source_files_verified": 927,
       "planned_contracts": 60,
       "milestones": 10,
-      "implementation_percent": 20,
-      "scope": "HC01–HC12 passed with private buses, temporary profiles, xfconfd, xfconf-query and installed HexTk +hexface7. Saves are synchronous. M03 covers deferred saves, recovery and shutdown.",
-      "implemented_contracts": 12,
+      "implementation_percent": 30,
+      "scope": "HC01–HC18 passed on private buses with temporary profiles and installed HexTk +hexface7. Two subscribers matched xfconfd. Rust tests simulated idle expiry and file failures.",
+      "implemented_contracts": 18,
       "commands": [
         "cargo build --offline --locked -p hexface-core",
         "cargo test --offline --locked -p hexface-core",
         "/usr/bin/python3 hexface-core/test_service.py target/debug",
-        "/usr/bin/python3 hexface-core/test_storage.py target/debug"
+        "/usr/bin/python3 hexface-core/test_storage.py target/debug",
+        "/usr/bin/python3 hexface-core/test_lifecycle.py target/debug"
       ],
-      "source_commit": "faf0abe443a85abda398bdbda38e65d1a1bc1d15",
-      "cargo_lock_sha256": "24cdecc4fe89eabdc9ae54c9be9e2cc7a46f15a1099b04303ce7c0158a0facad",
+      "source_commit": "9ac7f0f39fe2fcc8ecfa0cb0540e2cb1d157f865",
+      "cargo_lock_sha256": "ef0ff4587021a99955da30d7cb5ec30a3771ba344936269da139208c0316dc99",
       "binaries": {
-        "hexconf": "010da7be70f97eb1b22b3fea2ad257f4b134526110c907816d6ea5b3f0cde91a",
-        "hexconfd": "83dca476e3693ad1b07cbe8c1bcda40815243d0a915300eb629c1776beaab054"
+        "hexconf": "541e934c94e33b04522fe939f07927ab467a3aafb67aa2faaa81c3031f9ec950",
+        "hexconfd": "3bffdc3ea8e45a193085e5b8b41ef88e57535c204b4e23eaf4b9fa35d16ec3c4"
       }
     }
   },

@@ -1314,7 +1314,7 @@
     },
     "hexface-core/Cargo.toml": {
       "path": "hexface-core/Cargo.toml",
-      "sha256": "b50a6fd1cc3a70734445792ad2c829b335e991eb67a24ef525165a65df18728a",
+      "sha256": "57808c4da843e5d9e31f4eb2f8e6cbe6294467c510ef4b6a2e03c18795c8e09c",
       "anchors": [
         {
           "line": 2,
@@ -1344,15 +1344,19 @@
     },
     "hexface-core/src/bin/hexconfd.rs": {
       "path": "hexface-core/src/bin/hexconfd.rs",
-      "sha256": "85a84a92e0fbcbfc42b4894146affaa726657c3836f473024fd68784ea286816",
+      "sha256": "4e4fc0898529503baf8fc62f48ea63743ac3f10bda0de4e20c601e8765adf546",
       "anchors": [
         {
-          "line": 4,
+          "line": 27,
           "text": "fn main() -> ExitCode {"
         },
         {
-          "line": 8,
-          "text": "|args| config::serve(config::Providers::from_args(args)?),"
+          "line": 33,
+          "text": "config::serve_until(config::Providers::from_args(args)?, || {"
+        },
+        {
+          "line": 15,
+          "text": "fn watch_shutdown() -> std::io::Result<()> {"
         }
       ]
     },
@@ -1372,7 +1376,7 @@
     },
     "hexface-core/test_service.py": {
       "path": "hexface-core/test_service.py",
-      "sha256": "e942d571cb29b49276a2494b022eab62162bb8f8b88ed4756d31e6b79f176dd5",
+      "sha256": "89b18f8cc56bcea13dcbfcbc083be27d4dd724dbe2eaf75d4c353262e9bfe22a",
       "anchors": [
         {
           "line": 23,
@@ -1398,35 +1402,59 @@
     },
     "hexface-core/src/config/service.rs": {
       "path": "hexface-core/src/config/service.rs",
-      "sha256": "c98ad450a5e2f46fcec9fc1285b0e67b9d8c84e1b90dbae23715bf266964747b",
+      "sha256": "a3a16838a54bba0565f2544319e14e7d5ef34a5226bd7a6d37f9ad69a0263a48",
       "anchors": [
         {
-          "line": 239,
-          "text": "pub fn serve(mut store: impl Store) -> Result<(), Box<dyn std::error::Error>> {"
+          "line": 350,
+          "text": "pub fn serve_until("
         },
         {
-          "line": 199,
+          "line": 217,
           "text": "fn lost_name(message: &BusMessage) -> bool {"
         },
         {
-          "line": 275,
+          "line": 387,
           "text": "fn only_the_bus_can_report_our_name_lost() {"
         },
         {
-          "line": 85,
+          "line": 86,
           "text": "fn dispatch(store: &mut impl Store, message: &BusMessage) -> Result<Response, &'static str> {"
         },
         {
-          "line": 15,
+          "line": 16,
           "text": "fn error_name(error: Error) -> &'static str {"
         },
         {
-          "line": 28,
+          "line": 29,
           "text": "fn decode(raw: &B) -> Result<Value, Error> {"
         },
         {
-          "line": 51,
+          "line": 52,
           "text": "fn variant(value: &Value) -> Result<B, Error> {"
+        },
+        {
+          "line": 198,
+          "text": "fn post_order(before: &IndexMap<String, Value>, paths: &mut [String]) {"
+        },
+        {
+          "line": 226,
+          "text": "fn handle("
+        },
+        {
+          "line": 139,
+          "text": "fn execute("
+        },
+        {
+          "line": 276,
+          "text": "struct Idle(Option<Instant>);"
+        },
+        {
+          "line": 292,
+          "text": "fn run("
+        },
+        {
+          "line": 373,
+          "text": "fn active_call_suspends_idle_exit() {"
         }
       ]
     },
@@ -1442,18 +1470,18 @@
     },
     "hexface-core/src/config/mod.rs": {
       "path": "hexface-core/src/config/mod.rs",
-      "sha256": "06bc24a3dbfbd0c886998b06dff98bdb66ca7a56711310c137deb73b12c24001",
+      "sha256": "77ea9f3384a8ecb4d1bff265502107dec3ff5a0da3af0b86c254d348fc83fe3b",
       "anchors": [
         {
-          "line": 31,
+          "line": 32,
           "text": "pub enum Scope {"
         },
         {
-          "line": 44,
+          "line": 45,
           "text": "pub fn new(channel: &'a str, path: &'a str, scope: Scope) -> Result<Self, Error> {"
         },
         {
-          "line": 88,
+          "line": 89,
           "text": "pub struct Value {"
         }
       ]
@@ -1482,10 +1510,10 @@
     },
     "hexface-core/src/config/store.rs": {
       "path": "hexface-core/src/config/store.rs",
-      "sha256": "55256447c9f7eff178537cabd61af29c9ea88206e5e35eb2fc747a9a127672c7",
+      "sha256": "ecdee64dcaa44efae9a84321216c7e0c13e959d6824030bbc9293fafb483e8e0",
       "anchors": [
         {
-          "line": 17,
+          "line": 26,
           "text": "const CHANNEL_BUDGET: usize = 2 * 1024 * 1024;"
         },
         {
@@ -1493,14 +1521,14 @@
           "text": "pub trait Store {"
         },
         {
-          "line": 37,
+          "line": 46,
           "text": "impl Store for MemoryStore {"
         }
       ]
     },
     "hexface-core/src/config/providers.rs": {
       "path": "hexface-core/src/config/providers.rs",
-      "sha256": "c20747b4ac8665e34860f81192557c565787af574209423b2befdd9b7532fc5e",
+      "sha256": "ddb41c2b9611b1143ac0b81afcd993f85553ae0d14a6a39a77211ae1d2eb0df7",
       "anchors": [
         {
           "line": 19,
@@ -1511,72 +1539,108 @@
           "text": "impl Store for Providers {"
         },
         {
-          "line": 100,
+          "line": 120,
           "text": "fn locked(&mut self, key: Key<'_>) -> Result<bool, Error> {"
+        },
+        {
+          "line": 93,
+          "text": "fn tree(&mut self, key: Key<'_>) -> Result<Vec<(&str, &Value)>, Error> {"
+        },
+        {
+          "line": 137,
+          "text": "fn reset(&mut self, key: Key<'_>, recursive: bool) -> Result<Vec<String>, Error> {"
         }
       ]
     },
     "hexface-core/test_storage.py": {
       "path": "hexface-core/test_storage.py",
-      "sha256": "b335e1e11660fdba503bd73d02112732d4fdbaa2dd934872b27df6c724e1f54f",
+      "sha256": "85e3f1658f72dcbb6d5440ba2d1523699e0d2748bd602047a67509acc6a7367c",
       "anchors": [
         {
-          "line": 84,
+          "line": 91,
           "text": "def startup(tmp):"
         },
         {
-          "line": 157,
+          "line": 164,
           "text": "def ordered(tmp):"
         },
         {
-          "line": 94,
+          "line": 101,
           "text": "def defaults(tmp, provider):"
         },
         {
-          "line": 189,
+          "line": 196,
           "text": "def damaged(tmp):"
         },
         {
-          "line": 129,
+          "line": 136,
           "text": "def overrides(tmp):"
         },
         {
-          "line": 170,
+          "line": 177,
           "text": "def branch_reset(tmp):"
         }
       ]
     },
     "hexface-core/src/config/storage.rs": {
       "path": "hexface-core/src/config/storage.rs",
-      "sha256": "9dac10a393daf1b3ef6846e32e3f7bc2ed887374048c43e28de511c9b215c913",
+      "sha256": "1d50c822343e91ff969c86f86c556a3daaa02d8bbe5ba009d60737b975d918b8",
       "anchors": [
         {
-          "line": 148,
+          "line": 181,
           "text": "pub fn from_env() -> io::Result<Self> {"
         },
         {
-          "line": 199,
+          "line": 233,
           "text": "fn load(&self, name: &str) -> Result<Channel, Error> {"
         },
         {
-          "line": 225,
+          "line": 282,
           "text": "fn channel(&mut self, name: &str) -> Result<&Channel, Error> {"
         },
         {
-          "line": 73,
-          "text": "fn merged<'a>(&'a self, user: &'a Layer) -> BTreeMap<&'a str, &'a Value> {"
+          "line": 92,
+          "text": "fn merged<'a>(&'a self, user: &'a Layer) -> IndexMap<&'a str, &'a Value> {"
         },
         {
-          "line": 108,
-          "text": "fn commit(&mut self, name: &str, user: Layer) -> Result<(), Error> {"
+          "line": 140,
+          "text": "fn commit(&mut self) -> io::Result<()> {"
         },
         {
-          "line": 50,
+          "line": 69,
           "text": "fn locked(&self, path: &str) -> bool {"
         },
         {
-          "line": 320,
+          "line": 424,
           "text": "fn reset(&mut self, key: Key<'_>, recursive: bool) -> Result<Vec<String>, Error> {"
+        },
+        {
+          "line": 348,
+          "text": "fn channels(&self) -> Vec<String> {"
+        },
+        {
+          "line": 160,
+          "text": "fn contains(&self, base: Key<'_>) -> bool {"
+        },
+        {
+          "line": 44,
+          "text": "const WRITE_DELAY: Duration = Duration::from_secs(5);"
+        },
+        {
+          "line": 293,
+          "text": "fn update(&mut self, name: &str, user: Layer, remove: bool) -> Result<(), Error> {"
+        },
+        {
+          "line": 328,
+          "text": "fn flush(&mut self) -> io::Result<()> {"
+        },
+        {
+          "line": 489,
+          "text": "fn coalesced_saves_survive_eviction_and_retry() -> io::Result<()> {"
+        },
+        {
+          "line": 263,
+          "text": "fn reserve(&mut self, name: &str, additional: usize) -> Result<(), Error> {"
         }
       ]
     },
@@ -1592,34 +1656,34 @@
     },
     "hexface-core/src/config/xml.rs": {
       "path": "hexface-core/src/config/xml.rs",
-      "sha256": "719083e83533faad861c6837ac71a5353d6b5683dca02bf8c786d71b2992a76d",
+      "sha256": "a25143e21c8f3e6236194670277f78b530a8c8a9754d1ad5c1909c463160dfc9",
       "anchors": [
         {
-          "line": 126,
+          "line": 127,
           "text": "pub(super) fn parse(input: &str, channel: &str, system: Option<&Identity>) -> Result<Layer, Error> {"
         },
         {
-          "line": 91,
+          "line": 92,
           "text": "fn scalar(kind: &str, text: &str, entry: &mut Entry, index: usize) -> Result<X, Error> {"
         },
         {
-          "line": 338,
+          "line": 339,
           "text": "fn typed_tree_round_trip() {"
         },
         {
-          "line": 397,
+          "line": 398,
           "text": "fn reject_invalid_or_unbounded_documents() {"
         },
         {
-          "line": 53,
+          "line": 54,
           "text": "pub fn merge(&mut self, other: Self) -> Result<(), Error> {"
         },
         {
-          "line": 309,
+          "line": 310,
           "text": "pub(super) fn encode(name: &str, layer: &Layer) -> Result<String, Error> {"
         },
         {
-          "line": 433,
+          "line": 434,
           "text": "fn channel_policy_controls_layer_precedence() {"
         }
       ]
@@ -1643,6 +1707,58 @@
         {
           "line": 70,
           "text": "fn account_lists_match_exact_tokens_and_unlock_wins() {"
+        }
+      ]
+    },
+    "hexface-core/test_lifecycle.py": {
+      "path": "hexface-core/test_lifecycle.py",
+      "sha256": "de8863c414bd425715c78eb61bb6df7c6da8de3060ef951f995097e1ebf93530",
+      "anchors": [
+        {
+          "line": 22,
+          "text": "def queries(tmp, provider):"
+        },
+        {
+          "line": 37,
+          "text": "def resets(tmp):"
+        },
+        {
+          "line": 67,
+          "text": "def notifications(tmp, provider):"
+        },
+        {
+          "line": 104,
+          "text": "def burst(tmp):"
+        },
+        {
+          "line": 130,
+          "text": "def retry(tmp):"
+        },
+        {
+          "line": 159,
+          "text": "def shutdown(tmp):"
+        }
+      ]
+    },
+    "hexface-core/src/config/persistence.rs": {
+      "path": "hexface-core/src/config/persistence.rs",
+      "sha256": "fbb3291a29943e2917993c41abeba2ba3ab5e5f7b9faf1f67be2d6afb614ce6d",
+      "anchors": [
+        {
+          "line": 32,
+          "text": "fn stage("
+        },
+        {
+          "line": 14,
+          "text": "fn finish(file: File) -> io::Result<()> {"
+        },
+        {
+          "line": 64,
+          "text": "pub(super) fn replace("
+        },
+        {
+          "line": 84,
+          "text": "fn partial_write_and_failed_rename_leave_previous_file() -> io::Result<()> {"
         }
       ]
     }
@@ -2101,7 +2217,7 @@
           "/usr/bin/python3 hexface-core/test_service.py target/debug",
           "/usr/bin/python3 hexface-core/test_storage.py target/debug"
         ],
-        "scope": "HC01–HC12 passed with private buses, temporary profiles, xfconfd, xfconf-query and installed HexTk +hexface7. Saves are synchronous. M03 covers deferred saves, recovery and shutdown."
+        "scope": "Provider selection, XML values, defaults and account policy passed on private buses with temporary profiles."
       }
     },
     {
@@ -2158,7 +2274,7 @@
           "/usr/bin/python3 hexface-core/test_service.py target/debug",
           "/usr/bin/python3 hexface-core/test_storage.py target/debug"
         ],
-        "scope": "HC01–HC12 passed with private buses, temporary profiles, xfconfd, xfconf-query and installed HexTk +hexface7. Saves are synchronous. M03 covers deferred saves, recovery and shutdown."
+        "scope": "Provider selection, XML values, defaults and account policy passed on private buses with temporary profiles."
       }
     },
     {
@@ -2228,7 +2344,7 @@
           "/usr/bin/python3 hexface-core/test_service.py target/debug",
           "/usr/bin/python3 hexface-core/test_storage.py target/debug"
         ],
-        "scope": "HC01–HC12 passed with private buses, temporary profiles, xfconfd, xfconf-query and installed HexTk +hexface7. Saves are synchronous. M03 covers deferred saves, recovery and shutdown."
+        "scope": "Provider selection, XML values, defaults and account policy passed on private buses with temporary profiles."
       }
     },
     {
@@ -2293,7 +2409,7 @@
           "/usr/bin/python3 hexface-core/test_service.py target/debug",
           "/usr/bin/python3 hexface-core/test_storage.py target/debug"
         ],
-        "scope": "HC01–HC12 passed with private buses, temporary profiles, xfconfd, xfconf-query and installed HexTk +hexface7. Saves are synchronous. M03 covers deferred saves, recovery and shutdown."
+        "scope": "Provider selection, XML values, defaults and account policy passed on private buses with temporary profiles."
       }
     },
     {
@@ -2358,7 +2474,7 @@
           "/usr/bin/python3 hexface-core/test_service.py target/debug",
           "/usr/bin/python3 hexface-core/test_storage.py target/debug"
         ],
-        "scope": "HC01–HC12 passed with private buses, temporary profiles, xfconfd, xfconf-query and installed HexTk +hexface7. Saves are synchronous. M03 covers deferred saves, recovery and shutdown."
+        "scope": "Provider selection, XML values, defaults and account policy passed on private buses with temporary profiles."
       }
     },
     {
@@ -2431,7 +2547,7 @@
           "/usr/bin/python3 hexface-core/test_service.py target/debug",
           "/usr/bin/python3 hexface-core/test_storage.py target/debug"
         ],
-        "scope": "HC01–HC12 passed with private buses, temporary profiles, xfconfd, xfconf-query and installed HexTk +hexface7. Saves are synchronous. M03 covers deferred saves, recovery and shutdown."
+        "scope": "Provider selection, XML values, defaults and account policy passed on private buses with temporary profiles."
       }
     },
     {
@@ -2461,18 +2577,49 @@
         {
           "file": "apps/hexface/src/settings_editor.rs",
           "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/config/storage.rs",
+          "anchor": 7
+        },
+        {
+          "file": "hexface-core/src/config/storage.rs",
+          "anchor": 8
+        },
+        {
+          "file": "hexface-core/src/config/providers.rs",
+          "anchor": 3
         }
       ],
       "trigger": "A settings editor browses the root or opens a nested group.",
       "expected": "List channels and return the effective typed values under a requested base.",
       "edge_cases": "Do not mix similarly prefixed groups or duplicate channels from separate roots.",
-      "rust_plan": "Merge loaded and disk-backed channel names and build a typed property dictionary.",
+      "rust_plan": "Merge cached and stored names. Return typed values for exact path components and respect provider precedence.",
       "acceptance": "Compare root, missing, empty and sibling subtrees using ListChannels and GetAllProperties.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/test_lifecycle.py",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/test_lifecycle.py",
+          "anchor": 1
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "List channels and return the effective typed values under a requested base."
+      "comment": "Channel lists include pending edits and deduplicate XDG roots. Subtree reads distinguish empty branches from missing ones.",
+      "validation": {
+        "commands": [
+          "cargo build --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface-core",
+          "/usr/bin/python3 hexface-core/test_service.py target/debug",
+          "/usr/bin/python3 hexface-core/test_storage.py target/debug",
+          "/usr/bin/python3 hexface-core/test_lifecycle.py target/debug"
+        ],
+        "scope": "HC01–HC18 passed on private buses with temporary profiles and installed HexTk +hexface7. Two subscribers matched xfconfd. Rust tests simulated idle expiry and file failures."
+      }
     },
     {
       "id": "HC14",
@@ -2501,18 +2648,49 @@
         {
           "file": "src/xfconf.rs",
           "anchor": 4
+        },
+        {
+          "file": "hexface-core/src/config/storage.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hexface-core/src/config/providers.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hexface-core/src/config/storage.rs",
+          "anchor": 4
         }
       ],
       "trigger": "A client requests a reset with or without recursion.",
       "expected": "Reset one override, a subtree or a whole channel while preserving defaults.",
       "edge_cases": "Preserve unrelated values, locked data and nonempty ancestors.",
-      "rust_plan": "Walk affected nodes, reveal inherited values and prune empty branches where allowed.",
+      "rust_plan": "Remove eligible overrides, keep nonempty branches and schedule removal of an empty user file on a whole-channel reset.",
       "acceptance": "Reset a leaf, a parent and the root with mixed policy. Compare both the effective tree and saved XML.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/test_lifecycle.py",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-core/test_storage.py",
+          "anchor": 5
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Reset one override, a subtree or a whole channel while preserving defaults."
+      "comment": "Leaf, subtree and root resets restore defaults, preserve locks and prune empty ancestors without losing siblings.",
+      "validation": {
+        "commands": [
+          "cargo build --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface-core",
+          "/usr/bin/python3 hexface-core/test_service.py target/debug",
+          "/usr/bin/python3 hexface-core/test_storage.py target/debug",
+          "/usr/bin/python3 hexface-core/test_lifecycle.py target/debug"
+        ],
+        "scope": "HC01–HC18 passed on private buses with temporary profiles and installed HexTk +hexface7. Two subscribers matched xfconfd. Rust tests simulated idle expiry and file failures."
+      }
     },
     {
       "id": "HC15",
@@ -2541,18 +2719,49 @@
         {
           "file": "src/xfconf.rs",
           "anchor": 5
+        },
+        {
+          "file": "hexface-core/src/config/service.rs",
+          "anchor": 7
+        },
+        {
+          "file": "hexface-core/src/config/service.rs",
+          "anchor": 8
+        },
+        {
+          "file": "hexface-core/src/config/service.rs",
+          "anchor": 9
         }
       ],
       "trigger": "Clients write, repeat a value or reset an inherited property.",
       "expected": "Emit PropertyChanged or PropertyRemoved for the resulting visible value.",
       "edge_cases": "A reset can reveal a default. Avoid stale callbacks after shutdown.",
-      "rust_plan": "Queue committed changes and resolve each signal against the effective state before emission.",
+      "rust_plan": "Queue changed paths per request. After replying, resolve each effective value and emit PropertyChanged or PropertyRemoved before the next call.",
       "acceptance": "Trace two subscribers through equal writes, replacement and recursive reset. Compare signal order and payloads.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/test_lifecycle.py",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-core/test_service.py",
+          "anchor": 3
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Emit PropertyChanged or PropertyRemoved for the resulting visible value."
+      "comment": "Subscribers receive changes in creation order, children before parents. Equal writes are silent. Resets reveal defaults.",
+      "validation": {
+        "commands": [
+          "cargo build --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface-core",
+          "/usr/bin/python3 hexface-core/test_service.py target/debug",
+          "/usr/bin/python3 hexface-core/test_storage.py target/debug",
+          "/usr/bin/python3 hexface-core/test_lifecycle.py target/debug"
+        ],
+        "scope": "HC01–HC18 passed on private buses with temporary profiles and installed HexTk +hexface7. Two subscribers matched xfconfd. Rust tests simulated idle expiry and file failures."
+      }
     },
     {
       "id": "HC16",
@@ -2577,17 +2786,53 @@
           "anchor": 15
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-core/src/config/storage.rs",
+          "anchor": 9
+        },
+        {
+          "file": "hexface-core/src/config/storage.rs",
+          "anchor": 10
+        },
+        {
+          "file": "hexface-core/src/config/storage.rs",
+          "anchor": 11
+        },
+        {
+          "file": "hexface-core/src/config/xml.rs",
+          "anchor": 5
+        }
+      ],
       "trigger": "Several edits arrive before the pending save fires.",
       "expected": "Coalesce writes and persist only user-owned values in a compatible channel file.",
       "edge_cases": "Preserve precise numeric values and escape XML metacharacters.",
-      "rust_plan": "Track dirty channels, use the upstream five-second write delay and serialize each tree deterministically.",
+      "rust_plan": "Share a monotonic save deadline across channels. Validate user XML with ordered properties, round-trip numbers and escaped text.",
       "acceptance": "Burst-write mixed values, wait for flush and read the result with upstream xfconfd in a separate session.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/test_lifecycle.py",
+          "anchor": 3
+        },
+        {
+          "file": "hexface-core/src/config/storage.rs",
+          "anchor": 12
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Coalesce writes and persist only user-owned values in a compatible channel file."
+      "comment": "The first edit starts a five-second batch. Only the latest user settings reach disk. Pending edits stay readable.",
+      "validation": {
+        "commands": [
+          "cargo build --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface-core",
+          "/usr/bin/python3 hexface-core/test_service.py target/debug",
+          "/usr/bin/python3 hexface-core/test_storage.py target/debug",
+          "/usr/bin/python3 hexface-core/test_lifecycle.py target/debug"
+        ],
+        "scope": "HC01–HC18 passed on private buses with temporary profiles and installed HexTk +hexface7. Two subscribers matched xfconfd. Rust tests simulated idle expiry and file failures."
+      }
     },
     {
       "id": "HC17",
@@ -2607,17 +2852,57 @@
           "anchor": 17
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-core/src/config/persistence.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/config/persistence.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-core/src/config/persistence.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-core/src/config/storage.rs",
+          "anchor": 13
+        }
+      ],
       "trigger": "A save encounters a read-only directory, full disk or interrupted rename.",
       "expected": "Keep the previous readable channel if saving the new version fails.",
       "edge_cases": "Keep failed writes visible as pending and never replace good data with a partial file.",
-      "rust_plan": "Write a sibling temporary file, check write and close errors, then rename. Report failures and allow retry.",
+      "rust_plan": "Recheck the original before rename. Retain failed snapshots through cache eviction, report errors and continue saving independent channels.",
       "acceptance": "Inject write and rename failures under a temporary root. Verify previous bytes survive and retry succeeds.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/src/config/persistence.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hexface-core/src/config/storage.rs",
+          "anchor": 12
+        },
+        {
+          "file": "hexface-core/test_lifecycle.py",
+          "anchor": 4
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "hextk-extension",
-      "comment": "Keep the previous readable channel if saving the new version fails."
+      "comment": "The daemon syncs and closes a temporary file before replacement. Failed saves stay pending and retry every five seconds.",
+      "validation": {
+        "commands": [
+          "cargo build --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface-core",
+          "/usr/bin/python3 hexface-core/test_service.py target/debug",
+          "/usr/bin/python3 hexface-core/test_storage.py target/debug",
+          "/usr/bin/python3 hexface-core/test_lifecycle.py target/debug"
+        ],
+        "scope": "HC01–HC18 passed on private buses with temporary profiles and installed HexTk +hexface7. Two subscribers matched xfconfd. Rust tests simulated idle expiry and file failures."
+      }
     },
     {
       "id": "HC18",
@@ -2646,17 +2931,53 @@
           "anchor": 18
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-core/src/config/service.rs",
+          "anchor": 10
+        },
+        {
+          "file": "hexface-core/src/config/service.rs",
+          "anchor": 11
+        },
+        {
+          "file": "hexface-core/src/config/service.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/bin/hexconfd.rs",
+          "anchor": 2
+        }
+      ],
       "trigger": "Clients become idle, the bus disappears or the daemon receives a stop signal.",
       "expected": "Keep the service alive during requests and flush dirty channels before stopping.",
       "edge_cases": "A pending operation must outlive its idle timer. Repeated stop requests must be harmless.",
-      "rust_plan": "Track active calls, the 300-second idle interval and orderly backend teardown.",
+      "rust_plan": "Drain the active call and its signals before checking for idle exit. Keep pending retries alive and flush before releasing the bus connection.",
       "acceptance": "Advance a fixture clock across idle expiry with a pending call. Stop during deferred save and reopen the channel.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/src/config/service.rs",
+          "anchor": 12
+        },
+        {
+          "file": "hexface-core/test_lifecycle.py",
+          "anchor": 5
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Keep the service alive during requests and flush dirty channels before stopping."
+      "comment": "Calls suspend the 300-second idle timer. Stop signals and bus loss trigger a final flush. Save errors reach the caller.",
+      "validation": {
+        "commands": [
+          "cargo build --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface-core",
+          "/usr/bin/python3 hexface-core/test_service.py target/debug",
+          "/usr/bin/python3 hexface-core/test_storage.py target/debug",
+          "/usr/bin/python3 hexface-core/test_lifecycle.py target/debug"
+        ],
+        "scope": "HC01–HC18 passed on private buses with temporary profiles and installed HexTk +hexface7. Two subscribers matched xfconfd. Rust tests simulated idle expiry and file failures."
+      }
     },
     {
       "id": "HC19",
@@ -4199,19 +4520,19 @@
   "presentation": {
     "title": "hexface-core milestone report",
     "browser_title": "hexface-core · U05 milestones",
-    "subtitle": "The configuration service loads XDG defaults, enforces system locks and saves user overrides. Next, complete change delivery, recovery and shutdown.",
+    "subtitle": "The configuration service now batches XML writes, retries failed saves and notifies subscribers in order. The shared Rust configuration API is next.",
     "summary_heading": "Implementation by milestone",
     "section_label": "Milestone",
     "search_placeholder": "Try HC01, property locks, shortcuts, rollback…",
-    "scoring_note": "12 of 60 goals complete across 10 milestones. XML is the default. Use --memory for disposable demos. Testing earns no implementation credit.",
+    "scoring_note": "18 of 60 goals complete across 10 milestones. XML is the default. Use --memory for disposable demos. Testing earns no implementation credit.",
     "focus_cards": [
       {
         "area": "M01 · Configuration service and D-Bus",
         "description": "Start hexconfd and read or write a typed property on a private bus."
       },
       {
-        "area": "M02 · Persistent channels and policy",
-        "description": "Load existing channel files and enforce system defaults and locks."
+        "area": "M03 · Changes, persistence and shutdown",
+        "description": "Check reset behavior, ordered signals, deferred saves and graceful shutdown."
       },
       {
         "area": "M10 · Desktop services and deployment",
@@ -4222,8 +4543,8 @@
   "guidance": {
     "Package layout and first deliverable": [
       "Use one hexface-core Cargo package with the hexface_core library and two commands. The config, utils and ui modules share one compatibility policy.",
-      "Use --memory for demos. For XML tests, isolate both the session bus and XDG configuration roots. Run hexface-core/test_storage.py to compare providers.",
-      "Keep the current desktop provider in place while recovery, shutdown and deployment remain open. Continue with HC13–HC18."
+      "Use --memory for demos. For XML tests, isolate the session bus and XDG configuration roots. Run hexface-core/test_lifecycle.py to compare change delivery and file recovery.",
+      "Keep the existing desktop provider in place until managed deployment. Continue with HC19–HC24 for the shared Rust configuration API."
     ],
     "What can be reused": [
       "F03 already provides a typed HexTk client. It talks to xfconfd, which still owns persistence, policy and notifications. Reuse the installed SDK without copying its sources into Core.",
@@ -4241,20 +4562,23 @@
   },
   "validation_summary": {
     "date": "2026-12-12",
-    "scope": "HC01–HC12 passed with private buses, temporary profiles, xfconfd, xfconf-query and installed HexTk +hexface7. Saves are synchronous. M03 covers deferred saves, recovery and shutdown.",
+    "scope": "HC01–HC18 passed on private buses with temporary profiles and installed HexTk +hexface7. Two subscribers matched xfconfd. Rust tests simulated idle expiry and file failures.",
     "testing_counts": false,
     "implementation_credit_from_validation": 0,
-    "passed_scenarios": 12,
+    "passed_scenarios": 18,
     "failed_scenarios": 0,
     "suites": {
       "M01": 6,
-      "M02": 6
+      "M02": 6,
+      "M03": 6
     },
     "checks": [
       "Headless startup, competing providers, disconnect and Xfconf introspection.",
       "Name and value boundaries, wire errors, cross-client reads, writes and signals.",
       "Provider selection, two XDG roots, real keyboard shortcuts, invalid files, typed trees and account rules.",
-      "Private restarts, readback by xfconfd, protected siblings, branch resets and multi-provider locks."
+      "Private restarts, readback by xfconfd, protected siblings, branch resets and multi-provider locks.",
+      "Compared typed subtrees and two independent signal traces with xfconfd. Reopened batch-written XML with the original daemon.",
+      "Checked write and rename failures, conflict retry, idle expiry with an active call, bus loss and repeated stop signals."
     ]
   }
 }

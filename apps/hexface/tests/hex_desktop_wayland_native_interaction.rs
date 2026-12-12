@@ -1,0 +1,781 @@
+//! Module: hexface.tests.hex_desktop_wayland_native_interaction
+//! Purpose: Independently exercise native menus, caption pixels, clipboard and completed drops.
+//! Created: 2026-12-11
+//! Architecture: An explicitly private Sway fixture, raw-protocol Python peer, Grim and a delayed
+//! file-manager service observe the installed-SDK application. Only temporary fixture files move.
+use hexface::{
+    desktop_bus::{BusMessageKind as K, BusValue as B, DesktopBusConnection},
+    desktop_shell::DesktopComponentPreferences,
+    hex_desktop::policy::file_uri,
+};
+use serde_json::{Value, json};
+use std::{
+    fs,
+    io::{BufRead, BufReader},
+    path::{Path, PathBuf},
+    process::{Child, Command, Stdio},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
+    thread::JoinHandle,
+    time::{Duration, Instant},
+};
+const PROGRAM: &str = env!("CARGO_BIN_EXE_hex-desktop");
+const WAIT: Duration = Duration::from_secs(12);
+const COPIED: &str = "x-special/gnome-copied-files";
+const URI_LIST: &str = "text/uri-list";
+
+fn root() -> PathBuf {
+    assert_eq!(std::env::var("HEXTK_WAYLAND_PRIVATE").as_deref(), Ok("1"));
+    assert!(std::env::var_os("DISPLAY").is_none());
+    let runtime = PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR").unwrap())
+        .canonicalize()
+        .unwrap();
+    let home = PathBuf::from(std::env::var_os("HOME").unwrap())
+        .canonicalize()
+        .unwrap();
+    assert_eq!(runtime.parent(), Some(home.as_path()));
+    assert!(
+        home.file_name()
+            .unwrap()
+            .to_str()
+            .unwrap()
+            .starts_with("hextk-private-wayland-")
+    );
+    for name in [
+        "XDG_CONFIG_HOME",
+        "XDG_DATA_HOME",
+        "XDG_CACHE_HOME",
+        "XDG_STATE_HOME",
+    ] {
+        let path = PathBuf::from(std::env::var_os(name).unwrap())
+            .canonicalize()
+            .unwrap();
+        assert!(
+            path.starts_with(&home) && path != home,
+            "{name} is not an owned private fixture root"
+        );
+    }
+    runtime
+}
+
+fn read(path: &Path) -> Value {
+    fs::read(path)
+        .ok()
+        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+        .unwrap_or(Value::Null)
+}
+
+struct Peer {
+    root: PathBuf,
+    child: Child,
+    sequence: u64,
+}
+impl Peer {
+    fn new() -> Self {
+        let root = root().join("independent-desktop-peer");
+        fs::create_dir_all(&root).unwrap();
+        let mut child = Command::new("/usr/bin/python3")
+            .arg(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/tests/fixtures/wayland_input_peer.py"
+            ))
+            .arg(&root)
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut line = String::new();
+        BufReader::new(child.stdout.take().unwrap())
+            .read_line(&mut line)
+            .unwrap();
+        assert_eq!(line.trim(), "ready");
+        Self {
+            root,
+            child,
+            sequence: 0,
+        }
+    }
+    fn status(&self) -> Value {
+        read(&self.root.join("status.json"))
+    }
+    fn until(&mut self, predicate: impl Fn(&Value) -> bool) -> Value {
+        let until = Instant::now() + WAIT;
+        loop {
+            let value = self.status();
+            if predicate(&value) {
+                return value;
+            }
+            assert!(
+                self.child.try_wait().unwrap().is_none(),
+                "independent peer exited: {value}"
+            );
+            assert!(Instant::now() < until, "independent peer timeout: {value}");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+    fn command(&mut self, mut value: Value) -> u64 {
+        self.sequence += 1;
+        let sequence = self.sequence;
+        value["sequence"] = json!(sequence);
+        let path = self.root.join("command.tmp");
+        fs::write(&path, serde_json::to_vec(&value).unwrap()).unwrap();
+        fs::rename(path, self.root.join("command.json")).unwrap();
+        self.until(|v| v["command"] == sequence);
+        sequence
+    }
+    fn key(&mut self, key: u32, mods: u32) {
+        self.command(json!({"op":"key","key":key,"mods":mods}));
+    }
+    fn pointer(&mut self, op: &str, output: &str, point: [u32; 2], size: [u32; 2], button: u32) {
+        self.command(json!({"op":op,"output":output,"x":point[0],"y":point[1],"width":size[0],"height":size[1],"button":button}));
+    }
+    fn focus(&mut self, hold: bool) {
+        let before = self.status()["serial"].clone();
+        self.pointer("press", "HEADLESS-2", [20, 20], [534, 400], 272);
+        self.until(|v| v["serial"] != before);
+        if !hold {
+            self.command(json!({"op":"button","output":"HEADLESS-2","state":0}));
+        }
+    }
+    fn finished(&self, source: u64) -> bool {
+        self.status()["events"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|v| v["source"] == source && v["event"] == "finished")
+    }
+}
+impl Drop for Peer {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+        if let Ok(path) = std::env::var("HEXTK_WAYLAND_EVIDENCE") {
+            let path = PathBuf::from(path);
+            let _ = fs::create_dir_all(&path);
+            let _ = fs::copy(
+                self.root.join("status.json"),
+                path.join("peer-final-status.json"),
+            );
+        }
+    }
+}
+
+struct App {
+    root: PathBuf,
+    desktop: PathBuf,
+    status: PathBuf,
+    child: Child,
+}
+impl App {
+    fn start() -> Self {
+        let root = root().join("desktop-inventory");
+        let desktop = root.join("Desktop");
+        fs::create_dir_all(&desktop).unwrap();
+        let config = root.join("scales.json");
+        DesktopComponentPreferences {
+            desktop_directory: Some(desktop.clone()),
+            ..Default::default()
+        }
+        .save(&DesktopComponentPreferences::path_for(&config))
+        .unwrap();
+        fs::write(
+            desktop.join("native $ literal.txt"),
+            b"native clipboard preimage",
+        )
+        .unwrap();
+        let uri = file_uri(&desktop.join("native $ literal.txt")).unwrap();
+        fs::write(
+            config.with_extension("hex-desktop-metadata.json"),
+            serde_json::to_vec(&json!({"version":1,"items":{(uri):{"monitor":"HEADLESS-1"}}}))
+                .unwrap(),
+        )
+        .unwrap();
+        let status = root.join("status.json");
+        let log = fs::File::create(root.join("desktop.log")).unwrap();
+        let child = Command::new(PROGRAM)
+            .args(["--backend", "wayland", "--config"])
+            .arg(&config)
+            .arg("--status-file")
+            .arg(&status)
+            .args(["--duration", "120"])
+            .stdout(log.try_clone().unwrap())
+            .stderr(log)
+            .spawn()
+            .unwrap();
+        Self {
+            root,
+            desktop,
+            status,
+            child,
+        }
+    }
+    fn state(&self) -> Value {
+        read(&self.status)
+    }
+    fn until(&mut self, predicate: impl Fn(&Value) -> bool) -> Value {
+        let until = Instant::now() + WAIT;
+        loop {
+            let value = self.state();
+            if predicate(&value) {
+                return value;
+            }
+            assert!(
+                self.child.try_wait().unwrap().is_none(),
+                "desktop exited: {}",
+                fs::read_to_string(self.root.join("desktop.log")).unwrap()
+            );
+            assert!(Instant::now() < until, "desktop timeout: {value}");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+    fn background(&mut self) -> (u64, [u32; 2]) {
+        let state = self.until(|s| {
+            s["surfaces"].as_array().is_some_and(|a| {
+                a.iter().any(|t| {
+                    t["output"]
+                        == s["outputs"]
+                            .as_array()
+                            .unwrap()
+                            .iter()
+                            .find(|o| o["name"] == "HEADLESS-1")
+                            .unwrap()["id"]
+                })
+            })
+        });
+        let output = state["outputs"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|o| o["name"] == "HEADLESS-1")
+            .unwrap();
+        let ticket = state["surfaces"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|s| s["output"] == output["id"])
+            .unwrap();
+        (
+            ticket["id"].as_u64().unwrap(),
+            [
+                ticket["logical_size"][0].as_u64().unwrap() as u32,
+                ticket["logical_size"][1].as_u64().unwrap() as u32,
+            ],
+        )
+    }
+    fn click_blank(&mut self, peer: &mut Peer, button: u32) {
+        let (_, size) = self.background();
+        let point = [size[0] - 20, size[1] - 20];
+        peer.pointer("press", "HEADLESS-1", point, size, button);
+        peer.pointer("release", "HEADLESS-1", point, size, button);
+    }
+    fn quit(&mut self) {
+        let result = Command::new(PROGRAM)
+            .args(["--backend", "wayland", "--quit"])
+            .output()
+            .unwrap();
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        let until = Instant::now() + WAIT;
+        loop {
+            if let Some(status) = self.child.try_wait().unwrap() {
+                assert!(status.success());
+                break;
+            }
+            assert!(Instant::now() < until);
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+}
+impl Drop for App {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+        if let Ok(path) = std::env::var("HEXTK_WAYLAND_EVIDENCE") {
+            let path = PathBuf::from(path);
+            let _ = fs::create_dir_all(&path);
+            for (from, to) in [
+                ("desktop.log", "app.log"),
+                ("status.json", "app-final-status.json"),
+                ("caption.png", "caption-125.png"),
+            ] {
+                let _ = fs::copy(self.root.join(from), path.join(to));
+            }
+        }
+    }
+}
+
+fn menu<'a>(value: &'a Value, depth: usize) -> &'a Value {
+    &value["interaction"]["menus"].as_array().unwrap()[depth]
+}
+fn select_menu(app: &mut App, peer: &mut Peer, depth: usize, text: &str) {
+    let state = app.until(|s| {
+        s["interaction"]["menus"]
+            .as_array()
+            .is_some_and(|a| a.len() > depth)
+    });
+    let rows = menu(&state, depth)["rows"].as_array().unwrap();
+    let target = rows
+        .iter()
+        .position(|r| {
+            r["enabled"] == true
+                && r["label"]
+                    .as_str()
+                    .is_some_and(|label| label.contains(text))
+        })
+        .unwrap_or_else(|| panic!("missing enabled menu row {text}: {rows:?}"));
+    let count = rows[..target]
+        .iter()
+        .filter(|row| row["enabled"] == true)
+        .count();
+    peer.key(102, 0);
+    for step in 0..count {
+        let selected = rows
+            .iter()
+            .enumerate()
+            .filter(|(_, row)| row["enabled"] == true)
+            .nth(step)
+            .unwrap()
+            .0;
+        app.until(|s| menu(s, depth)["selected"] == selected);
+        peer.key(108, 0);
+    }
+    app.until(|s| menu(s, depth)["selected"] == target);
+}
+
+fn apps_fixture() {
+    let _private_root = root();
+    let config = PathBuf::from(std::env::var_os("XDG_CONFIG_HOME").unwrap()).join("menus");
+    let data = PathBuf::from(std::env::var_os("XDG_DATA_HOME").unwrap()).join("applications");
+    fs::create_dir_all(&config).unwrap();
+    fs::create_dir_all(&data).unwrap();
+    let menu = "<Menu><Name>Applications</Name><DefaultAppDirs/><Menu><Name>Native tools</Name><Include><Filename>native-fixture.desktop</Filename></Include></Menu></Menu>";
+    for name in ["xfce-applications.menu", "applications.menu"] {
+        fs::write(config.join(name), menu).unwrap();
+    }
+    fs::write(data.join("native-fixture.desktop"),"[Desktop Entry]\nType=Application\nName=Native test utility\nExec=/usr/bin/true\nTerminal=false\n").unwrap();
+}
+
+fn captions(state: &Value, path: &Path, scale: f64) {
+    let result = Command::new(std::env::var_os("HEXTK_GRIM").unwrap())
+        .args(["-o", "HEADLESS-1", "-s", &scale.to_string()])
+        .arg(path)
+        .output()
+        .unwrap();
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    let image = hexface::png::decode_png_rgba(
+        &fs::read(path).unwrap(),
+        hexface::png::PngDecodeOptions::pixbuf(),
+    )
+    .unwrap();
+    let dimensions = image.dimensions();
+    let rows = state["interaction"]["menus"].as_array().unwrap();
+    let leaf = rows.last().unwrap();
+    let mut origin = [0i64; 2];
+    let mut surface = leaf["surface"].as_u64().unwrap();
+    while let Some(menu) = rows.iter().find(|m| m["surface"] == surface) {
+        origin[0] += menu["placement"]["position"][0].as_i64().unwrap();
+        origin[1] += menu["placement"]["position"][1].as_i64().unwrap();
+        surface = menu["parent"].as_u64().unwrap();
+    }
+    let x = ((origin[0] + 10).max(0) as f64 * scale) as u32;
+    let y = ((origin[1] + 4).max(0) as f64 * scale) as u32;
+    let width = (220.0 * scale) as u32;
+    let height = (24.0 * scale) as u32;
+    let mut dark = 0;
+    let mut light = 0;
+    let mut longest = 0;
+    for py in y..(y + height).min(dimensions.height()) {
+        let mut run = 0;
+        for px in x..(x + width).min(dimensions.width()) {
+            let p = image.pixels()[(py * dimensions.width() + px) as usize];
+            if p.red < 160 && p.green < 160 && p.blue < 160 {
+                dark += 1;
+                run += 1;
+                longest = longest.max(run);
+            } else {
+                run = 0;
+                if p.red > 200 && p.green > 200 && p.blue > 200 {
+                    light += 1;
+                }
+            }
+        }
+    }
+    assert!(
+        dark > 30 && light > 200 && longest < (60.0 * scale) as usize,
+        "Unreadable/solid caption crop: dark={dark}, light={light}, longest={longest}"
+    );
+}
+
+struct FileManager {
+    calls: Arc<Mutex<Vec<Value>>>,
+    permit: Arc<AtomicBool>,
+    stop: Arc<AtomicBool>,
+    thread: Option<JoinHandle<()>>,
+}
+impl FileManager {
+    fn new() -> Self {
+        let mut bus = DesktopBusConnection::connect_session().unwrap();
+        assert_eq!(bus.request_name("org.xfce.FileManager", 4).unwrap(), 1);
+        let calls = Arc::new(Mutex::new(Vec::<Value>::new()));
+        let recorded = calls.clone();
+        let permit = Arc::new(AtomicBool::new(true));
+        let allowed = permit.clone();
+        let stop = Arc::new(AtomicBool::new(false));
+        let ending = stop.clone();
+        let private_root = root();
+        let thread = std::thread::spawn(move || {
+            let mut pending: Vec<(usize, String, Vec<PathBuf>, Vec<PathBuf>)> = vec![];
+            while !ending.load(Ordering::SeqCst) {
+                if allowed.load(Ordering::SeqCst) {
+                    for (index, method, sources, targets) in pending.drain(..) {
+                        for (source, target) in sources.iter().zip(&targets) {
+                            assert!(source.canonicalize().unwrap().starts_with(&private_root));
+                            assert!(
+                                target
+                                    .parent()
+                                    .unwrap()
+                                    .canonicalize()
+                                    .unwrap()
+                                    .starts_with(&private_root)
+                            );
+                            assert!(
+                                matches!(fs::symlink_metadata(target),Err(error) if error.kind()==std::io::ErrorKind::NotFound)
+                            );
+                            if method == "CopyTo" {
+                                fs::copy(source, target).unwrap();
+                            } else {
+                                fs::rename(source, target).unwrap();
+                            }
+                        }
+                        recorded.lock().unwrap()[index]["completed"] = json!(true);
+                    }
+                }
+                let Some(message) = bus.receive(Duration::from_millis(10)).unwrap() else {
+                    continue;
+                };
+                if message.kind != K::MethodCall {
+                    continue;
+                }
+                let method = message.member.as_deref().unwrap_or("");
+                if !["CopyTo", "MoveInto"].contains(&method) {
+                    bus.reply_error(&message, "org.freedesktop.DBus.Error.UnknownMethod", vec![])
+                        .unwrap();
+                    continue;
+                }
+                let strings = |value: &B| -> Vec<String> {
+                    if let B::Array {
+                        element_signature,
+                        values,
+                    } = value
+                    {
+                        assert_eq!(element_signature, "s");
+                        values
+                            .iter()
+                            .map(|v| {
+                                if let B::String(s) = v {
+                                    s.clone()
+                                } else {
+                                    panic!("fixture URI array")
+                                }
+                            })
+                            .collect()
+                    } else {
+                        panic!("fixture URI list")
+                    }
+                };
+                let sources = strings(&message.body[1])
+                    .iter()
+                    .map(|s| hexface::uri_launcher::file_uri_path(s).unwrap())
+                    .collect::<Vec<_>>();
+                let targets = if method == "CopyTo" {
+                    strings(&message.body[2])
+                        .iter()
+                        .map(|s| hexface::uri_launcher::file_uri_path(s).unwrap())
+                        .collect::<Vec<_>>()
+                } else {
+                    let B::String(uri) = &message.body[2] else {
+                        panic!("fixture destination")
+                    };
+                    let folder = hexface::uri_launcher::file_uri_path(uri).unwrap();
+                    sources
+                        .iter()
+                        .map(|p| folder.join(p.file_name().unwrap()))
+                        .collect()
+                };
+                let mut entries = recorded.lock().unwrap();
+                let index = entries.len();
+                entries.push(
+                    json!({"method":method,"sources":sources,"targets":targets,"completed":false}),
+                );
+                drop(entries);
+                bus.reply(&message, vec![]).unwrap();
+                pending.push((index, method.into(), sources, targets));
+            }
+        });
+        Self {
+            calls,
+            permit,
+            stop,
+            thread: Some(thread),
+        }
+    }
+    fn count(&self) -> usize {
+        self.calls.lock().unwrap().len()
+    }
+    fn until(&self, count: usize, completed: bool) {
+        let until = Instant::now() + WAIT;
+        loop {
+            let calls = self.calls.lock().unwrap().clone();
+            if calls.len() == count && (!completed || calls.last().unwrap()["completed"] == true) {
+                return;
+            }
+            assert!(Instant::now() < until, "FileManager timeout: {calls:?}");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+}
+impl Drop for FileManager {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::SeqCst);
+        if let Some(thread) = self.thread.take() {
+            thread.join().unwrap();
+        }
+    }
+}
+
+#[test]
+#[ignore = "requires private headless Sway, virtual-input protocols and Grim; never a host session"]
+fn native_inventory_has_readable_nested_menus_clipboard_and_postcondition_fenced_drops() {
+    apps_fixture();
+    let backend = FileManager::new();
+    let mut peer = Peer::new();
+    let mut app = App::start();
+    app.until(|s| {
+        s["interaction"]["file_count"].as_u64().unwrap_or(0) >= 1
+            && s["interaction"]["views"]
+                .as_array()
+                .is_some_and(|a| a.len() == 2)
+            && s["capability_manifest"]["features"]
+                .as_array()
+                .is_some_and(|a| {
+                    a.iter()
+                        .any(|r| r["id"] == "applications-menu" && r["available"] == true)
+                })
+    });
+    let result = Command::new(std::env::var_os("HEXTK_SWAYMSG").unwrap())
+        .args(["output", "HEADLESS-1", "scale", "1.25"])
+        .output()
+        .unwrap();
+    assert!(result.status.success());
+    app.until(|s| {
+        s["surfaces"]
+            .as_array()
+            .is_some_and(|a| a.iter().any(|t| t["scale_120"] == 150))
+    });
+    app.click_blank(&mut peer, 273);
+    app.until(|s| {
+        s["interaction"]["menus"]
+            .as_array()
+            .is_some_and(|a| a.len() == 1)
+    });
+    select_menu(&mut app, &mut peer, 0, "Applications");
+    peer.key(106, 0);
+    app.until(|s| {
+        s["interaction"]["menus"]
+            .as_array()
+            .is_some_and(|a| a.len() == 2)
+    });
+    select_menu(&mut app, &mut peer, 1, "Native tools");
+    peer.key(106, 0);
+    let nested = app.until(|state| {
+        let Some(menus) = state["interaction"]["menus"].as_array() else {
+            return false;
+        };
+        menus.len() == 3
+            && menus.iter().all(|menu| {
+                state["surfaces"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|surface| surface["id"] == menu["surface"])
+            })
+            && state["pending_buffers"]
+                .as_array()
+                .is_some_and(Vec::is_empty)
+    });
+    assert!(
+        menu(&nested, 2)["rows"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|r| r["label"] == "Native test utility")
+    );
+    captions(&nested, &app.root.join("caption.png"), 1.25);
+    peer.key(1, 0);
+    app.until(|s| {
+        s["interaction"]["menus"]
+            .as_array()
+            .is_some_and(Vec::is_empty)
+    });
+    app.click_blank(&mut peer, 273);
+    select_menu(&mut app, &mut peer, 0, "Windows");
+    peer.key(106, 0);
+    let windows = app.until(|s| {
+        s["interaction"]["menus"]
+            .as_array()
+            .is_some_and(|a| a.len() == 2)
+    });
+    if windows["native_workspaces"]["available"] == false {
+        assert!(
+            menu(&windows, 1)["rows"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|r| r["enabled"] == false
+                    && r["label"]
+                        .as_str()
+                        .unwrap()
+                        .contains("Workspace controls unavailable"))
+        );
+    }
+    for window in windows["native_windows"]["items"].as_array().unwrap() {
+        assert!(window["geometry"].is_null() && window["workspace"].is_null());
+    }
+    peer.key(1, 0);
+    app.until(|s| {
+        s["interaction"]["menus"]
+            .as_array()
+            .is_some_and(Vec::is_empty)
+    });
+    let (surface, size) = app.background();
+    let state = app.until(|state| {
+        state["interaction"]["views"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|view| {
+                view["surface"] == surface
+                    && view["items"]
+                        .as_array()
+                        .is_some_and(|items| !items.is_empty())
+            })
+    });
+    let view = state["interaction"]["views"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|v| v["surface"] == surface)
+        .unwrap();
+    let item = &view["items"].as_array().unwrap()[0];
+    let bounds = &item["bounds"];
+    let point = [
+        (bounds[0].as_f64().unwrap() + bounds[2].as_f64().unwrap() / 2.0) as u32,
+        (bounds[1].as_f64().unwrap() + 20.0) as u32,
+    ];
+    peer.pointer("press", "HEADLESS-1", point, size, 272);
+    peer.pointer("release", "HEADLESS-1", point, size, 272);
+    peer.key(46, 4);
+    app.until(|s| s["interaction"]["transfer"]["state"] == "copied");
+    peer.focus(false);
+    peer.until(|s| s["selection"].as_u64().unwrap_or(0) != 0);
+    let sequence = peer.command(json!({"op":"receive","mime":COPIED}));
+    let received = peer.until(|s| s["received_sequence"] == sequence);
+    let expected = format!(
+        "copy\n{}",
+        file_uri(&app.desktop.join("native $ literal.txt")).unwrap()
+    );
+    assert_eq!(received["received_text"], expected);
+    let incoming = app.root.join("incoming");
+    fs::create_dir(&incoming).unwrap();
+    let cut = incoming.join("clipboard $ cut.txt");
+    fs::write(&cut, b"literal cut data").unwrap();
+    peer.focus(false);
+    let uri = file_uri(&cut).unwrap();
+    peer.command(json!({"op":"selection","representations":{(COPIED):format!("cut\n{uri}\n"),(URI_LIST):format!("{uri}\r\n")}}));
+    app.click_blank(&mut peer, 272);
+    peer.key(47, 4);
+    backend.until(1, true);
+    assert!(!cut.exists());
+    assert_eq!(
+        fs::read(app.desktop.join("clipboard $ cut.txt")).unwrap(),
+        b"literal cut data"
+    );
+    for (action, name, method) in [
+        (1, "drag $ copied.txt", "CopyTo"),
+        (2, "drag $ moved.txt", "MoveInto"),
+    ] {
+        let source = incoming.join(name);
+        fs::write(&source, b"independent native drop bytes").unwrap();
+        let target = app.desktop.join(name);
+        backend.permit.store(false, Ordering::SeqCst);
+        let before = backend.count();
+        peer.focus(true);
+        peer.command(json!({"op":"drag","actions":action,"bytes":format!("{}\r\n",file_uri(&source).unwrap())}));
+        let source_id = peer.status()["drag_source"].as_u64().unwrap();
+        let (_, size) = app.background();
+        peer.pointer(
+            "move",
+            "HEADLESS-1",
+            [size[0] - 20, size[1] - 20],
+            size,
+            272,
+        );
+        peer.until(|s| s["drag_action"] == action);
+        peer.command(json!({"op":"button","output":"HEADLESS-2","state":0}));
+        backend.until(before + 1, false);
+        std::thread::sleep(Duration::from_millis(250));
+        assert!(!target.exists());
+        assert!(
+            !peer.finished(source_id),
+            "drop finished at admission before filesystem completion"
+        );
+        assert_eq!(backend.count(), before + 1);
+        backend.permit.store(true, Ordering::SeqCst);
+        backend.until(before + 1, true);
+        peer.until(|s| {
+            s["events"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|e| e["source"] == source_id && e["event"] == "finished")
+        });
+        assert_eq!(fs::read(&target).unwrap(), b"independent native drop bytes");
+        assert_eq!(source.exists(), action == 1);
+        assert_eq!(
+            backend.calls.lock().unwrap().last().unwrap()["method"],
+            method
+        );
+        std::thread::sleep(Duration::from_millis(100));
+        assert_eq!(backend.count(), before + 1);
+    }
+    if let Ok(path) = std::env::var("HEXTK_WAYLAND_EVIDENCE") {
+        let path = PathBuf::from(path);
+        fs::create_dir_all(&path).unwrap();
+        fs::copy(app.root.join("caption.png"), path.join("caption-125.png")).unwrap();
+        fs::write(
+            path.join("native-inventory-status.json"),
+            serde_json::to_vec_pretty(&nested).unwrap(),
+        )
+        .unwrap();
+        fs::write(
+            path.join("native-transfer-calls.json"),
+            serde_json::to_vec_pretty(&*backend.calls.lock().unwrap()).unwrap(),
+        )
+        .unwrap();
+        fs::write(
+            path.join("native-peer-events.json"),
+            serde_json::to_vec_pretty(&peer.status()).unwrap(),
+        )
+        .unwrap();
+    }
+    app.quit();
+    assert_eq!(app.state()["lifecycle"]["owned_shutdown"], true);
+}

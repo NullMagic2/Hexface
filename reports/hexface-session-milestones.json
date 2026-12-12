@@ -970,75 +970,75 @@
     },
     "hexface-session/mod.rs": {
       "path": "hexface-session/mod.rs",
-      "sha256": "21ec9f4d78a8975083b8c68a6602e8857ac2144b6451edd7eb45779f7a4783b4",
+      "sha256": "9125f47bf22057a93f817b3c28f29e418931c164e4be56e34e578001d334587a",
       "anchors": [
         {
           "text": "pub struct SessionLimits",
-          "line": 161
+          "line": 162
         },
         {
           "text": "pub struct SessionConfig",
-          "line": 193
+          "line": 194
         },
         {
           "text": "pub fn parse(bytes: &[u8])",
-          "line": 227
+          "line": 228
         },
         {
           "text": "pub fn load(path: &Path)",
-          "line": 411
+          "line": 412
         },
         {
           "text": "pub struct SessionSettings",
-          "line": 477
+          "line": 478
         },
         {
           "text": "pub struct SessionAdmission",
-          "line": 557
+          "line": 558
         },
         {
           "text": "pub enum InheritedManager",
-          "line": 622
+          "line": 623
         },
         {
           "text": "pub fn inspect(value: Option<&str>)",
-          "line": 631
+          "line": 632
         },
         {
           "text": "pub enum ManagerState",
-          "line": 665
+          "line": 666
         },
         {
           "text": "pub enum ManagerEvent",
-          "line": 687
+          "line": 688
         },
         {
           "text": "pub struct ManagerCore",
-          "line": 697
+          "line": 698
         },
         {
           "text": "pub fn transition(",
-          "line": 725
+          "line": 726
         },
         {
           "text": "pub fn client_registered(",
-          "line": 755
+          "line": 756
         },
         {
           "text": "pub const CONFIG_VERSION",
-          "line": 115
+          "line": 116
         },
         {
           "text": "SessionCapabilities::validate_configuration(self)?;",
-          "line": 405
+          "line": 406
         },
         {
           "text": "pub command_lifecycle: bool",
-          "line": 183
+          "line": 184
         },
         {
           "text": "system_actions: if value[\"version\"]",
-          "line": 360
+          "line": 361
         }
       ]
     },
@@ -2559,7 +2559,7 @@
     },
     "hexface-session/autostart.rs": {
       "path": "hexface-session/autostart.rs",
-      "sha256": "3849244880e454fe4f2dc6fb9604d8e2655e8c442c215923cad0b084569cdf09",
+      "sha256": "91120d4b0c2a55f57d09a528379666f66a36013d71b5cf92796d4df5b1045696",
       "anchors": [
         {
           "text": "pub struct AutostartEntry",
@@ -2591,35 +2591,35 @@
         },
         {
           "text": "pub struct AutostartRunner",
-          "line": 400
+          "line": 402
         },
         {
           "text": "pub fn dispatch(",
-          "line": 439
+          "line": 441
         },
         {
           "text": "pub fn dispatch_inventory(",
-          "line": 466
+          "line": 468
         },
         {
           "text": "pub fn cancel(",
-          "line": 577
+          "line": 579
         },
         {
           "text": "struct LaunchNotification",
-          "line": 648
+          "line": 650
         },
         {
           "text": "fn broadcast(",
-          "line": 726
+          "line": 728
         },
         {
           "text": "pub fn next_generation(",
-          "line": 433
+          "line": 435
         },
         {
           "text": "pub(super) fn has_active(",
-          "line": 617
+          "line": 619
         }
       ]
     },
@@ -2663,15 +2663,15 @@
     },
     "apps/hexface/src/panel_applications.rs": {
       "path": "apps/hexface/src/panel_applications.rs",
-      "sha256": "5597cce855d10a3ec150802badccd7c97d08a766cade06d05b170f4825b31513",
+      "sha256": "996386847505bbd0a59aedad2bd930e39fe522068cb4480f1b5e86098fad17ce",
       "anchors": [
         {
           "text": "pub fn launch_plan(",
-          "line": 1217
+          "line": 1221
         },
         {
           "text": "pub fn terminal_argv(",
-          "line": 1352
+          "line": 1356
         }
       ]
     },

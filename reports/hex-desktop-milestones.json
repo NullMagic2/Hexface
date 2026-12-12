@@ -4877,15 +4877,15 @@
     },
     "apps/hexface/src/panel_applications.rs": {
       "path": "apps/hexface/src/panel_applications.rs",
-      "sha256": "5597cce855d10a3ec150802badccd7c97d08a766cade06d05b170f4825b31513",
+      "sha256": "996386847505bbd0a59aedad2bd930e39fe522068cb4480f1b5e86098fad17ce",
       "anchors": [
         {
           "text": "let reserved =",
-          "line": 902
+          "line": 906
         },
         {
           "text": "pub fn execute_plan_with_context",
-          "line": 1381
+          "line": 1385
         }
       ]
     },

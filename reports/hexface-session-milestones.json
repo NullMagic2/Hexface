@@ -568,23 +568,23 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "5c26c6a73fabff99eec323b25da67fe818c553787cf115774cd40113b65dab80",
+      "sha256": "8d81fa8d1b162c35f4e36e1f0f63854effda9fb147ff413de158c4db273d6616",
       "anchors": [
         {
           "text": "app.session_application.connect_query_end(move |_| {",
-          "line": 500
+          "line": 523
         },
         {
           "text": "hex_toolkit::wm_session::request_save(app.display.get_name())",
-          "line": 503
+          "line": 526
         },
         {
           "text": "--session-backend",
-          "line": 175
+          "line": 187
         },
         {
           "text": "HEXFACE_SESSION_MANAGED",
-          "line": 336
+          "line": 347
         }
       ]
     },
@@ -892,11 +892,11 @@
     },
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "cae81041c782fb8645950f8ac95396c278acbc11da5c704bd32f87ada1ca7869",
+      "sha256": "ef5f448b6711d31567e3030122b0742dc6230b0f651e3413c623044d5ac97b65",
       "anchors": [
         {
           "text": "pub(super) fn redraw_color(",
-          "line": 76
+          "line": 75
         }
       ]
     },
@@ -1438,23 +1438,23 @@
     },
     "apps/hexface/src/main.rs": {
       "path": "apps/hexface/src/main.rs",
-      "sha256": "22bf7ca65b02e0d59eb0802c42c9b644716a56cbe983b9cd0704e6fdb4395d72",
+      "sha256": "5895c82230a12443610bc4c246eac314a2c251ca3aa920610f5b0aa05ae7e0ea",
       "anchors": [
         {
           "text": "let mut session_arguments =",
-          "line": 12
+          "line": 11
         },
         {
           "text": "SessionExit",
-          "line": 105
+          "line": 116
         },
         {
           "text": "--session-manager-list-sessions",
-          "line": 49
+          "line": 60
         },
         {
           "text": "Some(\"xfce4-session-logout\" | \"hexface-session-logout\")",
-          "line": 75
+          "line": 86
         }
       ]
     },

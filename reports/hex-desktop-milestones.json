@@ -37,19 +37,19 @@
   "evidence": {
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "cae81041c782fb8645950f8ac95396c278acbc11da5c704bd32f87ada1ca7869",
+      "sha256": "ef5f448b6711d31567e3030122b0742dc6230b0f651e3413c623044d5ac97b65",
       "anchors": [
         {
           "text": "fn surface(",
-          "line": 1118
+          "line": 1117
         },
         {
           "text": "fn refresh_files(",
-          "line": 726
+          "line": 725
         },
         {
           "text": "pub(super) fn open_file(",
-          "line": 965
+          "line": 964
         }
       ]
     },
@@ -1595,7 +1595,7 @@
     },
     "apps/hexface/Cargo.toml": {
       "path": "apps/hexface/Cargo.toml",
-      "sha256": "674757d3279596c991ccf8bdb40405551bffc4d953b802aa3363e8cb2e330bd1",
+      "sha256": "edddbf28cfaa7cd822f48397065f218ecfb5e5dbe6dca09bc8654bc9e65bbf7d",
       "anchors": [
         {
           "text": "name = \"hex-desktop\"",
@@ -5504,11 +5504,11 @@
     },
     "apps/hexface/src/main.rs": {
       "path": "apps/hexface/src/main.rs",
-      "sha256": "22bf7ca65b02e0d59eb0802c42c9b644716a56cbe983b9cd0704e6fdb4395d72",
+      "sha256": "5895c82230a12443610bc4c246eac314a2c251ca3aa920610f5b0aa05ae7e0ea",
       "anchors": [
         {
           "text": "hexface::hex_desktop::managed::dispatch",
-          "line": 19
+          "line": 30
         }
       ]
     },
@@ -5776,7 +5776,7 @@
     },
     "tools/build_hexface.py": {
       "path": "tools/build_hexface.py",
-      "sha256": "cce47fe678c24a6448c450b876fb06d8f5f50804bb602cf50f22bc754e7f9d24",
+      "sha256": "d235f17ab6bde6c65582c23661a186f5268feff9982409a5787a554245b72084",
       "anchors": [
         {
           "text": "def prepare_sdk_cache",

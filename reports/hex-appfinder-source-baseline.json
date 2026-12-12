@@ -104,14 +104,12 @@
   },
   "current_implementation": {
     "contracts_total": 48,
-    "implemented": 0,
-    "partial": 18,
-    "gap": 30,
-    "implementation_percent": 18.75,
+    "implemented": 6,
+    "partial": 16,
+    "gap": 26,
+    "implementation_percent": 29.166667,
     "testing_counts": false,
     "partial_contracts": [
-      "AF01",
-      "AF02",
       "AF07",
       "AF13",
       "AF15",
@@ -129,8 +127,18 @@
       "AF45",
       "AF47"
     ],
-    "standalone_binary": false,
-    "existing_path": "apps/xfce_session/launcher.rs"
+    "standalone_binary": true,
+    "existing_path": "apps/xfce_session/launcher.rs",
+    "implemented_contracts": [
+      "AF01",
+      "AF02",
+      "AF03",
+      "AF04",
+      "AF05",
+      "AF06"
+    ],
+    "entry_point": "hex-appfinder/main.rs",
+    "implementation_commit": "08d46b084e760ceb860d0bfcc54abe520aed9aea"
   },
   "implementation_credit_from_source_acquisition_or_testing": 0,
   "files": [

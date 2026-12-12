@@ -4,7 +4,7 @@
   "hextk_version": "0.5.0",
   "hextk_git_head": "88cb20b4e681acba2504e4c7022d7960468b95c7",
   "desktop_name": "hex-appfinder",
-  "scope": "U03 covers xfce4-appfinder 4.20.0 and six Hexface integration goals. The existing session dialog is the only runnable finder. The standalone component, its service, saved state and native Wayland UI are planned. Scores refer to these goals only.",
+  "scope": "The X11 finder implements AF01–AF06 with the installed HexTk SDK. The 48 goals cover xfce4-appfinder 4.20.0 and Hexface integration, including native Wayland.",
   "baseline": [
     {
       "id": "appfinder",
@@ -131,87 +131,95 @@
     },
     "apps/xfce_session/launcher.rs": {
       "path": "apps/xfce_session/launcher.rs",
-      "sha256": "7ae4ee982fa37eff3d8f6d2d723dbbc0886114079630c6916794558df4ab52eb",
+      "sha256": "085c46447b23bcafc13caa74effe256033ef986c96dd334ed52ba422e14dd790",
       "anchors": [
         {
           "text": "pub(super) fn applications(self: &Rc<Self>) -> Result<()> {",
           "line": 11
         },
         {
-          "text": "let mut applications = self.registry.applications();",
-          "line": 57
+          "text": ".applications()",
+          "line": 19
         },
         {
-          "text": "applications.retain(|app| app.should_show);",
-          "line": 58
+          "text": ".filter(|app| app.should_show)",
+          "line": 21
         },
         {
-          "text": "buttons.push((application.name.to_lowercase(), button.widget().clone()));",
-          "line": 70
+          "text": "buttons.push((name.to_lowercase(), button.widget().clone()));",
+          "line": 105
         },
         {
           "text": "let query = snapshot.text.to_lowercase();",
-          "line": 74
+          "line": 109
         },
         {
-          "text": "applications.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));",
-          "line": 59
+          "text": "entries.sort_by_cached_key(|(name, _)| name.to_lowercase());",
+          "line": 24
         },
         {
           "text": "query.editable().connect_text_changed(move |snapshot| {",
-          "line": 73
+          "line": 108
         },
         {
           "text": "let _ = widget.set_visible(name.contains(&query));",
-          "line": 76
+          "line": 111
         },
         {
           "text": "query.widget().set_name(Some(\"application-search\"))?;",
-          "line": 14
+          "line": 36
         },
         {
           "text": "command.widget().set_name(Some(\"run-command\"))?;",
-          "line": 22
+          "line": 46
         },
         {
-          "text": "let button = Button::new(&application.name);",
-          "line": 62
+          "text": "let button = Button::new(name);",
+          "line": 97
         },
         {
           "text": "let viewport = hex_toolkit::ScrolledWindow::new()?;",
-          "line": 79
+          "line": 114
         },
         {
           "text": "button.connect_clicked(move |_| {",
-          "line": 65
+          "line": 100
         },
         {
           "text": "app.launch(&id);",
-          "line": 67
+          "line": 102
         },
         {
           "text": "command.connect_activate(move |_| activate());",
-          "line": 53
+          "line": 81
         },
         {
           "text": "run.connect_clicked(move |_| execute())?;",
-          "line": 54
+          "line": 82
         },
         {
           "text": "hex_toolkit::uri_launcher::launch_command_line(",
-          "line": 38
+          "line": 66
         },
         {
           "text": "app.error_dialog(&error);",
-          "line": 48
+          "line": 76
         },
         {
           "text": "display: Some(app.display.get_name().into()),",
-          "line": 41
+          "line": 69
         },
         {
-          "text": "self.dialog(&format!(\"Applications — {DESKTOP_SESSION_NAME}\"), &root)?;",
-          "line": 82
+          "text": "&format!(\"Applications — {DESKTOP_SESSION_NAME}\"),",
+          "line": 118
+        },
+        {
+          "text": "pub(super) fn finder_window(",
+          "line": 29
+        },
+        {
+          "text": "pub(super) fn finder_catalog(&self) -> &[(String, String)] {",
+          "line": 15
         }
       ]
     },
@@ -241,35 +249,43 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "5c26c6a73fabff99eec323b25da67fe818c553787cf115774cd40113b65dab80",
+      "sha256": "8d81fa8d1b162c35f4e36e1f0f63854effda9fb147ff413de158c4db273d6616",
       "anchors": [
         {
-          "text": "\"--applications\" | \"--collapsed\" => role = \"applications\",",
-          "line": 230
+          "text": "role = \"applications\";",
+          "line": 170
         },
         {
           "text": "fn launch(self: &Rc<Self>, id: &str) {",
-          "line": 659
+          "line": 697
         },
         {
           "text": "fn error_dialog(self: &Rc<Self>, message: &str) {",
-          "line": 672
+          "line": 710
         },
         {
           "text": "display: Some(self.display.get_name().into()),",
-          "line": 663
+          "line": 701
         },
         {
           "text": "settings_access::prepare(&window, root)?;",
-          "line": 699
+          "line": 756
         },
         {
           "text": "let window = Window::with_environment(&self.runtime.window_environment())?;",
-          "line": 693
+          "line": 741
         },
         {
           "text": "settings_access::fit(&window, &self.display)?;",
-          "line": 695
+          "line": 743
+        },
+        {
+          "text": ".wait_future(window.set_startup_id(Some(startup_id)), NATIVE_TIMEOUT)??;",
+          "line": 751
+        },
+        {
+          "text": "match host.tick(&app) {",
+          "line": 592
         }
       ]
     },
@@ -893,6 +909,138 @@
       "package": "appfinder",
       "relative_path": "src/appfinder-preferences.glade",
       "url": "https://archive.xfce.org/src/xfce/xfce4-appfinder/4.20/xfce4-appfinder-4.20.0.tar.bz2"
+    },
+    "hex-appfinder/main.rs": {
+      "path": "hex-appfinder/main.rs",
+      "sha256": "6b68c34d6f684341a9a9816a1318b6cc439cb245bfd381530d00029d5adec4d2",
+      "anchors": [
+        {
+          "text": "fn main() -> Result<(), Box<dyn std::error::Error>> {",
+          "line": 4
+        }
+      ]
+    },
+    "apps/hexface/src/main.rs": {
+      "path": "apps/hexface/src/main.rs",
+      "sha256": "5895c82230a12443610bc4c246eac314a2c251ca3aa920610f5b0aa05ae7e0ea",
+      "anchors": [
+        {
+          "text": "Some(\"hex-appfinder\" | \"xfce4-appfinder\" | \"xfrun4\")",
+          "line": 22
+        }
+      ]
+    },
+    "hex-appfinder/cli.rs": {
+      "path": "hex-appfinder/cli.rs",
+      "sha256": "ea42ace06da77b7b94d5957577545abd7035c933c5b64a657e3f5fd978e9509f",
+      "anchors": [
+        {
+          "text": "collapsed: name == Some(\"xfrun4\"),",
+          "line": 35
+        },
+        {
+          "text": "pub fn parse(name: Option<&str>, args: impl Iterator<Item = String>) -> Result<Self> {",
+          "line": 33
+        }
+      ]
+    },
+    "apps/hexface/tests/fixtures/appfinder.py": {
+      "path": "apps/hexface/tests/fixtures/appfinder.py",
+      "sha256": "afa8f9ddf963dfcd627723745cd2acedc66af307a44f33e6183c90907f7aa790",
+      "anchors": [
+        {
+          "text": "print(\"AF01: installed aliases, PATH and absolute paths in a spaced prefix\", flush=True)",
+          "line": 128
+        },
+        {
+          "text": "print(\"AF02: option precedence, status codes and no-bus fallback\", flush=True)",
+          "line": 143
+        },
+        {
+          "text": "print(\"AF03: typed calls, errors, startup context and replies\", flush=True)",
+          "line": 166
+        },
+        {
+          "text": "print(\"AF04: simultaneous election, forwarding, standalone and restart\", flush=True)",
+          "line": 204
+        },
+        {
+          "text": "print(\"AF05: all service and single-window combinations\", flush=True)",
+          "line": 190
+        },
+        {
+          "text": "print(\"AF06: hidden startup, repeated reopen, quit and service retirement\", flush=True)",
+          "line": 232
+        }
+      ]
+    },
+    "hex-appfinder/mod.rs": {
+      "path": "hex-appfinder/mod.rs",
+      "sha256": "dff484b4d2239546080e9bb2c6183bd77edb06aedc8019a3516a97e6d5996ad3",
+      "anchors": [
+        {
+          "text": "pub fn command(name: Option<&str>, args: impl Iterator<Item = String>) -> Result<()> {",
+          "line": 23
+        },
+        {
+          "text": "fn read(channel: &mut Option<XfconfChannel>) -> Self {",
+          "line": 64
+        },
+        {
+          "text": "if policy.enabled && policy.single {",
+          "line": 114
+        },
+        {
+          "text": ".wait_future(native.present(), NATIVE_TIMEOUT)??;",
+          "line": 124
+        },
+        {
+          "text": "app.finder_catalog();",
+          "line": 95
+        },
+        {
+          "text": "pub(super) fn tick(&mut self, app: &Rc<App>) -> Result<bool> {",
+          "line": 137
+        }
+      ]
+    },
+    "hex-appfinder/service.rs": {
+      "path": "hex-appfinder/service.rs",
+      "sha256": "7d3ea7f0edb92a7eba53b668761414a0d06d72d6ccb51b64fa0626e0d40d1804",
+      "anchors": [
+        {
+          "text": "if opts.independent && !opts.quit {",
+          "line": 74
+        },
+        {
+          "text": "const INTERFACES: &str = r#\"<node>",
+          "line": 16
+        },
+        {
+          "text": "fn decode(m: &BusMessage) -> std::result::Result<Call, &'static str> {",
+          "line": 123
+        },
+        {
+          "text": "pub fn poll(&mut self, mut open: impl FnMut(Request) -> Result<()>) -> Result<bool> {",
+          "line": 159
+        },
+        {
+          "text": "pub(super) fn start(opts: &Options, request: &Request) -> Result<Startup> {",
+          "line": 73
+        },
+        {
+          "text": "match bus.request_name(NAME, DO_NOT_QUEUE)? {",
+          "line": 96
+        },
+        {
+          "text": "fn forward(bus: &mut Bus, unique: &str, request: Option<&Request>) -> Result<()> {",
+          "line": 44
+        },
+        {
+          "text": "pub fn verify(&mut self) -> Result<()> {",
+          "line": 153
+        }
+      ]
     }
   },
   "behaviors": [
@@ -932,23 +1080,50 @@
         {
           "file": "src/desktop_installation.rs",
           "anchor": 1
+        },
+        {
+          "file": "hex-appfinder/main.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/src/main.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/xfce_session/launcher.rs",
+          "anchor": 20
+        },
+        {
+          "file": "hex-appfinder/cli.rs",
+          "anchor": 0
         }
       ],
       "trigger": "Launch the finder or Run Program",
       "expected": "Launch the full application finder by default and start Run Program in collapsed mode.",
       "edge_cases": "Distinguish the executable name from command arguments. Preserve existing session launchers.",
-      "rust_plan": "Keep the installed aliases and add a standalone hex-appfinder role using the installed HexTk SDK.",
+      "rust_plan": "The dedicated binary and managed aliases dispatch by executable name to the same HexTk window builder.",
       "acceptance": "Invoke each alias by name and absolute path from a prefix containing spaces. Check the starting mode.",
-      "status": "partial",
+      "status": "existing",
       "test_refs": [
         {
           "file": "tests/verify_desktop_installation.rs",
           "anchor": 0
+        },
+        {
+          "file": "apps/hexface/tests/fixtures/appfinder.py",
+          "anchor": 0
         }
       ],
-      "verification": "not-run",
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Both legacy names open the same dialog today. Give xfrun4 its own compact startup mode."
+      "comment": "The finder opens in search mode. xfrun4 and --collapsed open the compact Run window.",
+      "validation": {
+        "commands": [
+          "python3 tools/build_hexface.py",
+          "python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session"
+        ],
+        "scope": "Private X11, D-Bus and Xfconf. Invoke each alias by name and absolute path from a prefix containing spaces. Check the starting mode."
+      }
     },
     {
       "id": "AF02",
@@ -980,14 +1155,26 @@
         {
           "file": "apps/xfce_session/mod.rs",
           "anchor": 0
+        },
+        {
+          "file": "hex-appfinder/cli.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hex-appfinder/mod.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-appfinder/service.rs",
+          "anchor": 0
         }
       ],
       "trigger": "Parse command-line options",
       "expected": "Handle collapsed, version, daemon, toggle, quit and standalone requests consistently.",
       "edge_cases": "Upstream declares --replace but does not use its flag to take ownership. Document any deliberate difference.",
-      "rust_plan": "The host recognizes --collapsed. Add a finder parser with explicit exit codes and option precedence.",
+      "rust_plan": "Parse short and long options before starting HexTk. Reject unknown flags and invalid values. Accept --replace without displacing the owner, as in 4.20.0.",
       "acceptance": "Compare help, version, invalid input, quit without an owner and conflicting flags.",
-      "status": "partial",
+      "status": "existing",
       "test_refs": [
         {
           "file": "apps/hexface/tests/desktop_ui_native.rs",
@@ -1000,10 +1187,22 @@
         {
           "file": "apps/hexface/tests/desktop_ui_native.rs",
           "anchor": 2
+        },
+        {
+          "file": "apps/hexface/tests/fixtures/appfinder.py",
+          "anchor": 1
         }
       ],
-      "verification": "not-run",
-      "contract_kind": "upstream-parity"
+      "verification": "scoped-passed",
+      "contract_kind": "upstream-parity",
+      "comment": "Help and version work offline. Quit takes priority over toggle and standalone mode.",
+      "validation": {
+        "commands": [
+          "python3 tools/build_hexface.py",
+          "python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session"
+        ],
+        "scope": "Private X11, D-Bus and Xfconf. Compare help, version, invalid input, quit without an owner and conflicting flags."
+      }
     },
     {
       "id": "AF03",
@@ -1031,16 +1230,46 @@
           "anchor": 3
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-appfinder/service.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hex-appfinder/service.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hex-appfinder/service.rs",
+          "anchor": 3
+        },
+        {
+          "file": "apps/xfce_session/mod.rs",
+          "anchor": 7
+        }
+      ],
       "trigger": "Call the finder over D-Bus",
       "expected": "Support OpenWindow, ToggleWindow and Quit on the session bus.",
       "edge_cases": "Reject malformed calls and reply once. Do not rely on accessibility of another user’s bus.",
-      "rust_plan": "Export org.xfce.Appfinder at /org/xfce/Appfinder. Accept a Boolean and startup ID for window calls and no arguments for Quit.",
+      "rust_plan": "Serve org.xfce.Appfinder on the session bus. Validate paths, argument types and reply flags. Attach the caller’s startup ID to each new window.",
       "acceptance": "Use a private bus to compare method signatures, startup IDs, error replies and shutdown.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
-      "contract_kind": "upstream-parity"
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/fixtures/appfinder.py",
+          "anchor": 2
+        }
+      ],
+      "verification": "scoped-passed",
+      "contract_kind": "upstream-parity",
+      "comment": "OpenWindow and ToggleWindow carry the requested mode and startup ID. Quit acknowledges shutdown.",
+      "validation": {
+        "commands": [
+          "python3 tools/build_hexface.py",
+          "python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session"
+        ],
+        "scope": "Private X11, D-Bus and Xfconf. Use a private bus to compare method signatures, startup IDs, error replies and shutdown."
+      }
     },
     {
       "id": "AF04",
@@ -1068,16 +1297,46 @@
           "anchor": 3
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-appfinder/service.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hex-appfinder/service.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hex-appfinder/service.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hex-appfinder/service.rs",
+          "anchor": 7
+        }
+      ],
       "trigger": "Start a second finder",
       "expected": "Forward requests to the current owner or start an independent window with --disable-server.",
       "edge_cases": "Daemon startup skips ordinary forwarding. A lost bus or a competing instance must not duplicate a launch.",
-      "rust_plan": "Separate ownership confirmation from registration. Recheck the owner before delivering each request.",
+      "rust_plan": "Request the name without queueing. Verify the owner, address the unique destination and never replay an ambiguous call. Exit on bus loss.",
       "acceptance": "Race two clients, restart the owner and exercise unavailable bus and standalone modes.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
-      "contract_kind": "upstream-parity"
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/fixtures/appfinder.py",
+          "anchor": 3
+        }
+      ],
+      "verification": "scoped-passed",
+      "contract_kind": "upstream-parity",
+      "comment": "One process owns the service. Other clients forward once or open independently with --disable-server.",
+      "validation": {
+        "commands": [
+          "python3 tools/build_hexface.py",
+          "python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session"
+        ],
+        "scope": "Private X11, D-Bus and Xfconf. Race two clients, restart the owner and exercise unavailable bus and standalone modes."
+      }
     },
     {
       "id": "AF05",
@@ -1101,16 +1360,42 @@
           "anchor": 8
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-appfinder/mod.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hex-appfinder/mod.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hex-appfinder/mod.rs",
+          "anchor": 3
+        }
+      ],
       "trigger": "Open, raise or toggle a finder",
       "expected": "Honor the service and single-window preferences when presenting or closing a window.",
       "edge_cases": "Reusing an existing window can preserve its current mode. Toggling without a server opens a fresh window.",
-      "rust_plan": "Track existing windows and handle visible, hidden and new requests using the requested startup context.",
+      "rust_plan": "Read enable-service and single-window from Xfconf at the point of reuse. Present the existing window or create a new one, with a limit of 32.",
       "acceptance": "Repeat open and toggle with every combination of service and single-window preferences.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
-      "contract_kind": "upstream-parity"
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/fixtures/appfinder.py",
+          "anchor": 4
+        }
+      ],
+      "verification": "scoped-passed",
+      "contract_kind": "upstream-parity",
+      "comment": "A single window keeps its mode when raised. Toggle closes it. Either preference can allow multiple windows.",
+      "validation": {
+        "commands": [
+          "python3 tools/build_hexface.py",
+          "python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session"
+        ],
+        "scope": "Private X11, D-Bus and Xfconf. Repeat open and toggle with every combination of service and single-window preferences."
+      }
     },
     {
       "id": "AF06",
@@ -1138,16 +1423,46 @@
           "anchor": 6
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "apps/xfce_session/launcher.rs",
+          "anchor": 21
+        },
+        {
+          "file": "hex-appfinder/mod.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hex-appfinder/mod.rs",
+          "anchor": 5
+        },
+        {
+          "file": "apps/xfce_session/mod.rs",
+          "anchor": 8
+        }
+      ],
       "trigger": "Start hidden or close the final window",
       "expected": "Keep the catalog warm only while the service should remain active.",
       "edge_cases": "A disabled server must not leave an invisible process. Ignore callbacks from closed windows.",
-      "rust_plan": "Retain a shared model for daemon use. Release windows, monitors and service registration on quit.",
+      "rust_plan": "Cache visible applications once per host. Create widgets on first open, discard closed windows and stop the application loop on retirement.",
       "acceptance": "Start hidden, show and close twice, disable the service, then confirm that no owner or worker remains.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
-      "contract_kind": "upstream-parity"
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/fixtures/appfinder.py",
+          "anchor": 5
+        }
+      ],
+      "verification": "scoped-passed",
+      "contract_kind": "upstream-parity",
+      "comment": "The daemon caches the catalog while idle. Quit or disabling the idle service releases the bus name.",
+      "validation": {
+        "commands": [
+          "python3 tools/build_hexface.py",
+          "python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session"
+        ],
+        "scope": "Private X11, D-Bus and Xfconf. Start hidden, show and close twice, disable the service, then confirm that no owner or worker remains."
+      }
     },
     {
       "id": "AF07",
@@ -2961,11 +3276,11 @@
     "summary_heading": "Implementation by milestone",
     "section_label": "Milestone",
     "search_placeholder": "Try AF01, ranking, history, Wayland…",
-    "scoring_note": "The session launcher covers parts of 18 goals. The other 30 are open. No standalone finder has shipped. Testing is excluded.",
+    "scoring_note": "6 complete, 16 partial and 26 open. Every goal counts equally. Testing is excluded.",
     "focus_cards": [
       {
         "area": "M01 · Startup and service ownership",
-        "description": "Start with the executable names, Run mode and single-owner service."
+        "description": "Review the executable names, Run mode and single-owner service."
       },
       {
         "area": "M03 · Search, sorting and completion",
@@ -2980,36 +3295,42 @@
   "guidance": {
     "Source and current behavior": [
       "The 4.20 release archive contains 219 regular files. The inventory pins every file by SHA-256 and records the upstream command names, D-Bus contract, configuration channel and storage paths.",
-      "The current --applications and --collapsed flags share one X11 session dialog. It lists visible entries alphabetically, filters application names, launches desktop IDs and runs quoted commands. Partial scores credit these paths only.",
+      "hex-appfinder and xfce4-appfinder open search. xfrun4 and --collapsed open Run Program. The service shares a catalog and honors both window preferences.",
       "The main overview scores U03 as one partial component. Here each AF goal has equal weight. The source freeze and tests have no effect on the score."
     ],
     "Implementation sequence": [
-      "Start with AF01–AF06 and preserve the current aliases during migration. Use the installed HexTk development package and keep the finder separate from the session manager.",
+      "M01 provides the executable and session bus service. Continue with AF07–AF12 for applications and categories.",
       "Build a shared catalog, then the search model, views and activation logic. Add persistence and custom actions only after result identity and launch behavior are defined.",
       "Integrate with both backends. Keep X11 support available and qualify native Wayland independently, without DISPLAY or XWayland."
     ],
     "Compatibility decisions": [
-      "The upstream --replace option is declared but its flag is never read after parsing. Record this behavior before implementing an explicit takeover policy.",
+      "As in 4.20.0, --replace leaves the owner in place. The daemon creates widgets on first open, so the first client chooses the mode. Quit receives a reply before shutdown.",
       "Model matching, Unicode normalization and command parsing separately. Keep launcher arguments literal, bound pattern work and treat malformed input as a recoverable error.",
       "Keep history and usage data in the cache and bookmarks in configuration. Hiding or reverting an entry must preserve the system desktop file."
     ],
     "Acceptance and release checks": [
       "Compare upstream and Rust under separate temporary XDG profiles and private buses. Use recording applications for argv, environment, startup context and desktop action checks.",
       "Use fixed times for ranking boundaries and synthetic catalogs for duplicate IDs, missing applications, Unicode and unavailable services.",
-      "The existing session and installation tests are reference points only. Finder acceptance, physical mixed-display checks and release qualification remain pending."
+      "AF01–AF06 passed in private X11 sessions. Upstream differential testing, physical display checks, native Wayland and release qualification remain separate."
     ]
   },
   "validation_summary": {
     "date": "2026-12-12",
-    "scope": "Static source review and report validation only. No upstream build or finder acceptance run.",
+    "scope": "M01 startup and service ownership on X11. No release qualification.",
     "testing_counts": false,
     "implementation_credit_from_validation": 0,
-    "passed_scenarios": 0,
+    "passed_scenarios": 6,
     "failed_scenarios": 0,
-    "suites": {},
+    "suites": {
+      "M01": {
+        "command": "python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session",
+        "passed": 6,
+        "failed": 0
+      }
+    },
     "checks": [
       "Verified archive identity and 219 extracted files.",
-      "Linked source anchors for all 48 goals and Rust evidence for each partial goal."
+      "Checked both aliases, command options, bus replies, startup IDs, owner races, preference changes, shutdown and bus loss."
     ]
   }
 }

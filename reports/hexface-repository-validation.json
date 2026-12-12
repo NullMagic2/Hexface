@@ -369,12 +369,13 @@
       "sdk_manifest_sha256": "29f6589695e57e9e25b0b3d12b023a2ff1b11326953d471c88f1f90c85aaec38",
       "cargo_lock_sha256": "7763e3f3346a97becdd83c4f2209349130eb790a5aaf149037ddbab1a3f1f8a0",
       "binaries": {
-        "hextk-desktop-session": "a9e8fc122aebd272f24afb549bbe182a2b0b91f8ee1e70a8458c5891e3f404ed",
-        "hextk-display-scaling": "4b7261ae488052f36beee519bed0d7413955960f55df557b1bd431e065371379",
-        "hexface-session-logout": "aca9d1544a0461b1a4d0c1a55771a9b5472d63a1af593b99be74c9b4348a9ebb",
-        "hexface-session-settings": "378d7a4d90ad5cd0877c9149480e12f754f6e79f1e133f0faa9d71bb276efb7b",
-        "hex-desktop": "1b33eaa9ed7e0f4715ce2889d72739e329ba0e2291d1d55c658962d585bd0a2b",
-        "hex-desktop-settings": "18de8bcbcfa0b9039396ba8409ba1c090ab859d6f1147544ca8775748e523748"
+        "hextk-desktop-session": "41c96946b8d5f34f4c08d720db4b74c945ff75053bfad649ee6073754745a663",
+        "hextk-display-scaling": "51fd4fbd95b8e50402fa3eb1ec1f66907fefa564c2684628547230b1aea371cf",
+        "hexface-session-logout": "27c25f56134849e8bda6de607ace3f3f89d24b021d6742e14bd0bcba95a9b8d5",
+        "hexface-session-settings": "aaf903d4ae39320a9c3ee66e9e02f8484a7afdb7ec28e27d5e8ccd8491dff611",
+        "hex-desktop": "1e22b8acc3a274854c8cfdfdd40d1c0e7572f6cb3023de206d9b53a31b51ad3a",
+        "hex-desktop-settings": "54a328c873eb4443d7e0378ff2babe452cef184e11f2a33ce01088f1d648d95e",
+        "hex-appfinder": "96d89c5c70128c2b31e5b083c3f06befed1107663831187c10e2d8caf04b38d1"
       }
     },
     "release_size": {
@@ -391,12 +392,13 @@
       "sdk_manifest_sha256": "29f6589695e57e9e25b0b3d12b023a2ff1b11326953d471c88f1f90c85aaec38",
       "cargo_lock_sha256": "7763e3f3346a97becdd83c4f2209349130eb790a5aaf149037ddbab1a3f1f8a0",
       "binaries": {
-        "hextk-desktop-session": "045630e65fefe60c6e5a72286b151e3106f1d2990336a23a9fcbde1ada9767ca",
-        "hextk-display-scaling": "1657c478b8ea921d2b8a78e465ecf1ee1bce1f8b3a0ea1ebaafd0e902d2142ae",
-        "hexface-session-logout": "bddcdfa8c9f47b3fa523d70c1fee18c2a014d5b01173c5a0357d4938b3711512",
-        "hexface-session-settings": "8f5b017c0b88f0845187cf37530c7e39a909f75b77263b5b3f55414103ce6525",
-        "hex-desktop": "913dada9630a3a0aaca2b41364c179a44ed985e01f01dd468669ac28b2df0728",
-        "hex-desktop-settings": "6ca96f9b60867f149c1be58044ce4e2f3a53e2d80c31b5b9d9e1da057126853f"
+        "hextk-desktop-session": "ab1639e3379b93c1e80bfc075c88e7c2f0ab29d9d884376be193cba1eeb8517c",
+        "hextk-display-scaling": "d3a3770acef4d06b6f05dffc2fbb7c9a1e6bbf3ab79aeb93fdcd5242194e5971",
+        "hexface-session-logout": "1aefa08669e84a2c51b23c7319cc9d24634ee1efe305bca289b22766006d672d",
+        "hexface-session-settings": "70a17fe510b626340e0214bd2dd2069cf5fa1f28c5ff9a27f916ebb462af56a8",
+        "hex-desktop": "655ae8e1681a538d9e6959f8ac74b507037f6861467c4259a2038673c877be09",
+        "hex-desktop-settings": "b9618f79af6ca2d84a34879b7ad0d055a8eba6630060768c0048165d33bad0f6",
+        "hex-appfinder": "11ce0228f5e5e5489e0a32281d8a4d5951e2a564bcaa47361a7663c4bf36db7b"
       }
     },
     "hex-appfinder": {
@@ -406,12 +408,14 @@
       "source_files_verified": 219,
       "planned_contracts": 48,
       "milestones": 8,
-      "implemented": 0,
-      "partial": 18,
-      "gap": 30,
-      "implementation_percent": 18.75,
+      "implemented": 6,
+      "partial": 16,
+      "gap": 26,
+      "implementation_percent": 29.166667,
       "testing_credit": 0,
-      "scope": "Existing launcher only. The standalone hex-appfinder port and runtime qualification are pending."
+      "scope": "M01 startup and service ownership on X11. No release qualification.",
+      "implementation_commit": "08d46b084e760ceb860d0bfcc54abe520aed9aea",
+      "command": "python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session"
     }
   },
   "historical_validation_note": "The original build hashes, 354 development acceptance passes and 22 relocation checks below predate the native menu/UI follow-up. They were not all rerun for that follow-up; current scoped checks are recorded separately."

@@ -6,6 +6,50 @@
 //! identities survive density changes; removed outputs retire their windows and reconnect anew.
 
 use super::*;
+use hex_toolkit::panel_navigation::artwork::{self, Symbol};
+
+fn mark(symbol: Symbol, size: u32) -> Result<Image> {
+    Ok(Image::new_from_surface(
+        artwork::symbol(symbol, size)?,
+        hex_toolkit::color::RgbProfile::Srgb,
+    ))
+}
+
+fn divider(horizontal: bool) -> Result<Image> {
+    use hex_toolkit::{
+        geometry::PixelDimensions,
+        surface::{CpuSurface, RgbaPixel},
+    };
+    let (w, h) = if horizontal { (11, 30) } else { (30, 11) };
+    let mut art = CpuSurface::new(PixelDimensions::new(w, h)?, RgbaPixel::TRANSPARENT)?;
+    let (x, y, width, height) = if horizontal {
+        (5, 0, 1, h)
+    } else {
+        (0, 5, w, 1)
+    };
+    art.fill_rect(
+        hex_toolkit::geometry::PixelRect::new(x, y, width, height)?,
+        RgbaPixel::new(185, 198, 214, 255),
+    );
+    Ok(Image::new_from_surface(
+        art,
+        hex_toolkit::color::RgbProfile::Srgb,
+    ))
+}
+
+fn control(symbol: Symbol, size: u32, name: &str, tip: &str) -> Result<Button> {
+    let button = Button::new("");
+    button.widget().set_name(Some(name))?;
+    settings_access::name(button.widget(), tip)?;
+    button.widget().set_tooltip_text(Some(tip))?;
+    button
+        .widget()
+        .get_style_context()?
+        .add_class("hex-control")?;
+    button.set_child(Some(&OwnedWidget::new(mark(symbol, size)?)))?;
+    button.widget().show_all()?;
+    Ok(button)
+}
 use hex_toolkit::desktop_panel::layout::{PanelEdge, PanelLayout, PanelPlacement};
 use hex_toolkit::desktop_shell::{DesktopSnapshot, DesktopTaskAction};
 use hex_toolkit::gdk_window::GdkWindowTypeHint;
@@ -38,6 +82,10 @@ pub(super) struct OutputSurfaces {
     desktop: Option<Window>,
     reveal: Option<Window>,
     visibility: hex_toolkit::desktop_panel::visibility::PanelVisibility,
+    manual_hide: Rc<Cell<bool>>,
+    hidden_since: Option<std::time::Instant>,
+    wallpaper: Image,
+    wallpaper_size: Option<(u32, u32)>,
     visibility_started: std::time::Instant,
     reveal_geometry: Option<hex_toolkit::geometry::PixelRect>,
     reservation: Option<[u32; hex_toolkit::desktop_panel::reservation::RESERVATION_WORDS]>,
@@ -144,7 +192,7 @@ impl OutputSurfaces {
         add(&panel_root, OwnedWidget::new(launcher_box.clone()), false)?;
         let workspace_box = WidgetBox::new(BoxOrientation::Horizontal, 0);
         add(&panel_root, OwnedWidget::new(workspace_box.clone()), false)?;
-        let show_desktop = Button::new("▢");
+        let show_desktop = control(Symbol::Desktop, 25, "panel-show-desktop", "Show desktop")?;
         show_desktop
             .widget()
             .set_tooltip_text(Some("Show desktop"))?;
@@ -168,14 +216,29 @@ impl OutputSurfaces {
                 app.report(app.logout_dialog());
             }
         })?;
-        add(&panel_root, OwnedWidget::new(session), false)?;
-        let grip = Button::new("::");
+        let actions = WidgetBox::new(BoxOrientation::Horizontal, 0);
+        add(&actions, OwnedWidget::new(divider(true)?), false)?;
+        add(&actions, OwnedWidget::new(session), false)?;
+        add(&panel_root, OwnedWidget::new(actions), false)?;
+        let grip = control(Symbol::Grip, 17, "panel-drag-handle", "Move panel")?;
         grip.widget().set_name(Some("panel-drag-handle"))?;
         grip.widget().set_tooltip_text(Some(
             "Drag to move this panel; position lock is in Panel Preferences",
         ))?;
         app.connect_panel_drag(&grip.widget(), key)?;
-        add(&panel_root, OwnedWidget::new(grip), false)?;
+        let edge = WidgetBox::new(BoxOrientation::Horizontal, 0);
+        let hide = control(
+            Symbol::Hide,
+            19,
+            "panel-hide",
+            "Hide taskbar · Move to the screen edge to restore",
+        )?;
+        let manual_hide = Rc::new(Cell::new(false));
+        let trigger = manual_hide.clone();
+        hide.connect_clicked(move |_| trigger.set(true))?;
+        add(&edge, OwnedWidget::new(hide), false)?;
+        add(&edge, OwnedWidget::new(grip), false)?;
+        add(&panel_root, OwnedWidget::new(edge), false)?;
         let panel_grid = Grid::new();
         paint_panel_grid(app, &panel_grid)?;
         panel_grid.set_column_spacing(SPACING as u32)?;
@@ -215,7 +278,20 @@ impl OutputSurfaces {
         } else {
             None
         };
-        let desktop_root = column();
+        let desktop_root = WidgetBox::new(BoxOrientation::Vertical, 0);
+        let wallpaper = Image::new();
+        let layers = Grid::new();
+        paint_panel_grid(app, &layers)?;
+        layers.attach_object(
+            OwnedWidget::new(wallpaper.clone()),
+            GridAttachment::new(0, 0, 1, 1)?,
+        )?;
+        let icons = column();
+        layers.attach_object(
+            OwnedWidget::new(icons.clone()),
+            GridAttachment::new(0, 0, 1, 1)?,
+        )?;
+        add(&desktop_root, OwnedWidget::new(layers), true)?;
         desktop_root
             .widget()
             .get_style_context()?
@@ -239,8 +315,8 @@ impl OutputSurfaces {
         files.set_row_spacing(MARGIN as u32)?;
         let spacer = Label::new("");
         spacer.widget().set_size_request(1, PANEL_HEIGHT)?;
-        add(&desktop_root, OwnedWidget::new(spacer.clone()), false)?;
-        add(&desktop_root, OwnedWidget::new(files.clone()), false)?;
+        add(&icons, OwnedWidget::new(spacer.clone()), false)?;
+        add(&icons, OwnedWidget::new(files.clone()), false)?;
         let desktop = if matches!(app.role, "session" | "desktop") {
             Some(surface(
                 app,
@@ -259,6 +335,10 @@ impl OutputSurfaces {
             desktop,
             reveal,
             visibility: Default::default(),
+            manual_hide,
+            hidden_since: None,
+            wallpaper,
+            wallpaper_size: None,
             visibility_started: std::time::Instant::now(),
             reveal_geometry: None,
             reservation: None,
@@ -394,6 +474,33 @@ impl OutputSurfaces {
             }
         }
         if let Some(desktop) = &self.desktop {
+            let logical = |side: u32| {
+                snapshot
+                    .scale
+                    .unscale_edge(i64::from(side))
+                    .map(|n| n.max(1) as u32)
+            };
+            let size = (
+                logical(snapshot.native_bounds.width())?,
+                logical(snapshot.native_bounds.height())?,
+            );
+            let waves = app
+                .preferences
+                .borrow()
+                .as_ref()
+                .is_some_and(|p| p.desktop_color == "#253b53")
+                && u64::from(size.0) * u64::from(size.1) <= 16_777_216;
+            if waves && self.wallpaper_size != Some(size) {
+                let pixels = artwork::landscape(
+                    hex_toolkit::geometry::PixelDimensions::new(size.0, size.1)?,
+                    false,
+                )?;
+                self.wallpaper
+                    .set_from_surface(pixels, hex_toolkit::color::RgbProfile::Srgb)?;
+                self.wallpaper_size = Some(size);
+            } else if !waves && self.wallpaper_size.take().is_some() {
+                self.wallpaper.clear()?;
+            }
             let native = desktop.widget().get_window().ok_or("desktop disappeared")?;
             let binding = hex_toolkit::density_resources::RasterTarget::new(
                 native.native_window().id(),
@@ -528,6 +635,17 @@ impl OutputSurfaces {
         let overlap = observation
             .active_bounds
             .is_some_and(|b| b.intersection(placement.bounds).is_some());
+        // A one-shot hide uses the same edge surface and strut path as autohide.
+        // Ignore the click that hid the bar until the pointer has left the strip.
+        if self.manual_hide.replace(false) {
+            self.hidden_since = Some(std::time::Instant::now());
+        } else if let Some(started) = self.hidden_since {
+            if observation.pointer.is_none_or(|(x, y, _)| {
+                contains(strip, x, y) && !buttons && started.elapsed() >= Duration::from_millis(400)
+            }) {
+                self.hidden_since = None;
+            }
+        }
         let shown = self.visibility.step(
             self.visibility_started.elapsed(),
             VisibilityInput {
@@ -535,7 +653,7 @@ impl OutputSurfaces {
                 active_overlap: overlap,
                 interacting: false,
             },
-        );
+        ) && self.hidden_since.is_none();
         if shown {
             if !panel.widget().is_visible() {
                 panel.widget().show()?;
@@ -671,7 +789,22 @@ impl OutputSurfaces {
                         app.paint_clock(&button, clock)?;
                     }
                     self.plugin_buttons.insert(view.id, button.clone());
-                    add(&self.plugins_box, OwnedWidget::new(button), false)?;
+                    let horizontal = self.layout.as_ref().is_none_or(|l| l.mode.horizontal());
+                    let clock_row = WidgetBox::new(
+                        if horizontal {
+                            BoxOrientation::Horizontal
+                        } else {
+                            BoxOrientation::Vertical
+                        },
+                        0,
+                    );
+                    clock_row
+                        .widget()
+                        .set_name(Some(&format!("clock-row-{}", view.id)))?;
+                    add(&clock_row, OwnedWidget::new(divider(horizontal)?), false)?;
+                    add(&clock_row, OwnedWidget::new(button), false)?;
+                    clock_row.widget().show_all()?;
+                    add(&self.plugins_box, OwnedWidget::new(clock_row), false)?;
                 }
                 PluginSettings::Directory(_) | PluginSettings::Windows(_) => {
                     let button =
@@ -698,7 +831,11 @@ impl OutputSurfaces {
                 }
                 PluginSettings::Notifications => {
                     let indicator = indicator::Indicator::new(app, view.id)?;
-                    add(&self.plugins_box, OwnedWidget::new(indicator.button.clone()), false)?;
+                    add(
+                        &self.plugins_box,
+                        OwnedWidget::new(indicator.button.clone()),
+                        false,
+                    )?;
                     self.indicators.insert(view.id, indicator);
                 }
                 PluginSettings::Tray(_) => {
@@ -756,6 +893,12 @@ impl OutputSurfaces {
             Vec::new()
         };
         files.sort();
+        if files.is_empty() && self.files.widget().is_visible() {
+            self.files.widget().hide()?;
+        }
+        if !files.is_empty() && !self.files.widget().is_visible() {
+            self.files.widget().show()?;
+        }
         if self.file_names == files {
             return Ok(());
         }
@@ -959,7 +1102,7 @@ impl App {
                     let widget=child.widget_state();let bounds=widget.allocation();
                     serde_json::json!({"name":widget.get_name().to_string(),"bounds":[bounds.x,bounds.y,bounds.width,bounds.height]})
                 }).collect();
-                serde_json::json!({"output": name,"bound_output":surface.placement.as_ref().map(|p|&p.output),"panel_bounds":surface.placement.as_ref().map(|p|[p.bounds.x(),p.bounds.y(),i64::from(p.bounds.width()),i64::from(p.bounds.height())]),"layout":surface.layout.as_ref().map(PanelLayout::value),"customization":surface.itembar.status(),"visibility":{"shown":surface.visibility.shown(),"phase":surface.visibility.phase(),"generation":surface.visibility.generation()},"reveal":surface.reveal.as_ref().and_then(window),"reservation":surface.reservation,"reveal_bounds":surface.reveal_geometry.map(|b|[b.x(),b.y(),i64::from(b.width()),i64::from(b.height())]),"sections":surface.sections.iter().map(|(w,_)|{let b=w.widget_state().allocation();let (x,y)=surface.panel.as_ref().and_then(|panel|w.widget_state().translate_coordinates(&panel.widget(),0,0).ok().flatten()).unwrap_or((b.x,b.y));serde_json::json!([x,y,b.width,b.height])}).collect::<Vec<_>>(), "applications":surface.applications_view.status(&surface.application_menu),"notifications":surface.indicator_status(),"tray":surface.tray_view.status(surface.panel.as_ref()),"navigation":surface.navigation.status(surface.panel.as_ref()),"task_policy":surface.task_view.status(surface.panel.as_ref()),"task_buttons":surface.task_buttons.iter().map(|(id,button)|{let w=button.widget();let b=w.allocation();let (x,y)=surface.panel.as_ref().and_then(|p|w.translate_coordinates(&p.widget(),0,0).ok().flatten()).unwrap_or((b.x,b.y));serde_json::json!({"id":id,"caption":button.label(),"bounds":[x,y,b.width,b.height]})}).collect::<Vec<_>>(), "panel": panel, "desktop": surface.desktop.as_ref().and_then(window),"plugins":plugins})
+                serde_json::json!({"output": name,"bound_output":surface.placement.as_ref().map(|p|&p.output),"panel_bounds":surface.placement.as_ref().map(|p|[p.bounds.x(),p.bounds.y(),i64::from(p.bounds.width()),i64::from(p.bounds.height())]),"layout":surface.layout.as_ref().map(PanelLayout::value),"customization":surface.itembar.status(),"visibility":{"shown":surface.visibility.shown() && surface.hidden_since.is_none(),"phase":if surface.hidden_since.is_some(){"hidden"}else{surface.visibility.phase()},"generation":surface.visibility.generation()},"reveal":surface.reveal.as_ref().and_then(window),"reservation":surface.reservation,"reveal_bounds":surface.reveal_geometry.map(|b|[b.x(),b.y(),i64::from(b.width()),i64::from(b.height())]),"sections":surface.sections.iter().map(|(w,_)|{let b=w.widget_state().allocation();let (x,y)=surface.panel.as_ref().and_then(|panel|w.widget_state().translate_coordinates(&panel.widget(),0,0).ok().flatten()).unwrap_or((b.x,b.y));serde_json::json!([x,y,b.width,b.height])}).collect::<Vec<_>>(), "applications":surface.applications_view.status(&surface.application_menu),"notifications":surface.indicator_status(),"tray":surface.tray_view.status(surface.panel.as_ref()),"navigation":surface.navigation.status(surface.panel.as_ref()),"task_policy":surface.task_view.status(surface.panel.as_ref()),"task_buttons":surface.task_buttons.iter().map(|(id,button)|{let w=button.widget();let b=w.allocation();let (x,y)=surface.panel.as_ref().and_then(|p|w.translate_coordinates(&p.widget(),0,0).ok().flatten()).unwrap_or((b.x,b.y));serde_json::json!({"id":id,"caption":button.widget().get_tooltip_text().unwrap_or_default(),"bounds":[x,y,b.width,b.height]})}).collect::<Vec<_>>(), "panel": panel, "desktop": surface.desktop.as_ref().and_then(window),"plugins":plugins})
             }).collect();
             let record = serde_json::to_vec_pretty(
                 &serde_json::json!({"version": 1, "pid":std::process::id(), "panel_owner":self.panel_service.as_ref().map(|service| service.owner()),"profile_editor_pid":self.profile_editor.borrow().as_ref().map(|p|p.pid()), "role":self.role, "color_policy":self.color.snapshot().summary(), "components":windows, "extensions":self.extensions.borrow().status(),"plugin_diagnostics":self.extensions.borrow().diagnostics(),"tray":self.tray_status(),"clock":self.clock.borrow().status(),"auxiliary_menus":self.auxiliary_menu_status(),
@@ -1022,8 +1165,10 @@ pub(super) fn dialog_status(window: &Window) -> serde_json::Value {
             .flatten()
             .unwrap_or((b.x, b.y));
         let text = if w.get_name().starts_with("finder-") {
-            widget.downcast_ref::<Button>().map(Button::label)
-                .or_else(||widget.downcast_ref::<Label>().map(Label::text))
+            widget
+                .downcast_ref::<Button>()
+                .map(Button::label)
+                .or_else(|| widget.downcast_ref::<Label>().map(Label::text))
         } else if w.get_name().as_ref() == "color-file"
             || w.get_name().as_ref() == "panel-profile-path"
             || w.get_name().starts_with("settings-manager-")
@@ -1081,21 +1226,24 @@ pub(super) fn dialog_status(window: &Window) -> serde_json::Value {
         let event_window = widget.downcast_ref::<Button>().and_then(Button::get_event_window).map(|window| serde_json::json!({"id":window.native_window().id(),"scale":[window.get_scale_factor().numerator(),window.get_scale_factor().denominator()]}));
         let mut state = serde_json::json!({"name":w.get_name().to_string(),"bounds":[x,y,b.width,b.height],"visible":w.is_visible(),"sensitive":w.is_sensitive(),"text":text,"event_window":event_window,"access":dialog_accessibility(&widget)});
         if w.get_name().starts_with("finder-") {
-            state["tooltip"]=serde_json::json!(w.get_tooltip_text());
-            if let Some(b)=widget.downcast_ref::<Button>(){
-                state["icon"]=serde_json::json!(b.image().map(|i|i.pixel_size()));
+            state["tooltip"] = serde_json::json!(w.get_tooltip_text());
+            if let Some(b) = widget.downcast_ref::<Button>() {
+                state["icon"] = serde_json::json!(b.image().map(|i| i.pixel_size()));
             }
         }
         if w.get_name().as_ref() == "run-command" {
-            let popup = widget.downcast_ref::<crate::Entry>().and_then(|entry| entry.get_completion())
-                .and_then(|completion| completion.popup_control()).and_then(|popup| popup.widget().get_window())
+            let popup = widget
+                .downcast_ref::<crate::Entry>()
+                .and_then(|entry| entry.get_completion())
+                .and_then(|completion| completion.popup_control())
+                .and_then(|popup| popup.widget().get_window())
                 .map(|native| native.native_window().id());
             state["popup"] = serde_json::json!(popup);
         }
         widgets.push(state);
         // Buttons already report their label and icon. Keep their internal
         // presentation widgets out of the bounded dialog inventory.
-        if w.get_name().starts_with("finder-") && widget.downcast_ref::<Button>().is_some(){
+        if w.get_name().starts_with("finder-") && widget.downcast_ref::<Button>().is_some() {
             continue;
         }
         if let Ok(children) = widget.all_children() {

@@ -36,6 +36,7 @@ pub enum WmAction {
     Raise,
     RaiseLower,
     ShowDesktop,
+    TaskView,
     Tile(DesktopSnapLayout),
     SnapDirection(WorkspaceDirection, bool),
     Workspace(WorkspaceDirection, bool),
@@ -71,6 +72,7 @@ impl WmAction {
             "above_key" => Self::Above,
             "below_key" => Self::Below,
             "fullscreen_key" => Self::Fullscreen,
+            "task_view_key" => Self::TaskView,
             "show_desktop_key" => Self::ShowDesktop,
             "cycle_windows_key" => Self::Cycle(CycleMode::Windows, false),
             "cycle_reverse_windows_key" => Self::Cycle(CycleMode::Windows, true),
@@ -183,7 +185,14 @@ pub fn shortcuts(values: &BTreeMap<String, V>) -> io::Result<Vec<WmShortcut>> {
         .map(|b| {
             Ok(WmShortcut {
                 accelerator: b.accelerator.clone(),
-                action: WmAction::parse(&b.action)?,
+                action: if b.accelerator.eq_ignore_ascii_case("<Super>Tab")
+                    && ((!provider.custom && b.action == "switch_application_key")
+                        || b.action == "switch_window_key")
+                {
+                    WmAction::TaskView
+                } else {
+                    WmAction::parse(&b.action)?
+                },
             })
         })
         .collect()
@@ -196,7 +205,7 @@ fn native_defaults() -> Vec<WmShortcut> {
         ("<Alt>Tab", "cycle_windows_key"),
         ("<Alt><Shift>Tab", "cycle_reverse_windows_key"),
         ("<Alt>grave", "switch_window_key"),
-        ("<Super>Tab", "switch_application_key"),
+        ("<Super>Tab", "task_view_key"),
         ("<Alt>F4", "close_window_key"),
         ("<Alt>F7", "move_window_key"),
         ("<Alt>F8", "resize_window_key"),

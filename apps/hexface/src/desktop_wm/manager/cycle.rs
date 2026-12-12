@@ -232,7 +232,11 @@ impl DesktopWindowManager {
         result
     }
 
-    fn cycle_thumbnail(&mut self, id: u32, overlay: Option<PixelRect>) -> Option<CpuSurface> {
+    pub(super) fn cycle_thumbnail(
+        &mut self,
+        id: u32,
+        overlay: Option<PixelRect>,
+    ) -> Option<CpuSurface> {
         if !self.cycle_preferences.preview {
             return None;
         }

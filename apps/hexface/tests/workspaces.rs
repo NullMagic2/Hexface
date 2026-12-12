@@ -379,11 +379,18 @@ fn native_policy_relocates_clients_tracks_both_editors_and_persists_across_wm_re
     session.seed();
     let mut client = session.start_wm();
     let initial = client.get().unwrap();
-    assert_eq!(initial.settings.count, 4);
+    assert_eq!(initial.settings.count, 3);
+    assert!(client.insert(initial.revision, 3, "Fourth").is_err());
+    assert!(
+        client
+            .apply(initial.revision, WorkspaceSettings::new(4, vec![]).unwrap())
+            .is_err()
+    );
+    assert_eq!(client.get().unwrap(), initial);
     assert_eq!(initial.settings.names[1], "二");
     let mut observer = session.observer();
     let root = observer.screen().root;
-    let regular = window(&mut observer, 3);
+    let regular = window(&mut observer, 2);
     let sticky = window(&mut observer, STICKY);
     until("managed clients", || {
         words(&mut observer, root, b"_NET_CLIENT_LIST", b"WINDOW").contains(&regular.id())
@@ -392,10 +399,10 @@ fn native_policy_relocates_clients_tracks_both_editors_and_persists_across_wm_re
         &mut observer,
         root,
         b"_NET_CURRENT_DESKTOP",
-        [3, 0, 0, 0, 0],
+        [2, 0, 0, 0, 0],
     );
     until("selected last workspace", || {
-        root_words(&mut observer, b"_NET_CURRENT_DESKTOP") == [3]
+        root_words(&mut observer, b"_NET_CURRENT_DESKTOP") == [2]
     });
     let changed = client
         .apply(
@@ -436,13 +443,21 @@ fn native_policy_relocates_clients_tracks_both_editors_and_persists_across_wm_re
         b"_NET_NUMBER_OF_DESKTOPS",
         [5, 0, 0, 0, 0],
     );
+    observer.synchronize().unwrap();
+    assert_eq!(root_words(&mut observer, b"_NET_NUMBER_OF_DESKTOPS"), [2]);
+    send(
+        &mut observer,
+        root,
+        b"_NET_NUMBER_OF_DESKTOPS",
+        [3, 0, 0, 0, 0],
+    );
     until("WM-side count reaches persistent policy", || {
-        client.get().is_ok_and(|state| state.settings.count == 5)
+        client.get().is_ok_and(|state| state.settings.count == 3)
     });
     until("saved inactive name restored", || {
         names(&mut observer)
-            .get(4)
-            .is_some_and(|name| name == "Remember fifth")
+            .get(2)
+            .is_some_and(|name| name == "Three")
     });
     let property = atom(&mut observer, b"_NET_DESKTOP_NAMES");
     let utf8 = atom(&mut observer, b"UTF8_STRING");
@@ -452,7 +467,7 @@ fn native_policy_relocates_clients_tracks_both_editors_and_persists_across_wm_re
             peer,
             property,
             utf8,
-            &X11PropertyData::from_bytes(b"WM Rename\0Two\0Three\0Four\0Five\0".to_vec()).unwrap(),
+            &X11PropertyData::from_bytes(b"WM Rename\0Two\0Three\0".to_vec()).unwrap(),
         )
         .unwrap();
     observer.synchronize().unwrap();
@@ -616,7 +631,7 @@ fn native_workspace_editor_loads_and_applies_through_the_shared_policy() {
             false
         }
     });
-    // Scale-one fixture: the second entry is white only after the initial four names load.
+    // Scale-one fixture: the second entry is white only after the initial three names load.
     let entry_pixel = |x: usize, y: usize| {
         let capture = session
             .command("xwd")
@@ -729,7 +744,7 @@ fn acknowledgement_timeout_keeps_saved_intent_pending_until_the_wm_catches_up() 
         root,
         count_property,
         cardinal,
-        &X11PropertyData::from_words(vec![4]).unwrap(),
+        &X11PropertyData::from_words(vec![3]).unwrap(),
     )
     .unwrap();
     let current = atom(&mut wm, b"_NET_CURRENT_DESKTOP");
@@ -763,7 +778,7 @@ fn acknowledgement_timeout_keeps_saved_intent_pending_until_the_wm_catches_up() 
         panic!("atomic workspace state");
     };
     assert_eq!(saved[STORED_COUNT_FIELD], V::U32(2));
-    assert_eq!(root_words(&mut wm, b"_NET_NUMBER_OF_DESKTOPS"), [4]);
+    assert_eq!(root_words(&mut wm, b"_NET_NUMBER_OF_DESKTOPS"), [3]);
     wm.change_peer_property(
         root,
         count_property,
@@ -809,15 +824,18 @@ fn first_start_preserves_nondefault_legacy_settings_with_the_retained_helper_run
     session.start_retained();
     let mut client = session.start_wm();
     let state = client.get().unwrap();
-    assert_eq!(state.settings.count, 6);
+    assert_eq!(state.settings.count, 3);
     assert_eq!(state.settings.names[5], "Migrate six");
     assert_eq!(
         root_words(&mut session.observer(), b"_NET_NUMBER_OF_DESKTOPS"),
-        [6]
+        [3]
     );
     until(
         "legacy count reflects completed first-start migration",
-        || legacy.get("/general/workspace_count").unwrap() == Some(V::I32(6)),
+        || legacy.get("/general/workspace_count").unwrap() == Some(V::I32(3)),
     );
-    assert_eq!(names(&mut session.observer()), state.settings.names);
+    assert_eq!(
+        names(&mut session.observer()),
+        state.settings.names[..3]
+    );
 }

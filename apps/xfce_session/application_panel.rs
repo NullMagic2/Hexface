@@ -115,16 +115,23 @@ impl OutputSurfaces {
         if !settings.button_icon.is_empty() {
             add(
                 &content,
-                OwnedWidget::new(app.application_image(&settings.button_icon)?),
+                OwnedWidget::new(
+                    if settings.button_icon == "applications-other" && settings.title == "Start" {
+                        mark(Symbol::Start, 30)?
+                    } else {
+                        app.application_image(&settings.button_icon)?
+                    },
+                ),
                 false,
             )?;
         }
         if settings.show_title {
-            add(
-                &content,
-                OwnedWidget::new(Label::new(&settings.title)),
-                false,
-            )?;
+            let caption = Label::new(&settings.title);
+            caption
+                .widget()
+                .get_style_context()?
+                .add_class("hex-start")?;
+            add(&content, OwnedWidget::new(caption), false)?;
         }
         content.widget().show_all()?;
         view.button.set_child(Some(&OwnedWidget::new(content)))?;
@@ -224,7 +231,14 @@ impl OutputSurfaces {
                 .set_tooltip_text(settings.tooltips.then_some(caption))?;
             button.widget().set_sensitive(entry.is_some())?;
             if let Some(icon) = entry.and_then(|a| a.icon.as_deref()) {
-                let image = app.application_image(icon)?;
+                let image = match binding.desktop_id.as_str() {
+                    "thunar.desktop" | "org.gnome.Nautilus.desktop" => mark(Symbol::Folder, 32)?,
+                    "xfce4-terminal.desktop" | "debian-xterm.desktop" => {
+                        mark(Symbol::Terminal, 32)?
+                    }
+                    "xfce4-web-browser.desktop" => mark(Symbol::Browser, 32)?,
+                    _ => app.application_image(icon)?,
+                };
                 image.set_pixel_size(
                     app.panel_layout_for(&self.panel_key)
                         .effective_icon_size(app.panel_height_for(&self.panel_key)),
@@ -373,7 +387,7 @@ fn languages() -> Vec<String> {
 }
 
 impl App {
-    fn application_image(&self, icon: &str) -> Result<Image> {
+    pub(super) fn application_image(&self, icon: &str) -> Result<Image> {
         let image = Image::new_from_icon_name(
             Some(icon),
             hex_toolkit::icon_set::IconSize::MENU,
@@ -494,7 +508,7 @@ impl App {
         }
         Ok(())
     }
-    fn launcher_entry(&self, id: &str) -> Result<ApplicationEntry> {
+    pub(in super::super) fn launcher_entry(&self, id: &str) -> Result<ApplicationEntry> {
         let original = self.panel_items.borrow().imports.get(id).cloned();
         if let Some(original) = original {
             let path = PanelItems::imports_path_for(&self.config)

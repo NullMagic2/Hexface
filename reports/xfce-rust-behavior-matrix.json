@@ -127,47 +127,47 @@
     },
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "f326dd549217e8c6417f30e233b0456ef2b32f6f17023a4c421a36af0621bafe",
+      "sha256": "2e82c37dbdbe086faf7c842085223d63a5092bfcfe06543aa85085d1c0e0ec92",
       "anchors": [
         {
           "text": "pub(super) struct OutputSurfaces",
-          "line": 34
+          "line": 78
         },
         {
           "text": "surface.refresh_launchers(self)?",
-          "line": 916
+          "line": 1059
         },
         {
           "text": "self.extensions.borrow_mut().refresh(self, &bindings)?;",
-          "line": 884
+          "line": 1027
         },
         {
           "text": "fn refresh_visibility(",
-          "line": 437
+          "line": 544
         },
         {
           "text": "fn paint_panel_grid(",
-          "line": 1218
+          "line": 1366
         },
         {
           "text": "let child = plugins::separator_widget(",
-          "line": 709
+          "line": 846
         },
         {
           "text": "let binding_changed = self.resource_epoch.bind(binding)?;",
-          "line": 375
+          "line": 455
         },
         {
           "text": "self.refresh_item_preview()?;",
-          "line": 928
+          "line": 1071
         },
         {
           "text": "self.tray_view.detach_roots()?;",
-          "line": 646
+          "line": 764
         },
         {
           "text": "pub(super) fn dialog_status(",
-          "line": 1010
+          "line": 1153
         }
       ]
     },
@@ -1575,7 +1575,7 @@
     },
     "apps/xfce_session/panel.rs": {
       "path": "apps/xfce_session/panel.rs",
-      "sha256": "7a9da6e5b5612b69d7199b471b3a111de9e9c024696fe8f7b01034ba49d1c5c5",
+      "sha256": "bf5388ffbbdb2cb388ebd71c08a97baebd501f9690ed0f005c3449020a1b44b8",
       "anchors": [
         {
           "text": "pub(super) fn poll_panel(",
@@ -1625,27 +1625,27 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "ac7bb0dbf6cb52cff40d96443fecbc17412a02d580672e07910919a648b82dba",
+      "sha256": "b6f0d5335986570d224a48858cb612e1df834cb66ffbd21b64e875bfe8a98979",
       "anchors": [
         {
           "text": "if app.restart.get()",
-          "line": 717
+          "line": 723
         },
         {
           "text": "if role == \"settings-daemon\"",
-          "line": 335
+          "line": 338
         },
         {
           "text": "fn dialog(",
-          "line": 796
+          "line": 802
         },
         {
           "text": "\"--wm-session\" =>",
-          "line": 245
+          "line": 248
         },
         {
           "text": "connect_query_end",
-          "line": 561
+          "line": 567
         },
         {
           "text": "fn matches_status_role(",
@@ -1653,11 +1653,11 @@
         },
         {
           "text": "fn refresh_color_policy(",
-          "line": 737
+          "line": 743
         },
         {
           "text": "let notifications = notifications::NotificationHost::new(role, activation)?;",
-          "line": 448
+          "line": 454
         }
       ]
     },
@@ -1945,91 +1945,91 @@
     },
     "apps/hexface/src/workspaces.rs": {
       "path": "apps/hexface/src/workspaces.rs",
-      "sha256": "c1ca17bb5c8d2840385089d5c977d450790019baf26e84b68e4f99c76f20d0be",
+      "sha256": "db4156d2fe52588fd76af71b40502736d4038062bbe747a3dd3a4a739f4d3cef",
       "anchors": [
         {
           "text": "pub struct WorkspaceSettings",
-          "line": 70
+          "line": 73
         },
         {
           "text": "pub struct WorkspaceClient",
-          "line": 571
+          "line": 591
         },
         {
           "text": "pub struct WorkspaceService",
-          "line": 665
+          "line": 685
         },
         {
           "text": "pub(crate) fn capture_workspace_seed(",
-          "line": 283
+          "line": 300
         },
         {
           "text": "fn reconcile(&mut self)",
-          "line": 1184
+          "line": 1207
         },
         {
           "text": "fn publish(&mut self)",
-          "line": 1144
+          "line": 1167
         },
         {
           "text": "pub struct WorkspaceEdit",
-          "line": 333
+          "line": 353
         },
         {
           "text": "pub enum WorkspaceDirection",
-          "line": 427
+          "line": 447
         },
         {
           "text": "pub struct WorkspaceLayout",
-          "line": 453
+          "line": 473
         },
         {
           "text": "pub fn insert(",
-          "line": 615
+          "line": 635
         },
         {
           "text": "pub fn delete(",
-          "line": 631
+          "line": 651
         },
         {
           "text": "pub fn navigate(",
-          "line": 638
+          "line": 658
         },
         {
           "text": "fn edit(&mut self, edit: WorkspaceEdit, revision:",
-          "line": 877
+          "line": 897
         },
         {
           "text": "fn edit(&mut self, edit: WorkspaceEdit, name:",
-          "line": 1124
+          "line": 1147
         },
         {
           "text": "pub(crate) fn initial_count(",
-          "line": 243
+          "line": 260
         }
       ]
     },
     "apps/xfce_session/workspaces.rs": {
       "path": "apps/xfce_session/workspaces.rs",
-      "sha256": "5779268ad3f4d06fd0b2fdecb000655fe165b3ef7b249250a7916eed9b885c05",
+      "sha256": "2ec03b4780e23ecadaa2bdb8b97f1301123a9e40162e4397f71c0e18cc939b0a",
       "anchors": [
         {
           "text": "pub(super) fn workspace_preferences(",
-          "line": 22
+          "line": 24
         },
         {
           "text": "enum WorkspaceEditorRequest",
-          "line": 14
+          "line": 16
         },
         {
           "text": "for (button, inserting)",
-          "line": 168
+          "line": 170
         }
       ]
     },
     "apps/hexface/tests/workspaces.rs": {
       "path": "apps/hexface/tests/workspaces.rs",
-      "sha256": "fdff845fb31a9eb3997f6b21792e19485c24ad7abe9a79f06c474f23cd07418a",
+      "sha256": "f8dcb8d875029c82d1d142a1b1602c094661c273f1a1874d557726fda3ab7c38",
       "anchors": [
         {
           "text": "fn typed_workspace_settings_validate_bounds_names_and_display_identity(",
@@ -2041,19 +2041,19 @@
         },
         {
           "text": "fn retained_helper_coexists_invalid_edits_preserve_state_and_protocol_rejects_bad_calls(",
-          "line": 510
+          "line": 525
         },
         {
           "text": "fn native_workspace_editor_loads_and_applies_through_the_shared_policy(",
-          "line": 579
+          "line": 594
         },
         {
           "text": "fn acknowledgement_timeout_keeps_saved_intent_pending_until_the_wm_catches_up(",
-          "line": 701
+          "line": 716
         },
         {
           "text": "fn first_start_preserves_nondefault_legacy_settings_with_the_retained_helper_running(",
-          "line": 791
+          "line": 806
         }
       ]
     },
@@ -2263,247 +2263,247 @@
     },
     "apps/hexface/src/desktop_wm/manager.rs": {
       "path": "apps/hexface/src/desktop_wm/manager.rs",
-      "sha256": "59a855f4f94deeab8c16a46bf4549a9679654b2920d0bf968670cfa5944e017a",
+      "sha256": "60602dd3e8e3350b9262a5a971e7fd36499618ae7ab395a89031f7e6361716aa",
       "anchors": [
         {
           "text": "pub struct DesktopWindowManager",
-          "line": 567
+          "line": 568
         },
         {
           "text": "fn refresh(",
-          "line": 2619
+          "line": 2628
         },
         {
           "text": "fn set_show_desktop(",
-          "line": 2952
+          "line": 2965
         },
         {
           "text": "fn cancel_show_desktop(",
-          "line": 2937
+          "line": 2950
         },
         {
           "text": "let shade_atom =",
-          "line": 2015
+          "line": 2024
         },
         {
           "text": "X11EventKind::MappingChanged(change)",
-          "line": 3699
+          "line": 3716
         },
         {
           "text": "fn initialize(",
-          "line": 853
+          "line": 858
         },
         {
           "text": "fn server_time(",
-          "line": 4579
+          "line": 4602
         },
         {
           "text": "fn selection_request(",
-          "line": 4526
+          "line": 4549
         },
         {
           "text": "fn manage(",
-          "line": 1653
+          "line": 1662
         },
         {
           "text": "fn unmanage(",
-          "line": 3133
+          "line": 3146
         },
         {
           "text": "fn shutdown(",
-          "line": 3264
+          "line": 3277
         },
         {
           "text": "impl Drop for DesktopWindowManager",
-          "line": 5638
+          "line": 5668
         },
         {
           "text": "mapping_order: Vec<u32>",
-          "line": 574
+          "line": 575
         },
         {
           "text": "let supported:",
-          "line": 904
+          "line": 909
         },
         {
           "text": "fn supported_states(",
-          "line": 4687
+          "line": 4710
         },
         {
           "text": "fn publish_allowed_actions(",
-          "line": 4709
+          "line": 4732
         },
         {
           "text": "fn client_layer(",
-          "line": 2869
+          "line": 2878
         },
         {
           "text": "fn protocol_restack(",
-          "line": 4996
+          "line": 5019
         },
         {
           "text": "fn change_state(",
-          "line": 3316
+          "line": 3330
         },
         {
           "text": "fn client_message(",
-          "line": 3827
+          "line": 3844
         },
         {
           "text": "fn update_client_states(",
-          "line": 2233
+          "line": 2242
         },
         {
           "text": "fn paint(",
-          "line": 2274
+          "line": 2283
         },
         {
           "text": "fn title_font(",
-          "line": 1546
+          "line": 1555
         },
         {
           "text": "fn title_action(",
-          "line": 5175
+          "line": 5198
         },
         {
           "text": "fn frame_button_at(",
-          "line": 5160
+          "line": 5183
         },
         {
           "text": "fn activate_with_raise(",
-          "line": 3003
+          "line": 3016
         },
         {
           "text": "fn user_time(",
-          "line": 4761
+          "line": 4784
         },
         {
           "text": "fn modal_target(",
-          "line": 4935
+          "line": 4958
         },
         {
           "text": "fn poll_focus_policy(",
-          "line": 5056
+          "line": 5079
         },
         {
           "text": "fn demand_attention(",
-          "line": 4960
-        },
-        {
-          "text": "fn move_drag(",
-          "line": 4336
-        },
-        {
-          "text": "fn magnetize_frame(",
-          "line": 4449
-        },
-        {
-          "text": "fn end_drag(",
-          "line": 4250
-        },
-        {
-          "text": "fn effective_layer(",
-          "line": 2897
-        },
-        {
-          "text": "fn restack(",
-          "line": 2908
-        },
-        {
-          "text": "fn raise_client(",
-          "line": 4969
-        },
-        {
-          "text": "fn lower_client(",
           "line": 4983
         },
         {
+          "text": "fn move_drag(",
+          "line": 4359
+        },
+        {
+          "text": "fn magnetize_frame(",
+          "line": 4472
+        },
+        {
+          "text": "fn end_drag(",
+          "line": 4273
+        },
+        {
+          "text": "fn effective_layer(",
+          "line": 2906
+        },
+        {
+          "text": "fn restack(",
+          "line": 2917
+        },
+        {
+          "text": "fn raise_client(",
+          "line": 4992
+        },
+        {
+          "text": "fn lower_client(",
+          "line": 5006
+        },
+        {
           "text": "fn read_relationship(",
-          "line": 4779
+          "line": 4802
         },
         {
           "text": "fn rebuild_relationships(",
-          "line": 4834
+          "line": 4857
         },
         {
           "text": "fn retire_relationship_target(",
-          "line": 4917
+          "line": 4940
         },
         {
           "text": "fn client_hidden(",
-          "line": 1979
+          "line": 1988
         },
         {
           "text": "fn property_changed(",
-          "line": 3738
+          "line": 3755
         },
         {
           "text": "fn legal_client_geometry(",
-          "line": 5208
+          "line": 5231
         },
         {
           "text": "fn configure(",
-          "line": 3486
+          "line": 3500
         },
         {
           "text": "fn begin_keyboard_geometry(",
-          "line": 5235
+          "line": 5258
         },
         {
           "text": "fn geometry_key(",
-          "line": 5256
+          "line": 5279
         },
         {
           "text": "fn modified_geometry(",
-          "line": 5347
+          "line": 5370
         },
         {
           "text": "let automatic_place =",
-          "line": 1735
+          "line": 1744
         },
         {
           "text": "let obstacles = self",
-          "line": 1789
+          "line": 1798
         },
         {
           "text": "fn arrange(",
-          "line": 1994
+          "line": 2003
         },
         {
           "text": "fullscreen_monitors: Option<",
-          "line": 514
+          "line": 515
         },
         {
           "text": "let initial_monitors =",
-          "line": 1874
+          "line": 1883
         },
         {
           "text": "let monitors = match self",
-          "line": 2760
+          "line": 2769
         },
         {
           "text": "let identities_changed =",
-          "line": 2773
+          "line": 2782
         },
         {
           "text": "self.atom(b\"_NET_WM_FULLSCREEN_MONITORS\")?",
-          "line": 2787
+          "line": 2796
         },
         {
           "text": "self.atom(crate::workspaces::WORKSPACE_EDIT_PROPERTY)?",
-          "line": 3894
+          "line": 3917
         },
         {
           "text": "focus_history:",
-          "line": 576
+          "line": 577
         },
         {
           "text": "let interaction = self",
-          "line": 1097
+          "line": 1102
         },
         {
           "text": "if color_changed {",
-          "line": 2846
+          "line": 2855
         }
       ]
     },
@@ -2809,7 +2809,7 @@
     },
     "apps/hexface/src/panel_customization.rs": {
       "path": "apps/hexface/src/panel_customization.rs",
-      "sha256": "3db4cb25cc0d407d27784dfb124e39233af767efa5fdc83953fdec43001ac864",
+      "sha256": "d41a521a7f17ee33d17960c8c7977602ee3093bf6f5f8e232e54eb610f170890",
       "anchors": [
         {
           "text": "pub struct PanelAppearance",
@@ -2833,23 +2833,23 @@
         },
         {
           "text": "pub fn move_item(",
-          "line": 681
+          "line": 675
         },
         {
           "text": "pub fn pack_items(",
-          "line": 873
+          "line": 867
         },
         {
           "text": "pub fn drop_position(",
-          "line": 912
+          "line": 906
         },
         {
           "text": "pub fn commit_customization(",
-          "line": 1024
+          "line": 1018
         },
         {
           "text": "pub fn publish_records(",
-          "line": 1083
+          "line": 1077
         },
         {
           "text": "pub fn backup_before_upgrade(",
@@ -3067,91 +3067,91 @@
     },
     "apps/xfce_session/tasks.rs": {
       "path": "apps/xfce_session/tasks.rs",
-      "sha256": "9bc35784bf0b6f12412970b1ec858976b18a068ce8a4467b5314697c2dacc5aa",
+      "sha256": "1af1c5024bd8577ea72acbde508d5b4375dc150d0041d5b32ef809477bdbe1bc",
       "anchors": [
         {
           "text": "pub(super) fn observe_task_metadata(",
-          "line": 110
+          "line": 133
         },
         {
           "text": "pub(in super::super) fn task_controls(",
-          "line": 1078
+          "line": 1106
         },
         {
           "text": "pub(super) fn refresh_tasks(",
-          "line": 530
+          "line": 553
         },
         {
           "text": "fn refresh_task_dwell(",
-          "line": 1257
+          "line": 1285
         },
         {
           "text": "fn finish_task_reorder(",
-          "line": 1024
+          "line": 1052
         },
         {
           "text": "fn perform_task_for(",
-          "line": 281
+          "line": 304
         },
         {
           "text": "fn caption(",
-          "line": 325
+          "line": 348
         }
       ]
     },
     "apps/hexface/src/panel_navigation.rs": {
       "path": "apps/hexface/src/panel_navigation.rs",
-      "sha256": "e8eca968b8e799864ac99caaa767bf5cac144ff250be35cb4e0dd9c6885904b9",
+      "sha256": "5a2944207f5b8518e5c20ce4cece85ab0eab42e228fa1c5435587d13b4cfae3d",
       "anchors": [
         {
           "text": "pub fn pager_cells(",
-          "line": 87
+          "line": 89
         },
         {
           "text": "pub fn scroll_target(",
-          "line": 103
+          "line": 105
         },
         {
           "text": "pub fn thumbnail(",
-          "line": 132
+          "line": 134
         },
         {
           "text": "pub struct DesktopHover",
-          "line": 163
+          "line": 165
         }
       ]
     },
     "apps/xfce_session/navigation.rs": {
       "path": "apps/xfce_session/navigation.rs",
-      "sha256": "e8459bec882cf297b48a0e13008cac6b1962a6b19129687b8e3b694ecdfb5c2d",
+      "sha256": "896f11818a5111c8b22d77c363429f007336fb1f1361ccfdd9ad5d402d34d9fe",
       "anchors": [
         {
           "text": "pub(super) fn refresh_navigation(",
-          "line": 385
+          "line": 375
         },
         {
           "text": "fn queue_workspace_scroll(",
-          "line": 154
+          "line": 144
         },
         {
           "text": "fn toggle_workspace_shading(",
-          "line": 222
+          "line": 212
         },
         {
           "text": "pub(super) fn connect_navigation(",
-          "line": 308
+          "line": 298
         },
         {
           "text": "fn retire_navigation(",
-          "line": 660
+          "line": 670
         },
         {
           "text": "let row_size = self.panel_height.saturating_mul(span as i32);",
-          "line": 417
+          "line": 407
         },
         {
           "text": "pressed_hover.borrow_mut().adopt();",
-          "line": 314
+          "line": 304
         }
       ]
     },
@@ -3229,7 +3229,7 @@
     },
     "apps/hexface/src/panel_applications.rs": {
       "path": "apps/hexface/src/panel_applications.rs",
-      "sha256": "37c3ff97f0ea4f5277f957555a00ca9ab8ccaa1edeb5b6131d831ebdb2c14dd2",
+      "sha256": "d2fc81788438a96551a60f5a8bf604b0ed388ad789fd1291b11d748165b84cee",
       "anchors": [
         {
           "text": "impl MenuInventory {",
@@ -3255,7 +3255,7 @@
     },
     "apps/xfce_session/application_panel.rs": {
       "path": "apps/xfce_session/application_panel.rs",
-      "sha256": "69095e5b8b710b9a2467dff105dc4bf18659764b3681a5a4da15cfd5149cdadf",
+      "sha256": "7cd930819e92c2de772e2f9585e422de4276085b9e30cc4e0c21461f2517e354",
       "anchors": [
         {
           "text": "pub(super) fn refresh_applications(",
@@ -3263,27 +3263,27 @@
         },
         {
           "text": "fn append_application_nodes(",
-          "line": 407
+          "line": 421
         },
         {
           "text": "fn application_preferences(",
-          "line": 682
+          "line": 696
         },
         {
           "text": "pub(super) fn refresh_launchers(",
-          "line": 142
+          "line": 149
         },
         {
           "text": "fn activate_launcher(",
-          "line": 523
+          "line": 537
         },
         {
           "text": "fn connect_launcher_drop(",
-          "line": 581
+          "line": 595
         },
         {
           "text": "fn launcher_preferences(",
-          "line": 773
+          "line": 787
         }
       ]
     },
@@ -5186,7 +5186,7 @@
     },
     "apps/hexface/src/desktop_wm/manager/cycle.rs": {
       "path": "apps/hexface/src/desktop_wm/manager/cycle.rs",
-      "sha256": "e120d5d6fcae536f7e4eaa8210503f74710019499a95b3a707ffd01605717ace",
+      "sha256": "2b815264362434eb1798c3b99d312efe0bbc78e85c2d1780dd259106db0a69dd",
       "anchors": [
         {
           "text": "pub(super) fn begin_cycle(",
@@ -5194,21 +5194,21 @@
         },
         {
           "text": "pub(super) fn end_cycle(",
-          "line": 460
+          "line": 464
         },
         {
           "text": "pub(super) fn poll_cycle(",
-          "line": 521
+          "line": 525
         },
         {
           "text": "pub(super) fn cycle_input(",
-          "line": 588
+          "line": 592
         }
       ]
     },
     "apps/hexface/tests/wm_cycle_actions.rs": {
       "path": "apps/hexface/tests/wm_cycle_actions.rs",
-      "sha256": "8c80c87cb4a1d2671d850c382b13cd5d139db68462dc9fa53fbbeec91e6be283",
+      "sha256": "678ba1fc8fcc1beb728ac29fd3746c065cfacb60bc8f96b59f93d04a27c96e6f",
       "anchors": [
         {
           "text": "fn cycle_filters_hidden_workspaces_skip_modal_focus_and_non_application_roles(",
@@ -5284,19 +5284,19 @@
     },
     "apps/hexface/src/wm_actions.rs": {
       "path": "apps/hexface/src/wm_actions.rs",
-      "sha256": "bb0eaed07761a870a5b026d7b69b1a542219fb1b12ce6ec45a8c0da7241d6db3",
+      "sha256": "9c96de6e32d273a4fd173b9f83d00f18b5886fe7c31caa317fad83e7880cceab",
       "anchors": [
         {
           "text": "pub struct WindowCapabilities",
-          "line": 247
+          "line": 256
         },
         {
           "text": "pub struct WindowActionContext",
-          "line": 273
+          "line": 282
         },
         {
           "text": "pub fn allows(",
-          "line": 286
+          "line": 295
         },
         {
           "text": "pub enum WmAction",
@@ -5304,17 +5304,17 @@
         },
         {
           "text": "pub fn parse(",
-          "line": 52
+          "line": 53
         },
         {
           "text": "pub fn shortcuts(",
-          "line": 175
+          "line": 177
         }
       ]
     },
     "apps/hexface/src/desktop_wm/manager/actions.rs": {
       "path": "apps/hexface/src/desktop_wm/manager/actions.rs",
-      "sha256": "060803beba2f07952702f70f08fe3f1b6c312072933f875f26d74a432d64db33",
+      "sha256": "ba65d100db0046c50a507dd262e9b3d5b67e3024bdd4c965dc1e418903378efa",
       "anchors": [
         {
           "text": "pub(super) fn effective_attention(",
@@ -7075,7 +7075,7 @@
     },
     "reports/hexface-session-milestones.json": {
       "path": "reports/hexface-session-milestones.json",
-      "sha256": "bb59a53913ad3dd7862d9fac465f0bd12011aab37dcf64c503a7a8b840973827",
+      "sha256": "4f479064a6ce24882a273177d3d0984f0aae63a45802ac9b5bfce0e0722bff33",
       "anchors": [
         {
           "text": "\"id\": \"SM01\"",
@@ -7645,7 +7645,7 @@
     },
     "reports/hex-desktop-milestones.json": {
       "path": "reports/hex-desktop-milestones.json",
-      "sha256": "02d4a7db9374a57e98028feed9e46058dd1b395ced7e9f6fbdb652d3a34acfd0",
+      "sha256": "18df40c2a9bbc9d4962c64c1ec9e8b5bdf574d80f7528af26ce33b1c4fe098bf",
       "anchors": [
         {
           "text": "\"scope\":",
@@ -7764,7 +7764,7 @@
     },
     "reports/hex-appfinder-milestones.json": {
       "path": "reports/hex-appfinder-milestones.json",
-      "sha256": "03419bbabc9a7753495c7d2f381a9d5ee9441d9cf65f5b963841af996106ae02",
+      "sha256": "b822bcf60324a25f517e85ecef3ffd06cab83c143d6a2173084a6fa3310de8e2",
       "anchors": [
         {
           "text": "\"desktop_name\": \"hex-appfinder\",",
@@ -8035,7 +8035,7 @@
     },
     "reports/hexface-notifications-milestones.json": {
       "path": "reports/hexface-notifications-milestones.json",
-      "sha256": "760cc4943f260fa52c3b46ae40ebce7d945152f0a0a2b27d7b2f20365489e2e3",
+      "sha256": "3a975227976c6dbc03352cea87439d8248f7f6be0d9ac7d1102c0b5ec93be245",
       "anchors": [
         {
           "text": "\"desktop_name\": \"hexface-notifications\",",
@@ -10407,7 +10407,7 @@
       "edge_cases": "Urgent windows, minimized clients and multi-monitor application groups.",
       "status": "existing",
       "priority": "P1",
-      "rust_plan": "Implemented per-panel application grouping, current/all workspace and monitor filters, urgent off-workspace inclusion and minimized-only selection. Bounded WM_CLASS/WM_HINTS/EWMH metadata and maximum physical output intersection drive the model. Unknown applications remain separate and unavailable monitor metadata fails open. Five deterministic policies cover creation, application/creation, title, application/title and manual order, stable across stacking updates with live title reordering. Native grouped menus expose each member. Task preferences persist in composition schema 4, with exact schema-1/2/3 backups/default migration and profile import/export support. Urgency uses a static marker; locale collation and animated blinking are not claimed.",
+      "rust_plan": "Running windows and groups use icon-only buttons with accessible names, hover details and full menu entries. Implemented per-panel application grouping, current/all workspace and monitor filters, urgent off-workspace inclusion and minimized-only selection. Bounded WM_CLASS/WM_HINTS/EWMH metadata and maximum physical output intersection drive the model. Unknown applications remain separate and unavailable monitor metadata fails open. Five deterministic policies cover creation, application/creation, title, application/title and manual order, stable across stacking updates with live title reordering. Native grouped menus expose each member. Task preferences persist in composition schema 4, with exact schema-1/2/3 backups/default migration and profile import/export support. Urgency uses a static marker; locale collation and animated blinking are not claimed.",
       "rust_refs": [
         {
           "file": "apps/hexface/src/panel_tasks.rs",
@@ -10565,7 +10565,7 @@
       "edge_cases": "Workspace count changes and wrapping policy.",
       "status": "existing",
       "priority": "P1",
-      "rust_plan": "Implemented native graphical and named/numbered button pagers with configurable rows, vertical-panel transposition and active workspace feedback. Live names/counts reconcile the grid; miniature drawings project up to 64 non-minimized task frames across the physical desktop, including sticky windows on every workspace. Compact cells and existing panel viewports preserve reachability. Managed sRGB image surfaces render thumbnails; a public-API application adapter supplies child drawing missing from the installed Grid class for both panel and pager grids. Unchanged scenes/captions/tooltips retain their rendering state. Configurable discrete/smooth horizontal/vertical wheel switching is serialized, rechecks current count/selection and supports optional wrapping. Clicks reject removed workspaces. Per-panel composition schema 4 persists settings with exact version-1/2 backups and XML/native profile mapping. This covers real workspaces and schematic thumbnails; foreign virtual-viewport WMs, workspace window DND and global directional keyboard layout remain outside the recorded pager contract.",
+      "rust_plan": "The panel shows up to three wallpaper-only miniatures with a turquoise outline on the active desktop. Right-click Task View to collapse the strip. Super+Tab opens window previews for switching and dragging between desktops. The overview allows removal down to one desktop and creation up to three. Old inactive names are retained.",
       "rust_refs": [
         {
           "file": "apps/hexface/src/panel_navigation.rs",
@@ -18358,7 +18358,7 @@
       "P05/P06 use a bounded application-owned customization sidecar for live per-panel appearance and complete bar composition. Installed-SDK CSS/PNG/Grid/X11 APIs render it. Middle-button item moves preserve launcher/provider identity and synchronize existing relative-order controls without losing full-bar interleaving. Locks and stale membership cancel native drags. PNG-only images and compositor selection-aware opacity have explicit fallbacks; actual compositor blending and ICC/GPU output are uncertified. Multi-record edits provide optimistic preflight and conflict-aware returned-error rollback, not crash atomicity.",
       "P08/P09/P10 now provide reviewed panel XML/native profile migration with exact backups and opaque retention, generation/expiry-fenced typed provider events, and fresh task intent resolution with stable task controls. Unsupported source settings remain listed/exportable; external launcher/RC/PNG assets are not bundled. Profile publication uses the same optimistic checked rollback as item moves. Basic lifecycle/actions do not imply grouping, sorting, icons or unavailable plugin features.",
       "P11/P12 extend the fresh task-intent boundary with per-panel grouping/filtering/sorting, logical overflow menus, serialized wheel cycling and generation-fenced foreign drag dwell. Composition schema 3 carries bounded task preferences and display-local manual-order hints, with exact schema-1/2 backups and profile round trips. Metadata failures preserve availability; unknown application identities remain separate. Urgency markers are static and sort order is deterministic case-insensitive Rust ordering, not locale collation. No installed SDK files or additional native dependencies are used.",
-      "P13/P14 implement compact native workspace grids and schematic frame miniatures, fresh serialized workspace scroll policy, and source-backed Show Desktop restore-set/focus semantics with middle-click frame shading. Temporary hover ownership is cancelled on disabled/retired surfaces and own grabs; foreign drag activation uses weak contexts. Composition schema 4 migrates versions 1–3 with exact backups. Pager rows are a per-panel presentation policy; foreign virtual viewports, window DND and global directional workspace navigation remain outside P13. All effects use installed public HexTk APIs and the existing application-owned WM policy.",
+      "P13/P14 implement compact native workspace grids and wallpaper-only miniatures, fresh serialized workspace scroll policy, and source-backed Show Desktop restore-set/focus semantics with middle-click frame shading. Temporary hover ownership is cancelled on disabled/retired surfaces and own grabs; foreign drag activation uses weak contexts. Composition schema 4 migrates versions 1–3 with exact backups. Pager rows are a per-panel presentation policy; foreign virtual viewports, window DND and global directional workspace navigation remain outside P13. All effects use installed public HexTk APIs and the existing application-owned WM policy.",
       "P15/P16 own bounded XDG menu observations, launcher grouping and typed Exec/URI launch plans in Rust. Installed public HexTk menu/image/widget/DND/selection and D-Bus APIs provide native presentation and transport; the SDK public registry exposes no operand launch API, so multi-file Exec policy is application-owned. Composition schema 4 carries preferences with exact backups of schemas 1–3. Live malformed menu files retain the prior tree; stale activation rechecks membership. Report credit applies to the recorded contracts, not every Garcon/XFCE option or external application acceptance of a delivered D-Bus message.",
       "P17–P19 own clock geometry/format/abbreviation/resume/calendar policy, X11 tray leases and rescue ordering, StatusNotifier registration/snapshots/actions and bounded DBusMenu decoding. Installed HexTk time, widgets, Socket, image, color/scale, X11 and D-Bus APIs remain the platform boundary. The installed system_tray API is an item producer, so host/watcher policy belongs to Hexface. Extension schema 3 preserves exact backups of versions 1–2 and retains opaque source settings. Tray pixels use sRGB source tags and logical image dimensions; unified ICC assignment remains its own matrix. Tests use only private displays/buses and temporary XDG roots.",
       "P20–P22 own session capability/inhibitor/confirmation policy, bounded local directory and fresh EWMH window-menu membership, and separator row/span geometry. All presentation, vector/color/scale, X11 and D-Bus primitives still resolve installed libhextk-dev 0.5.0-1. Session actions use retained service authority with owner-fenced requests; confirmation is explicit and no host power/lock action is exercised by tests. New directory/window instances reuse registry schema 3 and composition schema 4 without rewriting opaque legacy settings. Report implementation credit applies to the recorded contracts; source-specific optional helpers, every menu preference and exact raster/protocol parity are not certified.",

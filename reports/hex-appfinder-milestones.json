@@ -329,59 +329,59 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "ac7bb0dbf6cb52cff40d96443fecbc17412a02d580672e07910919a648b82dba",
+      "sha256": "b6f0d5335986570d224a48858cb612e1df834cb66ffbd21b64e875bfe8a98979",
       "anchors": [
         {
           "text": "role = \"applications\";",
-          "line": 187
+          "line": 190
         },
         {
           "text": "app.report(app.poll_finders());",
-          "line": 613
+          "line": 619
         },
         {
           "text": "fn error_dialog(self: &Rc<Self>, message: &str) {",
-          "line": 768
+          "line": 774
         },
         {
           "text": "window.set_startup_id(Some(startup_id))",
-          "line": 816
+          "line": 822
         },
         {
           "text": "settings_access::prepare(&window, root)?;",
-          "line": 824
+          "line": 830
         },
         {
           "text": "let window = Window::with_environment(&self.runtime.window_environment())?;",
-          "line": 807
+          "line": 813
         },
         {
           "text": "settings_access::fit(&window, &self.display)?;",
-          "line": 809
+          "line": 815
         },
         {
           "text": ".wait_future(window.set_startup_id(Some(startup_id)), NATIVE_TIMEOUT)??;",
-          "line": 816
+          "line": 822
         },
         {
           "text": "match host.tick(&app) {",
-          "line": 662
+          "line": 668
         },
         {
           "text": "fn error_for(self: &Rc<Self>, message: &str, parent: Option<&Window>) {",
-          "line": 772
+          "line": 778
         },
         {
           "text": ".finder-selected { background-color: #c4dcf6; color: #102440; border-color: #3584e4; }",
-          "line": 94
+          "line": 95
         },
         {
           "text": "tooltip { background-color: #f9fafb; color: #17202e; font-size: 14px; border: 1px solid #c9d1dc; padding: 6px 8px; }",
-          "line": 107
+          "line": 110
         },
         {
           "text": "(\"Run Program…\", \"run-program\"),",
-          "line": 869
+          "line": 875
         }
       ]
     },
@@ -1410,7 +1410,7 @@
     },
     "apps/hexface/src/panel_applications.rs": {
       "path": "apps/hexface/src/panel_applications.rs",
-      "sha256": "37c3ff97f0ea4f5277f957555a00ca9ab8ccaa1edeb5b6131d831ebdb2c14dd2",
+      "sha256": "d2fc81788438a96551a60f5a8bf604b0ed388ad789fd1291b11d748165b84cee",
       "anchors": [
         {
           "text": "pub(crate) fn finder(",

@@ -108,7 +108,7 @@ impl Default for LauncherSettings {
     fn default() -> Self {
         Self {
             entries: Vec::new(),
-            show_label: true,
+            show_label: false,
             tooltips: true,
             move_first: false,
             internal_arrow: false,

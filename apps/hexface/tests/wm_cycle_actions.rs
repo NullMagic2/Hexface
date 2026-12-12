@@ -273,3 +273,47 @@ fn cycle_order_rotation_minimized_ranking_invalid_inventory_and_wrap_are_determi
     let values = BTreeMap::from([("/general/cycle_hidden".into(), V::String("true".into()))]);
     assert!(CyclePreferences::from_values(&values).is_err());
 }
+
+#[test]
+fn task_view_has_a_dedicated_shortcut_and_keeps_explicit_overrides() {
+    let defaults = shortcuts(&BTreeMap::new()).unwrap();
+    assert!(
+        defaults
+            .iter()
+            .any(|b| b.accelerator == "<Super>Tab" && b.action == WmAction::TaskView)
+    );
+    assert!(
+        defaults.iter().any(|b| b.accelerator == "<Alt>Tab"
+            && b.action == WmAction::Cycle(CycleMode::Windows, false))
+    );
+    let custom = BTreeMap::from([
+        ("/xfwm4/custom/override".to_owned(), V::Bool(true)),
+        (
+            "/xfwm4/custom/<Super>Tab".to_owned(),
+            V::String("switch_application_key".into()),
+        ),
+    ]);
+    assert!(
+        shortcuts(&custom)
+            .unwrap()
+            .iter()
+            .any(|b| b.accelerator == "<Super>Tab"
+                && b.action == WmAction::Cycle(CycleMode::Applications, false))
+    );
+}
+
+#[test]
+fn miniatures_have_rounded_corners_and_only_the_selected_one_has_a_teal_edge() {
+    use hexface::geometry::PixelDimensions;
+    use hexface::panel_navigation::artwork::*;
+    for (w, h) in [(58, 33), (196, 110), (293, 165)] {
+        let size = PixelDimensions::new(w, h).unwrap();
+        let image = landscape(size, false).unwrap();
+        let selected = miniature(size, true, &image).unwrap();
+        let other = miniature(size, false, &image).unwrap();
+        assert_eq!(selected.pixel(0, 0).unwrap().alpha, 0);
+        assert_eq!(selected.pixel(w / 2, 0), Some(TEAL));
+        assert_ne!(other.pixel(w / 2, 0), Some(TEAL));
+        assert_ne!(other.pixel(w / 2, 5), other.pixel(w / 2, h - 5));
+    }
+}

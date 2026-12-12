@@ -5,7 +5,9 @@
 //! preserve unsaved edits when another client changes settings; the WM acknowledges Apply.
 
 use super::*;
-use hex_toolkit::workspaces::{MAX_WORKSPACES, WorkspaceClient, WorkspaceSettings, WorkspaceState};
+use hex_toolkit::workspaces::{
+    ACTIVE_WORKSPACE_LIMIT, WorkspaceClient, WorkspaceSettings, WorkspaceState,
+};
 use hex_toolkit::{Entry, SpinButton};
 use std::sync::mpsc;
 
@@ -21,7 +23,7 @@ enum WorkspaceEditorRequest {
 impl App {
     pub(super) fn workspace_preferences(self: &Rc<Self>) -> Result<()> {
         let root = column();
-        let count = SpinButton::with_range(1.0, f64::from(MAX_WORKSPACES), 1.0)?;
+        let count = SpinButton::with_range(1.0, f64::from(ACTIVE_WORKSPACE_LIMIT), 1.0)?;
         count.widget().set_name(Some("workspace-count"))?;
         add(
             &root,
@@ -31,7 +33,7 @@ impl App {
         add(&root, OwnedWidget::new(count.clone()), false)?;
         let mut rows = Vec::new();
         let mut entries = Vec::new();
-        for index in 0..MAX_WORKSPACES {
+        for index in 0..ACTIVE_WORKSPACE_LIMIT {
             let row = WidgetBox::new(BoxOrientation::Horizontal, SPACING);
             add(
                 &row,
@@ -60,7 +62,7 @@ impl App {
         add(&controls, OwnedWidget::new(apply.clone()), false)?;
         add(&root, OwnedWidget::new(controls), false)?;
         let edit_row = column();
-        let index = SpinButton::with_range(1.0, f64::from(MAX_WORKSPACES), 1.0)?;
+        let index = SpinButton::with_range(1.0, f64::from(ACTIVE_WORKSPACE_LIMIT), 1.0)?;
         index.widget().set_name(Some("workspace-position"))?;
         let name = Entry::new("New workspace")?;
         name.widget().set_name(Some("workspace-new-name"))?;
@@ -227,7 +229,7 @@ impl App {
                         && baseline
                             .borrow()
                             .as_ref()
-                            .is_some_and(|s| s.settings.count < MAX_WORKSPACES),
+                            .is_some_and(|s| s.settings.count < ACTIVE_WORKSPACE_LIMIT),
                 );
                 let _ = delete.widget().set_sensitive(
                     ready

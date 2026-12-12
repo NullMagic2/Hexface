@@ -568,23 +568,23 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "ac7bb0dbf6cb52cff40d96443fecbc17412a02d580672e07910919a648b82dba",
+      "sha256": "b6f0d5335986570d224a48858cb612e1df834cb66ffbd21b64e875bfe8a98979",
       "anchors": [
         {
           "text": "app.session_application.connect_query_end(move |_| {",
-          "line": 561
+          "line": 567
         },
         {
           "text": "hex_toolkit::wm_session::request_save(app.display.get_name())",
-          "line": 564
+          "line": 570
         },
         {
           "text": "--session-backend",
-          "line": 206
+          "line": 209
         },
         {
           "text": "HEXFACE_SESSION_MANAGED",
-          "line": 371
+          "line": 377
         }
       ]
     },
@@ -892,11 +892,11 @@
     },
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "f326dd549217e8c6417f30e233b0456ef2b32f6f17023a4c421a36af0621bafe",
+      "sha256": "2e82c37dbdbe086faf7c842085223d63a5092bfcfe06543aa85085d1c0e0ec92",
       "anchors": [
         {
           "text": "pub(super) fn redraw_color(",
-          "line": 78
+          "line": 126
         }
       ]
     },
@@ -2663,7 +2663,7 @@
     },
     "apps/hexface/src/panel_applications.rs": {
       "path": "apps/hexface/src/panel_applications.rs",
-      "sha256": "37c3ff97f0ea4f5277f957555a00ca9ab8ccaa1edeb5b6131d831ebdb2c14dd2",
+      "sha256": "d2fc81788438a96551a60f5a8bf604b0ed388ad789fd1291b11d748165b84cee",
       "anchors": [
         {
           "text": "pub fn launch_plan(",
@@ -3701,11 +3701,11 @@
     },
     "apps/hexface/src/desktop_wm/manager.rs": {
       "path": "apps/hexface/src/desktop_wm/manager.rs",
-      "sha256": "59a855f4f94deeab8c16a46bf4549a9679654b2920d0bf968670cfa5944e017a",
+      "sha256": "60602dd3e8e3350b9262a5a971e7fd36499618ae7ab395a89031f7e6361716aa",
       "anchors": [
         {
           "text": "crate::wm_session::SESSION_BRIDGE",
-          "line": 912
+          "line": 917
         }
       ]
     },

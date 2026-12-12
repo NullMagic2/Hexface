@@ -1166,11 +1166,38 @@ impl App {
         let path = PanelItems::path_for(&self.config);
         let mut items = PanelItems::load(&path)?;
         let existing: std::collections::BTreeSet<_> = items.panels.keys().cloned().collect();
+        let fresh = !path.try_exists()?;
         if items.bind_panels(outputs)? {
             for (key, panel) in &mut items.panels {
                 if !existing.contains(key) {
                     panel.layout.edge = hex_toolkit::desktop_panel::layout::PanelEdge::Bottom;
                     panel.layout.icon_size = DEFAULT_ICON_SIZE as u32;
+                    if fresh && panel.launchers.is_empty() {
+                        for choices in [
+                            &[
+                                "thunar.desktop",
+                                "org.gnome.Nautilus.desktop",
+                                "org.kde.dolphin.desktop",
+                            ][..],
+                            &[
+                                "firefox.desktop",
+                                "org.mozilla.firefox.desktop",
+                                "chromium.desktop",
+                                "xfce4-web-browser.desktop",
+                            ],
+                            &[
+                                "xfce4-terminal.desktop",
+                                "org.gnome.Terminal.desktop",
+                                "debian-xterm.desktop",
+                            ],
+                        ] {
+                            if let Some(id) =
+                                choices.iter().find(|id| self.launcher_entry(id).is_ok())
+                            {
+                                panel.launchers.push((*id).to_owned());
+                            }
+                        }
+                    }
                 }
             }
             items.save(&path)?;

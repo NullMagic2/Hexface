@@ -37,19 +37,19 @@
   "evidence": {
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "f326dd549217e8c6417f30e233b0456ef2b32f6f17023a4c421a36af0621bafe",
+      "sha256": "2e82c37dbdbe086faf7c842085223d63a5092bfcfe06543aa85085d1c0e0ec92",
       "anchors": [
         {
           "text": "fn surface(",
-          "line": 1152
+          "line": 1300
         },
         {
           "text": "fn refresh_files(",
-          "line": 736
+          "line": 873
         },
         {
           "text": "pub(super) fn open_file(",
-          "line": 976
+          "line": 1119
         }
       ]
     },
@@ -4867,7 +4867,7 @@
     },
     "apps/hexface/src/panel_applications.rs": {
       "path": "apps/hexface/src/panel_applications.rs",
-      "sha256": "37c3ff97f0ea4f5277f957555a00ca9ab8ccaa1edeb5b6131d831ebdb2c14dd2",
+      "sha256": "d2fc81788438a96551a60f5a8bf604b0ed388ad789fd1291b11d748165b84cee",
       "anchors": [
         {
           "text": "let reserved =",

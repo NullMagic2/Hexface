@@ -1934,10 +1934,10 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "ac7bb0dbf6cb52cff40d96443fecbc17412a02d580672e07910919a648b82dba",
+      "sha256": "b6f0d5335986570d224a48858cb612e1df834cb66ffbd21b64e875bfe8a98979",
       "anchors": [
         {
-          "line": 608,
+          "line": 614,
           "text": "if let Some(binding) = &app.icon_preference {"
         }
       ]
@@ -2494,7 +2494,7 @@
     },
     "apps/hexface/src/panel_applications.rs": {
       "path": "apps/hexface/src/panel_applications.rs",
-      "sha256": "37c3ff97f0ea4f5277f957555a00ca9ab8ccaa1edeb5b6131d831ebdb2c14dd2",
+      "sha256": "d2fc81788438a96551a60f5a8bf604b0ed388ad789fd1291b11d748165b84cee",
       "anchors": [
         {
           "line": 1270,
@@ -2906,10 +2906,10 @@
     },
     "apps/hexface/src/wm_actions.rs": {
       "path": "apps/hexface/src/wm_actions.rs",
-      "sha256": "bb0eaed07761a870a5b026d7b69b1a542219fb1b12ce6ec45a8c0da7241d6db3",
+      "sha256": "9c96de6e32d273a4fd173b9f83d00f18b5886fe7c31caa317fad83e7880cceab",
       "anchors": [
         {
-          "line": 175,
+          "line": 177,
           "text": "pub fn shortcuts(values: &BTreeMap<String, V>) -> io::Result<Vec<WmShortcut>> {"
         }
       ]

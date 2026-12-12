@@ -20,6 +20,9 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 pub type WorkspaceResult<T> = Result<T, Box<dyn Error>>;
+/// Active Hexface desktops. Larger historical settings, saved sessions and
+/// shortcut numbers must remain readable without dropping inactive names.
+pub const ACTIVE_WORKSPACE_LIMIT: u32 = 3;
 pub const MAX_WORKSPACES: u32 = 64;
 pub const MAX_WORKSPACE_NAME_BYTES: usize = MAX_X11_PROPERTY_BYTES / MAX_WORKSPACES as usize - 1;
 pub const WORKSPACE_INTERFACE: &str = "org.hextk.Workspaces";
@@ -197,6 +200,20 @@ pub(crate) struct WorkspaceSeed {
 }
 
 impl WorkspaceSeed {
+    fn capped(mut self) -> Self {
+        if self.settings.count > ACTIVE_WORKSPACE_LIMIT
+            || self
+                .pending_edit
+                .is_some_and(|edit| edit.previous_count > ACTIVE_WORKSPACE_LIMIT)
+        {
+            self.settings.count = self.settings.count.min(ACTIVE_WORKSPACE_LIMIT);
+            // An old pending edit cannot be replayed against a smaller WM.
+            // Its committed name list already reflects the requested edit.
+            self.pending_edit = None;
+        }
+        self
+    }
+
     fn parse(value: &XfconfValue) -> WorkspaceResult<Self> {
         if let XfconfValue::Array(fields) = value {
             if fields.first() == Some(&XfconfValue::U32(EDIT_STATE_VERSION)) {
@@ -299,7 +316,7 @@ fn read_initial_settings(
     fallback: Option<WorkspaceSettings>,
 ) -> WorkspaceResult<Option<WorkspaceSeed>> {
     if let Some(value) = store.get(WORKSPACE_STATE_PROPERTY)? {
-        return Ok(Some(WorkspaceSeed::parse(&value)?));
+        return Ok(Some(WorkspaceSeed::parse(&value)?.capped()));
     }
     let count = match legacy.get(LEGACY_COUNT)? {
         Some(XfconfValue::I32(value)) if value > 0 => Some(value as u32),
@@ -321,11 +338,14 @@ fn read_initial_settings(
         None => fallback.map_or_else(Vec::new, |settings| settings.names),
         _ => return Err("invalid legacy workspace names".into()),
     };
-    Ok(Some(WorkspaceSeed {
-        revision: 1,
-        settings: WorkspaceSettings::new(count, names)?,
-        pending_edit: None,
-    }))
+    Ok(Some(
+        WorkspaceSeed {
+            revision: 1,
+            settings: WorkspaceSettings::new(count, names)?,
+            pending_edit: None,
+        }
+        .capped(),
+    ))
 }
 
 /// A topology edit keeps sticky desktops unchanged and relocates only indexed desktops.
@@ -1028,9 +1048,8 @@ impl WorkspacePolicy {
             LEGACY_CHANNEL,
         )?;
         let stored = store.get(WORKSPACE_STATE_PROPERTY)?;
-        let missing = stored.is_none();
-        let initial = if let Some(value) = stored {
-            WorkspaceSeed::parse(&value)?
+        let initial = if let Some(value) = &stored {
+            WorkspaceSeed::parse(value)?.capped()
         } else if let Some(seed) = seed {
             seed.clone()
         } else {
@@ -1064,8 +1083,9 @@ impl WorkspacePolicy {
             pending: true,
             pending_edit,
         };
-        policy.preflight(&policy.state.settings.clone(), missing)?;
-        if policy.store.get(WORKSPACE_STATE_PROPERTY)?.is_none() {
+        let migrate = stored.as_ref() != Some(&policy.canonical);
+        policy.preflight(&policy.state.settings.clone(), migrate)?;
+        if migrate && policy.store.get(WORKSPACE_STATE_PROPERTY)? == stored {
             policy
                 .store
                 .set(WORKSPACE_STATE_PROPERTY, policy.canonical.clone())?;
@@ -1076,6 +1096,9 @@ impl WorkspacePolicy {
 
     fn preflight(&mut self, settings: &WorkspaceSettings, editing: bool) -> WorkspaceResult<()> {
         self.x11.check_owner()?;
+        if settings.count > ACTIVE_WORKSPACE_LIMIT {
+            return Err("Hexface supports at most three desktops".into());
+        }
         if editing && self.store.is_locked(WORKSPACE_STATE_PROPERTY)? {
             return Err("workspace settings are locked".into());
         }
@@ -1239,7 +1262,14 @@ impl WorkspacePolicy {
             None => self.state.settings.names.clone(),
             _ => return Err("invalid legacy workspace names".into()),
         };
-        let legacy = WorkspaceSettings::new(legacy_count, legacy_names)?;
+        let mut legacy = WorkspaceSettings::new(legacy_count, legacy_names)?;
+        legacy.count = legacy.count.min(ACTIVE_WORKSPACE_LIMIT);
+        if legacy_count > ACTIVE_WORKSPACE_LIMIT
+            && legacy == self.state.settings
+            && count == self.last_count
+        {
+            return self.publish();
+        }
         if count == self.last_count && legacy != self.state.settings {
             return self.commit(legacy);
         }

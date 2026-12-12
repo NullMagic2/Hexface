@@ -585,16 +585,10 @@ impl PanelCustomizationStore {
                 .launcher_settings
                 .retain(|id, _| panel.launchers.iter().any(|l| l.id == *id));
             let mut desired = vec![PanelItemId::Builtin(BuiltinItem::Applications)];
+            desired.push(PanelItemId::Builtin(BuiltinItem::Workspaces));
+            desired.push(PanelItemId::Builtin(BuiltinItem::ShowDesktop));
             desired.extend(panel.launchers.iter().map(|l| PanelItemId::Launcher(l.id)));
-            desired.extend(
-                [
-                    BuiltinItem::Workspaces,
-                    BuiltinItem::ShowDesktop,
-                    BuiltinItem::Tasks,
-                ]
-                .into_iter()
-                .map(PanelItemId::Builtin),
-            );
+            desired.push(PanelItemId::Builtin(BuiltinItem::Tasks));
             desired.extend(
                 plugins
                     .instances

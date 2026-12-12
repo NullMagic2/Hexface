@@ -53,6 +53,7 @@ impl DesktopWindowManager {
     ) -> DesktopWmResult<()> {
         use WmAction as A;
         match action {
+            A::TaskView => return self.toggle_overview(),
             A::ShowDesktop => return self.set_show_desktop(!self.showing_desktop),
             A::Workspace(direction, false) => {
                 let words = self.words(self.root, b"_NET_DESKTOP_LAYOUT", b"CARDINAL")?;
@@ -205,7 +206,7 @@ impl DesktopWindowManager {
         }
     }
 
-    fn select_desktop(&mut self, target: u32) -> DesktopWmResult<()> {
+    pub(super) fn select_desktop(&mut self, target: u32) -> DesktopWmResult<()> {
         if target >= self.workspace_count {
             return Ok(());
         }
@@ -213,7 +214,7 @@ impl DesktopWindowManager {
         self.client_message(self.root.id(), atom, [target, 0, 0, 0, 0])
     }
 
-    fn move_desktop(&mut self, id: u32, target: u32) -> DesktopWmResult<()> {
+    pub(super) fn move_desktop(&mut self, id: u32, target: u32) -> DesktopWmResult<()> {
         if target >= self.workspace_count && target != ALL_WORKSPACES {
             return Ok(());
         }

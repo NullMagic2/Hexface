@@ -42,6 +42,7 @@ mod preview;
 mod protocol_wire;
 mod protocols;
 mod session;
+mod task_view;
 mod window_menu;
 
 pub const OUTPUT_WORKAREAS_PROPERTY: &[u8] = b"_HEXTK_OUTPUT_WORKAREAS";
@@ -62,8 +63,8 @@ const FONT_BASELINE_DPI: u32 = 96;
 const MAX_TITLE_FONT_LOGICAL: f64 = 256.0;
 const MAX_TITLE_CHARACTERS: usize = 128;
 const MAX_CLIENTS: usize = 1024;
-pub(super) const DEFAULT_WORKSPACES: u32 = 4;
-const MAX_WORKSPACES: u32 = 64;
+use crate::workspaces::ACTIVE_WORKSPACE_LIMIT;
+pub(super) const DEFAULT_WORKSPACES: u32 = ACTIVE_WORKSPACE_LIMIT;
 const ALL_WORKSPACES: u32 = u32::MAX;
 const ICCCM_NORMAL: u32 = 1;
 const ICCCM_ICONIC: u32 = 3;
@@ -575,6 +576,8 @@ pub struct DesktopWindowManager {
     groups: crate::window_groups::WindowGroups,
     focus_history: Vec<u32>,
     cycle: Option<cycle::WindowCycle>,
+    overview: Option<task_view::Overview>,
+    overview_preferences: Option<std::path::PathBuf>,
     cycle_preferences: crate::window_cycle::CyclePreferences,
     session: session::SessionState,
     protocols: protocols::ProtocolState,
@@ -667,7 +670,7 @@ impl DesktopWindowManager {
         count: u32,
         counters: Option<protocol_wire::SyncCounters>,
     ) -> DesktopWmResult<Self> {
-        if !(1..=MAX_WORKSPACES).contains(&count) {
+        if !(1..=ACTIVE_WORKSPACE_LIMIT).contains(&count) {
             return Err("Invalid initial workspace count".into());
         }
         connection.claim_window_manager()?;
@@ -694,6 +697,8 @@ impl DesktopWindowManager {
             groups: Default::default(),
             focus_history: Vec::new(),
             cycle: None,
+            overview: None,
+            overview_preferences: None,
             cycle_preferences: Default::default(),
             session: Default::default(),
             protocols: protocols::ProtocolState::with_counters(counters),
@@ -1104,6 +1109,10 @@ impl DesktopWindowManager {
             )?;
             self.poll_protocols()?;
             self.poll_cycle()?;
+            if let Err(e) = self.refresh_overview() {
+                self.dismiss_overview();
+                eprintln!("Task View: {e}");
+            }
             self.poll_window_menu()?;
             self.poll_focus_policy()?;
             if let Err(error) = self.poll_layout_picker() {
@@ -2925,6 +2934,10 @@ impl DesktopWindowManager {
         }
         self.raise_layout_picker()?;
         self.raise_cycle()?;
+        if let Some(view) = &self.overview {
+            self.connection
+                .stack_window(view.window, None, X11StackMode::Above)?;
+        }
         if let Some(menu) = &self.window_menu {
             self.connection
                 .stack_window(menu.window, None, X11StackMode::Above)?;
@@ -3262,6 +3275,7 @@ impl DesktopWindowManager {
     }
 
     fn shutdown(&mut self) -> DesktopWmResult<()> {
+        self.dismiss_overview();
         if self.stopped {
             return Ok(());
         }
@@ -3601,6 +3615,9 @@ impl DesktopWindowManager {
                 if self.hung_expose(window)? {
                     return Ok(());
                 }
+                if self.overview_expose(window)? {
+                    return Ok(());
+                }
                 if self.cycle_expose(window)? {
                     return Ok(());
                 }
@@ -3825,6 +3842,12 @@ impl DesktopWindowManager {
     }
 
     fn client_message(&mut self, id: u32, atom: u32, words: [u32; 5]) -> DesktopWmResult<()> {
+        if id == self.root.id()
+            && atom == self.atom(crate::panel_navigation::TASK_VIEW_MESSAGE)?.id()
+            && words == [1, 0, 0, 0, 0]
+        {
+            return self.toggle_overview();
+        }
         if atom == self.atom(b"WM_PROTOCOLS")?.id() && self.pong(id, words)? {
             return Ok(());
         }
@@ -3905,7 +3928,7 @@ impl DesktopWindowManager {
                 index: words[3],
                 insert: words[2] == 1,
             };
-            let Ok(count) = edit.count() else {
+            let Ok(count @ 1..=ACTIVE_WORKSPACE_LIMIT) = edit.count() else {
                 return Ok(());
             };
             self.end_drag(false)?;
@@ -3944,7 +3967,7 @@ impl DesktopWindowManager {
         } else if atom == self.atom(b"_NET_SHOWING_DESKTOP")?.id() {
             self.set_show_desktop(words[0] != 0)?;
         } else if atom == self.atom(b"_NET_NUMBER_OF_DESKTOPS")?.id() {
-            if (1..=MAX_WORKSPACES).contains(&words[0]) {
+            if (1..=ACTIVE_WORKSPACE_LIMIT).contains(&words[0]) {
                 self.workspace_count = words[0];
                 self.workspace = self.workspace.min(words[0] - 1);
                 self.root_words(
@@ -5387,6 +5410,13 @@ impl DesktopWindowManager {
 
     fn input(&mut self, input: X11InputEvent) -> DesktopWmResult<()> {
         if self.hung_input(input)? {
+            return Ok(());
+        }
+        if self.overview.is_some() {
+            if let Err(error) = self.overview_input(input) {
+                self.dismiss_overview();
+                return Err(error);
+            }
             return Ok(());
         }
         if self.cycle_input(input)? {

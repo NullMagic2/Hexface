@@ -14,6 +14,12 @@ A desktop should feel predictable when you move between monitors, arrange window
 
 Hexface is a development project. Choose the full Linux/X11 session for Hexface panels, plugins and saved sessions. The **native Wayland desktop** offers wallpaper, file icons, nested menus, clipboard, file drops and notification overlays. It can use your compositor or start a dedicated Sway session with a bottom workspace bar. Window controls, workspace integration and color management depend on compositor support. [Wayland coverage](hex-desktop/WAYLAND_COLOR.md) lists the remaining gaps.
 
+## Using Task View
+
+On X11, press **Super+Tab** or click the overlapping squares beside Start. Click a window to focus it, or drag its preview onto another desktop. Use **New desktop** and the × on a desktop to manage one to three desktops. **Escape** closes Task View.
+
+Right-click the overlapping squares to hide or reveal the wallpaper miniatures. Hover over a running app to read its title. To hide the whole taskbar, click the chevron near the clock. Move the pointer to the screen edge to bring it back.
+
 ## Build
 
 Install the matching **HexTk 0.5.0 development SDK** first. Use the system package `libhextk-dev 0.5.0-1+hexface11` or later for the optimized toolkit build. Native Wayland desktop support requires update 5 or later. For native Wayland search and Run, install [update 6](https://github.com/NullMagic2/HexTk/releases/tag/v0.5.0-hexface6) or later. Native Wayland alerts require HexTk `0.5.0-1+hexface7` or later and a compositor with layer-shell. On Debian-based systems, install `libxml2-dev` for Core XML storage and both `libsqlite3-dev` and `libssl-dev` for notification history. Hexface builds against the Rust dependencies installed under `/usr/share/hextk/rust-vendor`. See [HexTk](https://github.com/NullMagic2/HexTk) for the toolkit project.

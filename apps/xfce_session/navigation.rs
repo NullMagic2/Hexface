@@ -18,11 +18,11 @@ use std::time::Instant;
 const MAX_THUMBNAILS: usize = 64;
 const CELL_MIN_HEIGHT: i32 = 8;
 const CELL_CHROME: i32 = 20;
-const MINIATURE_ASPECT_NUMERATOR: i32 = 3;
-const MINIATURE_ASPECT_DENOMINATOR: i32 = 2;
+const MINIATURE_ASPECT_NUMERATOR: i32 = 16;
+const MINIATURE_ASPECT_DENOMINATOR: i32 = 9;
 const CELL_MIN_WIDTH: i32 = 18;
 const CELL_MAX_WIDTH: i32 = 96;
-const CELL_SPACING: i32 = 1;
+const CELL_SPACING: i32 = 5;
 const LEFT_MASK: u16 = 1 << 8;
 const CONTROL_MASK: u32 = 1 << 2;
 const PRIMARY_BUTTON: u32 = 1;
@@ -31,37 +31,11 @@ const CYCLE_INTERVAL_MS: u64 = 30;
 const MAX_SCROLL_QUEUE: usize = 16;
 const STATE_TOGGLE: u32 = 2;
 const PAGER_SOURCE: u32 = 2;
-const BACKGROUND: RgbaPixel = RgbaPixel {
-    red: 37,
-    green: 52,
-    blue: 61,
-    alpha: 255,
-};
-const ACTIVE_BACKGROUND: RgbaPixel = RgbaPixel {
-    red: 0,
-    green: 120,
-    blue: 126,
-    alpha: 255,
-};
-const WINDOW_COLOR: RgbaPixel = RgbaPixel {
-    red: 169,
-    green: 187,
-    blue: 199,
-    alpha: 255,
-};
-const ACTIVE_WINDOW_COLOR: RgbaPixel = RgbaPixel {
-    red: 251,
-    green: 211,
-    blue: 98,
-    alpha: 255,
-};
-
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(super) struct PagerWindow {
     id: u32,
     workspace: Option<u32>,
     bounds: PixelRect,
-    active: bool,
 }
 
 #[derive(Default)]
@@ -78,6 +52,8 @@ struct PagerMiniature {
 
 #[derive(Default)]
 pub(super) struct NavigationView {
+    toggle: Option<Button>,
+    compact: Rc<Cell<bool>>,
     names: Vec<String>,
     settings: NavigationSettings,
     horizontal: bool,
@@ -86,7 +62,7 @@ pub(super) struct NavigationView {
     cells: Vec<PagerCell>,
     drawings: Vec<PagerMiniature>,
     scene: Vec<PagerWindow>,
-    desktop: Option<PixelRect>,
+    color: String,
     active: u32,
     input: Rc<RefCell<PagerInput>>,
     hover: Rc<RefCell<DesktopHover>>,
@@ -106,7 +82,7 @@ impl NavigationView {
                 .unwrap_or((b.x, b.y));
             vec![x, y, b.width, b.height]
         };
-        serde_json::json!({"settings":self.settings.value(),"active":self.active,"cells":self.cells.iter().zip(&self.buttons).map(|(cell,button)|serde_json::json!({"workspace":cell.workspace,"column":cell.column,"row":cell.row,"name":self.names[cell.workspace as usize],"bounds":bounds(button.widget())})).collect::<Vec<_>>(),"thumbnails":self.scene.iter().map(|w|serde_json::json!({"id":w.id,"workspace":w.workspace,"bounds":[w.bounds.x(),w.bounds.y(),w.bounds.width() as i64,w.bounds.height() as i64]})).collect::<Vec<_>>(),"show_desktop":{"active":self.show_active,"hover_owned":self.hover.borrow().owned(),"bounds":self.show_button.as_ref().map(|b|bounds(b.widget()))}})
+        serde_json::json!({"task_view":self.toggle.as_ref().map(|b|bounds(b.widget())),"compact":self.compact.get(),"settings":self.settings.value(),"active":self.active,"cells":self.cells.iter().zip(&self.buttons).map(|(cell,button)|serde_json::json!({"workspace":cell.workspace,"column":cell.column,"row":cell.row,"name":self.names[cell.workspace as usize],"bounds":bounds(button.widget())})).collect::<Vec<_>>(),"thumbnails":self.scene.iter().map(|w|serde_json::json!({"id":w.id,"workspace":w.workspace,"bounds":[w.bounds.x(),w.bounds.y(),w.bounds.width() as i64,w.bounds.height() as i64]})).collect::<Vec<_>>(),"show_desktop":{"active":self.show_active,"hover_owned":self.hover.borrow().owned(),"bounds":self.show_button.as_ref().map(|b|bounds(b.widget()))}})
     }
 }
 
@@ -132,10 +108,24 @@ impl App {
                     id: t.window,
                     workspace: t.workspace,
                     bounds,
-                    active: snapshot.active == Some(t.window),
                 })
             })
             .collect()
+    }
+
+    fn open_task_view(&self) -> Result<()> {
+        use hex_toolkit::x11::*;
+        let root = self.display.get_default_screen().get_root_window();
+        self.panel_x11(O::SelectedClientMessage {
+            destination: root,
+            window: root,
+            message_type: self.task_atom(TASK_VIEW_MESSAGE)?,
+            payload: [1, 0, 0, 0, 0],
+            event_mask: X11EventMask::from_bits(
+                X11EventMask::SUBSTRUCTURE.bits() | X11EventMask::SUBSTRUCTURE_REDIRECT.bits(),
+            )?,
+        })?;
+        Ok(())
     }
 
     fn select_workspace(&self, target: u32) -> Result<()> {
@@ -387,7 +377,7 @@ impl OutputSurfaces {
         app: &Rc<App>,
         snapshot: &DesktopSnapshot,
         windows: &[PagerWindow],
-        monitors: &[GdkMonitorSnapshot],
+        _monitors: &[GdkMonitorSnapshot],
     ) -> Result<()> {
         let Some(panel) = self.panel.as_ref() else {
             return Ok(());
@@ -423,6 +413,30 @@ impl OutputSurfaces {
         if rebuild {
             clear(&self.workspace_box)?;
             view.buttons.clear();
+            let task_view = control(
+                Symbol::Tasks,
+                29,
+                "panel-task-view",
+                "Task View · Super+Tab · Right-click to toggle miniatures",
+            )?;
+            let weak = Rc::downgrade(app);
+            task_view.connect_clicked(move |_| {
+                if let Some(app) = weak.upgrade() {
+                    app.report(app.open_task_view());
+                }
+            })?;
+            connect_pager_scroll(app, task_view.widget(), &self.panel_key, view.input.clone())?;
+            add(
+                &self.workspace_box,
+                OwnedWidget::new(divider(horizontal)?),
+                false,
+            )?;
+            add(
+                &self.workspace_box,
+                OwnedWidget::new(task_view.clone()),
+                false,
+            )?;
+            view.toggle = Some(task_view.clone());
             view.drawings.clear();
             view.cells = pager_cells(
                 snapshot.workspace_names.len() as u32,
@@ -477,7 +491,7 @@ impl OutputSurfaces {
                         if horizontal { height } else { width } as u32,
                     )?;
                     let image = Image::new_from_surface(
-                        CpuSurface::new(dimensions, BACKGROUND)?,
+                        CpuSurface::new(dimensions, RgbaPixel::TRANSPARENT)?,
                         RgbProfile::Srgb,
                     );
                     button.set_child(Some(&OwnedWidget::new(image.clone())))?;
@@ -494,35 +508,54 @@ impl OutputSurfaces {
                 view.buttons.push(button);
             }
             grid.widget().show_all()?;
-            add(&self.workspace_box, OwnedWidget::new(grid), false)?;
+            let compact = view.compact.clone();
+            let weak_grid = grid.downgrade();
+            task_view.widget().connect_specific_event(
+                WidgetEventKind::ButtonPress,
+                move |event| {
+                    if event.event.get_button() != Some(SECONDARY_BUTTON) {
+                        return false;
+                    }
+                    compact.set(!compact.get());
+                    if let Some(grid) = weak_grid.upgrade() {
+                        let _ = if compact.get() {
+                            grid.widget().hide()
+                        } else {
+                            grid.widget().show()
+                        };
+                    }
+                    true
+                },
+            )?;
+            add(&self.workspace_box, OwnedWidget::new(grid.clone()), false)?;
+            if view.compact.get() {
+                grid.widget().hide()?;
+            }
+            add(
+                &self.workspace_box,
+                OwnedWidget::new(divider(horizontal)?),
+                false,
+            )?;
             view.names = snapshot.workspace_names.clone();
             view.horizontal = horizontal;
             view.row_size = row_size;
         }
         let active_changed = view.active != snapshot.workspace;
         view.active = snapshot.workspace;
-        let mut desktop = None::<PixelRect>;
-        for monitor in monitors {
-            let b = monitor.native_bounds;
-            desktop = Some(if let Some(a) = desktop {
-                let x = a.x().min(b.x());
-                let y = a.y().min(b.y());
-                PixelRect::new(
-                    x,
-                    y,
-                    (a.right().max(b.right()) - x) as u32,
-                    (a.bottom().max(b.bottom()) - y) as u32,
-                )?
-            } else {
-                b
-            });
+        let color = app
+            .preferences
+            .borrow()
+            .as_ref()
+            .map(|p| p.desktop_color.clone())
+            .unwrap_or_else(|| "#253b53".into());
+        let changed = view.color != color;
+        view.color = color;
+        if view.scene != windows {
+            view.scene = windows.to_vec();
         }
-        let changed = view.scene != windows || view.desktop != desktop;
-        view.scene = windows.to_vec();
-        view.desktop = desktop;
         for (cell, button) in view.cells.iter().zip(&view.buttons) {
             let style = button.widget().get_style_context()?;
-            if cell.workspace == snapshot.workspace {
+            if !settings.miniature && cell.workspace == snapshot.workspace {
                 style.add_class("hextk-task-active")?;
             } else {
                 style.remove_class("hextk-task-active");
@@ -533,56 +566,33 @@ impl OutputSurfaces {
         }
         if rebuild || active_changed || changed {
             for miniature in &view.drawings {
-                let mut surface = CpuSurface::new(
+                let surface = artwork::wallpaper(miniature.dimensions, &view.color)?;
+                let surface = artwork::miniature(
                     miniature.dimensions,
-                    if miniature.workspace == snapshot.workspace {
-                        ACTIVE_BACKGROUND
-                    } else {
-                        BACKGROUND
-                    },
+                    miniature.workspace == snapshot.workspace,
+                    &surface,
                 )?;
-                if let Some(desktop) = desktop {
-                    for window in windows
-                        .iter()
-                        .filter(|w| w.workspace.is_none_or(|id| id == miniature.workspace))
-                    {
-                        if let Some(rect) = thumbnail(
-                            window.bounds,
-                            desktop,
-                            miniature.dimensions.width(),
-                            miniature.dimensions.height(),
-                        ) {
-                            surface.fill_rect(
-                                rect,
-                                if window.active {
-                                    ACTIVE_WINDOW_COLOR
-                                } else {
-                                    WINDOW_COLOR
-                                },
-                            );
-                        }
-                    }
-                }
                 miniature
                     .image
                     .set_from_surface(surface, RgbProfile::Srgb)?;
             }
         }
         let button = view.show_button.as_ref().unwrap();
-        view.show_active = snapshot.showing_desktop;
         let style = button.widget().get_style_context()?;
         if snapshot.showing_desktop {
             style.add_class("hextk-task-active")?;
         } else {
             style.remove_class("hextk-task-active");
         }
-        let label = if snapshot.showing_desktop {
-            "▣"
-        } else {
-            "▢"
-        };
-        if button.label() != label {
-            button.set_label(label)?;
+        if view.show_active != snapshot.showing_desktop {
+            let icon = if snapshot.showing_desktop {
+                Symbol::Restore
+            } else {
+                Symbol::Desktop
+            };
+            button.set_child(Some(&OwnedWidget::new(mark(icon, 23)?)))?;
+            button.widget().show_all()?;
+            view.show_active = snapshot.showing_desktop;
         }
         let tooltip = if snapshot.showing_desktop {
             "Restore hidden windows · middle-click shades this workspace"

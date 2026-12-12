@@ -107,6 +107,29 @@ impl TaskView {
 }
 
 impl App {
+    fn window_icon(&self, group: &TaskGroup) -> Result<Image> {
+        let class = group
+            .application
+            .as_deref()
+            .unwrap_or_default()
+            .to_ascii_lowercase();
+        let theme = self.runtime.window_environment().icon_theme();
+        if !class.is_empty() && !class.contains('/') && theme.has_icon(&class) {
+            let image = self.application_image(&class)?;
+            image.set_pixel_size(32)?;
+            return Ok(image);
+        }
+        let symbol = match class.as_str() {
+            "xterm" | "uxterm" | "xfce4-terminal" | "gnome-terminal" | "alacritty" => {
+                Symbol::Terminal
+            }
+            "thunar" | "nautilus" | "org.gnome.nautilus" => Symbol::Folder,
+            "firefox" | "chromium" | "google-chrome" => Symbol::Browser,
+            _ => Symbol::Tasks,
+        };
+        mark(symbol, 32)
+    }
+
     pub(super) fn observe_task_metadata(
         &self,
         snapshot: &DesktopSnapshot,
@@ -556,7 +579,7 @@ impl OutputSurfaces {
         let shape = |groups: &[TaskGroup]| {
             groups
                 .iter()
-                .map(|g| (g.key.clone(), g.windows.clone()))
+                .map(|g| (g.key.clone(), g.application.clone(), g.windows.clone()))
                 .collect::<Vec<_>>()
         };
         let geometry = self.placement.as_ref().map(|p| p.bounds);
@@ -639,11 +662,8 @@ impl OutputSurfaces {
                         .widget()
                         .set_name(Some(&format!("task-group-{}", group.windows[0])))?;
                     button.set_popup(Some(&menu))?;
-                    button.set_caption(&format!(
-                        "{} ({})",
-                        group.application.as_deref().unwrap_or("Application"),
-                        group.windows.len()
-                    ))?;
+                    button.set_child(Some(&OwnedWidget::new(app.window_icon(group)?)))?;
+                    button.widget().show_all()?;
                     connect_task_target(
                         app,
                         &button.widget(),
@@ -660,6 +680,8 @@ impl OutputSurfaces {
                     let id = group.windows[0];
                     let button = Button::new("");
                     button.widget().set_name(Some(&format!("task-{id}")))?;
+                    button.set_child(Some(&OwnedWidget::new(app.window_icon(group)?)))?;
+                    button.widget().show_all()?;
                     connect_task_target(
                         app,
                         &button.widget(),
@@ -724,7 +746,7 @@ impl OutputSurfaces {
                 let horizontal = self.layout.as_ref().is_none_or(|l| l.mode.horizontal());
                 row.widget().set_size_request(
                     if horizontal {
-                        settings.button_length as i32
+                        settings.button_length.min(64) as i32
                     } else {
                         -1
                     },
@@ -765,7 +787,7 @@ impl OutputSurfaces {
         for task in &snapshot.tasks {
             let urgent = metadata.get(&task.window).is_some_and(|m| m.urgent);
             if let Some(button) = self.task_buttons.get(&task.window) {
-                button.set_label(caption(task, snapshot, urgent, settings.button_length))?;
+                settings_access::name(button.widget(), &task.title)?;
                 button.widget().set_tooltip_text(Some(&task.title))?;
                 let style = button.widget().get_style_context()?;
                 if task_active(task, snapshot) {
@@ -785,18 +807,24 @@ impl OutputSurfaces {
                 let active = snapshot
                     .active
                     .is_some_and(|id| group.windows.contains(&id));
-                button.set_caption(&format!(
-                    "{}{} ({})",
-                    if active {
-                        "● "
-                    } else if group.urgent {
-                        "! "
-                    } else {
-                        ""
-                    },
+                let label = format!(
+                    "{} ({})",
                     group.application.as_deref().unwrap_or("Application"),
                     group.windows.len()
-                ))?;
+                );
+                settings_access::name(&button.widget(), &label)?;
+                button.widget().set_tooltip_text(Some(&label))?;
+                let style = button.widget().get_style_context()?;
+                for (class, enabled) in [
+                    ("hextk-task-active", active),
+                    ("hextk-task-urgent", group.urgent),
+                ] {
+                    if enabled {
+                        style.add_class(class)?;
+                    } else {
+                        style.remove_class(class);
+                    }
+                }
             }
         }
         for (id, item) in &self.task_view.menu_items {

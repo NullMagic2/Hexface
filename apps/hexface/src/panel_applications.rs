@@ -184,6 +184,8 @@ pub struct ApplicationEntry {
     pub terminal: bool,
     pub directory: Option<PathBuf>,
     pub dbus: bool,
+    pub startup_notify: bool,
+    pub prefers_non_default_gpu: bool,
     pub actions: Vec<DesktopAction>,
 }
 impl ApplicationEntry {
@@ -262,6 +264,8 @@ impl ApplicationEntry {
                 .filter(|s| !s.is_empty())
                 .map(PathBuf::from),
             dbus,
+            startup_notify: truth(main, "StartupNotify"),
+            prefers_non_default_gpu: truth(main, "PrefersNonDefaultGPU"),
             actions,
         }))
     }
@@ -1597,12 +1601,23 @@ fn invalid(message: &str) -> io::Error {
 
 // Desktop Exec is tokenized without invoking a shell; single and double quotes preserve spaces.
 pub fn parse_exec(command: &str) -> io::Result<Vec<String>> {
+    parse_arguments(command, None)
+}
+
+/// Run mode can substitute variables directly into an argument. Substituted
+/// text is data, never another round of tokenization or field-code expansion.
+pub(crate) fn parse_arguments(
+    command: &str,
+    lookup: Option<&dyn Fn(&str) -> Option<String>>,
+) -> io::Result<Vec<String>> {
     let mut args = Vec::new();
     let mut value = String::new();
     let mut quote = None;
     let mut escaped = false;
     let mut started = false;
-    for c in command.chars() {
+    let mut chars = command.chars().peekable();
+    let mut budget = 1024usize * 1024;
+    while let Some(c) = chars.next() {
         if c == '\0' {
             return Err(invalid("Exec NUL"));
         }
@@ -1616,6 +1631,40 @@ pub fn parse_exec(command: &str) -> io::Result<Vec<String>> {
             escaped = true;
             started = true;
             continue;
+        }
+        if let Some(lookup) = lookup.filter(|_| quote != Some('\'')) {
+            let home =
+                c == '~' && !started && chars.peek().is_none_or(|v| *v == '/' || v.is_whitespace());
+            if home
+                || (c == '$'
+                    && chars
+                        .peek()
+                        .is_some_and(|v| *v == '{' || *v == '_' || v.is_ascii_alphabetic()))
+            {
+                let mut name = String::new();
+                if home {
+                    name.push_str("HOME");
+                } else {
+                    let braced = chars.next_if_eq(&'{').is_some();
+                    while let Some(ch) = chars.next_if(|v| *v == '_' || v.is_ascii_alphanumeric()) {
+                        name.push(ch);
+                    }
+                    if braced
+                        && (chars.next() != Some('}')
+                            || name.is_empty()
+                            || name.starts_with(|v: char| v.is_ascii_digit()))
+                    {
+                        return Err(invalid("Invalid variable reference"));
+                    }
+                }
+                let replacement = lookup(&name).ok_or_else(|| invalid("Undefined variable"))?;
+                budget = budget
+                    .checked_sub(replacement.len())
+                    .ok_or_else(|| invalid("Command expansion too large"))?;
+                value.push_str(&replacement);
+                started = true;
+                continue;
+            }
         }
         if Some(c) == quote {
             quote = None;

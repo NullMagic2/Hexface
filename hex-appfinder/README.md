@@ -11,7 +11,7 @@ The managed aliases `xfce4-appfinder` and `xfrun4` start the full finder and com
 
 ## Service behavior
 
-- The first instance owns `org.xfce.Appfinder` on the session bus. Other clients use `OpenWindow`, `ToggleWindow` or `Quit` at `/org/xfce/Appfinder`. A new window receives the caller's startup ID.
+- The first instance owns `org.xfce.Appfinder` on the session bus. Other clients use `OpenWindow`, `ToggleWindow` or `Quit` at `/org/xfce/Appfinder`. Each open replaces the startup ID, even when raising an existing window. A client targeting another X11 display opens independently there and leaves the service on its original display.
 - With both `/enable-service` and `/single-window` enabled in the `xfce4-appfinder` Xfconf channel, opening again raises the current window in its existing mode. Use `-t` to close or reopen it. Both settings default to true. Disabling either permits independent windows, up to 32 per process.
 - `--daemon` loads the catalog without creating a window. The first client selects the mode. Disabling the service retires the owner after the last window closes. `--quit` requests acknowledged shutdown and fails if there is no owner.
 - `--disable-server` opens an independent window. A visible launch also works independently if the session bus is unavailable. As in xfce4-appfinder 4.20.0, `--replace` accepts the option without taking over another process.
@@ -51,7 +51,15 @@ The Run and Find buttons switch the same window between command entry and applic
 
 Double-click an application to launch it, or enable `/single-click-execute` in the `xfce4-appfinder` channel. Dragging an application offers its desktop file as a URI. Commands have no file to drag. Other settings include `/generic-names`, `/text-beside-icons`, `/always-center`, `/hide-window-decorations` and `/close-on-focus-lost`.
 
-## Check M01 through M04
+## Launching applications and commands
+
+Press Enter or click Launch to start the selection and close the finder. A search with no selection never runs as a command. Right-click to launch without closing, or choose a named action from the desktop file. The finder checks the desktop ID and action again before starting it. It passes the working directory, terminal preference, GPU environment and startup notification to the new program.
+
+In Run, try `LANG=C printf '%s' "two words"`. Leading assignments apply only to that child. Use a letter or underscore first and letters, digits or underscores thereafter. Empty values and additional equals signs are allowed. Variable references such as `$HOME` and `${HOME}` expand outside single quotes, and an initial `~/` resolves to your home directory. Expansion preserves argument boundaries. Pipes, redirection, wildcards and command substitution have no shell behavior.
+
+Run rejects missing programs, invalid assignments, unmatched quotes and undefined variables. This is stricter than the Xfce parser. Edit the input to clear the error and retry. A cache write failure after startup never repeats the launch.
+
+## Check M01 through M05
 
 Run from the project root with Xvfb, xauth, X11 utilities including xwd, xdotool, D-Bus, gdbus and Xfconf available. The window test uses PyGObject and GTK 3 for its independent drop receiver. The fixture uses a temporary home, installation prefix, private buses and virtual display.
 
@@ -60,6 +68,7 @@ python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder targ
 python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --catalog
 python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --search
 python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --windows
+python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --launch
 ```
 
 ## Reference source

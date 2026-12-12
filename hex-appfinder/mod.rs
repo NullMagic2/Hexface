@@ -118,6 +118,7 @@ impl Host {
                     window.widget().destroy();
                     windows.pop();
                 } else {
+                    app.renew_finder(window, &request.startup_id)?;
                     let native = window
                         .native_adapter()
                         .ok_or("Finder window is no longer available")?;
@@ -139,9 +140,9 @@ impl Host {
     pub(super) fn tick(&mut self, app: &Rc<App>) -> Result<bool> {
         let had_windows = !self.windows.is_empty();
         if let Some(service) = &mut self.service {
-            if !service
-                .poll(|request| Self::open(&mut self.windows, &mut self.settings, app, request))?
-            {
+            if !service.poll(app.display.get_name(), |request| {
+                Self::open(&mut self.windows, &mut self.settings, app, request)
+            })? {
                 return Ok(false);
             }
         }

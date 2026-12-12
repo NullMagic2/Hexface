@@ -344,6 +344,8 @@ impl AutostartEntry {
             terminal: self.terminal,
             directory: self.directory.clone(),
             dbus: false,
+            startup_notify: self.startup_notify,
+            prefers_non_default_gpu: false,
             actions: vec![],
         };
         let LaunchPlan::Commands(mut plans) = launch_plan(&app, &[], None)? else {
@@ -645,7 +647,7 @@ impl Drop for AutostartRunner {
 
 // The installed SDK authenticates NativeWire. This narrow format-eight SendEvent adapter
 // fills the launch-begin gap without changing the installed SDK or introducing C bindings.
-struct LaunchNotification {
+pub(crate) struct LaunchNotification {
     wire: crate::native_wire::NativeWire,
     sender: u32,
     begin: u32,
@@ -666,7 +668,7 @@ const SEND_EVENT_BODY_BYTES: usize = 40;
 const PROPERTY_CHANGE_MASK: u32 = 1 << 22;
 
 impl LaunchNotification {
-    fn connect(display: &str) -> io::Result<Self> {
+    pub(crate) fn connect(display: &str) -> io::Result<Self> {
         use crate::native_wire::{NativeWire, put16, put32};
         let mut wire = NativeWire::connect(display)?;
         let atom = |wire: &mut NativeWire, name: &str| -> io::Result<u32> {
@@ -709,7 +711,7 @@ impl LaunchNotification {
         )
     }
 
-    fn begin(&mut self, id: &str, name: &str, program: &str) -> io::Result<()> {
+    pub(crate) fn begin(&mut self, id: &str, name: &str, program: &str) -> io::Result<()> {
         self.broadcast(&format!(
             "new: ID={} NAME={} SCREEN={} BIN={}",
             Self::quoted(id),
@@ -719,7 +721,7 @@ impl LaunchNotification {
         ))
     }
 
-    fn remove(&mut self, id: &str) -> io::Result<()> {
+    pub(crate) fn remove(&mut self, id: &str) -> io::Result<()> {
         self.broadcast(&format!("remove: ID={}", Self::quoted(id)))
     }
 

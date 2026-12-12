@@ -11,9 +11,11 @@ use hex_toolkit::desktop_bus::{
 use std::time::Duration;
 
 const NAME: &str = "org.xfce.Appfinder";
+const HEXFACE: &str = "org.hexface.Appfinder";
 const PATH: &str = "/org/xfce/Appfinder";
 const DO_NOT_QUEUE: u32 = 4;
 const INTERFACES: &str = r#"<node>
+<interface name="org.hexface.Appfinder"><method name="GetDisplay"><arg type="s" direction="out"/></method></interface>
 <interface name="org.xfce.Appfinder">
 <method name="OpenWindow"><arg name="expanded" type="b" direction="in"/><arg name="startup_id" type="s" direction="in"/></method>
 <method name="ToggleWindow"><arg name="expanded" type="b" direction="in"/><arg name="startup_id" type="s" direction="in"/></method>
@@ -70,6 +72,41 @@ fn forward(bus: &mut Bus, unique: &str, request: Option<&Request>) -> Result<()>
     Ok(())
 }
 
+// The XFCE OpenWindow signature has no display argument. Check a Hexface
+// owner's actual connection before delivering anything. A different display
+// needs its own native host. Legacy owners retain their normal protocol.
+fn same_display(bus: &mut Bus, unique: &str, opts: &Options) -> Result<bool> {
+    let requested = opts
+        .host
+        .chunks_exact(2)
+        .rev()
+        .find(|p| p[0] == "--display")
+        .map(|p| p[1].clone())
+        .or_else(|| std::env::var("DISPLAY").ok());
+    let Some(requested) = requested.filter(|d| !d.is_empty()) else {
+        return Ok(true);
+    };
+    let reply = bus.call(unique, PATH, HEXFACE, "GetDisplay", vec![])?;
+    if reply.sender.as_deref() == Some(unique) {
+        match (reply.kind, reply.body.as_slice()) {
+            (K::MethodReturn, [V::String(display)]) => return Ok(display == &requested),
+            (K::Error, _)
+                if matches!(
+                    reply.error_name.as_deref(),
+                    Some(
+                        "org.freedesktop.DBus.Error.UnknownMethod"
+                            | "org.freedesktop.DBus.Error.UnknownInterface"
+                    )
+                ) =>
+            {
+                return Ok(true);
+            }
+            _ => (),
+        }
+    }
+    Err("Invalid finder display reply".into())
+}
+
 pub(super) fn start(opts: &Options, request: &Request) -> Result<Startup> {
     if opts.independent && !opts.quit {
         return Ok(if opts.daemon {
@@ -102,6 +139,9 @@ pub(super) fn start(opts: &Options, request: &Request) -> Result<Startup> {
             3 => {
                 if let Some(unique) = owner(&mut bus)? {
                     if !opts.daemon {
+                        if !same_display(&mut bus, &unique, opts)? {
+                            return Ok(Startup::Local(None));
+                        }
                         forward(&mut bus, &unique, Some(request))?;
                     }
                     return Ok(Startup::Done);
@@ -117,6 +157,7 @@ enum Call {
     Open(Request),
     Quit,
     Inspect,
+    Display,
     Ping,
 }
 
@@ -139,6 +180,8 @@ fn decode(m: &BusMessage) -> std::result::Result<Call, &'static str> {
                 startup_id: id.clone(),
             }))
         }
+        (HEXFACE, "GetDisplay", []) => Ok(Call::Display),
+        (HEXFACE, "GetDisplay", _) => Err("InvalidArgs"),
         (NAME, "Quit", []) => Ok(Call::Quit),
         ("org.freedesktop.DBus.Introspectable", "Introspect", []) => Ok(Call::Inspect),
         ("org.freedesktop.DBus.Peer", "Ping", []) => Ok(Call::Ping),
@@ -156,7 +199,11 @@ impl Service {
         }
         Ok(())
     }
-    pub fn poll(&mut self, mut open: impl FnMut(Request) -> Result<()>) -> Result<bool> {
+    pub fn poll(
+        &mut self,
+        display: &str,
+        mut open: impl FnMut(Request) -> Result<()>,
+    ) -> Result<bool> {
         // Never starve native input or issue a second reply on a failing UI callback.
         for _ in 0..16 {
             let Some(m) = self.0.receive(Duration::ZERO)? else {
@@ -176,6 +223,7 @@ impl Service {
             let mut quit = false;
             let result = match decode(&m) {
                 Ok(Call::Inspect) => Ok(vec![V::String(INTERFACES.into())]),
+                Ok(Call::Display) => Ok(vec![V::String(display.into())]),
                 Ok(Call::Ping) => Ok(vec![]),
                 Ok(Call::Quit) => {
                     quit = true;

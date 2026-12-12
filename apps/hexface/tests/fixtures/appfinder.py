@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Module: hexface.tests.appfinder
-Purpose: Check AF01–AF24 against real binaries in an isolated session.
+Purpose: Check AF01–AF30 against real binaries in an isolated session.
 Created: 2026-12-12
 Architecture: Fresh Xvfb, session bus, XDG directories and temporary installation.
 Only independently observed X windows and bus replies qualify service requests.
@@ -371,6 +371,14 @@ def catalog():
         click("A Tool", "result")
         wait_for(launch.exists, child)
         launch.unlink()
+        count(0, child)
+        policy("single-click-execute", False)
+        run(FINDER)
+        expect("A Tool", "Reader", "Reader")
+        xid = str(dialogs()[0]["id"])
+        run("xdotool", "windowfocus", "--sync", xid, "type", "tool")
+        expect("A Tool")
+        click("A Tool", "result")
         # Keep the focused desktop ID when it moves to the other end of the list.
         entry("tool", "Z Tool", "Utility", command="/usr/bin/touch " + str(launch))
         expect("Z Tool")
@@ -378,6 +386,7 @@ def catalog():
         entry("tool", "A Tool", "Office", "Hidden=true", command="/usr/bin/touch " + str(launch))
         if labels() == ["Z Tool"]:
             click("Z Tool", "result")
+            run("xdotool", "key", "Return")
         expect()
         assert not launch.exists()
         entry("tool", "Tool Again", "Utility")
@@ -394,7 +403,7 @@ def catalog():
         click("Commands History (2)")
         expect("/bin/true", "echo hello")
         click("echo hello", "result")
-        wait_for(lambda: any(w["name"] == "application-search" and w["text"] == "echo hello"
+        wait_for(lambda: any(w["name"] == "finder-preview" and w["text"] == "echo hello"
                              for w in dialogs()[0]["widgets"]), child)
         run(FINDER, "--quit")
         assert child.wait(timeout=6) == 0
@@ -467,7 +476,7 @@ def search(window_tests=False):
     def type_in(value):
         keys("ctrl+a", "BackSpace")
         if value:
-            run("xdotool", "type", "--delay", "6", value)
+            run("xdotool", "type", "--delay", "0", value)
 
     def expect(*names, selected=None):
         def check():
@@ -552,7 +561,7 @@ def search(window_tests=False):
             assert widget("finder-preview")["text"] == "Café Reader"
             type_in("")
             wait_for(lambda: find("finder-result-2").get("visible"), child)
-            assert widget("finder-result-0")["bounds"][1] == widget("finder-result-1")["bounds"][1]
+            wait_for(lambda: widget("finder-result-0")["bounds"][1] == widget("finder-result-1")["bounds"][1], child)
             keys("ctrl+2")
             policy("generic-names", False)
             expect("Alpha", "Café Reader", "Delta")
@@ -576,16 +585,8 @@ def search(window_tests=False):
             click("finder-result-0")
             time.sleep(.5)
             assert not marker.exists()
-            click("finder-result-0", 2)
-            wait_for(marker.exists, child)
-            assert marker.read_text() == "singleton\n"
-            marker.unlink()
             policy("single-click-execute", True)
             time.sleep(1.4)
-            click("finder-result-1")
-            wait_for(marker.exists, child)
-            assert marker.read_text() == "demoalpha\n"
-            marker.unlink()
             # Independent GTK receiver observes an actual cross-process XDND transfer.
             receipt = root / "drop"
             target = """
@@ -620,7 +621,6 @@ Gtk.main()
                 wait_for(receipt.exists, child, peer)
                 assert receipt.read_bytes() == ((data / "singleton.desktop").as_uri() + "\r\n").encode()
                 assert not marker.exists()
-            print("AF24: single and double click, cancelled drag and URI transfer", flush=True)
             x, y, width, _ = widget("finder-category-0")["bounds"]
             run("xdotool", "mousemove", "--window", xid, str(x + width), str(y + 10),
                 "mousedown", "1", "sleep", "0.15", "mousemove_relative", "48", "0",
@@ -628,7 +628,21 @@ Gtk.main()
             wait_for(lambda: widget("finder-category-0")["bounds"][2] == width + 48, child)
             assert int(prop("last/pane-position")) == width + 48
             keys("Escape")
-            assert child.wait(timeout=5) == 0
+            assert child.wait(timeout=6) == 0
+        # Each successful activation closes its window. Start with the intended
+        # click policy already loaded, independently of the completed drag.
+        for single, index, clicks, expected in [(True, 1, 1, "demoalpha"), (False, 0, 2, "singleton")]:
+            policy("single-click-execute", single)
+            status.unlink()
+            with own(FINDER, "--disable-server", "--duration", "20", "--status-file", status) as child:
+                inspect_mode(child, status, False)
+                expect("Alpha", "Café Reader", "Delta")
+                click(f"finder-result-{index}", clicks)
+                assert child.wait(timeout=6) == 0
+                wait_for(marker.exists)
+                assert marker.read_text() == expected + "\n"
+                marker.unlink()
+        print("AF24: single and double click, cancelled drag and URI transfer", flush=True)
         status.unlink()
         policy("close-on-focus-lost", True)
         with own(FINDER, "--disable-server", "--duration", "20", "--status-file", status) as child:
@@ -674,11 +688,15 @@ Gtk.main()
         policy("sort-by-frecency", True)
         expect("Alpha", "Café Reader", selected="Alpha")
         keys("Return")
-        wait_for(marker.exists, child)
+        assert child.wait(timeout=5) == 0
+        wait_for(marker.exists)
         assert marker.read_text() == "singleton\n"
-        wait_for(lambda: "singleton.desktop:9:" in usage.read_text(), child)
+        assert "singleton.desktop:9:" in usage.read_text()
         print("AF16: preference, weighted order and successful launch count", flush=True)
         marker.unlink()
+    status.unlink()
+    with own(FINDER, "--disable-server", "--duration", "60", "--status-file", status) as child:
+        inspect_mode(child, status, False)
         type_in("mountain")
         type_in("")
         type_in("leaf")
@@ -723,7 +741,7 @@ Gtk.main()
         assert not marker.exists()
         type_in("invis")
         time.sleep(.5)
-        assert text() == "invis" and not popup()
+        wait_for(lambda: text() == "invis" and not popup(), child)
         type_in("demo")
         wait_for(popup, child)
         keys("Down", "Return")
@@ -734,7 +752,12 @@ Gtk.main()
         run("xdotool", "mousemove", "--window", str(popup()), "15", "12", "click", "1")
         wait_for(lambda: text() in ("demoalpha", "demoalpine") and not popup(), child)
         assert not marker.exists()
-        for keyboard in (True, False):
+        keys("Escape")
+        assert child.wait(timeout=5) == 0
+    for keyboard in (True, False):
+        status.unlink()
+        with own(FINDER, "--disable-server", "-c", "--duration", "20", "--status-file", status) as child:
+            inspect_mode(child, status, True)
             type_in("sing")
             wait_for(popup, child)
             if keyboard:
@@ -742,16 +765,264 @@ Gtk.main()
             else:
                 run("xdotool", "keydown", "Control_L", "mousemove", "--window", str(popup()),
                     "15", "12", "click", "1", "keyup", "Control_L")
-            wait_for(lambda: marker.exists() and marker.read_text() == "singleton\n", child)
+            assert child.wait(timeout=5) == 0
+            wait_for(lambda: marker.exists() and marker.read_text() == "singleton\n")
             if keyboard:
                 marker.unlink()
-        policy("disable-completion", True)
+    policy("disable-completion", True)
+    status.unlink()
+    with own(FINDER, "--disable-server", "-c", "--duration", "20", "--status-file", status) as child:
+        inspect_mode(child, status, True)
         time.sleep(1.4)
         type_in("demo")
         wait_for(lambda: text() == "demoalp", child)
         time.sleep(.5)
         assert not popup() and marker.read_text() == "singleton\n"
         print("AF18: inline and popup matches, Tab, Escape, Ctrl-selection and popup policy", flush=True)
+
+
+def launch():
+    root = Path(os.environ["HOME"])
+    assert root.name.startswith("hexface-af-") and os.environ["DISPLAY"].startswith(":")
+    data = root / "data/applications"
+    cache = root / "cache/xfce4/appfinder"
+    cwd = root / "working directory"
+    for path in (data, cache, cwd):
+        path.mkdir(parents=True)
+    status = root / "launch.json"
+    log = root / "launches"
+    os.environ.update(XDG_DATA_DIRS=str(root / "system"), XDG_CONFIG_DIRS=str(root / "settings"),
+                      PATH=str(root) + ":" + os.environ["PATH"], AF_TEXT="two words", AF_VALUE="parent")
+    policy("hide-category-pane", False)
+    policy("single-click-execute", True)
+    policy("disable-completion", True)
+    recorder = root / "record args"
+    recorder.write_text("""#!/usr/bin/python3
+import json,os,sys
+keys = ['DISPLAY','DESKTOP_STARTUP_ID','__NV_PRIME_RENDER_OFFLOAD','__GLX_VENDOR_LIBRARY_NAME',
+        '__VK_LAYER_NV_optimus','TERMINAL_TEST','AF_VALUE','EMPTY']
+with open(os.environ['HOME']+'/launches','a') as f:
+    print(json.dumps(dict(argv=sys.argv[1:],cwd=os.getcwd(),**{k:os.getenv(k) for k in keys})),file=f)
+""")
+    recorder.chmod(0o700)
+    (root / "record").symlink_to(recorder)
+    terminal = root / "xdg-terminal-exec"
+    terminal.write_text('#!/bin/sh\nexport TERMINAL_TEST=1\nexec "$@"\n')
+    terminal.chmod(0o700)
+    history = cache / "history"
+    history.write_text("record saved\n")
+    desktop = data / "a test example.desktop"
+    entry = f"""[Desktop Entry]
+Type=Application
+Name=Test App
+Exec="{recorder}" main "two words" %c %i %k %% %U
+Icon=utilities-terminal
+Terminal=true
+Path={cwd}
+PrefersNonDefaultGPU=true
+StartupNotify=true
+Actions=First;Second;
+
+[Desktop Action First]
+Name=Open First
+Exec=record first %f
+
+[Desktop Action Second]
+Name=Open Second
+Exec=record second %c
+"""
+    desktop.write_text(entry)
+    other = data / "other.desktop"
+    other.write_text("[Desktop Entry]\nType=Application\nName=Test App\nExec=record wrong\n")
+
+    def dialogs():
+        return json.loads(status.read_text())["dialogs"] if status.exists() else []
+
+    def widget(name):
+        return next((w for w in dialogs()[0]["widgets"] if w["name"] == name and w["visible"]), {}) if dialogs() else {}
+
+    def keys(*args):
+        run("xdotool", "windowfocus", "--sync", str(dialogs()[0]["id"]), "key", *args)
+
+    def type_in(value):
+        keys("ctrl+l", "BackSpace")
+        run("xdotool", "type", "--delay", "0", value)
+
+    def click(name, button="1"):
+        x, y, w, h = wait_for(lambda: widget(name).get("bounds"), daemon)
+        xid = str(dialogs()[0]["id"])
+        run("xdotool", "windowfocus", "--sync", xid, "mousemove", "--window", xid,
+            str(x + w // 2), str(y + h // 2), "click", button)
+
+    def menu():
+        click("finder-result-0", "3")
+        def popup():
+            for line in run("xwininfo", "-root", "-children").splitlines():
+                if '(has no name): ("hextk-desktop-session"' in line:
+                    xid = line.split()[0]
+                    # A tooltip is also an override-redirect popup. Only the menu
+                    # has a child event window for each of the three actions.
+                    details = sp.run(["xwininfo", "-id", xid, "-tree", "-stats"],
+                                     capture_output=True, text=True, timeout=5)
+                    if "IsViewable" in details.stdout and "3 children:" in details.stdout:
+                        return xid
+        return wait_for(popup, daemon)
+
+    def choose(xid, index, size=3):
+        dims = dict(line.split("=") for line in run("xdotool", "getwindowgeometry", "--shell", xid).splitlines())
+        y = int(dims["HEIGHT"]) * (2 * index + 1) // (size * 2)
+        run("xdotool", "mousemove", "--window", xid, "24", str(y), "sleep", "0.5", "click", "1")
+        time.sleep(.6)
+
+    def record(expected):
+        wait_for(lambda: log.exists() and log.stat().st_size, daemon)
+        time.sleep(.2)
+        lines = log.read_text().splitlines()
+        assert len(lines) == 1, lines
+        item = json.loads(lines[0])
+        assert item["argv"] == expected, item
+        log.unlink()
+        return item
+
+    def error():
+        wait_for(lambda: len(dialogs()) == 2, daemon)
+        assert not log.exists()
+        run("xdotool", "windowfocus", "--sync", str(dialogs()[1]["id"]), "key", "Escape")
+        wait_for(lambda: len(dialogs()) == 1, daemon)
+        assert widget("finder-preview")["text"] == "Launch failed"
+
+    def show(compact, startup=""):
+        count(0, daemon)
+        wait_for(lambda: not dialogs(), daemon)
+        run(FINDER, *(["-c"] if compact else []), env=dict(os.environ, DESKTOP_STARTUP_ID=startup))
+        inspect_mode(daemon, status, compact)
+        if not compact:
+            wait_for(lambda: widget("finder-result-0"), daemon)
+
+    with own(FINDER, "--daemon", "--status-file", status, "--duration", "110",
+             env=dict(os.environ, DESKTOP_STARTUP_ID="STALE_TIME1")) as daemon:
+        wait_for(owner, daemon)
+        show(False, "main_TIME2")
+        keys("Return")
+        type_in("record unmatched")
+        keys("Return")
+        time.sleep(.4)
+        assert not log.exists() and not widget("finder-launch")["sensitive"]
+        # Two launchers with the same title must retain distinct identities.
+        type_in("Test App")
+        wait_for(lambda: widget("finder-preview").get("text") == "Test App", daemon)
+        time.sleep(.5)
+        choose(menu(), 0)
+        args = ["main", "two words", "Test App", "--icon", "utilities-terminal", desktop.as_uri(), "%"]
+        item = record(args)
+        assert len(dialogs()) == 1 and item["cwd"] == str(cwd) and item["TERMINAL_TEST"] == "1", item
+        assert item["DESKTOP_STARTUP_ID"] == "main_TIME2" and item["DISPLAY"] == os.environ["DISPLAY"], item
+        assert (item["__NV_PRIME_RENDER_OFFLOAD"], item["__GLX_VENDOR_LIBRARY_NAME"],
+                item["__VK_LAYER_NV_optimus"]) == ("1", "nvidia", "NVIDIA_only")
+        choose(menu(), 1)
+        first = record(["first"])
+        choose(menu(), 2)
+        second = record(["second", "Test App"])
+        assert first["DESKTOP_STARTUP_ID"].startswith("hex-appfinder-")
+        assert first["DESKTOP_STARTUP_ID"] != second["DESKTOP_STARTUP_ID"]
+        popup = menu()
+        desktop.write_text(entry.replace("Actions=First;Second;", "Actions=First;"))
+        choose(popup, 2)
+        error()
+        print("AF27: two named actions and removal during menu selection", flush=True)
+        desktop.write_text(entry)
+        time.sleep(1.3)
+        popup = menu()
+        desktop.unlink()
+        choose(popup, 0)
+        time.sleep(.5)
+        assert not log.exists()
+        wait_for(lambda: "other.desktop" in widget("finder-result-0").get("tooltip", ""), daemon)
+        assert not widget("finder-launch")["sensitive"]
+        keys("Return")
+        time.sleep(.4)
+        assert not log.exists()
+        desktop.write_text(entry)
+        wait_for(lambda: str(desktop) in widget("finder-result-0").get("tooltip", ""), daemon)
+        type_in("record args")
+        wait_for(lambda: widget("finder-launch").get("sensitive") and not widget("finder-result-1"), daemon)
+        time.sleep(.6)
+        run("xdotool", "mousemove", "--window", str(widget("finder-launch")["event_window"]["id"]), "10", "10", "sleep", "0.2", "click", "1")
+        record(args)
+        count(0, daemon)
+        # A bus-capable entry without Exec must never run the namesake.
+        desktop.write_text("[Desktop Entry]\nType=Application\nName=Test App\nDBusActivatable=true\n")
+        show(False)
+        wait_for(lambda: str(desktop) in widget("finder-result-0").get("tooltip", ""), daemon)
+        click("finder-result-0")
+        error()
+        keys("Escape")
+        count(0, daemon)
+        print("AF26: exact ID, field codes, terminal, cwd, startup notification and GPU", flush=True)
+        show(False)
+        click("finder-category-2")
+        wait_for(lambda: widget("finder-result-0").get("text") == "record saved", daemon)
+        click("finder-result-0")
+        saved = record(["saved"])
+        assert saved["__GLX_VENDOR_LIBRARY_NAME"] is None and saved["DESKTOP_STARTUP_ID"] is None
+        print("AF25: empty, unselected, selected, Launch button and history activation", flush=True)
+        show(True, "old_TIME3")
+        keys("Return")
+        type_in("record 'unfinished")
+        keys("Return")
+        error()
+        type_in("missing-hexface-command")
+        wait_for(lambda: not widget("finder-preview").get("visible"), daemon)
+        keys("Return")
+        error()
+        run(FINDER, "-c", env=dict(os.environ, DESKTOP_STARTUP_ID="retry_TIME4"))
+        text = """AF_VALUE='a b=c' EMPTY= record "two words" "$AF_TEXT" '$AF_TEXT' "" a=b"""
+        type_in(text)
+        wait_for(lambda: widget("run-command").get("text") == text, daemon)
+        keys("Return")
+        item = record(["two words", "two words", "$AF_TEXT", "", "a=b"])
+        assert item["AF_VALUE"] == "a b=c" and item["EMPTY"] == "" and item["DESKTOP_STARTUP_ID"] == "retry_TIME4"
+        assert history.read_text().splitlines() == [text, "record saved"]
+        print("AF28: literal arguments, variable substitution, assignments and malformed quotes", flush=True)
+        show(True, "unused_TIME5")
+        run(FINDER, "-c", env=dict(os.environ, DESKTOP_STARTUP_ID=""))
+        history.rename(root / "old-history")
+        history.mkdir()
+        type_in("record after")
+        wait_for(lambda: widget("run-command").get("text") == "record after" and widget("finder-launch")["sensitive"], daemon)
+        keys("Return")
+        item = record(["after"])
+        assert item["AF_VALUE"] == "parent" and item["DESKTOP_STARTUP_ID"] is None
+        count(0, daemon)
+        print("AF29: inline failure, edit, retry, dismissal, context launch and unwritable history", flush=True)
+        # Share the session bus while using a second private X server.
+        with own("Xvfb", "-displayfd", "1", "-screen", "0", "800x600x24", "-nolisten", "tcp",
+                 stdout=sp.PIPE, text=True) as server:
+            display = ":" + server.stdout.readline().strip()
+            assert display != os.environ["DISPLAY"] and display[1:].isdigit()
+            env = dict(os.environ, DESKTOP_STARTUP_ID="remote_TIME6")
+            remote = root / "remote.json"
+            with own(FINDER, "--display", display, "-c", "--status-file", remote, env=env) as client:
+                def window():
+                    ds = json.loads(remote.read_text())["dialogs"] if remote.exists() else []
+                    return ds and str(ds[0]["id"])
+                xid = wait_for(window, client, daemon)
+                env["DISPLAY"] = display
+                run("xdotool", "windowfocus", "--sync", xid, "type", "record remote", env=env)
+                run("xdotool", "key", "Return", env=env)
+                item = record(["remote"])
+                assert item["DISPLAY"] == display and item["DESKTOP_STARTUP_ID"] == "remote_TIME6", item
+                assert client.wait(timeout=5) == 0
+        run(FINDER, "--display", display, "-c", ok=False)
+        count(0, daemon)
+        show(True, "back_TIME7")
+        type_in('record back "$DISPLAY" "$DESKTOP_STARTUP_ID"')
+        keys("Return")
+        item = record(["back", os.environ["DISPLAY"], "back_TIME7"])
+        assert item["DISPLAY"] == os.environ["DISPLAY"] and item["DESKTOP_STARTUP_ID"] == "back_TIME7"
+        run(FINDER, "-q")
+        assert daemon.wait(timeout=6) == 0
+        print("AF30: replaced and empty startup IDs, two displays and removed display", flush=True)
 
 
 def main():
@@ -774,8 +1045,10 @@ if __name__ == "__main__":
         search(True)
     elif sys.argv[3:] == ["--private", "--catalog"]:
         catalog()
+    elif sys.argv[3:] == ["--private", "--launch"]:
+        launch()
     elif sys.argv[3:] == ["--private"]:
         private()
     else:
-        assert sys.argv[3:] in ([], ["--catalog"], ["--search"], ["--windows"])
+        assert sys.argv[3:] in ([], ["--catalog"], ["--search"], ["--windows"], ["--launch"])
         main()

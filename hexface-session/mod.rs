@@ -7,6 +7,7 @@
 mod accessibility;
 mod agents;
 mod autostart;
+pub(crate) use autostart::LaunchNotification;
 mod autostart_editor;
 pub use autostart_editor::{AutostartEditor, AutostartFields, AutostartObservation};
 mod chooser;

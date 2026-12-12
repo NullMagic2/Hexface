@@ -283,20 +283,31 @@ impl View {
     }
     fn context(self: &Rc<Self>, app: &Rc<App>, widget: &WidgetState, key: &str) -> Result<()> {
         let menu = Menu::new(&app.menus)?;
-        let action = MenuItem::new_with_label(if key.starts_with("/cmd:") {
-            "Copy to entry"
-        } else {
-            "Launch"
-        })?;
-        let weak = Rc::downgrade(self);
-        let parent = Rc::downgrade(app);
-        let target = key.to_owned();
-        action.connect_activate(move |_| {
-            if let (Some(v), Some(app)) = (weak.upgrade(), parent.upgrade()) {
-                app.report(v.activate(&app, &target));
-            }
-        });
-        menu.shell().append(&action)?;
+        let Some(snapshot) = self.snapshot.borrow().clone() else {
+            return Ok(());
+        };
+        let mut actions = vec![("Launch", None)];
+        if let Some(item) = snapshot.items.get(key) {
+            actions.extend(
+                item.entry
+                    .actions
+                    .iter()
+                    .map(|a| (a.name.as_str(), Some(a.id.clone()))),
+            );
+        }
+        for (name, id) in actions {
+            let action = MenuItem::new_with_label(name)?;
+            let weak = Rc::downgrade(self);
+            let parent = Rc::downgrade(app);
+            let target = key.to_owned();
+            let original = snapshot.clone();
+            action.connect_activate(move |_| {
+                if let (Some(v), Some(app)) = (weak.upgrade(), parent.upgrade()) {
+                    app.report(v.queue_launch(&app, &target, original.clone(), id.clone(), false));
+                }
+            });
+            menu.shell().append(&action)?;
+        }
         menu.attach_to_widget(widget, None)?;
         menu.widget().show_all()?;
         menu.popup_at_widget(
@@ -349,9 +360,14 @@ impl View {
         let weak = Rc::downgrade(self);
         let parent = Rc::downgrade(app);
         let target = key.to_owned();
-        widget.connect_specific_event(Event::Enter, move |_| {
+        widget.connect_specific_event(Event::Motion, move |_| {
             if let (Some(v), Some(app)) = (weak.upgrade(), parent.upgrade()) {
-                if let Some(model) = v.snapshot.borrow().as_ref().filter(|m| m.prefs.single) {
+                if let Some(model) = v
+                    .snapshot
+                    .borrow()
+                    .as_ref()
+                    .filter(|m| m.prefs.single && v.choice.borrow().as_ref() != Some(&target))
+                {
                     app.report(v.select(&app, model, Some(target.clone())));
                 }
             }
@@ -456,7 +472,7 @@ impl View {
             let double = last
                 .replace(Some(Instant::now()))
                 .is_some_and(|t| t.elapsed() < Duration::from_millis(400));
-            if single || double || target.starts_with("/cmd:") {
+            if single || double {
                 last.set(None);
                 app.report(view.activate(&app, &target));
             }

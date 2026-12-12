@@ -7,9 +7,10 @@ pub(crate) struct Compact {
     entry: Entry,
     completion: EntryCompletion,
     snapshot: RefCell<Option<Arc<Catalog>>>,
-    execute: Rc<dyn Fn()>,
+    submit: Rc<Cell<bool>>,
     pending: RefCell<Option<String>>,
     dirty: Cell<bool>,
+    edited: Cell<Option<Instant>>,
     native: RefCell<Option<crate::window::WindowNativePopup>>,
     accepting: Cell<bool>,
     provisional: RefCell<Option<(String, String)>>,
@@ -23,7 +24,7 @@ impl Compact {
         app: &Rc<App>,
         window: Window,
         entry: Entry,
-        execute: Rc<dyn Fn()>,
+        submit: Rc<Cell<bool>>,
     ) -> Result<Rc<Self>> {
         let completion = EntryCompletion::new().map_err(report)?;
         completion.set_text_column(Some(0)).map_err(report)?;
@@ -39,9 +40,10 @@ impl Compact {
             entry,
             completion,
             snapshot: Default::default(),
-            execute,
+            submit,
             pending: Default::default(),
             dirty: Cell::new(true),
+            edited: Cell::new(None),
             native: Default::default(),
             accepting: Cell::new(false),
             provisional: Default::default(),
@@ -98,6 +100,7 @@ impl Compact {
         view.entry.editable().connect_text_changed(move |_| {
             if let Some(view) = weak.upgrade() {
                 view.provisional.take();
+                view.edited.set(Some(Instant::now()));
                 view.dirty.set(!view.accepting.replace(false));
             }
         });
@@ -220,7 +223,16 @@ impl Compact {
                 .map_err(report)?;
             self.snapshot.replace(Some(model.clone()));
         }
-        if self.dirty.replace(false) || changed {
+        // Avoid acquiring the popup grab in the middle of a burst of input.
+        // Keep submission independent of the completion delay.
+        let typing = self
+            .edited
+            .get()
+            .is_some_and(|t| t.elapsed() < std::time::Duration::from_millis(120));
+        if changed {
+            self.dirty.set(true);
+        }
+        if !typing && self.dirty.replace(false) {
             if !self.entry.widget().is_focus() || self.entry.editable().text().is_empty() {
                 self.completion.dismiss_popup();
             } else {
@@ -240,7 +252,7 @@ impl Compact {
         self.unmap_hidden(app)?;
         if let Some(command) = self.pending.take() {
             if self.entry.editable().text() == command && model.suggestions.contains(&command) {
-                (self.execute)();
+                self.submit.set(true);
             }
         }
         if let Some(error) = self.completion.take_popup_error() {

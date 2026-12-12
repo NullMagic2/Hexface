@@ -5,9 +5,11 @@
 //! touches widgets. Clicks are validated against a fresh menu before activation.
 
 use super::*;
-use crate::panel_applications::{execute_plan, launch_plan};
+#[path = "../../hex-appfinder/launch.rs"]
+mod launch;
 use finder::catalog::{Catalog, Worker};
 use finder::search;
+use launch::Pending;
 #[path = "../../hex-appfinder/completion.rs"]
 mod completion;
 use completion::Compact;
@@ -124,30 +126,8 @@ impl App {
                 w.widget().destroy();
             }
         })?;
-        let owner = window.downgrade();
-        let weak = Rc::downgrade(self);
-        let command_entry = query.downgrade();
-        let execute = Rc::new(move || {
-            if let (Some(app), Some(command_entry)) = (weak.upgrade(), command_entry.upgrade()) {
-                let result = command_entry
-                    .get_text()
-                    .map_err(|error| error.to_string())
-                    .and_then(|command| {
-                        hex_toolkit::uri_launcher::launch_command_line(
-                            &command,
-                            &UriLaunchEnvironment {
-                                display: Some(app.display.get_name().into()),
-                                parent: None,
-                            },
-                        )
-                        .map_err(|error| error.to_string())
-                    });
-                if let Err(error) = result {
-                    app.error_for(&error, owner.upgrade().as_ref());
-                }
-            }
-        });
-        let compact = Compact::new(self, window.clone(), query.clone(), execute.clone())?;
+        let submit = Rc::new(Cell::new(false));
+        let compact = Compact::new(self, window.clone(), query.clone(), submit.clone())?;
         let view = Rc::new(View {
             window: window.clone(),
             query: query.clone(),
@@ -176,8 +156,9 @@ impl App {
             matches: Default::default(),
             choice: Default::default(),
             dirty: Cell::new(true),
-            submit: Cell::new(false),
-            execute,
+            submit,
+            startup: RefCell::new(startup_id.to_owned()),
+            error: Default::default(),
             snapshot: Default::default(),
             selected: Default::default(),
             categories: Default::default(),
@@ -239,11 +220,6 @@ struct Row {
     slot: WidgetBoxChildId,
     button: Button,
 }
-struct Pending {
-    id: String,
-    original: Arc<Catalog>,
-    reply: mpsc::Receiver<Arc<Catalog>>,
-}
 pub(super) struct View {
     window: Window,
     query: Entry,
@@ -271,11 +247,12 @@ pub(super) struct View {
     selected: RefCell<String>,
     preview: Label,
     launch: Button,
-    execute: Rc<dyn Fn()>,
+    startup: RefCell<String>,
+    error: Cell<bool>,
     matches: RefCell<Vec<String>>,
     choice: RefCell<Option<String>>,
     dirty: Cell<bool>,
-    submit: Cell<bool>,
+    submit: Rc<Cell<bool>>,
     categories: RefCell<Vec<(WidgetBoxChildId, Option<Button>)>>,
     rows: RefCell<BTreeMap<String, Row>>,
     cursor: Cell<usize>,
@@ -291,6 +268,7 @@ impl View {
     // Coalesce edits from typing, IM commits and category changes. The next
     // native pass updates selection, preview, launchability and order together.
     fn filter(&self) {
+        self.clear_error();
         self.dirty.set(true);
         self.submit.set(false);
         self.pending.take();
@@ -321,8 +299,10 @@ impl View {
                 title = key.strip_prefix("/cmd:").unwrap_or_default();
             }
         }
-        self.preview
-            .set_text(title.chars().take(36).collect::<String>())?;
+        if !self.error.get() {
+            self.preview
+                .set_text(title.chars().take(36).collect::<String>())?;
+        }
         let _ = self.query.set_icon_from_icon_name(
             crate::entry::EntryIconPosition::Primary,
             Some(icon.filter(|s| !s.is_empty()).unwrap_or(if id.is_some() {
@@ -415,73 +395,6 @@ impl View {
         drop(buttons);
         self.mark_category(model)
     }
-    fn activate(&self, app: &Rc<App>, key: &str) -> Result<()> {
-        if self.dirty.get() || !self.matches.borrow().iter().any(|id| id == key) {
-            return Ok(());
-        }
-        if let Some(model) = self.snapshot.borrow().as_ref() {
-            self.select(app, model, Some(key.to_owned()))?;
-        }
-        if let Some(command) = key.strip_prefix("/cmd:") {
-            self.query.set_text(command)?;
-            self.query.editable().set_position(None);
-            let _ = self.query.widget().grab_focus();
-        } else if self.pending.borrow().is_none() {
-            if let Some(original) = self.snapshot.borrow().clone() {
-                let worker = app.finder_catalog.borrow();
-                let reply = worker
-                    .as_ref()
-                    .ok_or("Finder catalog unavailable")?
-                    .validate()?;
-                self.pending.replace(Some(Pending {
-                    id: key.into(),
-                    original,
-                    reply,
-                }));
-            }
-        }
-        Ok(())
-    }
-    fn finish_activation(&self, app: &Rc<App>, model: &Arc<Catalog>) {
-        let Some(pending) = self.pending.take() else {
-            return;
-        };
-        match pending.reply.try_recv() {
-            Ok(checked) => {
-                let id = &pending.id;
-
-                if !Arc::ptr_eq(&checked, model)
-                    || self.dirty.get()
-                    || !self.matches.borrow().contains(id)
-                {
-                    return;
-                }
-                let Some(item) = model.items.get(id) else {
-                    return;
-                };
-                if pending
-                    .original
-                    .items
-                    .get(id)
-                    .is_none_or(|old| old.entry != item.entry)
-                {
-                    return;
-                }
-                if let Err(e) = launch_plan(&item.entry, &[], None)
-                    .and_then(|plan| execute_plan(plan, app.display.get_name()))
-                {
-                    app.error_for(&e.to_string(), Some(&self.window));
-                } else if let Err(e) = search::record(id, search::now()) {
-                    eprintln!("Finder usage: {e}");
-                }
-            }
-            Err(mpsc::TryRecvError::Empty) => {
-                self.pending.replace(Some(pending));
-            }
-            Err(_) => (),
-        }
-    }
-
     fn update(self: &Rc<Self>, app: &Rc<App>, model: &Arc<Catalog>) -> Result<()> {
         if self.switch.replace(false) {
             self.mode(app, !self.expanded.get())?;
@@ -497,9 +410,7 @@ impl View {
         }
         if !self.expanded.get() {
             self.compact.update(app, model)?;
-            if self.submit.replace(false) && !self.query.get_text()?.trim().is_empty() {
-                (self.execute)();
-            }
+            self.dispatch_submit(app)?;
             return Ok(());
         }
         if let Some(opening) = self.opening.take() {
@@ -544,15 +455,22 @@ impl View {
             }
         }
         let query = self.query.get_text()?;
+        let initial_results = self.matches.borrow().is_empty();
         if changed || edited || reflow {
             let visible = model.results(&self.selected.borrow(), &query);
             let ids: std::collections::BTreeSet<_> = visible.iter().collect();
-            for (id, row) in self.rows.borrow().iter() {
-                if !ids.contains(id) {
+            let mut rows = self.rows.borrow_mut();
+            let removed: Vec<_> = rows
+                .keys()
+                .filter(|id| !ids.contains(id))
+                .cloned()
+                .collect();
+            for id in removed {
+                if let Some(row) = rows.remove(&id) {
                     if row.button.widget().is_focus() {
                         let _ = self.query.widget().grab_focus();
                     }
-                    row.button.widget().set_visible(false)?;
+                    self.list.remove(row.slot)?;
                 }
             }
             self.matches.replace(visible);
@@ -595,22 +513,17 @@ impl View {
                 .borrow()
                 .clone()
                 .filter(|key| !edited && !reordered && matches.contains(key));
-            let chosen = current.or_else(|| matches.first().filter(|_| !query.is_empty()).cloned());
+            // A refresh can remove the selected ID while leaving a namesake.
+            // Auto-select only for a new query, initial results or explicit reranking.
+            let choose_first = !query.is_empty() && (edited || initial_results || reordered);
+            let chosen = current.or_else(|| matches.first().filter(|_| choose_first).cloned());
             self.select(app, model, chosen)?;
         }
         if end == matches.len() {
             self.restore_focus.take();
         }
         drop(matches);
-        if self.submit.replace(false) {
-            let key = self.choice.borrow().clone();
-            if let Some(key) = key {
-                self.activate(app, &key)?;
-                if key.starts_with("/cmd:") {
-                    (self.execute)();
-                }
-            }
-        }
+        self.dispatch_submit(app)?;
         self.finish_activation(app, model);
         Ok(())
     }

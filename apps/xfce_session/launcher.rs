@@ -453,6 +453,29 @@ impl View {
         let current = self.selected.borrow().clone();
         *self.selected.borrow_mut() =
             model.restore((!current.is_empty()).then_some(current.as_str()));
+        // A saved category or updated count can arrive between press and release.
+        // Preserve the native input windows whenever their bindings still match.
+        if !model.prefs.hidden
+            && self.snapshot.borrow().as_ref().is_some_and(|old| {
+                !old.prefs.hidden
+                    && old
+                        .categories
+                        .iter()
+                        .map(|(n, _)| n)
+                        .eq(model.categories.iter().map(|(n, _)| n))
+            })
+        {
+            for (index, button) in self
+                .categories
+                .borrow()
+                .iter()
+                .filter_map(|(_, b)| b.as_ref())
+                .enumerate()
+            {
+                self.category_icon(app, button, index, model)?;
+            }
+            return self.mark_category(model);
+        }
         let mut buttons = self.categories.borrow_mut();
         if buttons
             .iter()
@@ -606,8 +629,8 @@ impl View {
         }
         if reflow || changed {
             self.layout.replace(Some(layout));
-            self.snapshot.replace(Some(model.clone()));
             self.categories(app, model)?;
+            self.snapshot.replace(Some(model.clone()));
             self.status.widget().set_visible(model.error.is_some())?;
             if model.error.is_some() {
                 self.status

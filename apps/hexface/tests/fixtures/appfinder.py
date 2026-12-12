@@ -1600,8 +1600,10 @@ def integration():
         keys("ctrl+l")
         run("xdotool", "type", "Am")
         wait_for(lambda: widget("finder-result-0"), daemon)
-        run("xfconf-query", "-c", "xsettings", "-p", "/Net/IconThemeName", "-n", "-t", "string", "-s", "hicolor")
-        wait_for(lambda: dialogs()[0].get("finder", {}).get("icon_theme") == "hicolor", daemon)
+        category_id = widget("finder-category-0")["event_window"]["id"]
+        run("xfconf-query", "-c", "xsettings", "-p", "/Net/IconThemeName", "-n", "-t", "string", "-s", "HexfaceFixture")
+        wait_for(lambda: dialogs()[0].get("finder", {}).get("icon_theme") == "HexfaceFixture", daemon)
+        assert widget("finder-category-0")["event_window"]["id"] == category_id
         assert widget("finder-result-0")["access"]["accessible_name"] == name
         assert dialogs()[0]["finder"]["working_space"] == "sRGB"
         assert widget("finder-result-0")["icon"] > 0

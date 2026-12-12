@@ -3,6 +3,12 @@ use hex_power_management::manager::saver;
 use hexface_core::{services::signals::Guard, utils};
 fn main() -> std::process::ExitCode {
     utils::command("hex-screensaver", "[--daemon]", |args| {
+        if args == ["--authenticate"] {
+            return Ok(saver::lock::helper()?);
+        }
+        if args == ["--lock-worker"] {
+            return Ok(saver::lock::run()?);
+        }
         if let [flag, id] = args {
             if flag == "--popsquares" {
                 return Ok(saver::popsquares(id.parse()?)?);

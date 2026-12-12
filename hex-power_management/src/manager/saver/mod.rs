@@ -1,6 +1,7 @@
 //! Independent Xfce screensaver endpoint. Visual activation is not authentication.
 use super::*;
 mod client;
+pub mod lock;
 mod surface;
 mod themes;
 pub use client::command;
@@ -48,6 +49,8 @@ fn introspect() -> String {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Prefs {
+    lock: bool,
+    grace: Option<Duration>,
     enabled: bool,
     auto: bool,
     delay: u32,
@@ -60,6 +63,8 @@ struct Prefs {
 impl Default for Prefs {
     fn default() -> Self {
         Self {
+            lock: true,
+            grace: Some(Duration::ZERO),
             enabled: true,
             auto: true,
             delay: 300000,
@@ -117,6 +122,10 @@ impl Prefs {
         };
         let mode = num("/saver/mode", 0)?;
         Ok(Self {
+            lock: boolean("/lock/enabled")?,
+            grace: boolean("/lock/saver-activation/enabled")?.then_some(Duration::from_secs(
+                num("/lock/saver-activation/delay", 0)?.min(480) as u64 * 60,
+            )),
             enabled: boolean("/saver/enabled")?,
             auto: boolean("/saver/idle-activation/enabled")?,
             delay: if delay == 0 {
@@ -218,6 +227,9 @@ struct Saver {
     blocked: bool,
     idle_supported: bool,
     fullscreen: bool,
+    native: Option<lock::Worker>,
+    attempted: bool,
+    failed: bool,
     delegated: Option<(hexface_core::services::saver::Locker, String)>,
     check_lock: Instant,
     quit: bool,
@@ -250,6 +262,9 @@ impl Saver {
             blocked: false,
             idle_supported: false,
             fullscreen: false,
+            native: None,
+            attempted: false,
+            failed: false,
             delegated: None,
             check_lock: now,
             quit: false,
@@ -328,6 +343,9 @@ impl Saver {
         Ok(())
     }
     fn activate(&mut self, manual: bool) -> io::Result<()> {
+        if self.native.is_some() {
+            return Ok(());
+        }
         if self.active() {
             self.manual |= manual;
             return Ok(());
@@ -340,12 +358,14 @@ impl Saver {
             let _ = surface.show(false);
             return Err(e);
         }
+        self.attempted = false;
+        self.failed = false;
         self.manual = manual;
         self.transition(true)
     }
     fn dismiss(&mut self) -> io::Result<()> {
         self.next_idle = Instant::now() + Duration::from_millis(self.prefs.delay.into());
-        if self.delegated.is_some() {
+        if self.delegated.is_some() || self.native.is_some() {
             return Ok(());
         }
         if let Some(surface) = &mut self.surface {
@@ -361,22 +381,95 @@ impl Saver {
         if self.delegated.is_some() {
             return Ok(());
         }
+        if self.native.is_none() {
+            if !self.valid || !self.prefs.lock {
+                return Err(other("locking unavailable under current policy"));
+            }
+            if lock::installed() {
+                let worker = lock::Worker::start()?;
+                self.native = Some(worker);
+                if let Some(s) = &mut self.surface {
+                    self.jobs.clear(s);
+                }
+            }
+        }
+        if self.native.is_some() {
+            let deadline = Instant::now() + Duration::from_millis(650);
+            loop {
+                self.poll_worker()?;
+                if self.confirmed() {
+                    return Ok(());
+                }
+                if self.native.is_none() {
+                    return Err(other("lock exited before confirmation"));
+                }
+                if Instant::now() >= deadline {
+                    return Err(other("lock confirmation pending"));
+                }
+                std::thread::sleep(Duration::from_millis(10))
+            }
+        }
         // Never call the Xfce name we own and never equate a saver with a lock.
         for provider in [Locker::Cinnamon, Locker::Mate, Locker::Freedesktop] {
             if let Some(id) = owner(&mut self.bus, provider.name())? {
                 if id == self.bus.unique_name() {
                     continue;
                 }
-                self.dismiss()?;
                 let confirmed = provider.lock(&mut self.bus, Duration::from_millis(500))?;
+                self.dismiss()?;
                 self.delegated = Some((provider, confirmed));
                 return self.transition(true);
             }
         }
         Err(other("no independent lock provider"))
     }
+    fn confirmed(&self) -> bool {
+        self.native.as_ref().is_some_and(|w| w.confirmed)
+    }
+    fn lock_state(&self) -> &'static str {
+        if self.confirmed() {
+            "confirmed"
+        } else if self.native.is_some() {
+            "pending"
+        } else if self.delegated.is_some() {
+            "delegated"
+        } else if self.failed {
+            "failed"
+        } else if self.active() {
+            "saver"
+        } else {
+            "inactive"
+        }
+    }
+    fn poll_worker(&mut self) -> io::Result<()> {
+        let Some(w) = self.native.as_mut() else {
+            return Ok(());
+        };
+        match w.poll() {
+            Ok(true) => {
+                self.native = None;
+                self.dismiss()
+            }
+            Ok(false) if w.confirmed => {
+                self.failed = false;
+                if let Some(mut s) = self.surface.take() {
+                    let _ = s.show(false);
+                }
+                self.transition(true)
+            }
+            Ok(false) => Ok(()),
+            Err(e) => {
+                self.native = None;
+                self.failed = true;
+                if self.surface.is_none() {
+                    self.transition(false)?;
+                }
+                Err(e)
+            }
+        }
+    }
     fn visuals(&mut self, cycle: bool) -> io::Result<()> {
-        if !self.active() || self.delegated.is_some() {
+        if !self.active() || self.delegated.is_some() || self.native.is_some() {
             return Ok(());
         }
         let surface = self.surface.as_mut().ok_or_else(|| other("lost display"))?;
@@ -413,12 +506,33 @@ impl Saver {
         {
             self.activate(false)?
         }
+        if self.valid
+            && self.prefs.lock
+            && !self.attempted
+            && self
+                .started
+                .zip(self.prefs.grace)
+                .is_some_and(|(t, g)| t.elapsed() >= g)
+        {
+            self.attempted = true;
+            if let Err(e) = self.lock() {
+                self.failed = self.native.is_none();
+                eprintln!("Saver lock: {e}");
+            }
+        }
         self.visuals(false)
     }
     fn tick(&mut self) -> io::Result<()> {
         let now = Instant::now();
         if now >= self.config_due {
             self.configure()
+        }
+        if self.native.is_some() {
+            self.power_hold(!self.cookies.inhibit.is_empty());
+            if let Err(e) = self.poll_worker() {
+                eprintln!("Lock worker: {e}");
+            }
+            return Ok(());
         }
         if let Some((provider, ref id)) = self.delegated.clone() {
             self.power_hold(!self.cookies.inhibit.is_empty());
@@ -473,6 +587,12 @@ impl Saver {
             ("IdleSupported", B::Bool(self.idle_supported)),
             ("Theme", text(self.jobs.name())),
             ("Jobs", B::U32(self.jobs.count())),
+            (
+                "LockGrace",
+                B::U32(self.prefs.grace.map_or(u32::MAX, |d| d.as_secs() as u32)),
+            ),
+            ("Locked", B::Bool(self.confirmed())),
+            ("LockState", text(self.lock_state())),
             ("Delegated", B::Bool(self.delegated.is_some())),
         ])
     }
@@ -487,7 +607,13 @@ impl Saver {
             ("SetActive", [B::Bool(true)]) => self.activate(true)?,
             ("SetActive", [B::Bool(false)]) | ("SimulateUserActivity", []) => self.dismiss()?,
             ("Cycle", []) => self.visuals(true)?,
-            ("Lock", []) => self.lock()?,
+            ("Lock", []) => {
+                if let Err(e) = self.lock() {
+                    self.failed = self.native.is_none();
+                    return Err(e);
+                }
+            }
+            ("Quit", []) if self.native.is_some() => return Err(other("lock worker active")),
             ("Quit", []) => self.quit = true,
             ("ShowMessage", [B::String(summary), B::String(body), B::String(icon)]) => {
                 if let Some((provider, ref id)) = self.delegated {

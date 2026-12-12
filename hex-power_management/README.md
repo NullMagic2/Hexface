@@ -1,6 +1,6 @@
 # hex-power_management
 
-Hexface brings power policy and screen locking together in one Rust package. A shared view of the two settings channels lets the desktop compare the user’s preferences without rewriting them. The power daemon and visual screensaver run independently. Authentication remains the responsibility of a separate locker.
+Hexface brings power policy and screen locking together in one Rust package. A shared view of the two settings channels lets the desktop compare the user’s preferences without rewriting them. The power daemon and visual screensaver run independently. An optional lock worker owns the display while a short-lived helper handles authentication.
 
 The current library exposes the 42 power settings and 19 screensaver settings named in the upstream headers. `Profile::read` reads both Xfconf channels through `hexface-core` on an explicit bus. `Profile::sleep_lock` reports the two preferences separately. Neither preference confirms that the screen is locked.
 
@@ -27,17 +27,27 @@ On X11 the service uses HexTk’s authenticated connection, XSync idle alarms, R
 gdbus call --session --dest org.xfce.PowerManager --object-path /org/xfce/PowerManager --method org.hexface.Power.Status.GetControls
 ```
 
-Input handling requires an active session and honors the logind delegation settings. A successful logind inhibitor is required when logind is present. The daemon uses the system libsystemd library to receive the inhibitor file descriptor. Lid actions require a fresh close event and a known output layout. Undocking while closed reevaluates the action. The lock option requests the existing screen locker and checks activation. Secure lock confirmation belongs to the separate locker milestones.
+Input handling requires an active session and honors the logind delegation settings. A successful logind inhibitor is required when logind is present. The daemon uses the system libsystemd library to receive the inhibitor file descriptor. Lid actions require a fresh close event and a known output layout. Undocking while closed reevaluates the action. The lock option requests the existing screen locker and checks activation. The sleep and resume integration in M08 still needs to enforce lock confirmation.
 
 ## Visual screensaver
 
-Run `target/debug/hex-screensaver --daemon` only in a dedicated test session. It claims `org.xfce.ScreenSaver` without replacing an existing owner. A blank or animated screen offers **no access protection**. The explicit lock command delegates to an independent locker and fails when none is available. Keep your current locker enabled.
+Run `target/debug/hex-screensaver --daemon` only in a dedicated test session. It claims `org.xfce.ScreenSaver` without replacing an existing owner. A blank or animated screen offers **no access protection**. Without a deployed PAM policy the saver requests an independent lock provider. If none is available the request fails. Keep your current locker enabled.
 
 Use `target/debug/hex-screensaver-command` with `--query`, `--time`, `--activate`, `--deactivate`, `--poke`, `--cycle`, `--lock` or `--exit`. The `--inhibit --application-name Player --reason Playback` command holds a cookie until it exits. Throttling pauses visual jobs separately. The daemon releases each client’s cookies on disconnect.
 
 The saver reads the Xfce idle delay and fullscreen preference. Under Wayland it needs layer shell for display, idle notification for automatic activation and foreign toplevel state for fullscreen detection. The panel or settings client can call `org.hexface.Power.Status.SetPresentation` with a boolean. Both daemons follow the same Xfconf value and keep independent application inhibitors.
 
 The `xfce4-screensaver` channel supports blank (mode 0), random rotation (1) and single theme (2). Select `hexface-popsquares` in `/saver/themes/list` for the bundled Rust visual. X11 saver entries use installed engines and `XSCREENSAVER_WINDOW`. Native Wayland external entries must support output selection through `HEXFACE_SAVER_OUTPUT` and declare `X-Hexface-Wayland=true`. Legacy X11-only themes fall back to black on Wayland. Each output has an independent visual job. Failure, throttling and theme changes leave the underlying blank surface intact.
+
+## Native locking
+
+**Development use only.** The build leaves system authentication and autostart untouched. The native worker requires a root-owned, non-group-writable and non-world-writable `/etc/pam.d/hexface-screensaver`. The [Debian and Ubuntu example](pam/hexface-screensaver) needs administrator review in a disposable session with an independent recovery path. It supports one password challenge for the signed-in account. A stack requiring more prompts can leave the session locked. No real-account or hardware qualification has been performed.
+
+The daemon honors `/lock/enabled` and the `/lock/saver-activation/` settings. Activity during the delay cancels activation. An explicit lock skips the delay. Read `org.hexface.ScreenSaver.Status.GetStatus` on the saver object for `LockState`. Only `confirmed` sets `Locked` for native coverage. A delegated request has its own state. A pending request may finish after the caller times out.
+
+The X11 worker verifies both input grabs and covers one X root, including its RandR monitors. It rejects separate X screens. X11 clients share the server and a killed worker loses its grabs. Wayland requires `ext-session-lock-v1` and a configured surface per output. A failed locker can leave the compositor locked. Hexface never falls back to Xwayland for a Wayland session.
+
+Type to wake the prompt and press Enter to submit. Escape and a minute of inactivity clear the input. Tab moves between controls. F2 toggles the built-in keyboard when enabled. F6 requires a permitted display-manager greeter. F8 requires a permitted logout, expiry of the configured delay and a second confirmation. Only the logout commands `xfce4-session-logout --logout` and `hexface-session-logout --logout` map to a session request. The worker never runs custom shell commands.
 
 ## Source references
 
@@ -54,6 +64,12 @@ python3 tools/xfce_behavior_matrix.py --data reports/hex-power_management-milest
 ```
 
 The integration checks use Python Gio, private buses, temporary settings and simulated power devices. The controls check runs as a normal user with Xvfb, xset, xdotool and a local Wayland protocol fixture. It sets `HEXFACE_POWER_SYSFS` to a temporary device tree, which disables logind brightness writes. Run the ignored `private_compositor` test only under `tools/run_wayland_fixture.py` with its two headless Sway outputs.
+
+The PAM checks use temporary allow and deny policies with synthetic input. The saver integration suite requires an undeployed native PAM policy so it can exercise refusal and delegation. Run the ignored display tests only in fresh private fixtures. Supply paths to Sway and its libraries from the fixture installation.
+
+```sh
+python3 -B hex-power_management/test_lock.py --sway "$SWAY" --library-dir "$SWAY_LIB"
+```
 
 The saver checks use xwd to verify rendering and blank fallback. Add `--countdown` for real fullscreen and idle timing or `--rotate` for a one-minute theme change. For native Wayland run the command with `--wayland` inside `tools/run_wayland_fixture.py` with Sway and grim.
 

@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""PM25–PM30 in a private session. No host bus, display, locker or settings."""
+"""PM25–PM31 in a private session. No host bus, display, locker or settings."""
 from test_services import (Buses,Fixtures,connect,wait,call,owner,set_value,failed,stop,
     INHIBIT,STATUS,XFCONF,PM,GLib,PATHS,SAVER,BIN,V,claim,register,policy)
 import ctypes
@@ -153,6 +153,14 @@ def delegation(buses,bus):
         return V("(b)",(locked[0],))
     register(provider,"/org/freedesktop/ScreenSaver",name,[("Lock",[],[]),("GetActive",[],["b"])],handle)
     claim(provider,name)
+    set_value(bus,"/lock/saver-activation/delay","i",1,SAVER)
+    wait(lambda:status(bus)["LockGrace"]==60)
+    call(bus,SERVICE,"SetActive","b",True)
+    time.sleep(0.25)
+    assert not locked[0] and status(bus)["LockState"]=="saver"
+    call(bus,SERVICE,"SimulateUserActivity")
+    assert status(bus)["LockState"]=="inactive"
+    call(bus,SERVICE,"SetActive","b",True)
     call(bus,SERVICE,"Lock")
     assert locked[0] and status(bus)["Delegated"]
     call(bus,SERVICE,"SetActive","b",False)
@@ -216,6 +224,8 @@ def countdown(buses,bus,wayland):
 
 
 def exercise(buses,wayland):
+    if Path("/etc/pam.d/hexface-screensaver").exists():
+        raise RuntimeError("Use a disposable fixture without a deployed Hexface PAM policy")
     bus,f,daemon=start(buses,wayland)
     try:
         if "--rotate" in sys.argv:

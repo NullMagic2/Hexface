@@ -223,7 +223,7 @@ fn property(w: &mut NativeWire, window: u32, key: u32, kind: u32) -> io::Result<
         .collect()
 }
 impl X {
-    fn open(display: &str) -> io::Result<Self> {
+    pub(super) fn open(display: &str) -> io::Result<Self> {
         let mut w = NativeWire::connect(display)?;
         let idle = XDisplay::open(display)?;
         let atoms = [
@@ -265,7 +265,7 @@ impl X {
             supported: now.is_some(),
         })
     }
-    fn layout(&mut self) -> io::Result<BTreeMap<u32, Rect>> {
+    pub(super) fn layout(&mut self) -> io::Result<BTreeMap<u32, Rect>> {
         let root = self.w.root;
         let mut result = BTreeMap::new();
         if let Some(op) = self.randr {

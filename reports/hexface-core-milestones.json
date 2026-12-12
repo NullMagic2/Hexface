@@ -1311,6 +1311,188 @@
           "text": "pub struct ManagedSessionInstallation {"
         }
       ]
+    },
+    "hexface-core/Cargo.toml": {
+      "path": "hexface-core/Cargo.toml",
+      "sha256": "b50a6fd1cc3a70734445792ad2c829b335e991eb67a24ef525165a65df18728a",
+      "anchors": [
+        {
+          "line": 2,
+          "text": "name = \"hexface-core\""
+        }
+      ]
+    },
+    "hexface-core/src/lib.rs": {
+      "path": "hexface-core/src/lib.rs",
+      "sha256": "66328b4087a91580c63c7a3e49c79e44842c28257140d17b79e08d8fdc8e0198",
+      "anchors": [
+        {
+          "line": 2,
+          "text": "pub mod config;"
+        }
+      ]
+    },
+    "hexface-core/src/utils.rs": {
+      "path": "hexface-core/src/utils.rs",
+      "sha256": "d252d2bc1efed35bb961d9e0c870064ae6912020eed38e202f279a486139b4c6",
+      "anchors": [
+        {
+          "line": 4,
+          "text": "pub fn command("
+        }
+      ]
+    },
+    "hexface-core/src/bin/hexconfd.rs": {
+      "path": "hexface-core/src/bin/hexconfd.rs",
+      "sha256": "f33ec6e4b748af3e35f71fea54eca0f4bafe8edea0ff1a5e75a330965b196839",
+      "anchors": [
+        {
+          "line": 4,
+          "text": "fn main() -> ExitCode {"
+        }
+      ]
+    },
+    "hexface-core/src/bin/hexconf.rs": {
+      "path": "hexface-core/src/bin/hexconf.rs",
+      "sha256": "54df2c3c5f3feb2cb4f4e87502a176c987fe55c3ba08eda8a1eb1baa50796926",
+      "anchors": [
+        {
+          "line": 5,
+          "text": "fn main() -> ExitCode {"
+        },
+        {
+          "line": 18,
+          "text": "let mut client = XfconfChannel::connect_session(channel)?;"
+        }
+      ]
+    },
+    "hexface-core/test_service.py": {
+      "path": "hexface-core/test_service.py",
+      "sha256": "7fb0cf6a492d14e0341f26ccd2fc7b98021c25b0586a19859bb77e726304094a",
+      "anchors": [
+        {
+          "line": 23,
+          "text": "def headless():"
+        },
+        {
+          "line": 130,
+          "text": "def session(provider, expected=None):"
+        },
+        {
+          "line": 56,
+          "text": "def contract(bus):"
+        },
+        {
+          "line": 99,
+          "text": "def interoperability(bus, env):"
+        },
+        {
+          "line": 79,
+          "text": "def values(bus, env):"
+        }
+      ]
+    },
+    "hexface-core/src/config/service.rs": {
+      "path": "hexface-core/src/config/service.rs",
+      "sha256": "18e4e0d367c4c35b1fabbc862937a7918a1449355a59c4804935e8a1862395f4",
+      "anchors": [
+        {
+          "line": 233,
+          "text": "pub fn serve(mut store: impl Store) -> Result<(), Box<dyn std::error::Error>> {"
+        },
+        {
+          "line": 193,
+          "text": "fn lost_name(message: &BusMessage) -> bool {"
+        },
+        {
+          "line": 269,
+          "text": "fn only_the_bus_can_report_our_name_lost() {"
+        },
+        {
+          "line": 83,
+          "text": "fn dispatch(store: &mut impl Store, message: &BusMessage) -> Result<Response, &'static str> {"
+        },
+        {
+          "line": 15,
+          "text": "fn error_name(error: Error) -> &'static str {"
+        },
+        {
+          "line": 26,
+          "text": "fn decode(raw: &B) -> Result<Value, Error> {"
+        },
+        {
+          "line": 49,
+          "text": "fn variant(value: &Value) -> Result<B, Error> {"
+        }
+      ]
+    },
+    "hexface-core/src/config/xfconf.xml": {
+      "path": "hexface-core/src/config/xfconf.xml",
+      "sha256": "e6444b0c39813940e8e2de9beee3146cda1c8e24de08ffcbc57163227078a1b0",
+      "anchors": [
+        {
+          "line": 2,
+          "text": "<interface name=\"org.xfce.Xfconf\">"
+        }
+      ]
+    },
+    "hexface-core/src/config/mod.rs": {
+      "path": "hexface-core/src/config/mod.rs",
+      "sha256": "883d0e84c4de8637c86d8bf67996b361ed9a5e280c03245b4ab26e410cab3678",
+      "anchors": [
+        {
+          "line": 20,
+          "text": "pub enum Scope {"
+        },
+        {
+          "line": 33,
+          "text": "pub fn new(channel: &'a str, path: &'a str, scope: Scope) -> Result<Self, Error> {"
+        },
+        {
+          "line": 77,
+          "text": "pub struct Value {"
+        }
+      ]
+    },
+    "hexface-core/tests/config.rs": {
+      "path": "hexface-core/tests/config.rs",
+      "sha256": "505c756fd6953fdbe3e8e647b96fea215d1f9cf906818c4267a45a0afe897973",
+      "anchors": [
+        {
+          "line": 9,
+          "text": "fn channel_and_path_boundaries() {"
+        },
+        {
+          "line": 46,
+          "text": "fn checked_values() {"
+        },
+        {
+          "line": 85,
+          "text": "fn rejecting_over_budget_replacement_preserves_prior_value() {"
+        },
+        {
+          "line": 62,
+          "text": "fn absent_is_distinct_from_empty_and_zero() {"
+        }
+      ]
+    },
+    "hexface-core/src/config/store.rs": {
+      "path": "hexface-core/src/config/store.rs",
+      "sha256": "bd7cf7709b21b3131e69a8d0d472afae52fa278db1aaf86b345a0622d5a6b696",
+      "anchors": [
+        {
+          "line": 17,
+          "text": "const CHANNEL_BUDGET: usize = 2 * 1024 * 1024;"
+        },
+        {
+          "line": 6,
+          "text": "pub trait Store {"
+        },
+        {
+          "line": 37,
+          "text": "impl Store for MemoryStore {"
+        }
+      ]
     }
   },
   "behaviors": [
@@ -1330,17 +1512,51 @@
           "anchor": 0
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-core/Cargo.toml",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/lib.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/utils.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/bin/hexconfd.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/bin/hexconf.rs",
+          "anchor": 0
+        }
+      ],
       "trigger": "Start either command with help, version or invalid arguments.",
       "expected": "Build the shared library, hexconfd and hexconf from one hexface-core package.",
       "edge_cases": "Help and version must work without a display or session bus.",
-      "rust_plan": "Create one Cargo manifest with config, utils and ui modules. Keep UI initialization out of both commands.",
+      "rust_plan": "The config, utils and ui modules load without a display. hexconf reads a single property. Its full query interface follows in M05.",
       "acceptance": "Build in a clean workspace and run both version commands without DISPLAY or WAYLAND_DISPLAY. Check invalid exits.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/test_service.py",
+          "anchor": 0
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "hextk-extension",
-      "comment": "Build the shared library, hexconfd and hexconf from one hexface-core package."
+      "comment": "One Cargo package builds the library and both headless commands against the installed HexTk SDK.",
+      "validation": {
+        "commands": [
+          "cargo build --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface-core",
+          "/usr/bin/python3 hexface-core/test_service.py target/debug"
+        ],
+        "scope": "HC01–HC06 passed on private buses with temporary profiles, xfconfd, xfconf-query and installed HexTk +hexface7. XML storage and policy start in M02."
+      }
     },
     {
       "id": "HC02",
@@ -1364,18 +1580,43 @@
         {
           "file": "hexface-notifications/service.rs",
           "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/config/service.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/config/service.rs",
+          "anchor": 1
         }
       ],
       "trigger": "Two sessions or activation requests start the daemon together.",
       "expected": "Serve org.xfce.Xfconf on the session bus and leave an existing provider in control.",
       "edge_cases": "Handle name loss and a bus disconnect without a second writer.",
-      "rust_plan": "Claim the well-known name, export /org/xfce/Xfconf and release resources on failure.",
+      "rust_plan": "Request exclusive ownership before dispatch. Only trust NameLost from the bus itself. Drop the connection and store on exit.",
       "acceptance": "Race two processes on a private bus. Verify a single writer and a clean exit after disconnect.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/test_service.py",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-core/src/config/service.rs",
+          "anchor": 2
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Serve org.xfce.Xfconf on the session bus and leave an existing provider in control."
+      "comment": "hexconfd claims the session name without queuing. It exits on name loss or disconnect and leaves other providers alone.",
+      "validation": {
+        "commands": [
+          "cargo build --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface-core",
+          "/usr/bin/python3 hexface-core/test_service.py target/debug"
+        ],
+        "scope": "HC01–HC06 passed on private buses with temporary profiles, xfconfd, xfconf-query and installed HexTk +hexface7. XML storage and policy start in M02."
+      }
     },
     {
       "id": "HC03",
@@ -1403,18 +1644,47 @@
         {
           "file": "src/xfconf.rs",
           "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/config/xfconf.xml",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/config/service.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hexface-core/src/config/service.rs",
+          "anchor": 4
         }
       ],
       "trigger": "An existing Xfce application calls the new provider.",
       "expected": "Preserve the signatures of all seven methods and both property signals.",
       "edge_cases": "Reject unknown methods and wrong argument types without stopping the service.",
-      "rust_plan": "Dispatch the upstream XML interface and map failures to named Xfconf errors.",
+      "rust_plan": "Introspection describes the Xfconf interface. The dispatcher checks signatures and maps errors before returning replies and change signals.",
       "acceptance": "Compare introspection and error names with xfconfd, then send a valid call after a malformed one.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/test_service.py",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-core/test_service.py",
+          "anchor": 3
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Preserve the signatures of all seven methods and both property signals."
+      "comment": "The daemon exports all seven methods and both signals. Bad requests return named errors without stopping the service.",
+      "validation": {
+        "commands": [
+          "cargo build --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface-core",
+          "/usr/bin/python3 hexface-core/test_service.py target/debug"
+        ],
+        "scope": "HC01–HC06 passed on private buses with temporary profiles, xfconfd, xfconf-query and installed HexTk +hexface7. XML storage and policy start in M02."
+      }
     },
     {
       "id": "HC04",
@@ -1434,17 +1704,43 @@
           "anchor": 1
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-core/src/config/mod.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/config/mod.rs",
+          "anchor": 1
+        }
+      ],
       "trigger": "A client supplies a channel, base path or property.",
       "expected": "Validate channel names and property paths before accessing storage.",
       "edge_cases": "Root is valid for some tree operations. Empty segments and trailing separators need separate checks.",
-      "rust_plan": "Use one validator with rules for named properties, bases and recursive resets.",
+      "rust_plan": "Key checks ASCII names, separators and length limits before storage. The bus adapter distinguishes empty arguments from other syntax errors.",
       "acceptance": "Compare empty, root, nested, double slash, trailing slash and invalid character cases with upstream.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/tests/config.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/test_service.py",
+          "anchor": 2
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Validate channel names and property paths before accessing storage."
+      "comment": "Shared validation checks channel characters, property segments and the separate root rules for reads and resets.",
+      "validation": {
+        "commands": [
+          "cargo build --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface-core",
+          "/usr/bin/python3 hexface-core/test_service.py target/debug"
+        ],
+        "scope": "HC01–HC06 passed on private buses with temporary profiles, xfconfd, xfconf-query and installed HexTk +hexface7. XML storage and policy start in M02."
+      }
     },
     {
       "id": "HC05",
@@ -1472,18 +1768,55 @@
         {
           "file": "src/xfconf.rs",
           "anchor": 1
+        },
+        {
+          "file": "hexface-core/src/config/mod.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-core/src/config/service.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hexface-core/src/config/service.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hexface-core/src/config/store.rs",
+          "anchor": 0
         }
       ],
       "trigger": "An application sends or receives a D-Bus variant.",
       "expected": "Keep integer widths, booleans, strings, doubles and array elements intact across calls.",
       "edge_cases": "Detect overflow, invalid variants and unsupported nesting before mutation.",
-      "rust_plan": "Define a checked value model with lossless wire conversions and explicit resource limits.",
+      "rust_plan": "HexTk checks typed values. Core preserves string vectors separately, limits array elements to basic types and bounds channel and service memory.",
       "acceptance": "Round-trip each supported type, numeric extremes, empty arrays and mixed values through both clients.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/test_service.py",
+          "anchor": 4
+        },
+        {
+          "file": "hexface-core/tests/config.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-core/tests/config.rs",
+          "anchor": 2
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Keep integer widths, booleans, strings, doubles and array elements intact across calls."
+      "comment": "Scalar widths, mixed arrays and string vectors survive round trips. Invalid or oversized writes preserve the old value.",
+      "validation": {
+        "commands": [
+          "cargo build --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface-core",
+          "/usr/bin/python3 hexface-core/test_service.py target/debug"
+        ],
+        "scope": "HC01–HC06 passed on private buses with temporary profiles, xfconfd, xfconf-query and installed HexTk +hexface7. XML storage and policy start in M02."
+      }
     },
     {
       "id": "HC06",
@@ -1512,18 +1845,47 @@
         {
           "file": "src/xfconf.rs",
           "anchor": 2
+        },
+        {
+          "file": "hexface-core/src/config/store.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-core/src/config/store.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-core/src/bin/hexconf.rs",
+          "anchor": 1
         }
       ],
       "trigger": "Two clients share a channel on a private bus.",
       "expected": "Allow existing clients to set a value, read it back and check whether it exists.",
       "edge_cases": "Distinguish an absent property from false, zero or an empty string.",
-      "rust_plan": "Start with a replaceable in-memory store and keep business logic independent of transport.",
+      "rust_plan": "The Store interface separates configuration operations from D-Bus. MemoryStore supports reads, writes, existence checks and subtree operations without persistence.",
       "acceptance": "Use xfconf-query to create a key, read it from HexTk and check PropertyExists for a missing sibling.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/test_service.py",
+          "anchor": 3
+        },
+        {
+          "file": "hexface-core/tests/config.rs",
+          "anchor": 3
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Allow existing clients to set a value, read it back and check whether it exists."
+      "comment": "Clients share a temporary store. Missing keys remain distinct from false, zero and empty values. Data expires on exit.",
+      "validation": {
+        "commands": [
+          "cargo build --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface-core",
+          "/usr/bin/python3 hexface-core/test_service.py target/debug"
+        ],
+        "scope": "HC01–HC06 passed on private buses with temporary profiles, xfconfd, xfconf-query and installed HexTk +hexface7. XML storage and policy start in M02."
+      }
     },
     {
       "id": "HC07",
@@ -3492,11 +3854,11 @@
   "presentation": {
     "title": "hexface-core milestone report",
     "browser_title": "hexface-core · U05 milestones",
-    "subtitle": "Plan the shared Rust package for configuration, desktop utilities and HexTk controls. Start with a private configuration service and finish with reversible deployment.",
+    "subtitle": "The private configuration service is ready for client development. Next, load persistent channels, defaults and locks before switching providers.",
     "summary_heading": "Implementation by milestone",
     "section_label": "Milestone",
     "search_placeholder": "Try HC01, property locks, shortcuts, rollback…",
-    "scoring_note": "60 goals across 10 milestones. Reusable code is linked under Details. Only implementation in Core counts toward progress.",
+    "scoring_note": "6 of 60 goals complete across 10 milestones. M01 uses temporary storage. Testing and source discovery earn no implementation credit.",
     "focus_cards": [
       {
         "area": "M01 · Configuration service and D-Bus",
@@ -3515,7 +3877,7 @@
   "guidance": {
     "Package layout and first deliverable": [
       "Use one hexface-core Cargo package with the hexface_core library and two commands. The config, utils and ui modules share one compatibility policy.",
-      "Start with HC01–HC06. Run hexconfd on a private session bus with a temporary profile. Use the original xfconf-query client for the first read and write.",
+      "Run hexface-core/test_service.py on an isolated bus to compare providers. Continue with HC07–HC12 for storage, defaults and locks.",
       "Keep the current provider available until storage, policy and rollback work. The first milestone uses an in-memory store."
     ],
     "What can be reused": [
@@ -3534,12 +3896,17 @@
   },
   "validation_summary": {
     "date": "2026-12-12",
-    "scope": "Archive, source anchor and report validation only. Core behavior checks await implementation.",
+    "scope": "HC01–HC06 passed on private buses with temporary profiles, xfconfd, xfconf-query and installed HexTk +hexface7. XML storage and policy start in M02.",
     "testing_counts": false,
     "implementation_credit_from_validation": 0,
-    "passed_scenarios": 0,
+    "passed_scenarios": 6,
     "failed_scenarios": 0,
-    "suites": {},
-    "checks": []
+    "suites": {
+      "M01": 6
+    },
+    "checks": [
+      "Headless startup, competing providers, disconnect and Xfconf introspection.",
+      "Name and value boundaries, wire errors, cross-client reads, writes and signals."
+    ]
   }
 }

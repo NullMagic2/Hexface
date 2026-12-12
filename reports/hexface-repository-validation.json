@@ -2,12 +2,12 @@
   "schema_version": 1,
   "date": "2026-12-12",
   "repository": "https://github.com/NullMagic2/Hexface",
-  "workspace": "Root Cargo workspace; one application package at apps/hexface",
+  "workspace": "Root Cargo workspace with apps/hexface and hexface-core",
   "session_component": "hexface-session/",
   "sdk": {
     "manifest": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/Cargo.toml",
     "manifest_sha256": "29f6589695e57e9e25b0b3d12b023a2ff1b11326953d471c88f1f90c85aaec38",
-    "dependencies": "All Cargo dependency sources resolve within the installed /usr/share/hextk/rust-vendor directory; no toolkit workspace substitution or new dependency",
+    "dependencies": "Both local packages resolve external Rust dependencies from the installed /usr/share/hextk/rust-vendor directory.",
     "initial_unchanged_source_files_verified": 300
   },
   "build": {
@@ -45,7 +45,7 @@
     "session_percent": 100,
     "overview_contracts_implemented": 92,
     "overview_contracts_total": 96,
-    "overview_percent": 95.8,
+    "overview_percent": 96.4,
     "source_discovery_completed": [
       "U01",
       "U02",
@@ -59,8 +59,8 @@
       "U08"
     ],
     "source_discovery_percent": 62.5,
-    "component_matrix_implementation_percent": 50,
-    "overview_contracts_partial": 0
+    "component_matrix_implementation_percent": 56.25,
+    "overview_contracts_partial": 1
   },
   "limits": [
     "External Wayland compositors support managed native desktop sessions. The full Hexface panel and XSMP session manager require X11.",
@@ -466,8 +466,20 @@
       "source_files_verified": 927,
       "planned_contracts": 60,
       "milestones": 10,
-      "implementation_percent": 0,
-      "scope": "Archive, source anchor and report validation only. Core behavior checks await implementation."
+      "implementation_percent": 10,
+      "scope": "HC01–HC06 passed on private buses with temporary profiles, xfconfd, xfconf-query and installed HexTk +hexface7. XML storage and policy start in M02.",
+      "implemented_contracts": 6,
+      "commands": [
+        "cargo build --offline --locked -p hexface-core",
+        "cargo test --offline --locked -p hexface-core",
+        "/usr/bin/python3 hexface-core/test_service.py target/debug"
+      ],
+      "source_commit": "be8ec437a6bbb2ea4e57c48c4fd0aca7d4c3a1dc",
+      "cargo_lock_sha256": "24cdecc4fe89eabdc9ae54c9be9e2cc7a46f15a1099b04303ce7c0158a0facad",
+      "binaries": {
+        "hexconf": "ce2eecea3b2bb5f814f3fe7a6adfc987fd80ea4b42ace5105fc7ed922fdd57a8",
+        "hexconfd": "f14442005d00a22d328fc650ad9288fdbf7d707437e5861e1d1f1f5c874b6662"
+      }
     }
   },
   "historical_validation_note": "The original build hashes, 354 development acceptance passes and 22 relocation checks below predate the native menu/UI follow-up. They were not all rerun for that follow-up; current scoped checks are recorded separately."

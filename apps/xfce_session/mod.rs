@@ -29,6 +29,7 @@ mod scaling_settings;
 mod settings_access;
 mod settings_dashboard;
 mod shell;
+pub use shell::indicator::launch_notification_settings;
 mod workspaces;
 
 use hex_toolkit::application::ApplicationRuntime;

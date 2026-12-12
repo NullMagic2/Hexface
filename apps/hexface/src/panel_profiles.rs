@@ -979,6 +979,7 @@ fn import_xml(
                     }
                     clock.validate()?;
                 }
+                PluginSettings::Notifications => (),
                 PluginSettings::Tray(tray) => {
                     if let Some(v) = settings.number(&format!("{key}/icon-size"))? {
                         tray.icon_size = v;

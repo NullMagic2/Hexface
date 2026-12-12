@@ -66,6 +66,7 @@ impl ClockHost {
 }
 
 struct Running {
+    kind: String,
     host: NativePluginHost,
     configuration: PluginConfiguration,
     settings: PluginSettings,
@@ -148,7 +149,11 @@ impl Extensions {
                 ),
             );
         }
-        self.running.retain(|id, _| desired.contains_key(id));
+        self.running.retain(|id, worker| {
+            desired
+                .get(id)
+                .is_some_and(|(item, _)| item.kind == worker.kind)
+        });
         for (id, (item, configuration)) in desired {
             if let Some(running) = self.running.get_mut(&id) {
                 if running.configuration != configuration {
@@ -169,6 +174,7 @@ impl Extensions {
                 self.running.insert(
                     id,
                     Running {
+                        kind: item.kind.clone(),
                         host,
                         configuration,
                         settings: item.settings.clone(),
@@ -282,6 +288,12 @@ impl App {
         hex_toolkit::native_plugins::encode_event_value(value)
             .map_err(|e| hex_toolkit::desktop_panel::PanelError::invalid(e.to_string()))?;
         if name == "popup" && matches!(value, BusValue::Bool(false)) {
+            if let Some(item) = records.iter().find(|i| {
+                (plugin == i.kind || plugin == format!("{}-{}", i.kind, i.id))
+                    && matches!(i.settings, PluginSettings::Notifications)
+            }) {
+                return self.popup_indicator(item.id);
+            }
             if let Some(item) = records.iter().find(|i| {
                 (plugin == i.kind || plugin == format!("{}-{}", i.kind, i.id))
                     && matches!(
@@ -509,6 +521,9 @@ impl App {
             .find(|item| item.id == id)
             .cloned()
             .ok_or("plugin instance disappeared")?;
+        if item.settings == PluginSettings::Notifications {
+            return self.indicator_preferences(id);
+        }
         let root = column();
         let status = Label::new("Changes apply to this plugin instance only.");
         status.set_line_wrap(true)?;
@@ -764,7 +779,9 @@ impl App {
                     add(&root, OwnedWidget::new(button), false)?;
                 }
             }
-            PluginSettings::Unavailable(_) => return Err("this plugin is unavailable".into()),
+            PluginSettings::Notifications | PluginSettings::Unavailable(_) => {
+                return Err("this plugin is unavailable".into());
+            }
         }
         window.widget().show_all()?;
         Ok(())

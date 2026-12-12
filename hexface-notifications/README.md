@@ -12,6 +12,7 @@ target/debug/hexface-notifications --version
 /usr/bin/python3 hexface-notifications/test_service.py target/debug/hexface-notifications
 /usr/bin/python3 hexface-notifications/test_lifetime.py target/debug/hexface-notifications
 /usr/bin/python3 hexface-notifications/test_history.py target/debug/hexface-notifications
+/usr/bin/python3 hexface-notifications/test_indicator.py target/debug/hexface-notifications
 ```
 
 Run `target/debug/hexface-notifications` or `target/debug/hextk-desktop-session --notifications` in a selected session. Use `--display DISPLAY` to select X11 explicitly. Starting the provider can replace a daemon that allows replacement. A Wayland-only display needs the native overlay planned for NT48.
@@ -35,6 +36,14 @@ The default lifetime is ten seconds. Set `/expire-timeout` in seconds or disable
 Enable `/notification-log` and set `/log-level` to `always` to keep ordinary alerts. History can include the original text even when the bubble hides it. Transient notices and senders in `/applications/excluded-from-log` are excluded. Dismissing an alert marks its entry read. Expiration leaves it unread.
 
 The service uses `$XDG_CACHE_HOME/xfce4/notifyd/log.sqlite` with the usual `~/.cache` fallback. It imports legacy logs and preserves an archive. Use `/log-max-size` and `/log-max-size-enabled` to control retention. The [log interface](private.xml) supports paging, unread checks, changes and deletion on `/org/xfce/Notifyd`. Request smaller pages if a reply exceeds 3 MiB. A full 32-job queue or unavailable database can skip history writes while alerts continue to appear.
+
+## Add the panel indicator
+
+In Panel Items, add **Notifications**. Click the bell for recent notifications or middle-click it to toggle Do Not Disturb. Multiple indicators follow the same Xfconf preferences. **Configure** in Panel Items works even when the bell is hidden.
+
+In **Indicator preferences**, choose the history icon size, a limit of 0 for unlimited paging or 1–100 entries, and whether to show only unread or current-day entries. The default policy marks all entries read on opening. Choose **Mark displayed entries read** to limit this to the visible page, or leave read status unchanged. Clearing asks for confirmation unless you turn it off.
+
+The settings command tries `hexface-notifications-settings` and falls back to the installed `xfce4-notifyd-config` while M06 is pending. The panel remains usable when the notification daemon is offline.
 
 ## Activate in a dedicated Hexface session
 

@@ -18,7 +18,7 @@ impl App {
         serde_json::json!({"generation":self.plugin_menu_generation.get(),"open":menus.iter().any(|m|m.widget().get_mapped()),"selected":menus.iter().filter(|m|m.widget().get_mapped()).find_map(|m|m.shell().get_selected_item().and_then(|i|i.get_label().ok().flatten()))})
     }
 
-    fn menu_current(&self, id: u64, settings: &PluginSettings) -> Result<bool> {
+    pub(super) fn menu_current(&self, id: u64, settings: &PluginSettings) -> Result<bool> {
         let registry = PanelPluginRegistry::load(&PanelPluginRegistry::path_for(&self.config))?;
         let Some(item) = registry
             .instances

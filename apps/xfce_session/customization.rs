@@ -176,6 +176,7 @@ impl ItembarView {
             .iter()
             .filter(|p| match &p.settings {
                 PluginSettings::Clock(_)
+                | PluginSettings::Notifications
                 | PluginSettings::Tray(_)
                 | PluginSettings::Directory(_)
                 | PluginSettings::Windows(_) => true,

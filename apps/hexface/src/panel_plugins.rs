@@ -110,6 +110,12 @@ pub const PLUGIN_CATALOG: &[PluginDescriptor] = &[
         availability: PluginAvailability::Managed,
     },
     PluginDescriptor {
+        kind: "notification-plugin",
+        name: "Notifications",
+        description: "Recent notifications, unread status and Do Not Disturb",
+        availability: PluginAvailability::Managed,
+    },
+    PluginDescriptor {
         kind: "systray",
         name: "Status Tray",
         description: "XEmbed system tray and StatusNotifier host",
@@ -511,6 +517,8 @@ impl TraySettings {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum PluginSettings {
+    /// The indicator shares xfce4-notifyd channel preferences across instances.
+    Notifications,
     Clock(ClockSettings),
     Tray(TraySettings),
     Directory(crate::panel_menus::DirectorySettings),
@@ -523,6 +531,7 @@ impl PluginSettings {
     pub fn defaults(kind: &str) -> io::Result<Self> {
         match kind {
             "clock" => Ok(Self::Clock(ClockSettings::default())),
+            "notification-plugin" => Ok(Self::Notifications),
             "systray" => Ok(Self::Tray(TraySettings::default())),
             "directorymenu" => Ok(Self::Directory(
                 crate::panel_menus::DirectorySettings::default(),
@@ -537,6 +546,7 @@ impl PluginSettings {
     pub fn value(&self) -> Value {
         match self {
             Self::Clock(settings) => settings.value(),
+            Self::Notifications => json!({}),
             Self::Tray(settings) => settings.value(),
             Self::Directory(settings) => settings.value(),
             Self::Windows(settings) => settings.value(),
@@ -548,6 +558,9 @@ impl PluginSettings {
     }
     pub fn parse(kind: &str, value: &Value) -> io::Result<Self> {
         match kind {
+            "notification-plugin" if value.as_object().is_some_and(|v| v.is_empty()) => {
+                Ok(Self::Notifications)
+            }
             "directorymenu" | "windowmenu"
                 if value
                     .as_object()
@@ -650,7 +663,7 @@ impl PluginSettings {
             Self::Clock(settings) => settings.validate(),
             Self::Tray(settings) => settings.validate(),
             Self::Directory(settings) => settings.validate(),
-            Self::Windows(_) => Ok(()),
+            Self::Windows(_) | Self::Notifications => Ok(()),
             Self::Separator(settings) if settings.size > 0 && settings.size <= MAX_SPACER_SIZE => {
                 Ok(())
             }
@@ -971,6 +984,7 @@ impl PanelPluginRegistry {
             (&settings, instance.kind.as_str()),
             (PluginSettings::Clock(_), "clock")
                 | (PluginSettings::Separator(_), "separator")
+                | (PluginSettings::Notifications, "notification-plugin")
                 | (PluginSettings::Tray(_), "systray")
                 | (PluginSettings::Directory(_), "directorymenu")
                 | (PluginSettings::Windows(_), "windowmenu")

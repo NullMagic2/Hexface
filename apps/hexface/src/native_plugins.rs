@@ -420,7 +420,7 @@ fn record_failure(
 pub fn supported(kind: &str) -> bool {
     matches!(
         kind,
-        "clock" | "separator" | "systray" | "directorymenu" | "windowmenu"
+        "clock" | "separator" | "systray" | "directorymenu" | "windowmenu" | "notification-plugin"
     )
 }
 
@@ -497,6 +497,7 @@ pub fn run_child(kind: &str) -> io::Result<()> {
                 }
                 SeparatorStyle::Line => "│".into(),
             },
+            PluginSettings::Notifications => "Notifications".into(),
             PluginSettings::Tray(_) => "Tray".into(),
             PluginSettings::Directory(_) => "Directories".into(),
             PluginSettings::Windows(_) => "Windows".into(),

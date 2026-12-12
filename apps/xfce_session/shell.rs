@@ -13,6 +13,8 @@ use hex_toolkit::grid::{GridAttachment, GridChildId};
 use hex_toolkit::menu_button::MenuButton;
 #[path = "application_panel.rs"]
 mod application_panel;
+#[path = "../../hexface-notifications/indicator/mod.rs"]
+pub(super) mod indicator;
 #[path = "navigation.rs"]
 mod navigation;
 #[path = "tasks.rs"]
@@ -63,6 +65,7 @@ pub(super) struct OutputSurfaces {
     placement: Option<PanelPlacement>,
     plugin_views: Vec<plugins::PluginView>,
     plugin_buttons: BTreeMap<u64, Button>,
+    indicators: BTreeMap<u64, Rc<indicator::Indicator>>,
     tray_view: tray::TrayView,
     spacer: Label,
     panel_height: i32,
@@ -281,6 +284,7 @@ impl OutputSurfaces {
             placement: None,
             plugin_views: Vec::new(),
             plugin_buttons: BTreeMap::new(),
+            indicators: BTreeMap::new(),
             tray_view: Default::default(),
             spacer,
             panel_height: 0,
@@ -494,6 +498,7 @@ impl OutputSurfaces {
                     || self.menus.iter().any(|m| m.widget().get_mapped())
                     || self.applications_view.menu_open()
                     || self.tray_view.menu_open()
+                    || self.indicators.values().any(|i| i.is_open())
                     || app
                         .plugin_menus
                         .borrow()
@@ -641,6 +646,7 @@ impl OutputSurfaces {
         self.tray_view.detach_roots()?;
         clear(&self.plugins_box)?;
         self.plugin_buttons.clear();
+        self.indicators.clear();
         let mut expand = false;
         for view in &views {
             let acknowledged = view.label.is_some();
@@ -689,6 +695,11 @@ impl OutputSurfaces {
                     })?;
                     self.plugin_buttons.insert(view.id, button.clone());
                     add(&self.plugins_box, OwnedWidget::new(button), false)?;
+                }
+                PluginSettings::Notifications => {
+                    let indicator = indicator::Indicator::new(app, view.id)?;
+                    add(&self.plugins_box, OwnedWidget::new(indicator.button.clone()), false)?;
+                    self.indicators.insert(view.id, indicator);
                 }
                 PluginSettings::Tray(_) => {
                     let root = self.tray_view.root(view.id)?;
@@ -906,6 +917,7 @@ impl App {
                 surface.refresh_files(self)?;
                 surface.prepare_tray_retirement(self);
                 surface.refresh_customization(self)?;
+                surface.refresh_indicators(self)?;
                 surface.refresh_tray(self)?;
                 surface.refresh_visibility(self, &observation)?;
                 Ok(())
@@ -947,7 +959,7 @@ impl App {
                     let widget=child.widget_state();let bounds=widget.allocation();
                     serde_json::json!({"name":widget.get_name().to_string(),"bounds":[bounds.x,bounds.y,bounds.width,bounds.height]})
                 }).collect();
-                serde_json::json!({"output": name,"bound_output":surface.placement.as_ref().map(|p|&p.output),"panel_bounds":surface.placement.as_ref().map(|p|[p.bounds.x(),p.bounds.y(),i64::from(p.bounds.width()),i64::from(p.bounds.height())]),"layout":surface.layout.as_ref().map(PanelLayout::value),"customization":surface.itembar.status(),"visibility":{"shown":surface.visibility.shown(),"phase":surface.visibility.phase(),"generation":surface.visibility.generation()},"reveal":surface.reveal.as_ref().and_then(window),"reservation":surface.reservation,"reveal_bounds":surface.reveal_geometry.map(|b|[b.x(),b.y(),i64::from(b.width()),i64::from(b.height())]),"sections":surface.sections.iter().map(|(w,_)|{let b=w.widget_state().allocation();let (x,y)=surface.panel.as_ref().and_then(|panel|w.widget_state().translate_coordinates(&panel.widget(),0,0).ok().flatten()).unwrap_or((b.x,b.y));serde_json::json!([x,y,b.width,b.height])}).collect::<Vec<_>>(), "applications":surface.applications_view.status(&surface.application_menu),"tray":surface.tray_view.status(surface.panel.as_ref()),"navigation":surface.navigation.status(surface.panel.as_ref()),"task_policy":surface.task_view.status(surface.panel.as_ref()),"task_buttons":surface.task_buttons.iter().map(|(id,button)|{let w=button.widget();let b=w.allocation();let (x,y)=surface.panel.as_ref().and_then(|p|w.translate_coordinates(&p.widget(),0,0).ok().flatten()).unwrap_or((b.x,b.y));serde_json::json!({"id":id,"caption":button.label(),"bounds":[x,y,b.width,b.height]})}).collect::<Vec<_>>(), "panel": panel, "desktop": surface.desktop.as_ref().and_then(window),"plugins":plugins})
+                serde_json::json!({"output": name,"bound_output":surface.placement.as_ref().map(|p|&p.output),"panel_bounds":surface.placement.as_ref().map(|p|[p.bounds.x(),p.bounds.y(),i64::from(p.bounds.width()),i64::from(p.bounds.height())]),"layout":surface.layout.as_ref().map(PanelLayout::value),"customization":surface.itembar.status(),"visibility":{"shown":surface.visibility.shown(),"phase":surface.visibility.phase(),"generation":surface.visibility.generation()},"reveal":surface.reveal.as_ref().and_then(window),"reservation":surface.reservation,"reveal_bounds":surface.reveal_geometry.map(|b|[b.x(),b.y(),i64::from(b.width()),i64::from(b.height())]),"sections":surface.sections.iter().map(|(w,_)|{let b=w.widget_state().allocation();let (x,y)=surface.panel.as_ref().and_then(|panel|w.widget_state().translate_coordinates(&panel.widget(),0,0).ok().flatten()).unwrap_or((b.x,b.y));serde_json::json!([x,y,b.width,b.height])}).collect::<Vec<_>>(), "applications":surface.applications_view.status(&surface.application_menu),"notifications":surface.indicator_status(),"tray":surface.tray_view.status(surface.panel.as_ref()),"navigation":surface.navigation.status(surface.panel.as_ref()),"task_policy":surface.task_view.status(surface.panel.as_ref()),"task_buttons":surface.task_buttons.iter().map(|(id,button)|{let w=button.widget();let b=w.allocation();let (x,y)=surface.panel.as_ref().and_then(|p|w.translate_coordinates(&p.widget(),0,0).ok().flatten()).unwrap_or((b.x,b.y));serde_json::json!({"id":id,"caption":button.label(),"bounds":[x,y,b.width,b.height]})}).collect::<Vec<_>>(), "panel": panel, "desktop": surface.desktop.as_ref().and_then(window),"plugins":plugins})
             }).collect();
             let record = serde_json::to_vec_pretty(
                 &serde_json::json!({"version": 1, "pid":std::process::id(), "panel_owner":self.panel_service.as_ref().map(|service| service.owner()),"profile_editor_pid":self.profile_editor.borrow().as_ref().map(|p|p.pid()), "role":self.role, "color_policy":self.color.snapshot().summary(), "components":windows, "extensions":self.extensions.borrow().status(),"plugin_diagnostics":self.extensions.borrow().diagnostics(),"tray":self.tray_status(),"clock":self.clock.borrow().status(),"auxiliary_menus":self.auxiliary_menu_status(),

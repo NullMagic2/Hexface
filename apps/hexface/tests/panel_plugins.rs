@@ -333,3 +333,25 @@ fn invalid_clock_preferences_and_timezone_paths_are_rejected() {
         .is_ok()
     );
 }
+
+#[test]
+fn notification_indicator_is_managed_and_instances_survive_restart() {
+    let kind = "notification-plugin";
+    assert_eq!(
+        descriptor(kind).unwrap().availability,
+        PluginAvailability::Managed
+    );
+    assert!(hexface::native_plugins::supported(kind));
+    let dir = Directory::new();
+    let path = dir.0.join("plugins.json");
+    let mut registry = PanelPluginRegistry::default();
+    let first = registry.add("one", kind).unwrap();
+    let second = registry.add("one", kind).unwrap();
+    assert_ne!(first, second);
+    registry.save(&path).unwrap();
+    let mut loaded = PanelPluginRegistry::load(&path).unwrap();
+    assert_eq!(loaded.instances, registry.instances);
+    loaded.remove(first).unwrap();
+    assert_eq!(loaded.instances[0].id, second);
+    assert_eq!(loaded.instances[0].settings, PluginSettings::Notifications);
+}

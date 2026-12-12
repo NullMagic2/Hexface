@@ -104,15 +104,12 @@
   },
   "current_implementation": {
     "contracts_total": 48,
-    "implemented": 12,
-    "partial": 15,
-    "gap": 21,
-    "implementation_percent": 40.625,
+    "implemented": 18,
+    "partial": 12,
+    "gap": 18,
+    "implementation_percent": 50.0,
     "testing_counts": false,
     "partial_contracts": [
-      "AF13",
-      "AF15",
-      "AF17",
       "AF19",
       "AF21",
       "AF24",
@@ -140,10 +137,16 @@
       "AF09",
       "AF10",
       "AF11",
-      "AF12"
+      "AF12",
+      "AF13",
+      "AF14",
+      "AF15",
+      "AF16",
+      "AF17",
+      "AF18"
     ],
     "entry_point": "hex-appfinder/main.rs",
-    "implementation_commit": "a9b3fdf31c5cc73d53ff15758843b796b4da3469"
+    "implementation_commit": "288ce8b3a7df89902e0452b83048e96963b7bad2"
   },
   "implementation_credit_from_source_acquisition_or_testing": 0,
   "files": [

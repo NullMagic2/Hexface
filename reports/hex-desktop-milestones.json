@@ -37,11 +37,11 @@
   "evidence": {
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "e3424b8c8b30bccb85c8c96fd3807e13ab10691f3fc3a6621cdb10b690aad458",
+      "sha256": "346a4e17552ab2e0d6683a12b42653bbfa1000dc4e2edeaf784c3b43e0fae628",
       "anchors": [
         {
           "text": "fn surface(",
-          "line": 1120
+          "line": 1127
         },
         {
           "text": "fn refresh_files(",
@@ -4877,15 +4877,15 @@
     },
     "apps/hexface/src/panel_applications.rs": {
       "path": "apps/hexface/src/panel_applications.rs",
-      "sha256": "dc391a299a507a7aeabcccda2d4d381ef47892a30f4cff466dff58ef1d55b6e2",
+      "sha256": "5597cce855d10a3ec150802badccd7c97d08a766cade06d05b170f4825b31513",
       "anchors": [
         {
           "text": "let reserved =",
-          "line": 900
+          "line": 902
         },
         {
           "text": "pub fn execute_plan_with_context",
-          "line": 1379
+          "line": 1381
         }
       ]
     },

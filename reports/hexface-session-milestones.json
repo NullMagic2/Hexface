@@ -568,23 +568,23 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "6e60f7046a7895d5783a0e529792c07e3eed520300a3021e3f0806f7c8c44ebd",
+      "sha256": "17ae8f8c74a35563251757e4bb0bbf0158f2ff0552fa4a484800e55b15a92cf1",
       "anchors": [
         {
           "text": "app.session_application.connect_query_end(move |_| {",
-          "line": 531
+          "line": 536
         },
         {
           "text": "hex_toolkit::wm_session::request_save(app.display.get_name())",
-          "line": 534
+          "line": 539
         },
         {
           "text": "--session-backend",
-          "line": 188
+          "line": 192
         },
         {
           "text": "HEXFACE_SESSION_MANAGED",
-          "line": 348
+          "line": 352
         }
       ]
     },
@@ -892,7 +892,7 @@
     },
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "e3424b8c8b30bccb85c8c96fd3807e13ab10691f3fc3a6621cdb10b690aad458",
+      "sha256": "346a4e17552ab2e0d6683a12b42653bbfa1000dc4e2edeaf784c3b43e0fae628",
       "anchors": [
         {
           "text": "pub(super) fn redraw_color(",
@@ -2559,7 +2559,7 @@
     },
     "hexface-session/autostart.rs": {
       "path": "hexface-session/autostart.rs",
-      "sha256": "4af845c66ce0d00f673a086d18a32cc8221ba687dd18b660e1d5dadaa2482b35",
+      "sha256": "3849244880e454fe4f2dc6fb9604d8e2655e8c442c215923cad0b084569cdf09",
       "anchors": [
         {
           "text": "pub struct AutostartEntry",
@@ -2591,35 +2591,35 @@
         },
         {
           "text": "pub struct AutostartRunner",
-          "line": 399
+          "line": 400
         },
         {
           "text": "pub fn dispatch(",
-          "line": 438
+          "line": 439
         },
         {
           "text": "pub fn dispatch_inventory(",
-          "line": 465
+          "line": 466
         },
         {
           "text": "pub fn cancel(",
-          "line": 576
+          "line": 577
         },
         {
           "text": "struct LaunchNotification",
-          "line": 647
+          "line": 648
         },
         {
           "text": "fn broadcast(",
-          "line": 725
+          "line": 726
         },
         {
           "text": "pub fn next_generation(",
-          "line": 432
+          "line": 433
         },
         {
           "text": "pub(super) fn has_active(",
-          "line": 616
+          "line": 617
         }
       ]
     },
@@ -2663,15 +2663,15 @@
     },
     "apps/hexface/src/panel_applications.rs": {
       "path": "apps/hexface/src/panel_applications.rs",
-      "sha256": "dc391a299a507a7aeabcccda2d4d381ef47892a30f4cff466dff58ef1d55b6e2",
+      "sha256": "5597cce855d10a3ec150802badccd7c97d08a766cade06d05b170f4825b31513",
       "anchors": [
         {
           "text": "pub fn launch_plan(",
-          "line": 1215
+          "line": 1217
         },
         {
           "text": "pub fn terminal_argv(",
-          "line": 1350
+          "line": 1352
         }
       ]
     },

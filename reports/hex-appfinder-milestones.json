@@ -329,7 +329,7 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "d842abec0347f6b79007c5869a079fb799f0509b015fcc52df2daf11c78a6035",
+      "sha256": "e3443e48d2c2064ab07fa9272b1370809b6de6af968f7efed3dcb8056d1d31c6",
       "anchors": [
         {
           "text": "role = \"applications\";",
@@ -337,39 +337,39 @@
         },
         {
           "text": "app.report(app.poll_finders());",
-          "line": 573
+          "line": 587
         },
         {
           "text": "fn error_dialog(self: &Rc<Self>, message: &str) {",
-          "line": 728
+          "line": 742
         },
         {
           "text": "window.set_startup_id(Some(startup_id))",
-          "line": 776
+          "line": 790
         },
         {
           "text": "settings_access::prepare(&window, root)?;",
-          "line": 784
+          "line": 798
         },
         {
           "text": "let window = Window::with_environment(&self.runtime.window_environment())?;",
-          "line": 767
+          "line": 781
         },
         {
           "text": "settings_access::fit(&window, &self.display)?;",
-          "line": 769
+          "line": 783
         },
         {
           "text": ".wait_future(window.set_startup_id(Some(startup_id)), NATIVE_TIMEOUT)??;",
-          "line": 776
+          "line": 790
         },
         {
           "text": "match host.tick(&app) {",
-          "line": 622
+          "line": 636
         },
         {
           "text": "fn error_for(self: &Rc<Self>, message: &str, parent: Option<&Window>) {",
-          "line": 732
+          "line": 746
         },
         {
           "text": ".finder-selected { background-color: #c4dcf6; color: #102440; border-color: #3584e4; }",
@@ -381,13 +381,13 @@
         },
         {
           "text": "(\"Run Program…\", \"run-program\"),",
-          "line": 829
+          "line": 843
         }
       ]
     },
     "apps/hexface/tests/desktop_ui_native.rs": {
       "path": "apps/hexface/tests/desktop_ui_native.rs",
-      "sha256": "c31a4f8181b747e327bb6972668771e5ef876bfc87caad4c745a9ad5420b4cc6",
+      "sha256": "56496941390062c543fb7b7d2ec3124a25f8bc5fef956b54968b5148a9dbc28c",
       "anchors": [
         {
           "text": "let _app = spawn(&f, \"--applications\", &state);",

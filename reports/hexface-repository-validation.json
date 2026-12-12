@@ -369,14 +369,14 @@
       "sdk_manifest_sha256": "29f6589695e57e9e25b0b3d12b023a2ff1b11326953d471c88f1f90c85aaec38",
       "cargo_lock_sha256": "7763e3f3346a97becdd83c4f2209349130eb790a5aaf149037ddbab1a3f1f8a0",
       "binaries": {
-        "hextk-desktop-session": "90ddd4790030bd0131c321ad9db8256522758f6ba0cd9e0d1858adaebf98662a",
-        "hextk-display-scaling": "fd38dfdadee7c628416d0c8344bb81de9e0664fd2e01b7ed0bb88c1fd5ca6d0d",
-        "hexface-session-logout": "fa549d4884c027b5a7637e5df0641a6c753bb372db295c8899cded91e5d4b1d5",
-        "hexface-session-settings": "72dc251fe78ac3b1d3b374a588036369cd0d40a6c067330b31429581980aebc2",
-        "hex-desktop": "13e09e87cab47d5ddd0ca267125a8111f6364e5fb32a3ba169048400567d536a",
-        "hex-desktop-settings": "3ced7ce89cb0aa73b7c04ecabc8d384dfe8e009765cc68482ec3570f1aa500a3",
-        "hex-appfinder": "e5930ca190064ea0a79f62a3e14dfb71e3a491938eea4626f1135481193457e9",
-        "hexface-notifications": "db7cfd94af80b9c57296935ca311e176b8264ac9c1c7b1bef187b43fa19df587"
+        "hextk-desktop-session": "d5f2bdd05d811b0420c08764c4f221c52ddec6eaa974c3ec3039aea35b774bec",
+        "hextk-display-scaling": "f5ed7c2c94fa34adf684c9513312953fa7d60d8a4538e3d32c907812e72ca1c3",
+        "hexface-session-logout": "d3e53caa04cebf199fb57101f5794d186c41471850af79068470666d58328eb1",
+        "hexface-session-settings": "cc138040f58d9dee71e3bfc1f8d2a5e5188ccdbac70e1e3208756d31dcfaef80",
+        "hex-desktop": "7515becbc853e1fbecb99df9943e1c028ab3e94ad54082e0bab6671f090439ab",
+        "hex-desktop-settings": "792e179f6e0ac8a31ce75a332abcdeca4e73d02a3deefef4f83a2b5f78cd3b4f",
+        "hex-appfinder": "9f5f23569d1270addca1f869ccaadfbd876f2d440cf677eb0db25ccdebab6b7b",
+        "hexface-notifications": "982723fc88984c5078d69056b99fd53c6d7fafc96d8e49f042bffd73b350d791"
       }
     },
     "release_size": {
@@ -393,14 +393,14 @@
       "sdk_manifest_sha256": "29f6589695e57e9e25b0b3d12b023a2ff1b11326953d471c88f1f90c85aaec38",
       "cargo_lock_sha256": "7763e3f3346a97becdd83c4f2209349130eb790a5aaf149037ddbab1a3f1f8a0",
       "binaries": {
-        "hextk-desktop-session": "5d6c47cf820944fc1af753b6f1952c6e737f7690c0c8ca2710ccaf4564a9e260",
-        "hextk-display-scaling": "1b12c7d0a12d4178cb9102cd408ee388d4f4673c2b17c27a533569733e10beb1",
-        "hexface-session-logout": "4def4845889ef72138da42165f6997273cf7b9db5a8319485a1e44ff96ef39d5",
-        "hexface-session-settings": "fae4f93577c8e44088236631467e7d45764f81b737e03141250068d75352d990",
-        "hex-desktop": "01f9621d86393f8352761d4209fba14ea7fac411c4d9b937db8588ef1a94db02",
-        "hex-desktop-settings": "c1b461f7d739b3639d31cf5e5d46f7d444ba2cb4a71d39e96ddc3470feb950f7",
-        "hex-appfinder": "fcbdf4a4851cda1bb0a4b533381661fd4f3fa96d04ab7c574b041ccff306673a",
-        "hexface-notifications": "871239fd59d1dc771abd418095c462cbf9a9a3cee40c6accdba7a1d0db154946"
+        "hextk-desktop-session": "41a6aa89891928eb04ca17f0819ea9321ef581764c9cddbf9f091d2278c0cc1c",
+        "hextk-display-scaling": "66cfad8bddc4e9c17bb9a38f78462f64e7605c64b06c450db2ae579ed161bb49",
+        "hexface-session-logout": "cd99748bd636985a362183d702cd77da7971af127abf69eb242abaa1510a4c22",
+        "hexface-session-settings": "50f122debaf583833545db4f8f914caa11fe0643a892c32d4c23158483173d8c",
+        "hex-desktop": "bae70ab6dc91751a195d8bf5a6e166fcd2fadcf5a14d2e4ebac96c43e11eb412",
+        "hex-desktop-settings": "c2fd4bf7a09f1074466e71a69632bbd2d4f4120ec9db8f1225603a5c070cec7e",
+        "hex-appfinder": "ea8955528cf36a0f2748b075060333d3ba822932d094d0df054fb990f1155ca7",
+        "hexface-notifications": "02772b1793fd068c78950f5e8bfe20b5377415a4db7addf29b73adbfc0750966"
       }
     },
     "hex-appfinder": {
@@ -438,14 +438,20 @@
       "source_files_verified": 273,
       "planned_contracts": 48,
       "milestones": 8,
-      "implemented": 18,
-      "partial": 9,
-      "gap": 21,
-      "implementation_percent": 46.875,
+      "implemented": 30,
+      "partial": 5,
+      "gap": 13,
+      "implementation_percent": 67.708333,
       "testing_credit": 0,
-      "scope": "M01–M03 on private X11 displays with D-Bus and Xfconf. Playback requests used a recorder. Hardware audio and live compositor opacity remain unverified.",
-      "implementation_commit": "9ed3ba35b16f7c9f37ca5021c4705b35a1634745",
-      "command": "/usr/bin/python3 hexface-notifications/test_service.py target/debug/hexface-notifications"
+      "scope": "M01–M05 passed on private X11 displays and session buses. Fade checks measured native opacity with a simulated compositor selection. Hardware playback and Wayland remain unverified.",
+      "implementation_commit": "815980fd6e4f87e291d939261b422ed6bb755552",
+      "command": "/usr/bin/python3 hexface-notifications/test_service.py target/debug/hexface-notifications",
+      "commands": [
+        "/usr/bin/python3 hexface-notifications/test_service.py target/debug/hexface-notifications",
+        "/usr/bin/python3 hexface-notifications/test_lifetime.py target/debug/hexface-notifications",
+        "cd apps/hexface && cargo test --offline --locked --test desktop_ui_native notifications -- --test-threads=1",
+        "/usr/bin/python3 hexface-notifications/test_history.py target/debug/hexface-notifications"
+      ]
     }
   },
   "historical_validation_note": "The original build hashes, 354 development acceptance passes and 22 relocation checks below predate the native menu/UI follow-up. They were not all rerun for that follow-up; current scoped checks are recorded separately."

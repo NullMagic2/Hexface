@@ -52,7 +52,7 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "d842abec0347f6b79007c5869a079fb799f0509b015fcc52df2daf11c78a6035",
+      "sha256": "e3443e48d2c2064ab07fa9272b1370809b6de6af968f7efed3dcb8056d1d31c6",
       "anchors": [
         {
           "text": "\"--notifications\" => role = \"notifications\",",
@@ -64,7 +64,7 @@
         },
         {
           "text": "self.notifications.redraw_color()?;",
-          "line": 709
+          "line": 723
         },
         {
           "text": "return Err(\"could not initialize the native X11 display\".into());",
@@ -76,7 +76,7 @@
         },
         {
           "text": "&& (notification_service::signals::pending() || app.notifications.finished())",
-          "line": 566
+          "line": 580
         }
       ]
     },
@@ -449,7 +449,7 @@
     },
     "apps/hexface/tests/desktop_ui_native.rs": {
       "path": "apps/hexface/tests/desktop_ui_native.rs",
-      "sha256": "c31a4f8181b747e327bb6972668771e5ef876bfc87caad4c745a9ad5420b4cc6",
+      "sha256": "56496941390062c543fb7b7d2ec3124a25f8bc5fef956b54968b5148a9dbc28c",
       "anchors": [
         {
           "text": "fn panel_plugins_desktop_notifications_and_wm_frames_share_five_exact_scales_and_real_workareas() {",
@@ -462,6 +462,14 @@
         {
           "text": "f.until(\"notification stays within actual usable area\", |f| {",
           "line": 352
+        },
+        {
+          "text": "fn notifications_follow_output_policy_hotplug_and_shared_dismissal() {",
+          "line": 930
+        },
+        {
+          "text": "f.until(\"live bubble follows the changing dock\", |f| {",
+          "line": 1031
         }
       ]
     },
@@ -1345,325 +1353,163 @@
     },
     "hexface-notifications/service.rs": {
       "path": "hexface-notifications/service.rs",
-      "sha256": "13959505670e4e20e805d0af5d816acb688ce8834278b74233409d462b6dff14",
+      "sha256": "425bbf33bc6f6857adbbca9c4bcbb4103d2fcc295a36981781800c459e47e3b7",
       "anchors": [
         {
           "text": "if activation && name == PRIVATE {",
-          "line": 31
+          "line": 33
         },
         {
           "text": "fn claim(embedded: bool, activation: bool, flags: u32) -> Result<Option<DesktopBusConnection>> {",
-          "line": 22
+          "line": 24
         },
         {
           "text": "claim(embedded, activation, REPLACE_EXISTING | DO_NOT_QUEUE)",
-          "line": 19
+          "line": 21
         },
         {
           "text": "fn lost_name(message: &BusMessage) -> bool {",
-          "line": 50
+          "line": 52
         },
         {
           "text": "const CAPABILITIES: [&str; 6] = [",
-          "line": 9
+          "line": 11
         },
         {
           "text": "(Some(\"GetServerInformation\"), []) => Ok([",
-          "line": 244
+          "line": 265
         },
         {
           "text": "values: CAPABILITIES",
-          "line": 238
+          "line": 259
         },
         {
           "text": "Some(PRIVATE) if member == Some(\"Quit\") => {",
-          "line": 204
+          "line": 225
         },
         {
           "text": "if quit {",
-          "line": 310
+          "line": 334
         },
         {
           "text": "if pending >= 16 {",
-          "line": 254
-        },
-        {
-          "text": "Err(DesktopBusError::Limit(_) | DesktopBusError::UnsupportedType(_)) => {",
-          "line": 168
-        },
-        {
-          "text": "if message.flags & BUS_NO_REPLY_EXPECTED == 0 {",
-          "line": 294
-        },
-        {
-          "text": "fn issue(&mut self, requested: u32) -> Ticket {",
-          "line": 67
-        },
-        {
-          "text": "fn current(&self, t: Ticket) -> bool {",
-          "line": 81
-        },
-        {
-          "text": "fn wrap_skips_live_ids_and_replacement_invalidates_callbacks() {",
-          "line": 320
-        },
-        {
-          "text": "fn finish(",
-          "line": 84
-        },
-        {
-          "text": "active.finish(t, REASON_UNKNOWN, bus, None);",
-          "line": 308
-        },
-        {
-          "text": "active.finish(t, REASON_CLOSED, bus, Some(&events));",
-          "line": 287
-        },
-        {
-          "text": "if policy.quiet && !was_quiet {",
-          "line": 118
-        },
-        {
-          "text": "notice.timeout = 500;",
           "line": 275
         },
         {
+          "text": "Err(DesktopBusError::Limit(_) | DesktopBusError::UnsupportedType(_)) => {",
+          "line": 183
+        },
+        {
+          "text": "if message.flags & BUS_NO_REPLY_EXPECTED == 0 {",
+          "line": 318
+        },
+        {
+          "text": "fn issue(&mut self, requested: u32) -> Ticket {",
+          "line": 70
+        },
+        {
+          "text": "fn current(&self, t: Ticket) -> bool {",
+          "line": 84
+        },
+        {
+          "text": "fn wrap_skips_live_ids_and_replacement_invalidates_callbacks() {",
+          "line": 344
+        },
+        {
+          "text": "fn finish(",
+          "line": 87
+        },
+        {
+          "text": "active.finish(t, REASON_UNKNOWN, bus, None);",
+          "line": 332
+        },
+        {
+          "text": "active.finish(t, REASON_CLOSED, bus, Some(&events));",
+          "line": 311
+        },
+        {
+          "text": "if policy.quiet && !was_quiet {",
+          "line": 127
+        },
+        {
+          "text": "notice.timeout = 500;",
+          "line": 299
+        },
+        {
           "text": "audio.play(&notice.hints);",
-          "line": 278
-        },
-        {
-          "text": ".chain(audio.enabled().then_some(\"sound\"))",
-          "line": 240
-        },
-        {
-          "text": "Command::Action(t, action) => {",
-          "line": 148
-        }
-      ]
-    },
-    "apps/xfce_session/notifications.rs": {
-      "path": "apps/xfce_session/notifications.rs",
-      "sha256": "b2603f45b0e288cfae128e977a9646935ed977abf525b400b7a1f5e74e51566a",
-      "anchors": [
-        {
-          "text": "if self.finished() {",
-          "line": 365
-        },
-        {
-          "text": "fn drop(&mut self) {",
-          "line": 99
-        },
-        {
-          "text": "fn parse(body: &[BusValue]) -> Result<Notice> {",
-          "line": 636
-        },
-        {
-          "text": "|| hints.len() > 64",
-          "line": 658
-        },
-        {
-          "text": "return Err(\"incorrect notification hint type\".into());",
-          "line": 758
-        },
-        {
-          "text": "let deadline = (notice.timeout > 0)",
-          "line": 385
-        },
-        {
-          "text": "bubble.deadline = None;",
-          "line": 411
-        },
-        {
-          "text": ".send(Command::Close(bubble.notice.ticket, REASON_EXPIRED));",
-          "line": 414
-        },
-        {
-          "text": "timeout: if *timeout == -1 {",
-          "line": 772
-        },
-        {
-          "text": "let monitor = bubble",
-          "line": 416
-        },
-        {
-          "text": ".get_monitor_at_point(f64::from(position[0]), f64::from(position[1]))",
-          "line": 421
-        },
-        {
-          "text": ".or_else(|| app.display.get_primary_monitor());",
-          "line": 423
-        },
-        {
-          "text": "let row = rows.entry(snapshot.plug_name.clone()).or_insert(0_u32);",
-          "line": 458
-        },
-        {
-          "text": "let Some(bounds) = viewport.notification(bubble.size, *row, BUBBLE_GAP as u32)? else {",
-          "line": 459
-        },
-        {
-          "text": "bubble.window.widget().hide()?;",
-          "line": 426
-        },
-        {
-          "text": "let Some(monitor) = monitor else {",
-          "line": 424
-        },
-        {
-          "text": "let viewport = match hex_toolkit::desktop_ui::OutputViewport::from_monitor(&snapshot) {",
-          "line": 449
-        },
-        {
-          "text": "let binding = hex_toolkit::density_resources::RasterTarget::new(",
-          "line": 465
-        },
-        {
-          "text": "if bubble.bounds != Some(bounds) || previous_scale != snapshot.scale {",
-          "line": 495
-        },
-        {
-          "text": "if bubble.image_scale != snapshot.scale {",
-          "line": 477
-        },
-        {
-          "text": "pub(super) fn redraw_color(&self) -> Result<()> {",
-          "line": 153
-        },
-        {
-          "text": "if image.has_alpha() { pixel[3] } else { u8::MAX },",
-          "line": 588
-        },
-        {
-          "text": "hex_toolkit::color::RgbProfile::Srgb,",
-          "line": 600
-        },
-        {
-          "text": "native.set_type_hint(GdkWindowTypeHint::Notification),",
           "line": 302
         },
         {
-          "text": ".wait_future(native.set_skip_taskbar_hint(true), NATIVE_TIMEOUT)??;",
-          "line": 310
+          "text": ".chain(audio.enabled().then_some(\"sound\"))",
+          "line": 261
         },
         {
-          "text": ".wait_future(native.set_skip_pager_hint(true), NATIVE_TIMEOUT)??;",
-          "line": 313
+          "text": "Command::Action(t, action) => {",
+          "line": 163
         },
         {
-          "text": "add_button(Button::new(\"Dismiss\"), None)?;",
-          "line": 226
+          "text": "h.append(&policy, &notice, replacing);",
+          "line": 292
         },
         {
-          "text": "old.current.set(ticket);",
-          "line": 251
-        },
-        {
-          "text": "(\"transient\", _) => normalized.transient = true,",
-          "line": 707
-        },
-        {
-          "text": "(\"x-canonical-private-icon-only\", _) => normalized.icon_only = true,",
-          "line": 708
-        },
-        {
-          "text": "normalized.image_path = Some(v.clone())",
-          "line": 704
-        },
-        {
-          "text": "UiEvent::Appearance(style) => {",
-          "line": 389
-        },
-        {
-          "text": "fn notice_image(",
-          "line": 514
-        },
-        {
-          "text": "let raw = if *bits == 8",
-          "line": 728
-        },
-        {
-          "text": "fn raw_image(image: &NotificationImageData) -> Result<Image> {",
-          "line": 564
-        },
-        {
-          "text": "fn named_image(app: &App, icon: &str, scale: hex_toolkit::ScaleFactor) -> Result<Option<Image>> {",
-          "line": 604
-        },
-        {
-          "text": "add(&root, content::gauge(value)?, false)?;",
-          "line": 200
-        },
-        {
-          "text": "let add_button = |button: Button, key: Option<String>| -> Result<()> {",
-          "line": 203
-        },
-        {
-          "text": "WidgetEventKind::ButtonRelease,",
-          "line": 282
-        },
-        {
-          "text": ".get_preferred_height_for_width(width)?",
-          "line": 238
-        },
-        {
-          "text": "let opacity = if app.display.get_default_screen().is_composited() {",
-          "line": 436
+          "text": "h.close(t, reason == REASON_DISMISSED);",
+          "line": 99
         }
       ]
     },
     "hexface-notifications/content.rs": {
       "path": "hexface-notifications/content.rs",
-      "sha256": "4f9eef4400cffc829bc0378a8ab057ff27cf7fc37886fab5f6977de76f91d9c3",
+      "sha256": "66ee4a4038e9b1b26ecf25d4fcc2da310baf019a61cafbfde48019ae41cf800e",
       "anchors": [
         {
           "text": "pub fn text_label(app: &Rc<App>, text: &str, rich: bool) -> Result<Label> {",
-          "line": 260
+          "line": 263
         },
         {
           "text": "pub fn action(app: &App, key: &str, caption: &str, icons: bool) -> Result<Button> {",
-          "line": 308
+          "line": 311
         },
         {
           "text": "pub fn visible<'a>(&self, n: &'a Notice, has_icon: bool) -> (&'a str, &'a str) {",
-          "line": 65
+          "line": 68
         },
         {
           "text": "label.widget().get_accessible()?.set_name(Some(&plain));",
-          "line": 294
+          "line": 297
         },
         {
           "text": "fn sanitize(mut body: &str) -> (String, String) {",
-          "line": 141
+          "line": 144
         },
         {
           "text": "fn safe_uri(uri: &str) -> bool {",
-          "line": 87
+          "line": 90
         },
         {
           "text": "pub fn links(app: &Rc<App>, body: &str) -> (Vec<hex_toolkit::LinkButton>, bool) {",
-          "line": 225
+          "line": 228
         },
         {
           "text": "fn open_link(app: &std::rc::Weak<App>, uri: &str) -> bool {",
-          "line": 211
+          "line": 214
         },
         {
           "text": "fn markup_and_alternatives() {",
-          "line": 353
+          "line": 356
         },
         {
           "text": "pub(super) fn gauge(value: i32) -> Result<OwnedWidget> {",
-          "line": 390
+          "line": 393
         },
         {
           "text": "if (n.hints.icon_only && has_icon) || (n.hints.value.is_some() && !self.gauge_text) {",
-          "line": 66
+          "line": 69
         }
       ]
     },
     "hexface-notifications/policy.rs": {
       "path": "hexface-notifications/policy.rs",
-      "sha256": "a28b25eba539a4a07edf4ffda8aa6f1f7592ac1bd364a9a982866ea1183791a0",
+      "sha256": "97da3b5caa5ea8a102224991a0e28290b95476db1b9a80b5726f4dc56529f3c0",
       "anchors": [
         {
           "text": "pub(super) struct Hints {",
@@ -1671,23 +1517,27 @@
         },
         {
           "text": "fn register(&mut self, name: &str) {",
-          "line": 119
+          "line": 122
         },
         {
           "text": "fn matches_mute(sender: &str, entry: &str) -> bool {",
-          "line": 54
+          "line": 55
         },
         {
           "text": "let critical = n.hints.urgency == 2 && !self.denied.contains(&n.app);",
-          "line": 134
+          "line": 143
         },
         {
           "text": "fn word_prefix_mute_is_separate_from_permissions() {",
-          "line": 150
+          "line": 159
         },
         {
           "text": "pub fn route(&mut self, n: &mut Notice) -> bool {",
-          "line": 132
+          "line": 141
+        },
+        {
+          "text": "n.timeout = self.expiry.resolve(n.timeout, critical);",
+          "line": 144
         }
       ]
     },
@@ -1730,6 +1580,388 @@
         {
           "text": "fn colors_are_scoped_and_readable() {",
           "line": 110
+        }
+      ]
+    },
+    "apps/xfce_session/notifications.rs": {
+      "path": "apps/xfce_session/notifications.rs",
+      "sha256": "0954e8879ae241261720b088e41564fb39385db718458e7336973372198c4307",
+      "anchors": [
+        {
+          "text": "if self.finished() {",
+          "line": 506
+        },
+        {
+          "text": "fn drop(&mut self) {",
+          "line": 100
+        },
+        {
+          "text": "fn parse(body: &[BusValue]) -> Result<Notice> {",
+          "line": 751
+        },
+        {
+          "text": "|| hints.len() > 64",
+          "line": 773
+        },
+        {
+          "text": "return Err(\"incorrect notification hint type\".into());",
+          "line": 873
+        },
+        {
+          "text": "old.current.set(ticket);",
+          "line": 386
+        },
+        {
+          "text": "(\"transient\", _) => normalized.transient = true,",
+          "line": 822
+        },
+        {
+          "text": "(\"x-canonical-private-icon-only\", _) => normalized.icon_only = true,",
+          "line": 823
+        },
+        {
+          "text": "normalized.image_path = Some(v.clone())",
+          "line": 819
+        },
+        {
+          "text": "UiEvent::Appearance(style) => {",
+          "line": 530
+        },
+        {
+          "text": "fn notice_image(",
+          "line": 629
+        },
+        {
+          "text": "let raw = if *bits == 8",
+          "line": 843
+        },
+        {
+          "text": "fn raw_image(image: &NotificationImageData) -> Result<Image> {",
+          "line": 679
+        },
+        {
+          "text": "fn named_image(app: &App, icon: &str, scale: hex_toolkit::ScaleFactor) -> Result<Option<Image>> {",
+          "line": 719
+        },
+        {
+          "text": "add(&root, content::gauge(value)?, false)?;",
+          "line": 334
+        },
+        {
+          "text": "let add_button = |button: Button, key: Option<String>| -> Result<()> {",
+          "line": 337
+        },
+        {
+          "text": "WidgetEventKind::ButtonRelease,",
+          "line": 417
+        },
+        {
+          "text": ".get_preferred_height_for_width(width)?",
+          "line": 372
+        },
+        {
+          "text": "let composited = app.display.get_default_screen().is_composited();",
+          "line": 599
+        },
+        {
+          "text": "add_button(Button::new(\"Dismiss\"), None)?;",
+          "line": 360
+        },
+        {
+          "text": "let binding = hex_toolkit::density_resources::RasterTarget::new(",
+          "line": 133
+        },
+        {
+          "text": "&& b.image_scale == output.scale =>",
+          "line": 574
+        },
+        {
+          "text": "ctx.wait_future(adapter.set_physical_bounds(Some(rect)), NATIVE_TIMEOUT)??;",
+          "line": 216
+        },
+        {
+          "text": "pub(super) fn redraw_color(&self) -> Result<()> {",
+          "line": 283
+        },
+        {
+          "text": "if image.has_alpha() { pixel[3] } else { u8::MAX },",
+          "line": 703
+        },
+        {
+          "text": "hex_toolkit::color::RgbProfile::Srgb,",
+          "line": 715
+        },
+        {
+          "text": "native.set_type_hint(GdkWindowTypeHint::Notification),",
+          "line": 437
+        },
+        {
+          "text": ".wait_future(native.set_skip_taskbar_hint(true), NATIVE_TIMEOUT)??;",
+          "line": 445
+        },
+        {
+          "text": ".wait_future(native.set_skip_pager_hint(true), NATIVE_TIMEOUT)??;",
+          "line": 448
+        },
+        {
+          "text": "let life = lifetime::Life::new(notice.timeout, Instant::now());",
+          "line": 517
+        },
+        {
+          "text": "fn animate(&self, app: &App, windows: &mut [Live], pointer: Option<(i64, i64)>) -> Result<()> {",
+          "line": 596
+        },
+        {
+          "text": "fn draw_frame(",
+          "line": 151
+        },
+        {
+          "text": ".send(Command::Close(w.notice.ticket, REASON_EXPIRED));",
+          "line": 615
+        },
+        {
+          "text": "struct Live {",
+          "line": 93
+        },
+        {
+          "text": "let home = output.allocate(b.size, layout);",
+          "line": 580
+        },
+        {
+          "text": "w.copies.retain(|name, b| {",
+          "line": 559
+        },
+        {
+          "text": "fn place(&mut self, app: &App, home: Option<PixelRect>, output: PixelRect) -> Result<()> {",
+          "line": 114
+        }
+      ]
+    },
+    "hexface-notifications/placement.rs": {
+      "path": "hexface-notifications/placement.rs",
+      "sha256": "0aa7a818b3190093125038848b53a6c0979ce6b966fd0f14638b57f28ff36574",
+      "anchors": [
+        {
+          "text": "let usable = OutputViewport::from_monitor(&m).ok().map(|v| v.usable);",
+          "line": 99
+        },
+        {
+          "text": "fn normalize(outputs: &mut Vec<Output>) {",
+          "line": 113
+        },
+        {
+          "text": "pub(super) fn select(",
+          "line": 127
+        },
+        {
+          "text": "fn targeting_mirrors_disconnect_and_reconnect() {",
+          "line": 231
+        },
+        {
+          "text": "pub fn allocate(&mut self, size: (u32, u32), layout: Layout) -> Option<PixelRect> {",
+          "line": 154
+        },
+        {
+          "text": "fn six_stacks_overflow_and_reflow() {",
+          "line": 248
+        },
+        {
+          "text": "pub(super) fn outputs(app: &App) -> Vec<Output> {",
+          "line": 95
+        }
+      ]
+    },
+    "hexface-notifications/lifetime.rs": {
+      "path": "hexface-notifications/lifetime.rs",
+      "sha256": "aeaf96baff92473b7aa6489bf18c943c91adea404c5da80a4c2c735453d77c62",
+      "anchors": [
+        {
+          "text": "pub fn resolve(self, client: i32, critical: bool) -> i32 {",
+          "line": 37
+        },
+        {
+          "text": "fn policy_and_revision_deadlines() {",
+          "line": 123
+        },
+        {
+          "text": "if self.hovered && !over {",
+          "line": 81
+        },
+        {
+          "text": "fn effects_hover_exit_and_single_close() {",
+          "line": 152
+        },
+        {
+          "text": "pub fn frame(",
+          "line": 69
+        }
+      ]
+    },
+    "hexface-notifications/test_lifetime.py": {
+      "path": "hexface-notifications/test_lifetime.py",
+      "sha256": "7dd0e2a43c072aef6e8a0500807a77dba763ae9aaeaed12c2d6ab0dc1cbc69dc",
+      "anchors": [
+        {
+          "text": "def check_timeout():",
+          "line": 44
+        },
+        {
+          "text": "def check_effects():",
+          "line": 94
+        },
+        {
+          "text": "print(\"NT20/NT21 passed hover across children, restart, all effects and compositor loss\", flush=True)",
+          "line": 137
+        },
+        {
+          "text": "def check_layout():",
+          "line": 69
+        }
+      ]
+    },
+    "hexface-notifications/history/mod.rs": {
+      "path": "hexface-notifications/history/mod.rs",
+      "sha256": "717ce4e4bb0b76c61172b169bf7468e7c4273f3b4dadaf3e0f53ba8eff44d172",
+      "anchors": [
+        {
+          "text": "fn eligible(p: &policy::Policy, n: &Notice) -> bool {",
+          "line": 39
+        },
+        {
+          "text": "fn worker(rx: Receiver<Request>, tx: Sender<Response>, stopping: Arc<AtomicBool>) {",
+          "line": 160
+        },
+        {
+          "text": "pub(super) fn update_limit(&mut self, p: &policy::Policy) {",
+          "line": 237
+        },
+        {
+          "text": "fn parse_call(m: &BusMessage) -> std::result::Result<Op, &'static str> {",
+          "line": 79
+        },
+        {
+          "text": "fn send(self, bus: &mut DesktopBusConnection) {",
+          "line": 135
+        }
+      ]
+    },
+    "hexface-notifications/history/store.rs": {
+      "path": "hexface-notifications/history/store.rs",
+      "sha256": "51f835212d6eeacf91cd385e53505096aea79d9546a240c26c115c554bce8255",
+      "anchors": [
+        {
+          "text": "pub fn append(",
+          "line": 156
+        },
+        {
+          "text": "pub fn open() -> Result<Self> {",
+          "line": 108
+        },
+        {
+          "text": "fn truncate(",
+          "line": 223
+        },
+        {
+          "text": "fn tuple(stmt: &sqlite::Statement, budget: &mut usize) -> Result<B> {",
+          "line": 63
+        },
+        {
+          "text": "pub fn execute(&self, op: Op) -> Result<(Vec<B>, Vec<Signal>)> {",
+          "line": 291
+        },
+        {
+          "text": "pub fn close(&mut self, ticket: Ticket, dismissed: bool) -> Result<Vec<Signal>> {",
+          "line": 215
+        },
+        {
+          "text": "pub fn change(&self, op: Op) -> Result<Vec<Signal>> {",
+          "line": 247
+        }
+      ]
+    },
+    "hexface-notifications/test_history.py": {
+      "path": "hexface-notifications/test_history.py",
+      "sha256": "ccbdbe7d97293e98b8377597ea2b074ea38bef27f51273362ea2d6ecc33bfef1",
+      "anchors": [
+        {
+          "text": "def policy():",
+          "line": 88
+        },
+        {
+          "text": "def failures():",
+          "line": 224
+        },
+        {
+          "text": "print(\"NT25/NT26 passed policy, replacement, action order, restart and concurrent lock\", flush=True)",
+          "line": 137
+        },
+        {
+          "text": "def migration():",
+          "line": 52
+        },
+        {
+          "text": "def icons():",
+          "line": 140
+        },
+        {
+          "text": "print(\"NT27/NT29 passed migration, replay, tied cursors and empty queries\", flush=True)",
+          "line": 85
+        },
+        {
+          "text": "def changes():",
+          "line": 172
+        },
+        {
+          "text": "print(\"NT29/NT30 passed typed queries, expiry, dismissal, batch changes and two listeners\", flush=True)",
+          "line": 221
+        }
+      ]
+    },
+    "hexface-notifications/history/sqlite.rs": {
+      "path": "hexface-notifications/history/sqlite.rs",
+      "sha256": "daf6288d4b438d245b696e4813a2ca7107957595b366a7c31ad958e8d02b961f",
+      "anchors": [
+        {
+          "text": "pub fn atomic<T>(&self, operation: impl FnOnce() -> Result<T>) -> Result<T> {",
+          "line": 140
+        }
+      ]
+    },
+    "hexface-notifications/history/migrate.rs": {
+      "path": "hexface-notifications/history/migrate.rs",
+      "sha256": "60005603051075619046f79b44629a7ffb3882dbd61066a3e6495ee069bb7c33",
+      "anchors": [
+        {
+          "text": "fn import(db: &Db, bytes: &[u8]) -> Result<()> {",
+          "line": 70
+        },
+        {
+          "text": "pub(super) fn run(root: &Path, db: &Db) -> Result<()> {",
+          "line": 134
+        }
+      ]
+    },
+    "hexface-notifications/history/icons.rs": {
+      "path": "hexface-notifications/history/icons.rs",
+      "sha256": "1a2064ab08a7428b2991cfe07b4864ed1d388b6e349c8d7664fa0afca242fc45",
+      "anchors": [
+        {
+          "text": "pub(super) fn cache(root: &Path, n: &Notice) -> String {",
+          "line": 115
+        },
+        {
+          "text": "pub(super) fn release(root: &Path, db: &Db, id: &str) -> Result<()> {",
+          "line": 143
+        }
+      ]
+    },
+    "hexface-notifications/private.xml": {
+      "path": "hexface-notifications/private.xml",
+      "sha256": "fb5938df871ca723feccd6ed8a689e45f80553a2db31c8604863dcb1d30b6241",
+      "anchors": [
+        {
+          "text": "<method name=\"List\">",
+          "line": 15
         }
       ]
     }
@@ -2220,7 +2452,7 @@
         },
         {
           "file": "apps/xfce_session/notifications.rs",
-          "anchor": 27
+          "anchor": 5
         }
       ],
       "trigger": "Create a notice or update an ID",
@@ -2368,15 +2600,15 @@
         },
         {
           "file": "apps/xfce_session/notifications.rs",
-          "anchor": 28
+          "anchor": 6
         },
         {
           "file": "apps/xfce_session/notifications.rs",
-          "anchor": 29
+          "anchor": 7
         },
         {
           "file": "apps/xfce_session/notifications.rs",
-          "anchor": 30
+          "anchor": 8
         }
       ],
       "trigger": "Receive a dictionary of notification hints",
@@ -2664,7 +2896,7 @@
         },
         {
           "file": "apps/xfce_session/notifications.rs",
-          "anchor": 31
+          "anchor": 9
         },
         {
           "file": "hexface-notifications/content.rs",
@@ -2800,19 +3032,19 @@
       "rust_refs": [
         {
           "file": "apps/xfce_session/notifications.rs",
-          "anchor": 32
+          "anchor": 10
         },
         {
           "file": "apps/xfce_session/notifications.rs",
-          "anchor": 33
+          "anchor": 11
         },
         {
           "file": "apps/xfce_session/notifications.rs",
-          "anchor": 34
+          "anchor": 12
         },
         {
           "file": "apps/xfce_session/notifications.rs",
-          "anchor": 35
+          "anchor": 13
         },
         {
           "file": "apps/hexface/src/density_resources.rs",
@@ -2893,7 +3125,7 @@
         },
         {
           "file": "apps/xfce_session/notifications.rs",
-          "anchor": 36
+          "anchor": 14
         }
       ],
       "trigger": "Display a level indicator or an icon-only alert",
@@ -2963,11 +3195,11 @@
         },
         {
           "file": "apps/xfce_session/notifications.rs",
-          "anchor": 37
+          "anchor": 15
         },
         {
           "file": "apps/xfce_session/notifications.rs",
-          "anchor": 38
+          "anchor": 16
         },
         {
           "file": "hexface-notifications/service.rs",
@@ -3044,11 +3276,11 @@
         },
         {
           "file": "apps/xfce_session/notifications.rs",
-          "anchor": 39
+          "anchor": 17
         },
         {
           "file": "apps/xfce_session/notifications.rs",
-          "anchor": 40
+          "anchor": 18
         }
       ],
       "trigger": "Load a theme or resize a notification",
@@ -3109,32 +3341,46 @@
       ],
       "rust_refs": [
         {
-          "file": "apps/xfce_session/notifications.rs",
-          "anchor": 5
+          "file": "hexface-notifications/lifetime.rs",
+          "anchor": 0
         },
         {
-          "file": "apps/xfce_session/notifications.rs",
+          "file": "hexface-notifications/policy.rs",
           "anchor": 6
         },
         {
           "file": "apps/xfce_session/notifications.rs",
-          "anchor": 7
-        },
-        {
-          "file": "apps/xfce_session/notifications.rs",
-          "anchor": 8
+          "anchor": 29
         }
       ],
       "trigger": "Receive or replace a timeout",
       "expected": "Honor the configured default, client override policy, persistent zero timeout and critical urgency.",
       "edge_cases": "Changing urgency or replacing a notice must invalidate the prior deadline.",
-      "rust_plan": "Connect Xfconf expiry settings to the per-notice deadline.",
+      "rust_plan": "Resolve the client request against the default, enable switch, override permission and effective urgency.",
       "acceptance": "Use a controlled clock for default, explicit, zero, disabled, critical and replacement cases.",
-      "status": "partial",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-notifications/lifetime.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-notifications/test_lifetime.py",
+          "anchor": 0
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Critical notices persist. The host bounds callbacks by generation. Configurable expiry and override policy remain."
+      "comment": "Each revision gets a new timeout. Client overrides follow Xfconf policy. Allowed critical alerts stay open.",
+      "validation": {
+        "commands": [
+          "python3 tools/build_hexface.py",
+          "cd apps/hexface && cargo test --offline --locked --lib",
+          "/usr/bin/python3 hexface-notifications/test_lifetime.py target/debug/hexface-notifications",
+          "cd apps/hexface && cargo test --offline --locked --test desktop_ui_native notifications -- --test-threads=1"
+        ],
+        "scope": "Monotonic clock checks, Xvfb with a simulated compositor selection, and private Xorg with two outputs and changing panel reservations."
+      }
     },
     {
       "id": "NT20",
@@ -3158,16 +3404,44 @@
           "anchor": 17
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "apps/xfce_session/notifications.rs",
+          "anchor": 30
+        },
+        {
+          "file": "hexface-notifications/lifetime.rs",
+          "anchor": 2
+        }
+      ],
       "trigger": "Move over an expiring bubble and leave it",
       "expected": "Pause expiration on motion, restore full opacity and restart on a genuine exit.",
       "edge_cases": "Crossing into a child control must not restart the timer.",
-      "rust_plan": "Track hover over the entire bubble and cancel any pending dismissal animation.",
+      "rust_plan": "Check the pointer against native window bounds so movement among child controls keeps the same hover state.",
       "acceptance": "Move from text to buttons mid-fade, leave the window and time the new expiration.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
-      "contract_kind": "upstream-parity"
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-notifications/test_lifetime.py",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-notifications/lifetime.rs",
+          "anchor": 3
+        }
+      ],
+      "verification": "scoped-passed",
+      "contract_kind": "upstream-parity",
+      "comment": "Hover restores the bubble and pauses all copies. Leaving the last copy restarts the full timeout.",
+      "validation": {
+        "commands": [
+          "python3 tools/build_hexface.py",
+          "cd apps/hexface && cargo test --offline --locked --lib",
+          "/usr/bin/python3 hexface-notifications/test_lifetime.py target/debug/hexface-notifications",
+          "cd apps/hexface && cargo test --offline --locked --test desktop_ui_native notifications -- --test-threads=1"
+        ],
+        "scope": "Monotonic clock checks, Xvfb with a simulated compositor selection, and private Xorg with two outputs and changing panel reservations."
+      }
     },
     {
       "id": "NT21",
@@ -3196,16 +3470,48 @@
           "anchor": 47
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "apps/xfce_session/notifications.rs",
+          "anchor": 31
+        },
+        {
+          "file": "hexface-notifications/lifetime.rs",
+          "anchor": 4
+        },
+        {
+          "file": "apps/xfce_session/notifications.rs",
+          "anchor": 32
+        }
+      ],
       "trigger": "A timed bubble reaches its dismissal phase",
       "expected": "Fade or slide toward the configured edge when supported and close once when complete.",
       "edge_cases": "Hover, replacement, lost compositing and a short deadline can interrupt transitions.",
-      "rust_plan": "Add cancellable frame updates with separate controls for both effects and an immediate fallback.",
+      "rust_plan": "Drive both effects from one monotonic timeline, clip at the screen edge and retire only the current revision.",
       "acceptance": "Capture frame position, opacity and final closure under all four effect combinations.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
-      "contract_kind": "upstream-parity"
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-notifications/test_lifetime.py",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-notifications/lifetime.rs",
+          "anchor": 3
+        }
+      ],
+      "verification": "scoped-passed",
+      "contract_kind": "upstream-parity",
+      "comment": "Fades follow compositor availability. Sliding works independently and stays within the output. Each alert closes once.",
+      "validation": {
+        "commands": [
+          "python3 tools/build_hexface.py",
+          "cd apps/hexface && cargo test --offline --locked --lib",
+          "/usr/bin/python3 hexface-notifications/test_lifetime.py target/debug/hexface-notifications",
+          "cd apps/hexface && cargo test --offline --locked --test desktop_ui_native notifications -- --test-threads=1"
+        ],
+        "scope": "Monotonic clock checks, Xvfb with a simulated compositor selection, and private Xorg with two outputs and changing panel reservations."
+      }
     },
     {
       "id": "NT22",
@@ -3235,41 +3541,46 @@
       ],
       "rust_refs": [
         {
-          "file": "apps/xfce_session/notifications.rs",
-          "anchor": 9
+          "file": "hexface-notifications/placement.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-notifications/placement.rs",
+          "anchor": 2
         },
         {
           "file": "apps/xfce_session/notifications.rs",
-          "anchor": 10
-        },
-        {
-          "file": "apps/xfce_session/notifications.rs",
-          "anchor": 11
+          "anchor": 33
         }
       ],
       "trigger": "Choose where notifications appear",
       "expected": "Support the active monitor, primary monitor or every output with one shared notice identity.",
       "edge_cases": "No primary monitor, mirrored screens and absent pointer data require deterministic fallbacks.",
-      "rust_plan": "Extend point and primary selection to an output set and share actions and close state across copies.",
+      "rust_plan": "Pin the arrival output, normalize mirrors and create a native view per selected output.",
       "acceptance": "Place the pointer on a secondary display, test each policy and close a cloned notice from one screen.",
-      "status": "partial",
+      "status": "existing",
       "test_refs": [
         {
-          "file": "apps/hexface/tests/desktop_ui_native.rs",
-          "anchor": 0
+          "file": "hexface-notifications/placement.rs",
+          "anchor": 3
         },
         {
           "file": "apps/hexface/tests/desktop_ui_native.rs",
-          "anchor": 1
-        },
-        {
-          "file": "apps/hexface/tests/desktop_ui_native.rs",
-          "anchor": 2
+          "anchor": 3
         }
       ],
-      "verification": "not-run",
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "The host uses position hints or the primary display. Add active-monitor selection and synchronized copies."
+      "comment": "Choose the active, primary or all monitors. Copies share one ID, timer and dismissal. Mirrored outputs draw once.",
+      "validation": {
+        "commands": [
+          "python3 tools/build_hexface.py",
+          "cd apps/hexface && cargo test --offline --locked --lib",
+          "/usr/bin/python3 hexface-notifications/test_lifetime.py target/debug/hexface-notifications",
+          "cd apps/hexface && cargo test --offline --locked --test desktop_ui_native notifications -- --test-threads=1"
+        ],
+        "scope": "Monotonic clock checks, Xvfb with a simulated compositor selection, and private Xorg with two outputs and changing panel reservations."
+      }
     },
     {
       "id": "NT23",
@@ -3304,41 +3615,42 @@
       ],
       "rust_refs": [
         {
-          "file": "apps/xfce_session/notifications.rs",
-          "anchor": 12
+          "file": "hexface-notifications/placement.rs",
+          "anchor": 4
         },
         {
           "file": "apps/xfce_session/notifications.rs",
-          "anchor": 13
-        },
-        {
-          "file": "apps/xfce_session/notifications.rs",
-          "anchor": 14
+          "anchor": 34
         }
       ],
       "trigger": "Stack several notices in a work area",
       "expected": "Place variable-size bubbles at six edge positions and start a new column when space runs out.",
       "edge_cases": "Centered stacks, mixed heights and exhausted work areas need bounded placement.",
-      "rust_plan": "Track occupied rectangles per monitor, account for reserved space and define overflow behavior.",
+      "rust_plan": "Allocate in arrival order inside each scaled work area. Recompute columns after removal or resize.",
       "acceptance": "Fill each anchor with mixed-size notices and check margins, overlap and recovery after dismissal.",
-      "status": "partial",
+      "status": "existing",
       "test_refs": [
         {
-          "file": "apps/hexface/tests/desktop_ui_native.rs",
-          "anchor": 0
+          "file": "hexface-notifications/placement.rs",
+          "anchor": 5
         },
         {
-          "file": "apps/hexface/tests/desktop_ui_native.rs",
-          "anchor": 1
-        },
-        {
-          "file": "apps/hexface/tests/desktop_ui_native.rs",
-          "anchor": 2
+          "file": "hexface-notifications/test_lifetime.py",
+          "anchor": 3
         }
       ],
-      "verification": "not-run",
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "The current layout stacks rows per output. Add six anchors, collision checks and overflow columns."
+      "comment": "Six anchors support variable sizes and extra columns. Overflow waits for space while its timer continues.",
+      "validation": {
+        "commands": [
+          "python3 tools/build_hexface.py",
+          "cd apps/hexface && cargo test --offline --locked --lib",
+          "/usr/bin/python3 hexface-notifications/test_lifetime.py target/debug/hexface-notifications",
+          "cd apps/hexface && cargo test --offline --locked --test desktop_ui_native notifications -- --test-threads=1"
+        ],
+        "scope": "Monotonic clock checks, Xvfb with a simulated compositor selection, and private Xorg with two outputs and changing panel reservations."
+      }
     },
     {
       "id": "NT24",
@@ -3373,45 +3685,50 @@
       ],
       "rust_refs": [
         {
-          "file": "apps/xfce_session/notifications.rs",
-          "anchor": 15
+          "file": "hexface-notifications/placement.rs",
+          "anchor": 6
         },
         {
           "file": "apps/xfce_session/notifications.rs",
-          "anchor": 16
+          "anchor": 35
         },
         {
           "file": "apps/xfce_session/notifications.rs",
-          "anchor": 17
-        },
-        {
-          "file": "apps/xfce_session/notifications.rs",
-          "anchor": 18
+          "anchor": 36
         }
       ],
       "trigger": "Resize a panel or disconnect a monitor",
       "expected": "Refresh placements and release obsolete reservations without losing live notice identity.",
       "edge_cases": "Handle zero usable space, output renaming and a disconnect during replacement.",
-      "rust_plan": "Reconcile output changes, recompute available rectangles and rebind native surfaces after a move.",
+      "rust_plan": "Reconcile output names and scales, retire lost copies and rebind the surviving windows to current work areas.",
       "acceptance": "Change panel reservations, disconnect the active screen, reconnect and inspect every surviving notice.",
-      "status": "partial",
+      "status": "existing",
       "test_refs": [
         {
           "file": "apps/hexface/tests/desktop_ui_native.rs",
+          "anchor": 4
+        },
+        {
+          "file": "apps/hexface/tests/desktop_ui_native.rs",
+          "anchor": 3
+        },
+        {
+          "file": "apps/hexface/tests/desktop_ui_native.rs",
           "anchor": 0
-        },
-        {
-          "file": "apps/hexface/tests/desktop_ui_native.rs",
-          "anchor": 1
-        },
-        {
-          "file": "apps/hexface/tests/desktop_ui_native.rs",
-          "anchor": 2
         }
       ],
-      "verification": "not-run",
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Keep existing scale and bounds updates. Reconcile reservations and copies when outputs change."
+      "comment": "Live bubbles move with panel reservations and monitor changes. Reconnecting restores copies without a second alert.",
+      "validation": {
+        "commands": [
+          "python3 tools/build_hexface.py",
+          "cd apps/hexface && cargo test --offline --locked --lib",
+          "/usr/bin/python3 hexface-notifications/test_lifetime.py target/debug/hexface-notifications",
+          "cd apps/hexface && cargo test --offline --locked --test desktop_ui_native notifications -- --test-threads=1"
+        ],
+        "scope": "Monotonic clock checks, Xvfb with a simulated compositor selection, and private Xorg with two outputs and changing panel reservations."
+      }
     },
     {
       "id": "NT25",
@@ -3445,16 +3762,42 @@
           "anchor": 64
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-notifications/history/mod.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-notifications/history/store.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-notifications/service.rs",
+          "anchor": 23
+        }
+      ],
       "trigger": "Evaluate a new or replaced notice for history",
       "expected": "Apply log level, app scope, exclusion and transient rules independently of bubble visibility.",
       "edge_cases": "A hidden bubble can be logged. Private or transient exclusions must still win.",
-      "rust_plan": "Decide logging before redaction. Compare summary, body and icon identity before appending a replacement.",
+      "rust_plan": "Evaluate eligibility before rendering and compare summary, body and icon against the last stored revision.",
       "acceptance": "Cross quiet mode, redaction, app muting and transient flags. Repeat identical and changed replacements.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
-      "contract_kind": "upstream-parity"
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-notifications/test_history.py",
+          "anchor": 0
+        }
+      ],
+      "verification": "scoped-passed",
+      "contract_kind": "upstream-parity",
+      "comment": "History follows quiet mode, app rules and privacy exclusions. Unchanged replacements reuse the existing entry.",
+      "validation": {
+        "commands": [
+          "python3 tools/build_hexface.py",
+          "/usr/bin/python3 hexface-notifications/test_history.py target/debug/hexface-notifications"
+        ],
+        "scope": "Private bus and cache with migration, locked and corrupt databases, shared icons, cursor queries and two signal listeners."
+      }
     },
     {
       "id": "NT26",
@@ -3486,16 +3829,46 @@
           "anchor": 4
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-notifications/history/mod.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-notifications/history/sqlite.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-notifications/history/store.rs",
+          "anchor": 1
+        }
+      ],
       "trigger": "Start the history store or queue a write",
       "expected": "Persist entries, ordered actions, timestamps, time zones and unread state across restarts.",
       "edge_cases": "A corrupt, locked or read-only cache must leave live delivery available.",
-      "rust_plan": "Open the XDG cache database, prepare statements, serialize writes and handle lock contention off the UI thread.",
+      "rust_plan": "Serialize jobs on a bounded queue and use transactions, prepared statements and a bounded lock wait.",
       "acceptance": "Restart with multi-action rows, hold a database lock and inject write failures. Compare persisted order.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
-      "contract_kind": "upstream-parity"
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-notifications/test_history.py",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-notifications/test_history.py",
+          "anchor": 2
+        }
+      ],
+      "verification": "scoped-passed",
+      "contract_kind": "upstream-parity",
+      "comment": "A worker writes timestamped entries and ordered actions to SQLite. Cache failures leave live delivery available.",
+      "validation": {
+        "commands": [
+          "python3 tools/build_hexface.py",
+          "/usr/bin/python3 hexface-notifications/test_history.py target/debug/hexface-notifications"
+        ],
+        "scope": "Private bus and cache with migration, locked and corrupt databases, shared icons, cursor queries and two signal listeners."
+      }
     },
     {
       "id": "NT27",
@@ -3527,16 +3900,38 @@
           "anchor": 9
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-notifications/history/migrate.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-notifications/history/migrate.rs",
+          "anchor": 1
+        }
+      ],
       "trigger": "Find a legacy notification log",
       "expected": "Import recoverable legacy records and preserve the original file until the migration succeeds.",
       "edge_cases": "Recover from interrupted migration, bad timestamps, incomplete actions and an existing database.",
-      "rust_plan": "Stage the key file, parse action pairs and track completed imports before retiring old data.",
+      "rust_plan": "Parse recoverable timestamps and actions, record imports atomically and archive after commit.",
       "acceptance": "Use an isolated legacy cache. Interrupt migration at each rename and verify a second startup.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
-      "contract_kind": "upstream-parity"
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-notifications/test_history.py",
+          "anchor": 3
+        }
+      ],
+      "verification": "scoped-passed",
+      "contract_kind": "upstream-parity",
+      "comment": "Legacy logs import once. Interrupted imports resume from staging, and successful imports keep an archive.",
+      "validation": {
+        "commands": [
+          "python3 tools/build_hexface.py",
+          "/usr/bin/python3 hexface-notifications/test_history.py target/debug/hexface-notifications"
+        ],
+        "scope": "Private bus and cache with migration, locked and corrupt databases, shared icons, cursor queries and two signal listeners."
+      }
     },
     {
       "id": "NT28",
@@ -3572,16 +3967,46 @@
           "anchor": 10
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-notifications/history/icons.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-notifications/history/icons.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-notifications/history/store.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-notifications/history/mod.rs",
+          "anchor": 2
+        }
+      ],
       "trigger": "Cache a history icon or enforce a size limit",
       "expected": "Resolve cached images after restart and retain the most recent entries up to the configured limit.",
       "edge_cases": "Missing images, shared icon IDs and disabled limits must not discard unrelated data.",
-      "rust_plan": "Reuse icons by content, distinguish named icons from files and implement bounded truncation and cache cleanup.",
+      "rust_plan": "Cache by content, preserve named icons and remove unreferenced files after committed changes.",
       "acceptance": "Write repeated icons, remove an original file, change the history limit and inspect retained rows and cache size.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
-      "contract_kind": "upstream-parity"
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-notifications/test_history.py",
+          "anchor": 4
+        }
+      ],
+      "verification": "scoped-passed",
+      "contract_kind": "upstream-parity",
+      "comment": "Shared icons survive until the last reference is removed. Changing the retention limit keeps the newest entries.",
+      "validation": {
+        "commands": [
+          "python3 tools/build_hexface.py",
+          "/usr/bin/python3 hexface-notifications/test_history.py target/debug/hexface-notifications"
+        ],
+        "scope": "Private bus and cache with migration, locked and corrupt databases, shared icons, cursor queries and two signal listeners."
+      }
     },
     {
       "id": "NT29",
@@ -3622,16 +4047,50 @@
           "anchor": 11
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-notifications/history/mod.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hexface-notifications/history/store.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hexface-notifications/history/store.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hexface-notifications/private.xml",
+          "anchor": 0
+        }
+      ],
       "trigger": "A settings or panel client requests history",
       "expected": "Serve Get, List, HasUnread and GetAppIdCounts with compatible signatures and row ordering.",
       "edge_cases": "Missing IDs, concurrent deletion and equal timestamps must not duplicate or skip a page silently.",
-      "rust_plan": "Encode the log tuple and page after a stable entry ID, including unread-only queries.",
+      "rust_plan": "Return typed tuples from indexed SQLite queries with a stable cursor and a bounded reply size.",
       "acceptance": "Compare typed replies on empty and populated logs, then fetch successive pages across mutations.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
-      "contract_kind": "upstream-parity"
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-notifications/test_history.py",
+          "anchor": 5
+        },
+        {
+          "file": "hexface-notifications/test_history.py",
+          "anchor": 6
+        }
+      ],
+      "verification": "scoped-passed",
+      "contract_kind": "upstream-parity",
+      "comment": "Log clients can page by ID, filter unread entries and query app counts. Equal timestamps keep a stable order.",
+      "validation": {
+        "commands": [
+          "python3 tools/build_hexface.py",
+          "/usr/bin/python3 hexface-notifications/test_history.py target/debug/hexface-notifications"
+        ],
+        "scope": "Private bus and cache with migration, locked and corrupt databases, shared icons, cursor queries and two signal listeners."
+      }
     },
     {
       "id": "NT30",
@@ -3672,16 +4131,46 @@
           "anchor": 66
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-notifications/history/store.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hexface-notifications/history/store.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hexface-notifications/history/mod.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hexface-notifications/service.rs",
+          "anchor": 24
+        }
+      ],
       "trigger": "Dismiss a bubble or change history",
       "expected": "Mark one, several or all entries read. Support delete, clear and truncate with matching change signals.",
       "edge_cases": "Expiry differs from user dismissal. Repeated requests and unknown IDs must leave other rows intact.",
-      "rust_plan": "Connect dismissal to the stored log ID. Publish committed changes to all subscribed clients.",
+      "rust_plan": "Connect the current revision to its log row and publish read, delete, clear and truncate changes over D-Bus.",
       "acceptance": "Observe the five signals from two clients. Compare explicit dismissal with timeout, batch reads and clearing.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
-      "contract_kind": "upstream-parity"
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-notifications/test_history.py",
+          "anchor": 7
+        }
+      ],
+      "verification": "scoped-passed",
+      "contract_kind": "upstream-parity",
+      "comment": "Dismissal marks an entry read. Expiration leaves it unread. Clients receive signals after committed changes.",
+      "validation": {
+        "commands": [
+          "python3 tools/build_hexface.py",
+          "/usr/bin/python3 hexface-notifications/test_history.py target/debug/hexface-notifications"
+        ],
+        "scope": "Private bus and cache with migration, locked and corrupt databases, shared icons, cursor queries and two signal listeners."
+      }
     },
     {
       "id": "NT31",
@@ -4341,7 +4830,7 @@
         },
         {
           "file": "apps/xfce_session/notifications.rs",
-          "anchor": 26
+          "anchor": 19
         }
       ],
       "trigger": "Use the keyboard or an assistive client",
@@ -4386,20 +4875,20 @@
       ],
       "rust_refs": [
         {
-          "file": "apps/xfce_session/notifications.rs",
-          "anchor": 16
+          "file": "hexface-notifications/placement.rs",
+          "anchor": 0
         },
         {
           "file": "apps/xfce_session/notifications.rs",
-          "anchor": 17
+          "anchor": 20
         },
         {
           "file": "apps/xfce_session/notifications.rs",
-          "anchor": 19
+          "anchor": 21
         },
         {
           "file": "apps/xfce_session/notifications.rs",
-          "anchor": 18
+          "anchor": 22
         }
       ],
       "trigger": "Move a notice or panel across displays",
@@ -4453,15 +4942,15 @@
       "rust_refs": [
         {
           "file": "apps/xfce_session/notifications.rs",
-          "anchor": 20
+          "anchor": 23
         },
         {
           "file": "apps/xfce_session/notifications.rs",
-          "anchor": 21
+          "anchor": 24
         },
         {
           "file": "apps/xfce_session/notifications.rs",
-          "anchor": 22
+          "anchor": 25
         },
         {
           "file": "apps/xfce_session/mod.rs",
@@ -4519,19 +5008,19 @@
       "rust_refs": [
         {
           "file": "apps/xfce_session/notifications.rs",
-          "anchor": 23
+          "anchor": 26
         },
         {
           "file": "apps/xfce_session/notifications.rs",
-          "anchor": 24
+          "anchor": 27
         },
         {
           "file": "apps/xfce_session/notifications.rs",
-          "anchor": 25
+          "anchor": 28
         },
         {
           "file": "apps/xfce_session/notifications.rs",
-          "anchor": 18
+          "anchor": 22
         }
       ],
       "trigger": "Deliver notifications in an X11 session",
@@ -4635,15 +5124,15 @@
     "summary_heading": "Implementation by milestone",
     "section_label": "Milestone",
     "search_placeholder": "Try NT01, quiet mode, history, Wayland…",
-    "scoring_note": "18 complete, 9 partial and 21 open. All 48 goals count equally. Testing is excluded.",
+    "scoring_note": "30 complete, 5 partial and 13 open. All 48 goals count equally. Testing is excluded.",
     "focus_cards": [
       {
         "area": "M01 · Daemon startup and service ownership",
         "description": "Inspect startup, ownership, request limits and shutdown."
       },
       {
-        "area": "M03 · Bubble content and actions",
-        "description": "Review privacy, formatted text, images, gauges and actions."
+        "area": "M04 · Expiration and monitor placement",
+        "description": "Inspect timeouts, hover, transitions and placement across monitors."
       },
       {
         "area": "M05 · History storage and log service",
@@ -4655,11 +5144,11 @@
     "Source and current behavior": [
       "The upstream archive matches the installed 0.9.7 release. The source inventory records SHA-256 checksums for all 273 files, the D-Bus interfaces, Xfconf keys and cache paths.",
       "The standalone daemon and session role share one provider. A dedicated Hexface profile supports XDG login, D-Bus activation and an optional systemd user unit.",
-      "The daemon handles delivery policy, optional PipeWire sounds and themed X11 bubbles. History, settings and the panel indicator remain open."
+      "The daemon handles delivery, timed X11 bubbles, multiple outputs and SQLite history. Settings, the history viewer and panel integration remain open."
     ],
     "Implementation sequence": [
       "M01 establishes the process and service boundary. M02 decides whether to show, suppress or update a notice. M03 and M04 cover the bubble and its lifetime.",
-      "Build M05 before wiring the history viewer in M06 and the panel indicator in M07. The settings channel and live controls can proceed once the daemon owns its policy.",
+      "M05 supplies history storage and the log interface. M06 adds settings and the history viewer. M07 connects the panel indicator.",
       "Apply the M08 requirements throughout the port. Keep one notification identity when several outputs display copies."
     ],
     "Compatibility decisions": [
@@ -4675,10 +5164,10 @@
   },
   "validation_summary": {
     "date": "2026-12-12",
-    "scope": "M01–M03 on private X11 displays with D-Bus and Xfconf. Playback requests used a recorder. Hardware audio and live compositor opacity remain unverified.",
+    "scope": "M01–M05 passed on private X11 displays and session buses. Fade checks measured native opacity with a simulated compositor selection. Hardware playback and Wayland remain unverified.",
     "testing_counts": false,
     "implementation_credit_from_validation": 0,
-    "passed_scenarios": 18,
+    "passed_scenarios": 30,
     "failed_scenarios": 0,
     "suites": {
       "M01": {
@@ -4706,6 +5195,24 @@
         ],
         "passed": 6,
         "failed": 0
+      },
+      "M04": {
+        "command": "/usr/bin/python3 hexface-notifications/test_lifetime.py target/debug/hexface-notifications",
+        "commands": [
+          "/usr/bin/python3 hexface-notifications/test_lifetime.py target/debug/hexface-notifications",
+          "cd apps/hexface && cargo test --offline --locked --lib",
+          "cd apps/hexface && cargo test --offline --locked --test desktop_ui_native notifications -- --test-threads=1"
+        ],
+        "passed": 6,
+        "failed": 0
+      },
+      "M05": {
+        "command": "/usr/bin/python3 hexface-notifications/test_history.py target/debug/hexface-notifications",
+        "commands": [
+          "/usr/bin/python3 hexface-notifications/test_history.py target/debug/hexface-notifications"
+        ],
+        "passed": 6,
+        "failed": 0
       }
     },
     "checks": [
@@ -4717,7 +5224,9 @@
       "Introspection XML, current and legacy shutdown, visible bubbles, standalone signals and embedded reactivation.",
       "Bad signatures, hints, action pairs, images and text. Frames above 4 MiB receive NoReply from the bus. The same PID then accepts Notify.",
       "Checked delivery IDs, close ordering, Xfconf identity lists, quiet mode and optional sound requests.",
-      "Inspected real pixels for image priority, gauge levels, sizes, privacy and theme changes. Clicks exercised links, surface dismissal and actions."
+      "Inspected real pixels for image priority, gauge levels, sizes, privacy and theme changes. Clicks exercised links, surface dismissal and actions.",
+      "Measured hover, restart, fade and slide, six anchors, five scales, changing dock reservations and monitor removal and return.",
+      "Verified log migration, deduplication, restart, cache errors, retention, typed paging and signals to two clients."
     ]
   }
 }

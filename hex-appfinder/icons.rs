@@ -39,7 +39,11 @@ impl ImageIconProvider for Icons {
             r
         };
         if let Ok(Some(pixels)) = self.0.load_for_scale(query, scale) {
-            return Ok(Some(pixels));
+            // Keep alpha and normalize source metadata once. Final output
+            // conversion and calibration belong to the compositor.
+            if let Ok(working) = crate::hex_desktop::assets::working(pixels) {
+                return Ok(Some(working));
+            }
         }
         let side = crate::hex_desktop::assets::physical_edge(r.width.min(r.height), scale)
             .map_err(|_| ImageError::InvalidSource)?

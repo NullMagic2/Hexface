@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Module: hexface.tests.appfinder
-Purpose: Check AF01–AF42 against real binaries in an isolated session.
+Purpose: Check X11 finder contracts through AF47 against real binaries in an isolated session.
 Created: 2026-12-12
 Architecture: Fresh Xvfb, session bus, XDG directories and temporary installation.
 Only independently observed X windows and bus replies qualify service requests.
@@ -1515,6 +1515,115 @@ Path({str(log)!r}).write_text(json.dumps(sys.argv[1:]))
         assert daemon.wait(timeout=6) == 0
 
 
+def integration():
+    root = Path(os.environ["HOME"])
+    assert root.name.startswith("hexface-af-") and "DISPLAY" in os.environ
+    status = root / "status.json"
+    panel_status = root / "panel.json"
+    os.environ.update(XDG_DATA_DIRS=str(root / "empty"), XDG_CONFIG_DIRS=str(root / "empty"))
+    (root / "empty").mkdir()
+    apps = root / "data/applications"
+    apps.mkdir()
+    icon = root / "bad.png"
+    icon.write_bytes(b"invalid png")
+    name = "Amber application with an unusually long name that still needs to be accessible"
+    (apps / "amber.desktop").write_text(
+        f"[Desktop Entry]\nType=Application\nName={name}\nIcon={icon}\nExec=touch {root / 'launched'}\n")
+    policy("hide-category-pane", False)
+
+    def dialogs():
+        return json.loads(status.read_text())["dialogs"] if status.exists() else []
+
+    def widget(name, i=0):
+        ds = dialogs()
+        return next((w for w in ds[i]["widgets"] if w["name"] == name and w["visible"]), {}) if len(ds) > i else {}
+
+    def keys(*names, i=0):
+        xid = str(dialogs()[i]["id"])
+        run("xdotool", "windowraise", xid, "windowfocus", "--sync", xid, "key", *names)
+
+    def popup(label):
+        output = run("gdbus", "call", "--session", "--dest", "org.xfce.Panel",
+                     "--object-path", "/org/xfce/Panel", "--method", "org.xfce.Panel.PluginEvent",
+                     "applicationsmenu", "popup", "<false>")
+        assert "true" in output, output
+
+        def menu():
+            return json.loads(panel_status.read_text())["components"][0]["applications"]
+        wait_for(lambda: menu().get("open"), panel)
+        for _ in range(8):
+            if menu().get("selected") == label:
+                run("xdotool", "key", "Return")
+                return
+            run("xdotool", "key", "Down")
+            time.sleep(.35)
+        raise AssertionError(menu())
+
+    with own(FINDER, "--daemon", "--duration", "110", "--status-file", status) as daemon:
+        wait_for(owner, daemon)
+        run(SESSION, "--applications")
+        inspect_mode(daemon, status, False)
+        wait_for(lambda: widget("finder-result-0"), daemon)
+        keys("ctrl+l")
+        run("xdotool", "type", "Am")
+        wait_for(lambda: widget("finder-result-0").get("access", {}).get("selected"), daemon)
+        row = widget("finder-result-0")
+        assert row["access"]["role"] == 31 and row["access"]["accessible_name"] == name, row
+        def readable_selection():
+            image = sp.check_output(["xwd", "-silent", "-id", str(dialogs()[0]["id"])], timeout=5)
+            h = struct.unpack(">25I", image[:100])
+            assert h[11] == 32
+            x, y, w, height = widget("finder-result-0")["bounds"]
+            base = h[0] + 12 * h[19]
+            # Exclude the icon, window borders and any clipped end of the row.
+            points = [image[base + j * h[12] + i * 4 + 1]
+                      for j in range(max(y + 3, 0), min(y + height - 3, h[5]))
+                      for i in range(max(x + 56, 0), min(x + w - 4, h[4]))]
+            return sum(n < 90 for n in points) > 25 and sum(n > 200 for n in points) > len(points) // 2
+        wait_for(readable_selection, daemon)
+        assert widget("finder-category-0")["access"]["selected"]
+        assert widget("application-search")["access"]["role"] == 77
+        keys("ctrl+l")
+        run("xdotool", "type", "zz")
+        wait_for(lambda: widget("finder-status") and not widget("finder-result-0"), daemon)
+        assert dialogs()[0]["focus_owner"] == "application-search"
+        keys("ctrl+comma")
+        wait_for(lambda: widget("finder-pref-actions", 1), daemon)
+        assert widget("finder-pref-actions", 1)["access"]["role"] == 36
+        keys("ctrl+n", i=1)
+        wait_for(lambda: dialogs()[1]["focus_owner"] == "finder-pref-pattern", daemon)
+        run("xdotool", "type", "draft")
+        keys("Escape", i=1)
+        wait_for(lambda: len(dialogs()) == 1 and dialogs()[0]["focus_owner"] == "application-search", daemon)
+        assert "/actions" not in run("xfconf-query", "-c", "xfce4-appfinder", "-l")
+        print("AF44: accessible names, roles, selection, empty focus and keyboard-only draft cancellation", flush=True)
+        keys("ctrl+l")
+        run("xdotool", "type", "Am")
+        wait_for(lambda: widget("finder-result-0"), daemon)
+        run("xfconf-query", "-c", "xsettings", "-p", "/Net/IconThemeName", "-n", "-t", "string", "-s", "hicolor")
+        wait_for(lambda: dialogs()[0].get("finder", {}).get("icon_theme") == "hicolor", daemon)
+        assert widget("finder-result-0")["access"]["accessible_name"] == name
+        assert dialogs()[0]["finder"]["working_space"] == "sRGB"
+        assert widget("finder-result-0")["icon"] > 0
+        print("AF46: malformed icon fallback, live theme replacement and working-space declaration", flush=True)
+        keys("Return")
+        wait_for(lambda: (root / "launched").exists() and not dialogs(), daemon)
+        with own(SESSION, "--panel", "--duration", "65", "--status-file", panel_status) as panel:
+            wait_for(lambda: panel_status.exists() and json.loads(panel_status.read_text()).get("components"), panel)
+            for compact, label in [(True, "Run Program…"), (False, "Find an application")]:
+                popup(label)
+                xid = inspect_mode(daemon, status, compact)
+                keys("Escape")
+                wait_for(lambda: not dialogs(), daemon)
+        run(FINDER, "-q")
+        assert daemon.wait(timeout=6) == 0
+    with own(SESSION, "--collapsed", "--duration", "15", "--status-file", status) as reopened:
+        inspect_mode(reopened, status, True)
+        run(FINDER, "-q")
+        assert reopened.wait(timeout=6) == 0
+    print("AF47: panel modes, compatibility CLI, owner launch and restart", flush=True)
+
+
 def main():
     with tempfile.TemporaryDirectory(prefix="hexface-af-") as path:
         home = Path(path)
@@ -1546,8 +1655,10 @@ if __name__ == "__main__":
         storage()
     elif sys.argv[3:] == ["--private", "--actions"]:
         actions()
+    elif sys.argv[3:] == ["--private", "--integration"]:
+        integration()
     elif sys.argv[3:] == ["--private"]:
         private()
     else:
-        assert sys.argv[3:] in ([], ["--catalog"], ["--search"], ["--windows"], ["--launch"], ["--storage"], ["--actions"])
+        assert sys.argv[3:] in ([], ["--catalog"], ["--search"], ["--windows"], ["--launch"], ["--storage"], ["--actions"], ["--integration"])
         main()

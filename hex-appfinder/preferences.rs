@@ -86,12 +86,21 @@ fn entry(parent: &WidgetBox, name: &str, label: &str) -> Result<Entry> {
     add(parent, OwnedWidget::new(Label::new(label)), false)?;
     let e = Entry::new("")?;
     e.widget().set_name(Some(name))?;
-    settings_access::name(&e.widget(), label)?;
+    describe(
+        &e.widget(),
+        ENTRY,
+        label,
+        "Edit text. Save applies this action.",
+    )?;
     add(parent, OwnedWidget::new(e.clone()), false)?;
     Ok(e)
 }
 
 impl Dialog {
+    pub(super) fn redraw(&self) -> Result<()> {
+        self.window.widget().queue_draw()?;
+        Ok(())
+    }
     fn new(app: &Rc<App>, parent: &Window) -> Result<Rc<Self>> {
         let mut c = XfconfChannel::connect_session("xfce4-appfinder")?;
         c.refresh()?;
@@ -119,7 +128,12 @@ impl Dialog {
         let top = row(&editor)?;
         let list = ComboBoxText::new()?;
         list.widget().set_name(Some("finder-pref-list"))?;
-        settings_access::name(&list.widget(), "Select action")?;
+        describe(
+            &list.widget(),
+            COMBO,
+            "Select action",
+            "Choose a rule to edit",
+        )?;
         add(&top, OwnedWidget::new(list.clone()), true)?;
         controls.insert("new", button(&top, "new", "New")?);
         let pattern = entry(&editor, "finder-pref-pattern", "Pattern")?;
@@ -139,7 +153,7 @@ impl Dialog {
             }
         }
         let help = Label::new(
-            "General settings apply immediately. Use Ctrl+, to reopen preferences. Choose Custom actions, then New or select a rule. Prefix commands use %s for the suffix, %S for all input and %% for a percent sign. Regular expressions use \\0 for the match and \\1 for the first group. Quote arguments containing spaces. Save applies the rule. Reload discards drafts. Escape closes preferences.",
+            "General settings apply immediately. Use Ctrl+, to reopen preferences. Use Ctrl+N for a new action and Ctrl+S to save. F1 opens help. Prefix commands use %s for the suffix, %S for all input and %% for a percent sign. Regular expressions use \\0 for the match and \\1 for the first group. Quote arguments containing spaces. Save applies the rule. Reload discards drafts. Escape closes preferences.",
         );
         help.set_line_wrap(true)?;
         help.widget().set_name(Some("finder-pref-guide"))?;
@@ -179,6 +193,25 @@ impl Dialog {
     fn init(self: &Rc<Self>, app: &Rc<App>, parent: &Window) -> Result<()> {
         self.window.set_transient_for(Some(parent))?;
         self.window.set_destroy_with_parent(true);
+        describe(
+            &self.status.widget(),
+            Role::STATUSBAR,
+            "Preferences status",
+            "Action changes and errors",
+        )?;
+        for (&key, b) in &self.controls {
+            let role = match key {
+                "type" | "history" => Role::TOGGLE_BUTTON,
+                "general" | "actions" | "help" => Role::PAGE_TAB,
+                _ => Role::PUSH_BUTTON,
+            };
+            describe(
+                &b.widget(),
+                role,
+                &b.label(),
+                "Activate with Enter or Space",
+            )?;
+        }
         self.page("general")?;
         self.sync(true)?;
         let weak = Rc::downgrade(self);
@@ -211,9 +244,51 @@ impl Dialog {
                 }
             })?;
         }
-        present(app, &self.window)
+        let fields = [
+            self.window.widget(),
+            self.list.widget(),
+            self.pattern.widget(),
+            self.command.widget(),
+        ];
+        for widget in fields.into_iter().chain(
+            self.controls
+                .values()
+                .chain(&self.options)
+                .map(|b| b.widget().clone()),
+        ) {
+            let weak = Rc::downgrade(self);
+            widget.connect_specific_event(Event::KeyPress, move |e| {
+                let Some(d) = weak.upgrade() else {
+                    return false;
+                };
+                let ctrl = e.event.get_state().unwrap_or_default() & 4 != 0;
+                let key = match (ctrl, e.event.get_keyval()) {
+                    (true, Some(0x6e | 0x4e)) => "new",
+                    (true, Some(0x73 | 0x53)) if d.editor.widget().is_visible() => "save",
+                    (false, Some(0xffbe)) => "help",
+                    _ => return false,
+                };
+                if d.controls[key].widget().is_sensitive() {
+                    let page = if key == "new" {
+                        d.page("actions")
+                    } else {
+                        Ok(())
+                    };
+                    if let Err(e) = page.and_then(|_| d.clicked(key)) {
+                        let _ = d.status.set_text(e.to_string());
+                    }
+                }
+                true
+            })?;
+        }
+        present(app, &self.window)?;
+        self.controls["general"].widget().grab_focus()?;
+        Ok(())
     }
     fn page(&self, key: &str) -> Result<()> {
+        for tab in ["general", "actions", "help"] {
+            selected(&self.controls[tab].widget(), tab == key)?;
+        }
         self.general.widget().set_visible(key == "general")?;
         self.editor.widget().set_visible(key == "actions")?;
         self.help.widget().set_visible(key == "help")?;
@@ -241,6 +316,17 @@ impl Dialog {
                 _ => "Invalid".into(),
             };
             let title = format!("{label} · {text}{}", if locked { " (locked)" } else { "" });
+            describe(
+                &button.widget(),
+                if matches!(v, Some(V::U32(_))) {
+                    Role::PUSH_BUTTON
+                } else {
+                    Role::TOGGLE_BUTTON
+                },
+                &title,
+                "Changes apply immediately",
+            )?;
+            selected(&button.widget(), matches!(v, Some(V::Bool(true))))?;
             if title != button.label() {
                 button.set_label(&title)?;
             }
@@ -310,6 +396,9 @@ impl Dialog {
         self.labels()
     }
     fn labels(&self) -> Result<()> {
+        for (key, on) in [("type", self.regex.get()), ("history", self.history.get())] {
+            selected(&self.controls[key].widget(), on)?;
+        }
         self.controls["type"].set_label(if self.regex.get() {
             "Regular expression"
         } else {
@@ -320,6 +409,10 @@ impl Dialog {
         } else {
             "Save history · Off"
         })?;
+        for key in ["type", "history"] {
+            let b = &self.controls[key];
+            b.widget().get_accessible()?.set_name(Some(&b.label()));
+        }
         Ok(())
     }
     fn clicked(&self, key: &'static str) -> Result<()> {

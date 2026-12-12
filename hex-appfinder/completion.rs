@@ -33,6 +33,12 @@ impl Compact {
             .widget()
             .get_style_context()?
             .add_class("finder-completion")?;
+        describe(
+            &completion.popup_tree_view().widget(),
+            LIST,
+            "Command suggestions",
+            "Choose with arrows and Tab",
+        )?;
         completion.set_inline_completion(true);
         completion.set_popup_single_match(true).map_err(report)?;
         let view = Rc::new(Self {
@@ -201,6 +207,10 @@ impl Compact {
             tree.widget().queue_draw()?;
         }
         Ok(())
+    }
+    pub(super) fn refresh_graphics(&self) {
+        self.completion.dismiss_popup();
+        self.dirty.set(true);
     }
     pub(super) fn update(&self, app: &App, model: &Arc<Catalog>) -> Result<()> {
         let changed = self

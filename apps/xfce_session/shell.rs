@@ -1265,5 +1265,5 @@ fn app_no_surfaces(role: &str) -> bool {
 fn dialog_accessibility(widget: &OwnedWidget) -> serde_json::Value {
     let state = widget.widget_state();
     let a = state.peek_accessible();
-    serde_json::json!({"focusable":state.can_focus(),"focused":state.is_focus(),"accessible_name":a.as_ref().and_then(|a|a.get_name()),"description":a.as_ref().and_then(|a|a.get_description())})
+    serde_json::json!({"role":a.as_ref().map(|a|a.get_role().0),"selected":state.get_state_flags().contains(crate::widget::WidgetStateFlags::SELECTED),"focusable":state.can_focus(),"focused":state.is_focus(),"accessible_name":a.as_ref().and_then(|a|a.get_name()),"description":a.as_ref().and_then(|a|a.get_description())})
 }

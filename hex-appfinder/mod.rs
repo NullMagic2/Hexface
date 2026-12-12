@@ -10,6 +10,8 @@ pub(super) mod search;
 mod service;
 pub(super) mod settings;
 pub(super) mod storage;
+#[cfg(hextk_xdg_toplevel)]
+mod wayland;
 use super::{App, NATIVE_TIMEOUT, Result, Window, closed_window};
 use hex_toolkit::xfconf::{XfconfChannel, XfconfValue};
 use service::{Service, Startup};
@@ -38,10 +40,16 @@ pub fn command(name: Option<&str>, args: impl Iterator<Item = String>) -> Result
         );
         return Ok(());
     }
+    let native = wayland_display(&opts);
     let request = Request {
         expanded: !opts.collapsed,
         toggle: opts.toggle,
-        startup_id: std::env::var("DESKTOP_STARTUP_ID").unwrap_or_default(),
+        startup_id: std::env::var(if native.is_some() {
+            "XDG_ACTIVATION_TOKEN"
+        } else {
+            "DESKTOP_STARTUP_ID"
+        })
+        .unwrap_or_default(),
     };
     if !opts.quit && request.startup_id.len() > MAX_STARTUP_ID {
         return Err("Startup ID too long".into());
@@ -49,6 +57,12 @@ pub fn command(name: Option<&str>, args: impl Iterator<Item = String>) -> Result
     let Startup::Local(service) = service::start(&opts, &request)? else {
         return Ok(());
     };
+    if let Some(display) = native {
+        #[cfg(hextk_xdg_toplevel)]
+        return wayland::run(opts, request, service, display);
+        #[cfg(not(hextk_xdg_toplevel))]
+        return Err(format!("{display} requires libhextk-dev 0.5.0-1+hexface6 or later for native application windows").into());
+    }
     let host = Host {
         settings: None,
         service,
@@ -166,5 +180,37 @@ impl Host {
             return Ok(Policy::read(&mut self.settings).enabled);
         }
         Ok(true)
+    }
+}
+
+pub(crate) fn x11_command(collapsed: bool) -> std::io::Result<std::process::Command> {
+    let mut cmd = std::process::Command::new(std::env::current_exe()?);
+    cmd.arg(if collapsed {
+        "--collapsed"
+    } else {
+        "--applications"
+    });
+    cmd.env_remove("XDG_ACTIVATION_TOKEN")
+        .env_remove("DESKTOP_STARTUP_ID");
+    Ok(cmd)
+}
+
+// Explicit X11 display overrides are also the opt-in XWayland route.
+fn wayland_display(opts: &cli::Options) -> Option<String> {
+    if opts.host.chunks_exact(2).any(|pair| pair[0] == "--display") {
+        return None;
+    }
+    let session = std::env::var("XDG_SESSION_TYPE").unwrap_or_default();
+    if session == "wayland"
+        || (session != "x11"
+            && std::env::var_os("DISPLAY").is_none()
+            && std::env::var_os("WAYLAND_DISPLAY").is_some())
+    {
+        Some(format!(
+            "wayland:{}",
+            std::env::var("WAYLAND_DISPLAY").unwrap_or_default()
+        ))
+    } else {
+        None
     }
 }

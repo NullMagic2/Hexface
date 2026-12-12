@@ -1,6 +1,6 @@
 # hex-appfinder
 
-Find an installed application by name or run a command with quoted arguments. Start the X11 finder after building Hexface with the installed HexTk development SDK.
+Find an installed application by name or run a command with quoted arguments. Start the finder after building Hexface with the installed HexTk development SDK.
 
 ```sh
 ./target/debug/hex-appfinder
@@ -8,6 +8,16 @@ Find an installed application by name or run a command with quoted arguments. St
 ```
 
 The managed aliases `xfce4-appfinder` and `xfrun4` start the full finder and compact Run window respectively. The session host accepts `--applications` and `--collapsed`. All entry points use the same Rust service.
+
+## Choosing a display
+
+On X11, both panel entries and the finder shortcuts use the same service. The managed installation adds an Application Finder desktop entry and a hidden Run entry. The commands share the session executable. Upgrading preserves user settings and refuses foreign replacements.
+
+On Wayland, use **libhextk-dev 0.5.0-1+hexface6** or later. A Wayland session selects native windows, including when XWayland is also available. Pass `--display "$DISPLAY"` to select X11 explicitly. A different display opens independently.
+
+The native Wayland window supports search, Run, keyboard selection, a completion popup, desktop file drag offers and launching. F2 sends the selected URI to the editor. Activation tokens depend on compositor support. Use `--status-file PATH` to inspect protocol support, focus, scale and color handling. Keep this diagnostic file private because it includes the search text.
+
+The full preferences editor, category pane and internal accessibility tree described below use the X11 interface. The external accessibility bridge and native Wayland editor parenting remain unavailable. The compositor handles final output conversion.
 
 ## Service behavior
 
@@ -80,7 +90,7 @@ Run rejects missing programs, invalid assignments, unmatched quotes and undefine
 
 ## Preferences and custom actions
 
-Open **Preferences** or press **Ctrl+,**. General settings apply immediately. Locked and invalid properties are disabled. **Help** explains the editor. Closing the window returns focus to the finder.
+Open **Preferences** or press **Ctrl+,**. General settings apply immediately. Locked and invalid properties are disabled. **F1** opens Help. **Ctrl+N** starts a new action and **Ctrl+S** saves it. Closing the window returns focus to the finder.
 
 In **Custom actions**, select a rule or choose **New**. Choose Prefix or Regular expression, enter a pattern and command, then click **Save**. Reload discards a draft if another editor has changed the rules. Confirm removal by pressing **Remove** again. An empty list disables all actions. **Restore defaults** resets the list after confirmation.
 
@@ -90,7 +100,7 @@ A missing list on the `xfce4-appfinder` channel enables five `exo-open` actions.
 - Expressions support anchors, alternation, groups, character ranges, `\w`, `\s`, `\d` and greedy repetition. Use `\0` for the match and `\1` or `\g<1>` for a group. The bounded Rust matcher omits lookaround, named groups, lazy repetition and pattern backreferences. Invalid references and match limits stop dispatch.
 - Quote substitutions that should stay in one argument. The result goes through the Run argument parser. Input, patterns and templates allow 4096 bytes each. Expansion allows 16 KiB. The limits are 256 rules, 32 capture groups, eight nested groups and 2048 compiled instructions per expression.
 
-## Check M01 through M07
+## Check M01 through M08
 
 Run from the project root with Xvfb, xauth, X11 utilities including xwd, xdotool, D-Bus, gdbus and Xfconf available. The window test uses PyGObject and GTK 3 for its independent drop receiver. The fixture uses a temporary home, installation prefix, private buses and virtual display.
 
@@ -102,6 +112,17 @@ python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder targ
 python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --launch
 python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --storage
 python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --actions
+python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --integration
+```
+
+Run the native checks with Sway installed. The limited run omits drag, activation and color protocols. The separate XWayland check also needs Xwayland and xauth.
+
+```sh
+for mode in "" --limited --xwayland
+do
+  python3 tools/run_wayland_fixture.py --sway "$(command -v sway)" -- \
+    python3 apps/hexface/tests/fixtures/appfinder_wayland.py target/debug/hex-appfinder $mode
+done
 ```
 
 ## Reference source

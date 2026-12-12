@@ -227,6 +227,10 @@ impl View {
 
     fn failed(&self, app: &Rc<App>, message: &str) {
         self.error.set(true);
+        let _ = describe(&self.preview.widget(), Role(2), "Launch failed", message);
+        if let Ok(a) = self.query.widget().get_accessible() {
+            a.set_description(Some(message));
+        }
         let _ = self.preview.set_text("Launch failed");
         let _ = self.preview.widget().show();
         let _ = self.query.set_icon_from_icon_name(
@@ -240,6 +244,15 @@ impl View {
 
     pub(super) fn clear_error(&self) {
         if self.error.replace(false) {
+            let _ = describe(
+                &self.preview.widget(),
+                Role::STATUSBAR,
+                "Selection",
+                "Current application or command",
+            );
+            if let Ok(a) = self.query.widget().get_accessible() {
+                a.set_description(Some("Ctrl+L selects text. Enter launches. Escape closes."));
+            }
             let _ = self.preview.set_text("");
             let _ = self.preview.widget().set_visible(self.expanded.get());
             let _ = self.query.set_icon_tooltip_text(Primary, None);
@@ -248,7 +261,10 @@ impl View {
     }
 }
 
-fn run_command(text: &str, lookup: &dyn Fn(&str) -> Option<String>) -> Result<Command> {
+pub(in crate::session_host) fn run_command(
+    text: &str,
+    lookup: &dyn Fn(&str) -> Option<String>,
+) -> Result<Command> {
     let args = parse_arguments(text, Some(lookup))?;
     let mut assignments = Vec::new();
     for (n, arg) in args.iter().enumerate() {
@@ -278,6 +294,19 @@ fn desktop(
     display: &str,
     startup: &str,
 ) -> Result<()> {
+    let mut cmd = desktop_command(entry, action)?;
+    spawn(
+        &mut cmd,
+        display,
+        startup,
+        entry.startup_notify.then_some(entry.name.as_str()),
+    )
+}
+
+pub(in crate::session_host) fn desktop_command(
+    entry: &ApplicationEntry,
+    action: Option<&str>,
+) -> Result<Command> {
     // Xfce Appfinder executes Exec, including for bus-capable entries, and
     // substitutes a desktop-file URI for %k. Preserve panel dispatch semantics.
     let mut app = entry.clone();
@@ -304,12 +333,7 @@ fn desktop(
             .env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
             .env("__VK_LAYER_NV_optimus", "NVIDIA_only");
     }
-    spawn(
-        &mut cmd,
-        display,
-        startup,
-        entry.startup_notify.then_some(entry.name.as_str()),
-    )
+    Ok(cmd)
 }
 
 fn spawn(cmd: &mut Command, display: &str, startup: &str, notify: Option<&str>) -> Result<()> {

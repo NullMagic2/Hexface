@@ -227,3 +227,41 @@ fn explicitly_profiled_images_normalize_before_a_single_final_encode() {
     assert!(actual.red.abs_diff(original.red) <= 1);
     assert_eq!(actual.alpha, 128);
 }
+
+#[test]
+fn finder_icon_normalization_and_output_profile_fallback_preserve_alpha() {
+    use hexface::{hex_desktop::assets::working, image::ImagePixels};
+    let icon = Arc::new(ImagePixels::new(
+        CpuSurface::new(
+            PixelDimensions::new(1, 1).unwrap(),
+            RgbaPixel::new(142, 98, 56, 128),
+        )
+        .unwrap(),
+        RgbProfile::DisplayP3,
+    ));
+    let normalized = working(icon).unwrap();
+    assert_eq!(normalized.profile(), RgbProfile::Srgb);
+    assert!(Arc::ptr_eq(
+        &normalized,
+        &working(normalized.clone()).unwrap()
+    ));
+    let s = snapshot();
+    let mut pass = FinalPass::default();
+    let mut render = |id| {
+        pass.encode(
+            WorkingFrame {
+                pixels: normalized.surface().clone(),
+                source: normalized.profile(),
+            },
+            &s.bind_output(id).unwrap(),
+        )
+        .unwrap()
+        .pixels
+        .pixel(0, 0)
+        .unwrap()
+    };
+    let (managed, fallback) = (render(1), render(2));
+    assert_eq!((managed.alpha, fallback.alpha), (128, 128));
+    assert_ne!(managed, fallback);
+    assert_eq!(fallback, normalized.surface().pixel(0, 0).unwrap());
+}

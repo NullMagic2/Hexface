@@ -265,3 +265,68 @@ fn backend_selection_cli_is_headless_and_rejects_unknown_or_ambiguous_actions() 
     );
     assert!(run("retained", false).status.success());
 }
+
+#[test]
+fn finder_v1_migration_preserves_data_and_rejects_foreign_launchers() {
+    use std::os::unix::fs::MetadataExt;
+    let f = Fixture::new();
+    f.install();
+    let receipt = f.file("prefix space/share/hextk/native-desktop-install.json");
+    let mut legacy: serde_json::Value =
+        serde_json::from_slice(&fs::read(&receipt).unwrap()).unwrap();
+    legacy["version"] = 1.into();
+    for key in ["commands", "files"] {
+        legacy[key].as_array_mut().unwrap().retain(|v| {
+            let path = Path::new(v.as_str().unwrap());
+            if matches!(
+                path.file_name().unwrap().to_str(),
+                Some("hex-appfinder" | "hex-appfinder.desktop" | "hex-run.desktop")
+            ) {
+                assert!(path.starts_with(&f.root));
+                fs::remove_file(path).unwrap();
+                false
+            } else {
+                true
+            }
+        });
+    }
+    fs::write(&receipt, serde_json::to_vec(&legacy).unwrap()).unwrap();
+    let bin = f.file("prefix space/bin/hex-appfinder");
+    let run = bin.with_file_name("xfrun4");
+    let data = f.file("config/finder-user-settings");
+    fs::write(&data, b"my preferences").unwrap();
+    fs::write(&bin, b"foreign").unwrap();
+    assert!(f.installation.install(Path::new(PROGRAM), None).is_err());
+    assert_eq!(fs::read(&bin).unwrap(), b"foreign");
+    fs::remove_file(&bin).unwrap();
+    f.install();
+    let image = fs::metadata(f.installation.desktop().executable()).unwrap();
+    for name in ["hex-appfinder", "xfrun4", "xfce4-appfinder"] {
+        let alias = fs::metadata(bin.with_file_name(name)).unwrap();
+        assert_eq!((image.dev(), image.ino()), (alias.dev(), alias.ino()));
+    }
+    let current: serde_json::Value = serde_json::from_slice(&fs::read(&receipt).unwrap()).unwrap();
+    assert_eq!(current["version"], 2);
+    for name in ["hex-appfinder.desktop", "hex-run.desktop"] {
+        let entry = current["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|p| p.as_str())
+            .find(|p| Path::new(p).ends_with(name))
+            .unwrap();
+        let text = fs::read_to_string(entry).unwrap();
+        assert!(text.contains("bin/hex-appfinder"));
+        assert_eq!(text.contains("--collapsed"), name == "hex-run.desktop");
+    }
+    fs::remove_file(&run).unwrap();
+    fs::write(&run, b"replacement").unwrap();
+    assert!(f.installation.install(Path::new(PROGRAM), None).is_err());
+    assert!(f.installation.uninstall().is_err());
+    assert_eq!(fs::read(&run).unwrap(), b"replacement");
+    fs::remove_file(&run).unwrap();
+    fs::hard_link(&bin, &run).unwrap();
+    f.installation.uninstall().unwrap();
+    assert!(!bin.exists() && !run.exists());
+    assert_eq!(fs::read(&data).unwrap(), b"my preferences");
+}

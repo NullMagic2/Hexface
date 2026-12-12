@@ -6,7 +6,7 @@
 
 use super::*;
 #[path = "../../hex-appfinder/launch.rs"]
-mod launch;
+pub(super) mod launch;
 use finder::catalog::{Catalog, Worker};
 use finder::{search, storage};
 #[path = "../../hex-appfinder/management.rs"]
@@ -23,10 +23,33 @@ mod icons;
 mod input;
 #[path = "../../hex-appfinder/window.rs"]
 mod window;
+use crate::accessibility::AccessibleRole as Role;
 use crate::paned::Paned;
 use crate::widget::WidgetEventKind as Event;
+use crate::widget::{WidgetState, WidgetStateFlags};
 use crate::xfconf::{XfconfChannel, XfconfValue};
 use finder::catalog::Preferences;
+// Standard ATK role numbers not yet named by the installed SDK.
+const LIST: Role = Role(30);
+const LIST_ITEM: Role = Role(31);
+const ENTRY: Role = Role(77);
+const COMBO: Role = Role(11);
+fn describe(w: &WidgetState, role: Role, name: &str, help: &str) -> Result<()> {
+    let a = w.get_accessible()?;
+    a.set_role(role);
+    a.set_name(Some(name));
+    a.set_description(Some(help));
+    Ok(())
+}
+fn selected(w: &WidgetState, on: bool) -> Result<()> {
+    if on {
+        w.set_state_flags(WidgetStateFlags::SELECTED, false)?;
+    } else {
+        w.unset_state_flags(WidgetStateFlags::SELECTED)?;
+    }
+    Ok(())
+}
+
 use hex_toolkit::{Entry, ScrolledWindow, widget_box::WidgetBoxChildId};
 use std::sync::{Arc, mpsc};
 use std::time::Instant;
@@ -34,8 +57,23 @@ pub(super) use window::Geometry;
 use window::Layout;
 
 impl App {
-    pub(super) fn applications(self: &Rc<Self>) -> Result<()> {
-        self.finder_window(true, "").map(|_| ())
+    // Re-enter the same installed image in finder mode. The service negotiates
+    // ownership, including a running standalone client on this display.
+    pub(super) fn applications(self: &Rc<Self>, collapsed: bool) -> Result<()> {
+        let mut cmd = finder::x11_command(collapsed)?;
+        let mut child = cmd
+            .arg("--display")
+            .arg(self.display.get_name())
+            .arg("--config")
+            .arg(&self.config)
+            .stdin(std::process::Stdio::null())
+            .spawn()?;
+        std::thread::Builder::new()
+            .name("finder-client".into())
+            .spawn(move || {
+                let _ = child.wait();
+            })?;
+        Ok(())
     }
 
     pub(super) fn start_catalog(&self) -> Result<()> {
@@ -77,6 +115,10 @@ impl App {
         let prefs = Preferences::read();
         let geometry = Geometry::read(expanded, &prefs);
         let root = column();
+        root.widget()
+            .get_style_context()?
+            .add_class("finder-surface")?;
+
         let bar = WidgetBox::new(BoxOrientation::Horizontal, SPACING);
         let query = Entry::new("")?;
         let toggle = Button::new(if expanded { "Run" } else { "Find" });
@@ -128,6 +170,39 @@ impl App {
         close.widget().set_name(Some("settings-dialog-close"))?;
         add(&footer, OwnedWidget::new(close.clone()), false)?;
         add(&root, OwnedWidget::new(footer), false)?;
+        for b in [&prefs, &clear, &launch, &close, &toggle] {
+            describe(
+                &b.widget(),
+                Role::PUSH_BUTTON,
+                &b.label(),
+                "Activate with Enter or Space",
+            )?;
+        }
+        describe(
+            &status.widget(),
+            Role::STATUSBAR,
+            "Search status",
+            "No matches or catalog errors",
+        )?;
+        describe(
+            &preview.widget(),
+            Role::STATUSBAR,
+            "Selection",
+            "Current application or command",
+        )?;
+        describe(
+            &groups.widget(),
+            LIST,
+            "Categories",
+            "Use Up and Down to change categories",
+        )?;
+        describe(
+            &list.widget(),
+            LIST,
+            "Search results",
+            "Use arrows to move and Enter to launch",
+        )?;
+
         let window =
             self.dialog_with_options(&window::title(expanded), &root, startup_id, Some(&geometry))?;
         let weak = window.downgrade();
@@ -151,6 +226,8 @@ impl App {
             layout: Default::default(),
             lines: Default::default(),
             blur: Default::default(),
+            theme_check: Cell::new(None),
+            graphics: Cell::new(None),
             preferences: Default::default(),
             drag: Default::default(),
             drag_filter: Default::default(),
@@ -253,6 +330,8 @@ pub(super) struct View {
     viewport: ScrolledWindow,
     geometry: Cell<Geometry>,
     blur: Cell<Option<Instant>>,
+    theme_check: Cell<Option<Instant>>,
+    graphics: Cell<Option<(u32, u32, u64)>>,
     preferences: RefCell<Option<Rc<preferences::Dialog>>>,
     drag: RefCell<Option<crate::widget::WidgetDragContext>>,
     drag_filter: RefCell<Option<input::DragFilter>>,
@@ -302,6 +381,7 @@ impl View {
         let old = self.choice.replace(id.clone());
         let rows = self.rows.borrow();
         if let Some(row) = old.as_ref().and_then(|id| rows.get(id)) {
+            selected(&row.button.widget(), false)?;
             row.button
                 .widget()
                 .get_style_context()?
@@ -311,6 +391,7 @@ impl View {
         let mut title = "";
         if let Some(key) = id.as_ref() {
             if let Some(row) = rows.get(key) {
+                selected(&row.button.widget(), true)?;
                 row.button
                     .widget()
                     .get_style_context()?
@@ -358,6 +439,13 @@ impl View {
                 ""
             };
             button.set_label(format!("{mark}{name} ({count})"))?;
+            describe(
+                &button.widget(),
+                LIST_ITEM,
+                name,
+                &format!("{count} results"),
+            )?;
+            selected(&button.widget(), !mark.is_empty())?;
         }
         Ok(())
     }
@@ -427,6 +515,46 @@ impl View {
     }
     fn update(self: &Rc<Self>, app: &Rc<App>, model: &Arc<Catalog>) -> Result<()> {
         self.poll_preferences(app)?;
+        let theme = app.runtime.window_environment().icon_theme();
+        if self
+            .theme_check
+            .get()
+            .is_none_or(|t| t.elapsed() >= Duration::from_secs(1))
+        {
+            self.theme_check.set(Some(Instant::now()));
+            if let Ok(mut c) = XfconfChannel::connect_session("xsettings") {
+                match c.get("/Net/IconThemeName") {
+                    Ok(Some(XfconfValue::String(name))) => {
+                        let _ = theme.set_custom_theme(Some(&name));
+                    }
+                    Ok(None) => {
+                        let _ = theme.set_custom_theme(None);
+                    }
+                    _ => (),
+                }
+            }
+            let _ = theme.rescan_if_needed();
+        }
+        if let Some(native) = self.window.widget().get_window() {
+            let s = native.get_scale_factor();
+            let stamp = (
+                s.numerator() as u32,
+                s.denominator() as u32,
+                theme.revision(),
+            );
+            if self
+                .graphics
+                .replace(Some(stamp))
+                .is_some_and(|old| old != stamp)
+            {
+                self.compact.refresh_graphics();
+                self.refresh_entry_icons(app)?;
+                self.window.widget().queue_draw()?;
+                if let Some(d) = self.preferences.borrow().as_ref() {
+                    d.redraw()?;
+                }
+            }
+        }
         self.clear.widget().set_sensitive(model.has_history)?;
         if self.switch.replace(false) {
             self.mode(app, !self.expanded.get())?;
@@ -513,6 +641,12 @@ impl View {
                     .widget()
                     .set_visible(!query.is_empty() && self.matches.borrow().is_empty())?;
             }
+        }
+        if self.status.widget().is_visible() {
+            self.status
+                .widget()
+                .get_accessible()?
+                .set_description(Some(&self.status.text()));
         }
         let matches = self.matches.borrow();
         let start = self.cursor.get();

@@ -82,6 +82,7 @@ fn same_display(bus: &mut Bus, unique: &str, opts: &Options) -> Result<bool> {
         .rev()
         .find(|p| p[0] == "--display")
         .map(|p| p[1].clone())
+        .or_else(|| super::wayland_display(opts))
         .or_else(|| std::env::var("DISPLAY").ok());
     let Some(requested) = requested.filter(|d| !d.is_empty()) else {
         return Ok(true);
@@ -99,7 +100,7 @@ fn same_display(bus: &mut Bus, unique: &str, opts: &Options) -> Result<bool> {
                     )
                 ) =>
             {
-                return Ok(true);
+                return Ok(!requested.starts_with("wayland:"));
             }
             _ => (),
         }

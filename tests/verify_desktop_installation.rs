@@ -127,10 +127,25 @@ fn upgrading_the_old_session_adds_the_native_wm_without_overwriting_foreign_help
         .join("prefix space/share/hextk/native-desktop-install.json");
     let mut legacy: serde_json::Value =
         serde_json::from_slice(&std::fs::read(&receipt).unwrap()).unwrap();
-    legacy["commands"]
-        .as_array_mut()
-        .unwrap()
-        .retain(|path| path.as_str() != helper.to_str());
+    // The pre-WM receipt predates both the finder executable and its desktop files.
+    legacy["version"] = 1.into();
+    for field in ["files", "commands"] {
+        legacy[field].as_array_mut().unwrap().retain(|path| {
+            let p = Path::new(path.as_str().unwrap());
+            if p == helper {
+                return false;
+            }
+            if p.ends_with("hex-appfinder")
+                || p.ends_with("hex-appfinder.desktop")
+                || p.ends_with("hex-run.desktop")
+            {
+                assert!(p.starts_with(&dir.0));
+                std::fs::remove_file(p).unwrap();
+                return false;
+            }
+            true
+        });
+    }
     std::fs::write(&receipt, serde_json::to_vec(&legacy).unwrap()).unwrap();
     std::fs::write(&helper, "foreign WM command").unwrap();
     assert!(layout.install(Path::new(DESKTOP)).is_err());

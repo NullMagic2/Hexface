@@ -111,7 +111,17 @@ impl App {
         if let Some(path) = &self.status_file {
             let data = serde_json::to_vec(
                 &serde_json::json!({"version":1,"pid":std::process::id(),"role":self.role,"color_policy":self.color.snapshot().summary(),
-                "dialogs":self.dialogs.borrow().iter().filter(|w|!closed_window(w)).map(shell::dialog_status).chain(self.scale_dialogs.borrow().iter().filter(|d|!closed_window(&d.window)).map(|d|shell::dialog_status(&d.window))).collect::<Vec<_>>()}),
+                "dialogs":self.dialogs.borrow().iter().filter(|w|!closed_window(w)).map(|w| {
+                    let mut info = shell::dialog_status(w);
+                    if self.role == "applications" {
+                        info["finder"] = serde_json::json!({
+                            "working_space":"sRGB", "output_conversion":"compositor",
+                            "icon_theme":self.runtime.window_environment().icon_theme().current_theme(),
+                            "external_accessibility_bridge":false
+                        });
+                    }
+                    info
+                }).chain(self.scale_dialogs.borrow().iter().filter(|d|!closed_window(&d.window)).map(|d|shell::dialog_status(&d.window))).collect::<Vec<_>>()}),
             )?;
             // A snapshot can contain several complete widget trees. Keep the
             // smaller configuration limit separate from this diagnostic limit.

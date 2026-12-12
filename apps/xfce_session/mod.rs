@@ -810,6 +810,7 @@ impl App {
             ("Display scaling", "scaling"),
             ("Appearance", "appearance"),
             ("Find an application", "applications"),
+            ("Run Program…", "run-program"),
             ("Desktop settings", "settings-manager"),
             ("Log out…", "logout"),
         ] {
@@ -820,7 +821,7 @@ impl App {
                     let result = match action {
                         "scaling" => app.scaling(),
                         "appearance" => app.appearance(),
-                        "applications" => app.applications(),
+                        "applications" | "run-program" => app.applications(action == "run-program"),
                         "settings-manager" => app.settings_manager(),
                         _ => app.logout_dialog(),
                     };

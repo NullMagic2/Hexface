@@ -258,7 +258,18 @@ impl ApplicationShortcuts {
                                 Some("Too many shortcut commands are still running".into());
                             return Ok(false);
                         }
-                        match std::process::Command::new(&argv[0])
+                        // Only redirect the three bare compatibility commands.
+                        // Absolute user-specified programs keep their original meaning.
+                        let mut command = match argv[0].as_str() {
+                            "hex-appfinder" | "xfce4-appfinder" | "xfrun4" => {
+                                let mut cmd =
+                                    crate::session_host::finder::x11_command(argv[0] == "xfrun4")?;
+                                cmd.arg("--display").arg(&self.display);
+                                cmd
+                            }
+                            _ => std::process::Command::new(&argv[0]),
+                        };
+                        match command
                             .args(&argv[1..])
                             .env("DISPLAY", &self.display)
                             .stdin(std::process::Stdio::null())

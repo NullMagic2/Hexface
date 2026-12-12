@@ -3,7 +3,7 @@
 //! Created: 2026-12-12
 use super::Result;
 
-pub(super) const HELP: &str = "hex-appfinder [OPTIONS]
+pub(super) const HELP: &str = "hex-appfinder [OPTIONS]  —  Hexface application finder (HexTk)
   -c, --collapsed     Start in compact Run mode (the xfrun4 default)
   -t, --toggle-window Toggle a single service window
   -q, --quit          Stop the current service

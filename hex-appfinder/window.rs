@@ -159,6 +159,29 @@ fn short(s: &str, n: usize) -> String {
 }
 
 impl View {
+    pub(super) fn refresh_entry_icons(&self, app: &App) -> Result<()> {
+        let expanded = self.expanded.get();
+        let theme = icons::provider(app);
+        let _ = self.query.set_icon_from_icon_name(
+            EntryIconPosition::Secondary,
+            Some(if expanded { "go-up" } else { "go-down" }),
+            Some(theme.clone()),
+        );
+        self.query
+            .set_icon_activatable(EntryIconPosition::Secondary, true);
+        let _ = self.query.set_icon_from_icon_name(
+            EntryIconPosition::Primary,
+            Some(if self.error.get() {
+                "dialog-error"
+            } else if expanded {
+                "edit-find"
+            } else {
+                "system-run"
+            }),
+            Some(theme),
+        );
+        Ok(())
+    }
     pub(super) fn mode(&self, app: &App, expanded: bool) -> Result<()> {
         let switching = self.expanded.replace(expanded) != expanded;
         self.compact.enable(!expanded, app)?;
@@ -185,27 +208,20 @@ impl View {
         } else {
             "run-command"
         }))?;
-        settings_access::name(
+        describe(
             &self.query.widget(),
+            ENTRY,
             if expanded {
                 "Find an application"
             } else {
                 "Run a command"
             },
+            "Ctrl+L selects text. Ctrl+comma opens preferences. Enter launches. Escape closes.",
         )?;
-        let theme = icons::provider(app);
-        let _ = self.query.set_icon_from_icon_name(
-            EntryIconPosition::Secondary,
-            Some(if expanded { "go-up" } else { "go-down" }),
-            Some(theme.clone()),
-        );
-        self.query
-            .set_icon_activatable(EntryIconPosition::Secondary, true);
-        let _ = self.query.set_icon_from_icon_name(
-            EntryIconPosition::Primary,
-            Some(if expanded { "edit-find" } else { "system-run" }),
-            Some(theme),
-        );
+        for b in [&self.toggle, &self.launch] {
+            settings_access::name(&b.widget(), &b.label())?;
+        }
+        self.refresh_entry_icons(app)?;
         if switching {
             let mut g = self.geometry.get();
             g.expanded = expanded;
@@ -389,6 +405,7 @@ impl View {
         b.widget().get_style_context()?.add_class("finder-item")?;
         b.widget()
             .set_name(Some(&format!("finder-result-{index}")))?;
+        describe(&b.widget(), LIST_ITEM, label, &tip)?;
         b.widget().set_tooltip_text(Some(&tip))?;
         let name = name
             .filter(|s| !s.is_empty())

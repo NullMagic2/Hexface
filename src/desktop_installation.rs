@@ -30,6 +30,7 @@ pub const DESKTOP_COMPONENT_COMMANDS: &[(&str, &str)] = &[
     ("xfce4-color-settings", "color-settings"),
     ("xfdesktop-settings", "desktop-preferences"),
     ("xfce4-session-logout", "logout"),
+    ("hex-appfinder", "applications"),
     ("xfce4-appfinder", "applications"),
     ("xfrun4", "applications"),
 ];
@@ -147,9 +148,36 @@ impl DesktopComponentInstallation {
             .collect()
     }
 
+    fn finder_records(&self) -> Result<Vec<(PathBuf, String)>, Error> {
+        let path = self.executable.with_file_name("hex-appfinder");
+        let exe = startup_argument(
+            path.to_str()
+                .ok_or(Error::Invalid("Invalid finder executable"))?,
+        )?;
+        let mut entries = Vec::new();
+        for (file, label, mode, icon, visibility) in [
+            (
+                "hex-appfinder.desktop",
+                "Application Finder",
+                "",
+                "edit-find",
+                "",
+            ),
+            (
+                "hex-run.desktop",
+                "Run Program",
+                " --collapsed",
+                "system-run",
+                "NoDisplay=true\n",
+            ),
+        ] {
+            entries.push((self.applications.join(file),format!("[Desktop Entry]\nType=Application\nName={label}\nExec={exe}{mode}\nIcon={icon}\nTerminal=false\nCategories=Utility;\n{visibility}{OWNER}\n")));
+        }
+        Ok(entries)
+    }
     fn receipt_bytes(&self) -> Result<Vec<u8>, Error> {
         Ok(serde_json::to_vec_pretty(
-            &serde_json::json!({"version":1,"program":PROGRAM,
+            &serde_json::json!({"version":2,"program":PROGRAM,
             "executable":self.executable,"preferences":self.preferences,"config_root":self.config_root,
             "applications":self.applications,"files":self.records()?.into_iter().map(|(path,_)|path).collect::<Vec<_>>(),
             "commands":self.command_paths() }),
@@ -256,29 +284,41 @@ impl DesktopComponentInstallation {
         ] {
             records.push((self.config_root.join("autostart").join(file), format!("[Desktop Entry]\nType=Application\nName=Replaced by {DESKTOP_SESSION_NAME}\nHidden=true\n{OWNER}\n")));
         }
+        records.extend(self.finder_records()?);
         Ok(records)
     }
 
     fn check(&self) -> Result<bool, Error> {
         let receipt = read_regular(&self.receipt)?;
         let mut owned_commands = std::collections::BTreeSet::new();
+        let finder = self.finder_records()?;
+        let mut finder_owned = false;
         let owned = if let Some(bytes) = receipt {
             let expected: serde_json::Value = serde_json::from_slice(&self.receipt_bytes()?)?;
             let actual: serde_json::Value = serde_json::from_slice(&bytes)?;
-            // D03 installations used the system WM. Their existing owned files stay valid;
-            // adding the native WM helper must still refuse a preexisting foreign command.
-            let mut previous = expected.clone();
-            if let Some(commands) = previous["commands"].as_array_mut() {
-                commands.retain(|path| {
-                    path.as_str().is_none_or(|value| {
-                        Path::new(value)
-                            .file_name()
-                            .is_none_or(|name| name != "xfwm4")
-                    })
-                });
-            }
-            if actual != expected && actual != previous {
-                return Err(Error::Invalid("foreign desktop installation receipt"));
+            finder_owned = actual == expected;
+            if !finder_owned {
+                // v1 already owns the two compatibility links. Older v1 receipts
+                // can also predate the native WM. Neither owns new finder paths.
+                let mut legacy = expected;
+                legacy["version"] = 1.into();
+                let mut commands = self.command_paths();
+                commands.retain(|p| !p.ends_with("hex-appfinder"));
+                legacy["commands"] = serde_json::to_value(&commands)?;
+                let files: Vec<_> = self
+                    .records()?
+                    .into_iter()
+                    .map(|(p, _)| p)
+                    .filter(|p| !finder.iter().any(|(f, _)| f == p))
+                    .collect();
+                legacy["files"] = serde_json::to_value(files)?;
+                if actual != legacy {
+                    commands.retain(|p| !p.ends_with("xfwm4"));
+                    legacy["commands"] = serde_json::to_value(commands)?;
+                    if actual != legacy {
+                        return Err(Error::Invalid("foreign desktop installation receipt"));
+                    }
+                }
             }
             owned_commands.extend(
                 actual["commands"]
@@ -294,6 +334,11 @@ impl DesktopComponentInstallation {
         };
         for (path, _) in self.records()? {
             if let Some(bytes) = read_regular(&path)? {
+                if let Some((_, expected)) = finder.iter().find(|(file, _)| file == &path) {
+                    if !finder_owned || bytes != expected.as_bytes() {
+                        return Err(Error::Invalid("foreign finder desktop file"));
+                    }
+                }
                 let text = String::from_utf8_lossy(&bytes);
                 let rewritten_session = owned
                     && path == self.session_configuration()
@@ -318,7 +363,13 @@ impl DesktopComponentInstallation {
                 {
                     return Err(Error::Invalid("foreign desktop helper command"));
                 }
-                Ok(_) => (),
+                Ok(link) => {
+                    use std::os::unix::fs::MetadataExt;
+                    let image = std::fs::symlink_metadata(&self.executable)?;
+                    if (link.dev(), link.ino()) != (image.dev(), image.ino()) {
+                        return Err(Error::Invalid("replaced desktop helper command"));
+                    }
+                }
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound => (),
                 Err(error) => return Err(error.into()),
             }

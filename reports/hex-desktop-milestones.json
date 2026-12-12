@@ -5776,7 +5776,7 @@
     },
     "tools/build_hexface.py": {
       "path": "tools/build_hexface.py",
-      "sha256": "0ca95f7562e16f6316a60378bcb4a1b5161018b98711555c7d94b2640308c300",
+      "sha256": "614f5b6d9446bcc5d28b32c2457a0ef5f2577dac5b129d05fbee4cbe3993825f",
       "anchors": [
         {
           "text": "def prepare_sdk_cache",

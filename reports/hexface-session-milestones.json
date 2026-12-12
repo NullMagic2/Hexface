@@ -2146,43 +2146,43 @@
     },
     "hexface-session/policy.rs": {
       "path": "hexface-session/policy.rs",
-      "sha256": "3153faecc9408f3b6cbd757eab8ce3a62ba6f4393c780454c00e268c9b4571c0",
+      "sha256": "f6ebf297f47dbf2ab0311bd93e62c842271c819ca15c3fc03956a655554ca796",
       "anchors": [
         {
           "text": "pub struct PolicyIdentity",
-          "line": 15
+          "line": 10
         },
         {
           "text": "pub struct KioskSource",
-          "line": 66
+          "line": 23
         },
         {
           "text": "pub struct SessionPolicy",
-          "line": 230
+          "line": 112
         },
         {
           "text": "pub fn refresh(",
-          "line": 348
+          "line": 230
         },
         {
           "text": "pub fn authorize(",
-          "line": 477
+          "line": 359
         },
         {
           "text": "pub fn startup_snapshot(",
-          "line": 410
+          "line": 292
         },
         {
           "text": "lock_before_sleep: matches!",
-          "line": 516
+          "line": 398
         },
         {
           "text": "pub(super) fn edit_preference(",
-          "line": 241
+          "line": 123
         },
         {
           "text": "pub(super) fn general_preferences(",
-          "line": 305
+          "line": 187
         }
       ]
     },

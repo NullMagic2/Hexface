@@ -728,19 +728,23 @@
     },
     "hexface-session/policy.rs": {
       "path": "hexface-session/policy.rs",
-      "sha256": "3153faecc9408f3b6cbd757eab8ce3a62ba6f4393c780454c00e268c9b4571c0",
+      "sha256": "f6ebf297f47dbf2ab0311bd93e62c842271c819ca15c3fc03956a655554ca796",
       "anchors": [
         {
-          "line": 66,
+          "line": 23,
           "text": "pub struct KioskSource {"
         },
         {
-          "line": 193,
+          "line": 75,
           "text": "pub enum PolicyOperation {"
         },
         {
-          "line": 318,
+          "line": 200,
           "text": "let connect = |name| XfconfChannel::connect_address(address, name).map_err(other);"
+        },
+        {
+          "line": 52,
+          "text": "let policy = KioskPolicy::load(&self.directory, \"xfce4-session\")?;"
         }
       ]
     },
@@ -1342,10 +1346,10 @@
     },
     "hexface-core/src/utils.rs": {
       "path": "hexface-core/src/utils.rs",
-      "sha256": "d252d2bc1efed35bb961d9e0c870064ae6912020eed38e202f279a486139b4c6",
+      "sha256": "fa9bf95b0b1a488bb301c3c0476c984a550e6aa469f6983d69652852f0b0d165",
       "anchors": [
         {
-          "line": 4,
+          "line": 8,
           "text": "pub fn command("
         }
       ]
@@ -1478,7 +1482,7 @@
     },
     "hexface-core/src/config/mod.rs": {
       "path": "hexface-core/src/config/mod.rs",
-      "sha256": "8adfef5608056205725ca3f5517867c2e19033c140f22f6fe836e349526ac094",
+      "sha256": "4126cc01deac2c01f8d29f91128a8631bf55d1d037c880ae68a5087287390f7d",
       "anchors": [
         {
           "line": 44,
@@ -1754,7 +1758,7 @@
     },
     "hexface-core/src/config/persistence.rs": {
       "path": "hexface-core/src/config/persistence.rs",
-      "sha256": "fbb3291a29943e2917993c41abeba2ba3ab5e5f7b9faf1f67be2d6afb614ce6d",
+      "sha256": "e6afcb3adcec5486b32bc8716dececd1c99d26088c66f1614b930d1a9cb7228c",
       "anchors": [
         {
           "line": 32,
@@ -1766,7 +1770,7 @@
         },
         {
           "line": 64,
-          "text": "pub(super) fn replace("
+          "text": "pub(crate) fn replace("
         },
         {
           "line": 84,
@@ -2115,6 +2119,184 @@
         {
           "line": 5,
           "text": "fn gsettings_clients() {"
+        }
+      ]
+    },
+    "hexface-core/src/utils/resources.rs": {
+      "path": "hexface-core/src/utils/resources.rs",
+      "sha256": "633c2b697daff6215f051d237cb6cb54a5aa06444aa9b0b77a8961c587d142ef",
+      "anchors": [
+        {
+          "line": 53,
+          "text": "pub fn from_vars(home: &Path, var: impl Fn(&str) -> Option<OsString>) -> io::Result<Self> {"
+        },
+        {
+          "line": 99,
+          "text": "pub fn push_path("
+        },
+        {
+          "line": 302,
+          "text": "impl Drop for SearchPath<'_> {"
+        },
+        {
+          "line": 117,
+          "text": "pub fn lookup(&self, kind: Resource, name: impl AsRef<Path>) -> io::Result<Option<PathBuf>> {"
+        },
+        {
+          "line": 120,
+          "text": "pub fn lookup_all(&self, kind: Resource, name: impl AsRef<Path>) -> io::Result<Vec<PathBuf>> {"
+        },
+        {
+          "line": 149,
+          "text": "pub fn match_custom("
+        },
+        {
+          "line": 225,
+          "text": "pub fn save_location("
+        }
+      ]
+    },
+    "hexface-core/tests/utilities.rs": {
+      "path": "hexface-core/tests/utilities.rs",
+      "sha256": "d8bed2fa7d5c16b10127cfeac4e9b5a8eeb6b0db777ae8f8caa542e418bb3d8d",
+      "anchors": [
+        {
+          "line": 96,
+          "text": "fn ordered_resources_and_overrides() -> io::Result<()> {"
+        },
+        {
+          "line": 139,
+          "text": "fn user_saves_and_filtered_matches() -> io::Result<()> {"
+        },
+        {
+          "line": 184,
+          "text": "fn typed_localized_rc() -> io::Result<()> {"
+        },
+        {
+          "line": 218,
+          "text": "fn layered_edits_and_rollback() -> io::Result<()> {"
+        },
+        {
+          "line": 282,
+          "text": "fn language_paths_and_catalogs() -> io::Result<()> {"
+        },
+        {
+          "line": 329,
+          "text": "fn kiosk_query_and_real_identity() -> io::Result<()> {"
+        }
+      ]
+    },
+    "hexface-core/test_utilities.py": {
+      "path": "hexface-core/test_utilities.py",
+      "sha256": "74409fc3848d870f770e89c6a97bb434d9478e9786b3913a9a3fb043e6488399",
+      "anchors": [
+        {
+          "line": 35,
+          "text": "def resources():"
+        },
+        {
+          "line": 55,
+          "text": "def rc():"
+        },
+        {
+          "line": 74,
+          "text": "def layered():"
+        },
+        {
+          "line": 83,
+          "text": "def catalogs():"
+        },
+        {
+          "line": 107,
+          "text": "def kiosk():"
+        }
+      ]
+    },
+    "hexface-core/src/utils/rc.rs": {
+      "path": "hexface-core/src/utils/rc.rs",
+      "sha256": "6309b70bc21dd3fb43d6768316278ccf76e86fc07aad7bfc4f84cabd511dbb40",
+      "anchors": [
+        {
+          "line": 111,
+          "text": "fn parse(text: String) -> Self {"
+        },
+        {
+          "line": 251,
+          "text": "pub fn entries(&self, group: &str) -> Option<Vec<&str>> {"
+        },
+        {
+          "line": 295,
+          "text": "pub fn untranslated(&self, key: &str) -> Option<&str> {"
+        },
+        {
+          "line": 319,
+          "text": "pub fn list(&self, key: &str, delimiter: &str) -> Option<Vec<&str>> {"
+        },
+        {
+          "line": 218,
+          "text": "pub fn layered("
+        },
+        {
+          "line": 386,
+          "text": "pub fn delete_entry(&mut self, key: &str) -> io::Result<bool> {"
+        },
+        {
+          "line": 409,
+          "text": "pub fn rollback(&mut self) {"
+        },
+        {
+          "line": 412,
+          "text": "pub fn flush(&mut self) -> io::Result<()> {"
+        }
+      ]
+    },
+    "hexface-core/src/utils/locale.rs": {
+      "path": "hexface-core/src/utils/locale.rs",
+      "sha256": "494b479e55f89920eb047a8b9fc0c5e3fc1689fc240508af07ee8428d56f8d19",
+      "anchors": [
+        {
+          "line": 10,
+          "text": "pub fn locale_match(requested: &str, candidate: &str) -> u8 {"
+        },
+        {
+          "line": 72,
+          "text": "fn localized(&self, path: &Path, is_dir: bool) -> PathBuf {"
+        },
+        {
+          "line": 143,
+          "text": "pub fn textdomain(&self, domain: &str, root: &Path) -> TextDomain {"
+        },
+        {
+          "line": 168,
+          "text": "pub fn gettext<'a>(&'a self, message: &'a str) -> &'a str {"
+        }
+      ]
+    },
+    "hexface-core/src/utils/kiosk.rs": {
+      "path": "hexface-core/src/utils/kiosk.rs",
+      "sha256": "2f509bb58481a0aea90847f88fefa1e17c8d162558aba9bc7aa39c13bbb434c0",
+      "anchors": [
+        {
+          "line": 38,
+          "text": "pub fn resolve(run: impl Fn(&mut Command) -> io::Result<String>) -> io::Result<Self> {"
+        },
+        {
+          "line": 147,
+          "text": "pub fn load(directory: &Path, module: &str) -> io::Result<Self> {"
+        },
+        {
+          "line": 184,
+          "text": "pub fn allows(&self, capability: &str, user: &str, groups: &BTreeSet<String>) -> bool {"
+        }
+      ]
+    },
+    "hexface-core/src/bin/hexface-kiosk-query.rs": {
+      "path": "hexface-core/src/bin/hexface-kiosk-query.rs",
+      "sha256": "10b303ef4f4ed3d306a82af0f84961d0f1c1bf8026b659dec9d7368a0dd82688",
+      "anchors": [
+        {
+          "line": 11,
+          "text": "fn main() -> ExitCode {"
         }
       ]
     }
@@ -4204,17 +4386,48 @@
           "anchor": 2
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-core/src/utils/resources.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/utils/resources.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-core/src/utils/resources.rs",
+          "anchor": 2
+        }
+      ],
       "trigger": "A component requests configuration, data or cache paths.",
       "expected": "Resolve user and system resources in the expected XDG order.",
       "edge_cases": "Handle unset variables, duplicate paths and temporary search overrides.",
-      "rust_plan": "Expose scoped search paths with balanced push and pop operations in the utils module.",
+      "rust_plan": "Build ordered XDG roots for data, configuration, cache, icons and themes. Keep temporary search paths local to each resolver.",
       "acceptance": "Compare ordered directory lists before, during and after two nested overrides.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/tests/utilities.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/test_utilities.py",
+          "anchor": 0
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Resolve user and system resources in the expected XDG order."
+      "comment": "User paths precede system paths. Nested overrides restore the previous order when they leave scope.",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface --test session_manager --test session_preferences",
+          "cargo test --offline --locked -p hexface --test session_manager_native kiosk",
+          "python3 -B tools/build_hexface.py"
+        ],
+        "scope": "HC01–HC36 passed scoped checks with installed HexTk +hexface8. M06 compared temporary profiles with libxfce4util 4.20.1 and xfce4-kiosk-query. Testing earns no implementation credit."
+      }
     },
     {
       "id": "HC32",
@@ -4238,17 +4451,52 @@
           "anchor": 5
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-core/src/utils/resources.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hexface-core/src/utils/resources.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hexface-core/src/utils/resources.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hexface-core/src/utils/resources.rs",
+          "anchor": 6
+        }
+      ],
       "trigger": "Look up a theme, configuration file or application resource.",
       "expected": "Find the first match, enumerate alternatives and choose a writable user location.",
       "edge_cases": "Distinguish a missing resource from a failed directory creation and preserve system files.",
-      "rust_plan": "Implement lookup, matching and save-location helpers on the shared directory resolver.",
+      "rust_plan": "Return first or all matches, filter by pattern or predicate and create private directories on request.",
       "acceptance": "Check shadowed and absent files, glob matching, directory creation and denied writes.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/tests/utilities.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/tests/utilities.rs",
+          "anchor": 1
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Find the first match, enumerate alternatives and choose a writable user location."
+      "comment": "Lookups respect shadowed files. Saves stay in the user directory and report failed directory creation.",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface --test session_manager --test session_preferences",
+          "cargo test --offline --locked -p hexface --test session_manager_native kiosk",
+          "python3 -B tools/build_hexface.py"
+        ],
+        "scope": "HC01–HC36 passed scoped checks with installed HexTk +hexface8. M06 compared temporary profiles with libxfce4util 4.20.1 and xfce4-kiosk-query. Testing earns no implementation credit."
+      }
     },
     {
       "id": "HC33",
@@ -4272,17 +4520,52 @@
           "anchor": 1
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-core/src/utils/rc.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/utils/rc.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-core/src/utils/rc.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-core/src/utils/rc.rs",
+          "anchor": 3
+        }
+      ],
       "trigger": "Open an existing configuration and enumerate groups and keys.",
       "expected": "Read grouped RC files with localized strings and typed fallbacks.",
       "edge_cases": "Handle missing groups, empty values, translated entries and escaped lists.",
-      "rust_plan": "Parse the upstream simple format with separate translated and raw accessors.",
+      "rust_plan": "Keep group and key order. Decode escaped whitespace and select the preferred translation before converting values.",
       "acceptance": "Compare strings, booleans, integers and lists for two locales and a missing translation.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/tests/utilities.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-core/test_utilities.py",
+          "anchor": 1
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Read grouped RC files with localized strings and typed fallbacks."
+      "comment": "RC files expose translated and original strings, typed values and lists. Empty values stay distinct from missing entries.",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface --test session_manager --test session_preferences",
+          "cargo test --offline --locked -p hexface --test session_manager_native kiosk",
+          "python3 -B tools/build_hexface.py"
+        ],
+        "scope": "HC01–HC36 passed scoped checks with installed HexTk +hexface8. M06 compared temporary profiles with libxfce4util 4.20.1 and xfce4-kiosk-query. Testing earns no implementation credit."
+      }
     },
     {
       "id": "HC34",
@@ -4310,17 +4593,52 @@
           "anchor": 4
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-core/src/utils/rc.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hexface-core/src/utils/rc.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hexface-core/src/utils/rc.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hexface-core/src/utils/rc.rs",
+          "anchor": 7
+        }
+      ],
       "trigger": "Edit a configuration layered over read-only defaults.",
       "expected": "Write user overrides, delete entries and support flush or rollback.",
       "edge_cases": "A rollback must discard pending edits. An inherited value can reappear after deletion.",
-      "rust_plan": "Track dirty state and writable layers separately. Preserve unrelated groups on save.",
+      "rust_plan": "Edit only user entries. Preserve unrelated groups, check for external changes and replace the file atomically.",
       "acceptance": "Edit, roll back, delete and reopen a layered fixture. Compare the system file byte for byte.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/tests/utilities.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hexface-core/test_utilities.py",
+          "anchor": 2
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Write user overrides, delete entries and support flush or rollback."
+      "comment": "Deletion reveals inherited values. Rollback restores the last saved user file in memory. Conflicts leave edits pending.",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface --test session_manager --test session_preferences",
+          "cargo test --offline --locked -p hexface --test session_manager_native kiosk",
+          "python3 -B tools/build_hexface.py"
+        ],
+        "scope": "HC01–HC36 passed scoped checks with installed HexTk +hexface8. M06 compared temporary profiles with libxfce4util 4.20.1 and xfce4-kiosk-query. Testing earns no implementation credit."
+      }
     },
     {
       "id": "HC35",
@@ -4345,17 +4663,52 @@
           "anchor": 2
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-core/src/utils/locale.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/utils/locale.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-core/src/utils/locale.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-core/src/utils/locale.rs",
+          "anchor": 3
+        }
+      ],
       "trigger": "A translation is available for a language but not a territory.",
       "expected": "Select localized files and strings using the caller’s language preferences.",
       "edge_cases": "Handle unknown encodings, missing catalogs and the C locale.",
-      "rust_plan": "Centralize domain selection, locale matching and fallback for paths and RC values.",
+      "rust_plan": "Rank locale matches and search localized paths. Read singular gettext messages without changing the process locale.",
       "acceptance": "Compare language, territory, modifier and untranslated fallback against the same resource set.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/tests/utilities.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hexface-core/test_utilities.py",
+          "anchor": 3
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Select localized files and strings using the caller’s language preferences."
+      "comment": "Language preferences select files, directories and messages. Unusable catalogs fall back to the source text.",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface --test session_manager --test session_preferences",
+          "cargo test --offline --locked -p hexface --test session_manager_native kiosk",
+          "python3 -B tools/build_hexface.py"
+        ],
+        "scope": "HC01–HC36 passed scoped checks with installed HexTk +hexface8. M06 compared temporary profiles with libxfce4util 4.20.1 and xfce4-kiosk-query. Testing earns no implementation credit."
+      }
     },
     {
       "id": "HC36",
@@ -4382,20 +4735,54 @@
       ],
       "rust_refs": [
         {
-          "file": "hexface-session/policy.rs",
+          "file": "hexface-core/src/utils/kiosk.rs",
           "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/utils/kiosk.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-core/src/utils/kiosk.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-core/src/bin/hexface-kiosk-query.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-session/policy.rs",
+          "anchor": 3
         }
       ],
       "trigger": "A panel, session or command checks whether an action is allowed.",
       "expected": "Answer per-module capability queries for users and groups.",
       "edge_cases": "Keep kiosk decisions separate from Xfconf property locks and preserve fallback behavior for missing rules.",
-      "rust_plan": "Implement a shared policy reader and a query command within the same package.",
+      "rust_plan": "Read module overrides and global policy independently of Xfconf locks. Resolve the account from the OS and reject malformed rules.",
       "acceptance": "Compare multiple capabilities, named users, groups and absent policies with xfce4-kiosk-query.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hexface-core/tests/utilities.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hexface-core/test_utilities.py",
+          "anchor": 4
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Answer per-module capability queries for users and groups."
+      "comment": "The session and hexface-kiosk-query share module rules, account and group checks, and the system default.",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked -p hexface-core",
+          "cargo test --offline --locked -p hexface --test session_manager --test session_preferences",
+          "cargo test --offline --locked -p hexface --test session_manager_native kiosk",
+          "python3 -B tools/build_hexface.py"
+        ],
+        "scope": "HC01–HC36 passed scoped checks with installed HexTk +hexface8. M06 compared temporary profiles with libxfce4util 4.20.1 and xfce4-kiosk-query. Testing earns no implementation credit."
+      }
     },
     {
       "id": "HC37",
@@ -5301,19 +5688,19 @@
   "presentation": {
     "title": "hexface-core milestone report",
     "browser_title": "hexface-core · U05 milestones",
-    "subtitle": "Use hexconf to inspect, edit or monitor settings. Existing Xfconf and GSettings applications can use the Rust service. Resource lookup and kiosk rules are next.",
+    "subtitle": "Core now locates desktop resources, saves user settings over system defaults and checks kiosk permissions for the session. File handling, text and application launch are next.",
     "summary_heading": "Implementation by milestone",
     "section_label": "Milestone",
     "search_placeholder": "Try HC01, property locks, shortcuts, rollback…",
-    "scoring_note": "30 of 60 goals complete across 10 milestones. Testing earns no implementation credit.",
+    "scoring_note": "36 of 60 goals complete across 10 milestones. Testing earns no implementation credit.",
     "focus_cards": [
       {
         "area": "M01 · Configuration service and D-Bus",
         "description": "Start hexconfd and read or write a typed property on a private bus."
       },
       {
-        "area": "M05 · Command line and compatibility",
-        "description": "Inspect command line behavior, live monitors and compatibility with existing GSettings clients."
+        "area": "M06 · Resource lookup, RC files and kiosk rules",
+        "description": "Inspect XDG paths, layered RC edits, localized resources and kiosk permissions."
       },
       {
         "area": "M10 · Desktop services and deployment",
@@ -5323,13 +5710,13 @@
   },
   "guidance": {
     "Package layout and first deliverable": [
-      "Use one hexface-core Cargo package with the hexface_core library and two commands. The config, utils and ui modules share one compatibility policy.",
+      "One hexface-core package provides the hexface_core library and three commands, hexconf, hexconfd and hexface-kiosk-query.",
       "Use --memory for demos. For XML tests, isolate the session bus and XDG configuration roots. Run hexface-core/test_lifecycle.py to compare change delivery and file recovery.",
-      "Keep the existing desktop provider in place until managed deployment. Continue with HC31–HC36 for resource lookup, RC files and kiosk rules."
+      "Keep the existing desktop provider in place until managed deployment. Continue with HC37–HC42 for file handling, text and application launch."
     ],
     "What can be reused": [
       "F03 already provides a typed HexTk client. It talks to xfconfd, which still owns persistence, policy and notifications. Reuse the installed SDK without copying its sources into Core.",
-      "D02 provides a settings editor. D12 handles application shortcuts. The session component has kiosk and session policy code. Extract shared behavior into Core without circular dependencies."
+      "D02 provides a settings editor and D12 handles application shortcuts. The session manager uses the Core kiosk reader."
     ],
     "Compatibility boundaries": [
       "Keep the D-Bus name, method signatures, channel file format and lock behavior compatible. Preserve existing C libraries for consumers that still link them.",
@@ -5343,17 +5730,18 @@
   },
   "validation_summary": {
     "date": "2026-12-12",
-    "scope": "HC01–HC30 passed on private buses with installed HexTk +hexface8. Both command lines and the original GIO module ran against both providers. Testing earns no implementation credit.",
+    "scope": "HC01–HC36 passed scoped checks with installed HexTk +hexface8. M06 compared temporary profiles with libxfce4util 4.20.1 and xfce4-kiosk-query. Testing earns no implementation credit.",
     "testing_counts": false,
     "implementation_credit_from_validation": 0,
-    "passed_scenarios": 30,
+    "passed_scenarios": 36,
     "failed_scenarios": 0,
     "suites": {
       "M01": 6,
       "M02": 6,
       "M03": 6,
       "M04": 6,
-      "M05": 6
+      "M05": 6,
+      "M06": 6
     },
     "checks": [
       "Headless startup, competing providers, disconnect and Xfconf introspection.",
@@ -5365,7 +5753,9 @@
       "Compared defaults, wide integers and mixed arrays with libxfconf. Checked scoped subscriptions, two HexTk controls and RGBA resets.",
       "Replaced a private daemon during a pending edit. Independent clients recovered icon theme and quiet mode without replaying the edit.",
       "Compared both command lines on both providers, including typed values, locked resets, two monitors, interruption and connection loss.",
-      "Built the reference GIO module in a temporary directory. Verified schema defaults, delayed changes, local echo filtering and unsubscription."
+      "Built the reference GIO module in a temporary directory. Verified schema defaults, delayed changes, local echo filtering and unsubscription.",
+      "Compared resource ordering, nested overrides, translated RC entries and layered defaults. Checked rollback, conflicts and protected saves.",
+      "Compared localized paths and kiosk decisions with the reference implementation. Checked both byte orders for message catalogs and session admission."
     ]
   }
 }

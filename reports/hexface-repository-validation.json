@@ -466,24 +466,21 @@
       "source_files_verified": 927,
       "planned_contracts": 60,
       "milestones": 10,
-      "implementation_percent": 50,
-      "scope": "HC01–HC30 passed on private buses with installed HexTk +hexface8. Both command lines and the original GIO module ran against both providers. Testing earns no implementation credit.",
-      "implemented_contracts": 30,
+      "implementation_percent": 60,
+      "scope": "HC01–HC36 passed scoped checks with installed HexTk +hexface8. M06 compared temporary profiles with libxfce4util 4.20.1 and xfce4-kiosk-query. Testing earns no implementation credit.",
+      "implemented_contracts": 36,
       "commands": [
-        "cargo build --offline --locked -p hexface-core",
         "cargo test --offline --locked -p hexface-core",
-        "/usr/bin/python3 hexface-core/test_service.py target/debug",
-        "/usr/bin/python3 hexface-core/test_storage.py target/debug",
-        "/usr/bin/python3 hexface-core/test_lifecycle.py target/debug",
-        "/usr/bin/python3 hexface-core/test_query.py target/debug",
-        "python3 -B tools/build_hexface.py",
-        "/usr/bin/python3 -B tools/run_hexface_demo.py --headless --duration 5"
+        "cargo test --offline --locked -p hexface --test session_manager --test session_preferences",
+        "cargo test --offline --locked -p hexface --test session_manager_native kiosk",
+        "python3 -B tools/build_hexface.py"
       ],
-      "source_commit": "9544e3f5edb83fc01bf459105b1fdf02e287ee0f",
+      "source_commit": "dde932d94ac98ce655e6dd5fd9c90cab6fe9b29d",
       "cargo_lock_sha256": "4afe03020a4e18d3170c920e6d9cd709185903c0015ed39a936df1e479e11355",
       "binaries": {
-        "hexconf": "8b322b6a6f9769905a7ad883d6f2b06b7695899cd5427a4a8f22ce65e65206e8",
-        "hexconfd": "106ee90b4187a220dc3297f3f1208e21cd5c408a65d355576da86f1dde49e1cd"
+        "hexconf": "842c8a3ed98d982377adc3e4dc9da16c5ea6ca401d0c50e8f95bc6ea629e708e",
+        "hexconfd": "8972da37d4bec34142a13f1b60b4f3967dd9a199abebcd6a26f6d6fe64e93088",
+        "hexface-kiosk-query": "4fac6f939ec8509c5f4b2be91755ff388d60361fccd09bca1b7092aa387747a5"
       },
       "sdk_manifest_sha256": "a41e8c13a5f529d6d8c2734c02344288d45996aa351626492bdde6f76926682b",
       "sdk_checksum_manifest_sha256": "941fa24bb2f6bc626f7db197897f5da3383f462b08aec2b5e6f30bbf2a9bdf9e",

@@ -1847,7 +1847,7 @@
     },
     "tools/build_hexface.py": {
       "path": "tools/build_hexface.py",
-      "sha256": "0ca95f7562e16f6316a60378bcb4a1b5161018b98711555c7d94b2640308c300",
+      "sha256": "614f5b6d9446bcc5d28b32c2457a0ef5f2577dac5b129d05fbee4cbe3993825f",
       "anchors": [
         {
           "text": "def metadata():",
@@ -7109,7 +7109,7 @@
     },
     "reports/hexface-session-milestones.json": {
       "path": "reports/hexface-session-milestones.json",
-      "sha256": "70d6539cdeee56fbc8f03cd9d4523e70f157e9e82e07c250498adfc13d5de3c1",
+      "sha256": "600439338872a695dfaffe88a61d8d2c4610e31f35134ee1aa4255089f5d6c82",
       "anchors": [
         {
           "text": "\"id\": \"SM01\"",
@@ -7679,7 +7679,7 @@
     },
     "reports/hex-desktop-milestones.json": {
       "path": "reports/hex-desktop-milestones.json",
-      "sha256": "44924015458fb286f2dae65cb0bde0d2411d8d36212c11bf84a4a78d574f48b3",
+      "sha256": "771edd850715f0bcdf522869f6e43db82b7207dfc0e9cfee4b4095d9e9b04e71",
       "anchors": [
         {
           "text": "\"scope\":",
@@ -8435,11 +8435,11 @@
     },
     "hexface-core/src/config/persistence.rs": {
       "path": "hexface-core/src/config/persistence.rs",
-      "sha256": "fbb3291a29943e2917993c41abeba2ba3ab5e5f7b9faf1f67be2d6afb614ce6d",
+      "sha256": "e6afcb3adcec5486b32bc8716dececd1c99d26088c66f1614b930d1a9cb7228c",
       "anchors": [
         {
           "line": 64,
-          "text": "pub(super) fn replace("
+          "text": "pub(crate) fn replace("
         }
       ]
     },
@@ -8550,6 +8550,54 @@
         {
           "line": 73,
           "text": "def exercise(tmp, provider, binary, modules):"
+        }
+      ]
+    },
+    "hexface-core/src/utils/resources.rs": {
+      "path": "hexface-core/src/utils/resources.rs",
+      "sha256": "633c2b697daff6215f051d237cb6cb54a5aa06444aa9b0b77a8961c587d142ef",
+      "anchors": [
+        {
+          "line": 117,
+          "text": "pub fn lookup(&self, kind: Resource, name: impl AsRef<Path>) -> io::Result<Option<PathBuf>> {"
+        }
+      ]
+    },
+    "hexface-core/src/utils/rc.rs": {
+      "path": "hexface-core/src/utils/rc.rs",
+      "sha256": "6309b70bc21dd3fb43d6768316278ccf76e86fc07aad7bfc4f84cabd511dbb40",
+      "anchors": [
+        {
+          "line": 218,
+          "text": "pub fn layered("
+        }
+      ]
+    },
+    "hexface-core/src/utils/kiosk.rs": {
+      "path": "hexface-core/src/utils/kiosk.rs",
+      "sha256": "2f509bb58481a0aea90847f88fefa1e17c8d162558aba9bc7aa39c13bbb434c0",
+      "anchors": [
+        {
+          "line": 184,
+          "text": "pub fn allows(&self, capability: &str, user: &str, groups: &BTreeSet<String>) -> bool {"
+        }
+      ]
+    },
+    "hexface-core/tests/utilities.rs": {
+      "path": "hexface-core/tests/utilities.rs",
+      "sha256": "d8bed2fa7d5c16b10127cfeac4e9b5a8eeb6b0db777ae8f8caa542e418bb3d8d",
+      "anchors": [
+        {
+          "line": 96,
+          "text": "fn ordered_resources_and_overrides() -> io::Result<()> {"
+        },
+        {
+          "line": 218,
+          "text": "fn layered_edits_and_rollback() -> io::Result<()> {"
+        },
+        {
+          "line": 329,
+          "text": "fn kiosk_query_and_real_identity() -> io::Result<()> {"
         }
       ]
     }
@@ -17540,7 +17588,7 @@
       "edge_cases": "Respect existing providers and C clients. Keep user data recoverable when switching back.",
       "status": "partial",
       "priority": "P0",
-      "rust_plan": "M01–M05 cover configuration, storage, Rust clients, hexconf and GSettings. M06–M10 cover utilities, UI and managed deployment.",
+      "rust_plan": "M01–M06 cover settings, clients, resource lookup and kiosk policy. M07–M10 cover file helpers, application launch, UI and deployment.",
       "rust_refs": [
         {
           "file": "reference/sdk-review/src/desktop_scale_bridge.rs",
@@ -17601,6 +17649,18 @@
         {
           "file": "hexface-core/src/config/gsettings.rs",
           "anchor": 1
+        },
+        {
+          "file": "hexface-core/src/utils/resources.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/utils/rc.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/utils/kiosk.rs",
+          "anchor": 0
         }
       ],
       "acceptance": "Compare both providers on private buses and copied profiles. Check upgrades and rollback across Hexface consumers.",
@@ -17652,6 +17712,18 @@
         {
           "file": "hexface-core/test_gsettings.py",
           "anchor": 0
+        },
+        {
+          "file": "hexface-core/tests/utilities.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/tests/utilities.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-core/tests/utilities.rs",
+          "anchor": 2
         }
       ],
       "depends_on": [
@@ -17660,19 +17732,15 @@
       ],
       "contract_kind": "upstream-parity",
       "verification": "scoped-passed",
-      "comment": "Core has 30 of 60 goals complete (50%). Command line and GSettings compatibility are in place. Resources are next.",
+      "comment": "Core has 36 of 60 goals complete (60%). It now handles resources, layered RC files, localization and kiosk rules.",
       "validation": {
         "commands": [
-          "cargo build --offline --locked -p hexface-core",
           "cargo test --offline --locked -p hexface-core",
-          "/usr/bin/python3 hexface-core/test_service.py target/debug",
-          "/usr/bin/python3 hexface-core/test_storage.py target/debug",
-          "/usr/bin/python3 hexface-core/test_lifecycle.py target/debug",
-          "/usr/bin/python3 hexface-core/test_query.py target/debug",
-          "python3 -B tools/build_hexface.py",
-          "/usr/bin/python3 -B tools/run_hexface_demo.py --headless --duration 5"
+          "cargo test --offline --locked -p hexface --test session_manager --test session_preferences",
+          "cargo test --offline --locked -p hexface --test session_manager_native kiosk",
+          "python3 -B tools/build_hexface.py"
         ],
-        "scope": "HC01–HC30 passed on private buses with installed HexTk +hexface8. Both command lines and the original GIO module ran against both providers. Testing earns no implementation credit."
+        "scope": "HC01–HC36 passed scoped checks with installed HexTk +hexface8. M06 compared temporary profiles with libxfce4util 4.20.1 and xfce4-kiosk-query. Testing earns no implementation credit."
       }
     },
     {
@@ -17745,7 +17813,7 @@
   ],
   "guidance": {
     "Implementation sequence": [
-      "1. Continue U05 with resources, RC files and kiosk rules in HC31–HC36. Inventory U06–U08 separately.",
+      "1. Continue U05 with file handling, text and application launch in HC37–HC42. Inventory U06–U08 separately.",
       "2. Implement the Rust Wayland compositor and floating window manager in DP02–DP03. Reuse the existing snapping, scale and color policies in DP04–DP06.",
       "3. Move the panel, plugins and settings to native Wayland in DP07–DP08. Finish desktop consumers and session restore in DP09–DP10. Keep both login choices available.",
       "4. Integrate optional XWayland compatibility in XW01. Qualify X11, native Wayland and XWayland separately before promoting the Wayland login to the default."
@@ -17917,7 +17985,7 @@
       "U02 pins xfdesktop 4.20.3 with 337 source files and five bundled interfaces. See the desktop report for XD01–XD64 evidence.",
       "U03 covers 48 goals. Private X11, native Wayland and nested XWayland checks earn no implementation credit.",
       "U04 covers 48 goals. M01–M08 passed scoped checks. M08 used installed HexTk +hexface7 with private X11, XWayland and Sway. Hardware and release qualification remain separate.",
-      "U05 covers 927 source files. HC01–HC30 passed on private buses with installed HexTk +hexface8. Both command lines and the original GIO module ran against both providers. Testing earns no implementation credit."
+      "U05 covers 927 source files. HC01–HC36 passed scoped checks with installed HexTk +hexface8. M06 compared temporary profiles with libxfce4util 4.20.1 and xfce4-kiosk-query. Testing earns no implementation credit."
     ],
     "scope": "The original session run covered 313 checks across 22 suites. Component reports document later checks separately. Notification checks used private X11, XWayland and Wayland sessions with HexTk +hexface7. Physical login and release qualification remain open."
   },
@@ -17945,7 +18013,7 @@
     }
   ],
   "presentation": {
-    "scoring_note": "92 of 96 contracts complete. U05 earns partial credit here. Its Core report tracks 30 of 60 goals complete. U06–U08 await discovery. Testing is excluded.",
+    "scoring_note": "92 of 96 contracts complete. U05 earns partial credit here. Its Core report tracks 36 of 60 goals complete. U06–U08 await discovery. Testing is excluded.",
     "summary_heading": "Original XFCE behavior inventory",
     "subtitle": "One Rust desktop with two supported login targets. Follow the X11 and native Wayland roadmap, then explore the original behavior contracts.",
     "focus_cards": [

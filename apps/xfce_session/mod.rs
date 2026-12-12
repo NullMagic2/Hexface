@@ -117,7 +117,8 @@ pub(super) struct App {
     backend: DesktopShell,
     menus: MenuEnvironment,
     registry: DesktopAppRegistry,
-    finder_catalog: std::cell::OnceCell<Vec<(String, String)>>,
+    finder_catalog: RefCell<Option<finder::catalog::Worker>>,
+    finder_views: RefCell<Vec<Rc<launcher::View>>>,
     directories: DesktopDirectories,
     config: PathBuf,
     desktop_dir: PathBuf,
@@ -453,7 +454,14 @@ fn run_host(
         backend: DesktopShell::new(&display),
         display,
         menus,
-        registry: DesktopAppRegistry::new(&directories),
+        registry: if finder.is_some() {
+            // The panel registry scans XDG directories synchronously. Finder discovery
+            // belongs exclusively to its background worker.
+            DesktopAppRegistry::new(&DesktopDirectories::default())
+        } else {
+            DesktopAppRegistry::new(&directories)
+        },
+        finder_views: Default::default(),
         finder_catalog: Default::default(),
         directories,
         desktop_dir: desktop_dir.unwrap_or_else(installation::desktop_directory),
@@ -541,6 +549,7 @@ fn run_host(
             };
             app.report(app.refresh_color_policy());
             app.finish_jobs();
+            app.report(app.poll_finders());
             app.report(app.reap_profile_editor());
             if app.session_application.quit_requested() {
                 app.session_application.main_loop().main_quit();
@@ -629,6 +638,7 @@ fn run_host(
         )?;
     }
     app.session_application.main_loop().main()?;
+    app.finder_catalog.borrow_mut().take();
     for plug in app.panel_plugs.borrow().iter() {
         plug.widget().destroy();
     }
@@ -691,19 +701,6 @@ impl App {
                 }
                 self.previous_error.replace(Some(message));
             }
-        }
-    }
-
-    fn launch(self: &Rc<Self>, id: &str) {
-        let result = DesktopAppRegistry::new(&self.directories).launch_application(
-            id,
-            &UriLaunchEnvironment {
-                display: Some(self.display.get_name().into()),
-                parent: None,
-            },
-        );
-        if let Err(error) = result {
-            self.error_dialog(&error.to_string());
         }
     }
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Module: hexface.tests.appfinder
-Purpose: Check AF01–AF06 against real binaries in an isolated session.
+Purpose: Check AF01–AF12 against real binaries in an isolated session.
 Created: 2026-12-12
 Architecture: Fresh Xvfb, session bus, XDG directories and temporary installation.
 Only independently observed X windows and bus replies qualify service requests.
@@ -232,6 +232,192 @@ def private():
     print("AF06: hidden startup, repeated reopen, quit and service retirement", flush=True)
 
 
+def catalog():
+    root = Path(os.environ["HOME"])
+    assert root.name.startswith("hexface-af-") and os.environ["XDG_RUNTIME_DIR"] == str(root / "runtime")
+    assert os.environ["DISPLAY"].startswith(":") and "DBUS_SESSION_BUS_ADDRESS" in os.environ
+    os.environ.update(XDG_DATA_DIRS=str(root / "system"), XDG_CONFIG_DIRS=str(root / "settings"))
+    status = root / "finder.json"
+    data = root / "data/applications"
+    menu = root / "config/menus/xfce-applications.menu"
+    system = root / "system/applications"
+    home = root / "config/xfce4/appfinder"
+    cache = root / "cache/xfce4/appfinder"
+    for path in (data, menu.parent, system, home, cache):
+        path.mkdir(parents=True)
+    launch = root / "launched"
+
+    def entry(key, title, groups, extra="", directory=data, command="/bin/true"):
+        path = directory / (key + ".desktop")
+        text = (f"[Desktop Entry]\nType=Application\nName={title}\nCategories={groups};\n"
+                f"Exec={command}\n{extra}\n")
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(text)
+        tmp.replace(path)
+
+    def menus(second="Tools"):
+        menu.write_text(f"""<Menu><Name>Root</Name><DefaultAppDirs/>
+          <Layout><Menuname>Books</Menuname></Layout>
+          <Menu><Name>{second}</Name><Include><Category>Utility</Category></Include></Menu>
+          <Menu><Name>Empty</Name><Include><Category>Games</Category></Include></Menu>
+          <Menu><Name>Books</Name><Menu><Name>Nested</Name>
+          <Include><Category>Office</Category></Include></Menu></Menu></Menu>""")
+
+    menus()
+    entry("shared", "System", "Office", directory=system)
+    entry("shared", "Reader", "Office;Utility", "OnlyShowIn=XFCE;", command="/bin/true %f")
+    entry("copy", "Reader", "Office")
+    entry("tool", "Tool", "Utility", command="/usr/bin/touch " + str(launch))
+    entry("masked", "Masked", "Office", directory=system)
+    (data / "masked.desktop").write_text("[Desktop Entry]\nHidden=true\n")
+    for key, value in enumerate(["NotShowIn=XFCE;", "OnlyShowIn=GNOME;", "TryExec=/missing-program", "NoDisplay=true"]):
+        entry(str(key), "Invisible", "Utility", value)
+    (home / "bookmarks").write_text("shared.desktop\nmissing.desktop\n")
+    (cache / "history").write_text("/bin/true\necho hello\necho hello\n")
+    policy("hide-category-pane", False)
+    policy("remember-category", True)
+    policy("single-window", False)
+
+    def dialogs():
+        return json.loads(status.read_text())["dialogs"] if status.exists() else []
+
+    def rows(prefix="result"):
+        if not dialogs():
+            return []
+        items = [w for w in dialogs()[0]["widgets"] if w["name"].startswith("finder-" + prefix + "-") and w["visible"]]
+        return sorted(items, key=lambda w: int(w["name"].rsplit("-", 1)[1]))
+
+    def labels(prefix="result"):
+        return [w["text"] for w in rows(prefix)]
+
+    def expect(*titles):
+        try:
+            wait_for(lambda: labels() == list(titles), child)
+        except AssertionError:
+            print("Expected", titles, "got", labels(), labels("category"), flush=True)
+            raise
+
+    def click(text, prefix="category"):
+        button = next(w for w in rows(prefix) if w["text"].removeprefix("✓ ") == text)
+        x, y, width, height = button["bounds"]
+        xid = str(dialogs()[0]["id"])
+        run("xdotool", "windowfocus", "--sync", xid, "mousemove", "--window", xid,
+            str(x + width // 2), str(y + height // 2), "click", "1")
+
+    def last():
+        return run("xfconf-query", "-c", "xfce4-appfinder", "-p", "/last/category").strip()
+
+    with own(FINDER, "--duration", "90", "--status-file", status) as child:
+        expect("Reader", "Reader", "Tool")
+        print("AF07: environment, overrides and nested pools", flush=True)
+        assert labels("category") == ["✓ All Applications (3)", "Bookmarks (1)", "Commands History (1)",
+                                      "Books (2)", "Tools (2)"], labels("category")
+        assert any(w["name"] == "finder-divider" and not w["access"]["focusable"] for w in dialogs()[0]["widgets"])
+        click("Bookmarks (1)")
+        expect("Reader")
+        click("Commands History (1)")
+        expect("echo hello")
+        click("Books (2)")
+        expect("Reader", "Reader")
+        assert last() == "Books"
+        run(FINDER)
+        wait_for(lambda: len(dialogs()) == 2 and any(w["text"] == "✓ Books (2)" for w in dialogs()[1]["widgets"]), child)
+        run("xdotool", "windowfocus", "--sync", str(dialogs()[1]["id"]), "key", "Escape")
+        wait_for(lambda: len(dialogs()) == 1, child)
+        print("AF11: special rows, category sorting, command deduplication and counts", flush=True)
+        entry("shared", "Reader", "Utility")
+        expect("Reader")
+        assert "Tools (2)" in labels("category")
+        print("AF08: shared ID loses just one membership", flush=True)
+        run(FINDER, "--quit")
+        assert child.wait(timeout=6) == 0
+
+    status.unlink()
+    with own(FINDER, "--duration", "90", "--status-file", status) as child:
+        expect("Reader")
+        assert "✓ Books (1)" in labels("category")
+        click("Tools (2)")
+        expect("Reader", "Tool")
+        menus("Renamed")
+        expect("Reader", "Reader", "Tool")
+        policy("remember-category", False)
+        time.sleep(1.3)
+        click("Books (1)")
+        expect("Reader")
+        assert last() == "Tools"
+        policy("hide-category-pane", True)
+        expect("Reader", "Reader", "Tool")
+        assert not rows("category")
+        print("AF12: restore, rename, disabled persistence and pane hiding", flush=True)
+        run(FINDER, "--quit")
+        assert child.wait(timeout=6) == 0
+
+    status.unlink()
+    with own(FINDER, "--duration", "90", "--status-file", status) as child:
+        expect("Reader", "Reader", "Tool")
+        run(FINDER)
+        wait_for(lambda: len(dialogs()) == 2, child)
+        xid = str(dialogs()[0]["id"])
+        run("xdotool", "windowfocus", "--sync", xid, "type", "tool")
+        expect("Tool")
+        second = str(dialogs()[1]["id"])
+        run("xdotool", "windowfocus", "--sync", second, "key", "Escape")
+        wait_for(lambda: len(dialogs()) == 1, child)
+        entry("tool", "A Tool", "Office", command="/usr/bin/touch " + str(launch))
+        expect("A Tool")
+        print("AF09: shared collector, independent query and consumer retirement", flush=True)
+        click("A Tool", "result")
+        wait_for(launch.exists, child)
+        launch.unlink()
+        # Keep the focused desktop ID when it moves to the other end of the list.
+        entry("tool", "Z Tool", "Utility", command="/usr/bin/touch " + str(launch))
+        expect("Z Tool")
+        assert rows()[0]["access"]["focused"], (dialogs()[0]["focus_owner"], rows())
+        entry("tool", "A Tool", "Office", "Hidden=true", command="/usr/bin/touch " + str(launch))
+        if labels() == ["Z Tool"]:
+            click("Z Tool", "result")
+        expect()
+        assert not launch.exists()
+        entry("tool", "Tool Again", "Utility")
+        expect("Tool Again")
+        (data / "tool.desktop").unlink()
+        expect()
+        print("AF10: live search, rename, category move, hide, remove and stale activation", flush=True)
+        # History remains selectable even with no application matches.
+        run("xdotool", "windowfocus", "--sync", xid, "key", "ctrl+a", "BackSpace")
+        policy("hide-category-pane", False)
+        menu.write_text("<Menu><Name>None</Name><Include><Category>None</Category></Include></Menu>")
+        wait_for(lambda: labels("category") == ["✓ All Applications (0)", "Bookmarks (0)",
+                                                "Commands History (2)"], child)
+        click("Commands History (2)")
+        expect("/bin/true", "echo hello")
+        click("echo hello", "result")
+        wait_for(lambda: any(w["name"] == "run-command" and w["text"] == "echo hello"
+                             for w in dialogs()[0]["widgets"]), child)
+        run(FINDER, "--quit")
+        assert child.wait(timeout=6) == 0
+
+
+    # More than three native publication batches. Type before the last row
+    # arrives and retire a second live view while the first keeps its query.
+    status.unlink()
+    menus()
+    for i in range(120):
+        entry(f"batch-{i}", f"Batch {i:03}", "Office")
+    entry("late", "ZZZ Late", "Office")
+    with own(FINDER, "--duration", "60", "--status-file", status) as child:
+        wait_for(dialogs, child)
+        xid = str(dialogs()[0]["id"])
+        run("xdotool", "windowfocus", "--sync", xid, "type", "--delay", "1", "late")
+        run(FINDER)
+        wait_for(lambda: len(dialogs()) == 2, child)
+        run("xdotool", "windowfocus", "--sync", str(dialogs()[1]["id"]), "key", "Escape")
+        wait_for(lambda: len(dialogs()) == 1, child)
+        expect("ZZZ Late")
+        run(FINDER, "--quit")
+        assert child.wait(timeout=6) == 0
+
+
 def main():
     with tempfile.TemporaryDirectory(prefix="hexface-af-") as path:
         home = Path(path)
@@ -242,8 +428,14 @@ def main():
             (home / folder).mkdir(mode=0o700)
             env["XDG_" + key] = str(home / folder)
         sp.run(["dbus-run-session", "--", "xvfb-run", "-a", "-s", "-screen 0 1024x768x24 -nolisten tcp",
-                sys.executable, Path(__file__).resolve(), FINDER, SESSION, "--private"], env=env, check=True, timeout=130)
+                sys.executable, Path(__file__).resolve(), FINDER, SESSION, "--private", *sys.argv[3:]], env=env, check=True, timeout=130)
 
 
 if __name__ == "__main__":
-    private() if sys.argv[3:] == ["--private"] else main()
+    if sys.argv[3:] == ["--private", "--catalog"]:
+        catalog()
+    elif sys.argv[3:] == ["--private"]:
+        private()
+    else:
+        assert sys.argv[3:] in ([], ["--catalog"])
+        main()

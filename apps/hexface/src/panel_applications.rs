@@ -10,6 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::hash::{Hash, Hasher};
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 pub const MAX_ENTRIES: usize = 4096;
 pub const MAX_ENTRY_BYTES: usize = 64 * 1024;
@@ -191,7 +192,22 @@ impl ApplicationEntry {
         desktops: &[String],
         languages: &[String],
     ) -> io::Result<Option<Self>> {
-        let ini = read_ini(path)?;
+        Self::parse(
+            id,
+            path,
+            desktops,
+            languages,
+            &read_bounded(path, MAX_ENTRY_BYTES)?,
+        )
+    }
+    fn parse(
+        id: &str,
+        path: &Path,
+        desktops: &[String],
+        languages: &[String],
+        bytes: &[u8],
+    ) -> io::Result<Option<Self>> {
+        let ini = parse_ini(bytes)?;
         let Some(main) = ini.get("Desktop Entry") else {
             return Ok(None);
         };
@@ -256,15 +272,29 @@ pub struct ApplicationCatalog {
 }
 impl ApplicationCatalog {
     pub fn load(roots: &[PathBuf], desktops: &[String], languages: &[String]) -> io::Result<Self> {
+        Self::collect(roots, desktops, languages, None)
+    }
+    fn collect(
+        roots: &[PathBuf],
+        desktops: &[String],
+        languages: &[String],
+        stop: Option<&AtomicBool>,
+    ) -> io::Result<Self> {
         let mut files = BTreeMap::new();
         let mut bytes = 0usize;
         let mut hasher = std::collections::hash_map::DefaultHasher::new();
         for root in roots {
-            scan(root, root, 0, &mut files)?;
+            scan(root, root, 0, &mut files, stop)?;
         }
         let mut entries = BTreeMap::new();
         for (id, path) in files {
-            let data = read_bounded(&path, MAX_ENTRY_BYTES)?;
+            checkpoint(stop)?;
+            let data = match read_bounded(&path, MAX_ENTRY_BYTES) {
+                Ok(data) => data,
+                // A broken or disappearing override still masks lower priority entries.
+                Err(_) if stop.is_some() => continue,
+                Err(error) => return Err(error),
+            };
             bytes = bytes
                 .checked_add(data.len())
                 .ok_or_else(|| invalid("catalog capacity"))?;
@@ -273,7 +303,8 @@ impl ApplicationCatalog {
             }
             path.hash(&mut hasher);
             data.hash(&mut hasher);
-            if let Ok(Some(entry)) = ApplicationEntry::read(&id, &path, desktops, languages) {
+            if let Ok(Some(entry)) = ApplicationEntry::parse(&id, &path, desktops, languages, &data)
+            {
                 entry.hash(&mut hasher);
                 entries.insert(id, entry);
             }
@@ -284,11 +315,18 @@ impl ApplicationCatalog {
         })
     }
 }
+fn checkpoint(stop: Option<&AtomicBool>) -> io::Result<()> {
+    if stop.is_some_and(|flag| flag.load(Ordering::Relaxed)) {
+        return Err(io::ErrorKind::Interrupted.into());
+    }
+    Ok(())
+}
 fn scan(
     root: &Path,
     path: &Path,
     depth: usize,
     files: &mut BTreeMap<String, PathBuf>,
+    stop: Option<&AtomicBool>,
 ) -> io::Result<()> {
     if depth > MAX_DEPTH {
         return Err(invalid("application directory depth"));
@@ -301,10 +339,11 @@ fn scan(
     let mut entries = entries.collect::<io::Result<Vec<_>>>()?;
     entries.sort_by_key(|e| e.file_name());
     for entry in entries {
+        checkpoint(stop)?;
         let ty = entry.file_type()?;
         let path = entry.path();
         if ty.is_dir() {
-            scan(root, &path, depth + 1, files)?;
+            scan(root, &path, depth + 1, files, stop)?;
         } else if path.extension().is_some_and(|x| x == "desktop") && path.is_file() {
             let id = path
                 .strip_prefix(root)
@@ -511,6 +550,27 @@ impl MenuInventory {
         languages: &[String],
         settings: &ApplicationsSettings,
     ) -> io::Result<Self> {
+        Self::resolve(directories, languages, settings, None)
+    }
+    /// The finder collects menu pools, including items omitted from a panel Layout.
+    pub(crate) fn finder(
+        directories: &DesktopDirectories,
+        languages: &[String],
+        stop: &AtomicBool,
+    ) -> io::Result<Self> {
+        Self::resolve(
+            directories,
+            languages,
+            &ApplicationsSettings::default(),
+            Some(stop),
+        )
+    }
+    fn resolve(
+        directories: &DesktopDirectories,
+        languages: &[String],
+        settings: &ApplicationsSettings,
+        stop: Option<&AtomicBool>,
+    ) -> io::Result<Self> {
         settings.validate()?;
         let source = if let Some(file) = &settings.custom_file {
             Some(file.clone())
@@ -529,6 +589,7 @@ impl MenuInventory {
                 .find(|p| p.is_file())
         };
         let mut loader = MenuLoader {
+            stop,
             directories,
             languages,
             visited: BTreeSet::new(),
@@ -551,11 +612,12 @@ impl MenuInventory {
             apply_moves(tree, 0)?;
             check_tree(tree, 0, &mut 0)?;
         }
-        let catalog = ApplicationCatalog::load(&loader.app_dirs, &directories.desktops, languages)?;
+        let catalog =
+            ApplicationCatalog::collect(&loader.app_dirs, &directories.desktops, languages, stop)?;
         catalog.revision.hash(&mut loader.revision);
         let mut allocated = BTreeSet::new();
         if let Some(tree) = &tree {
-            preallocate(tree, &catalog, &mut allocated);
+            preallocate(tree, &catalog, &mut allocated, stop)?;
         }
         let entries = if let Some(tree) = tree {
             loader.render(&tree, &catalog, &mut allocated, None)?
@@ -573,6 +635,7 @@ impl MenuInventory {
     }
 }
 struct MenuLoader<'a> {
+    stop: Option<&'a AtomicBool>,
     directories: &'a DesktopDirectories,
     languages: &'a [String],
     visited: BTreeSet<PathBuf>,
@@ -712,6 +775,7 @@ impl MenuLoader<'_> {
         allocated: &mut BTreeSet<String>,
         inherited: Option<&XmlNode>,
     ) -> io::Result<Vec<MenuNode>> {
+        checkpoint(self.stop)?;
         if last_flag(node, "Deleted", "NotDeleted") {
             return Ok(Vec::new());
         }
@@ -795,6 +859,9 @@ impl MenuLoader<'_> {
                 allocated.insert(app.id.clone());
             }
         }
+        if self.stop.is_some() {
+            return Ok(children);
+        }
         children.sort_by_key(|n| node_label(n, catalog).to_lowercase());
         let layout = node
             .children
@@ -861,9 +928,15 @@ impl MenuLoader<'_> {
     }
 }
 // Allocate regular menus before OnlyUnallocated, independent of sibling/layout order.
-fn preallocate(node: &XmlNode, catalog: &ApplicationCatalog, allocated: &mut BTreeSet<String>) {
+fn preallocate(
+    node: &XmlNode,
+    catalog: &ApplicationCatalog,
+    allocated: &mut BTreeSet<String>,
+    stop: Option<&AtomicBool>,
+) -> io::Result<()> {
+    checkpoint(stop)?;
     if last_flag(node, "Deleted", "NotDeleted") {
-        return;
+        return Ok(());
     }
     if !last_flag(node, "OnlyUnallocated", "NotOnlyUnallocated") {
         for app in catalog.entries.values().filter(|a| a.visible) {
@@ -883,8 +956,9 @@ fn preallocate(node: &XmlNode, catalog: &ApplicationCatalog, allocated: &mut BTr
         }
     }
     for menu in node.children.iter().filter(|n| n.tag == "Menu") {
-        preallocate(menu, catalog, allocated);
+        preallocate(menu, catalog, allocated, stop)?;
     }
+    Ok(())
 }
 fn check_tree(node: &XmlNode, depth: usize, count: &mut usize) -> io::Result<()> {
     *count += 1;
@@ -1407,8 +1481,10 @@ pub fn read_bounded(path: &Path, maximum: usize) -> io::Result<Vec<u8>> {
     Ok(bytes)
 }
 pub(crate) fn read_ini(path: &Path) -> io::Result<BTreeMap<String, BTreeMap<String, String>>> {
-    let bytes = read_bounded(path, MAX_ENTRY_BYTES)?;
-    let text = std::str::from_utf8(&bytes).map_err(|_| invalid("desktop entry UTF-8"))?;
+    parse_ini(&read_bounded(path, MAX_ENTRY_BYTES)?)
+}
+fn parse_ini(bytes: &[u8]) -> io::Result<BTreeMap<String, BTreeMap<String, String>>> {
+    let text = std::str::from_utf8(bytes).map_err(|_| invalid("desktop entry UTF-8"))?;
     if text.contains('\0') {
         return Err(invalid("desktop entry NUL"));
     }

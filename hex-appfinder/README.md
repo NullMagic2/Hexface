@@ -17,14 +17,21 @@ The managed aliases `xfce4-appfinder` and `xfrun4` start the full finder and com
 - `--disable-server` opens an independent window. A visible launch also works independently if the session bus is unavailable. As in xfce4-appfinder 4.20.0, `--replace` accepts the option without taking over another process.
 - Help and version work without a display. A failed request after delivery is never replayed automatically.
 
-The [U03 milestone report](../reports/hex-appfinder-milestones.html) tracks entry points and service ownership in M01. Catalog refresh, richer search, installation of the dedicated executable and native Wayland support have separate goals.
+## Applications and categories
 
-## Check M01
+The expanded finder shares one background catalog between windows. It reads XDG menu pools, groups nested entries under their outer category and retains each desktop ID once. Identically named applications remain distinct. Menu and desktop file changes are sampled every 900 ms, with a fresh check before activation. Search and category choices belong to each window.
+
+The category pane starts hidden, following xfce4-appfinder 4.20.0. In the `xfce4-appfinder` Xfconf channel, set `/hide-category-pane` to false to show it. Set `/remember-category` to true to restore `/last/category` on open. Missing categories fall back to All Applications.
+
+Bookmarks and Commands History read existing Xfce files. Selecting a history row copies its text to the Run field. Use Run to execute it. Bookmark editing, history writing, richer search and native Wayland support have separate goals in the [U03 milestone report](../reports/hex-appfinder-milestones.html).
+
+## Check M01 and M02
 
 Run from the project root with Xvfb, xauth, X11 utilities, xdotool, D-Bus, gdbus and Xfconf available. The fixture uses a temporary home, installation prefix, private buses and virtual display.
 
 ```sh
 python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session
+python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --catalog
 ```
 
 ## Reference source

@@ -1009,7 +1009,10 @@ pub(super) fn dialog_status(window: &Window) -> serde_json::Value {
             .ok()
             .flatten()
             .unwrap_or((b.x, b.y));
-        let text = if w.get_name().as_ref() == "color-file"
+        let text = if w.get_name().starts_with("finder-") {
+            widget.downcast_ref::<Button>().map(Button::label)
+                .or_else(||widget.downcast_ref::<Label>().map(Label::text))
+        } else if w.get_name().as_ref() == "color-file"
             || w.get_name().as_ref() == "panel-profile-path"
             || w.get_name().starts_with("settings-manager-")
                 && widget.downcast_ref::<hex_toolkit::Entry>().is_some()

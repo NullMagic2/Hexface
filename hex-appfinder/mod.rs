@@ -3,6 +3,7 @@
 //! Created: 2026-12-12
 //! Architecture: The standalone binary and managed aliases share this coordinator.
 //! The session host supplies HexTk initialization and the same registry for all windows.
+pub(super) mod catalog;
 mod cli;
 mod service;
 use super::{App, NATIVE_TIMEOUT, Result, Window, closed_window};
@@ -92,7 +93,7 @@ impl Host {
     pub(super) fn start(&mut self, app: &Rc<App>) -> Result<()> {
         if let Some(service) = &mut self.service {
             service.verify()?;
-            app.finder_catalog();
+            app.start_catalog()?;
         }
         if let Some(initial) = self.initial.take() {
             Self::open(&mut self.windows, &mut self.settings, app, initial)?;

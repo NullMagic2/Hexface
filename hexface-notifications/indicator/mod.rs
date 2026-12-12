@@ -41,6 +41,7 @@ struct Popup {
     owner: Option<String>,
     count: usize,
     more: bool,
+    acknowledge: Option<Command>,
 }
 #[derive(Clone, Copy, PartialEq)]
 struct Paint {
@@ -223,6 +224,16 @@ impl Indicator {
         if stale {
             self.close();
         }
+        // HexTk maps the popup asynchronously. Acknowledge this exact page
+        // once, after mapping, while both the plugin and log owner are current.
+        let acknowledge = self
+            .popup
+            .borrow_mut()
+            .as_mut()
+            .and_then(|p| p.acknowledge.take());
+        if let Some(command) = acknowledge {
+            self.send(app, command)?;
+        }
         if let Some(p) = self.popup.borrow().as_ref() {
             let text = quiet_label(options);
             if p.quiet.get_label()?.as_deref() != Some(text) {
@@ -355,25 +366,17 @@ impl Indicator {
             owner: state.owner.clone(),
             count,
             more,
+            acknowledge: page.and_then(|page| match page.options.read.as_str() {
+                "mark-all-read" => Some(Command::All(page.owner.clone())),
+                "mark-shown-read" if count > 0 => Some(Command::Mark(
+                    page.owner.clone(),
+                    page.rows.iter().map(|r| r.id.clone()).collect(),
+                )),
+                _ => None,
+            }),
         }));
         app.plugin_menu_generation
             .set(app.plugin_menu_generation.get().wrapping_add(1));
-        // Never acknowledge a failed popup, or rows outside the visible page.
-        if self.is_open()
-            && let Some(page) = page
-        {
-            match page.options.read.as_str() {
-                "mark-all-read" => self.send(app, Command::All(page.owner.clone()))?,
-                "mark-shown-read" if count > 0 => self.send(
-                    app,
-                    Command::Mark(
-                        page.owner.clone(),
-                        page.rows.iter().map(|r| r.id.clone()).collect(),
-                    ),
-                )?,
-                _ => (),
-            }
-        }
         Ok(())
     }
     fn item(

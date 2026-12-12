@@ -54,10 +54,12 @@ def key(*keys):
 
 
 def click(button="1", index=0):
-    panel = surface()
     target = "plugin:"+str(item(index)["id"])
-    rect = next(i["physical_bounds"] for i in panel["customization"]["items"] if i["id"] == target)
-    x, y, w, h = rect
+    def bounds():
+        return next((i["physical_bounds"] for i in surface()["customization"]["items"]
+                     if i["id"] == target and i["physical_bounds"][2] > 1), None)
+    f.wait_for(bounds)
+    x, y, w, h = bounds()
     sp.run(["xdotool", "mousemove", str(x+w//2), str(y+h//2), "click", button], check=True)
 
 
@@ -160,6 +162,9 @@ def exercise():
         assert item()["rows"] > 0
         key("End", "Up", "Up", "Up", "Return")
         f.wait_for(lambda: dialog("notification-confirm-clear"))
+        # Xvfb runs without a window manager to focus new dialogs.
+        confirm, _ = dialog("notification-confirm-clear")
+        sp.run(["xdotool", "windowfocus", str(confirm["id"])], check=True)
         key("Escape")
         f.wait_for(lambda: not dialog("notification-confirm-clear"))
         assert len(history.rows()) == 18

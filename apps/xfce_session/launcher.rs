@@ -10,9 +10,22 @@ use finder::catalog::{Catalog, Worker};
 use finder::search;
 #[path = "../../hex-appfinder/completion.rs"]
 mod completion;
-pub(super) use completion::Compact;
+use completion::Compact;
+#[path = "../../hex-appfinder/icons.rs"]
+mod icons;
+#[path = "../../hex-appfinder/input.rs"]
+mod input;
+#[path = "../../hex-appfinder/window.rs"]
+mod window;
+use crate::paned::Paned;
+use crate::widget::WidgetEventKind as Event;
+use crate::xfconf::{XfconfChannel, XfconfValue};
+use finder::catalog::Preferences;
 use hex_toolkit::{Entry, ScrolledWindow, widget_box::WidgetBoxChildId};
 use std::sync::{Arc, mpsc};
+use std::time::Instant;
+pub(super) use window::Geometry;
+use window::Layout;
 
 impl App {
     pub(super) fn applications(self: &Rc<Self>) -> Result<()> {
@@ -31,12 +44,7 @@ impl App {
             live.retain(|v| !closed_window(&v.window));
             live.clone()
         };
-        let runs = {
-            let mut live = self.finder_runs.borrow_mut();
-            live.retain(|v| !closed_window(&v.window));
-            live.clone()
-        };
-        if views.is_empty() && runs.is_empty() {
+        if views.is_empty() {
             if self.role != "applications" {
                 self.finder_catalog.borrow_mut().take();
             }
@@ -50,9 +58,6 @@ impl App {
         else {
             return Ok(());
         };
-        for run in runs.iter() {
-            run.update(self, &snapshot)?;
-        }
         for view in views.iter() {
             view.update(self, &snapshot)?;
         }
@@ -63,38 +68,65 @@ impl App {
         expanded: bool,
         startup_id: &str,
     ) -> Result<Window> {
+        let prefs = Preferences::read();
+        let geometry = Geometry::read(expanded, &prefs);
         let root = column();
+        let bar = WidgetBox::new(BoxOrientation::Horizontal, SPACING);
         let query = Entry::new("")?;
-        query.widget().set_name(Some("application-search"))?;
-        if expanded {
-            add(
-                &root,
-                OwnedWidget::new(Label::new("Find an installed application")),
-                false,
-            )?;
-            add(&root, OwnedWidget::new(query.clone()), false)?;
-        }
-        let command = Entry::new("")?;
-        command.widget().set_name(Some("run-command"))?;
-        add(
-            &root,
-            OwnedWidget::new(Label::new(if expanded {
-                "Or run a command (arguments may be quoted)"
-            } else {
-                "Run a command (arguments may be quoted)"
-            })),
-            false,
-        )?;
-        add(&root, OwnedWidget::new(command.clone()), false)?;
-        let run = Button::new("Run");
-        run.widget().set_name(Some("finder-run"))?;
-        run.widget().set_sensitive(false)?;
-        let run_button = run.clone();
-        command.editable().connect_text_changed(move |s| {
-            let _ = run_button.widget().set_sensitive(!s.text.trim().is_empty());
-        });
+        let toggle = Button::new(if expanded { "Run" } else { "Find" });
+        toggle.widget().set_name(Some("finder-toggle"))?;
+        add(&bar, OwnedWidget::new(query.clone()), true)?;
+        add(&bar, OwnedWidget::new(toggle.clone()), false)?;
+        add(&root, OwnedWidget::new(bar), false)?;
+        self.start_catalog()?;
+        // A daemon can reopen immediately after another window wrote /last/category.
+        // Wait for a fresh sample without delaying creation of the search entry.
+        let opening = self
+            .finder_catalog
+            .borrow()
+            .as_ref()
+            .filter(|worker| worker.snapshot().is_some())
+            .map(Worker::validate)
+            .transpose()?;
+        let body = Paned::new(crate::WidgetLayoutAxis::Horizontal);
+        body.widget().set_name(Some("finder-panes"))?;
+        let groups = WidgetBox::new(BoxOrientation::Vertical, SPACING);
+        let pane = ScrolledWindow::new()?;
+        pane.set_min_content_width(70)?;
+        pane.set_child(Some(OwnedWidget::new(groups.clone())))?;
+        body.add_first(OwnedWidget::new(pane.clone()))?;
+        let list = WidgetBox::new(BoxOrientation::Vertical, SPACING);
+        let status = Label::new("Loading applications…");
+        status.widget().set_name(Some("finder-status"))?;
+        add(&list, OwnedWidget::new(status.clone()), false)?;
+        let viewport = hex_toolkit::ScrolledWindow::new()?;
+        viewport.set_child(Some(OwnedWidget::new(list.clone())))?;
+        body.add_second(OwnedWidget::new(viewport.clone()))?;
+        body.set_position(geometry.pane)?;
+        add(&root, OwnedWidget::new(body.clone()), true)?;
+        let footer = WidgetBox::new(BoxOrientation::Horizontal, SPACING);
+        let preview = Label::new("");
+        preview.widget().set_name(Some("finder-preview"))?;
+        let launch = Button::new("Launch");
+        launch.widget().set_name(Some("finder-launch"))?;
+        launch.widget().set_sensitive(false)?;
+        add(&footer, OwnedWidget::new(preview.clone()), true)?;
+        add(&footer, OwnedWidget::new(launch.clone()), false)?;
+        let close = Button::new("Close");
+        close.widget().set_name(Some("settings-dialog-close"))?;
+        add(&footer, OwnedWidget::new(close.clone()), false)?;
+        add(&root, OwnedWidget::new(footer), false)?;
+        let window =
+            self.dialog_with_options(&window::title(expanded), &root, startup_id, Some(&geometry))?;
+        let weak = window.downgrade();
+        close.connect_clicked(move |_| {
+            if let Some(w) = weak.upgrade() {
+                w.widget().destroy();
+            }
+        })?;
+        let owner = window.downgrade();
         let weak = Rc::downgrade(self);
-        let command_entry = command.downgrade();
+        let command_entry = query.downgrade();
         let execute = Rc::new(move || {
             if let (Some(app), Some(command_entry)) = (weak.upgrade(), command_entry.upgrade()) {
                 let result = command_entry
@@ -111,71 +143,30 @@ impl App {
                         .map_err(|error| error.to_string())
                     });
                 if let Err(error) = result {
-                    app.error_dialog(&error);
+                    app.error_for(&error, owner.upgrade().as_ref());
                 }
             }
         });
-        let activate = execute.clone();
-        command.connect_activate(move |_| activate());
-        let click = execute.clone();
-        run.connect_clicked(move |_| click())?;
-        add(&root, OwnedWidget::new(run), false)?;
-        self.start_catalog()?;
-        if !expanded {
-            let window = self.dialog_with_options(
-                &format!("Run Program — {DESKTOP_SESSION_NAME}"),
-                &root,
-                startup_id,
-                true,
-            )?;
-            let run = Compact::new(self, window.clone(), command.clone(), execute)?;
-            self.finder_runs.borrow_mut().push(run);
-            let _ = command.widget().grab_focus();
-            return Ok(window);
-        }
-        // A daemon can reopen immediately after another window wrote /last/category.
-        // Wait for a fresh sample without delaying creation of the search entry.
-        let opening = self
-            .finder_catalog
-            .borrow()
-            .as_ref()
-            .filter(|worker| worker.snapshot().is_some())
-            .map(Worker::validate)
-            .transpose()?;
-        let body = WidgetBox::new(BoxOrientation::Horizontal, SPACING);
-        let groups = WidgetBox::new(BoxOrientation::Vertical, SPACING);
-        let pane = ScrolledWindow::new()?;
-        pane.set_min_content_width(166)?;
-        pane.set_child(Some(OwnedWidget::new(groups.clone())))?;
-        add(&body, OwnedWidget::new(pane.clone()), false)?;
-        let list = WidgetBox::new(BoxOrientation::Vertical, SPACING);
-        let status = Label::new("Loading applications…");
-        status.widget().set_name(Some("finder-status"))?;
-        add(&list, OwnedWidget::new(status.clone()), false)?;
-        let viewport = hex_toolkit::ScrolledWindow::new()?;
-        viewport.set_child(Some(OwnedWidget::new(list.clone())))?;
-        add(&body, OwnedWidget::new(viewport), true)?;
-        add(&root, OwnedWidget::new(body), true)?;
-        let footer = WidgetBox::new(BoxOrientation::Horizontal, SPACING);
-        let preview = Label::new("");
-        preview.widget().set_name(Some("finder-preview"))?;
-        let launch = Button::new("Launch");
-        launch.widget().set_name(Some("finder-launch"))?;
-        launch.widget().set_sensitive(false)?;
-        add(&footer, OwnedWidget::new(preview.clone()), true)?;
-        add(&footer, OwnedWidget::new(launch.clone()), false)?;
-        add(&root, OwnedWidget::new(footer), false)?;
-        let window = self.dialog_with_options(
-            &format!("Applications — {DESKTOP_SESSION_NAME}"),
-            &root,
-            startup_id,
-            false,
-        )?;
-        pane.widget().set_visible(false)?;
+        let compact = Compact::new(self, window.clone(), query.clone(), execute.clone())?;
         let view = Rc::new(View {
             window: window.clone(),
             query: query.clone(),
-            command,
+            body,
+            toggle: toggle.clone(),
+            viewport,
+            compact,
+            geometry: Cell::new(geometry),
+            expanded: Cell::new(expanded),
+            switch: Cell::new(false),
+            layout: Default::default(),
+            lines: Default::default(),
+            blur: Default::default(),
+            drag: Default::default(),
+            drag_filter: Default::default(),
+            drop_pending: Default::default(),
+            focused: Default::default(),
+            restore_focus: Default::default(),
+            menu: Default::default(),
             pane,
             groups,
             list,
@@ -195,10 +186,35 @@ impl App {
             pending: Default::default(),
             opening: RefCell::new(opening),
         });
+        view.mode(self, expanded)?;
+        view.bind_input(self)?;
+        for button in [&toggle, &launch, &close] {
+            view.bind_keys(self, &button.widget(), None)?;
+        }
+        let weak = Rc::downgrade(&view);
+        toggle.connect_clicked(move |_| {
+            if let Some(view) = weak.upgrade() {
+                view.switch.set(true);
+            }
+        })?;
+        let weak = Rc::downgrade(&view);
+        query.connect_icon_button(move |e| {
+            if e.position == crate::entry::EntryIconPosition::Secondary && !e.pressed {
+                if let Some(view) = weak.upgrade() {
+                    view.switch.set(true);
+                }
+            }
+        });
         let weak = Rc::downgrade(&view);
         query.editable().connect_text_changed(move |_| {
             if let Some(view) = weak.upgrade() {
                 view.filter();
+                if !view.expanded.get() {
+                    let _ = view
+                        .launch
+                        .widget()
+                        .set_sensitive(!view.query.editable().text().trim().is_empty());
+                }
             }
         });
         let weak = Rc::downgrade(&view);
@@ -231,7 +247,22 @@ struct Pending {
 pub(super) struct View {
     window: Window,
     query: Entry,
-    command: Entry,
+    compact: Rc<Compact>,
+    expanded: Cell<bool>,
+    switch: Cell<bool>,
+    toggle: Button,
+    body: Paned,
+    viewport: ScrolledWindow,
+    geometry: Cell<Geometry>,
+    blur: Cell<Option<Instant>>,
+    drag: RefCell<Option<crate::widget::WidgetDragContext>>,
+    drag_filter: RefCell<Option<input::DragFilter>>,
+    drop_pending: Cell<Option<Instant>>,
+    focused: Cell<bool>,
+    restore_focus: RefCell<Option<String>>,
+    layout: RefCell<Option<Layout>>,
+    lines: RefCell<Vec<(WidgetBoxChildId, WidgetBox)>>,
+    menu: RefCell<Option<Menu>>,
     pane: ScrolledWindow,
     groups: WidgetBox,
     list: WidgetBox,
@@ -294,8 +325,12 @@ impl View {
             .set_text(title.chars().take(36).collect::<String>())?;
         let _ = self.query.set_icon_from_icon_name(
             crate::entry::EntryIconPosition::Primary,
-            icon.filter(|s| !s.starts_with('/')),
-            Some(Rc::new(app.runtime.window_environment().icon_theme())),
+            Some(icon.filter(|s| !s.is_empty()).unwrap_or(if id.is_some() {
+                "application-x-executable"
+            } else {
+                "edit-find"
+            })),
+            Some(icons::provider(app)),
         );
         self.launch.widget().set_sensitive(id.is_some())?;
         Ok(())
@@ -316,7 +351,7 @@ impl View {
         }
         Ok(())
     }
-    fn categories(self: &Rc<Self>, model: &Catalog) -> Result<()> {
+    fn categories(self: &Rc<Self>, app: &Rc<App>, model: &Catalog) -> Result<()> {
         let current = self.selected.borrow().clone();
         *self.selected.borrow_mut() =
             model.restore((!current.is_empty()).then_some(current.as_str()));
@@ -330,7 +365,9 @@ impl View {
         for (slot, _) in buttons.drain(..) {
             self.groups.remove(slot)?;
         }
-        self.pane.widget().set_visible(!model.prefs.hidden)?;
+        self.pane
+            .widget()
+            .set_visible(!model.prefs.hidden && self.expanded.get())?;
         if model.prefs.hidden {
             return Ok(());
         }
@@ -341,6 +378,12 @@ impl View {
                 buttons.push((pack(&self.groups, OwnedWidget::new(line))?, None));
             }
             let button = Button::new(name);
+            button
+                .widget()
+                .get_style_context()?
+                .add_class("finder-item")?;
+            self.category_icon(app, &button, index, model)?;
+            self.bind_keys(app, &button.widget(), None)?;
             button
                 .widget()
                 .set_name(Some(&format!("finder-category-{index}")))?;
@@ -380,8 +423,9 @@ impl View {
             self.select(app, model, Some(key.to_owned()))?;
         }
         if let Some(command) = key.strip_prefix("/cmd:") {
-            self.command.set_text(command)?;
-            let _ = self.command.widget().grab_focus();
+            self.query.set_text(command)?;
+            self.query.editable().set_position(None);
+            let _ = self.query.widget().grab_focus();
         } else if self.pending.borrow().is_none() {
             if let Some(original) = self.snapshot.borrow().clone() {
                 let worker = app.finder_catalog.borrow();
@@ -426,7 +470,7 @@ impl View {
                 if let Err(e) = launch_plan(&item.entry, &[], None)
                     .and_then(|plan| execute_plan(plan, app.display.get_name()))
                 {
-                    app.error_dialog(&e.to_string());
+                    app.error_for(&e.to_string(), Some(&self.window));
                 } else if let Err(e) = search::record(id, search::now()) {
                     eprintln!("Finder usage: {e}");
                 }
@@ -439,51 +483,68 @@ impl View {
     }
 
     fn update(self: &Rc<Self>, app: &Rc<App>, model: &Arc<Catalog>) -> Result<()> {
+        if self.switch.replace(false) {
+            self.mode(app, !self.expanded.get())?;
+        }
+        let drag = self.drag.borrow().clone();
+        if let Some(drag) = drag {
+            self.track_drag(app, &drag)?;
+            return Ok(());
+        }
+        self.observe_window(app, model)?;
+        if closed_window(&self.window) {
+            return Ok(());
+        }
+        if !self.expanded.get() {
+            self.compact.update(app, model)?;
+            if self.submit.replace(false) && !self.query.get_text()?.trim().is_empty() {
+                (self.execute)();
+            }
+            return Ok(());
+        }
         if let Some(opening) = self.opening.take() {
             if matches!(opening.try_recv(), Err(mpsc::TryRecvError::Empty)) {
                 self.opening.replace(Some(opening));
                 return Ok(());
             }
         }
+        let layout = Layout::current(self, app, model);
+        let reflow = self.layout.borrow().as_ref() != Some(&layout);
         let changed = self
             .snapshot
             .borrow()
             .as_ref()
             .is_none_or(|old| !Arc::ptr_eq(old, model));
-        if changed {
-            let previous = self.snapshot.replace(Some(model.clone()));
-            if previous.as_ref().is_none_or(|old| {
-                old.categories != model.categories || old.prefs.hidden != model.prefs.hidden
-            }) {
-                self.categories(model)?;
+        let reordered = self
+            .snapshot
+            .borrow()
+            .as_ref()
+            .is_some_and(|old| old.prefs.rank != model.prefs.rank);
+        let edited = self.dirty.replace(false);
+        if reflow || changed || (edited && layout.grid) {
+            if let Some((id, _)) = self
+                .rows
+                .borrow()
+                .iter()
+                .find(|(_, r)| r.button.widget().is_focus())
+            {
+                self.restore_focus.replace(Some(id.clone()));
+                self.query.widget().grab_focus()?;
             }
-            let mut rows = self.rows.borrow_mut();
-            let removed: Vec<_> = rows
-                .keys()
-                .filter(|id| match id.strip_prefix("/cmd:") {
-                    Some(cmd) => !model.commands.iter().any(|s| s == cmd),
-                    None => !model.items.contains_key(*id),
-                })
-                .cloned()
-                .collect();
-            for id in removed {
-                if let Some(row) = rows.remove(&id) {
-                    if row.button.widget().is_focus() {
-                        let _ = self.query.widget().grab_focus();
-                    }
-                    self.list.remove(row.slot)?;
-                }
-            }
-
+            self.clear_rows()?;
+        }
+        if reflow || changed {
+            self.layout.replace(Some(layout));
+            self.snapshot.replace(Some(model.clone()));
+            self.categories(app, model)?;
             self.status.widget().set_visible(model.error.is_some())?;
             if model.error.is_some() {
                 self.status
                     .set_text("Applications unavailable. Retrying…")?;
             }
         }
-        let edited = self.dirty.replace(false);
         let query = self.query.get_text()?;
-        if changed || edited {
+        if changed || edited || reflow {
             let visible = model.results(&self.selected.borrow(), &query);
             let ids: std::collections::BTreeSet<_> = visible.iter().collect();
             for (id, row) in self.rows.borrow().iter() {
@@ -508,48 +569,37 @@ impl View {
         let end = (start + 32).min(matches.len());
         for (index, id) in matches.iter().enumerate().take(end).skip(start) {
             let key = id.clone();
-            let label = if let Some(command) = id.strip_prefix("/cmd:") {
-                command
-            } else {
-                &model.items[id].entry.name
-            };
             let mut rows = self.rows.borrow_mut();
-            let slot = if let Some(row) = rows.get(&key) {
+            if let Some(row) = rows.get(&key) {
                 row.button
                     .widget()
                     .set_name(Some(&format!("finder-result-{index}")))?;
                 row.button.widget().set_visible(true)?;
-                if row.button.label() != label {
-                    row.button.set_label(label)?;
+                if !layout.grid {
+                    self.list.reorder_child(row.slot, index as i32 + 1)?;
                 }
-                row.slot
             } else {
-                let button = Button::new(label);
-                button
-                    .widget()
-                    .set_name(Some(&format!("finder-result-{index}")))?;
-                let weak = Rc::downgrade(self);
-                let parent = Rc::downgrade(app);
-                let target = key.clone();
-                button.connect_clicked(move |_| {
-                    if let (Some(view), Some(app)) = (weak.upgrade(), parent.upgrade()) {
-                        app.report(view.activate(&app, &target));
-                    }
-                })?;
-                let slot = pack(&self.list, OwnedWidget::new(button.clone()))?;
+                let button = self.result_button(app, model, &key, index, layout)?;
+                let slot = self.place_button(&button, index, layout)?;
+                if self.restore_focus.borrow().as_ref() == Some(&key) {
+                    self.restore_focus.take();
+                    button.widget().grab_focus()?;
+                }
                 rows.insert(key, Row { slot, button });
-                slot
-            };
-            self.list.reorder_child(slot, index as i32 + 1)?;
+            }
             self.cursor.set(index + 1);
         }
-        if changed || edited || end > start {
-            let current =
-                self.choice.borrow().clone().filter(|key| {
-                    !edited && !self.query.widget().is_focus() && matches.contains(key)
-                });
+        if changed || edited || reflow || end > start {
+            let current = self
+                .choice
+                .borrow()
+                .clone()
+                .filter(|key| !edited && !reordered && matches.contains(key));
             let chosen = current.or_else(|| matches.first().filter(|_| !query.is_empty()).cloned());
             self.select(app, model, chosen)?;
+        }
+        if end == matches.len() {
+            self.restore_focus.take();
         }
         drop(matches);
         if self.submit.replace(false) {

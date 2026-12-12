@@ -23,7 +23,7 @@ The expanded finder shares one background catalog between windows. It reads XDG 
 
 The category pane starts hidden, following xfce4-appfinder 4.20.0. In the `xfce4-appfinder` Xfconf channel, set `/hide-category-pane` to false to show it. Set `/remember-category` to true to restore `/last/category` on open. Missing categories fall back to All Applications.
 
-Bookmarks and Commands History read existing Xfce files. Selecting a history row copies its text to the Run field. Use Run to execute it. Bookmark editing, history writing, the grid view and native Wayland support have separate goals in the [U03 milestone report](../reports/hex-appfinder-milestones.html).
+Bookmarks and Commands History read existing Xfce files. Selecting a history row copies its text to the shared entry. Bookmark editing, history writing and native Wayland support have separate goals in the [U03 milestone report](../reports/hex-appfinder-milestones.html).
 
 ## Search and completion
 
@@ -35,14 +35,31 @@ Enable `/sort-by-frecency` to rank applications by launch count and age. Only su
 
 Run completes the common prefix of visible commands. Select a row to fill the field or Ctrl-select to run it. Escape and Tab dismiss suggestions without launching. Set `/disable-completion` to true to hide the popup while keeping inline completion.
 
-## Check M01 through M03
+## Using the finder
 
-Run from the project root with Xvfb, xauth, X11 utilities including xwd, xdotool, D-Bus, gdbus and Xfconf available. The fixture uses a temporary home, installation prefix, private buses and virtual display.
+The Run and Find buttons switch the same window between command entry and application search. Switching to search keeps the typed prefix and drops an unaccepted completion. Drag the divider to resize the category pane. The expanded height is remembered separately from the compact window.
+
+| Shortcut | Action |
+| --- | --- |
+| Ctrl+L | Focus the entry and select its contents |
+| Up or Ctrl+P in the search entry | Switch to Run |
+| Down or Ctrl+N in the entry | Expand Run or move to results when the suggestion popup is closed |
+| Ctrl+1 or Ctrl+2 | Choose grid or list |
+| Ctrl+plus, Ctrl+minus or Ctrl+0 | Increase, decrease or reset the item icon size |
+| Left and Right | Move between categories and results or across grid cells |
+| Escape | Dismiss suggestions, cancel a drag or close the window |
+
+Double-click an application to launch it, or enable `/single-click-execute` in the `xfce4-appfinder` channel. Dragging an application offers its desktop file as a URI. Commands have no file to drag. Other settings include `/generic-names`, `/text-beside-icons`, `/always-center`, `/hide-window-decorations` and `/close-on-focus-lost`.
+
+## Check M01 through M04
+
+Run from the project root with Xvfb, xauth, X11 utilities including xwd, xdotool, D-Bus, gdbus and Xfconf available. The window test uses PyGObject and GTK 3 for its independent drop receiver. The fixture uses a temporary home, installation prefix, private buses and virtual display.
 
 ```sh
 python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session
 python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --catalog
 python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --search
+python3 apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --windows
 ```
 
 ## Reference source

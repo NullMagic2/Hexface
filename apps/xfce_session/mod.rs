@@ -83,6 +83,8 @@ window, viewport { background-color: #f6f5f4; color: #202020; }
 .hextk-panel, .hextk-panel viewport { background-color: #edf1f7; color: #17202e; font-size: 14px; }
 .hextk-desktop, .hextk-desktop viewport, .hextk-desktop flowbox { background-color: #253b53; color: #ffffff; }
 button, entry, spinbutton { background-color: #ffffff; color: #202020; border: 1px solid #8f8f8f; padding: 4px; }
+.finder-item { background-color: #f6f5f4; border-color: #f6f5f4; color: #17202e; }
+.finder-item:hover { background-color: #dce9f9; border-color: #bfd1e6; }
 .finder-selected { background-color: #c4dcf6; color: #102440; border-color: #3584e4; }
 .finder-completion { background-color: #ffffff; color: #202020; }
 .finder-completion:selected { background-color: #c4dcf6; color: #102440; }
@@ -121,7 +123,6 @@ pub(super) struct App {
     menus: MenuEnvironment,
     registry: DesktopAppRegistry,
     finder_catalog: RefCell<Option<finder::catalog::Worker>>,
-    finder_runs: RefCell<Vec<Rc<launcher::Compact>>>,
     finder_views: RefCell<Vec<Rc<launcher::View>>>,
     directories: DesktopDirectories,
     config: PathBuf,
@@ -465,7 +466,6 @@ fn run_host(
         } else {
             DesktopAppRegistry::new(&directories)
         },
-        finder_runs: Default::default(),
         finder_views: Default::default(),
         finder_catalog: Default::default(),
         directories,
@@ -710,12 +710,20 @@ impl App {
     }
 
     fn error_dialog(self: &Rc<Self>, message: &str) {
+        self.error_for(message, None);
+    }
+
+    fn error_for(self: &Rc<Self>, message: &str, parent: Option<&Window>) {
         let result = (|| -> Result<()> {
             let root = column();
             let label = Label::new(message);
             label.set_line_wrap(true)?;
             add(&root, OwnedWidget::new(label), false)?;
             let window = self.dialog("Desktop action", &root)?;
+            if let Some(owner) = parent {
+                window.set_transient_for(Some(owner))?;
+                window.set_destroy_with_parent(true);
+            }
             let close = Button::new("Close");
             let weak = window.downgrade();
             close.connect_clicked(move |_| {
@@ -730,7 +738,7 @@ impl App {
     }
 
     fn dialog(&self, title: &str, root: &WidgetBox) -> Result<Window> {
-        self.dialog_with_options(title, root, "", false)
+        self.dialog_with_options(title, root, "", None)
     }
 
     fn dialog_with_options(
@@ -738,14 +746,13 @@ impl App {
         title: &str,
         root: &WidgetBox,
         startup_id: &str,
-        compact: bool,
+        finder: Option<&launcher::Geometry>,
     ) -> Result<Window> {
         let window = Window::with_environment(&self.runtime.window_environment())?;
         window.set_title(Some(title))?;
         settings_access::fit(&window, &self.display)?;
-        if compact {
-            let size = window.default_size();
-            window.set_default_size(size.width, size.height.min(144))?;
+        if let Some(g) = finder {
+            g.prepare(&window, &self.display)?;
         }
         if !startup_id.is_empty() {
             self.runtime
@@ -755,7 +762,11 @@ impl App {
         let viewport = hex_toolkit::ScrolledWindow::new()?;
         viewport.set_child(Some(OwnedWidget::new(root.clone())))?;
         window.set_child(Some(&OwnedWidget::new(viewport)))?;
-        settings_access::prepare(&window, root)?;
+        if finder.is_some() {
+            settings_access::prepare_controls(&window)?;
+        } else {
+            settings_access::prepare(&window, root)?;
+        }
         if let Err(error) = window.widget().show_all() {
             window.widget().destroy();
             return Err(format!("Unable to show {title}: {error}").into());

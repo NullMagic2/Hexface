@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Module: hexface.tests.appfinder
-Purpose: Check AF01–AF18 against real binaries in an isolated session.
+Purpose: Check AF01–AF24 against real binaries in an isolated session.
 Created: 2026-12-12
 Architecture: Fresh Xvfb, session bus, XDG directories and temporary installation.
 Only independently observed X windows and bus replies qualify service requests.
@@ -98,7 +98,7 @@ def inspect_mode(pid, state, compact):
         return ds[0] if snapshot["pid"] == pid.pid and len(ds) == 1 else False
     dialog = wait_for(current, pid)
     controls = {w["name"] for w in dialog["widgets"]}
-    assert "run-command" in controls and ("application-search" in controls) != compact, controls
+    assert ("run-command" in controls) == compact and ("application-search" in controls) != compact, controls
     xid = hex(dialog["id"])
     title = run("xwininfo", "-id", xid)
     assert ('"Run Program' if compact else '"Applications') in title and "IsViewable" in title, title
@@ -234,6 +234,7 @@ def private():
 
 
 def catalog():
+    policy("single-click-execute", True)
     root = Path(os.environ["HOME"])
     assert root.name.startswith("hexface-af-") and os.environ["XDG_RUNTIME_DIR"] == str(root / "runtime")
     assert os.environ["DISPLAY"].startswith(":") and "DBUS_SESSION_BUS_ADDRESS" in os.environ
@@ -289,7 +290,7 @@ def catalog():
         return sorted(items, key=lambda w: int(w["name"].rsplit("-", 1)[1]))
 
     def labels(prefix="result"):
-        return [w["text"] for w in rows(prefix)]
+        return [w["text"].split("\n")[0] for w in rows(prefix)]
 
     def expect(*titles):
         try:
@@ -393,7 +394,7 @@ def catalog():
         click("Commands History (2)")
         expect("/bin/true", "echo hello")
         click("echo hello", "result")
-        wait_for(lambda: any(w["name"] == "run-command" and w["text"] == "echo hello"
+        wait_for(lambda: any(w["name"] == "application-search" and w["text"] == "echo hello"
                              for w in dialogs()[0]["widgets"]), child)
         run(FINDER, "--quit")
         assert child.wait(timeout=6) == 0
@@ -419,7 +420,7 @@ def catalog():
         assert child.wait(timeout=6) == 0
 
 
-def search():
+def search(window_tests=False):
     root = Path(os.environ["HOME"])
     assert root.name.startswith("hexface-af-") and os.environ["XDG_RUNTIME_DIR"] == str(root / "runtime")
     assert os.environ["DISPLAY"].startswith(":") and "DBUS_SESSION_BUS_ADDRESS" in os.environ
@@ -472,7 +473,7 @@ def search():
         def check():
             rows = [w for w in dialog()["widgets"] if w["visible"] and w["name"].startswith("finder-result-")]
             rows.sort(key=lambda w: w["bounds"][1])
-            return ([w["text"] for w in rows] == list(names)
+            return ([w["text"].split("\n")[0] for w in rows] == list(names)
                     and widget("finder-preview")["text"] == (selected or "")
                     and widget("finder-launch")["sensitive"] == bool(selected))
         try:
@@ -481,6 +482,177 @@ def search():
             print("Expected", names, selected, [(w["name"], w["text"], w["visible"], w["bounds"]) for w in dialog()["widgets"] if w["name"].startswith("finder-")], flush=True)
             raise
 
+
+    if window_tests:
+        def find(name):
+            return next((w for w in dialog()["widgets"] if w["name"] == name), {})
+
+        def move(name):
+            x, y, w, h = widget(name)["bounds"]
+            run("xdotool", "mousemove", "--window", str(dialog()["id"]), str(x + w // 2), str(y + h // 2))
+
+        def click(name, n=1):
+            move(name)
+            run("xdotool", "click", "--repeat", str(n), "1")
+
+        def prop(name):
+            return run("xfconf-query", "-c", "xfce4-appfinder", "-p", "/" + name).strip()
+
+        def geometry():
+            return dict(line.split("=") for line in run("xdotool", "getwindowgeometry", "--shell", str(dialog()["id"])).splitlines())
+
+        policy("hide-category-pane", False)
+        with own(FINDER, "--disable-server", "--duration", "115", "--status-file", status) as child:
+            xid = inspect_mode(child, status, False)
+            expect("Alpha", "Café Reader", "Delta")
+            assert geometry()["X"] == "222" and geometry()["Y"] == "173"
+            # The missing-image glyph is red. The application fallback uses blue.
+            def fallback_visible():
+                image = sp.check_output(["xwd", "-silent", "-id", str(dialog()["id"])], timeout=5)
+                h = struct.unpack(">25I", image[: 100])
+                x, y, _, _ = widget("finder-result-0")["bounds"]
+                start = h[0] + 12 * h[19] + h[12] * y + x * 4
+                positions = (start + h[12] * j + 4 * i for i in range(5, 37) for j in range(5, 37))
+                return sum(image[k] > image[k + 2] + 45 for k in positions) > 40
+            wait_for(fallback_visible, child)
+            type_in("sing")
+            expect("Alpha", selected="Alpha")
+            keys("Up")
+            wait_for(lambda: find("run-command").get("text") == "singleton", child)
+            keys("Escape")
+            wait_for(lambda: not popup(), child)
+            keys("Down")
+            wait_for(lambda: find("application-search").get("text") == "sing", child)
+            click("finder-toggle")
+            wait_for(lambda: find("run-command"), child)
+            if popup():
+                keys("Escape")
+                wait_for(lambda: not popup(), child)
+            click("finder-toggle")
+            wait_for(lambda: find("application-search"), child)
+            assert not marker.exists()
+            print("AF19: mode toggle, provisional suffix and shared entry", flush=True)
+            type_in("")
+            expect("Alpha", "Café Reader", "Delta")
+            run("xdotool", "windowsize", xid, "686", "460")
+            time.sleep(.6)
+            assert prop("last/window-width") == "686" and prop("last/window-height") == "460"
+            keys("Up")
+            wait_for(lambda: find("run-command"), child)
+            run("xdotool", "windowsize", xid, "640", "120")
+            time.sleep(.4)
+            keys("Down")
+            wait_for(lambda: find("application-search") and geometry()["HEIGHT"] == "460", child)
+            assert geometry()["WIDTH"] == "640"
+            type_in("leaf")
+            expect("Café Reader", selected="Café Reader")
+            keys("ctrl+1")
+            policy("generic-names", True)
+            wait_for(lambda: find("finder-result-0").get("text", "").startswith("Document View"), child)
+            assert widget("finder-preview")["text"] == "Café Reader"
+            type_in("")
+            wait_for(lambda: find("finder-result-2").get("visible"), child)
+            assert widget("finder-result-0")["bounds"][1] == widget("finder-result-1")["bounds"][1]
+            keys("ctrl+2")
+            policy("generic-names", False)
+            expect("Alpha", "Café Reader", "Delta")
+            print("AF21: grid, list, generic titles and stable selection", flush=True)
+            assert "Mountain cabin" in widget("finder-result-2")["tooltip"]
+            assert widget("finder-category-0")["icon"] == 24
+            keys("ctrl+plus")
+            wait_for(lambda: widget("finder-result-0")["icon"] == 48, child)
+            keys("ctrl+0")
+            wait_for(lambda: widget("finder-result-0")["icon"] == 32, child)
+            print("AF22: item and category icons, tooltips and zoom", flush=True)
+            keys("Down")
+            wait_for(lambda: dialog()["focus_owner"] == "finder-result-0", child)
+            keys("ctrl+n")
+            wait_for(lambda: dialog()["focus_owner"] == "finder-result-1", child)
+            keys("Left")
+            wait_for(lambda: dialog()["focus_owner"] == "finder-category-0", child)
+            keys("Right", "ctrl+l")
+            wait_for(lambda: dialog()["focus_owner"] == "application-search", child)
+            print("AF23: entry, result and category navigation", flush=True)
+            click("finder-result-0")
+            time.sleep(.5)
+            assert not marker.exists()
+            click("finder-result-0", 2)
+            wait_for(marker.exists, child)
+            assert marker.read_text() == "singleton\n"
+            marker.unlink()
+            policy("single-click-execute", True)
+            time.sleep(1.4)
+            click("finder-result-1")
+            wait_for(marker.exists, child)
+            assert marker.read_text() == "demoalpha\n"
+            marker.unlink()
+            # Independent GTK receiver observes an actual cross-process XDND transfer.
+            receipt = root / "drop"
+            target = """
+import gi,sys
+gi.require_version("Gtk","3.0")
+from gi.repository import Gtk,Gdk
+from pathlib import Path
+window=Gtk.Window(title='Finder drop receiver')
+window.set_default_size(130,180)
+window.move(890,290)
+window.drag_dest_set(Gtk.DestDefaults.ALL,[Gtk.TargetEntry.new('text/uri-list',0,0)],Gdk.DragAction.COPY)
+def receive(w,context,x,y,data,info,time):
+    Path(sys.argv[1]).write_bytes(data.get_data())
+    Gtk.drag_finish(context,True,False,time)
+window.connect("drag-data-received",receive)
+window.show_all()
+Gtk.main()
+"""
+            with own(sys.executable, "-c", target, receipt, env=dict(os.environ, GIO_USE_VFS="local", NO_AT_BRIDGE="1")) as peer:
+                wait_for(lambda: "Finder drop receiver" in run("xwininfo", "-root", "-tree"), child, peer)
+                def drag(cancel):
+                    move("finder-result-0")
+                    run("xdotool", "mousedown", "1", "sleep", "0.2", "mousemove_relative", "25", "0",
+                        "sleep", "0.65", "mousemove", "937", "340", "sleep", "0.2", "mousemove", "941", "341", "sleep", "0.55")
+                    if cancel:
+                        run("xdotool", "key", "Escape")
+                    run("xdotool", "mouseup", "1")
+                    time.sleep(.3)
+                drag(True)
+                assert not marker.exists() and not receipt.exists()
+                drag(False)
+                wait_for(receipt.exists, child, peer)
+                assert receipt.read_bytes() == ((data / "singleton.desktop").as_uri() + "\r\n").encode()
+                assert not marker.exists()
+            print("AF24: single and double click, cancelled drag and URI transfer", flush=True)
+            x, y, width, _ = widget("finder-category-0")["bounds"]
+            run("xdotool", "mousemove", "--window", xid, str(x + width), str(y + 10),
+                "mousedown", "1", "sleep", "0.15", "mousemove_relative", "48", "0",
+                "sleep", "0.4", "mouseup", "1")
+            wait_for(lambda: widget("finder-category-0")["bounds"][2] == width + 48, child)
+            assert int(prop("last/pane-position")) == width + 48
+            keys("Escape")
+            assert child.wait(timeout=5) == 0
+        status.unlink()
+        policy("close-on-focus-lost", True)
+        with own(FINDER, "--disable-server", "--duration", "20", "--status-file", status) as child:
+            xid = inspect_mode(child, status, False)
+            expect("Alpha", "Café Reader", "Delta")
+            assert geometry()["HEIGHT"] == "460" and geometry()["WIDTH"] == "640", geometry()
+            assert widget("finder-category-0")["bounds"][2] == width + 48
+            keys("ctrl+l", "Up")
+            wait_for(lambda: find("run-command"), child)
+            type_in("missing-hexface-test-program")
+            keys("Return")
+            dialogs = lambda: json.loads(status.read_text())["dialogs"]
+            wait_for(lambda: len(dialogs()) == 2, child)
+            error_id = str(dialogs()[1]["id"])
+            run("xdotool", "windowfocus", "--sync", error_id)
+            time.sleep(.5)
+            assert len(dialogs()) == 2
+            run("xdotool", "key", "Escape", "windowfocus", "--sync", xid)
+            wait_for(lambda: len(dialogs()) == 1, child)
+            time.sleep(.3)
+            run("xdotool", "windowfocus", "1")
+            assert child.wait(timeout=4) == 0
+        print("AF20: expanded and compact sizes, reopen and focus loss", flush=True)
+        return
     with own(FINDER, "--disable-server", "--duration", "60", "--status-file", status) as child:
         inspect_mode(child, status, False)
         expect("Alpha", "Café Reader", "Delta")
@@ -598,10 +770,12 @@ def main():
 if __name__ == "__main__":
     if sys.argv[3:] == ["--private", "--search"]:
         search()
+    elif sys.argv[3:] == ["--private", "--windows"]:
+        search(True)
     elif sys.argv[3:] == ["--private", "--catalog"]:
         catalog()
     elif sys.argv[3:] == ["--private"]:
         private()
     else:
-        assert sys.argv[3:] in ([], ["--catalog"], ["--search"])
+        assert sys.argv[3:] in ([], ["--catalog"], ["--search"], ["--windows"])
         main()

@@ -12,6 +12,7 @@ pub(crate) struct Compact {
     dirty: Cell<bool>,
     native: RefCell<Option<crate::window::WindowNativePopup>>,
     accepting: Cell<bool>,
+    provisional: RefCell<Option<(String, String)>>,
     matcher: RefCell<Option<(String, search::Query)>>,
 }
 fn report(e: crate::entry_completion::CompletionError) -> String {
@@ -43,6 +44,7 @@ impl Compact {
             dirty: Cell::new(true),
             native: Default::default(),
             accepting: Cell::new(false),
+            provisional: Default::default(),
             matcher: Default::default(),
         });
         let weak = Rc::downgrade(&view);
@@ -95,11 +97,34 @@ impl Compact {
         let weak = Rc::downgrade(&view);
         view.entry.editable().connect_text_changed(move |_| {
             if let Some(view) = weak.upgrade() {
+                view.provisional.take();
                 view.dirty.set(!view.accepting.replace(false));
             }
         });
-        view.entry.set_completion(Some(&view.completion))?;
+
         Ok(view)
+    }
+    pub(super) fn active(&self) -> bool {
+        self.completion.popup_control().is_some()
+    }
+    pub(super) fn enable(&self, enabled: bool, app: &App) -> Result<()> {
+        self.pending.take();
+        self.completion.dismiss_popup();
+        self.unmap_hidden(app)?;
+        self.entry
+            .set_completion(enabled.then_some(&self.completion))?;
+        if let Some((typed, inserted)) = self.provisional.take() {
+            let selected = self.entry.editable().selection_bounds();
+            if self.entry.get_text()? == inserted
+                && selected.start == typed.chars().count()
+                && selected.end == inserted.chars().count()
+            {
+                self.entry.set_text(&typed)?;
+                self.entry.editable().set_position(None);
+            }
+        }
+        self.dirty.set(enabled);
+        Ok(())
     }
     // EntryCompletion owns the logical popup. HexTk requires its caller to
     // create an override-redirect surface and register it for native frames.
@@ -200,21 +225,19 @@ impl Compact {
                 self.completion.dismiss_popup();
             } else {
                 let capture = self.completion.complete().map_err(report)?;
+                let typed = self.entry.get_text()?;
                 self.completion.insert_prefix().map_err(report)?;
+                let inserted = self.entry.get_text()?;
+                if inserted != typed {
+                    self.provisional.replace(Some((typed, inserted)));
+                }
                 self.dirty.set(false);
                 self.completion.present_popup(&capture).map_err(report)?;
                 self.map_popup(app, &capture)?;
             }
         }
         self.accepting.set(false);
-        if self.native.borrow().is_some() && self.completion.popup_control().is_none() {
-            let widget = self.completion.popup_window().widget();
-            if widget.get_mapped() {
-                app.runtime
-                    .context()
-                    .wait_future(widget.unmap(), NATIVE_TIMEOUT)??;
-            }
-        }
+        self.unmap_hidden(app)?;
         if let Some(command) = self.pending.take() {
             if self.entry.editable().text() == command && model.suggestions.contains(&command) {
                 (self.execute)();
@@ -222,6 +245,17 @@ impl Compact {
         }
         if let Some(error) = self.completion.take_popup_error() {
             eprintln!("Finder popup: {error}");
+        }
+        Ok(())
+    }
+    fn unmap_hidden(&self, app: &App) -> Result<()> {
+        if self.native.borrow().is_some() && self.completion.popup_control().is_none() {
+            let widget = self.completion.popup_window().widget();
+            if widget.get_mapped() {
+                app.runtime
+                    .context()
+                    .wait_future(widget.unmap(), NATIVE_TIMEOUT)??;
+            }
         }
         Ok(())
     }

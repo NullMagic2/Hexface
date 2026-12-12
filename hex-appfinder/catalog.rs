@@ -26,6 +26,15 @@ pub const HISTORY: &str = "Commands History";
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Preferences {
+    pub grid: bool,
+    pub beside: bool,
+    pub generic: bool,
+    pub single: bool,
+    pub close_on_blur: bool,
+    pub undecorated: bool,
+    pub center: bool,
+    pub item_size: usize,
+    pub category_size: usize,
     pub rank: bool,
     pub disable_completion: bool,
     pub hidden: bool,
@@ -33,13 +42,34 @@ pub struct Preferences {
     pub last: Option<String>,
 }
 impl Preferences {
-    fn read() -> Self {
+    pub(crate) fn read() -> Self {
         let mut prefs = Self {
             hidden: true,
+            center: true,
+            item_size: 2,
+            category_size: 1,
             ..Default::default()
         };
         if let Ok(mut channel) = XfconfChannel::connect_session("xfce4-appfinder") {
             if channel.refresh().is_ok() {
+                let flag = |key: &str| matches!(channel.cached(key), Some(XfconfValue::Bool(true)));
+                let size = |key: &str, fallback: usize| match channel.cached(key) {
+                    Some(XfconfValue::U32(n)) if *n <= 6 => *n as usize,
+                    Some(XfconfValue::I32(n)) if (0..=6).contains(n) => *n as usize,
+                    _ => fallback,
+                };
+                prefs.grid = flag("/icon-view");
+                prefs.generic = flag("/generic-names");
+                prefs.single = flag("/single-click-execute");
+                prefs.beside = flag("/text-beside-icons");
+                prefs.close_on_blur = flag("/close-on-focus-lost");
+                prefs.undecorated = flag("/hide-window-decorations");
+                prefs.center = !matches!(
+                    channel.cached("/always-center"),
+                    Some(XfconfValue::Bool(false))
+                );
+                prefs.item_size = size("/item-icon-size", 2);
+                prefs.category_size = size("/category-icon-size", 1);
                 prefs.rank = matches!(
                     channel.cached("/sort-by-frecency"),
                     Some(XfconfValue::Bool(true))

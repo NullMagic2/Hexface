@@ -4,7 +4,7 @@ Hexface shows application alerts as native HexTk windows. You can dismiss a bubb
 
 ## Try it in isolation
 
-Build against the installed HexTk development package. The test starts a disposable X server, temporary user directories and private session buses. It requires Xvfb, xauth, xwininfo, D-Bus and Python with PyGObject.
+Build against the installed HexTk development package. The test starts a disposable X server, temporary user directories and private session buses. It requires Xvfb, xauth, xwininfo, xwd, xdotool, D-Bus, Xfconf and Python with PyGObject and Pillow.
 
 ```sh
 python3 tools/build_hexface.py
@@ -13,6 +13,14 @@ target/debug/hexface-notifications --version
 ```
 
 Run `target/debug/hexface-notifications` or `target/debug/hextk-desktop-session --notifications` in a selected session. Use `--display DISPLAY` to select X11 explicitly. Starting the provider can replace a daemon that allows replacement. A Wayland-only display needs the native overlay planned for NT48.
+
+## Control alerts
+
+The daemon reads the `xfce4-notifyd` Xfconf channel. Do Not Disturb closes ordinary alerts and suppresses new ones. Critical alerts can bypass quiet mode unless the application has lost that permission. The gauge exception lets volume and brightness levels through, including zero. Muting an application still blocks its ordinary gauges.
+
+Choose `full`, `icon-summary` or `icon-appname` for `/notification-display-fields`. An open bubble updates when you change this preference. The window title and accessible names follow the same selection. A bubble displays one summary line and up to six body lines, with shaping bounded to 100 and 300 characters respectively. Links support HTTP, HTTPS and mailto. Clicking the bubble dismisses it. Action buttons send their original IDs before dismissal.
+
+The renderer reads hexadecimal background and text colors from the selected xfce-notify-4.0 theme and checks contrast. It keeps embedded color checks for file icons and treats untagged icons as sRGB. Normal opacity applies on composited displays. File and freedesktop event sounds use the optional `pw-play` executable. Playback failures leave the visual alert intact.
 
 ## Activate in a dedicated Hexface session
 

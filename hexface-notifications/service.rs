@@ -6,7 +6,14 @@ const PRIVATE: &str = "org.xfce.Notifyd";
 const PRIVATE_OBJECT: &str = "/org/xfce/Notifyd";
 const REPLACE_EXISTING: u32 = 2;
 // Optional capabilities are added only when their backend is available.
-const CAPABILITIES: [&str; 3] = ["body", "actions", "icon-static"];
+const CAPABILITIES: [&str; 6] = [
+    "body",
+    "actions",
+    "icon-static",
+    "action-icons",
+    "body-markup",
+    "body-hyperlinks",
+];
 
 pub(super) fn acquire(embedded: bool, activation: bool) -> Result<Option<DesktopBusConnection>> {
     claim(embedded, activation, REPLACE_EXISTING | DO_NOT_QUEUE)
@@ -103,7 +110,11 @@ impl Active {
         events: &Sender<UiEvent>,
     ) {
         let was_quiet = policy.quiet;
+        let old = policy.appearance.clone();
         policy.refresh(force);
+        if old != policy.appearance {
+            let _ = events.send(UiEvent::Appearance(policy.appearance.clone()));
+        }
         if policy.quiet && !was_quiet {
             let ordinary: Vec<_> = self
                 .tickets

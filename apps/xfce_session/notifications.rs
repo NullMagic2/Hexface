@@ -14,12 +14,16 @@ use hex_toolkit::geometry::PixelDimensions;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::Instant;
 
+#[path = "../../hexface-notifications/content.rs"]
+mod content;
 #[path = "../../hexface-notifications/policy.rs"]
 mod policy;
 #[path = "../../hexface-notifications/service.rs"]
 mod service;
 #[path = "../../hexface-notifications/sound.rs"]
 mod sound;
+#[path = "../../hexface-notifications/theme.rs"]
+mod theme;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Ticket(u32, u64);
 
@@ -37,7 +41,7 @@ const MAX_ACTION_WORDS: usize = 32;
 const MAX_IMAGE_BYTES: usize = 4 * 1024 * 1024;
 const ICON_EDGE: u32 = 48;
 const BUBBLE_WIDTH: i32 = 340;
-const BUBBLE_HEIGHT: i32 = 160;
+
 const BUBBLE_GAP: i64 = 8;
 const REASON_EXPIRED: u32 = 1;
 const REASON_DISMISSED: u32 = 2;
@@ -59,6 +63,7 @@ struct Notice {
 }
 
 enum UiEvent {
+    Appearance(content::Appearance),
     Notify(Notice),
     Closed(u32),
 }
@@ -70,6 +75,9 @@ enum Command {
 }
 struct Bubble {
     window: Window,
+    _links: Vec<hex_toolkit::LinkButton>,
+    size: (u32, u32),
+    provider: hex_toolkit::css::CssProvider,
     current: Rc<Cell<Ticket>>,
     notice: Notice,
     deadline: Option<Instant>,
@@ -84,6 +92,7 @@ pub(super) struct NotificationHost {
     receiver: Receiver<UiEvent>,
     thread: Option<std::thread::JoinHandle<()>>,
     windows: RefCell<BTreeMap<u32, Bubble>>,
+    appearance: RefCell<content::Appearance>,
 }
 
 impl Drop for NotificationHost {
@@ -131,6 +140,7 @@ impl NotificationHost {
             receiver,
             thread,
             windows: RefCell::new(BTreeMap::new()),
+            appearance: Default::default(),
         })
     }
 
@@ -144,6 +154,211 @@ impl NotificationHost {
         for bubble in self.windows.borrow().values() {
             bubble.window.widget().queue_draw()?;
         }
+        Ok(())
+    }
+    fn present(&self, app: &Rc<App>, notice: Notice, deadline: Option<Instant>) -> Result<()> {
+        let root = column();
+        let image_root = WidgetBox::new(BoxOrientation::Vertical, 0);
+        let image_scale = notice
+            .position
+            .and_then(|p| app.display.get_monitor_at_point(p[0].into(), p[1].into()))
+            .or_else(|| app.display.get_primary_monitor())
+            .map(|m| m.snapshot().scale)
+            .unwrap_or_default();
+        let appearance = self.appearance.borrow().clone();
+        let provider = theme::provider(&appearance.theme, &app.directories)?;
+        root.widget().set_name(Some("notification-content"))?;
+        content::apply(&root.widget(), &provider)?;
+        let image = notice_image(app, &notice, image_scale).ok().flatten();
+        let (summary, body) = appearance.visible(&notice, image.is_some());
+        let ticket = notice.ticket;
+        let id = notice.id;
+        if let Some(image) = image {
+            add(&image_root, OwnedWidget::new(image), false)?;
+        }
+        if !image_root.snapshot().children.is_empty() {
+            add(&root, OwnedWidget::new(image_root.clone()), false)?;
+        }
+        let (links, standalone) = content::links(app, body);
+        for (text, rich) in [(summary, false), (body, true)] {
+            if rich && standalone {
+                continue;
+            }
+            if text.is_empty() {
+                continue;
+            }
+            let label = content::text_label(app, text, rich)?;
+            content::apply(&label.widget(), &provider)?;
+            add(&root, OwnedWidget::new(label), false)?;
+        }
+        for link in &links {
+            link.widget().set_name(Some("notification-action"))?;
+            content::apply(link.widget(), &provider)?;
+            add(&root, OwnedWidget::new(link.button().clone()), false)?;
+        }
+        if let Some(value) = notice.hints.value {
+            add(&root, content::gauge(value)?, false)?;
+        }
+        let actions = WidgetBox::new(BoxOrientation::Vertical, SPACING);
+        let add_button = |button: Button, key: Option<String>| -> Result<()> {
+            let sender = self.sender.clone();
+            button.widget().set_name(Some("notification-action"))?;
+            content::apply(&button.widget(), &provider)?;
+            button.connect_clicked(move |_| {
+                let _ = sender.send(match &key {
+                    Some(key) => Command::Action(ticket, key.clone()),
+                    None => Command::Close(ticket, REASON_DISMISSED),
+                });
+            })?;
+            add(&actions, OwnedWidget::new(button), false)
+        };
+        if notice.hints.value.is_none() {
+            for (key, caption) in &notice.actions {
+                if key.is_empty() {
+                    break;
+                }
+                add_button(
+                    content::action(app, key, caption, notice.hints.action_icons)?,
+                    Some(key.clone()),
+                )?;
+            }
+        }
+        add_button(Button::new("Dismiss"), None)?;
+        let actions_count = actions.snapshot().children.len() as i32;
+        add(&root, OwnedWidget::new(actions), false)?;
+        root.widget().show_all()?;
+        let width = root
+            .widget()
+            .get_preferred_width()?
+            .natural
+            .min(560)
+            .max(appearance.width);
+        let height = root
+            .widget()
+            .get_preferred_height_for_width(width)?
+            .natural
+            .saturating_add(18 + 6 * actions_count)
+            .clamp(80, 460);
+        let size = (width as u32, height as u32);
+        let old = self.windows.borrow_mut().remove(&id);
+        let (window, current) = match old {
+            Some(old) => {
+                old.resource_epoch.retire();
+                old.window
+                    .widget()
+                    .get_style_context()?
+                    .remove_css_provider(&old.provider);
+                old.current.set(ticket);
+                (old.window, old.current)
+            }
+            None => {
+                let window = Window::with_environment(&app.runtime.window_environment())?;
+                window.set_title(Some(&format!(
+                    "Notification {} — {DESKTOP_SESSION_NAME}",
+                    notice.id
+                )))?;
+                use hex_toolkit::gdk_event::GdkEventMask;
+                use hex_toolkit::widget::WidgetEventKind;
+                window.widget().set_events(
+                    window
+                        .widget()
+                        .get_events()
+                        .union(GdkEventMask::BUTTON_PRESS)
+                        .union(GdkEventMask::BUTTON_RELEASE),
+                )?;
+                let current = Rc::new(Cell::new(ticket));
+                let live = current.clone();
+                let pressed = Rc::new(Cell::new(None));
+                let arm = pressed.clone();
+                window.widget().connect_specific_event_after(
+                    WidgetEventKind::ButtonPress,
+                    move |event| {
+                        arm.set((event.event.get_button() == Some(1)).then(|| live.get()));
+                        false
+                    },
+                )?;
+                let sender = self.sender.clone();
+                window.widget().connect_specific_event_after(
+                    WidgetEventKind::ButtonRelease,
+                    move |event| {
+                        if let Some(t) = pressed.take() {
+                            if event.event.get_button() == Some(1) {
+                                let _ = sender.send(Command::Close(t, REASON_DISMISSED));
+                                return true;
+                            }
+                        }
+                        false
+                    },
+                )?;
+                window.request_decorated(false)?;
+                window.set_accept_focus(false);
+                window.set_default_size(width, height)?;
+                window.widget().realize()?;
+                let native = window
+                    .widget()
+                    .get_window()
+                    .ok_or("notification realization failed")?;
+                app.runtime.context().wait_future(
+                    native.set_type_hint(GdkWindowTypeHint::Notification),
+                    NATIVE_TIMEOUT,
+                )??;
+                app.runtime
+                    .context()
+                    .wait_future(native.set_focus_on_map(false), NATIVE_TIMEOUT)??;
+                app.runtime
+                    .context()
+                    .wait_future(native.set_skip_taskbar_hint(true), NATIVE_TIMEOUT)??;
+                app.runtime
+                    .context()
+                    .wait_future(native.set_skip_pager_hint(true), NATIVE_TIMEOUT)??;
+                let sender = self.sender.clone();
+                let live = current.clone();
+                window.widget().connect_changed(move |change| {
+                    if matches!(change, hex_toolkit::widget::WidgetChange::Destroyed) {
+                        let _ = sender.send(Command::Close(live.get(), REASON_DISMISSED));
+                    }
+                })?;
+                (window, current)
+            }
+        };
+        window.widget().set_name(Some("notification-window"))?;
+        content::apply(&window.widget(), &provider)?;
+        let viewport = hex_toolkit::ScrolledWindow::new()?;
+        viewport.widget().set_name(Some("notification-viewport"))?;
+        content::apply(&viewport.widget(), &provider)?;
+        viewport.set_child(Some(OwnedWidget::new(root)))?;
+        if let Some(view) = viewport.viewport() {
+            view.widget().set_name(Some("notification-viewport"))?;
+            content::apply(&view.widget(), &provider)?;
+        }
+        if let Some(retired) = window.set_child(Some(&OwnedWidget::new(viewport)))? {
+            retired.widget_state().destroy();
+        }
+        window.widget().show_all()?;
+        window.set_title(Some(&format!(
+            "Notification {} — {DESKTOP_SESSION_NAME} · {}",
+            notice.id,
+            summary
+                .chars()
+                .take(MAX_TITLE_CHARACTERS)
+                .collect::<String>()
+        )))?;
+        self.windows.borrow_mut().insert(
+            notice.id,
+            Bubble {
+                window,
+                _links: links,
+                size,
+                provider,
+                current,
+                notice,
+                deadline,
+                bounds: None,
+                image_root,
+                image_scale,
+                resource_epoch: Default::default(),
+            },
+        );
         Ok(())
     }
     pub(super) fn poll(&self, app: &Rc<App>) -> Result<()> {
@@ -167,126 +382,22 @@ impl NotificationHost {
                 }
                 UiEvent::Notify(notice) => {
                     let _ = self.sender.send(Command::Consumed);
-                    let root = column();
-                    let image_root = column();
-                    let image_scale = notice
-                        .position
-                        .and_then(|p| app.display.get_monitor_at_point(p[0].into(), p[1].into()))
-                        .or_else(|| app.display.get_primary_monitor())
-                        .map(|m| m.snapshot().scale)
-                        .unwrap_or_default();
-                    if let Ok(Some(image)) = notice_image(app, &notice, image_scale) {
-                        add(&image_root, OwnedWidget::new(image), false)?;
-                    }
-                    add(&root, OwnedWidget::new(image_root.clone()), false)?;
-                    let summary = Label::new(&notice.summary);
-                    summary.set_line_wrap(true)?;
-                    summary.set_line_wrap_mode(hex_toolkit::LabelWrapMode::WordCharacter)?;
-                    let body = Label::new(&notice.body);
-                    body.set_line_wrap(true)?;
-                    body.set_line_wrap_mode(hex_toolkit::LabelWrapMode::WordCharacter)?;
-                    summary.widget().set_name(Some("notification-summary"))?;
-                    body.widget().set_name(Some("notification-body"))?;
-                    add(&root, OwnedWidget::new(summary), false)?;
-                    add(&root, OwnedWidget::new(body), false)?;
-                    let actions = WidgetBox::new(BoxOrientation::Vertical, SPACING);
-                    for (key, caption) in &notice.actions {
-                        let button = Button::new(caption);
-                        let ticket = notice.ticket;
-                        let sender = self.sender.clone();
-                        let key = key.clone();
-                        button.connect_clicked(move |_| {
-                            let _ = sender.send(Command::Action(ticket, key.clone()));
-                        })?;
-                        add(&actions, OwnedWidget::new(button), false)?;
-                    }
-                    let close = Button::new("Dismiss");
-                    let sender = self.sender.clone();
-                    let id = notice.id;
-                    let ticket = notice.ticket;
-                    close.connect_clicked(move |_| {
-                        let _ = sender.send(Command::Close(ticket, REASON_DISMISSED));
-                    })?;
-                    add(&actions, OwnedWidget::new(close), false)?;
-                    add(&root, OwnedWidget::new(actions), false)?;
-                    let old = self.windows.borrow_mut().remove(&id);
-                    let (window, current) = match old {
-                        Some(old) => {
-                            old.resource_epoch.retire();
-                            old.current.set(ticket);
-                            (old.window, old.current)
-                        }
-                        None => {
-                            let window =
-                                Window::with_environment(&app.runtime.window_environment())?;
-                            window.set_title(Some(&format!(
-                                "Notification {} — {DESKTOP_SESSION_NAME}",
-                                notice.id
-                            )))?;
-                            window.request_decorated(false)?;
-                            window.set_accept_focus(false);
-                            window.set_default_size(BUBBLE_WIDTH, BUBBLE_HEIGHT)?;
-                            window.widget().realize()?;
-                            let native = window
-                                .widget()
-                                .get_window()
-                                .ok_or("notification realization failed")?;
-                            app.runtime.context().wait_future(
-                                native.set_type_hint(GdkWindowTypeHint::Notification),
-                                NATIVE_TIMEOUT,
-                            )??;
-                            app.runtime
-                                .context()
-                                .wait_future(native.set_focus_on_map(false), NATIVE_TIMEOUT)??;
-                            app.runtime.context().wait_future(
-                                native.set_skip_taskbar_hint(true),
-                                NATIVE_TIMEOUT,
-                            )??;
-                            app.runtime
-                                .context()
-                                .wait_future(native.set_skip_pager_hint(true), NATIVE_TIMEOUT)??;
-                            let sender = self.sender.clone();
-                            let current = Rc::new(Cell::new(ticket));
-                            let live = current.clone();
-                            window.widget().connect_changed(move |change| {
-                                if matches!(change, hex_toolkit::widget::WidgetChange::Destroyed) {
-                                    let _ =
-                                        sender.send(Command::Close(live.get(), REASON_DISMISSED));
-                                }
-                            })?;
-                            (window, current)
-                        }
-                    };
-                    let viewport = hex_toolkit::ScrolledWindow::new()?;
-                    viewport.set_child(Some(OwnedWidget::new(root)))?;
-                    if let Some(retired) = window.set_child(Some(&OwnedWidget::new(viewport)))? {
-                        retired.widget_state().destroy();
-                    }
-                    window.widget().show_all()?;
-                    window.set_title(Some(&format!(
-                        "Notification {} — {DESKTOP_SESSION_NAME} · {}",
-                        notice.id,
-                        notice
-                            .summary
-                            .chars()
-                            .take(MAX_TITLE_CHARACTERS)
-                            .collect::<String>()
-                    )))?;
                     let deadline = (notice.timeout > 0)
                         .then(|| Instant::now() + Duration::from_millis(notice.timeout as u64));
-                    self.windows.borrow_mut().insert(
-                        notice.id,
-                        Bubble {
-                            window,
-                            current,
-                            notice,
-                            deadline,
-                            bounds: None,
-                            image_root,
-                            image_scale,
-                            resource_epoch: Default::default(),
-                        },
-                    );
+                    self.present(app, notice, deadline)?;
+                }
+                UiEvent::Appearance(style) => {
+                    self.appearance.replace(style);
+                    // Rebuild the visible view only. Preserve identity, timeout and audio.
+                    let notices: Vec<_> = self
+                        .windows
+                        .borrow()
+                        .values()
+                        .map(|b| (b.notice.clone(), b.deadline))
+                        .collect();
+                    for (n, deadline) in notices {
+                        self.present(app, n, deadline)?;
+                    }
                 }
             }
         }
@@ -322,6 +433,17 @@ impl NotificationHost {
                 .widget()
                 .get_window()
                 .ok_or("notification window disappeared")?;
+            let opacity = if app.display.get_default_screen().is_composited() {
+                self.appearance.borrow().opacity
+            } else {
+                1.
+            };
+            if (bubble.window.widget().get_opacity() - opacity).abs() > 0.004 {
+                bubble.window.widget().set_opacity(opacity)?;
+                app.runtime
+                    .context()
+                    .wait_future(native.set_opacity(opacity), NATIVE_TIMEOUT)??;
+            }
             let previous_scale = native.get_scale_factor();
             native.set_scale_factor(snapshot.scale)?;
             let viewport = match hex_toolkit::desktop_ui::OutputViewport::from_monitor(&snapshot) {
@@ -334,12 +456,7 @@ impl NotificationHost {
                 }
             };
             let row = rows.entry(snapshot.plug_name.clone()).or_insert(0_u32);
-            let Some(bounds) = viewport.notification(
-                (BUBBLE_WIDTH as u32, BUBBLE_HEIGHT as u32),
-                *row,
-                BUBBLE_GAP as u32,
-            )?
-            else {
+            let Some(bounds) = viewport.notification(bubble.size, *row, BUBBLE_GAP as u32)? else {
                 bubble.resource_epoch.retire();
                 bubble.window.widget().hide()?;
                 bubble.bounds = None;
@@ -387,7 +504,7 @@ impl NotificationHost {
             }
             bubble.window.widget().show()?;
             *row = row
-                .saturating_add(BUBBLE_HEIGHT as u32)
+                .saturating_add(bubble.size.1)
                 .saturating_add(BUBBLE_GAP as u32);
         }
         Ok(())
@@ -399,61 +516,118 @@ fn notice_image(
     notice: &Notice,
     scale: hex_toolkit::ScaleFactor,
 ) -> Result<Option<Image>> {
-    if let Some(image) = &notice.image {
-        let [width, height] = image.dimensions();
-        let channels = if image.has_alpha() { 4 } else { 3 };
-        let mut surface = hex_toolkit::surface::CpuSurface::new(
-            PixelDimensions::new(width, height)?,
-            hex_toolkit::surface::RgbaPixel::new(0, 0, 0, 0),
-        )?;
-        for (y, row) in image
-            .bytes()
-            .chunks(image.row_stride() as usize)
-            .take(height as usize)
+    if let Some(image) = notice.image.as_ref().and_then(|raw| raw_image(raw).ok()) {
+        return Ok(Some(image));
+    }
+    for icon in [
+        notice.hints.image_path.as_deref(),
+        Some(notice.icon.as_str()),
+    ]
+    .into_iter()
+    .flatten()
+    .filter(|s| !s.is_empty())
+    {
+        if let Ok(Some(image)) = named_image(app, icon, scale) {
+            return Ok(Some(image));
+        }
+    }
+    if let Some(image) = notice
+        .hints
+        .icon_data
+        .as_ref()
+        .and_then(|raw| raw_image(raw).ok())
+    {
+        return Ok(Some(image));
+    }
+    if let Some(desktop) = notice
+        .hints
+        .desktop
+        .as_deref()
+        .filter(|s| !s.is_empty() && !s.contains('/'))
+    {
+        let id = format!(
+            "{}.desktop",
+            desktop.strip_suffix(".desktop").unwrap_or(desktop)
+        );
+        if let Some(icon) = DesktopAppRegistry::new(&app.directories)
+            .applications()
+            .into_iter()
+            .find(|entry| entry.id == id)
+            .and_then(|entry| entry.icon)
+        {
+            return named_image(app, &icon, scale);
+        }
+    }
+    Ok(None)
+}
+
+fn raw_image(image: &NotificationImageData) -> Result<Image> {
+    let [width, height] = image.dimensions();
+    let channels = if image.has_alpha() { 4 } else { 3 };
+    let mut surface = hex_toolkit::surface::CpuSurface::new(
+        PixelDimensions::new(width, height)?,
+        hex_toolkit::surface::RgbaPixel::new(0, 0, 0, 0),
+    )?;
+    for (y, row) in image
+        .bytes()
+        .chunks(image.row_stride() as usize)
+        .take(height as usize)
+        .enumerate()
+    {
+        for (x, pixel) in row[..width as usize * channels]
+            .chunks_exact(channels)
             .enumerate()
         {
-            for (x, pixel) in row[..width as usize * channels]
-                .chunks_exact(channels)
-                .enumerate()
-            {
-                surface.set_pixel(
-                    x as u32,
-                    y as u32,
-                    hex_toolkit::surface::RgbaPixel::new(
-                        pixel[0],
-                        pixel[1],
-                        pixel[2],
-                        if image.has_alpha() { pixel[3] } else { u8::MAX },
-                    ),
-                )?;
-            }
+            surface.set_pixel(
+                x as u32,
+                y as u32,
+                hex_toolkit::surface::RgbaPixel::new(
+                    pixel[0],
+                    pixel[1],
+                    pixel[2],
+                    if image.has_alpha() { pixel[3] } else { u8::MAX },
+                ),
+            )?;
         }
-        let logical = if width >= height {
-            PixelDimensions::new(ICON_EDGE, (height * ICON_EDGE / width).max(1))?
-        } else {
-            PixelDimensions::new((width * ICON_EDGE / height).max(1), ICON_EDGE)?
-        };
-        let pixels = std::sync::Arc::new(hex_toolkit::image::ImagePixels::new(
-            surface,
-            hex_toolkit::color::RgbProfile::Srgb,
-        ));
-        return Ok(Some(Image::new_from_scaled_pixels(pixels, logical)?));
     }
-    if notice.icon.is_empty() {
-        return Ok(None);
-    }
-    let path = if std::path::Path::new(&notice.icon).is_absolute() {
-        Some(PathBuf::from(&notice.icon))
+    let logical = if width >= height {
+        PixelDimensions::new(ICON_EDGE, (height * ICON_EDGE / width).max(1))?
     } else {
-        hex_toolkit::uri_launcher::file_uri_path(&notice.icon)
+        PixelDimensions::new((width * ICON_EDGE / height).max(1), ICON_EDGE)?
+    };
+    let pixels = std::sync::Arc::new(hex_toolkit::image::ImagePixels::new(
+        surface,
+        hex_toolkit::color::RgbProfile::Srgb,
+    ));
+    Ok(Image::new_from_scaled_pixels(pixels, logical)?)
+}
+fn named_image(app: &App, icon: &str, scale: hex_toolkit::ScaleFactor) -> Result<Option<Image>> {
+    let path = if std::path::Path::new(icon).is_absolute() {
+        Some(PathBuf::from(icon))
+    } else {
+        hex_toolkit::uri_launcher::file_uri_path(icon)
     };
     if let Some(path) = path {
-        let (pixels, logical) =
-            hex_toolkit::density_resources::file_asset(&path, ICON_EDGE, scale)?;
+        if !path.is_file() {
+            return Ok(None);
+        }
+        // Ordinary desktop icons often omit the profile. Keep embedded profile
+        // validation enabled, and bound decoded memory independently of file size.
+        let options = hex_toolkit::png::PngDecodeOptions {
+            unmarked_profile: Some(hex_toolkit::color::RgbProfile::Srgb),
+            max_decoded_bytes: 16 * 1024 * 1024,
+            ..Default::default()
+        };
+        let (pixels, logical) = hex_toolkit::density_resources::file_asset_with_options(
+            &path, ICON_EDGE, scale, options,
+        )?;
         return Ok(Some(Image::new_from_scaled_pixels(pixels, logical)?));
     }
+    if !app.runtime.window_environment().icon_theme().has_icon(icon) {
+        return Ok(None);
+    }
     Ok(Some(Image::new_from_icon_name(
-        Some(&notice.icon),
+        Some(icon),
         hex_toolkit::icon_set::IconSize::DIALOG,
         Rc::new(app.runtime.window_environment().icon_theme()),
     )?))
@@ -549,19 +723,26 @@ fn parse(body: &[BusValue]) -> Result<Notice> {
                 else {
                     return Err("invalid notification image".into());
                 };
-                if *bits != 8
-                    || *channels != if *alpha { 4 } else { 3 }
-                    || bytes.len() > MAX_IMAGE_BYTES
+                // Malformed image pixels do not invalidate the message. The SDK
+                // checks row padding and the possibly short final scanline.
+                let raw = if *bits == 8
+                    && *channels == if *alpha { 4 } else { 3 }
+                    && bytes.len() <= MAX_IMAGE_BYTES
+                    && (1..=8192).contains(w)
+                    && (1..=8192).contains(h)
+                    && *stride > 0
                 {
-                    return Err("unsupported notification image".into());
-                }
-                let raw = Some(NotificationImageData::new(
-                    u32::try_from(*w)?,
-                    u32::try_from(*h)?,
-                    u32::try_from(*stride)?,
-                    *alpha,
-                    bytes.clone(),
-                )?);
+                    NotificationImageData::new(
+                        *w as u32,
+                        *h as u32,
+                        *stride as u32,
+                        *alpha,
+                        bytes.clone(),
+                    )
+                    .ok()
+                } else {
+                    None
+                };
                 if key.starts_with("icon") {
                     normalized.icon_data = raw;
                 } else {

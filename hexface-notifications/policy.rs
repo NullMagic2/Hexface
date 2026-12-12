@@ -24,6 +24,7 @@ pub(super) struct Hints {
 pub(super) struct Policy {
     channel: Option<XfconfChannel>,
     next_read: Instant,
+    pub appearance: content::Appearance,
     pub quiet: bool,
     pub silent: bool,
     gauge: bool,
@@ -66,6 +67,7 @@ impl Policy {
         Self {
             channel: None,
             next_read: Instant::now(),
+            appearance: Default::default(),
             quiet: false,
             silent: false,
             gauge: true,
@@ -106,6 +108,7 @@ impl Policy {
             Some(V::Bool(v)) => *v,
             _ => default,
         };
+        self.appearance = content::Appearance::read(c);
         self.quiet = flag("/do-not-disturb", false);
         self.silent = flag("/mute-sounds", false);
         self.gauge = flag("/gauge-ignores-dnd", true);

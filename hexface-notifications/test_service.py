@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""M01 end-to-end checks. Always start a private bus and disposable X server."""
+"""M01–M03 end-to-end checks. Always start a private bus and disposable X server."""
 from pathlib import Path
 from contextlib import contextmanager
 import os
@@ -143,7 +143,7 @@ def check_startup():
 
 def check_protocol():
     caps = call("GetCapabilities")
-    assert caps.get_type_string() == "(as)" and set(caps.unpack()[0]) == {"actions", "body", "icon-static"} | ({"sound"} if shutil.which("pw-play") else set())
+    assert caps.get_type_string() == "(as)" and set(caps.unpack()[0]) == {"actions", "body", "icon-static","action-icons","body-markup","body-hyperlinks"} | ({"sound"} if shutil.which("pw-play") else set())
     info = call("GetServerInformation")
     assert info.get_type_string() == "(ssss)"
     name, vendor, version, spec = info.unpack()
@@ -165,7 +165,7 @@ def check_protocol():
                     dict(timeout=-2), dict(hints={"x": GLib.Variant("s","wrong")}),
                     dict(hints={"resident": GLib.Variant("u",1)}),
                     dict(hints={str(i):GLib.Variant("i",i) for i in range(65)}),
-                    dict(hints={"image-data": GLib.Variant("(iiibiiay)", (3,3,1,True,8,4,b"x"))})]:
+                    dict(hints={"image-data": GLib.Variant("s", "bad")})]:
         notify(**invalid, error="InvalidArgs")
     request = Gio.DBusMessage.new_method_call(PUBLIC, PUBLIC_PATH, PUBLIC, "GetCapabilities")
     request.set_flags(Gio.DBusMessageFlags.NO_REPLY_EXPECTED)
@@ -334,7 +334,7 @@ def check_delivery():
         assert window_id("Allowed")
         expect_signal(notify(hints=name),4)
         allowed=notify(hints=gauge)
-        wait_for(visible)
+        wait_for(lambda: window_id(f"Notification {allowed} —"))
         close(allowed)
         setting("gauge-ignores-dnd",False)
         expect_signal(notify(hints=gauge),4)
@@ -357,6 +357,130 @@ def check_delivery():
         quit_service()
         assert proc.wait(5)==0
     print("NT09–NT12 passed typed hints, Xfconf identity, live quiet mode, permissions and isolated audio",flush=True)
+
+
+def capture(xid):
+    import struct
+    from PIL import Image
+    raw=sp.check_output(["xwd","-silent","-id",xid])
+    header=struct.unpack_from(">25I",raw)
+    offset=header[0]+12*header[19]
+    return Image.frombytes("RGB",(header[4],header[5]),raw[offset:],"raw","BGRX",header[12])
+
+
+def click(xid,x,y):
+    sp.run(["xdotool","mousemove","--window",xid,str(x),str(y),"click","1"],check=True)
+
+
+def check_bubbles():
+    from PIL import Image
+    data=Path(os.environ["XDG_DATA_HOME"])
+    applications=data/"applications"
+    applications.mkdir(exist_ok=True)
+    link=Path.home()/"open-link"
+    link.write_text('#!/bin/sh\nprintf "%s" "$1" > "$HOME/uri"\n')
+    link.chmod(0o700)
+    opened=Path.home()/"uri"
+    icon=data/"green.png"
+    Image.new("RGBA",(18,18),(0,255,0,255)).save(icon)
+    (applications/"bubble.desktop").write_text(
+        f"[Desktop Entry]\nType=Application\nName=Example\nExec={link} %u\nIcon={icon}\nMimeType=x-scheme-handler/https;\n")
+    (Path(os.environ["XDG_CONFIG_HOME"])/"mimeapps.list").write_text(
+        "[Default Applications]\nx-scheme-handler/https=bubble.desktop;\n")
+    theme=data/"themes/Fixture/xfce-notify-4.0"
+    theme.mkdir(parents=True)
+    (theme/"gtk.css").write_text("#XfceNotifyWindow {background-color:#4d4d4d;} #XfceNotifyWindow label {color:#fff;}")
+    setting("theme","Fixture","string")
+    v=GLib.Variant
+    with child([EXE]) as proc:
+        wait_for(both)
+        events.clear()
+        ident=notify(app="Example",summary="Private Title",body="Private body")
+        wait_for(lambda:window_id("Private Title"))
+        xid=window_id("Private Title")
+        wait_for(lambda:capture(xid).getpixel((3,3))==(77,77,77))
+        full=capture(xid)
+        setting("notification-display-fields","icon-summary","string")
+        wait_for(lambda:capture(xid).height<full.height)
+        assert window_id("Private Title")==xid
+        setting("notification-display-fields","icon-appname","string")
+        wait_for(lambda:window_id("Example")==xid)
+        assert not window_id("Private Title")
+        setting("notification-display-fields","full","string")
+        wait_for(lambda:window_id("Private Title")==xid)
+        setting("min-width","440","uint")
+        setting("min-width-enabled",True)
+        wait_for(lambda:capture(xid).width==440)
+        setting("initial-opacity","0.5","double")
+        setting("theme","missing","string")
+        wait_for(lambda:capture(xid).getpixel((3,3))==(248,250,252))
+        notify(replace=ident,summary="Long body",body="Unusually long wrapped text. "*140)
+        wait_for(lambda:window_id("Long body")==xid and capture(xid).height>full.height)
+        print("NT13/NT18 passed live privacy, theme colors, minimum width and long text",flush=True)
+        setting("theme","Fixture","string")
+        setting("min-width-enabled",False)
+        def update(title,**kwargs):
+            assert notify(summary=title,replace=ident,**kwargs)==ident
+            wait_for(lambda:window_id(title)==xid)
+        red=v("(iiibiiay)",(1,1,4,True,8,4,b"\xff\x00\x00\xff"))
+        bad=v("(iiibiiay)",(3,3,1,True,8,4,b"x"))
+        transparent=v("(iiibiiay)",(1,1,4,True,8,4,b"\xff\x00\x00\x00"))
+        def has_color(color):
+            return sum(n for n,c in capture(xid).getcolors(1000000) if c==color)>200
+        update("Raw",hints={"image_data":red,"image-path":v("s",str(icon))})
+        wait_for(lambda:has_color((255,0,0)))
+        update("Path",hints={"image-data":bad,"image_path":v("s",str(icon))})
+        wait_for(lambda:has_color((0,255,0)))
+        update("Legacy",hints={"icon_data":red,"image-path":v("s","/missing")})
+        wait_for(lambda:has_color((255,0,0)))
+        update("App icon",icon=str(icon),hints={"icon-data":red})
+        wait_for(lambda:has_color((0,255,0)))
+        update("Transparent",hints={"image-data":transparent})
+        wait_for(lambda:not has_color((255,0,0)) and not has_color((0,255,0)))
+        update("Desktop fallback",hints={"desktop_entry":v("s","bubble")})
+        wait_for(lambda:has_color((0,255,0)))
+        flag={"x-canonical-private-icon-only":v("b",False)}
+        notify(replace=ident,summary="Hidden",hints={**flag,"image-data":red})
+        wait_for(lambda:has_color((255,0,0)))
+        assert not window_id("Hidden")
+        update("Missing",hints=flag)
+        for percent in [-10,0,50,150]:
+            notify(replace=ident,summary="Level",hints={"value":v("i",percent)})
+            def filled():
+                image=capture(xid)
+                row=[image.getpixel((x,16)) for x in range(10,image.width-10)]
+                width=round(len(row)*max(0,min(percent,100))/100)
+                return row.count((5,94,196))==width and row.count((179,191,209))==len(row)-width
+            wait_for(filled)
+            assert not window_id("Level")
+        setting("show-text-with-gauge",True)
+        wait_for(lambda:window_id("Level")==xid)
+        print("NT15/NT16 passed image precedence, bad stride, alpha, icon only and gauge pixels",flush=True)
+        update("Choices",body="<b>Bold</b> and <i>italics</i>",actions=["default","","save","Save"],
+               hints={"action-icons":v("b",True),"resident":v("b",True)})
+        time.sleep(.35)
+        click(xid,160,108)
+        expect_signal(ident,2)
+        assert events[-2:]==[("ActionInvoked",(ident,"save")),("NotificationClosed",(ident,2))],events
+        wait_for(lambda:not window_id("Choices"))
+        ident=notify(summary="Surface",actions=["default",""])
+        wait_for(lambda:window_id("Surface"))
+        time.sleep(.3)
+        click(window_id("Surface"),120,19)
+        expect_signal(ident,2)
+        assert ("ActionInvoked",(ident,"default")) not in events
+        print("NT17 passed action identity, resident dismissal, surface and signal order",flush=True)
+        ident=notify(summary="Safe link",body='<a href="https://example.invalid/">Open page</a>')
+        wait_for(lambda:window_id("Safe link"))
+        time.sleep(.4)
+        assert not opened.exists()
+        click(window_id("Safe link"),28,44)
+        wait_for(opened.exists)
+        assert opened.read_text()=="https://example.invalid/"
+        close(ident)
+        quit_service()
+        assert proc.wait(6)==0
+        print("NT14 passed explicit link activation in isolated desktop handler",flush=True)
 
 
 def disconnect():
@@ -393,3 +517,4 @@ if __name__ == "__main__":
         subscription=bus.signal_subscribe(None,PUBLIC,None,PUBLIC_PATH,None,Gio.DBusSignalFlags.NONE,
             lambda conn,sender,path,iface,member,params: events.append((member,params.unpack())))
         check_delivery()
+        check_bubbles()

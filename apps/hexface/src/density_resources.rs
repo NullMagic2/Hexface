@@ -183,6 +183,15 @@ pub fn file_asset(
     logical_edge: u32,
     scale: ScaleFactor,
 ) -> Result<(Arc<ImagePixels>, PixelDimensions), Box<dyn std::error::Error>> {
+    file_asset_with_options(path, logical_edge, scale, Default::default())
+}
+
+pub(crate) fn file_asset_with_options(
+    path: &std::path::Path,
+    logical_edge: u32,
+    scale: ScaleFactor,
+    options: crate::png::PngDecodeOptions,
+) -> Result<(Arc<ImagePixels>, PixelDimensions), Box<dyn std::error::Error>> {
     use std::io::Read;
     const MAX_FILE_BYTES: u64 = 4 * 1024 * 1024;
     let file = std::fs::File::open(path)?;
@@ -210,7 +219,7 @@ pub fn file_asset(
         let height = (height / maximum * f64::from(physical)).ceil().max(1.0) as u32;
         return Ok((Arc::new(document.render(width, height, None)?), logical));
     }
-    let pixels = crate::image::decode_image_bytes(&bytes, Default::default())?.first_frame();
+    let pixels = crate::image::decode_image_bytes(&bytes, options)?.first_frame();
     let size = pixels.dimensions();
     let maximum = size.width().max(size.height());
     let logical = PixelDimensions::new(

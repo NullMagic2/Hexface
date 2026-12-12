@@ -10,3 +10,4 @@ exclude = ["upstream/"]
 
 [dependencies]
 hexface-core = { path = "../hexface-core" }
+hextk = { package = "hex-toolkit", version = "=0.5.0" }

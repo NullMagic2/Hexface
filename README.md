@@ -16,7 +16,7 @@ Hexface is a development project. Choose the full Linux/X11 session for Hexface 
 
 ## Build
 
-Install the matching **HexTk 0.5.0 development SDK** first. Native Wayland desktop support requires update 5 or later. For native Wayland search and Run, install [update 6](https://github.com/NullMagic2/HexTk/releases/tag/v0.5.0-hexface6) or later. Native Wayland alerts require HexTk `0.5.0-1+hexface7` or later and a compositor with layer-shell. On Debian-based systems, install `libxml2-dev` for Core XML storage and both `libsqlite3-dev` and `libssl-dev` for notification history. Hexface builds against the Rust dependencies installed under `/usr/share/hextk/rust-vendor`. See [HexTk](https://github.com/NullMagic2/HexTk) for the toolkit project.
+Install the matching **HexTk 0.5.0 development SDK** first. Use the system package `libhextk-dev 0.5.0-1+hexface11` or later for the optimized toolkit build. Native Wayland desktop support requires update 5 or later. For native Wayland search and Run, install [update 6](https://github.com/NullMagic2/HexTk/releases/tag/v0.5.0-hexface6) or later. Native Wayland alerts require HexTk `0.5.0-1+hexface7` or later and a compositor with layer-shell. On Debian-based systems, install `libxml2-dev` for Core XML storage and both `libsqlite3-dev` and `libssl-dev` for notification history. Hexface builds against the Rust dependencies installed under `/usr/share/hextk/rust-vendor`. See [HexTk](https://github.com/NullMagic2/HexTk) for the toolkit project.
 
 The Rust workspace requires Rust 1.85 or newer. From this repository:
 
@@ -103,7 +103,7 @@ These views cover session preferences, saved sessions, application autostart, an
 | Folder | Responsibility |
 | --- | --- |
 | `hex-appfinder/` | Application finder, compact Run mode and session bus service |
-| [`hex-power_management/`](hex-power_management/README.md) | Shared configuration for power management and locking. The [U06 milestones](reports/hex-power_management-milestones.html) track the service ports. |
+| [`hex-power_management/`](hex-power_management/README.md) | Opt-in power service, battery alerts, power profiles and shared settings for screen locking. The [U06 milestones](reports/hex-power_management-milestones.html) track the service ports. |
 | [`hexface-core/`](hexface-core/README.md) | Shared Rust library, Xfconf XML service and headless settings reader |
 | [`hexface-notifications/`](hexface-notifications/README.md) | X11 and Wayland alerts, notification history, settings and panel indicator |
 | `hex-desktop/` | Desktop-only process, command service, X11 ownership and native Wayland background/output adapters |

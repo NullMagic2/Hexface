@@ -1,6 +1,6 @@
-//! A common read-only view of both Xfce configuration namespaces.
-//! Loading this library never starts a daemon or changes a power setting.
-//! The original service names and property paths remain distinct.
+//! Shared configuration and opt-in power management for Hexface.
+//! Loading the library never starts services or changes policy.
+pub mod manager;
 use hexface_core::config::{XfconfChannel, XfconfError, XfconfValue};
 use std::collections::BTreeMap;
 

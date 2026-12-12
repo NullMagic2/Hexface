@@ -10,12 +10,18 @@ use hex_toolkit::desktop_bus::{BusMessageKind, BusValue, DesktopBusConnection};
 use hex_toolkit::desktop_notifications::NotificationImageData;
 use hex_toolkit::gdk_window::GdkWindowTypeHint;
 use hex_toolkit::geometry::PixelDimensions;
-use std::collections::BTreeSet;
+
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::Instant;
 
+#[path = "../../hexface-notifications/policy.rs"]
+mod policy;
 #[path = "../../hexface-notifications/service.rs"]
 mod service;
+#[path = "../../hexface-notifications/sound.rs"]
+mod sound;
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Ticket(u32, u64);
 
 const SERVICE: &str = "org.freedesktop.Notifications";
 const OBJECT: &str = "/org/freedesktop/Notifications";
@@ -47,7 +53,9 @@ struct Notice {
     image: Option<NotificationImageData>,
     position: Option<[i32; 2]>,
     timeout: i32,
-    resident: bool,
+    app: String,
+    ticket: Ticket,
+    hints: policy::Hints,
 }
 
 enum UiEvent {
@@ -55,13 +63,14 @@ enum UiEvent {
     Closed(u32),
 }
 enum Command {
-    Close(u32, u32),
-    Action(u32, String),
+    Close(Ticket, u32),
+    Action(Ticket, String),
     Consumed,
     Stop,
 }
 struct Bubble {
     window: Window,
+    current: Rc<Cell<Ticket>>,
     notice: Notice,
     deadline: Option<Instant>,
     bounds: Option<hex_toolkit::geometry::PixelRect>,
@@ -183,27 +192,29 @@ impl NotificationHost {
                     let actions = WidgetBox::new(BoxOrientation::Vertical, SPACING);
                     for (key, caption) in &notice.actions {
                         let button = Button::new(caption);
-                        let id = notice.id;
+                        let ticket = notice.ticket;
                         let sender = self.sender.clone();
                         let key = key.clone();
                         button.connect_clicked(move |_| {
-                            let _ = sender.send(Command::Action(id, key.clone()));
+                            let _ = sender.send(Command::Action(ticket, key.clone()));
                         })?;
                         add(&actions, OwnedWidget::new(button), false)?;
                     }
                     let close = Button::new("Dismiss");
                     let sender = self.sender.clone();
                     let id = notice.id;
+                    let ticket = notice.ticket;
                     close.connect_clicked(move |_| {
-                        let _ = sender.send(Command::Close(id, REASON_DISMISSED));
+                        let _ = sender.send(Command::Close(ticket, REASON_DISMISSED));
                     })?;
                     add(&actions, OwnedWidget::new(close), false)?;
                     add(&root, OwnedWidget::new(actions), false)?;
                     let old = self.windows.borrow_mut().remove(&id);
-                    let window = match old {
+                    let (window, current) = match old {
                         Some(old) => {
                             old.resource_epoch.retire();
-                            old.window
+                            old.current.set(ticket);
+                            (old.window, old.current)
                         }
                         None => {
                             let window =
@@ -235,12 +246,15 @@ impl NotificationHost {
                                 .context()
                                 .wait_future(native.set_skip_pager_hint(true), NATIVE_TIMEOUT)??;
                             let sender = self.sender.clone();
+                            let current = Rc::new(Cell::new(ticket));
+                            let live = current.clone();
                             window.widget().connect_changed(move |change| {
                                 if matches!(change, hex_toolkit::widget::WidgetChange::Destroyed) {
-                                    let _ = sender.send(Command::Close(id, REASON_DISMISSED));
+                                    let _ =
+                                        sender.send(Command::Close(live.get(), REASON_DISMISSED));
                                 }
                             })?;
-                            window
+                            (window, current)
                         }
                     };
                     let viewport = hex_toolkit::ScrolledWindow::new()?;
@@ -264,6 +278,7 @@ impl NotificationHost {
                         notice.id,
                         Bubble {
                             window,
+                            current,
                             notice,
                             deadline,
                             bounds: None,
@@ -285,7 +300,7 @@ impl NotificationHost {
                 bubble.deadline = None;
                 let _ = self
                     .sender
-                    .send(Command::Close(bubble.notice.id, REASON_EXPIRED));
+                    .send(Command::Close(bubble.notice.ticket, REASON_EXPIRED));
             }
             let monitor = bubble
                 .notice
@@ -488,7 +503,10 @@ fn parse(body: &[BusValue]) -> Result<Notice> {
     }
     let mut position = [None; 2];
     let mut image = None;
-    let mut resident = false;
+    let mut normalized = policy::Hints {
+        urgency: 1,
+        ..Default::default()
+    };
     for hint in hints {
         let BusValue::DictEntry(key, value) = hint else {
             return Err("invalid notification hint".into());
@@ -503,8 +521,22 @@ fn parse(body: &[BusValue]) -> Result<Notice> {
         match (key.as_str(), value.as_ref()) {
             ("x", BusValue::I32(x)) => position[0] = Some(*x),
             ("y", BusValue::I32(y)) => position[1] = Some(*y),
-            ("resident", BusValue::Bool(value)) => resident = *value,
-            ("image-data" | "image_data", BusValue::Struct(fields)) => {
+            ("resident", BusValue::Bool(_)) => (), // Xfce always dismisses after an action.
+            ("urgency", BusValue::Byte(v @ 0..=2)) => normalized.urgency = *v,
+            ("desktop-entry" | "desktop_entry", BusValue::String(v)) => {
+                normalized.desktop = Some(v.clone())
+            }
+            ("image-path" | "image_path", BusValue::String(v)) => {
+                normalized.image_path = Some(v.clone())
+            }
+            ("value", BusValue::I32(v)) => normalized.value = Some(*v),
+            ("transient", _) => normalized.transient = true,
+            ("x-canonical-private-icon-only", _) => normalized.icon_only = true,
+            ("action-icons", BusValue::Bool(v)) => normalized.action_icons = *v,
+            ("sound-file", BusValue::String(v)) => normalized.sound_file = Some(v.clone()),
+            ("sound-name", BusValue::String(v)) => normalized.sound_name = Some(v.clone()),
+            ("suppress-sound", BusValue::Bool(v)) => normalized.suppress |= *v,
+            ("image-data" | "image_data" | "icon-data" | "icon_data", BusValue::Struct(fields)) => {
                 let [
                     BusValue::I32(w),
                     BusValue::I32(h),
@@ -523,15 +555,25 @@ fn parse(body: &[BusValue]) -> Result<Notice> {
                 {
                     return Err("unsupported notification image".into());
                 }
-                image = Some(NotificationImageData::new(
+                let raw = Some(NotificationImageData::new(
                     u32::try_from(*w)?,
                     u32::try_from(*h)?,
                     u32::try_from(*stride)?,
                     *alpha,
                     bytes.clone(),
                 )?);
+                if key.starts_with("icon") {
+                    normalized.icon_data = raw;
+                } else {
+                    image = raw;
+                }
             }
-            ("image-data" | "image_data" | "x" | "y" | "resident", _) => {
+            (
+                "urgency" | "desktop-entry" | "desktop_entry" | "image-path" | "image_path"
+                | "value" | "action-icons" | "sound-file" | "sound-name" | "suppress-sound"
+                | "icon-data" | "icon_data" | "image-data" | "image_data" | "x" | "y" | "resident",
+                _,
+            ) => {
                 return Err("incorrect notification hint type".into());
             }
             // Extension hints are optional. Do not retain unknown payloads.
@@ -551,6 +593,8 @@ fn parse(body: &[BusValue]) -> Result<Notice> {
         } else {
             *timeout
         },
-        resident,
+        ticket: Ticket(*id, 0),
+        app: normalized.desktop.clone().unwrap_or_else(|| app.clone()),
+        hints: normalized,
     })
 }

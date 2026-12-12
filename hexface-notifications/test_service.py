@@ -107,8 +107,8 @@ def quit_service(legacy=False):
     gone()
 
 
-def notify(app="M01", actions=(), hints=None, timeout=0, error=None):
-    payload = GLib.Variant("(susssasa{sv}i)", (app, 0, "", "M01 bubble", "hello", actions, hints or {}, timeout))
+def notify(app="M01", actions=(), hints=None, timeout=0, error=None, replace=0, icon="", summary="M01 bubble", body="hello"):
+    payload = GLib.Variant("(susssasa{sv}i)", (app, replace, icon, summary, body, actions, hints or {}, timeout))
     reply = call("Notify", payload, error=error)
     if not error:
         assert reply.get_type_string() == "(u)" and reply.unpack()[0] > 0
@@ -143,7 +143,7 @@ def check_startup():
 
 def check_protocol():
     caps = call("GetCapabilities")
-    assert caps.get_type_string() == "(as)" and set(caps.unpack()[0]) == {"actions", "body", "icon-static"}
+    assert caps.get_type_string() == "(as)" and set(caps.unpack()[0]) == {"actions", "body", "icon-static"} | ({"sound"} if shutil.which("pw-play") else set())
     info = call("GetServerInformation")
     assert info.get_type_string() == "(ssss)"
     name, vendor, version, spec = info.unpack()
@@ -244,6 +244,121 @@ def check_embedded():
     print("NT02/NT05 passed embedded Quit and standalone reactivation", flush=True)
 
 
+def setting(key, value=None, kind="bool"):
+    args = ["xfconf-query", "-c", "xfce4-notifyd", "-p", "/"+key]
+    if value is None:
+        return sp.check_output(args, text=True)
+    if isinstance(value, list):
+        args += ["-a"]
+        for item in value:
+            args += ["-t","string","-s",item]
+    else:
+        args += ["-t",kind,"-s",str(value).lower() if kind=="bool" else str(value)]
+    sp.run(args+["-n"], check=True)
+
+
+def close(ident):
+    call("CloseNotification",GLib.Variant("(u)",(ident,)))
+
+
+def drain():
+    ctx=GLib.MainContext.default()
+    while ctx.pending():
+        ctx.iteration(False)
+
+
+def expect_signal(ident, reason):
+    wait_for(lambda: (drain(), ("NotificationClosed", (ident,reason)) in events)[1])
+
+
+def window_id(text):
+    tree=sp.check_output(["xwininfo","-root","-tree"],text=True)
+    return next((line.split()[0] for line in tree.splitlines() if text in line and "Notification " in line),None)
+
+
+def check_delivery():
+    env=dict(os.environ, PATH=str(Path.home())+":"+os.environ["PATH"])
+    player=Path.home()/"pw-play"
+    player.write_text('#!/bin/sh\nprintf "%s\\n" "$1" >> "$HOME/plays"\nexit 1\n')
+    player.chmod(0o700)
+    plays=Path.home()/"plays"
+    event=Path(os.environ["XDG_DATA_HOME"])/"sounds/freedesktop/stereo/test.wav"
+    event.parent.mkdir(parents=True)
+    event.write_bytes(b"fixture")
+    value=GLib.Variant
+    name={"sound-name":value("s","test")}
+    urgent={"urgency":value("y",2)}
+    gauge={"value":value("i",0)}
+    with child([EXE],env=env) as proc:
+        wait_for(both)
+        events.clear()
+        assert "sound" in call("GetCapabilities").unpack()[0]
+        ident=notify(replace=1,timeout=800,hints=name)
+        assert ident==1
+        wait_for(visible)
+        xid=window_id("M01 bubble")
+        assert notify(replace=1,summary="Replacement",hints={"sound-file":value("s",str(event))})==1
+        wait_for(lambda: window_id("Replacement")==xid)
+        wait_for(lambda: plays.exists() and len(plays.read_text().splitlines())==2)
+        other=notify(timeout=120,hints={**name,"suppress-sound":value("b",True)})
+        assert other==2
+        expect_signal(2,1)
+        time.sleep(.85)
+        assert window_id("Replacement")==xid
+        close(1)
+        close(1)
+        close(999)
+        expect_signal(1,3)
+        assert events.count(("NotificationClosed",(1,3)))==1
+        print("NT07/NT08 passed in-place replacement, pending timer and idempotent close",flush=True)
+        for key in ["desktop-entry","desktop_entry"]:
+            ident=notify(app="ignored",hints={key:value("s","Editor"),"transient":value("b",False),
+                "x-canonical-private-icon-only":value("b",False),"action-icons":value("b",False)})
+            close(ident)
+        notify(hints={"value":value("u",1)},error="InvalidArgs")
+        notify(hints={"action-icons":value("s","false")},error="InvalidArgs")
+        for app in ("editor","Zulu","Alpha",""):
+            close(notify(app=app))
+        known=setting("applications/known_applications").splitlines()
+        assert "ignored" not in known and known.count("Editor")==known.count("editor")==1,known
+        assert known.index("Alpha")<known.index("editor")<known.index("Zulu")
+        setting("applications/muted_applications",["Editor"])
+        setting("applications/denied-critical-notifications",["Editor"])
+        expect_signal(notify(app="EDIt",hints={**gauge,**name}),4)
+        expect_signal(notify(app="Editor",hints=urgent),4)
+        live=notify(app="editor",hints=urgent,timeout=50,summary="Allowed")
+        wait_for(lambda: window_id("Allowed"))
+        normal=notify(summary="Remove me")
+        setting("do-not-disturb",True)
+        expect_signal(normal,4)
+        assert window_id("Allowed")
+        expect_signal(notify(hints=name),4)
+        allowed=notify(hints=gauge)
+        wait_for(visible)
+        close(allowed)
+        setting("gauge-ignores-dnd",False)
+        expect_signal(notify(hints=gauge),4)
+        assert notify(replace=live,hints=name)==live
+        expect_signal(live,1)
+        setting("do-not-disturb",False)
+        setting("mute-sounds",True)
+        close(notify(hints=name))
+        setting("mute-sounds",False)
+        close(notify(hints={"sound-file":value("s","/missing")}))
+        time.sleep(.2)
+        assert plays.read_text().splitlines()==[str(event)]*2, plays.read_text()
+        quit_service()
+        assert proc.wait(5)==0
+    with child([EXE],env=dict(os.environ,PATH="/nonexistent")) as proc:
+        wait_for(both)
+        assert "sound" not in call("GetCapabilities").unpack()[0]
+        notify(hints=name)
+        wait_for(visible)
+        quit_service()
+        assert proc.wait(5)==0
+    print("NT09–NT12 passed typed hints, Xfconf identity, live quiet mode, permissions and isolated audio",flush=True)
+
+
 def disconnect():
     with child(["dbus-daemon", "--session", "--nofork", "--print-address=1"],
                   stdout=sp.PIPE, text=True) as daemon_proc:
@@ -274,3 +389,7 @@ if __name__ == "__main__":
         check_activation()
         check_embedded()
         disconnect()
+        events=[]
+        subscription=bus.signal_subscribe(None,PUBLIC,None,PUBLIC_PATH,None,Gio.DBusSignalFlags.NONE,
+            lambda conn,sender,path,iface,member,params: events.append((member,params.unpack())))
+        check_delivery()

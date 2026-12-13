@@ -43,8 +43,8 @@ and can be refreshed by submitting the query again.
 The JSON listing uses escaped URIs to preserve raw names. Display text alone
 may be ambiguous. The browser follows directory links to their physical paths,
 keeps up to 100 history entries and limits each snapshot to 100,000 visible
-entries. Clipboard transfers, drag and drop, Trash, remote browsing and volume
-automation are planned for later milestones. See the
+entries. Desktop integration, remote browsing and volume automation remain
+for later milestones. See the
 [U07 milestone report](../reports/hexface-Thunar-milestones.html).
 
 ## File actions
@@ -72,6 +72,27 @@ changes cannot be undone. Cancellation preserves already completed items.
 Cross-filesystem moves verify copied data before removing the source.
 Copies preserve basic Unix permissions and timestamps for regular files and
 folders. Do not rely on them to retain ACLs, extended attributes or ownership.
+
+## Clipboard, drag and Trash
+
+| Action | How to use it |
+| --- | --- |
+| Copy or cut | Ctrl+C copies and Ctrl+X marks files for moving. Cut markers clear when another application takes the clipboard. |
+| Paste | Ctrl+V uses the active pane. Ctrl+Shift+V uses the selected folder. On partial success, failed cut items remain available. |
+| Drag | Drag onto a folder, sidebar location or pane heading in the same window. Hover over a folder to open it. Release to choose an action or hold Ctrl to copy, Shift to move or Ctrl+Shift to link. Escape cancels. |
+| Move to Trash | Delete sends the selection to the current volume’s Trash. If the bin is unavailable, the original stays in place. |
+| Restore | Choose File → Browse Trash. Check the original path and deletion time, then choose Restore. Confirm missing folders or resolve a conflict if prompted. |
+| Permanent removal | Shift+Delete bypasses Trash after confirmation. Empty Trash applies only to the items listed for that volume. Both operations are irreversible. |
+
+The clipboard offers local file URIs, GNOME copied files and the KDE cut marker.
+Clipboard transfers between clients use the native display service. Dragging
+is currently confined to the browser window. If the installed Wayland SDK
+rejects a reused compositor handle, the browser reconnects once and keeps
+panes and jobs. Clipboard ownership ends with the old connection.
+
+Trash uses the freedesktop layout under the XDG data directory or a private
+bin on the source filesystem. Deletion times use local time from
+`/usr/bin/date`. Invalid metadata is reported and skipped during emptying.
 
 ## Development
 

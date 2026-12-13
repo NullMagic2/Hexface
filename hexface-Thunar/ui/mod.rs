@@ -12,8 +12,11 @@ use std::{
     path::Path,
     time::Instant,
 };
+mod drag;
 mod files;
+use files::Clipboard;
 use files::{Files, Form, Op};
+use hexface_thunar::exchange;
 mod previews;
 mod scene;
 mod wayland;
@@ -198,6 +201,7 @@ struct View {
     size: [u32; 2],
     scale: u32,
     previews: previews::Previews,
+    drag: Option<drag::Drag>,
 }
 impl View {
     fn new(tab: Tab, home: PathBuf, prefs: PathBuf) -> Self {
@@ -227,6 +231,7 @@ impl View {
             size: [0; 2],
             scale: 120,
             previews: Default::default(),
+            drag: None,
         };
         v.refresh_places();
         v
@@ -259,6 +264,7 @@ impl View {
             self.work.pane_mut().message = e.to_string();
             self.dirty = true
         }
+        self.spring();
         self.dirty |= self.previews.poll();
         for p in &mut self.work.tab_mut().panes {
             match p.poll() {
@@ -596,6 +602,11 @@ impl View {
         if self.work.tabs.is_empty() {
             return;
         }
+        if self.drag.is_some() && key == "Escape" {
+            self.drag = None;
+            self.dirty = true;
+            return;
+        }
         let ctrl = mods & 4 != 0;
         let shift = mods & 1 != 0;
         if let Some(edit) = &mut self.editor {
@@ -662,6 +673,10 @@ impl View {
         let n = self.work.tabs.len();
         let t = self.work.tab();
         let c = match key {
+            "x" | "X" if ctrl => Cmd::File(Op::Copy(true)),
+            "c" | "C" if ctrl => Cmd::File(Op::Copy(false)),
+            "v" | "V" if ctrl => Cmd::File(Op::Paste(shift)),
+            "Delete" | "KP_Delete" => Cmd::File(if shift { Op::Erase } else { Op::Trash }),
             "z" | "Z" if ctrl => Cmd::File(if shift { Op::Redo } else { Op::Undo }),
             "y" | "Y" if ctrl => Cmd::File(Op::Redo),
             "o" | "O" if ctrl => Cmd::File(Op::Open(shift)),

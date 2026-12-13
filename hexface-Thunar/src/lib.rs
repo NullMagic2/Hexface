@@ -309,5 +309,6 @@ impl Browser {
 }
 
 pub mod activation;
+pub mod exchange;
 pub mod jobs;
 pub mod preview;

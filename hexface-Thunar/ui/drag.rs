@@ -1,0 +1,182 @@
+//! One internal drag session per window. Never infer a drop from selection alone.
+use super::*;
+use hexface_thunar::{
+    exchange::{Destination, Hover, negotiate},
+    jobs::Target,
+};
+pub(super) struct Drag {
+    start: [f64; 2],
+    items: Vec<Target>,
+    over: Option<(usize, Destination)>,
+    timer: Hover,
+    moved: bool,
+}
+impl View {
+    fn entry(&self, side: usize, i: usize) -> Option<(&Pane, &hexface_thunar::Entry)> {
+        let p = self.work.tab().panes.get(side)?;
+        Some((p, p.rows().get(*p.order.get(i)?)?))
+    }
+    pub(super) fn begin_drag(&mut self, i: usize, point: [f64; 2]) {
+        self.drag = None;
+        let Some(Cmd::Pick(side, n)) = self.controls.get(i).map(|c| &c.cmd) else {
+            return;
+        };
+        let Some((pane, e)) = self.entry(*side, *n) else {
+            return;
+        };
+        let items = if pane.selection.names.contains(&e.name) {
+            let Ok((ts, _)) = Self::capture_pane(pane, false) else {
+                return;
+            };
+            ts
+        } else {
+            let Ok(t) = Target::new(&pane.path.join(&e.name)) else {
+                return;
+            };
+            if e.identity != Some((t.stamp.dev, t.stamp.ino)) {
+                return;
+            }
+            vec![t]
+        };
+        self.drag = Some(Drag {
+            start: point,
+            items,
+            over: None,
+            timer: Hover::default(),
+            moved: false,
+        });
+    }
+    fn hit(&self, point: [f64; 2]) -> Option<(usize, PathBuf, bool)> {
+        let [px, py] = point;
+        for c in &self.controls {
+            let [x, y, w, h] = c.bounds.map(f64::from);
+            if px < x || py < y || px >= x + w || py >= y + h {
+                continue;
+            }
+            return match &c.cmd {
+                Cmd::Pick(side, n) => {
+                    let (pane, e) = self.entry(*side, *n)?;
+                    Some((
+                        *side,
+                        if e.directory {
+                            pane.path.join(&e.name)
+                        } else {
+                            pane.path.clone()
+                        },
+                        e.directory,
+                    ))
+                }
+                Cmd::Open(p) | Cmd::Branch(p) => Some((self.work.tab().active, p.clone(), true)),
+                Cmd::Focus(side) => {
+                    Some((*side, self.work.tab().panes.get(*side)?.path.clone(), false))
+                }
+                _ => None,
+            };
+        }
+        // Empty space below the last visible row is part of its pane.
+        for c in &self.controls {
+            if let Cmd::Focus(side) = c.cmd {
+                let [x, y, w, _] = c.bounds.map(f64::from);
+                if px >= x
+                    && px < x + w
+                    && py > y
+                    && py < f64::from(self.size[1].saturating_sub(32))
+                {
+                    return Some((side, self.work.tab().panes.get(side)?.path.clone(), false));
+                }
+            }
+        }
+        None
+    }
+    pub(super) fn motion(&mut self, point: [f64; 2]) {
+        let Some(d) = self.drag.as_ref() else { return };
+        if !d.moved && (d.start[0] - point[0]).hypot(d.start[1] - point[1]) < 6. {
+            return;
+        }
+        let hit = self.hit(point);
+        let Some(d) = self.drag.as_mut() else { return };
+        let next = hit.and_then(|(side, path, spring)| {
+            let dest = Destination::new(&path).ok()?;
+            dest.check(&d.items).ok()?;
+            Some((side, dest, spring))
+        });
+        d.moved = true;
+        d.timer.enter(
+            next.as_ref().filter(|v| v.2).map(|v| v.1.path.as_path()),
+            Instant::now(),
+        );
+        d.over = next.map(|(s, t, _)| (s, t));
+        self.dirty = true;
+    }
+    pub(super) fn spring(&mut self) {
+        let Some(d) = &mut self.drag else { return };
+        if let Some(path) = d.timer.ready(Instant::now()) {
+            if let Some((side, dest)) = &d.over {
+                if let Some(p) = self.work.tab_mut().panes.get_mut(*side) {
+                    if path != p.path && dest.check(&d.items).is_ok() {
+                        if let Err(e) = p.route(Route::Open(path)) {
+                            p.message = e.to_string()
+                        }
+                        self.dirty = true
+                    }
+                }
+            }
+        }
+    }
+    pub(super) fn release_drag(&mut self, mods: u32) -> bool {
+        let Some(d) = self.drag.take().filter(|d| d.moved) else {
+            return false;
+        };
+        self.dirty = true;
+        if let Some((_, dest)) = d.over {
+            if let Err(e) = self.files.drop_files(d.items, dest, negotiate(mods)) {
+                self.work.pane_mut().message = e.to_string()
+            }
+        }
+        true
+    }
+    pub(super) fn decorate_files(&self, out: &mut [Control]) {
+        let over = self.drag.as_ref().and_then(|d| d.over.as_ref());
+        let cut = self.files.owned.as_ref().filter(|v| v.0.cut);
+        if cut.is_none() && over.is_none() {
+            return;
+        }
+        for c in out {
+            match &c.cmd {
+                Cmd::Pick(s, n) => {
+                    if let Some((p, e)) = self.entry(*s, *n) {
+                        let path = p.path.join(&e.name);
+                        if cut.is_some_and(|(_, items)| {
+                            items.iter().any(|i| {
+                                i.path == path && Some((i.stamp.dev, i.stamp.ino)) == e.identity
+                            })
+                        }) && c.name.matches('-').count() == 1
+                        {
+                            c.label.insert_str(0, "Cut · ")
+                        }
+                        if over.is_some_and(|(side, d)| s == side && d.path == path) {
+                            c.active = true;
+                        }
+                    }
+                }
+                Cmd::Open(p) if over.is_some_and(|(_, d)| d.path == *p) => c.active = true,
+                Cmd::Focus(s)
+                    if over.is_some_and(|(side, d)| {
+                        s == side && d.path == self.work.tab().panes[*s].path
+                    }) =>
+                {
+                    c.active = true
+                }
+                _ if c.name == "status" => {
+                    if let Some((_, d)) = over {
+                        c.label = format!(
+                            "Drop into {} · Ctrl copy · Shift move · Ctrl+Shift link",
+                            display(d.path.as_os_str())
+                        )
+                    }
+                }
+                _ => (),
+            }
+        }
+    }
+}

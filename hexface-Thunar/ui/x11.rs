@@ -1,6 +1,92 @@
 //! Retain native buttons between updates so focus and accessibility names survive refreshes.
 use super::*;
+use crate::selection_data::{SelectionData, SelectionFormat};
 use crate::{Fixed, FixedChildId, selection_data::SelectionTarget, widget::WidgetEventKind};
+use hexface_thunar::jobs::Target;
+use std::{
+    future::Future,
+    pin::Pin,
+    task::{Context, Poll, Waker},
+};
+enum Answer {
+    Claim(exchange::Files, Vec<Target>, Rc<Cell<bool>>),
+    Paste(exchange::Files, exchange::Destination),
+    Clear,
+}
+type Request = Pin<Box<dyn Future<Output = io::Result<Answer>>>>;
+fn request(
+    cb: crate::clipboard::Clipboard,
+    cmd: Clipboard,
+    guards: Vec<Target>,
+    alive: Rc<Cell<bool>>,
+) -> Request {
+    Box::pin(async move {
+        let bad = |e: crate::clipboard::ClipboardError| io::Error::other(e.to_string());
+        let (offer, items) = match cmd {
+            Clipboard::Paste(dest) => {
+                let targets = cb.request_targets().await.map_err(bad)?;
+                let mime = [exchange::COPIED, exchange::URIS]
+                    .into_iter()
+                    .find_map(|m| targets.iter().find(|t| t.name() == m))
+                    .ok_or_else(|| io::Error::other("Clipboard contains no files"))?;
+                let data = cb.request_contents(mime.clone()).await.map_err(bad)?;
+                if data.format() != Some(SelectionFormat::Bits8) || data.data_type() != Some(mime) {
+                    return Err(io::Error::other("Invalid file selection"));
+                }
+                let mut offer =
+                    exchange::Files::decode(mime.name(), data.data().unwrap_or_default())?;
+                if mime.name() == exchange::URIS {
+                    if let Some(t) = targets.iter().find(|t| t.name() == exchange::KDE) {
+                        offer.cut =
+                            cb.request_contents(t.clone()).await.map_err(bad)?.data() == Some(b"1");
+                    }
+                }
+                return Ok(Answer::Paste(offer, dest));
+            }
+            Clipboard::Claim(o, g) => (o, g),
+            Clipboard::Update(o) => {
+                if !alive.get() {
+                    return Ok(Answer::Clear);
+                }
+                if o.paths.is_empty() {
+                    cb.clear().await.map_err(bad)?;
+                    return Ok(Answer::Clear);
+                }
+                let g = guards
+                    .into_iter()
+                    .filter(|g| o.paths.contains(&g.path))
+                    .collect();
+                (o, g)
+            }
+        };
+        let data = offer.encode()?;
+        let targets = data
+            .keys()
+            .map(|t| SelectionTarget::new(t.as_str()))
+            .collect::<std::result::Result<Vec<_>, _>>()
+            .map_err(|e| io::Error::other(e.to_string()))?;
+        let active = Rc::new(Cell::new(true));
+        let flag = active.clone();
+        let ok = cb
+            .set_with_data(
+                targets,
+                Rc::new(move |c, t, _| {
+                    let mut value = SelectionData::new(c.get_selection(), t.clone());
+                    if let Some(bytes) = data.get(t.name()) {
+                        value.set(t.clone(), SelectionFormat::Bits8, bytes)
+                    }
+                    Ok(value)
+                }),
+                Some(Rc::new(move |_| flag.set(false))),
+            )
+            .await
+            .map_err(bad)?;
+        if !ok {
+            return Err(io::Error::other("Clipboard could not be claimed"));
+        }
+        Ok(Answer::Claim(offer, items, active))
+    })
+}
 struct Slot {
     button: Button,
     id: FixedChildId,
@@ -32,13 +118,50 @@ fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View
             let state = Rc::downgrade(model);
             let mods = Rc::new(Cell::new(0));
             let flag = mods.clone();
+            let pressed = state.clone();
+            let suppress = Rc::new(Cell::new(false));
+            let reset = suppress.clone();
             button
                 .widget()
                 .connect_specific_event(WidgetEventKind::ButtonPress, move |ev| {
+                    reset.set(false);
+                    if ev.event.get_button() == Some(1) {
+                        if let (Some(v), Some(pt)) = (pressed.upgrade(), ev.event.get_coords()) {
+                            let mut v = v.borrow_mut();
+                            if let Some(c) = v.controls.get(i) {
+                                let [x, y, _, _] = c.bounds;
+                                v.begin_drag(i, [f64::from(x) + pt.x, f64::from(y) + pt.y]);
+                            }
+                        }
+                    }
                     flag.set(ev.event.get_state().unwrap_or(0));
                     false
                 })?;
+            for kind in [WidgetEventKind::Motion, WidgetEventKind::ButtonRelease] {
+                let source = state.clone();
+                let skip = suppress.clone();
+                button.widget().connect_specific_event(kind, move |ev| {
+                    if let Some(v) = source.upgrade() {
+                        let mut v = v.borrow_mut();
+                        if let Some(pt) = ev.event.get_coords() {
+                            if let Some(c) = v.controls.get(i) {
+                                let [x, y, _, _] = c.bounds;
+                                v.motion([f64::from(x) + pt.x, f64::from(y) + pt.y]);
+                            }
+                        }
+                        if kind == WidgetEventKind::ButtonRelease
+                            && v.release_drag(ev.event.get_state().unwrap_or(0))
+                        {
+                            skip.set(true);
+                        }
+                    }
+                    false
+                })?;
+            }
             button.connect_clicked(move |_| {
+                if suppress.replace(false) {
+                    return;
+                }
                 if let Some(state) = state.upgrade() {
                     let mut v = state.borrow_mut();
                     if let Some(c) = v.controls.get(i).cloned() {
@@ -177,6 +300,12 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
         window.widget().destroy();
         return Err(err.into());
     }
+    let cb = window
+        .widget()
+        .get_clipboard(SelectionTarget::new("CLIPBOARD")?)
+        .ok();
+    let mut pending: Option<Request> = None;
+    let mut alive = Rc::new(Cell::new(false));
     app.dialogs.borrow_mut().push(window.clone());
     let weak = Rc::downgrade(app);
     app.session_application
@@ -198,6 +327,47 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
                 drop(view);
                 window.widget().destroy();
                 return false;
+            }
+            if !alive.get() && view.files.owned.take().is_some() {
+                view.dirty = true
+            }
+            if pending.is_none() {
+                if let Some(cmd) = view.files.clipboard.take() {
+                    if let Some(cb) = cb.clone() {
+                        let guards = view
+                            .files
+                            .owned
+                            .as_ref()
+                            .map(|v| v.1.clone())
+                            .unwrap_or_default();
+                        pending = Some(request(cb, cmd, guards, alive.clone()));
+                    } else {
+                        view.work.pane_mut().message = "Clipboard unavailable".into();
+                        view.dirty = true
+                    }
+                }
+            }
+            if let Some(Poll::Ready(answer)) = pending
+                .as_mut()
+                .map(|f| f.as_mut().poll(&mut Context::from_waker(Waker::noop())))
+            {
+                pending = None;
+                view.dirty = true;
+                let result = answer.and_then(|a| match a {
+                    Answer::Claim(o, g, flag) => {
+                        alive = flag;
+                        view.files.owned = Some((o, g));
+                        Ok(())
+                    }
+                    Answer::Clear => {
+                        view.files.owned = None;
+                        Ok(())
+                    }
+                    Answer::Paste(o, d) => view.files.paste(o, d),
+                });
+                if let Err(e) = result {
+                    view.work.pane_mut().message = e.to_string()
+                }
             }
             view.poll();
             let a = window.widget().allocation();

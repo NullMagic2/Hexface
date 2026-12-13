@@ -2,6 +2,16 @@
 use super::scene::{button, row};
 use super::*;
 use hexface_thunar::{
+    exchange::{Destination, DropAction, Files as Offer},
+    jobs::trash::{Bin, Trashed},
+};
+pub(super) enum Clipboard {
+    Claim(Offer, Vec<Target>),
+    Paste(Destination),
+    Update(Offer),
+}
+
+use hexface_thunar::{
     activation::{self, Chooser, Plan, Prompt, Properties},
     jobs::{self, Access, Choice, Job, Queue, Target},
 };
@@ -36,6 +46,15 @@ impl Form {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Op {
+    Copy(bool),
+    Paste(bool),
+    Trash,
+    Bin,
+    Restore(usize),
+    Erase,
+    Empty,
+    Confirm,
+    Drop(DropAction),
     Menu,
     Dismiss,
     Open(bool),
@@ -60,6 +79,9 @@ pub(super) enum Op {
     Next,
 }
 enum Sheet {
+    Bin(Bin, Vec<Trashed>, Vec<String>),
+    Confirm(String, Job),
+    Drop(Vec<Target>, Destination),
     Menu,
     Loading,
     Info(Properties),
@@ -69,6 +91,7 @@ enum Sheet {
     Jobs,
 }
 enum Reply {
+    Bin(Bin, Vec<Trashed>, Vec<String>),
     Plan(Plan),
     Info(Properties),
     Message(String),
@@ -76,6 +99,10 @@ enum Reply {
 }
 #[derive(Default)]
 pub(super) struct Files {
+    pub clipboard: Option<Clipboard>,
+    pub owned: Option<(Offer, Vec<Target>)>,
+    refresh: Option<Bin>,
+    bin: Option<Bin>,
     sheet: Option<Sheet>,
     waiting: VecDeque<Sheet>,
     task: Option<Task<Reply>>,
@@ -124,6 +151,36 @@ impl Files {
         self.task = Some(task);
         self.show(Sheet::Loading)
     }
+    fn browse(&mut self, bin: Bin) -> io::Result<()> {
+        self.start(Task::once(move |stop| {
+            let (rows, errors) = bin.list(stop)?;
+            Ok(Reply::Bin(bin, rows, errors))
+        })?);
+        Ok(())
+    }
+    pub fn paste(&mut self, offer: Offer, dest: Destination) -> io::Result<()> {
+        let guards = self
+            .owned
+            .as_ref()
+            .filter(|(o, _)| o == &offer)
+            .map(|(_, g)| g.clone())
+            .unwrap_or_default();
+        self.submit(Job::Paste(offer, dest, guards))
+    }
+    pub fn drop_files(
+        &mut self,
+        items: Vec<Target>,
+        dest: Destination,
+        action: DropAction,
+    ) -> io::Result<()> {
+        dest.check(&items)?;
+        if action == DropAction::Ask {
+            self.show(Sheet::Drop(items, dest));
+            Ok(())
+        } else {
+            self.submit(Job::Drop(items, dest, action))
+        }
+    }
     fn submit(&mut self, job: Job) -> io::Result<()> {
         self.queue.submit(job)?;
         self.sheet = None;
@@ -148,6 +205,61 @@ impl Files {
         let dialog = self.sheet.as_ref()?;
         let mut rows: Vec<Vec<Control>> = vec![];
         let title = match dialog {
+            Sheet::Drop(items, dest) => {
+                rows.push(vec![info(&format!(
+                    "{} items into {}",
+                    items.len(),
+                    display(dest.path.as_os_str())
+                ))]);
+                rows.push(vec![
+                    op("Copy here", Op::Drop(DropAction::Copy)),
+                    op("Move here", Op::Drop(DropAction::Move)),
+                    op("Link here", Op::Drop(DropAction::Link)),
+                ]);
+                "Choose drop action"
+            }
+            Sheet::Confirm(title, job) => {
+                rows.push(vec![info(title)]);
+                let (action, paths): (_, Vec<_>) = match job {
+                    Job::Restore(t, _) => ("Create folders and restore", vec![&t.original]),
+                    Job::Delete(ts) => ("Delete permanently", ts.iter().map(|t| &t.path).collect()),
+                    Job::Empty(ts) => (
+                        "Empty permanently",
+                        ts.iter().map(|t| &t.original).collect(),
+                    ),
+                    _ => return None,
+                };
+                rows.push(vec![op(
+                    &format!("{} · {} items", action, paths.len()),
+                    Op::Confirm,
+                )]);
+                for path in paths {
+                    rows.push(vec![info(&display(path.as_os_str()))]);
+                }
+                "Confirm scope"
+            }
+            Sheet::Bin(bin, items, errors) => {
+                rows.push(vec![info(&display(bin.path().as_os_str()))]);
+                if items.is_empty() {
+                    rows.push(vec![info("No recoverable items")]);
+                } else {
+                    rows.push(vec![op(
+                        &format!("Empty Trash… ({} items)", items.len()),
+                        Op::Empty,
+                    )]);
+                }
+                for line in errors {
+                    rows.push(vec![info(line)])
+                }
+                for (i, t) in items.iter().enumerate() {
+                    rows.push(vec![info(&display(t.original.as_os_str()))]);
+                    rows.push(vec![
+                        info(&format!("Deleted {}", t.deleted.replace('T', " "))),
+                        op("Restore", Op::Restore(i)),
+                    ]);
+                }
+                "Trash on this volume"
+            }
             Sheet::Menu => {
                 rows.extend([
                     vec![
@@ -163,10 +275,19 @@ impl Files {
                     vec![
                         op("Rename", Op::Edit(Form::Rename)),
                         op("Create link", Op::Edit(Form::Link)),
-                    ],
-                    vec![
                         op("Copy into…", Op::Edit(Form::Copy)),
                         op("Move into…", Op::Edit(Form::Move)),
+                    ],
+                    vec![
+                        op("Cut", Op::Copy(true)),
+                        op("Copy", Op::Copy(false)),
+                        op("Paste", Op::Paste(false)),
+                        op("Paste into folder", Op::Paste(true)),
+                    ],
+                    vec![
+                        op("Move to Trash", Op::Trash),
+                        op("Browse Trash", Op::Bin),
+                        op("Delete permanently…", Op::Erase),
                     ],
                     vec![
                         op("Undo", Op::Undo),
@@ -351,7 +472,9 @@ impl Files {
 }
 impl View {
     fn capture(&self, partial: bool) -> io::Result<(Vec<Target>, Vec<String>)> {
-        let p = self.work.pane();
+        Self::capture_pane(self.work.pane(), partial)
+    }
+    pub(super) fn capture_pane(p: &Pane, partial: bool) -> io::Result<(Vec<Target>, Vec<String>)> {
         let mut errors = vec![];
         let mut items = vec![];
         for &i in &p.order {
@@ -496,6 +619,80 @@ impl View {
     pub(super) fn operation(&mut self, action: Op) -> io::Result<()> {
         let files = &mut self.files;
         match action {
+            Op::Copy(cut) => {
+                let items = self.capture(false)?.0;
+                let offer = Offer {
+                    paths: items.iter().map(|t| t.path.clone()).collect(),
+                    cut,
+                };
+                self.files.clipboard = Some(Clipboard::Claim(offer, items));
+                self.files.sheet = None;
+            }
+            Op::Paste(selected) => {
+                let path = if selected {
+                    let items = self.capture(false)?.0;
+                    if items.len() != 1 {
+                        return Err(err("Select one folder"));
+                    }
+                    items[0].path.clone()
+                } else {
+                    self.work.pane().path.clone()
+                };
+                self.files.sheet = None;
+                self.files.clipboard = Some(Clipboard::Paste(Destination::new(&path)?))
+            }
+            Op::Drop(action) => {
+                if let Some(Sheet::Drop(items, dest)) = files.sheet.take() {
+                    files.drop_files(items, dest, action)?
+                }
+            }
+            Op::Trash => {
+                let items = self.capture(false)?.0;
+                let bin = Bin::current(&self.work.pane().path)?;
+                self.files.submit(Job::Trash(items, bin))?
+            }
+            Op::Bin => files.browse(Bin::current(&self.work.pane().path)?)?,
+            Op::Restore(i) => {
+                if let Some(Sheet::Bin(bin, rows, _)) = &files.sheet {
+                    let row = rows.get(i).ok_or_else(|| err("Trash changed"))?.clone();
+                    files.bin = Some(bin.clone());
+                    let missing = !row.original.parent().is_some_and(Path::is_dir);
+                    let job = Job::Restore(row, missing);
+                    if missing {
+                        files.show(Sheet::Confirm(
+                            "The original folder is missing. Recreate it?".into(),
+                            job,
+                        ))
+                    } else {
+                        files.submit(job)?
+                    }
+                }
+            }
+            Op::Empty => {
+                if let Some(Sheet::Bin(bin, rows, _)) = &files.sheet {
+                    files.bin = Some(bin.clone());
+                    files.show(Sheet::Confirm(
+                        format!(
+                            "Cannot undo. Permanently empty listed items in {}",
+                            display(bin.path().as_os_str())
+                        ),
+                        Job::Empty(rows.clone()),
+                    ))
+                }
+            }
+            Op::Erase => {
+                let items = self.capture(false)?.0;
+                self.files.show(Sheet::Confirm(
+                    "Cannot undo. Delete these items and their contents without using Trash?"
+                        .into(),
+                    Job::Delete(items),
+                ))
+            }
+            Op::Confirm => {
+                if let Some(Sheet::Confirm(_, job)) = files.sheet.take() {
+                    files.submit(job)?
+                }
+            }
             Op::Menu => files.show(Sheet::Menu),
             Op::Dismiss => {
                 files.task = None;
@@ -614,6 +811,10 @@ impl View {
                 }
             };
             match reply {
+                Reply::Bin(bin, rows, mut errors) => {
+                    errors.append(&mut f.pending);
+                    f.show(Sheet::Bin(bin, rows, errors))
+                }
                 Reply::Plan(plan) => {
                     for path in plan.folders {
                         let pane = Pane::new(path, self.work.pane().hidden, self.prefs.clone())?;
@@ -643,6 +844,20 @@ impl View {
             self.dirty = true;
             f.repeat = false;
             let summary = done.message();
+            if let Some((old, remaining)) = &done.cut {
+                if old != remaining
+                    && f.owned.as_ref().is_some_and(|(o, _)| o == old)
+                    && f.clipboard.is_none()
+                {
+                    f.clipboard = Some(Clipboard::Update(remaining.clone()))
+                }
+            }
+            if done.refresh_bin {
+                f.refresh = f.bin.take();
+                if !done.failures.is_empty() {
+                    f.pending.extend(done.failures.iter().cloned())
+                }
+            }
             f.log.insert(0, summary.clone());
             f.log.splice(1..1, done.failures);
             f.log.truncate(100);
@@ -657,6 +872,11 @@ impl View {
                 }
             }
             p.message = summary;
+        }
+        if f.sheet.is_none() && self.editor.is_none() {
+            if let Some(bin) = f.refresh.take() {
+                f.browse(bin)?;
+            }
         }
         let progress = f.queue.progress();
         let conflict = progress.conflict.as_ref().map(|c| c.path.clone());

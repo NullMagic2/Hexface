@@ -1,6 +1,9 @@
 //! Local file jobs. Work is serialized per window, including history replay.
 //! Only the final publish step exposes a staged copy at its requested name.
 use super::*;
+#[path = "trash.rs"]
+pub mod trash;
+use crate::exchange::{Destination, DropAction, Files};
 use std::{
     collections::BTreeMap,
     ffi::{CString, c_char},
@@ -17,6 +20,7 @@ use std::{
     },
     time::Duration,
 };
+use trash::{Bin, Trashed};
 
 fn error(msg: impl Into<String>) -> io::Error {
     io::Error::other(msg.into())
@@ -115,6 +119,12 @@ pub enum Job {
         moving: bool,
     },
     Permissions(Vec<Target>, Access),
+    Paste(Files, Destination, Vec<Target>),
+    Drop(Vec<Target>, Destination, DropAction),
+    Trash(Vec<Target>, Bin),
+    Restore(Trashed, bool),
+    Delete(Vec<Target>),
+    Empty(Vec<Trashed>),
     Undo,
     Redo,
 }
@@ -138,6 +148,8 @@ pub struct Progress {
 }
 #[derive(Debug, Default)]
 pub struct Outcome {
+    pub cut: Option<(Files, Files)>,
+    pub refresh_bin: bool,
     pub completed: Vec<PathBuf>,
     pub failures: Vec<String>,
     pub skipped: usize,
@@ -702,6 +714,7 @@ fn unique(p: &Path) -> io::Result<PathBuf> {
 }
 fn transfer_one(
     src: &Target,
+    name: Option<&OsStr>,
     root: &Path,
     moving: bool,
     c: &Control,
@@ -715,7 +728,8 @@ fn transfer_one(
     }
     let mut dest = child(
         root,
-        src.path.file_name().ok_or_else(|| error("Missing name"))?,
+        name.or_else(|| src.path.file_name())
+            .ok_or_else(|| error("Missing name"))?,
     )?;
     let mut replace = None;
     match dest.symlink_metadata() {
@@ -762,6 +776,12 @@ fn transfer_one(
     out.completed.push(dest);
     Ok(())
 }
+fn erase(t: &Target, c: &Control) -> io::Result<()> {
+    t.check()?;
+    let tree = snapshot(&t.path, c)?;
+    t.check()?;
+    remove_verified(&t.path, &tree, c)
+}
 fn execute(job: Job, journal: &mut Journal, c: &Control, out: &mut Outcome) -> io::Result<()> {
     let mut steps = vec![];
     c.checkpoint()?;
@@ -769,6 +789,164 @@ fn execute(job: Job, journal: &mut Journal, c: &Control, out: &mut Outcome) -> i
         Job::Undo | Job::Redo => {
             journal.replay(matches!(job, Job::Undo), c, out);
             return Ok(());
+        }
+        Job::Paste(offer, dest, guards) => {
+            dest.check(&[])?;
+            let mut all = None;
+            let mut remaining = offer.clone();
+            let mut moved = std::collections::BTreeSet::new();
+            for path in &offer.paths {
+                if c.checkpoint().is_err() {
+                    break;
+                }
+                c.lock().current = path.clone();
+                let prior = out.completed.len();
+                let result = (|| {
+                    let src = match guards.iter().find(|g| &g.path == path) {
+                        Some(g) => {
+                            g.check()?;
+                            g.clone()
+                        }
+                        None => Target::new(path)?,
+                    };
+                    dest.check(std::slice::from_ref(&src))?;
+                    transfer_one(
+                        &src, None, &dest.path, offer.cut, c, &mut all, &mut steps, out,
+                    )
+                })();
+                if let Err(e) = result {
+                    out.fail(path, e)
+                } else if out.completed.len() > prior {
+                    moved.insert(path.clone());
+                }
+            }
+            if offer.cut {
+                remaining.paths.retain(|p| !moved.contains(p));
+                out.cut = Some((offer, remaining))
+            }
+        }
+        Job::Drop(items, dest, action) => {
+            dest.check(&items)?;
+            if action == DropAction::Ask {
+                return Err(error("Choose a drop action"));
+            }
+            let mut all = None;
+            for src in items {
+                if c.checkpoint().is_err() {
+                    break;
+                }
+                c.lock().current = src.path.clone();
+                let result = (|| {
+                    dest.check(std::slice::from_ref(&src))?;
+                    if action == DropAction::Link {
+                        src.check()?;
+                        let path = child(
+                            &dest.path,
+                            src.path.file_name().ok_or_else(|| error("Missing name"))?,
+                        )?;
+                        let recipe = Recipe::Link(src.path.clone());
+                        create(&path, &recipe, c)?;
+                        steps.push(Step::Remove {
+                            guard: snapshot(&path, &Control::default())?,
+                            path: path.clone(),
+                            recipe,
+                        });
+                        out.completed.push(path);
+                        Ok(())
+                    } else {
+                        transfer_one(
+                            &src,
+                            None,
+                            &dest.path,
+                            action == DropAction::Move,
+                            c,
+                            &mut all,
+                            &mut steps,
+                            out,
+                        )
+                    }
+                })();
+                if let Err(e) = result {
+                    out.fail(&src.path, e)
+                }
+            }
+        }
+        Job::Trash(items, bin) => {
+            for src in items {
+                if c.checkpoint().is_err() {
+                    break;
+                }
+                c.lock().current = src.path.clone();
+                match bin.put(&src) {
+                    Ok(p) => out.completed.push(p),
+                    Err(e) => out.fail(&src.path, e),
+                }
+            }
+        }
+        Job::Restore(row, parents) => {
+            out.refresh_bin = true;
+            row.check()?;
+            let dir = parent(&row.original)?;
+            if parents {
+                // Do not recreate directories through a substituted symlink.
+                let mut existing = dir;
+                while !existing.try_exists()? {
+                    existing = parent(existing)?;
+                }
+                if existing.canonicalize()? != existing {
+                    return Err(error("Original folder now redirects elsewhere"));
+                }
+                c.checkpoint()?;
+                fs::create_dir_all(dir)?
+            }
+            let root = dir.canonicalize()?;
+            if root != dir {
+                return Err(error("Original folder now redirects elsewhere"));
+            }
+            c.lock().current = row.item.path.clone();
+            transfer_one(
+                &row.item,
+                row.original.file_name(),
+                &root,
+                true,
+                c,
+                &mut None,
+                &mut vec![],
+                out,
+            )?;
+            if !out.completed.is_empty() {
+                row.finish()?;
+            }
+        }
+        Job::Empty(rows) => {
+            out.refresh_bin = true;
+            for row in rows {
+                if c.checkpoint().is_err() {
+                    break;
+                }
+                let t = &row.item;
+                c.lock().current = t.path.clone();
+                match row
+                    .check()
+                    .and_then(|_| erase(t, c))
+                    .and_then(|_| row.finish())
+                {
+                    Ok(()) => out.completed.push(t.path.clone()),
+                    Err(e) => out.fail(&t.path, e),
+                }
+            }
+        }
+        Job::Delete(items) => {
+            for t in items {
+                if c.checkpoint().is_err() {
+                    break;
+                }
+                c.lock().current = t.path.clone();
+                match erase(&t, c) {
+                    Ok(()) => out.completed.push(t.path.clone()),
+                    Err(e) => out.fail(&t.path, e),
+                }
+            }
         }
         Job::Transfer {
             items,
@@ -785,7 +963,9 @@ fn execute(job: Job, journal: &mut Journal, c: &Control, out: &mut Outcome) -> i
                     break;
                 }
                 c.lock().current = src.path.clone();
-                if let Err(e) = transfer_one(&src, &root, moving, c, &mut all, &mut steps, out) {
+                if let Err(e) =
+                    transfer_one(&src, None, &root, moving, c, &mut all, &mut steps, out)
+                {
                     out.fail(&src.path, e)
                 }
             }

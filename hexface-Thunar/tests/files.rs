@@ -177,6 +177,20 @@ fn cross_volume_move() {
     let p = PathBuf::from(other).join(format!("hexface-move-{}", std::process::id()));
     fs::create_dir(&p).unwrap();
     let other = Fixture(p);
+    // Only inspect the bin location. Never write to a real per-volume bin.
+    let bin = Bin::at(&other.0, &d.0).unwrap();
+    assert!(!bin.path().starts_with(&d.0));
+    assert!(
+        bin.path()
+            .ancestors()
+            .skip(1)
+            .find(|p| p.exists())
+            .unwrap()
+            .metadata()
+            .unwrap()
+            .dev()
+            == other.0.metadata().unwrap().dev()
+    );
     assert_ne!(
         d.0.metadata().unwrap().dev(),
         other.0.metadata().unwrap().dev()
@@ -533,4 +547,191 @@ fn chained_history() {
         fs::read_to_string(b).unwrap(),
         "changed outside the browser"
     );
+}
+
+use hexface_thunar::exchange::{
+    COPIED, Destination, DropAction, Files as Offer, Hover, KDE, URIS, negotiate,
+};
+use trash::Bin;
+
+#[test]
+fn clipboard_formats() {
+    use std::os::unix::ffi::OsStrExt;
+    let path = PathBuf::from(std::ffi::OsStr::from_bytes(b"/a b/#100%\n\xff"));
+    for cut in [true, false] {
+        let offer = Offer {
+            paths: vec![path.clone()],
+            cut,
+        };
+        let payload = offer.encode().unwrap();
+        assert_eq!(Offer::decode(COPIED, &payload[COPIED]).unwrap(), offer);
+        assert_eq!(
+            Offer::decode(URIS, &payload[URIS]).unwrap().paths,
+            offer.paths
+        );
+        assert_eq!(payload[KDE], if cut { b"1" } else { b"0" });
+        assert!(payload[URIS].ends_with(b"\r\n"));
+    }
+    for bad in [
+        "file://remote/tmp/a",
+        "http://example.com",
+        "relative",
+        "file:///",
+        "file:///tmp/a\0",
+    ] {
+        assert!(Offer::decode(URIS, bad.as_bytes()).is_err(), "{bad}")
+    }
+}
+#[test]
+fn partial_cut_and_destination() {
+    let d = Fixture::new();
+    let folder = d.0.join("destination");
+    fs::create_dir(&folder).unwrap();
+    let dest = Destination::new(&folder).unwrap();
+    let a = file(&d.0.join("a b"));
+    let b = file(&d.0.join("b"));
+    let missing = d.0.join("missing");
+    let offer = Offer {
+        paths: vec![a.path.clone(), b.path.clone(), missing.clone()],
+        cut: true,
+    };
+    fs::write(&b.path, "changed since cut").unwrap();
+    let mut q = Queue::default();
+    let result = run(&mut q, Job::Paste(offer, dest.clone(), vec![a, b.clone()]));
+    assert_eq!(result.failures.len(), 2);
+    assert_eq!(result.cut.unwrap().1.paths, [b.path.clone(), missing]);
+    assert!(folder.join("a b").is_file());
+    assert_eq!(fs::read_to_string(&b.path).unwrap(), "changed since cut");
+    fs::rename(&folder, d.0.join("old")).unwrap();
+    fs::create_dir(&folder).unwrap();
+    assert!(dest.check(&[]).is_err());
+}
+#[test]
+fn drag_negotiation_and_leave() {
+    use DropAction::*;
+    assert_eq!([0, 4, 1, 5].map(negotiate), [Ask, Copy, Move, Link]);
+    let d = Fixture::new();
+    let dest = Destination::new(&d.0).unwrap();
+    let mut hover = Hover::default();
+    let now = Instant::now();
+    hover.enter(Some(&d.0), now);
+    assert!(hover.ready(now).is_none());
+    hover.enter(None, now);
+    assert!(hover.ready(now + Duration::from_secs(2)).is_none());
+    hover.enter(Some(&d.0), now);
+    assert_eq!(hover.ready(now + Duration::from_secs(2)), Some(d.0.clone()));
+    assert!(dest.check(&[target(&d.0)]).is_err());
+    let src = d.0.join("src");
+    fs::create_dir(&src).unwrap();
+    let f = file(&src.join("link"));
+    let mut q = Queue::default();
+    let done = run(&mut q, Job::Drop(vec![f.clone()], dest, Link));
+    assert_eq!(fs::read_link(&done.completed[0]).unwrap(), f.path)
+}
+fn trash_fixture(d: &Fixture) -> (Bin, Queue, Vec<trash::Trashed>) {
+    let bin = Bin::at(&d.0, &d.0.join("data")).unwrap();
+    let mut q = Queue::default();
+    let items = ["a", "b"].map(|dir| {
+        let p = d.0.join(dir);
+        fs::create_dir(&p).unwrap();
+        file(&p.join("same #1"))
+    });
+    let done = run(&mut q, Job::Trash(items.to_vec(), bin.clone()));
+    assert!(done.failures.is_empty(), "{:?}", done.failures);
+    let (rows, errors) = bin.list(&AtomicBool::new(false)).unwrap();
+    assert!(errors.is_empty(), "{errors:?}");
+    assert_eq!(rows.len(), 2);
+    (bin, q, rows)
+}
+#[test]
+fn trash_duplicate_and_unsafe_bin() {
+    let d = Fixture::new();
+    let (bin, mut q, rows) = trash_fixture(&d);
+    assert_ne!(rows[0].item.path, rows[1].item.path);
+    assert_ne!(rows[0].original, rows[1].original);
+    for r in rows {
+        assert_eq!(r.deleted.len(), 19);
+        assert!(!r.original.exists());
+        assert!(r.item.path.exists())
+    }
+    fs::set_permissions(bin.path(), fs::Permissions::from_mode(0o755)).unwrap();
+    let src = file(&d.0.join("keep"));
+    let done = run(&mut q, Job::Trash(vec![src.clone()], bin));
+    assert_eq!(done.failures.len(), 1);
+    assert!(src.path.exists());
+}
+#[test]
+fn restore_missing_and_conflict() {
+    let d = Fixture::new();
+    let (bin, mut q, mut rows) = trash_fixture(&d);
+    let a = rows.pop().unwrap();
+    fs::remove_dir(a.original.parent().unwrap()).unwrap();
+    assert_eq!(
+        run(&mut q, Job::Restore(a.clone(), false)).failures.len(),
+        1
+    );
+    assert!(
+        run(&mut q, Job::Restore(a.clone(), true))
+            .failures
+            .is_empty()
+    );
+    assert!(a.original.exists());
+    let b = rows.pop().unwrap();
+    fs::write(&b.original, "new").unwrap();
+    start(&mut q, Job::Restore(b.clone(), false));
+    wait(|| q.progress().conflict.is_some());
+    q.decide(Choice::Rename, false);
+    let done = finish(&mut q);
+    assert_eq!(fs::read_to_string(&b.original).unwrap(), "new");
+    assert_eq!(fs::read_to_string(&done.completed[0]).unwrap(), "contents");
+    assert!(bin.list(&AtomicBool::new(false)).unwrap().0.is_empty());
+}
+#[test]
+fn empty_scope_and_failed_item() {
+    let d = Fixture::new();
+    let (bin, mut q, rows) = trash_fixture(&d);
+    let late = file(&d.0.join("new"));
+    run(&mut q, Job::Trash(vec![late], bin.clone()));
+    fs::write(&rows[1].item.path, "changed after confirmation").unwrap();
+    let done = run(&mut q, Job::Empty(rows));
+    assert_eq!(done.failures.len(), 1);
+    assert_eq!(done.completed.len(), 1);
+    assert_eq!(bin.list(&AtomicBool::new(false)).unwrap().0.len(), 2);
+    let file = file(&d.0.join("original"));
+    let link = d.0.join("link");
+    symlink(&file.path, &link).unwrap();
+    let result = run(&mut q, Job::Delete(vec![target(&link)]));
+    assert_eq!(result.completed.len(), 1);
+    assert!(!link.is_symlink() && file.path.exists());
+    assert!(!run(&mut q, Job::Undo).failures.is_empty());
+}
+
+#[test]
+fn cancel_empty_before_dispatch() {
+    let d = Fixture::new();
+    let (bin, mut q, rows) = trash_fixture(&d);
+    q.submit(Job::Empty(rows)).unwrap();
+    q.cancel_queued();
+    assert!(q.poll().unwrap().is_none() && !q.active());
+    assert_eq!(bin.list(&AtomicBool::new(false)).unwrap().0.len(), 2);
+}
+#[test]
+fn refuse_redirected_restore() {
+    let d = Fixture::new();
+    let bin = Bin::at(&d.0, &d.0.join("data")).unwrap();
+    let dir = d.0.join("top/sub");
+    fs::create_dir_all(&dir).unwrap();
+    let src = file(&dir.join("original"));
+    let mut q = Queue::default();
+    run(&mut q, Job::Trash(vec![src], bin.clone()));
+    let row = bin.list(&AtomicBool::new(false)).unwrap().0.pop().unwrap();
+    fs::rename(d.0.join("top"), d.0.join("old")).unwrap();
+    fs::create_dir(d.0.join("other")).unwrap();
+    symlink(d.0.join("other"), d.0.join("top")).unwrap();
+    assert_eq!(
+        run(&mut q, Job::Restore(row.clone(), true)).failures.len(),
+        1
+    );
+    assert!(row.item.path.exists());
+    assert!(!d.0.join("other/sub").exists());
 }

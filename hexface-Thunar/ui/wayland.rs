@@ -22,7 +22,15 @@ fn rect(x: u32, y: u32, w: u32, h: u32) -> Rect {
 fn rgb(r: u8, g: u8, b: u8) -> RgbaPixel {
     RgbaPixel::new(r, g, b, 255)
 }
+use crate::wayland::{
+    data_device::{DataEvent, Transfer},
+    input::InputReceipt,
+};
 struct Surface {
+    receipt: Option<InputReceipt>,
+    source: Option<u32>,
+    deferred: Option<exchange::Files>,
+    incoming: Option<(Transfer, String, exchange::Destination)>,
     view: View,
     painter: Painter,
     pointer: BTreeMap<u32, [f64; 2]>,
@@ -33,6 +41,10 @@ struct Surface {
 impl Surface {
     fn new(view: View) -> Self {
         Self {
+            receipt: None,
+            source: None,
+            deferred: None,
+            incoming: None,
             view,
             painter: Painter::default(),
             pointer: BTreeMap::new(),
@@ -45,15 +57,21 @@ impl Surface {
         let v = &mut self.view;
         match input {
             Input::Enter { seat, position, .. } | Input::Motion { seat, position, .. } => {
-                self.pointer.insert(seat, Input::logical(position));
+                let p = Input::logical(position);
+                self.pointer.insert(seat, p);
+                v.motion(p);
             }
             Input::Leave { seat, .. } | Input::Removed(seat) => {
+                if v.drag.take().is_some() {
+                    v.dirty = true
+                }
                 self.pointer.remove(&seat);
                 self.press.remove(&seat);
             }
             Input::Button {
                 seat,
                 button: 272,
+                receipt,
                 pressed,
                 ..
             } => {
@@ -64,9 +82,15 @@ impl Surface {
                     })
                 });
                 if pressed {
+                    self.receipt = receipt;
                     if let Some(i) = target {
+                        if let Some(p) = self.pointer.get(&seat) {
+                            v.begin_drag(i, *p)
+                        }
                         self.press.insert(seat, i);
                     }
+                } else if v.release_drag(self.mods) {
+                    self.press.remove(&seat);
                 } else if let Some(i) = self.press.remove(&seat) {
                     if Some(i) == target {
                         self.paste = None;
@@ -78,11 +102,15 @@ impl Surface {
             Input::Key {
                 seat,
                 modifiers,
+                receipt,
                 symbol,
                 pressed,
                 ..
             } => {
                 self.mods = modifiers;
+                if pressed {
+                    self.receipt = receipt;
+                }
                 if let Some(key) = symbol.filter(|_| pressed) {
                     if modifiers & 4 != 0 && key.eq_ignore_ascii_case("v") && v.editor.is_some() {
                         self.paste = client.selection_offer(seat).and_then(|offer| {
@@ -100,6 +128,87 @@ impl Surface {
             _ => (),
         }
     }
+    fn clipboard(&mut self, client: &mut Client) -> io::Result<()> {
+        if let Some((mut transfer, mime, dest)) = self.incoming.take() {
+            if let Some(bytes) = transfer.poll(client)? {
+                self.view
+                    .files
+                    .paste(exchange::Files::decode(&mime, &bytes)?, dest)?;
+                self.view.dirty = true;
+            } else {
+                self.incoming = Some((transfer, mime, dest))
+            }
+        }
+        // Long moves can outlive the input serial. Only republish the
+        // remaining cut list on fresh input while we still own this source.
+        if self.deferred.is_some()
+            && self
+                .receipt
+                .as_ref()
+                .is_some_and(|r| client.input_current(r))
+        {
+            if matches!(self.view.files.clipboard, Some(Clipboard::Claim(..))) {
+                self.deferred = None;
+            } else if let Some(o) = self.deferred.take() {
+                self.publish_remaining(client, o)?;
+            }
+        }
+        let Some(cmd) = self.view.files.clipboard.take() else {
+            return Ok(());
+        };
+        let receipt = self
+            .receipt
+            .as_ref()
+            .ok_or_else(|| io::Error::other("Clipboard requires seat focus"))?;
+        let (offer, items) = match cmd {
+            Clipboard::Claim(o, g) => (o, g),
+            Clipboard::Paste(dest) => {
+                let offer = client
+                    .selection_offer(receipt.seat())
+                    .ok_or_else(|| io::Error::other("Clipboard is empty"))?;
+                let mime = [exchange::COPIED, exchange::URIS]
+                    .into_iter()
+                    .find(|m| offer.mime_types.iter().any(|v| v == m))
+                    .ok_or_else(|| io::Error::other("Clipboard contains no files"))?;
+                let transfer = client.receive_offer(&offer.receipt, mime)?;
+                self.incoming = Some((transfer, mime.into(), dest));
+                return Ok(());
+            }
+            Clipboard::Update(o) => {
+                if self.source.is_none() {
+                    return Ok(());
+                }
+                if let Some((current, items)) = self.view.files.owned.as_mut() {
+                    items.retain(|t| o.paths.contains(&t.path));
+                    *current = o.clone();
+                }
+                self.view.dirty = true;
+                if client.input_current(receipt) {
+                    self.publish_remaining(client, o)?
+                } else {
+                    self.deferred = Some(o)
+                }
+                return Ok(());
+            }
+        };
+        self.source = Some(client.set_selection(receipt, offer.encode()?)?);
+        self.view.files.owned = Some((offer, items));
+        self.view.dirty = true;
+        Ok(())
+    }
+    fn publish_remaining(&mut self, client: &mut Client, o: exchange::Files) -> io::Result<()> {
+        let Some(receipt) = self.receipt.as_ref() else {
+            return Ok(());
+        };
+        let data = if o.paths.is_empty() {
+            self.view.files.owned = None;
+            BTreeMap::from([("text/plain".into(), vec![])])
+        } else {
+            o.encode()?
+        };
+        self.source = Some(client.set_selection(receipt, data)?);
+        Ok(())
+    }
     fn paint(&mut self, client: &mut Client, id: u32) -> Result<()> {
         let Some(t) = client.configured(id) else {
             return Ok(());
@@ -107,7 +216,9 @@ impl Surface {
         let [w, h] = t.geometry.logical;
         self.view.scale = t.geometry.scale_120;
         self.view.layout(w, h);
-        self.press.clear();
+        if self.view.drag.is_none() {
+            self.press.clear();
+        }
         let mut frame = wayland_color::render(&t, rgb(249, 250, 253), None, ImageStyle::None)?;
         let mut items = Vec::new();
         for c in &self.view.controls {
@@ -177,6 +288,7 @@ pub(super) fn run(view: View, duration: Option<u64>, status: Option<PathBuf>) ->
     let mut windows = BTreeMap::<u32, Surface>::new();
     let mut create = vec![view];
     let start = Instant::now();
+    let mut recovered = false;
     while !windows.is_empty() || !create.is_empty() {
         if duration.is_some_and(|s| start.elapsed().as_secs() >= s) {
             break;
@@ -186,8 +298,46 @@ pub(super) fn run(view: View, duration: Option<u64>, status: Option<PathBuf>) ->
             let id = client.create_toplevel("Hexface Thunar", "org.hexface.Thunar", [1060, 610])?;
             windows.insert(id, Surface::new(v));
         }
-        for event in client.poll()? {
+        let events = match client.poll() {
+            Ok(events) => events,
+            // A compositor may reuse a retired data-offer ID for a new toplevel.
+            // Older system SDKs reject this across protocol families. Rebind once,
+            // keeping the pane models and workers but discarding all serials.
+            Err(e)
+                if !recovered
+                    && e.kind() == io::ErrorKind::InvalidData
+                    && e.to_string() == "Invalid compositor handle identity/budget" =>
+            {
+                recovered = true;
+                client.shutdown();
+                client = Client::connect_application(Duration::from_secs(3))?;
+                for (_, surface) in std::mem::take(&mut windows) {
+                    let mut view = surface.view;
+                    view.files.owned = None;
+                    view.files.clipboard = None;
+                    view.drag = None;
+                    view.dirty = true;
+                    view.work.pane_mut().message =
+                        "Display reconnected. Copy files again to use the clipboard.".into();
+                    create.push(view);
+                }
+                continue;
+            }
+            Err(e) => return Err(e.into()),
+        };
+        for event in events {
             match event {
+                Event::Data(DataEvent::SourceCancelled(src)) => {
+                    for win in windows.values_mut().filter(|w| w.source == Some(src)) {
+                        win.source = None;
+                        win.deferred = None;
+                        win.view.files.owned = None;
+                        if matches!(win.view.files.clipboard, Some(Clipboard::Update(_))) {
+                            win.view.files.clipboard = None
+                        }
+                        win.view.dirty = true
+                    }
+                }
                 Event::Closed(s) => {
                     if windows.remove(&s).is_some() {
                         client.retire_surface(s)?;
@@ -237,6 +387,10 @@ pub(super) fn run(view: View, duration: Option<u64>, status: Option<PathBuf>) ->
                 }
             }
             win.view.poll();
+            if let Err(e) = win.clipboard(&mut client) {
+                win.view.work.pane_mut().message = e.to_string();
+                win.view.dirty = true
+            }
             if win.view.dirty {
                 win.paint(&mut client, id)?;
                 changed = true

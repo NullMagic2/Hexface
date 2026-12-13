@@ -512,6 +512,7 @@ impl View {
             )],
         );
         out.retain(|c| c.bounds[0] < w && c.bounds[1] < h && c.bounds[2] > 0 && c.bounds[3] > 0);
+        self.decorate_files(&mut out);
         self.previews.attach(&mut out, self.work.tab(), self.scale);
         self.controls = out;
         self.dirty = false;

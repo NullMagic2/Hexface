@@ -20,6 +20,9 @@ def wait_for(window, path, condition):
         except (OSError, ValueError, IndexError, KeyError):
             pass
         time.sleep(.05)
+    if "dialogs" in state:
+        print([(w["name"],w["access"]["accessible_name"]) for w in state["dialogs"][0]["widgets"] if w["name"]=="status" or w["name"].startswith(("thunar-","file-"))],flush=True)
+    print(state.get("status"),flush=True)
     raise AssertionError((window.poll(), str(state)[:1200]))
 
 
@@ -111,6 +114,51 @@ def check_x11(window, path, env):
     wait_for(window, path, lambda s: (folder / "draft.txt").exists())
     xdo("key", "ctrl+y")
     wait_for(window, path, lambda s: (folder / "revised.txt").exists())
+    wait_for(window, path, lambda s: "revised.txt" in label(s, 11))
+    xdo("key", "ctrl+x")
+    wait_for(window, path, lambda s: any("Cut · revised.txt" in (w["access"]["accessible_name"] or "") for w in s["dialogs"][0]["widgets"]))
+    control(5)
+    control(7)
+    wait_for(window, path, lambda s: "beach.jpg" in label(s,7))
+    xdo("key", "ctrl+v")
+    moved = folder / "Photos/revised.txt"
+    wait_for(window, path, lambda s: moved.exists() and not (folder / "revised.txt").exists() and "revised.txt" in label(s,8))
+    xdo("key", "Shift+Delete")
+    wait_for(window, path, lambda s: widget(s,"file-Confirm"))
+    control("file-Dismiss")
+    assert moved.exists()
+    xdo("key", "Delete")
+    wait_for(window, path, lambda s: not moved.exists())
+    control("file")
+    control("file-Bin")
+    control("file-Restore(0)")
+    wait_for(window, path, lambda s: moved.exists() and "file-Dismiss" in {w["name"] for w in s["dialogs"][0]["widgets"]})
+    control("file-Dismiss")
+    control(0)
+    state = wait_for(window, path, lambda s: "Photos" in label(s,7))
+    def center(n):
+        x,y,w,h=widget(state,n)["bounds"]
+        return ["mousemove","--window",str(state["dialogs"][0]["id"]),str(x+w//2),str(y+h//2)]
+    xdo(*center(9),"mousedown","1","sleep",".12",*center(7),"sleep",".2","mouseup","1")
+    control("file-Drop(Copy)")
+    wait_for(window,path,lambda s:(folder/"Photos/item00.png").is_file())
+    # Native clipboard handoff to another process on the same private X server.
+    control(9)
+    xdo("key","ctrl+c")
+    time.sleep(.45)
+    other=path.parent/"other folder"
+    other.mkdir()
+    status=path.parent/"second-status"
+    peer=sp.Popen([Path(sys.argv[1]).resolve()/"hexface-thunar","--duration","16","--status-file",status,other],env=env)
+    try:
+        remote=wait_for(peer,status,lambda s:widget(s,"file"))
+        xdo("windowfocus",str(remote["dialogs"][0]["id"]),"sleep",".18","key","ctrl+v")
+        wait_for(peer,status,lambda s:(other/"item00.png").is_file())
+        assert (other/"item00.png").read_bytes()==(folder/"item00.png").read_bytes()
+    finally:
+        peer.terminate()
+        peer.wait(timeout=3)
+    xdo("windowfocus",str(state["dialogs"][0]["id"]))
     control("detach")
     wait_for(window, path, lambda s: len(s["dialogs"]) == 2)
 
@@ -150,7 +198,17 @@ def check_wayland(window, path, root):
     click("split")
     wait_for(window, path, lambda s: s["panes"] == 2)
     click("thunar-7")
-    wait_for(window, path, lambda s: "beach.jpg" in s["rows"][0])
+    state=wait_for(window, path, lambda s: "beach.jpg" in s["rows"][0])
+    # Cross the split, leave a folder before its hover delay and decline the drop.
+    other="pane-"+str(1-state["active"])
+    for op,name in [("move","thunar-7"),("press","thunar-7"),("move","other-0"),("move",other)]:
+        x,y,w,h=state["controls"][name]
+        send(op,x=x+w//2+2,y=y+h//2+25)
+    time.sleep(.9)
+    send("release",x=x+w//2+2,y=y+h//2+25)
+    wait_for(window,path,lambda s:"file-Drop(Move)" in s["controls"])
+    click("file-Dismiss")
+    assert not (path.parent/"Local #1/beach.jpg").exists()
     click("split")
     wait_for(window, path, lambda s: "Photos" in s["rows"][0] and s["panes"] == 1)
     click("search")
@@ -179,10 +237,47 @@ def check_wayland(window, path, root):
     click("file")
     click("file-Undo")
     wait_for(window, path, lambda s: not (folder / "1").exists() and s["rows"][0] == "Photos")
+    click("thunar-8")
+    wait_for(window,path,lambda s:s["selected"]==1)
+    click("file")
+    click("file-Copy(false)")
+    # Check both wire formats from an independent Wayland client.
+    send("press", output="HEADLESS-2", x=20, y=20, width=534, height=400)
+    send("button", output="HEADLESS-2", state=0)
+    peer_state = root / "status.json"
+    wait_for(window, peer_state, lambda s: s["selection"] and
+             "text/uri-list" in s["offers"][str(s["selection"])])
+    for mime,prefix in [("text/uri-list",""),("x-special/gnome-copied-files","copy\n")]:
+        send("receive",mime=mime)
+        result=wait_for(window,peer_state,lambda s:s["received_mime"]==mime)
+        assert result["received_text"].rstrip()==prefix+(folder/"item00.png").as_uri()
+    click("thunar-7")
+    wait_for(window,path,lambda s:s["path"].endswith("/Photos"))
+    click("file")
+    click("file-Paste(false)")
+    wait_for(window,path,lambda s:(folder/"Photos/item00.png").is_file() and "item00.png" in s["rows"])
+    click("file")
+    click("file-Trash")
+    wait_for(window,path,lambda s:not (folder/"Photos/item00.png").exists())
+    click("file")
+    click("file-Bin")
+    click("file-Restore(0)")
+    wait_for(window,path,lambda s:(folder/"Photos/item00.png").exists() and "file-Dismiss" in s["controls"])
+    click("file-Dismiss")
+    key(105)
+    wait_for(window,path,lambda s:s["path"]==str(folder))
+    state=wait_for(window,path,lambda s:"thunar-9" in s["controls"])
+    for op,name in [("move","thunar-9"),("press","thunar-9"),("move","thunar-7"),("release","thunar-7")]:
+        x,y,w,h=state["controls"][name]
+        send(op,x=x+w//2+2,y=y+h//2+25)
+    click("file-Drop(Link)")
+    wait_for(window,path,lambda s:(folder/"Photos/item01").is_symlink())
     click("root")
     wait_for(window, path, lambda s: s["path"] == "/")
     click("detach")
     wait_for(window, path, lambda s: len(s["windows"]) == 2)
+    time.sleep(.7)
+    wait_for(window, path, lambda s: len(s["windows"]) == 2 and all(w["scale"] for w in s["windows"]))
 
 
 def run(home, children):
@@ -203,7 +298,7 @@ def run(home, children):
         b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">2I5B", 1, 1, 8, 6, 0, 0, 0))
         + chunk(b"IDAT", zlib.compress(b"\0\xff\x33\x22\xff")) + chunk(b"IEND", b""))
     status = home / "status"
-    args = [binary, "--duration", "55", "--status-file", status, folder.as_uri()]
+    args = [binary, "--duration", "85", "--status-file", status, folder.as_uri()]
     env = dict(os.environ, HOME=str(home), XDG_CONFIG_HOME=str(home / "config"),
                XDG_CACHE_HOME=str(home / "cache"), XDG_DATA_HOME=str(home / "data"))
     data = json.loads(sp.check_output([binary, "--list", folder.as_uri()], env=env))

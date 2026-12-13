@@ -327,7 +327,46 @@ impl OutputSurfaces {
         let spacer = Label::new("");
         spacer.widget().set_size_request(1, PANEL_HEIGHT)?;
         add(&icons, OwnedWidget::new(spacer.clone()), false)?;
-        add(&icons, OwnedWidget::new(files.clone()), false)?;
+        let desktop_row = WidgetBox::new(BoxOrientation::Horizontal, MARGIN);
+        if matches!(app.role, "session" | "desktop") {
+            let places = WidgetBox::new(BoxOrientation::Vertical, SPACING);
+            for place in hex_toolkit::hex_desktop::shortcuts::Shortcut::ALL {
+                let (key, title, icon_name) = place.info();
+                let button = Button::new(title);
+                let widget = button.widget();
+                widget.set_name(Some(&format!("desktop-place-{key}")))?;
+                widget.get_style_context()?.add_class("desktop-place")?;
+                widget.set_size_request(96, 82)?;
+                settings_access::name(widget, title)?;
+                let icon = Image::new_from_icon_name(
+                    Some(icon_name),
+                    hex_toolkit::icon_set::IconSize::DIALOG,
+                    Rc::new(app.runtime.window_environment().icon_theme()),
+                )?;
+                icon.set_pixel_size(48)?;
+                button.set_image(Some(&icon))?;
+                button.set_always_show_image(true)?;
+                button.set_image_position(hex_toolkit::ButtonImagePosition::Top)?;
+                let weak = Rc::downgrade(app);
+                button.connect_clicked(move |_| {
+                    if let Some(app) = weak.upgrade() {
+                        let result =
+                            if place == hex_toolkit::hex_desktop::shortcuts::Shortcut::Settings {
+                                app.settings_manager()
+                            } else {
+                                place.open().map_err(Into::into)
+                            };
+                        if let Err(error) = result {
+                            app.error_dialog(&error.to_string());
+                        }
+                    }
+                })?;
+                add(&places, OwnedWidget::new(button), false)?;
+            }
+            add(&desktop_row, OwnedWidget::new(places), false)?;
+        }
+        add(&desktop_row, OwnedWidget::new(files.clone()), true)?;
+        add(&icons, OwnedWidget::new(desktop_row), true)?;
         let desktop = if matches!(app.role, "session" | "desktop") {
             Some(surface(
                 app,
@@ -1192,6 +1231,7 @@ impl App {
 const MAX_DIALOG_STATUS_WIDGETS: usize = 256;
 
 pub(super) fn dialog_status(window: &Window) -> serde_json::Value {
+    let file_browser = window.widget().get_name().as_ref() == "hexface-thunar-browser";
     let mut pending = vec![OwnedWidget::new(window.clone())];
     let mut widgets = Vec::new();
     while let Some(widget) = pending.pop() {
@@ -1286,7 +1326,9 @@ pub(super) fn dialog_status(window: &Window) -> serde_json::Value {
         widgets.push(state);
         // Buttons already report their label and icon. Keep their internal
         // presentation widgets out of the bounded dialog inventory.
-        if w.get_name().starts_with("finder-") && widget.downcast_ref::<Button>().is_some() {
+        if (file_browser || w.get_name().starts_with("finder-"))
+            && widget.downcast_ref::<Button>().is_some()
+        {
             continue;
         }
         if let Ok(children) = widget.all_children() {
@@ -1416,7 +1458,8 @@ fn paint_panel_grid(app: &Rc<App>, grid: &Grid) -> Result<()> {
         let Some(parent) = draw.widget.get_window() else {
             return false;
         };
-        for child in grid.snapshot().children {
+        // HexTk prepends new children. Paint the background before the controls.
+        for child in grid.snapshot().children.into_iter().rev() {
             let widget = child.widget;
             if !widget.is_drawable()
                 || widget.get_has_window()

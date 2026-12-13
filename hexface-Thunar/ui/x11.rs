@@ -108,10 +108,10 @@ fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View
                 .widget()
                 .get_style_context()?
                 .add_provider(std::sync::Arc::new(crate::css::CssStylesheet::parse(
-                    "button { background-color: #ffffff; color: #192d45; border-radius: 0; }
-                 button.toolbar { background-color: #eaf0f7; }
-                 button.tabs { background-color: #f2dfec; }
-                 button.chosen { background-color: #c2daf8; }
+                    "button { background-color: #ffffff; color: #192d45; border: 0px solid transparent; padding: 3px 8px; border-radius: 0; }
+                 button.toolbar { background-color: #f4f6f9; }
+                 button.tabs { background-color: #fafbfc; }
+                 button.chosen { background-color: #dce9fa; color: #173f77; }
                  button:hover { background-color: #d6e6fa; }",
                     650,
                 )?));
@@ -189,6 +189,8 @@ fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View
                 && old.label == c.label
                 && old.active == c.active
                 && old.icon == c.icon
+                && old.inline_icon == c.inline_icon
+                && old.toolbar == c.toolbar
                 && match (&old.preview, &c.preview) {
                     (None, None) => true,
                     (Some((a, left)), Some((b, right))) => {
@@ -202,10 +204,11 @@ fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View
         let b = &slot.button;
         let widget = b.widget();
         widget.set_name(Some(&c.name))?;
-        let max = (w.saturating_sub(20) / 8).max(1) as usize;
+        let padding = if c.inline_icon.is_some() { 46 } else { 20 };
+        let max = (w.saturating_sub(padding) / 8).max(1) as usize;
         let style = widget.get_style_context()?;
         for (class, on) in [
-            ("toolbar", y < 125 || c.name.starts_with("place-")),
+            ("toolbar", c.tinted()),
             ("tabs", y == 0),
             ("chosen", c.active),
         ] {
@@ -220,7 +223,7 @@ fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View
             label = label.chars().take(max - 1).collect();
             label.push('…')
         }
-        widget.set_tooltip_text(Some(&c.label))?;
+        widget.set_tooltip_text((label != c.label).then_some(c.label.as_str()))?;
         if let Some((edge, pixels)) = &c.preview {
             let image = crate::Image::new_from_scaled_pixels(
                 pixels.clone(),
@@ -239,20 +242,32 @@ fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View
             b.set_image(Some(&image))?;
             b.set_always_show_image(true)?;
             b.set_image_position(crate::ButtonImagePosition::Top)?;
-        } else if slot.previous.as_ref().is_some_and(|old| old.icon.is_some()) {
+        } else if let Some(name) = c.inline_icon {
+            let image = crate::Image::new_from_icon_name(
+                Some(name),
+                crate::icon_set::IconSize::DIALOG,
+                Rc::new(app.runtime.window_environment().icon_theme()),
+            )?;
+            image.set_pixel_size(18)?;
+            b.set_image(Some(&image))?;
+            b.set_always_show_image(true)?;
+            b.set_image_position(crate::ButtonImagePosition::Left)?;
+        } else if slot.previous.as_ref().is_some_and(|old| {
+            old.icon.is_some() || old.inline_icon.is_some() || old.preview.is_some()
+        }) {
             b.set_image(None)?
         }
+        if c.inline_icon.is_some() {
+            label.insert(0, ' ');
+        }
         b.set_label(label)?;
-        b.set_xalign(if c.icon.is_none() && y >= 125 {
+        b.set_xalign(if c.icon.is_none() && !c.toolbar && y > 0 {
             0.0
         } else {
             0.5
         })?;
         settings_access::name(&widget, &c.label)?;
-        widget.set_size_request(
-            w.saturating_sub(1).max(1) as i32,
-            h.saturating_sub(1).max(1) as i32,
-        )?;
+        widget.set_size_request(w.max(1) as i32, h.max(1) as i32)?;
         fixed.move_child(slot.id, x as i32, y as i32)?;
         widget.show_all()?;
         slot.previous = Some(c);
@@ -262,6 +277,14 @@ fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View
 pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
     let fixed = Fixed::new();
     let window = Window::with_environment(&app.runtime.window_environment())?;
+    let background = std::sync::Arc::new(crate::css::CssStylesheet::parse(
+        "window, fixed { background-color: #ffffff; }",
+        650,
+    )?);
+    for widget in [window.widget(), fixed.widget()] {
+        widget.get_style_context()?.add_provider(background.clone());
+    }
+    window.widget().set_name(Some("hexface-thunar-browser"))?;
     window.set_title(Some("Hexface Thunar"))?;
     let [width, height] = view.initial_size;
     window.set_default_size(width as i32, height as i32)?;

@@ -6,17 +6,34 @@
 extern crate hexface as hex_toolkit;
 
 use hexface::session_host as desktop;
+mod scaling;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let mut session_arguments = std::env::args_os()
-        .skip(1)
-        .map(|arg| arg.into_string().map_err(|_| "Arguments must be UTF-8"))
-        .collect::<Result<Vec<_>, _>>()?;
     let alias = std::env::args_os().next().and_then(|p| {
         std::path::Path::new(&p)
             .file_name()
             .map(|s| s.to_string_lossy().into_owned())
     });
+    // The release bundle shares one Rust image across the desktop entry points.
+    // Keep OS strings intact until the file manager has parsed local paths.
+    match alias.as_deref() {
+        Some("hextk-display-scaling") => return scaling::main(),
+        Some("hexface-thunar") => return desktop::thunar::command(std::env::args_os().skip(1)),
+        Some("hex-desktop") => return hexface::hex_desktop::command(std::env::args().skip(1)),
+        Some("hex-desktop-settings") => {
+            return hexface::hex_desktop::preferences_ui::command(std::env::args().skip(1));
+        }
+        Some("hex-power-manager-settings") => return desktop::power_settings::command("power"),
+        Some("hex-screensaver-settings") => return desktop::power_settings::command("saver"),
+        _ => (),
+    }
+    let mut session_arguments = std::env::args_os()
+        .skip(1)
+        .map(|arg| arg.into_string().map_err(|_| "Arguments must be UTF-8"))
+        .collect::<Result<Vec<_>, _>>()?;
+    if session_arguments.as_slice() == ["--show-trash"] {
+        return desktop::thunar::show_trash();
+    }
     if alias.as_deref() == Some("hexface-notifications") {
         return desktop::notification_service::command(session_arguments);
     }

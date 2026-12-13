@@ -8,7 +8,7 @@ extern crate hexface as hex_toolkit;
 #[path = "../../display_scaling/controller.rs"]
 mod controller;
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+pub(crate) fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
     let display = args
         .windows(2)

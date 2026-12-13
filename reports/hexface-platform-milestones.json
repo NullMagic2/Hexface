@@ -548,10 +548,10 @@
     },
     "tools/run_hexface_demo.py": {
       "path": "tools/run_hexface_demo.py",
-      "sha256": "10bfa636b738e41949849fb6e6d0bef96cb2fe26dbdf9be2c9a4aa7064d54993",
+      "sha256": "d82fe805e0d37c44cbd9074042d81980ba22979d0d71f250bc9c520ee612dfbd",
       "anchors": [
         {
-          "line": 55,
+          "line": 61,
           "text": "def worker(root, display, duration):"
         }
       ]
@@ -584,14 +584,14 @@
     },
     "hex-desktop/wayland_interaction.rs": {
       "path": "hex-desktop/wayland_interaction.rs",
-      "sha256": "3b23c9b0544537434575670e2edac0e96815df1d50b659c5e695e382e571700c",
+      "sha256": "aed19d37857c83ca9f8a4110402d7ece65f42b8c36a4b3527a1556eefcfb9abd",
       "anchors": [
         {
-          "line": 187,
+          "line": 188,
           "text": "pub fn configure(&mut self, client: &Client, ticket: &Configure) -> Result<()> {"
         },
         {
-          "line": 207,
+          "line": 208,
           "text": "pub fn observations("
         }
       ]

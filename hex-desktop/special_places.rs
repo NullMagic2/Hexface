@@ -180,9 +180,9 @@ pub fn items(home: &Path, state: Trash) -> Vec<Item> {
         (home, "Home", Kind::Home, "user-home", "home"),
         (
             Path::new("/"),
-            "File System",
+            "Computer",
             Kind::Filesystem,
-            "drive-harddisk",
+            "computer",
             "filesystem",
         ),
     ] {
@@ -269,5 +269,20 @@ pub fn scan(home: &Path, data: &Path, devices: &[super::devices::Device]) -> Vec
     let remote = DesktopBusConnection::connect_session()
         .map_err(bad)
         .and_then(|mut b| query(&mut b));
-    items(home, qualify(count, remote))
+    let mut places = items(home, qualify(count, remote));
+    use super::shortcuts::Shortcut;
+    for shortcut in [Shortcut::Documents, Shortcut::Settings] {
+        let (key, name, icon) = shortcut.info();
+        let mut item = icon_metadata::special(
+            format!("hexface-place:{key}"),
+            name,
+            Kind::Shortcut(shortcut),
+            icon,
+            None,
+        );
+        item.identity = Some(key.into());
+        item.directory = false;
+        places.push(item);
+    }
+    places
 }

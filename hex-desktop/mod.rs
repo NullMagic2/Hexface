@@ -146,4 +146,5 @@ pub mod clipboard;
 pub mod transfers;
 
 pub mod devices;
+pub mod shortcuts;
 pub mod special_places;

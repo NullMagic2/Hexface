@@ -34,8 +34,14 @@ def verify_build():
         raise RuntimeError("Build receipt predates SDK source validation; run tools/build_hexface.py once")
     if digest(Path(receipt["sdk_checksum_manifest"])) != receipt["sdk_checksum_manifest_sha256"]:
         raise RuntimeError("Installed SDK source changed; rebuild with tools/build_hexface.py")
+    checked = {}
     for name, expected in receipt["binaries"].items():
-        if digest(BUILD / name) != expected:
+        binary = BUILD / name
+        st = binary.stat()
+        key = st.st_dev, st.st_ino
+        if key not in checked:
+            checked[key] = digest(binary)
+        if checked[key] != expected:
             raise RuntimeError("Binaries changed; rebuild with tools/build_hexface.py")
     if (digest(Path(receipt["sdk_manifest"])) != receipt["sdk_manifest_sha256"]
             or digest(ROOT / "Cargo.lock") != receipt["cargo_lock_sha256"]):
@@ -93,12 +99,15 @@ def worker(root, display, duration):
 
 
 def main():
+    global BUILD, PROGRAM
     parser = argparse.ArgumentParser(description="Run the Rust Hexface desktop in an isolated development display.")
     parser.add_argument("--duration", type=int, default=60, help="demo lifetime in seconds (default 60)")
     parser.add_argument("--verano", choices=("ocaso", "brisa", "mango"), default="ocaso",
                         help="Verano wallpaper and panel palette (default ocaso)")
     parser.add_argument("--software", action="store_true", help="render with Mesa Lavapipe in the isolated demo")
     parser.add_argument("--headless", action="store_true", help="use Xvfb instead of a visible Xephyr window")
+    parser.add_argument("--bundle", action="store_true", help="run the release published by build.sh")
+    parser.add_argument("--worker-build", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--build", action="store_true", help="build against the installed SDK first")
     parser.add_argument("--worker-root", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--worker-display", help=argparse.SUPPRESS)
@@ -106,8 +115,16 @@ def main():
     if not 1 <= args.duration <= MAX_DURATION:
         parser.error(f"duration must be 1–{MAX_DURATION} seconds")
     if args.worker_root is not None:
+        if args.worker_build:
+            BUILD = args.worker_build
+            PROGRAM = BUILD / "hextk-desktop-session"
         return worker(args.worker_root, args.worker_display, args.duration)
-    if args.build:
+    if args.bundle:
+        if args.build:
+            subprocess.run([str(ROOT / "build.sh")], cwd=ROOT, check=True)
+        BUILD = (BUILD.parent / "bundle/current").resolve(strict=True)
+        PROGRAM = BUILD / "hextk-desktop-session"
+    elif args.build:
         build_env = dict(os.environ, PATH="/usr/bin:/bin")
         subprocess.run(["/usr/bin/python3", str(ROOT / "tools/build_hexface.py")],
                        cwd=ROOT, env=build_env, check=True)
@@ -152,6 +169,7 @@ def main():
                 print(f"Running {PROGRAM} on private {display} for {args.duration}s", flush=True)
                 session = subprocess.Popen(["/usr/bin/dbus-run-session", "--", "/usr/bin/python3", str(Path(__file__).resolve()),
                                             "--worker-root", str(root), "--worker-display", display,
+                                            "--worker-build", str(BUILD),
                                             "--duration", str(args.duration)], env=env, start_new_session=True)
                 return session.wait(timeout=args.duration + EXIT_GRACE * 3)
         finally:

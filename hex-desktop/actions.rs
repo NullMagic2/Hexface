@@ -103,6 +103,7 @@ enum Request {
     Launcher(u64, String, super::launcher::Operation, Option<[f64; 2]>),
     Application(u64, u64, ApplicationEntry, u32),
     Preferences(u64),
+    Shortcut(u64, super::shortcuts::Shortcut),
     WindowMenu(
         u64,
         std::sync::Arc<super::window_menu::Scene>,
@@ -130,6 +131,7 @@ impl Request {
             | Self::FileOperation(g, _, _, _, _)
             | Self::Launcher(g, _, _, _)
             | Self::Command(g, _)
+            | Self::Shortcut(g, _)
             | Self::Preferences(g)
             | Self::Application(g, _, _, _)
             | Self::WindowMenu(g, _, _, _)
@@ -3677,6 +3679,17 @@ impl Actions {
                         .and_then(|v| v.icons.iter().find(|c| c.item.id.to_string() == ids[0]))
                         .map(|c| c.item.clone());
                     if let Some(item) = item {
+                        if let super::icon_policy::Kind::Shortcut(shortcut) = item.kind {
+                            let open = MenuItem::new_with_label("Open")?;
+                            let q = self.pending.clone();
+                            let g = self.generation;
+                            open.connect_activate(move |_| {
+                                Self::queue(&q, Request::Shortcut(g, shortcut))
+                            });
+                            menu.shell().append(&open)?;
+                            self.items.push(json!({"caption":"Open","enabled":true}));
+                            return Ok(());
+                        }
                         if let Some(device) = item.device {
                             self.media_menu(
                                 &menu,
@@ -4247,7 +4260,7 @@ impl Actions {
             }
             if intent.action == InputAction::Open && self.icon_mode() == 2 && intent.ids.len() == 1
             {
-                if let Some(device) = self
+                let selected = self
                     .views
                     .iter()
                     .find(|v| v.output == output)
@@ -4255,9 +4268,21 @@ impl Actions {
                         v.icons
                             .iter()
                             .find(|c| c.item.id.to_string() == intent.ids[0])
-                    })
-                    .and_then(|c| c.item.device.clone())
-                {
+                    });
+                use super::{icon_policy::Kind, shortcuts::Shortcut};
+                let shortcut = match selected.map(|c| &c.item.kind) {
+                    Some(Kind::Shortcut(s)) => Some(*s),
+                    Some(Kind::Trash) if !self.file_caps.available() => Some(Shortcut::Trash),
+                    Some(Kind::Filesystem) if !self.file_caps.available() => {
+                        Some(Shortcut::Computer)
+                    }
+                    _ => None,
+                };
+                if let Some(shortcut) = shortcut {
+                    Self::queue(&self.pending, Request::Shortcut(self.generation, shortcut));
+                    continue;
+                }
+                if let Some(device) = selected.and_then(|c| c.item.device.clone()) {
                     Self::queue(
                         &self.pending,
                         Request::Media(
@@ -4550,6 +4575,7 @@ impl Actions {
                         commands.push(action);
                         Ok(())
                     }
+                    Request::Shortcut(_, shortcut) => Ok(shortcut.open()?),
                     Request::Preferences(_) => {
                         let binary = std::env::current_exe()?
                             .parent()

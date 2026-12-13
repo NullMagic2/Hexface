@@ -52,7 +52,23 @@ pub fn command(args: impl Iterator<Item = OsString>) -> Result<()> {
         );
         return Ok(());
     }
-    host::launch(opts)
+    host::launch(opts, false)
+}
+
+/// Open the native trash browser with its restore and empty actions.
+pub fn show_trash() -> Result<()> {
+    let home = std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .ok_or("No home directory")?;
+    host::launch(
+        hexface_thunar::integration::Options {
+            paths: vec![home],
+            independent: true,
+            window: true,
+            ..Default::default()
+        },
+        true,
+    )
 }
 pub(super) fn run(
     location: String,

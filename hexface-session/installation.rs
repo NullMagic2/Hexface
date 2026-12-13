@@ -435,7 +435,13 @@ impl ManagedSessionInstallation {
             for (path, text) in self.records(backend)? {
                 replace_private_file(&path, text.as_bytes())?;
             }
-            for path in self.commands() {
+            let mut aliases = self.commands();
+            if let Some((scale, companion)) = controller {
+                if identity(companion)? == identity(source)? {
+                    aliases.push(scale.executable_path().to_owned());
+                }
+            }
+            for path in aliases {
                 let temp =
                     path.with_extension(format!("hexface-session-install-{}", std::process::id()));
                 std::fs::hard_link(self.desktop.executable(), &temp)?;

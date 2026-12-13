@@ -8,7 +8,17 @@ pub(super) struct Control {
     pub cmd: Cmd,
     pub active: bool,
     pub icon: Option<bool>,
+    pub inline_icon: Option<&'static str>,
+    pub toolbar: bool,
     pub preview: Option<(u32, std::sync::Arc<crate::image::ImagePixels>)>,
+}
+impl Control {
+    pub(super) fn tinted(&self) -> bool {
+        self.toolbar
+            || self.name.starts_with("place-")
+            || self.name.starts_with("sort-")
+            || self.name == "status"
+    }
 }
 pub(super) fn button(name: &str, label: &str, cmd: Cmd, active: bool) -> Control {
     Control {
@@ -18,6 +28,8 @@ pub(super) fn button(name: &str, label: &str, cmd: Cmd, active: bool) -> Control
         cmd,
         active,
         icon: None,
+        inline_icon: None,
+        toolbar: false,
         preview: None,
     }
 }
@@ -34,6 +46,22 @@ pub(super) fn row(out: &mut Vec<Control>, [x, y, w, h]: [u32; 4], items: Vec<Con
         out.push(item)
     }
 }
+// Keep commands at their natural width on large screens. When space runs
+// short, shrink each allocation proportionally, using shared pixel edges.
+fn strip(out: &mut Vec<Control>, [x, y, w, h]: [u32; 4], items: Vec<Control>) {
+    let width = |c: &Control| (c.label.chars().count().min(21) as u32 * 8 + 28).max(40);
+    let total = items.iter().map(width).sum::<u32>().max(1);
+    let used = w.min(total);
+    let mut offset = 0;
+    for mut item in items {
+        let left = offset * used / total;
+        offset += width(&item);
+        item.bounds = [x + left, y, offset * used / total - left, h];
+        item.toolbar = true;
+        out.push(item);
+    }
+}
+
 fn grid(
     out: &mut Vec<Control>,
     pane: &mut Pane,
@@ -112,11 +140,15 @@ fn grid(
                 } else {
                     format!("{name}-{f:?}")
                 };
-                row(
-                    out,
-                    [left, top, width, cell_h],
-                    vec![button(&id, &f.value(e), cmd.clone(), selected)],
-                );
+                let mut cell = button(&id, &f.value(e), cmd.clone(), selected);
+                if f == Field::Name && width >= 80 {
+                    cell.inline_icon = Some(if e.directory {
+                        "folder"
+                    } else {
+                        "text-x-generic"
+                    });
+                }
+                row(out, [left, top, width, cell_h], vec![cell]);
             }
         } else {
             let label = if l.mode == Mode::Icons {
@@ -197,7 +229,7 @@ impl View {
         if n > start + count {
             tabs.push(button("tabs-next", "›", Cmd::Tab(start + count), false))
         }
-        row(&mut out, [0, 0, w, 31], tabs);
+        let header = 38;
         let mut nav = vec![];
         for (i, (label, cmd)) in [
             ("Back", Cmd::Nav(Action::Back)),
@@ -222,7 +254,8 @@ impl View {
                 i == 4 && p.hidden,
             ))
         }
-        nav.extend([
+        let mut paging = nav.split_off(4);
+        tabs.extend([
             button(
                 "split",
                 "Split",
@@ -252,7 +285,7 @@ impl View {
                 p.query.is_some(),
             ),
         ]);
-        row(&mut out, [0, 31, w, 31], nav);
+        strip(&mut out, [0, 0, w, header], tabs);
         if let Some(ed) = &self.editor {
             let label = match ed.kind {
                 Edit::File(form) => form.label(),
@@ -278,7 +311,7 @@ impl View {
             let text = format!("{before}│{after}");
             row(
                 &mut out,
-                [0, 62, space, 32],
+                [0, header, space, header],
                 vec![button(
                     "editor",
                     &format!("{label}   {text}"),
@@ -294,17 +327,20 @@ impl View {
                 button("go", "OK", Cmd::Accept, false),
                 button("cancel", "Cancel", Cmd::Cancel, false),
             ]);
-            row(&mut out, [space, 62, 220.min(w), 32], actions);
+            row(&mut out, [space, header, 220.min(w), header], actions);
         } else {
             let paths = crumbs(&p.path);
-            let mut bar = vec![button(
+            let mut bar = nav;
+            bar.push(button(
                 "location",
                 "Edit path",
                 Cmd::Start(Edit::Location),
                 false,
-            )];
+            ));
             let end = paths.len().saturating_sub(self.crumb_offset).max(1);
-            let first = end.saturating_sub((w / 128).max(1) as usize).max(1);
+            let first = end
+                .saturating_sub((w.saturating_sub(400) / 128).max(1) as usize)
+                .max(1);
             bar.push(button("root", "/", Cmd::Open("/".into()), false));
             if first > 1 || self.crumb_offset > 0 {
                 bar.push(button("overflow", "…", Cmd::Crumbs, false))
@@ -317,7 +353,7 @@ impl View {
                     path == &p.path,
                 ))
             }
-            row(&mut out, [0, 62, w, 32], bar);
+            strip(&mut out, [0, header, w, header], bar);
         }
         let l = &p.layout;
         let mut tools = vec![];
@@ -395,9 +431,11 @@ impl View {
                 ),
             ]);
         }
-        row(&mut out, [0, 94, w, 31], tools);
-        let top = 125;
-        let height = h.saturating_sub(157);
+        let top = header * 2;
+        let footer = 34;
+        let height = h.saturating_sub(top + footer + 32);
+        tools.append(&mut paging);
+        strip(&mut out, [0, top + height, w, footer], tools);
         let sidebar = if self.side == 0 {
             0
         } else {
@@ -512,16 +550,20 @@ impl View {
                         vec![button(&format!("extra-{i}"), label, c, false)],
                     )
                 }
-                row(
-                    &mut out,
-                    [0, y, width, 32],
-                    vec![button(
-                        &format!("place-{i}"),
-                        &label,
-                        Cmd::Open(path.clone()),
-                        path == &p.path,
-                    )],
-                )
+                let mut place = button(
+                    &format!("place-{i}"),
+                    &label,
+                    Cmd::Open(path.clone()),
+                    path == &p.path,
+                );
+                place.inline_icon = Some(match label.as_str() {
+                    "Home" => "user-home",
+                    "File system" => "computer",
+                    "Desktop" => "user-desktop",
+                    _ if label.starts_with("Drive") => "drive-harddisk",
+                    _ => "folder",
+                });
+                row(&mut out, [0, y, width, 32], vec![place])
             }
             if len > cap {
                 row(

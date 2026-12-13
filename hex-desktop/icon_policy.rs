@@ -12,6 +12,7 @@ pub enum Kind {
     },
     Home,
     Filesystem,
+    Shortcut(super::shortcuts::Shortcut),
     Trash,
     Volume {
         class: Option<String>,
@@ -65,6 +66,7 @@ impl Visibility {
             Kind::Home => self.home,
             Kind::Filesystem => self.filesystem,
             Kind::Trash => self.trash,
+            Kind::Shortcut(_) => true,
             Kind::Volume { class, removable } => {
                 self.removable
                     && match class.as_deref() {

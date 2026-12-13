@@ -406,7 +406,7 @@
     },
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "541f4ed9dc71b3d8566c770a6ec916ea8224283ec8a88f0356de3621233043a5",
+      "sha256": "a8f9fccd6a57e5b755d9e34d7f69c75ba053e416035bf7080c0034ce490fa177",
       "anchors": [
         {
           "text": "pub(super) struct OutputSurfaces",
@@ -414,39 +414,39 @@
         },
         {
           "text": "surface.refresh_launchers(self)?",
-          "line": 1089
+          "line": 1128
         },
         {
           "text": "self.extensions.borrow_mut().refresh(self, &bindings)?;",
-          "line": 1057
+          "line": 1096
         },
         {
           "text": "fn refresh_visibility(",
-          "line": 556
+          "line": 595
         },
         {
           "text": "fn paint_panel_grid(",
-          "line": 1409
+          "line": 1451
         },
         {
           "text": "let child = plugins::separator_widget(",
-          "line": 876
+          "line": 915
         },
         {
           "text": "let binding_changed = self.resource_epoch.bind(binding)?;",
-          "line": 467
+          "line": 506
         },
         {
           "text": "self.refresh_item_preview()?;",
-          "line": 1112
+          "line": 1151
         },
         {
           "text": "self.tray_view.detach_roots()?;",
-          "line": 780
+          "line": 819
         },
         {
           "text": "pub(super) fn dialog_status(",
-          "line": 1194
+          "line": 1233
         }
       ]
     },
@@ -1904,27 +1904,27 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "1eec51a88b8a5de703c5ada1078d8c91b32f9d4ffa3b5cce93af9260b101149d",
+      "sha256": "e177516e77c0cc0c3fb9d04b687875f14ea491e6e692def147e109eb9cd2458e",
       "anchors": [
         {
           "text": "if app.restart.get()",
-          "line": 792
+          "line": 794
         },
         {
           "text": "if role == \"settings-daemon\"",
-          "line": 372
+          "line": 374
         },
         {
           "text": "fn dialog(",
-          "line": 887
+          "line": 889
         },
         {
           "text": "\"--wm-session\" =>",
-          "line": 272
+          "line": 274
         },
         {
           "text": "connect_query_end",
-          "line": 636
+          "line": 638
         },
         {
           "text": "fn matches_status_role(",
@@ -1932,14 +1932,14 @@
         },
         {
           "text": "fn refresh_color_policy(",
-          "line": 828
+          "line": 830
         },
         {
           "text": "let notifications = notifications::NotificationHost::new(role, activation)?;",
-          "line": 513
+          "line": 515
         },
         {
-          "line": 815,
+          "line": 817,
           "text": "async fn sync_dialog_display(&self) -> Result<()> {"
         }
       ]
@@ -6579,7 +6579,7 @@
     },
     "apps/hexface/src/scaling.rs": {
       "path": "apps/hexface/src/scaling.rs",
-      "sha256": "61bae1aea5b090b46f0b3583b7bd4adcfdb5eb31b3508c9854347202422b3115",
+      "sha256": "02dba5c7fd7e13d2b425881056a5036de05280520a5e8f2667cb7a7f0e8b05ad",
       "anchors": [
         {
           "text": "\"display-scaling\"",
@@ -7370,7 +7370,7 @@
     },
     "reports/hexface-session-milestones.json": {
       "path": "reports/hexface-session-milestones.json",
-      "sha256": "e2c7d7379f5ac20eea2f731926cc14e5fb58823af76bed4c333f8fff07ddad8e",
+      "sha256": "d6afdc14c31049d364b6d46e4d1d23426f4f79e171fab995da570a2e9dd92e97",
       "anchors": [
         {
           "text": "\"id\": \"SM01\"",
@@ -7940,7 +7940,7 @@
     },
     "reports/hex-desktop-milestones.json": {
       "path": "reports/hex-desktop-milestones.json",
-      "sha256": "38beff0e8c355487f6aed34e9f85fae6d55bbc91e9e89dfba6569bc3bf62709d",
+      "sha256": "cdf864902657904749b7c15f510892bfc72fdd7c4dd2c6fd14d5b9466edaa9ca",
       "anchors": [
         {
           "text": "\"scope\":",
@@ -8063,7 +8063,7 @@
     },
     "reports/hex-appfinder-milestones.json": {
       "path": "reports/hex-appfinder-milestones.json",
-      "sha256": "20b09f75cbdf851bfab8fde5be6db31c5490541700079e7c37cc9e6c249193b3",
+      "sha256": "9d2c29ef5d1e0c3fd8051b8123da1b3dc28bc5d0b738c43b46053c6ab9aadfb8",
       "anchors": [
         {
           "text": "\"desktop_name\": \"hex-appfinder\",",
@@ -8334,7 +8334,7 @@
     },
     "reports/hexface-notifications-milestones.json": {
       "path": "reports/hexface-notifications-milestones.json",
-      "sha256": "00875943f9dd013f498d11439247f69f0afd81ee12d7386bd64c446f03d3fd2b",
+      "sha256": "b4784fa7a96b66cd88c7cdc683ca8ab231aa6020e9c7aae1fb721805814f6411",
       "anchors": [
         {
           "text": "\"desktop_name\": \"hexface-notifications\",",
@@ -9663,17 +9663,17 @@
     },
     "hexface-Thunar/ui/x11.rs": {
       "path": "hexface-Thunar/ui/x11.rs",
-      "sha256": "041bc11de8a9838ffa6e9fbc57d376a6b01f794c1154fc7ac62c850b86fe8840",
+      "sha256": "75ed58603cb785ce7edeb801346ec2ed9e785e9d3d7ebe6498f59b854ef5659a",
       "anchors": [
         {
-          "line": 262,
+          "line": 277,
           "text": "pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {"
         }
       ]
     },
     "hexface-Thunar/ui/mod.rs": {
       "path": "hexface-Thunar/ui/mod.rs",
-      "sha256": "64d71c7620a66fe769f10fdf61766b014f3d55f1b2d1e994174d12f386815cac",
+      "sha256": "a7fa06f97e305198c403f229b94c19a5d98424825928ee46e0168857be7d2918",
       "anchors": [
         {
           "line": 27,
@@ -9683,10 +9683,10 @@
     },
     "hexface-Thunar/ui/wayland.rs": {
       "path": "hexface-Thunar/ui/wayland.rs",
-      "sha256": "462d72f5242bdf11912940eeb62608893a64216d80eef0af3cfb4ad898a11153",
+      "sha256": "a5acd23c0a36917109028a79c8951befac9a994465a99c201ad00c94fe7a1355",
       "anchors": [
         {
-          "line": 302,
+          "line": 297,
           "text": "pub(super) fn run(view: View, duration: Option<u64>, status: Option<PathBuf>) -> Result<()> {"
         }
       ]
@@ -9723,10 +9723,10 @@
     },
     "hexface-Thunar/ui/scene.rs": {
       "path": "hexface-Thunar/ui/scene.rs",
-      "sha256": "139a2677bca166d08756345aa1e6d854bc6aa687aac21a84057372446ebee5dd",
+      "sha256": "7ffcd81db7f54d8d801b7dd81f24c55880e555fb2d200e4e486130714ee52a17",
       "anchors": [
         {
-          "line": 37,
+          "line": 65,
           "text": "fn grid("
         }
       ]
@@ -19747,7 +19747,7 @@
       "edge_cases": "Eligible drives mount without opening a window. Manual mounts can request authorization. Software always requires approval.",
       "status": "existing",
       "priority": "P1",
-      "rust_plan": "Manage files locally and on writable GIO shares. Check volume identity before removal and transfers. Configure optional handlers per device.",
+      "rust_plan": "M01–M10 cover local and network files, Trash and device handling. The Rust port has a custom HexTk interface. The score excludes visual parity with Xfce Thunar.",
       "rust_refs": [
         {
           "file": "hexface-Thunar/src/lib.rs",

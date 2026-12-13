@@ -1322,7 +1322,7 @@
     },
     "hexface-session/installation.rs": {
       "path": "hexface-session/installation.rs",
-      "sha256": "1c7133cec03615553d3d984107ae45c72b3a30a315d1c702094c468a3a08b68a",
+      "sha256": "dd89cca3240ca2acbe7c07d49b59e1a09723df1a84296b8285deaaac897243e6",
       "anchors": [
         {
           "line": 54,
@@ -1934,20 +1934,20 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "1eec51a88b8a5de703c5ada1078d8c91b32f9d4ffa3b5cce93af9260b101149d",
+      "sha256": "e177516e77c0cc0c3fb9d04b687875f14ea491e6e692def147e109eb9cd2458e",
       "anchors": [
         {
-          "line": 683,
+          "line": 685,
           "text": "if let Some(binding) = &app.icon_preference {"
         }
       ]
     },
     "hex-desktop/actions.rs": {
       "path": "hex-desktop/actions.rs",
-      "sha256": "f57beb27e0f9ec281ff2d83023baea098a12076ddf2c5cab3f3ee119d05f2dc0",
+      "sha256": "6779b6a45ca77efecd294a4fca090b051689b8005df73af678e3b02a8c3a8729",
       "anchors": [
         {
-          "line": 815,
+          "line": 817,
           "text": "if let Some(binding) = &self.icon_preference {"
         }
       ]

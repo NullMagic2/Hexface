@@ -47,6 +47,7 @@ const DOUBLE_CLICK: Duration = Duration::from_millis(500);
 enum Command {
     Children(Vec<Row>),
     File(Operation, Vec<Target>),
+    Shortcut(super::shortcuts::Shortcut),
     Copy(Vec<Target>, bool),
     Paste(Target),
     App {
@@ -321,6 +322,13 @@ impl Interaction {
             2 => self
                 .items
                 .iter()
+                // The full settings dashboard still needs a native Wayland frontend.
+                .filter(|i| {
+                    !matches!(
+                        i.kind,
+                        super::icon_policy::Kind::Shortcut(super::shortcuts::Shortcut::Settings)
+                    )
+                })
                 .filter(|i| super::icon_policy::Visibility::default().accepts(&i.kind, i.available))
                 .filter(|i| {
                     i.assigned
@@ -387,6 +395,24 @@ impl Interaction {
                 .map_err(std::io::Error::other)?;
         }
         Ok(())
+    }
+
+    fn shortcut(&self, surface: u32) -> Option<super::shortcuts::Shortcut> {
+        use super::{icon_policy::Kind, shortcuts::Shortcut};
+        if self.icon_mode() != 2 {
+            return None;
+        }
+        let ids = self.views.get(&surface)?.selection.ids();
+        let [id] = ids.as_slice() else {
+            return None;
+        };
+        let item = self.items.iter().find(|i| i.identity_key() == id)?;
+        match item.kind {
+            Kind::Shortcut(Shortcut::Documents) => Some(Shortcut::Documents),
+            Kind::Filesystem if !self.actions.status().available() => Some(Shortcut::Computer),
+            Kind::Trash if !self.actions.status().available() => Some(Shortcut::Trash),
+            _ => None,
+        }
     }
 
     fn targets(&self, surface: u32) -> Result<Vec<Target>> {
@@ -513,6 +539,9 @@ impl Interaction {
 
     fn context_rows(&self, client: &Client, surface: u32, seat: u32) -> Vec<Row> {
         let mut rows = vec![];
+        if let Some(shortcut) = self.shortcut(surface) {
+            return vec![Row::enabled("Open", Command::Shortcut(shortcut))];
+        }
         let targets = self.targets(surface).unwrap_or_default();
         let status = self.actions.status();
         let clipboard = client.data_supported()
@@ -806,6 +835,12 @@ impl Interaction {
             return Err("Native action input belongs to another desktop surface".into());
         }
         match command {
+            Command::Shortcut(shortcut) => {
+                if self.shortcut(surface) != Some(shortcut) {
+                    return Err("Desktop shortcut changed".into());
+                }
+                shortcut.open()?;
+            }
             Command::File(operation, targets) => {
                 let status = self.actions.status();
                 self.serial = self
@@ -1115,6 +1150,8 @@ impl Interaction {
                     self.command(client, surface, Command::Window(top.receipt), receipt)?;
                 }
             }
+        } else if let Some(shortcut) = self.shortcut(surface) {
+            self.command(client, surface, Command::Shortcut(shortcut), receipt)?;
         } else {
             let targets = self.targets(surface)?;
             if !targets.is_empty() {

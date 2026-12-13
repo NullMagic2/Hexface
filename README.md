@@ -74,6 +74,36 @@ clients. Desktop icons support saved-layout matching and legacy import, minimize
 and pointer selection. The detailed milestones track configured activation, keyboard navigation,
 file/device policy and drag-and-drop separately. Live monitor reconciliation and the typed Xfconf channel/migration layer are documented in [hex-desktop](hex-desktop/README.md).
 
+## Compact release
+
+Run `./build.sh` from the Hexface root with Python 3, Cargo and GNU binutils installed.
+It builds offline with the system HexTk package, strips staged copies, then checks
+all 19 commands and a disposable managed installation. A successful build switches
+`target/bundle/current` to the complete release in one operation. Run
+`./build.sh --check` to verify the current files, hard links and SDK receipt.
+
+Twelve desktop commands share one executable through hard links. The three Core
+utilities, power service, screen locker, locker controller and platform inspector
+remain separate. Each command still runs in its own process. System libraries
+remain dynamically linked. Keep the whole directory together and preserve hard
+links when copying it, for example with `cp -a` on Linux.
+
+```sh
+./build.sh
+python3 tools/run_hexface_demo.py --bundle --verano ocaso --duration 600
+```
+
+Rebuild with the same command after a source or SDK change. The launcher pins
+the selected generation for the demo. Older generations stay on disk for running
+sessions. The build leaves system packages, configured login sessions and home
+directories untouched.
+
+The X11 demo provides Computer, Documents, Trash and Settings shortcuts.
+Computer opens the filesystem root with mounted drives in Thunar's sidebar.
+Documents follows the XDG location and creates the default Documents folder on
+first use if needed. Trash opens the recovery view. The full Settings dashboard
+currently requires X11.
+
 ## Session selection
 
 Use a dedicated configuration root when setting up a development installation. For example:

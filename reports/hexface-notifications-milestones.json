@@ -52,31 +52,31 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "1eec51a88b8a5de703c5ada1078d8c91b32f9d4ffa3b5cce93af9260b101149d",
+      "sha256": "e177516e77c0cc0c3fb9d04b687875f14ea491e6e692def147e109eb9cd2458e",
       "anchors": [
         {
           "text": "\"--notifications\" => role = \"notifications\",",
-          "line": 268
+          "line": 270
         },
         {
           "text": "let notifications = notifications::NotificationHost::new(role, activation)?;",
-          "line": 513
+          "line": 515
         },
         {
           "text": "self.notifications.redraw_color()?;",
-          "line": 840
+          "line": 842
         },
         {
           "text": "return Err(\"could not initialize the native X11 display\".into());",
-          "line": 461
+          "line": 463
         },
         {
           "text": "return notification_service::command(args.skip(1).collect());",
-          "line": 181
+          "line": 183
         },
         {
           "text": "&& (notification_service::signals::pending() || app.notifications.finished())",
-          "line": 678
+          "line": 680
         }
       ]
     },
@@ -2215,7 +2215,7 @@
     },
     "hexface-session/installation.rs": {
       "path": "hexface-session/installation.rs",
-      "sha256": "1c7133cec03615553d3d984107ae45c72b3a30a315d1c702094c468a3a08b68a",
+      "sha256": "dd89cca3240ca2acbe7c07d49b59e1a09723df1a84296b8285deaaac897243e6",
       "anchors": [
         {
           "text": "fn notification_records(&self) -> Result<Vec<(PathBuf, String)>, Error> {",
@@ -2225,11 +2225,11 @@
     },
     "apps/hexface/src/main.rs": {
       "path": "apps/hexface/src/main.rs",
-      "sha256": "f32b5ac45e0a029d41d05aed5239358b45b350ac4d18609bfffbcb6f7445bc1f",
+      "sha256": "374baacbce50af8f25ff648de62c31c3e212934cde4196798fc3d1d4d425ffef",
       "anchors": [
         {
           "text": ".is_some_and(|v| v == \"--notification-settings\")",
-          "line": 28
+          "line": 45
         }
       ]
     },

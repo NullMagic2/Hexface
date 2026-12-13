@@ -33,13 +33,20 @@ impl Drop for Registration {
         });
     }
 }
-pub fn launch(o: Options) -> Result<()> {
+pub fn launch(o: Options, trash: bool) -> Result<()> {
     let home = std::env::var_os("HOME")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("/"));
     let request = Request {
         paths: o.paths.clone(),
-        action: if o.bulk { "bulk" } else { "open" }.into(),
+        action: if trash {
+            "bin"
+        } else if o.bulk {
+            "bulk"
+        } else {
+            "open"
+        }
+        .into(),
         token: std::env::var("XDG_ACTIVATION_TOKEN")
             .or_else(|_| std::env::var("DESKTOP_STARTUP_ID"))
             .unwrap_or_default(),

@@ -77,58 +77,7 @@ impl Source {
         let path = if let Some(path) = &self.override_directory {
             path.clone()
         } else {
-            let bytes = match metadata::read(&self.config.join("user-dirs.dirs"), 16 * 1024) {
-                Ok(b) => Some(b),
-                Err(e) if e.kind() == io::ErrorKind::NotFound => None,
-                Err(e) => return Err(e),
-            };
-            let mut selected = None;
-            if let Some(bytes) = bytes {
-                let text =
-                    std::str::from_utf8(&bytes).map_err(|_| bad("XDG user directory UTF-8"))?;
-                for line in text.lines().map(str::trim) {
-                    let Some(value) = line.strip_prefix("XDG_DESKTOP_DIR=") else {
-                        continue;
-                    };
-                    let value = value
-                        .trim()
-                        .strip_prefix('"')
-                        .and_then(|s| s.strip_suffix('"'))
-                        .ok_or_else(|| bad("XDG desktop directory quoting"))?;
-                    let mut decoded = String::new();
-                    let mut chars = value.chars();
-                    while let Some(c) = chars.next() {
-                        if c == '\\' {
-                            let c = chars.next().ok_or_else(|| bad("XDG directory escape"))?;
-                            if !['\\', '"', '$', '`'].contains(&c) {
-                                return Err(bad("Unsupported XDG directory escape"));
-                            }
-                            decoded.push(c);
-                        } else {
-                            decoded.push(c);
-                        }
-                    }
-                    let path = if decoded == "$HOME" || decoded == "${HOME}" {
-                        self.home.clone()
-                    } else if let Some(s) = decoded
-                        .strip_prefix("$HOME/")
-                        .or_else(|| decoded.strip_prefix("${HOME}/"))
-                    {
-                        self.home.join(s)
-                    } else {
-                        PathBuf::from(&decoded)
-                    };
-                    if decoded.contains(['`', '\0'])
-                        || decoded.contains("$(")
-                        || path.as_os_str().len() > 4096
-                        || !path.is_absolute()
-                    {
-                        return Err(bad("Invalid XDG desktop directory"));
-                    }
-                    selected = Some(path);
-                }
-            }
-            selected.unwrap_or_else(|| self.home.join("Desktop"))
+            user_directory(&self.home, &self.config, "XDG_DESKTOP_DIR=", "Desktop")?
         };
         if !path.is_absolute() || path.as_os_str().len() > 4096 {
             return Err(bad("Invalid desktop directory override"));
@@ -136,6 +85,65 @@ impl Source {
         Ok(path)
     }
 }
+pub(super) fn user_directory(
+    home: &Path,
+    config: &Path,
+    key: &str,
+    fallback: &str,
+) -> io::Result<PathBuf> {
+    let bytes = match metadata::read(&config.join("user-dirs.dirs"), 16 * 1024) {
+        Ok(b) => Some(b),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => None,
+        Err(e) => return Err(e),
+    };
+    let mut selected = None;
+    if let Some(bytes) = bytes {
+        let text = std::str::from_utf8(&bytes).map_err(|_| bad("XDG user directory UTF-8"))?;
+        for line in text.lines().map(str::trim) {
+            let Some(value) = line.strip_prefix(key) else {
+                continue;
+            };
+            let value = value
+                .trim()
+                .strip_prefix('"')
+                .and_then(|s| s.strip_suffix('"'))
+                .ok_or_else(|| bad("XDG desktop directory quoting"))?;
+            let mut decoded = String::new();
+            let mut chars = value.chars();
+            while let Some(c) = chars.next() {
+                if c == '\\' {
+                    let c = chars.next().ok_or_else(|| bad("XDG directory escape"))?;
+                    if !['\\', '"', '$', '`'].contains(&c) {
+                        return Err(bad("Unsupported XDG directory escape"));
+                    }
+                    decoded.push(c);
+                } else {
+                    decoded.push(c);
+                }
+            }
+            let path = if decoded == "$HOME" || decoded == "${HOME}" {
+                home.to_owned()
+            } else if let Some(s) = decoded
+                .strip_prefix("$HOME/")
+                .or_else(|| decoded.strip_prefix("${HOME}/"))
+            {
+                home.join(s)
+            } else {
+                PathBuf::from(&decoded)
+            };
+            if decoded.contains(['`', '\0'])
+                || decoded.contains("$(")
+                || path.as_os_str().len() > 4096
+                || !path.is_absolute()
+            {
+                return Err(bad("Invalid XDG desktop directory"));
+            }
+            selected = Some(path);
+        }
+    }
+    Ok(selected.unwrap_or_else(|| home.join(fallback)))
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Event {
     pub kind: &'static str,

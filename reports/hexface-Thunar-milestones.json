@@ -15,7 +15,7 @@
     "testing_counts": false,
     "basis": "Full implementation earns 100%, partial implementation 50% and gaps 0%. Inventory, reuse and tests earn no credit.",
     "denominator": "All 60 goals count equally, including filtered rows.",
-    "scope": "The overview counts U06 as one contract. This report tracks power and locking separately within U06."
+    "scope": "U07 covers the Rust file manager and volume services. M01–M10 score 60 behavior goals. The original GTK window layout is outside that score."
   },
   "desktop_name": "hexface-Thunar",
   "scope": "M01–M10 cover local files, desktop services, bulk rename, volumes, network file operations and removable media preferences.",
@@ -814,18 +814,18 @@
     },
     "hexface-Thunar/ui/x11.rs": {
       "path": "hexface-Thunar/ui/x11.rs",
-      "sha256": "041bc11de8a9838ffa6e9fbc57d376a6b01f794c1154fc7ac62c850b86fe8840",
+      "sha256": "75ed58603cb785ce7edeb801346ec2ed9e785e9d3d7ebe6498f59b854ef5659a",
       "anchors": [
         {
-          "line": 262,
+          "line": 277,
           "text": "pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {"
         },
         {
-          "line": 336,
+          "line": 359,
           "text": "if let Some(child) = view.child() {"
         },
         {
-          "line": 301,
+          "line": 324,
           "text": ".get_clipboard(SelectionTarget::new(\"CLIPBOARD\").ok()?)"
         },
         {
@@ -833,7 +833,7 @@
           "text": "fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View>>) -> Result<()> {"
         },
         {
-          "line": 225,
+          "line": 228,
           "text": "let image = crate::Image::new_from_scaled_pixels("
         },
         {
@@ -841,59 +841,59 @@
           "text": "fn request("
         },
         {
-          "line": 271,
+          "line": 294,
           "text": ".wait_future(window.set_startup_id(Some(&view.token)), NATIVE_TIMEOUT)??;"
         },
         {
-          "line": 251,
+          "line": 269,
           "text": "settings_access::name(&widget, &c.label)?;"
         }
       ]
     },
     "hexface-Thunar/ui/mod.rs": {
       "path": "hexface-Thunar/ui/mod.rs",
-      "sha256": "64d71c7620a66fe769f10fdf61766b014f3d55f1b2d1e994174d12f386815cac",
+      "sha256": "a7fa06f97e305198c403f229b94c19a5d98424825928ee46e0168857be7d2918",
       "anchors": [
         {
           "line": 27,
           "text": "pub fn command(args: impl Iterator<Item = OsString>) -> Result<()> {"
         },
         {
-          "line": 215,
+          "line": 231,
           "text": "fn child(&mut self) -> Option<Self> {"
         },
         {
-          "line": 384,
+          "line": 400,
           "text": "Focus(i) if i < self.work.tab().panes.len() => self.work.tab_mut().active = i,"
         },
         {
-          "line": 472,
+          "line": 488,
           "text": "Complete => {"
         },
         {
-          "line": 406,
+          "line": 422,
           "text": "Crumbs => {"
         },
         {
-          "line": 223,
+          "line": 239,
           "text": "fn refresh_places(&mut self) {"
         },
         {
-          "line": 593,
+          "line": 609,
           "text": "Reorder => l.columns.swap(i, (i + 1) % count),"
         }
       ]
     },
     "hexface-Thunar/ui/wayland.rs": {
       "path": "hexface-Thunar/ui/wayland.rs",
-      "sha256": "462d72f5242bdf11912940eeb62608893a64216d80eef0af3cfb4ad898a11153",
+      "sha256": "a5acd23c0a36917109028a79c8951befac9a994465a99c201ad00c94fe7a1355",
       "anchors": [
         {
-          "line": 302,
+          "line": 297,
           "text": "pub(super) fn run(view: View, duration: Option<u64>, status: Option<PathBuf>) -> Result<()> {"
         },
         {
-          "line": 313,
+          "line": 308,
           "text": "for mut v in create.drain(..) {"
         },
         {
@@ -905,7 +905,7 @@
           "text": "fn paint(&mut self, client: &mut Client, id: u32) -> Result<()> {"
         },
         {
-          "line": 278,
+          "line": 273,
           "text": "crate::hex_desktop::wayland_scene::blit("
         },
         {
@@ -917,7 +917,7 @@
           "text": "fn publish_remaining(&mut self, client: &mut Client, o: exchange::Files) -> io::Result<()> {"
         },
         {
-          "line": 317,
+          "line": 312,
           "text": "let _ = client.activate_toplevel(id, &std::mem::take(&mut v.token));"
         }
       ]
@@ -1016,26 +1016,26 @@
     },
     "hexface-Thunar/ui/scene.rs": {
       "path": "hexface-Thunar/ui/scene.rs",
-      "sha256": "139a2677bca166d08756345aa1e6d854bc6aa687aac21a84057372446ebee5dd",
+      "sha256": "7ffcd81db7f54d8d801b7dd81f24c55880e555fb2d200e4e486130714ee52a17",
       "anchors": [
         {
-          "line": 538,
+          "line": 580,
           "text": "let split = tab.panes.len() == 2;"
         },
         {
-          "line": 299,
+          "line": 332,
           "text": "let paths = crumbs(&p.path);"
         },
         {
-          "line": 37,
+          "line": 65,
           "text": "fn grid("
         },
         {
-          "line": 47,
+          "line": 75,
           "text": "let mut columns = vec![];"
         },
         {
-          "line": 452,
+          "line": 490,
           "text": "Drive::Open(index)"
         }
       ]
@@ -1588,18 +1588,18 @@
     },
     "hexface-Thunar/ui/host.rs": {
       "path": "hexface-Thunar/ui/host.rs",
-      "sha256": "e11c0fc0b4ab88558ef3526624a41951f8e4a4a6aebd9f543d848b4d03c48876",
+      "sha256": "9c9a663ac3df9d2c8fb968c80b371b93416efa0e008afa48a1abb3ce2e97861d",
       "anchors": [
         {
-          "line": 182,
+          "line": 189,
           "text": "pub(super) fn host_poll(&mut self) -> io::Result<()> {"
         },
         {
-          "line": 139,
+          "line": 146,
           "text": "pub(super) fn initial("
         },
         {
-          "line": 79,
+          "line": 86,
           "text": "&& let Some(path) = files::storage::wake(&home)"
         }
       ]
@@ -2014,10 +2014,10 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "1eec51a88b8a5de703c5ada1078d8c91b32f9d4ffa3b5cce93af9260b101149d",
+      "sha256": "e177516e77c0cc0c3fb9d04b687875f14ea491e6e692def147e109eb9cd2458e",
       "anchors": [
         {
-          "line": 815,
+          "line": 817,
           "text": "async fn sync_dialog_display(&self) -> Result<()> {"
         }
       ]
@@ -5521,11 +5521,11 @@
   "presentation": {
     "title": "hexface-Thunar milestone report",
     "browser_title": "hexface-Thunar · U07 milestones",
-    "subtitle": "Manage local files and network shares and choose how removable media behaves on X11 and Wayland.",
+    "subtitle": "The Rust file manager uses its own HexTk interface. These milestones cover file management and device behavior on X11 and Wayland.",
     "summary_heading": "Implementation by milestone",
     "section_label": "Milestone",
     "search_placeholder": "Try TH07, tabs, Trash, permissions, mount…",
-    "scoring_note": "60 of 60 goals implemented. Downloads and testing earn no credit.",
+    "scoring_note": "60 of 60 behavior goals implemented. The score excludes testing and visual parity with Xfce Thunar.",
     "focus_cards": [
       {
         "area": "M08 · Bulk rename and extensions",
@@ -5548,7 +5548,7 @@
       "M09 covers volumes and network file operations. M10 adds optional per-device actions."
     ],
     "Boundaries": [
-      "Use the installed HexTk SDK on X11 and native Wayland.",
+      "HexTk provides the window on both backends. The menu bar, location toolbar and file views differ from Xfce Thunar 4.20.7.",
       "Keep the installed file manager in control until service ownership is explicitly configured.",
       "Two mounted USB drives were checked read-only. PolicyKit granted access without a challenge. Physical hotplug, optical drives and a real password prompt remain unverified."
     ],

@@ -235,20 +235,15 @@ impl Surface {
         if self.view.drag.is_none() {
             self.press.clear();
         }
-        let mut frame = wayland_color::render(&t, rgb(249, 250, 253), None, ImageStyle::None)?;
+        let mut frame = wayland_color::render(&t, rgb(255, 255, 255), None, ImageStyle::None)?;
         let mut items = Vec::new();
         for c in &self.view.controls {
             let [x, y, width, height] = c.bounds;
-            let b = rect(
-                x,
-                y,
-                width.saturating_sub(1).max(1),
-                height.saturating_sub(1).max(1),
-            );
-            let bg = if y < 32 {
-                rgb(240, 221, 236)
-            } else if y < 125 || c.name.starts_with("place-") {
-                rgb(235, 241, 248)
+            let b = rect(x, y, width, height);
+            let bg = if y == 0 {
+                rgb(250, 251, 252)
+            } else if c.tinted() {
+                rgb(244, 246, 249)
             } else {
                 rgb(255, 255, 255)
             };

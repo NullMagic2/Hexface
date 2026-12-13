@@ -255,11 +255,16 @@ impl Installation {
             .transpose()?
             .unwrap_or(DesktopBackend::Native);
         let directory = source.parent().ok_or("Missing source binary directory")?;
+        let mut aliases = vec![self.bin().join("xfdesktop")];
+        let host = identity(source)?;
         for name in PROGRAMS {
             let from = directory.join(name);
             let before = identity(&from)?;
             let target = self.bin().join(name);
-            if from != target {
+            // Preserve shared command images before recording the destination inodes.
+            if before == host {
+                aliases.push(target);
+            } else if from != target {
                 replace_file(&target, true, |out| {
                     let count = std::io::copy(
                         &mut OpenOptions::new()
@@ -279,19 +284,20 @@ impl Installation {
                 return Err("Desktop source changed during installation".into());
             }
         }
-        let alias = self.bin().join("xfdesktop");
-        let tmp = alias.with_extension(format!("hex-desktop-install-{}", std::process::id()));
-        fs::hard_link(self.base.executable(), &tmp)?;
-        if let Err(e) = fs::rename(&tmp, &alias) {
-            let _ = fs::remove_file(&tmp);
-            return Err(e.into());
-        }
-        // POSIX rename of two names for the same inode leaves the staging link in place.
-        if fs::symlink_metadata(&tmp).is_ok() {
-            if identity(&tmp)? != identity(self.base.executable())? {
-                return Err("Desktop staging link changed; preserving it".into());
+        for alias in aliases {
+            let tmp = alias.with_extension(format!("hex-desktop-install-{}", std::process::id()));
+            fs::hard_link(self.base.executable(), &tmp)?;
+            if let Err(e) = fs::rename(&tmp, &alias) {
+                let _ = fs::remove_file(&tmp);
+                return Err(e.into());
             }
-            fs::remove_file(&tmp)?;
+            // POSIX rename of two names for the same inode leaves the staging link in place.
+            if fs::symlink_metadata(&tmp).is_ok() {
+                if identity(&tmp)? != identity(self.base.executable())? {
+                    return Err("Desktop staging link changed; preserving it".into());
+                }
+                fs::remove_file(&tmp)?;
+            }
         }
         for (path, text) in self.records()? {
             replace_private_file(&path, text.as_bytes())?;

@@ -130,6 +130,32 @@ fn fill(f: &mut Fixture, w: X11Window, color: RgbaPixel) {
 }
 
 #[test]
+fn quick_alt_tab_switches_individual_windows_and_releases_the_grab() {
+    let mut f = Fixture::new();
+    f.start(120);
+    let a = f.window(20, 100, false);
+    let b = f.window(400, 100, false);
+    let c = f.window(800, 100, false);
+    for w in [a, b, c] {
+        class(&mut f, w, "editor");
+        f.map(w);
+    }
+    for w in [a, b, c] {
+        f.activate(w);
+    }
+    for (key, expected) in [("Tab", b), ("Tab", c), ("shift+Tab", a)] {
+        f.tool(&[
+            "keydown", "--delay", "0", "Alt_L", "key", "--delay", "0", key, "keyup", "--delay",
+            "0", "Alt_L",
+        ]);
+        f.until("quick switch committed", |f| {
+            f.focus() == Some(expected.id()) && f.root_words(SWITCHER).is_empty()
+        });
+    }
+    released(&mut f);
+}
+
+#[test]
 fn switcher_mru_preview_cancel_and_commit_preserve_real_focus_stack_and_client_visibility() {
     let mut f = Fixture::new();
     f.set("cycle_raise", V::Bool(true));
@@ -440,7 +466,7 @@ fn high_dpi_menu_scrolls_all_workspace_actions_into_reachable_native_bounds() {
     });
     let mut c = WorkspaceClient::connect(f.bus(), &f.server.name()).unwrap();
     let s = c.get().unwrap();
-    c.apply(s.revision, WorkspaceSettings::new(64, vec![]).unwrap())
+    c.apply(s.revision, WorkspaceSettings::new(3, vec![]).unwrap())
         .unwrap();
     let a = f.window(100, 140, false);
     f.map(a);
@@ -458,7 +484,7 @@ fn high_dpi_menu_scrolls_all_workspace_actions_into_reachable_native_bounds() {
     assert_eq!(d[6], 52);
     f.tool(&["key", "Return"]);
     f.until("last workspace menu action", |f| {
-        f.words(a, b"_NET_WM_DESKTOP") == [63] && f.root_words(MENU).is_empty()
+        f.words(a, b"_NET_WM_DESKTOP") == [2] && f.root_words(MENU).is_empty()
     });
     released(&mut f);
 }
@@ -531,10 +557,19 @@ fn configured_wm_actions_dispatch_states_fill_workspaces_and_modifierless_cyclin
     f.until("configured workspace selection", |f| {
         f.root_words(b"_NET_CURRENT_DESKTOP") == [1]
     });
+    // Leave room for the add action under the three-desktop limit.
+    let mut client = WorkspaceClient::connect(f.bus(), &f.server.name()).unwrap();
+    let current = client.get().unwrap();
+    client
+        .apply(current.revision, WorkspaceSettings::new(2, vec![]).unwrap())
+        .unwrap();
+    f.until("two workspaces before add", |f| {
+        f.root_words(b"_NET_NUMBER_OF_DESKTOPS") == [2]
+    });
     native_key(&mut f, "F9");
 
     f.until("workspace edit dispatched off WM thread", |f| {
-        f.root_words(b"_NET_NUMBER_OF_DESKTOPS") == [5]
+        f.root_words(b"_NET_NUMBER_OF_DESKTOPS") == [3]
     });
     f.activate(a);
     let original = f.frame_bounds(a);

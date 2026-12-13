@@ -166,6 +166,8 @@ def main():
                 if args.software or (args.headless and lavapipe.is_file()):
                     env.update(VK_DRIVER_FILES=str(lavapipe), VK_ICD_FILENAMES=str(lavapipe),
                                LIBGL_ALWAYS_SOFTWARE="1", LP_NUM_THREADS="4")
+                if not args.headless:
+                    print("For Alt+Tab inside Hexface, focus the demo and press Ctrl+Shift to capture or release input.", flush=True)
                 print(f"Running {PROGRAM} on private {display} for {args.duration}s", flush=True)
                 session = subprocess.Popen(["/usr/bin/dbus-run-session", "--", "/usr/bin/python3", str(Path(__file__).resolve()),
                                             "--worker-root", str(root), "--worker-display", display,

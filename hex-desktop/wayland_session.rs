@@ -26,6 +26,9 @@ use std::{
     time::{Duration, Instant},
 };
 
+#[path = "wayland_switcher.rs"]
+mod switcher;
+
 const START_TIMEOUT: Duration = Duration::from_secs(12);
 const IO_TIMEOUT: Duration = Duration::from_secs(2);
 const TICK: Duration = Duration::from_millis(50);
@@ -40,6 +43,8 @@ bindsym Mod4+Shift+q kill
 bindsym Mod4+Shift+e exit
 bindsym Mod4+f fullscreen toggle
 bindsym Mod4+space floating toggle
+bindsym Mod1+Tab nop hexface-next-window
+bindsym Mod1+Shift+Tab nop hexface-previous-window
 bindsym Mod4+Tab focus next
 bindsym Mod4+Left focus left
 bindsym Mod4+Right focus right
@@ -290,6 +295,12 @@ fn supervise(
     let _signals = signals::Guard::install()?;
     let runtime = Runtime::new()?;
     let mut display = Display::start(&runtime, dedicated)?;
+    // Only a compositor started by this login has a private IPC endpoint.
+    let _switcher = display.ipc.as_deref().and_then(|path| {
+        switcher::Switcher::start(path)
+            .map_err(|e| eprintln!("Wayland window switching unavailable: {e}"))
+            .ok()
+    });
     // The managed alias shares the admitted image. Run it on this socket
     // only and let it exit quietly if the bus has another provider.
     #[cfg(hextk_wayland_overlay)]

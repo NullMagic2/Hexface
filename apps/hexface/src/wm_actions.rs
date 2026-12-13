@@ -203,6 +203,8 @@ pub fn shortcuts(values: &BTreeMap<String, V>) -> io::Result<Vec<WmShortcut>> {
     // WM overrides, command bindings, aliases and deliberately disabled keys.
     if !provider.custom {
         for (key, action) in [
+            ("<Alt>Tab", WmAction::Cycle(CycleMode::Windows, false)),
+            ("<Alt><Shift>Tab", WmAction::Cycle(CycleMode::Windows, true)),
             ("<Super>d", WmAction::ShowDesktop),
             ("<Super>t", WmAction::FocusPanel),
         ] {
@@ -232,8 +234,6 @@ fn native_defaults() -> Vec<WmShortcut> {
     use WmAction as A;
     use WorkspaceDirection as D;
     let mut defaults = [
-        ("<Alt>Tab", "cycle_windows_key"),
-        ("<Alt><Shift>Tab", "cycle_reverse_windows_key"),
         ("<Alt>grave", "switch_window_key"),
         ("<Super>Tab", "task_view_key"),
         ("<Alt>F4", "close_window_key"),

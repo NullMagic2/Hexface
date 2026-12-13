@@ -341,6 +341,17 @@ fn shell_keys_fill_only_unbound_slots_in_the_default_xfce_catalog() {
         V::String("terminal".into()),
     );
     values.insert("/xfwm4/default/<Super>d".into(), V::String(String::new()));
+    for (key, reverse) in [("<Alt>Tab", false), ("<Alt><Shift>Tab", true)] {
+        assert!(
+            normal.iter().any(|s| s.accelerator == key
+                && s.action == WmAction::Cycle(CycleMode::Windows, reverse))
+        );
+    }
+    values.insert("/xfwm4/default/<Alt>Tab".into(), V::String(String::new()));
+    values.insert(
+        "/commands/custom/<Shift><Alt>Tab".into(),
+        V::String("custom-switcher".into()),
+    );
     assert_eq!(shortcuts(&values).unwrap().len(), 1);
     values.insert("/xfwm4/custom/override".into(), V::Bool(true));
     assert!(shortcuts(&values).unwrap().is_empty());

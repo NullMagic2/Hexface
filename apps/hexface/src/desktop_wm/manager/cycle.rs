@@ -27,6 +27,7 @@ pub(super) struct WindowCycle {
     selected: usize,
     first: usize,
     hold: u16,
+    check_initial_hold: bool,
     original_order: Vec<u32>,
     bounds: PixelRect,
     scale: ScaleFactor,
@@ -147,7 +148,9 @@ impl DesktopWindowManager {
         } else {
             0
         };
-        if hold == 0 {
+        // A quick tap can end the passive Tab grab before we dispatch it.
+        // Avoid opening a chooser when there is no modifier left to hold it.
+        if hold == 0 || self.connection.query_window_pointer(self.root)?.modifiers & hold == 0 {
             return self.activate(ids[selected], 0);
         }
         self.close_window_menu()?;
@@ -214,6 +217,7 @@ impl DesktopWindowManager {
             selected,
             first: 0,
             hold,
+            check_initial_hold: true,
             original_order: self.order.clone(),
             bounds,
             scale: output.scale,
@@ -569,6 +573,16 @@ impl DesktopWindowManager {
             cycle.thumbnail = None;
             self.update_cycle_preview()?;
             self.paint_cycle()?;
+        }
+        // Tab may have been released while preparing the preview, before the
+        // active grab could receive Alt-up. Reconcile after queued input (Esc,
+        // further Tab presses and window removals) has had a chance to run.
+        if let Some(cycle) = &mut self.cycle {
+            if std::mem::take(&mut cycle.check_initial_hold)
+                && self.connection.query_window_pointer(self.root)?.modifiers & cycle.hold == 0
+            {
+                self.end_cycle(true)?;
+            }
         }
         Ok(())
     }

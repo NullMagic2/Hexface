@@ -106,9 +106,20 @@ currently requires X11.
 
 ### Keyboard navigation
 
+**Alt+Tab** switches windows, including separate windows of the same app.
+**Alt+Shift+Tab** goes backward. In the X11 demo, tap to return to the last
+window or hold **Alt** and press **Tab** repeatedly to preview a choice.
+Release **Alt** to switch or press **Esc** to cancel. If the host desktop
+takes the shortcut, focus the Xephyr window and press **Ctrl+Shift** to
+capture input. Press **Ctrl+Shift** again to release it.
+
+The dedicated Wayland session switches immediately through tiled and floating
+windows in creation order on the focused workspace. When joining an existing
+Wayland session, Hexface leaves its compositor's shortcuts in place.
+
 In the X11 demo, press **Super+D** to show the desktop and **Super+T** to
 focus the panel. Repeat the shortcut to return. Custom shortcut profiles
-take precedence. On Wayland the compositor owns global shortcuts.
+take precedence.
 
 Use **Tab** or **Shift+Tab** to move through controls, **arrows** to choose a
 direction, **Home** or **End** to jump, and **Enter** or **Space** to activate.

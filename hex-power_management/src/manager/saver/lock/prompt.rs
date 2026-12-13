@@ -1,4 +1,4 @@
-//! Only a masked value reaches HexTk. Draw and hit-test the same logical
+//! Only explicitly echo-enabled answers and masked lengths reach HexTk. Draw and hit-test the same logical
 //! controls, independent of output orientation and buffer scale.
 use super::*;
 use hextk::{
@@ -10,11 +10,12 @@ use hextk::{
 };
 use std::sync::Arc;
 type Rect = [u32; 4];
-const KEYS: &[&str] = &["1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm"];
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub(super) enum Action {
     Type(char),
     Shift,
+    AltGr,
+    Symbol(u32),
     Space,
     Back,
     Submit,
@@ -25,13 +26,22 @@ pub(super) enum Action {
 #[derive(Default)]
 pub(super) struct Prompt {
     pub visible: bool,
+    pub clock: String,
+    pub allow_status: bool,
+    pub status: String,
     pub caps: bool,
     pub layout: String,
     pub count: usize,
+    pub question: String,
+    pub echo: bool,
+    pub plain: String,
+    pub notice: String,
     pub message: &'static str,
     pub busy: bool,
     pub keyboard: bool,
     pub shift: bool,
+    pub altgr: bool,
+    pub keys: keyboard::Keys,
     pub keyboard_displayed: bool,
     pub keyboard_allowed: bool,
     pub switch: bool,
@@ -49,7 +59,7 @@ impl Prompt {
             .map(|(_, action)| *action)
     }
     pub fn render(&mut self, width: u32, height: u32, scale: u32) -> io::Result<Canvas> {
-        let logical_height = if self.keyboard { 466 } else { 284 };
+        let logical_height = if self.keyboard { 512 } else { 310 };
         let scale = scale
             .min(width.saturating_mul(120) / 420)
             .min(height.saturating_mul(120) / logical_height)
@@ -58,11 +68,27 @@ impl Prompt {
         self.buttons.clear();
         c.fill([0, 0, 416, logical_height - 4], 0x201839);
         c.fill([0, 0, 416, 4], 0xff8468);
-        c.label([20, 16, 376, 32], &self.name, 21, 0xffe2d5)?;
-        let status = if self.caps {
+        c.label([14, 12, 190, 32], &self.name, 20, 0xffe2d5)?;
+        c.label([205, 12, 198, 32], &self.clock, 14, 0xffe2d5)?;
+        if self.allow_status && !self.status.is_empty() {
+            c.label(
+                [12, logical_height - 41, 392, 30],
+                &format!("Status · {}", self.status),
+                14,
+                0xffd3dd,
+            )?;
+        }
+        let status = if self.keyboard && self.keys.is_empty() {
+            "Keyboard layout unavailable".to_owned()
+        } else if self.caps {
             format!("Caps Lock on   ·   {}", self.layout)
         } else {
             self.layout.clone()
+        };
+        let status = if self.question.is_empty() {
+            status
+        } else {
+            format!("{}   ·   {status}", self.question)
         };
         c.label([16, 49, 384, 24], &status, 14, 0xffbe91)?;
         c.fill([18, 80, 380, 46], 0xf9effa);
@@ -71,6 +97,10 @@ impl Prompt {
             [22, 81, 372, 44],
             if self.busy {
                 "Checking…"
+            } else if self.echo {
+                &self.plain
+            } else if masked.is_empty() && !self.question.is_empty() {
+                &self.question
             } else if masked.is_empty() {
                 "Password"
             } else {
@@ -79,7 +109,16 @@ impl Prompt {
             17,
             0x281542,
         )?;
-        c.label([12, 130, 392, 28], self.message, 14, 0xffd3dd)?;
+        c.label(
+            [12, 130, 392, 28],
+            if self.message.is_empty() {
+                &self.notice
+            } else {
+                self.message
+            },
+            14,
+            0xffd3dd,
+        )?;
         let mut button = |r: Rect, s: &str, action: Action| -> io::Result<()> {
             let selected = self.buttons.len() == self.index;
             self.buttons
@@ -106,27 +145,21 @@ impl Prompt {
             )?;
         }
         if self.keyboard {
-            for (row, line) in KEYS.iter().enumerate() {
-                for (i, ch) in line.chars().enumerate() {
-                    let ch = if self.shift {
-                        "!@#$%^&*()"
-                            .chars()
-                            .nth(i)
-                            .filter(|_| row == 0)
-                            .unwrap_or_else(|| ch.to_ascii_uppercase())
-                    } else {
-                        ch
-                    };
+            let layer = usize::from(self.shift) + 2 * usize::from(self.altgr);
+            for &(row, col, syms) in &self.keys {
+                let sym = syms[layer];
+                if let Some(ch) = keyboard::caption(sym) {
                     button(
-                        [18 + 38 * i as u32, 256 + 40 * row as u32, 35, 36],
+                        [14 + 30 * col, 256 + 40 * row, 28, 36],
                         &ch.to_string(),
-                        Action::Type(ch),
+                        Action::Symbol(sym),
                     )?;
                 }
             }
-            button([18, 417, 100, 32], "Shift", Action::Shift)?;
-            button([125, 417, 145, 32], "Space", Action::Space)?;
-            button([277, 417, 118, 32], "Backspace", Action::Back)?;
+            button([14, 417, 82, 32], "Shift", Action::Shift)?;
+            button([100, 417, 77, 32], "AltGr", Action::AltGr)?;
+            button([181, 417, 105, 32], "Space", Action::Space)?;
+            button([290, 417, 112, 32], "Backspace", Action::Back)?;
         }
         Ok(c)
     }

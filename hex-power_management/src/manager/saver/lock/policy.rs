@@ -23,6 +23,7 @@ fn greeter(dispatch: bool) -> io::Result<()> {
 }
 #[derive(Default)]
 struct Options {
+    status: bool,
     keyboard: bool,
     displayed: bool,
     switch: bool,
@@ -38,6 +39,7 @@ fn read(elapsed: Duration) -> io::Result<Options> {
         _ => false,
     };
     let mut o = Options {
+        status: yes("/lock/status-messages/enabled", false),
         keyboard: yes("/lock/embedded-keyboard/enabled", false),
         displayed: yes("/lock/embedded-keyboard/displayed", false),
         ..Default::default()
@@ -96,13 +98,23 @@ pub(super) fn refresh(p: &mut Prompt, elapsed: Duration) -> bool {
     apply(p, o)
 }
 fn apply(p: &mut Prompt, o: Options) -> bool {
-    if (o.keyboard, o.displayed, o.logout, o.switch)
-        == (p.keyboard_allowed, p.keyboard_displayed, p.logout, p.switch)
+    if (o.keyboard, o.displayed, o.logout, o.switch, o.status)
+        == (
+            p.keyboard_allowed,
+            p.keyboard_displayed,
+            p.logout,
+            p.switch,
+            p.allow_status,
+        )
     {
         return false;
     }
     if !p.keyboard_allowed || p.keyboard_displayed != o.displayed {
         p.keyboard = o.displayed
+    }
+    p.allow_status = o.status;
+    if !o.status {
+        p.status.clear()
     }
     p.keyboard_displayed = o.displayed;
     p.keyboard_allowed = o.keyboard;
@@ -131,6 +143,16 @@ fn accessibility_changes() {
         ));
         assert_eq!(p.keyboard, displayed);
     }
+    assert!(apply(
+        &mut p,
+        Options {
+            status: true,
+            ..Default::default()
+        }
+    ));
+    assert!(p.allow_status);
+    p.status = "Optional text".into();
     assert!(apply(&mut p, Options::default()));
+    assert!(p.status.is_empty() && !p.allow_status);
     assert!(!p.keyboard && !p.switch && !p.logout);
 }

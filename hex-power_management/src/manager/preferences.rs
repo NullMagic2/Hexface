@@ -90,6 +90,7 @@ pub struct Live {
     pub devices: Vec<Supply>,
     pub display: Option<Supply>,
     pub profiles: Vec<String>,
+    pub active_profile: String,
     pub inhibitors: Vec<String>,
     pub presentation: bool,
     pub brightness: Option<(i32, i32)>,
@@ -169,6 +170,10 @@ impl Live {
             devices,
             display,
             profiles: strings(p.get("Profiles")),
+            active_profile: match p.get("ActiveProfile") {
+                Some(B::String(name)) => name.clone(),
+                _ => String::new(),
+            },
             inhibitors: strings(Some(&&names)),
             presentation: matches!(p.get("Presentation"), Some(B::Bool(true))),
             battery: matches!(p.get("OnBattery"), Some(B::Bool(true))),
@@ -215,7 +220,12 @@ impl Settings {
             ..Default::default()
         };
         if locks {
-            for &key in part.keys {
+            let extra: &[&str] = if saver {
+                &super::saver::visual::KEYS
+            } else {
+                &[]
+            };
+            for &key in part.keys.iter().chain(extra) {
                 if channel.is_locked(key).map_err(other)? {
                     s.locked.insert(key.into());
                 }
@@ -237,7 +247,14 @@ impl Settings {
     }
     fn plan(&self, key: &str, value: Option<V>) -> io::Result<BTreeMap<String, Option<V>>> {
         let part = if self.saver { SCREENSAVER } else { POWER };
-        if !part.keys.contains(&key) {
+        if self.saver && super::saver::visual::KEYS.contains(&key) {
+            if value
+                .as_ref()
+                .is_some_and(|v| !super::saver::visual::valid(key, v))
+            {
+                return Err(invalid("Check the range or enter an absolute path"));
+            }
+        } else if !part.keys.contains(&key) {
             return Err(invalid("unknown preference"));
         }
         let mut edits = BTreeMap::from([(key.to_string(), value.clone())]);
@@ -340,6 +357,9 @@ pub struct Snapshot {
 }
 pub enum Action {
     Edit(Settings, String, Option<V>),
+    // A menu action applies to the currently displayed power source.
+    // The AC and battery pages may intentionally edit the other source.
+    Profile(Settings, bool, String),
     Slide(u32),
     Step(bool),
     Presentation(bool),
@@ -404,6 +424,21 @@ impl Client {
                             if let Action::Edit(ref before, ref key, ref value) = action {
                                 return before.change(&address, key, value.clone());
                             }
+                            if let Action::Profile(ref before, battery, ref name) = action {
+                                let now = Live::read(&address, false)?;
+                                if now.owner != id
+                                    || now.battery != battery
+                                    || !now.profiles.contains(name)
+                                {
+                                    return Err(other("Power source or profiles changed"));
+                                }
+                                let source = if battery { "battery" } else { "ac" };
+                                return before.change(
+                                    &address,
+                                    &format!("{PREFIX}profile-on-{source}"),
+                                    Some(V::String(name.clone())),
+                                );
+                            }
                             let mut b = Bus::connect_address(&address).map_err(other)?;
                             check(&mut b, POWER.endpoints[0].service, &id)?;
                             if !running.load(Ordering::Acquire) {
@@ -415,7 +450,9 @@ impl Client {
                                     ("StepBrightness", text(if up { "up" } else { "down" }))
                                 }
                                 Action::Presentation(on) => ("SetPresentation", B::Bool(on)),
-                                Action::Edit(..) => return Err(invalid("edit")),
+                                Action::Edit(..) | Action::Profile(..) => {
+                                    return Err(invalid("edit"));
+                                }
                             };
                             status(&mut b, &id, method, vec![arg])?;
                             Ok(())
@@ -441,6 +478,18 @@ impl Client {
     pub fn updates(&self) -> impl Iterator<Item = (Snapshot, Option<String>)> + '_ {
         self.rx.try_iter().take(3)
     }
+}
+
+pub fn path_character(key: &str) -> Option<char> {
+    #[link(name = "xkbcommon")]
+    unsafe extern "C" {
+        fn xkb_keysym_from_name(name: *const std::ffi::c_char, flags: u32) -> u32;
+        fn xkb_keysym_to_utf32(sym: u32) -> u32;
+    }
+    let name = std::ffi::CString::new(key).ok()?;
+    // SAFETY: the keysym name is NUL-terminated and valid through the call.
+    char::from_u32(unsafe { xkb_keysym_to_utf32(xkb_keysym_from_name(name.as_ptr(), 0)) })
+        .filter(|c| !c.is_control())
 }
 
 #[cfg(test)]

@@ -141,7 +141,7 @@ def idle(buses, bus, f):
             battery = alarm(120000)
             assert not f.actions
             peer.sendall(packet(ac, 0)+packet(dim, 0))
-            wait(lambda: int(level.read_text()) == 30)
+            wait(lambda: level.read_text().strip() == "30")
             f.auto_resume = False
             peer.sendall(packet(battery, 0))
             wait(lambda: f.actions == ["Hibernate"])
@@ -151,7 +151,7 @@ def idle(buses, bus, f):
             f.prepare(False)
             f.prepare(False)
             wait(lambda: policy(bus)["ResumeCount"] == 1)
-            wait(lambda: len(controls(bus)["Outputs"]) == 2 and int(level.read_text()) == 90)
+            wait(lambda: len(controls(bus)["Outputs"]) == 2 and level.read_text().strip() == "90")
             assert controls(bus)["IdleThreshold"] == 0 and not policy(bus)["OnBattery"]
             assert f.actions == ["Hibernate"]
             stop(daemon)

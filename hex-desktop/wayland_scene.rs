@@ -245,7 +245,7 @@ fn surface_size(ticket: &Configure) -> [u32; 2] {
     size
 }
 
-fn fill(ticket: &Configure, frame: &mut WorkingFrame, b: Rect, color: RgbaPixel) -> Result<()> {
+pub(crate) fn fill(ticket: &Configure, frame: &mut WorkingFrame, b: Rect, color: RgbaPixel) -> Result<()> {
     if [b.x, b.y, b.width, b.height].iter().any(|v| !v.is_finite())
         || b.width <= 0.0
         || b.height <= 0.0

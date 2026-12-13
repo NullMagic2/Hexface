@@ -3,6 +3,28 @@
 use super::*;
 use std::os::fd::OwnedFd;
 
+pub(super) const COORDINATOR: &str = "org.hexface.ScreenSaver.Login";
+pub(super) struct Delay {
+    // Drop the inhibitor before releasing the session-wide lease.
+    _fd: OwnedFd,
+    _claim: Bus,
+}
+impl Delay {
+    pub(super) fn acquire(address: &str, id: &str) -> io::Result<Self> {
+        let mut claim = Bus::connect_address(address).map_err(other)?;
+        if claim
+            .request_name("org.hexface.SleepDelay", 4)
+            .map_err(other)?
+            != 1
+        {
+            return Err(other("sleep delay handoff pending"));
+        }
+        Ok(Self {
+            _fd: input::inhibit(id, "sleep")?,
+            _claim: claim,
+        })
+    }
+}
 const SAVER: Endpoint = SCREENSAVER.endpoints[0];
 pub(super) const PATH: &str = "/org/freedesktop/login1";
 pub(super) const INTERFACE: &str = "org.freedesktop.login1.Manager";
@@ -58,7 +80,7 @@ pub(super) enum Cause {
 pub(super) struct Sleep {
     pending: Option<(String, Instant)>,
     pub(super) entered: bool,
-    delay: Option<(String, OwnedFd)>,
+    delay: Option<(String, Delay)>,
     retry: Option<Instant>,
     resumes: u64,
 }
@@ -81,6 +103,17 @@ impl Sleep {
 }
 
 impl Manager {
+    fn saver_coordinates(&mut self) -> bool {
+        if let Some(value) = self.saver_coordinator {
+            return value;
+        }
+        let Ok(id) = owner(&mut self.session, COORDINATOR) else {
+            return false;
+        };
+        let result = id.is_some_and(|name| check(&mut self.session, SAVER.service, &name).is_ok());
+        self.saver_coordinator = Some(result);
+        result
+    }
     pub(super) fn sleep_tick(&mut self) {
         if self
             .sleep
@@ -90,6 +123,11 @@ impl Manager {
         {
             eprintln!("Sleep observation timed out");
             self.resume();
+        }
+        if self.saver_coordinates() {
+            self.sleep.delay = None;
+            self.sleep.retry = None;
+            return;
         }
         let lock = !self.valid || self.policy.lock.power || self.policy.lock.screensaver;
         let Some(id) = self
@@ -111,7 +149,7 @@ impl Manager {
             return;
         }
         self.sleep.retry = Some(Instant::now() + RETRY);
-        match input::inhibit(id, "sleep") {
+        match Delay::acquire(&self.address, id) {
             Ok(fd) => self.sleep.delay = Some((id.to_owned(), fd)),
             Err(e) => eprintln!("External sleep delay unavailable: {e}"),
         }
@@ -126,7 +164,9 @@ impl Manager {
             self.sleep.entered = true;
             // External requests have already been accepted by logind. A delay
             // inhibitor buys lock time but cannot veto another actor's sleep.
-            if self.controls.active
+            self.saver_coordinator = None;
+            if !self.saver_coordinates()
+                && self.controls.active
                 && (!self.valid || self.policy.lock.power || self.policy.lock.screensaver)
             {
                 if let Err(e) = confirm_lock(&mut self.session) {

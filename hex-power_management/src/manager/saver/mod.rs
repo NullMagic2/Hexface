@@ -2,12 +2,15 @@
 use super::*;
 mod client;
 pub mod lock;
+mod login;
 mod surface;
 mod themes;
+pub mod visual;
 pub use client::command;
+pub use surface::square_color;
 use surface::{Sample, Surface};
 use themes::Jobs;
-pub use themes::{catalog, preview};
+pub use themes::{catalog, preview, wayland_available};
 
 const EP: Endpoint = SCREENSAVER.endpoints[0];
 const STATUS: &str = "org.hexface.ScreenSaver.Status";
@@ -50,6 +53,7 @@ fn introspect() -> String {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Prefs {
+    sleep_lock: bool,
     lock: bool,
     grace: Option<Duration>,
     enabled: bool,
@@ -60,10 +64,12 @@ struct Prefs {
     mode: u32,
     cycle: Duration,
     themes: Vec<(String, String)>,
+    options: visual::Options,
 }
 impl Default for Prefs {
     fn default() -> Self {
         Self {
+            sleep_lock: true,
             lock: true,
             grace: Some(Duration::ZERO),
             enabled: true,
@@ -74,6 +80,7 @@ impl Default for Prefs {
             mode: 0,
             cycle: Duration::from_secs(600),
             themes: vec![],
+            options: Default::default(),
         }
     }
 }
@@ -123,6 +130,10 @@ impl Prefs {
         };
         let mode = num("/saver/mode", 0)?;
         Ok(Self {
+            sleep_lock: {
+                let lock = p.sleep_lock().map_err(other)?;
+                lock.power || lock.screensaver
+            },
             lock: boolean("/lock/enabled")?,
             grace: boolean("/lock/saver-activation/enabled")?.then_some(Duration::from_secs(
                 num("/lock/saver-activation/delay", 0)?.min(480) as u64 * 60,
@@ -141,6 +152,7 @@ impl Prefs {
                 num("/saver/themes/cycle-delay", 10)?.clamp(1, 480) as u64 * 60,
             ),
             themes,
+            options: visual::Options::read(&p.screensaver),
         })
     }
 }
@@ -211,6 +223,8 @@ impl Cookies {
 }
 
 struct Saver {
+    login: login::Login,
+    coordinator: bool,
     bus: Bus,
     address: String,
     prefs: Prefs,
@@ -248,6 +262,8 @@ impl Saver {
         Ok(Self {
             bus,
             address,
+            login: Default::default(),
+            coordinator: false,
             prefs: Prefs::default(),
             valid: false,
             config_due: now,
@@ -280,6 +296,7 @@ impl Saver {
             Ok(p) => {
                 if p.mode != self.prefs.mode
                     || p.themes != self.prefs.themes
+                    || p.options != self.prefs.options
                     || p.cycle != self.prefs.cycle
                     || p.enabled != self.prefs.enabled
                 {
@@ -528,6 +545,7 @@ impl Saver {
         if now >= self.config_due {
             self.configure()
         }
+        self.login_tick();
         if self.native.is_some() {
             self.power_hold(!self.cookies.inhibit.is_empty());
             if let Err(e) = self.poll_worker() {
@@ -592,6 +610,9 @@ impl Saver {
                 "LockGrace",
                 B::U32(self.prefs.grace.map_or(u32::MAX, |d| d.as_secs() as u32)),
             ),
+            ("SleepDelay", B::Bool(self.login.delaying())),
+            ("SleepLockFailed", B::Bool(self.login.failure)),
+            ("SessionLockRequests", B::U32(self.login.requested)),
             ("Locked", B::Bool(self.confirmed())),
             ("LockState", text(self.lock_state())),
             ("Delegated", B::Bool(self.delegated.is_some())),
@@ -626,6 +647,17 @@ impl Saver {
                         member,
                         args.into(),
                     )?;
+                } else if let Some(worker) = self.native.as_ref() {
+                    if self.valid
+                        && Profile::read(&self.address).is_ok_and(|p| {
+                            matches!(
+                                p.screensaver.get("/lock/status-messages/enabled"),
+                                Some(XfconfValue::Bool(true))
+                            )
+                        })
+                    {
+                        worker.show_status(summary);
+                    }
                 } else if self.active() {
                     let id = require(&mut self.bus, NOTIFY.service)?;
                     call(
@@ -766,5 +798,9 @@ pub fn serve(stop: impl Fn() -> bool) -> io::Result<()> {
     saver.dismiss()
 }
 pub fn popsquares(output: u32) -> io::Result<()> {
-    surface::squares(output)
+    surface::play(output, visual::SQUARES)
+}
+
+pub fn play(output: u32, name: &str) -> io::Result<()> {
+    surface::play(output, name)
 }

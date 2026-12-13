@@ -1,4 +1,4 @@
-//! The credential crosses a private pipe once. Only the short-lived child
+//! Each prompt uses a separate bounded reply on a private pipe. Only the short-lived child
 //! loads a PAM stack. No password or username is taken from argv or the bus.
 use super::*;
 use std::{
@@ -30,6 +30,9 @@ impl Secret {
         if !c.is_control() && self.len + c.len_utf8() < LIMIT {
             self.len += c.encode_utf8(&mut self.data[self.len..]).len()
         }
+    }
+    pub fn visible_text(&self) -> &str {
+        std::str::from_utf8(&self.data[..self.len]).unwrap_or_default()
     }
     pub fn pop(&mut self) {
         if let Ok(s) = std::str::from_utf8(&self.data[..self.len]) {
@@ -152,10 +155,42 @@ pub fn installed() -> bool {
     std::fs::symlink_metadata("/etc/pam.d/hexface-screensaver")
         .is_ok_and(|m| m.is_file() && m.uid() == 0 && m.mode() & 0o022 == 0 && m.len() > 0)
 }
+// PAM styles 1 and 2 expect answers. Messages 3 and 4 carry text only.
+// Limit the entire exchange, including modules issuing multiple callbacks.
 struct Answers<'a> {
-    user: &'a CStr,
-    password: &'a CStr,
-    used: bool,
+    input: &'a mut dyn Read,
+    output: &'a mut dyn Write,
+    remaining: usize,
+    failed: bool,
+}
+impl Answers<'_> {
+    fn prompt(&mut self, style: i32, text: &CStr) -> io::Result<Option<Secret>> {
+        if self.remaining == 0 || !(1..=4).contains(&style) || text.to_bytes().len() > 2048 {
+            return Err(invalid("invalid PAM prompt"));
+        }
+        self.remaining -= 1;
+        self.output.write_all(&[style as u8])?;
+        self.output
+            .write_all(&(text.to_bytes().len() as u16).to_le_bytes())?;
+        self.output.write_all(text.to_bytes())?;
+        self.output.flush()?;
+        if style > 2 {
+            return Ok(None);
+        }
+        let mut h = [0; 2];
+        self.input.read_exact(&mut h)?;
+        let n = u16::from_le_bytes(h) as usize;
+        if n == 0 || n >= LIMIT {
+            return Err(invalid("credential length"));
+        }
+        let mut secret = Secret::default();
+        self.input.read_exact(&mut secret.data[..n])?;
+        if secret.data[..n].contains(&0) {
+            return Err(invalid("credential encoding"));
+        }
+        secret.len = n;
+        Ok(Some(secret))
+    }
 }
 unsafe extern "C" fn converse(
     count: c_int,
@@ -178,16 +213,17 @@ unsafe extern "C" fn converse(
         for i in 0..count as usize {
             let msg = *msgs.add(i);
             let style = if msg.is_null() { 0 } else { (*msg).style };
-            let reply = match style {
-                1 if !a.used => {
-                    a.used = true;
-                    strdup(a.password.as_ptr())
+            let reply = if msg.is_null() || (*msg).text.is_null() || a.failed {
+                null_mut()
+            } else {
+                match a.prompt(style, CStr::from_ptr((*msg).text)) {
+                    Ok(Some(secret)) => strdup(secret.data.as_ptr().cast()),
+                    Ok(None) => continue,
+                    Err(_) => null_mut(),
                 }
-                2 => strdup(a.user.as_ptr()),
-                3 | 4 => continue,
-                _ => null_mut(),
             };
             if reply.is_null() {
+                a.failed = true;
                 for j in 0..i {
                     let p = (*responses.add(j)).value;
                     if !p.is_null() {
@@ -207,16 +243,11 @@ unsafe extern "C" fn converse(
     }
     0
 }
-fn verify(dir: &CStr, password: &CStr) -> io::Result<bool> {
+fn verify(dir: &CStr, answers: &mut Answers<'_>) -> io::Result<bool> {
     let user = username()?;
-    let mut answers = Answers {
-        user: &user,
-        password,
-        used: false,
-    };
     let conv = Conversation {
         callback: converse,
-        context: ptr::from_mut(&mut answers).cast(),
+        context: ptr::from_mut(answers).cast(),
     };
     let mut handle = null_mut();
     // SAFETY: PAM calls are synchronous, with all conversation data kept
@@ -241,7 +272,7 @@ fn verify(dir: &CStr, password: &CStr) -> io::Result<bool> {
             && pam_get_item(handle, 2, &mut identity) == 0
             && !identity.is_null()
             && CStr::from_ptr(identity.cast()) == user.as_c_str();
-        Ok(pam_end(handle, rc) == 0 && verified)
+        Ok(pam_end(handle, rc) == 0 && verified && !answers.failed)
     }
 }
 pub fn helper() -> io::Result<()> {
@@ -255,38 +286,35 @@ pub fn helper() -> io::Result<()> {
     respond(c"/etc/pam.d", input, io::stdout())
 }
 fn respond(directory: &CStr, mut input: impl Read, mut output: impl Write) -> io::Result<()> {
-    let mut password = Secret::default();
-    let mut header = [0; 2];
-    input.read_exact(&mut header)?;
-    let len = u16::from_le_bytes(header) as usize;
-    if len == 0 || len >= LIMIT {
-        return Err(invalid("credential length"));
-    }
-    input.read_exact(&mut password.data[..len])?;
-    let secret = CStr::from_bytes_with_nul(&password.data[..=len]).map_err(other)?;
-    if !verify(directory, secret)? {
+    let mut answers = Answers {
+        input: &mut input,
+        output: &mut output,
+        remaining: 64,
+        failed: false,
+    };
+    if !verify(directory, &mut answers)? {
         return Err(other("authentication denied"));
     }
-    password.clear();
     output.write_all(b"verified\n")
 }
-
 pub(super) struct Attempt {
     child: Child,
     until: Instant,
     reply: UnixStream,
+    buffer: Vec<u8>,
+    waiting: bool,
+    pub notice: String,
+    pub question: Option<(bool, String)>,
 }
 impl Attempt {
-    pub fn start(secret: &mut Secret) -> io::Result<Self> {
+    pub fn start() -> io::Result<Self> {
         let mut cmd = Command::new("/proc/self/exe");
         cmd.arg("--authenticate")
             .env_clear()
             .env("PATH", "/usr/bin:/bin");
-        let result = Self::launch(&mut cmd, secret);
-        secret.clear();
-        result
+        Self::launch(&mut cmd)
     }
-    pub(super) fn launch(cmd: &mut Command, secret: &Secret) -> io::Result<Self> {
+    pub(super) fn launch(cmd: &mut Command) -> io::Result<Self> {
         let (reply, output) = UnixStream::pair()?;
         reply.set_nonblocking(true)?;
         let child = cmd
@@ -294,32 +322,75 @@ impl Attempt {
             .stdout(Stdio::from(OwnedFd::from(output)))
             .stderr(Stdio::null())
             .spawn()?;
-        let mut attempt = Self {
+        Ok(Self {
             child,
             reply,
             until: Instant::now() + TIMEOUT,
-        };
-        let mut input = attempt
+            buffer: vec![],
+            waiting: false,
+            notice: String::new(),
+            question: None,
+        })
+    }
+    pub fn answer(&mut self, secret: &Secret) -> io::Result<()> {
+        if !self.waiting
+            || self.question.is_some()
+            || secret.len == 0
+            || Instant::now() >= self.until
+        {
+            return Err(invalid("unexpected answer"));
+        }
+        let pipe = self
             .child
             .stdin
-            .take()
+            .as_mut()
             .ok_or_else(|| other("authentication pipe"))?;
-        input.write_all(&(secret.len as u16).to_le_bytes())?;
-        input.write_all(&secret.data[..secret.len])?;
-        Ok(attempt)
+        pipe.write_all(&(secret.len as u16).to_le_bytes())?;
+        pipe.write_all(&secret.data[..secret.len])?;
+        self.waiting = false;
+        self.notice.clear();
+        self.until = Instant::now() + TIMEOUT;
+        Ok(())
     }
     pub fn result(&mut self) -> Option<bool> {
         if Instant::now() >= self.until {
             return Some(false);
         }
-        match self.child.try_wait() {
-            Ok(None) => None,
-            Ok(Some(status)) if status.success() => {
-                let mut reply = [0; 9];
-                Some(self.reply.read_exact(&mut reply).is_ok() && reply == *b"verified\n")
+        let status = match self.child.try_wait() {
+            Ok(r) => r,
+            Err(_) => return Some(false),
+        };
+        let mut bytes = [0; 4096];
+        loop {
+            match self.reply.read(&mut bytes) {
+                Ok(0) => break,
+                Ok(n) if self.buffer.len() + n <= 64 * 2051 + 9 => {
+                    self.buffer.extend_from_slice(&bytes[..n])
+                }
+                Err(e) if e.kind() == io::ErrorKind::WouldBlock => break,
+                _ => return Some(false),
             }
-            _ => Some(false),
         }
+        while self.buffer.len() >= 3 && self.buffer[0] != b'v' {
+            let style = self.buffer[0];
+            let n = u16::from_le_bytes([self.buffer[1], self.buffer[2]]) as usize;
+            if self.waiting || n > 2048 || !(1..=4).contains(&style) {
+                return Some(false);
+            }
+            if self.buffer.len() < n + 3 {
+                break;
+            }
+            let label = super::display_text(&String::from_utf8_lossy(&self.buffer[3..n + 3]));
+            self.buffer.drain(..n + 3);
+            if style <= 2 {
+                self.waiting = true;
+                self.question = Some((style == 2, label));
+                self.until = Instant::now() + TIMEOUT;
+            } else {
+                self.notice = label
+            }
+        }
+        status.map(|s| s.success() && !self.waiting && self.buffer == b"verified\n")
     }
 }
 impl Drop for Attempt {
@@ -354,7 +425,14 @@ mod tests {
             );
             assert_eq!(reply == b"verified\n", want);
             for bad in [b"\0\0".as_slice(), b"\x03\0x", b"\x02\0x\0"] {
-                assert!(respond(&dir, bad, Vec::new()).is_err());
+                let mut out = vec![];
+                let mut a = Answers {
+                    input: &mut &bad[..],
+                    output: &mut out,
+                    remaining: 1,
+                    failed: false,
+                };
+                assert!(a.prompt(1, c"Password").is_err());
             }
         }
         std::fs::remove_dir_all(root).unwrap()
@@ -362,13 +440,11 @@ mod tests {
     #[test]
     fn helper_requires_both_reply_and_exit() {
         for (script, want) in [
-            ("cat >/dev/null; exit 0", false),
-            ("cat >/dev/null; printf 'verified\\n'; exit 2", false),
-            ("cat >/dev/null; printf 'verified\\n'", true),
+            ("exit 0", false),
+            ("printf 'verified\\n'; exit 2", false),
+            ("printf 'verified\\n'", true),
         ] {
-            let mut a =
-                Attempt::launch(Command::new("sh").args(["-c", script]), &Secret::default())
-                    .unwrap();
+            let mut a = Attempt::launch(Command::new("sh").args(["-c", script])).unwrap();
             loop {
                 if let Some(v) = a.result() {
                     assert_eq!(v, want);
@@ -377,8 +453,57 @@ mod tests {
                 std::thread::sleep(Duration::from_millis(5))
             }
         }
-        let mut a = Attempt::launch(Command::new("sleep").arg("5"), &Secret::default()).unwrap();
+        let mut a = Attempt::launch(Command::new("sleep").arg("5")).unwrap();
         a.until = Instant::now();
         assert_eq!(a.result(), Some(false));
     }
+}
+
+#[test]
+fn separate_conversation_answers() {
+    let mut input = &b"\x03\0one\x03\0two"[..];
+    let mut output = vec![];
+    let mut context = Answers {
+        input: &mut input,
+        output: &mut output,
+        remaining: 8,
+        failed: false,
+    };
+    let msgs = [
+        Message {
+            style: 4,
+            text: c"Welcome".as_ptr(),
+        },
+        Message {
+            style: 1,
+            text: c"Password".as_ptr(),
+        },
+        Message {
+            style: 2,
+            text: c"Code".as_ptr(),
+        },
+    ];
+    let array = msgs.each_ref().map(ptr::from_ref);
+    let mut replies = null_mut();
+    // Exercise the same multi-message callback as PAM with synthetic data.
+    unsafe {
+        assert_eq!(
+            converse(
+                3,
+                array.as_ptr(),
+                &mut replies,
+                ptr::from_mut(&mut context).cast()
+            ),
+            0
+        );
+        assert!((*replies).value.is_null());
+        for (index, expected) in [(1, c"one"), (2, c"two")] {
+            let value = (*replies.add(index)).value;
+            assert_eq!(CStr::from_ptr(value), expected);
+            free(value.cast());
+        }
+        free(replies.cast());
+    }
+    assert!(context.prompt(9, c"Unsupported").is_err());
+    assert_eq!(output, b"\x04\x07\0Welcome\x01\x08\0Password\x02\x04\0Code");
 }

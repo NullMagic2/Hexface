@@ -119,15 +119,16 @@ fn authority(bus: &mut Bus, op: Op) -> io::Result<Authorization> {
     ))
 }
 fn permits(bus: &mut Bus, id: &str, op: Op) -> io::Result<bool> {
+    let endpoint = authority::endpoint(op);
     let reply = call(
         bus,
         id,
-        SESSION.path,
-        SESSION.interface,
+        endpoint.path,
+        endpoint.interface,
         &format!("Can{}", method(op)),
         vec![],
     )?;
-    check(bus, SESSION.service, id)?;
+    check(bus, endpoint.service, id)?;
     match reply.as_slice() {
         [B::Bool(value)] => Ok(*value),
         _ => Err(invalid("invalid session permission")),
@@ -143,18 +144,24 @@ pub fn capability(session: &mut Bus, system: Option<&mut Bus>, op: Op) -> (bool,
     {
         return (false, false);
     }
+    let endpoint = authority::endpoint(op);
     let allowed = auth.capability.permits()
-        && require(session, SESSION.service)
+        && require(session, endpoint.service)
             .and_then(|id| permits(session, &id, op))
             .unwrap_or(false);
     (auth.capability != Cap::Unavailable, allowed)
 }
 pub fn dispatch(manager: &mut Manager, op: Op, cause: Cause) -> io::Result<()> {
+    let endpoint = authority::endpoint(op);
+    let managed = endpoint.service == authority::ENDPOINT.service;
+    if managed && manager.inhibitors.active() {
+        return Err(other("sleep inhibited"));
+    }
     let sleeping = matches!(op, Op::Suspend | Op::Hibernate | Op::HybridSleep);
     if sleeping && manager.sleep.busy() {
         return Err(other("sleep in progress"));
     }
-    let id = require(&mut manager.session, SESSION.service)?;
+    let id = require(&mut manager.session, endpoint.service)?;
     let first = authority(
         manager
             .system
@@ -176,7 +183,7 @@ pub fn dispatch(manager: &mut Manager, op: Op, cause: Cause) -> io::Result<()> {
     }
     let idle = matches!(cause, Cause::Idle);
     if sleeping {
-        manager.check_queue(idle)?
+        manager.check_queue(idle || managed)?
     }
     let lock = manager.policy.lock;
     let confirmed = if sleeping && (lock.power || lock.screensaver) {
@@ -206,7 +213,7 @@ pub fn dispatch(manager: &mut Manager, op: Op, cause: Cause) -> io::Result<()> {
         if let Some(owner) = confirmed {
             sleep::verify_lock(&mut manager.session, &owner)?
         }
-        check(&mut manager.session, SESSION.service, &id)?;
+        check(&mut manager.session, endpoint.service, &id)?;
         check(
             manager
                 .system
@@ -215,14 +222,16 @@ pub fn dispatch(manager: &mut Manager, op: Op, cause: Cause) -> io::Result<()> {
             input::LOGIN,
             &first.owner,
         )?;
-        manager.check_queue(idle)?;
+        manager.check_queue(idle || managed)?;
         if idle && !manager.controls.still_idle()? {
             return Err(other("activity before sleep"));
         }
     } else {
-        check(&mut manager.session, SESSION.service, &id)?;
+        check(&mut manager.session, endpoint.service, &id)?;
     }
-    let args = if sleeping {
+    let args = if managed {
+        vec![text(&first.owner)]
+    } else if sleeping {
         vec![]
     } else {
         vec![B::Bool(true)]
@@ -230,8 +239,8 @@ pub fn dispatch(manager: &mut Manager, op: Op, cause: Cause) -> io::Result<()> {
     let result = call(
         &mut manager.session,
         &id,
-        SESSION.path,
-        SESSION.interface,
+        endpoint.path,
+        endpoint.interface,
         method(op),
         args,
     );

@@ -74,6 +74,17 @@ def preferences(b,bus,f):
         wait(lambda:"power-preview-missing-theme" in widgets(path))
         click(b,path,"power-preview-missing-theme")
         wait(lambda:"missing" in (widgets(path).get("power-settings-status",{}).get("text") or ""))
+        click(b,path,"power-page-Floaters")
+        wait(lambda:"power-screensavers-floaters-count" in widgets(path))
+        click(b,path,"apply-count")
+        wait(lambda:call(bus,XFCONF,"GetProperty","ss",SAVER,"/screensavers/floaters/count")== (5,))
+        click(b,path,"power-page-Slideshow")
+        wait(lambda:"power-screensavers-slideshow-folder" in widgets(path))
+        click(b,path,"apply-interval")
+        wait(lambda:call(bus,XFCONF,"GetProperty","ss",SAVER,"/screensavers/slideshow/interval")== (10,))
+        click(b,path,"reset-interval")
+        wait(lambda:not call(bus,XFCONF,"PropertyExists","ss",SAVER,"/screensavers/slideshow/interval")[0])
+        assert call(bus,XFCONF,"GetProperty","ss",SAVER,"/screensavers/floaters/count")== (5,)
         click(b,path,"power-page-Lock")
         wait(lambda:"power-lock-saver-activation-delay" in widgets(path))
         assert not widgets(path)["power-lock-saver-activation-delay"]["sensitive"]
@@ -84,6 +95,15 @@ def preferences(b,bus,f):
     frames=sp.check_output(["xvfb-run","-a","-s","-screen 0 288x144x24 -extension GLX -nolisten tcp",BIN/"hex-screensaver","--preview","hexface-popsquares"],env=b.env,timeout=10)
     size=288*144*4
     assert len(frames)==24*size and frames[:size]!=frames[-size:]
+    from test_saver import sample_pictures
+    folder=b.root/"sample pictures"
+    sample_pictures(folder)
+    for name in ("hexface-floaters","hexface-slideshow"):
+        frames=sp.check_output(["xvfb-run","-a","-s","-screen 0 288x144x24 -extension GLX -nolisten tcp",BIN/"hex-screensaver","--preview",name],env=dict(b.env,HEXFACE_FLOAT_IMAGE=str(folder/"1.png"),HEXFACE_SLIDES_FOLDER=str(folder),HEXFACE_SLIDES_INTERVAL="1"),timeout=10)
+        assert len(frames)==24*size and bytes([13,16,243]) in frames
+        if name=="hexface-slideshow":
+            assert bytes([74,207,15]) in frames
+    print("X11 theme options, reset and native previews passed.",flush=True)
 
 
 def panel(b,bus,f,level):

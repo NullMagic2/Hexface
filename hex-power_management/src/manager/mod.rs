@@ -1,6 +1,7 @@
 //! Opt-in power daemon. All service and device state belongs to one bus
 //! generation. Releasing the connection also unwinds partial name acquisition.
 mod alerts;
+pub mod authority;
 mod bus;
 mod controls;
 pub mod deployment;
@@ -11,6 +12,7 @@ mod policy;
 pub mod preferences;
 pub mod saver;
 mod service;
+mod shortcuts;
 pub mod sleep;
 use sleep::Cause;
 mod wayland;
@@ -74,6 +76,7 @@ struct Manager {
     config_due: Instant,
     controls: controls::Controls,
     saver_present: bool,
+    saver_coordinator: Option<bool>,
     inventory_current: bool,
     inventory: Inventory,
     low: bool,
@@ -133,6 +136,7 @@ impl Manager {
             sleep: sleep::Sleep::default(),
             deferred: Default::default(),
             saver_present,
+            saver_coordinator: None,
             address,
             system: None,
             exit: None,
@@ -182,6 +186,9 @@ impl Manager {
                 self.alerts.cancel_pending();
                 self.valid = false;
                 self.config_due = Instant::now()
+            }
+            if name == sleep::COORDINATOR || name == SCREENSAVER.endpoints[0].service {
+                self.saver_coordinator = None;
             }
             if name == SCREENSAVER.endpoints[0].service {
                 self.saver_present = !new.is_empty()

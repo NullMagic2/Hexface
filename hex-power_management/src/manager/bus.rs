@@ -43,7 +43,9 @@ pub fn call(
     member: &str,
     args: Vec<B>,
 ) -> io::Result<Vec<B>> {
-    let timeout = if iface == SESSION.interface && !member.starts_with("Can") {
+    let timeout = if (iface == SESSION.interface || iface == authority::ENDPOINT.interface)
+        && !member.starts_with("Can")
+    {
         Duration::from_secs(30)
     } else {
         Duration::from_millis(900)

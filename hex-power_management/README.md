@@ -19,7 +19,9 @@ In a dedicated test session with its own power services, `target/debug/hex-power
 
 The power service uses Linux backlight devices with direct write access or logind session authorization. Keyboard lights use UPower. The daemon restores a dimmed brightness only if the same device still has the value it wrote. A change of power source, activity, presentation mode or an inhibitor cancels the previous idle policy.
 
-On X11 the service uses HexTk’s authenticated connection, XSync idle alarms, RandR outputs and checked key grabs. It saves the server’s screensaver and DPMS settings and restores them on normal exit. On Wayland it uses `ext_idle_notifier_v1` and `zwlr_output_power_manager_v1` when offered. The output protocol has two modes, so blank, standby and suspend all request off. The compositor and logind retain global keys on Wayland.
+On X11 the service uses HexTk’s authenticated connection, XSync idle alarms, RandR outputs and checked key grabs. It saves the server’s screensaver and DPMS settings and restores them on normal exit. On Wayland it uses `ext_idle_notifier_v1` and `zwlr_output_power_manager_v1` when offered. The output protocol has two modes, so blank, standby and suspend all request off. A dedicated Hexface Sway login delegates display and keyboard brightness, power, sleep, hibernate and battery shortcuts to the selected power service. On a shared compositor, the existing bindings stay in control. The manager requests logind key leases only for shortcuts it registered and releases them on session or compositor loss.
+
+Before changing the firmware brightness switch, the manager saves the boot, device and switch identities in the private runtime directory. On restart it restores the original value only if the same device still has the expected override. An unsuccessful restoration leaves a record for retry.
 
 `org.hexface.Power.Status.GetControls` reports display support, brightness bounds, keyboard availability and the requested mode. Wayland output entries distinguish pending, confirmed, unknown and failed modes. Use `StepBrightness` on the same interface for panel or compositor shortcuts. It takes one of `up`, `down`, `keyboard-up`, `keyboard-down` or `keyboard-cycle` and returns the resulting hardware level.
 
@@ -35,9 +37,17 @@ Open **Power Manager** or **Screensaver** in the settings dashboard. The standal
 
 Power settings follow the running manager's hardware and permission checks. Each row has its own Apply and Reset controls. The AC and battery pages adjust related dim, display sleep and power-off timers together. Administrator locks block conflicting changes. System sleep uses a separate inactivity deadline and follows session authorization. A zero-minute deadline disables that timer.
 
-Screensaver preferences use the saver channel directly. The preview runs the selected engine for three seconds in a private Xvfb display. It requires `xvfb-run`, `xauth` and `timeout`. Only compatible X11 engines and the bundled Pop Squares visual can be previewed. The preference window does not activate the saver or lock the session.
+Screensaver preferences use the saver channel directly. On X11 the preview runs the selected engine for three seconds in a private Xvfb display. It requires `xvfb-run`, `xauth` and `timeout`. On Wayland all three bundled themes render inside the preferences window. External engines have no embedded Wayland preview. The preference window does not activate the saver or lock the session.
 
-The panel shows a single power indicator per panel when the power service is available. Choose the system tray location in General to move it into an existing tray. The session actions area holds the indicator when there is no tray. Scroll to step brightness, or open the menu to set a level, change presentation mode, see inhibitors and inspect devices. `org.hexface.Power.Status.SetBrightness` accepts an unsigned hardware level and returns the applied level. The panel and settings currently use the HexTk X11 host.
+The X11 panel shows a single power indicator per panel when the power service is available. Choose the system tray location in General to move it into an existing tray. The session actions area holds the indicator when there is no tray. Scroll to step brightness, or open the menu to set a level, change presentation mode, see inhibitors and inspect devices. `org.hexface.Power.Status.SetBrightness` accepts an unsigned hardware level and returns the applied level.
+
+### Native Wayland controls
+
+Both settings commands use native Wayland windows in a Wayland session. An explicit `--display DISPLAY` selects X11. Select a number and type a value, or use the step buttons, then choose **Apply**. A second device link selects that device in the existing window. Use **Page Up** and **Page Down** to scroll.
+
+Managed Wayland logins with the power services selected start a small indicator at the bottom right. This layer uses only the visible badge for pointer input and reserves no work area. The remaining Hexface panel plugins still need the full DP07 host. Swaybar continues to provide the workspace bar in dedicated logins.
+
+Run `hextk-desktop-session --panel --panel-output DP-1` to start or move the indicator. Substitute the connector name for your display. Scroll the badge for brightness or click to open the menu. The power profile applies to the current AC or battery policy. Escape or an outside click closes the menu.
 
 ## Visual screensaver
 
@@ -47,23 +57,32 @@ Use `target/debug/hex-screensaver-command` with `--query`, `--time`, `--activate
 
 The saver reads the Xfce idle delay and fullscreen preference. Under Wayland it needs layer shell for display, idle notification for automatic activation and foreign toplevel state for fullscreen detection. The panel or settings client can call `org.hexface.Power.Status.SetPresentation` with a boolean. Both daemons follow the same Xfconf value and keep independent application inhibitors.
 
-The `xfce4-screensaver` channel supports blank (mode 0), random rotation (1) and single theme (2). Select `hexface-popsquares` in `/saver/themes/list` for the bundled Rust visual. X11 saver entries use installed engines and `XSCREENSAVER_WINDOW`. Native Wayland external entries must support output selection through `HEXFACE_SAVER_OUTPUT` and declare `X-Hexface-Wayland=true`. Legacy X11-only themes fall back to black on Wayland. Each output has an independent visual job. Failure, throttling and theme changes leave the underlying blank surface intact.
+The `xfce4-screensaver` channel supports blank (mode 0), random rotation (1) and single theme (2). The bundled theme IDs for `/saver/themes/list` are `hexface-popsquares`, `hexface-floaters` and `hexface-slideshow`. X11 saver entries use installed engines and `XSCREENSAVER_WINDOW`. Native Wayland external entries must support output selection through `HEXFACE_SAVER_OUTPUT` and declare `X-Hexface-Wayland=true`. Legacy X11-only themes fall back to black on Wayland. Each output has an independent visual job. Failure, throttling and theme changes leave the underlying blank surface intact.
+
+The Floaters and Slideshow pages save options independently in the same channel. Previews and playback use the saved values. Use absolute paths to local PNG or JPEG images and folders.
+
+- `/screensavers/floaters/` stores `image`, `count` (1–32) and `speed` (1–10). Floaters uses colored hexagons if the image cannot be loaded.
+- `/screensavers/slideshow/` stores `folder` (defaults to `~/Pictures`), `interval` in seconds (1–3600), `shuffle` and `fill`. With fill disabled, the whole image fits on screen. The loader checks up to 2,048 directory entries, skips invalid images and leaves a blank surface if none can be displayed.
 
 ## Native locking
 
-**Development use only.** The build leaves system authentication and autostart untouched. The native worker requires a root-owned, non-group-writable and non-world-writable `/etc/pam.d/hexface-screensaver`. The [Debian and Ubuntu example](pam/hexface-screensaver) needs administrator review in a disposable session with an independent recovery path. It supports one password challenge for the signed-in account. A stack requiring more prompts can leave the session locked. No real-account or hardware qualification has been performed.
+**Development use only.** The build leaves system authentication and autostart untouched. The native worker requires a root-owned, non-group-writable and non-world-writable `/etc/pam.d/hexface-screensaver`. The [Debian and Ubuntu example](pam/hexface-screensaver) needs administrator review in a disposable session with an independent recovery path. The worker handles separate hidden and visible PAM questions for the signed-in account. Cancellation, timeouts and failed authentication or account checks keep the session locked. No real-account or hardware qualification has been performed.
 
 The daemon honors `/lock/enabled` and the `/lock/saver-activation/` settings. Activity during the delay cancels activation. An explicit lock skips the delay. Read `org.hexface.ScreenSaver.Status.GetStatus` on the saver object for `LockState`. Only `confirmed` sets `Locked` for native coverage. A delegated request has its own state. A pending request may finish after the caller times out.
 
 The X11 worker verifies both input grabs and covers one X root, including its RandR monitors. It rejects separate X screens. X11 clients share the server and a killed worker loses its grabs. Wayland requires `ext-session-lock-v1` and a configured surface per output. A failed locker can leave the compositor locked. Hexface never falls back to Xwayland for a Wayland session.
 
-Type to wake the prompt and press Enter to submit. Escape and a minute of inactivity clear the input. Tab moves between controls. F2 toggles the built-in keyboard when enabled. F6 requires a permitted display-manager greeter. F8 requires a permitted logout, expiry of the configured delay and a second confirmation. Only the logout commands `xfce4-session-logout --logout` and `hexface-session-logout --logout` map to a session request. The worker never runs custom shell commands.
+The lock prompt shows a local date and 24-hour clock. Optional status summaries from `ShowMessage` are hidden by default. Enable `/lock/status-messages/enabled` to show the summary for up to 20 seconds. Message bodies stay hidden.
+
+Type to wake the prompt and press Enter to submit each answer. Escape and a minute of inactivity clear the input. Tab moves between controls. F2 toggles the built-in keyboard when enabled. It follows the active XKB layout and shares dead-key composition with physical input. F6 requires a permitted display-manager greeter. F8 requires a permitted logout, expiry of the configured delay and a second confirmation. Only the logout commands `xfce4-session-logout --logout` and `hexface-session-logout --logout` map to a session request. The worker never runs custom shell commands.
 
 ## Sleep and recovery
 
 The power manager checks the active source, session permission, logind owner and settings before requesting suspend, hibernate or hybrid sleep. Activity or a new inhibitor cancels an idle request. If either sleep-lock preference is enabled, the manager requires a successful Lock call and confirmed native coverage from the same provider. A visual saver, a delegated request or missing PAM configuration cannot satisfy that check. The session manager can independently require locking.
 
-The session manager makes the system call. A session without an authorized session backend can still display status but cannot dispatch these operations. The Wayland desktop launcher starts the selected providers and still needs a compatible session authority for sleep. A logind delay inhibitor gives the locker time on externally initiated transitions. It cannot veto an external request.
+The session manager makes the system call. A session without an authorized session backend can still display status but cannot dispatch these operations. A managed Wayland login with the power services selected provides `org.hexface.Wayland.Sleep`. It accepts sleep requests from the current power manager, checks the active login, logind permission and inhibitors, and verifies any required native lock. It refuses interactive permission challenges. An ambiguous reply never triggers a retry.
+
+The screensaver listens to the current logind session even while the manager is stopped. It publishes a locked hint after native confirmation and ignores logind unlock signals. For external sleep, the saver takes priority over the manager for one delay inhibitor. It releases the delay after confirmation, failure or a three-second deadline. The delay cannot veto an external request. Check the saver’s `SleepDelay`, `SleepLockFailed` and `SessionLockRequests` status fields to diagnose the handoff.
 
 Read `SleepPending` and `ResumeCount` from `GetPolicy`. An authenticated logind sleep and wake pair triggers a device refresh, brightness restoration, idle rearming and renewed input leases. Resume never dismisses the locker.
 
@@ -94,6 +113,7 @@ cargo test --offline --locked -p hex-power_management
 /usr/bin/python3 hex-power_management/test_saver.py target/debug
 /usr/bin/python3 -B hex-power_management/test_preferences.py target/debug
 /usr/bin/python3 -B hex-power_management/test_sleep.py target/debug
+/usr/bin/python3 -B hex-power_management/test_coordination.py target/debug
 python3 tools/xfce_behavior_matrix.py --data reports/hex-power_management-milestones.json --output reports/hex-power_management-milestones.html --check
 ```
 
@@ -115,3 +135,11 @@ The restoration tool verifies the archives before extracting the original source
 | [xfce4-screensaver 4.20.2](https://archive.xfce.org/src/apps/xfce4-screensaver/4.20/) | Idle handling, themes, screen locking and authentication |
 
 See the [milestones](../reports/hex-power_management-milestones.html) and [source inventory](../reports/hex-power_management-source-baseline.json) for scope, checksums and per-file provenance.
+
+
+The private compositor checks use virtual input, two headless displays and simulated hardware. The coordination check runs a second managed login with a recording logind service and temporary backlights. Run as an ordinary user so it can exercise denied firmware writes.
+
+```sh
+python3 -B tools/run_wayland_fixture.py --sway "$SWAY" --library-dir "$SWAY_LIB" --grim "$GRIM" -- /usr/bin/python3 -B hex-power_management/test_wayland_ui.py target/debug
+python3 -B tools/run_wayland_fixture.py --sway "$SWAY" --library-dir "$SWAY_LIB" --grim "$GRIM" -- /usr/bin/python3 -B hex-power_management/test_coordination.py target/debug --wayland
+```

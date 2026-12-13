@@ -9,6 +9,11 @@ fn main() -> std::process::ExitCode {
         if args == ["--lock-worker"] {
             return Ok(saver::lock::run()?);
         }
+        if let [flag, name, id] = args {
+            if flag == "--visual" {
+                return Ok(saver::play(id.parse()?, name)?);
+            }
+        }
         if let [flag, id] = args {
             if flag == "--preview" {
                 return Ok(saver::preview(id)?);

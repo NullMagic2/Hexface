@@ -58,7 +58,7 @@ pub fn capabilities() -> Value {
         "platform":"wayland","compositor":"external","dedicated_compositor":SWAY,
         "requires":["wl_compositor v4","wl_shm ARGB8888","zwlr_layer_shell_v1 v4","xdg_wm_base","wl_seat","wl_data_device_manager v3"],
         "xwayland":{"required":false,"enabled_by_login":false,"bridge_qualified":false},
-        "x11_session_manager":false,"panel_plugins":false,
+        "x11_session_manager":false,"panel_plugins":false,"managed_power_indicator":true,
         "optional":["foreign-toplevel","ext-workspace","fractional-scale","color-management"]})
 }
 
@@ -326,6 +326,30 @@ fn supervise(
                     None
                 })
         });
+    let mut sleep_authority = power.as_ref().and_then(|_| {
+        hex_power_management::manager::authority::Authority::open()
+            .map_err(|e| eprintln!("Managed sleep unavailable: {e}"))
+            .ok()
+    });
+    // Start just the power slot for opt-in managed logins. A second
+    // invocation on the same display forwards to the existing panel.
+    let _power_panel = if power.is_some() {
+        Command::new(installation.base().executable())
+            .arg("--panel")
+            .env("WAYLAND_DISPLAY", &display.socket)
+            .env("XDG_SESSION_TYPE", "wayland")
+            .env("XDG_CONFIG_HOME", installation.base().config_root())
+            .env("XDG_DATA_HOME", installation.base().data_root())
+            .env_remove("DISPLAY")
+            .env_remove("XAUTHORITY")
+            .env_remove("WAYLAND_SOCKET")
+            .spawn()
+            .map(OwnedChild)
+            .map_err(|e| eprintln!("Wayland power indicator unavailable: {e}"))
+            .ok()
+    } else {
+        None
+    };
     let began = Instant::now();
     let report = runtime.0.join("desktop.json");
     let mut generation = 0;
@@ -362,8 +386,20 @@ fn supervise(
         let mut ready = false;
         let mut last = None;
         loop {
+            if let Some(authority) = &mut sleep_authority {
+                if let Err(e) = authority.poll() {
+                    eprintln!("Managed sleep service stopped: {e}");
+                    sleep_authority = None;
+                }
+            }
             if let Some(roles) = &mut power {
                 roles.poll(|command| {
+                    command
+                        .env("HEXFACE_MANAGED_WAYLAND", "1")
+                        .env_remove("HEXFACE_POWER_SWAY_IPC");
+                    if let Some(path) = &display.ipc {
+                        command.env("HEXFACE_POWER_SWAY_IPC", path);
+                    }
                     command
                         .env("WAYLAND_DISPLAY", &display.socket)
                         .env("XDG_SESSION_TYPE", "wayland")

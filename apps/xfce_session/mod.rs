@@ -26,6 +26,8 @@ mod panel;
 mod plugins;
 #[path = "../../hex-power_management/ui/settings.rs"]
 pub mod power_settings;
+#[path = "../../hex-power_management/ui/wayland.rs"]
+mod power_wayland;
 mod profiles;
 mod roles;
 #[path = "../display_scaling/settings.rs"]
@@ -195,6 +197,7 @@ fn run_host(
     }
     let mut notification_socket = 0;
     let mut power_device = None;
+    let mut panel_output = None;
     let mut activation = false;
     let mut install = false;
     let mut uninstall = false;
@@ -211,7 +214,7 @@ fn run_host(
   --color-settings           Native color profiles and capabilities
   --color-publication BOOL   Publish external working-profile metadata
   --color-calibration OUT MODE Native or external calibration ownership
-  --color-policy            Own native per-output color assignments\n  --color-status            Read native color catalog and active policy\n  --color-validate FILE     Validate an ICC display matrix/TRC profile\n  --color-import FILE       Import a private validated ICC copy\n  --color-assign OUT ID     Assign an imported profile to an output\n  --color-default OUT ID    Select an assigned default profile\n  --color-enable OUT BOOL   Enable or disable an output assignment\n  --color-remove OUT ID     Remove an assignment\n  --color-reset OUT         Reset an output to no native profile\n  --wm-session PATH         WM checkpoint file (save/restore data only)\n  --wm-save-session         Request an acknowledged native WM checkpoint\n  --start-session           Start the selected Hexface session backend\n  --start-wayland-session   Start a managed desktop under a dedicated Sway compositor\n  --session-backend MODE     Override managed native|retained selection\n  --select-session-backend MODE  Persist native|retained for the managed entry\n  --select-desktop-backend MODE  Select native|retained desktop for next login\n  --select-desktop-platform MODE  Select auto|x11|wayland desktop for next login\n  --retained-desktop PATH       Explicit external xfdesktop executable for selection\n  --retained-desktop-settings PATH  Optional explicit retained settings command\n  --desktop-selection           Inspect installed desktop selection without starting it\n  --applications            Find applications or run a command\n  --notification-settings   Notification preferences and history\n  --settings-manager        Native desktop settings dashboard\n  --accessibility-settings  Native keyboard accessibility controls\n  --default-applications    Native MIME/default application editor\n  --settings-daemon         Native profiles, lid policy and XSETTINGS (requires handoff)\n  --configuration-editor    Native typed configuration editor\n  --input-devices            Device inventory and policy capabilities\n  --panel-preferences       Native panel preferences\n  --panel-items             Native plugin and launcher management\n  --panel-profile           Native profile import/export editor\n  --workspace-preferences   Native workspace count and names\n  --desktop-preferences     Native desktop preferences\n  --appearance              Font/cursor appearance settings\n  --appearance-themes       Theme, icons and font rendering\n  --display-settings        Display modes, placement and safe confirmation\n  --settings                Display scale settings\n  --logout-dialog           Native session confirmation\n  --config PATH             Shared display scale preferences\n  --desktop-dir PATH        Desktop files directory\n  --display DISPLAY         Explicit X11 display\n  --duration SECONDS        Bound the process lifetime\n  --status-file PATH        Publish native component state for session diagnostics\n  --install                 Install native components under --prefix\n  --uninstall               Remove owned native component installation\n  --prefix PATH             Installation prefix (default: $HOME/.local)"
+  --color-policy            Own native per-output color assignments\n  --color-status            Read native color catalog and active policy\n  --color-validate FILE     Validate an ICC display matrix/TRC profile\n  --color-import FILE       Import a private validated ICC copy\n  --color-assign OUT ID     Assign an imported profile to an output\n  --color-default OUT ID    Select an assigned default profile\n  --color-enable OUT BOOL   Enable or disable an output assignment\n  --color-remove OUT ID     Remove an assignment\n  --color-reset OUT         Reset an output to no native profile\n  --wm-session PATH         WM checkpoint file (save/restore data only)\n  --wm-save-session         Request an acknowledged native WM checkpoint\n  --start-session           Start the selected Hexface session backend\n  --start-wayland-session   Start a managed desktop under a dedicated Sway compositor\n  --session-backend MODE     Override managed native|retained selection\n  --select-session-backend MODE  Persist native|retained for the managed entry\n  --select-desktop-backend MODE  Select native|retained desktop for next login\n  --select-desktop-platform MODE  Select auto|x11|wayland desktop for next login\n  --retained-desktop PATH       Explicit external xfdesktop executable for selection\n  --retained-desktop-settings PATH  Optional explicit retained settings command\n  --desktop-selection           Inspect installed desktop selection without starting it\n  --applications            Find applications or run a command\n  --notification-settings   Notification preferences and history\n  --settings-manager        Native desktop settings dashboard\n  --accessibility-settings  Native keyboard accessibility controls\n  --default-applications    Native MIME/default application editor\n  --settings-daemon         Native profiles, lid policy and XSETTINGS (requires handoff)\n  --configuration-editor    Native typed configuration editor\n  --input-devices            Device inventory and policy capabilities\n  --panel-preferences       Native panel preferences\n  --panel-items             Native plugin and launcher management\n  --panel-profile           Native profile import/export editor\n  --workspace-preferences   Native workspace count and names\n  --desktop-preferences     Native desktop preferences\n  --appearance              Font/cursor appearance settings\n  --appearance-themes       Theme, icons and font rendering\n  --display-settings        Display modes, placement and safe confirmation\n  --settings                Display scale settings\n  --logout-dialog           Native session confirmation\n  --config PATH             Shared display scale preferences\n  --desktop-dir PATH        Desktop files directory\n  --panel-output NAME       Move the native Wayland power indicator (with --panel)\n  --display DISPLAY         Explicit X11 display\n  --duration SECONDS        Bound the process lifetime\n  --status-file PATH        Publish native component state for session diagnostics\n  --install                 Install native components under --prefix\n  --uninstall               Remove owned native component installation\n  --prefix PATH             Installation prefix (default: $HOME/.local)"
                 );
                 return Ok(());
             }
@@ -245,6 +248,9 @@ fn run_host(
             "--uninstall" => uninstall = true,
             "--session" => role = "session",
             "--panel" => role = "panel",
+            "--panel-output" if role == "panel" => {
+                panel_output = Some(arguments.next().ok_or("Missing output name")?)
+            }
             "--desktop" => role = "desktop",
             "--notifications" => role = "notifications",
             "--activate" if role == "notifications" => activation = true,
@@ -354,6 +360,19 @@ fn run_host(
             duration.map(Duration::from_secs),
             status_file.as_deref(),
         )?);
+    }
+    if display.is_none()
+        && matches!(role, "power-settings" | "saver-settings" | "panel")
+        && std::env::var_os("WAYLAND_DISPLAY").is_some_and(|s| !s.is_empty())
+        && (std::env::var_os("DISPLAY").is_none()
+            || std::env::var("XDG_SESSION_TYPE").as_deref() == Ok("wayland"))
+    {
+        return power_wayland::run(
+            role,
+            panel_output.or(power_device),
+            duration.map(Duration::from_secs),
+            status_file.as_deref(),
+        );
     }
     if role == "display-transaction" {
         return Ok(hex_toolkit::display_transaction::guardian(

@@ -269,6 +269,7 @@ impl Lock {
                     if caps & 2 == 0 {
                         s.kbd = 0;
                         s.map = None;
+                        events.push(Event::Modifiers(false, String::new(), vec![]));
                         events.push(Event::Reset)
                     }
                     if caps & 1 == 0 {
@@ -289,7 +290,11 @@ impl Lock {
                                 file.take(n as u64).read_exact(&mut buf)?;
                                 s.map = Keyboard::from_wayland(&buf).ok();
                             }
-                            events.push(Event::Reset)
+                            events.push(Event::Reset);
+                            events.push(s.map.as_mut().map_or_else(
+                                || Event::Modifiers(false, String::new(), vec![]),
+                                |k| k.modifiers(0, 0, 0, 0),
+                            ))
                         }
                         3 if get(3)? == 1 => {
                             if let Some(k) = &s.map {
@@ -490,6 +495,7 @@ fn refusal_pending_and_disconnect() -> io::Result<()> {
     server.send(3, 0, &[1])?;
     assert!(Lock::connect(socket).is_err()); // no lock manager
     let (socket, peer) = UnixStream::pair()?;
+    let disconnect = peer.try_clone()?;
     let mut server = Wire::open(peer)?;
     let mut l = Lock {
         wire: Wire::open(socket)?,
@@ -528,6 +534,8 @@ fn refusal_pending_and_disconnect() -> io::Result<()> {
     assert!(l.ready());
     server.send(10, 1, &[])?;
     assert!(l.poll(&mut vec![]).is_err());
+    // Explicit EOF even when another concurrent test is between fork and exec.
+    disconnect.shutdown(std::net::Shutdown::Both)?;
     drop(server);
     assert!(l.poll(&mut vec![]).is_err());
     Ok(())

@@ -537,6 +537,10 @@ impl OutputSurfaces {
             None
         };
         if let Some(window) = &desktop {
+            // show_all can preselect Computer before we subscribe. Release
+            // that implicit focus so the first press or FocusIn emits a
+            // real transition, even when the user chooses Computer first.
+            window.set_focus(None)?;
             let pixels = shortcut_outline()?;
             let last = RefCell::new(None::<Image>);
             window.connect_set_focus(true, move |request| {

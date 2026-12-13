@@ -842,6 +842,8 @@ impl Actions {
             primary_only: self.flag("/desktop-icons/primary", false),
             hidden: self.flag("/desktop-icons/show-hidden-files", false),
             home: self.flag(&format!("{file}show-home"), true),
+            documents: self.flag(&format!("{file}show-documents"), true),
+            settings: self.flag(&format!("{file}show-settings"), true),
             filesystem: self.flag(&format!("{file}show-filesystem"), true),
             trash: self.flag(&format!("{file}show-trash"), true),
             removable: self.flag(&format!("{file}show-removable"), true),

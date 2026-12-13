@@ -297,6 +297,8 @@ pub fn enabled(control: &Control, snapshot: &Snapshot) -> bool {
     if p.contains("/file-icons/show-")
         && !p.ends_with("show-removable")
         && !p.ends_with("show-home")
+        && !p.ends_with("show-documents")
+        && !p.ends_with("show-settings")
         && !p.ends_with("show-filesystem")
         && !p.ends_with("show-trash")
         && !flag("/desktop-icons/file-icons/show-removable", true)

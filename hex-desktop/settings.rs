@@ -148,6 +148,8 @@ pub fn global_schema() -> BTreeMap<String, Spec> {
         ("/desktop-icons/always-auto-assign-layouts", false),
         ("/desktop-icons/file-icons/show-filesystem", true),
         ("/desktop-icons/file-icons/show-home", true),
+        ("/desktop-icons/file-icons/show-documents", true),
+        ("/desktop-icons/file-icons/show-settings", true),
         ("/desktop-icons/file-icons/show-trash", true),
         ("/desktop-icons/file-icons/show-removable", true),
         ("/desktop-icons/file-icons/show-device-removable", true),

@@ -30,6 +30,8 @@ pub struct Visibility {
     pub primary_only: bool,
     pub hidden: bool,
     pub home: bool,
+    pub documents: bool,
+    pub settings: bool,
     pub filesystem: bool,
     pub trash: bool,
     pub removable: bool,
@@ -45,6 +47,8 @@ impl Default for Visibility {
             primary_only: false,
             hidden: false,
             home: true,
+            documents: true,
+            settings: true,
             filesystem: true,
             trash: true,
             removable: true,
@@ -66,7 +70,15 @@ impl Visibility {
             Kind::Home => self.home,
             Kind::Filesystem => self.filesystem,
             Kind::Trash => self.trash,
-            Kind::Shortcut(_) => true,
+            Kind::Shortcut(shortcut) => {
+                use super::shortcuts::Shortcut;
+                match shortcut {
+                    Shortcut::Computer => self.filesystem,
+                    Shortcut::Documents => self.documents,
+                    Shortcut::Settings => self.settings,
+                    Shortcut::Trash => self.trash,
+                }
+            }
             Kind::Volume { class, removable } => {
                 self.removable
                     && match class.as_deref() {

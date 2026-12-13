@@ -5941,6 +5941,8 @@ fn input_settings(scene: &mut Scene) {
     start_xfconf(scene);
     for leaf in [
         "show-home",
+        "show-documents",
+        "show-settings",
         "show-filesystem",
         "show-trash",
         "show-removable",

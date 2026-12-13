@@ -568,23 +568,23 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "eb499aa02cde7ff63b427dec803e5ba790f4fe5f6fc8ff57cc330ca89a893c6d",
+      "sha256": "0c207aee7757a5fa8f9423a9dcc5187637e040e98effff808042723005dae985",
       "anchors": [
         {
           "text": "app.session_application.connect_query_end(move |_| {",
-          "line": 572
+          "line": 588
         },
         {
           "text": "hex_toolkit::wm_session::request_save(app.display.get_name())",
-          "line": 575
+          "line": 591
         },
         {
           "text": "--session-backend",
-          "line": 214
+          "line": 222
         },
         {
           "text": "HEXFACE_SESSION_MANAGED",
-          "line": 382
+          "line": 395
         }
       ]
     },
@@ -892,11 +892,11 @@
     },
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "0d60e070d0943e5dde8c6f4dfbd97ff0025ebcaec26b47029283129730960303",
+      "sha256": "541f4ed9dc71b3d8566c770a6ec916ea8224283ec8a88f0356de3621233043a5",
       "anchors": [
         {
           "text": "pub(super) fn redraw_color(",
-          "line": 126
+          "line": 129
         }
       ]
     },
@@ -4331,37 +4331,37 @@
     },
     "apps/xfce_session/settings_dashboard.rs": {
       "path": "apps/xfce_session/settings_dashboard.rs",
-      "sha256": "6545cad38b9ae81a624cc098a3e94fd55f03b5fd58113f58f6581ae20b368d0e",
+      "sha256": "b26a12759d2ceb9ae73ec2f60d831f9e5f668a47db738b33588b7185bbb6a141",
       "anchors": [
         {
           "text": "pub(super) fn session_autostart_preferences(",
-          "line": 226
+          "line": 229
         },
         {
           "text": "pub(super) fn session_client_preferences(",
-          "line": 265
+          "line": 268
         },
         {
           "text": "pub(super) fn session_settings_preferences(",
-          "line": 243
+          "line": 246
         }
       ]
     },
     "apps/hexface/src/settings_catalog.rs": {
       "path": "apps/hexface/src/settings_catalog.rs",
-      "sha256": "ad8f68789d61bf938c2eb849506f65bb364ba8f9aa77e1c138804e3d026399dc",
+      "sha256": "53b2da9a0adb80adc1bf87e37b1f253405648ea16e64549ddc1feec2f13b0af9",
       "anchors": [
         {
           "text": "\"session-autostart\"",
-          "line": 63
+          "line": 75
         },
         {
           "text": "\"session-general\"",
-          "line": 51
+          "line": 63
         },
         {
           "text": "\"session-saved\"",
-          "line": 57
+          "line": 69
         }
       ]
     },

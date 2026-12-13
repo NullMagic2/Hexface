@@ -4,7 +4,7 @@
   "hextk_version": "0.5.0",
   "hextk_git_head": "01a02d4ae0ebed9f44dfbe9918bf593cb1c1e4d1",
   "desktop_name": "hex-power_management",
-  "scope": "The opt-in power and screensaver services manage display power, idle behavior, presentation and visual themes. Native locking requires a reviewed system PAM policy.",
+  "scope": "The opt-in power and screensaver services include HexTk settings and panel controls for display power, devices, presentation and themes. Native locking requires a reviewed system PAM policy.",
   "baseline": [
     {
       "id": "xfce4-power-manager",
@@ -827,34 +827,34 @@
     },
     "hex-power_management/src/manager/mod.rs": {
       "path": "hex-power_management/src/manager/mod.rs",
-      "sha256": "d1c9e3619f287d78a33e4666fea313d322456750bdaac8c3e62ee776ce8ee56a",
+      "sha256": "e7e2f881b01ddeef19f38f6445cee90eb2224bf622b0d176207c3104ad6d0df6",
       "anchors": [
         {
-          "line": 97,
+          "line": 98,
           "text": "fn start() -> io::Result<Self> {"
         },
         {
-          "line": 357,
+          "line": 358,
           "text": "pub fn serve(stop: impl Fn() -> bool) -> Result<(), Box<dyn std::error::Error>> {"
         },
         {
-          "line": 138,
+          "line": 139,
           "text": "fn configuration(&mut self) {"
         },
         {
-          "line": 201,
+          "line": 202,
           "text": "fn system_events(&mut self) {"
         },
         {
-          "line": 79,
+          "line": 80,
           "text": "fn system_bus() -> io::Result<Bus> {"
         },
         {
-          "line": 240,
+          "line": 241,
           "text": "fn refresh(&mut self) -> io::Result<()> {"
         },
         {
-          "line": 293,
+          "line": 294,
           "text": "fn critical(&mut self, op: Op, automatic: bool) {"
         }
       ]
@@ -903,33 +903,33 @@
     },
     "hex-power_management/src/manager/service.rs": {
       "path": "hex-power_management/src/manager/service.rs",
-      "sha256": "703e01b9c0c5a2dc5273e9dcbab7bba47a24b45cca55ca8527f5652d5929679a",
+      "sha256": "87b2c422a454e7b7b8a61097464506f73ad3369234df9115110f4d03c9444e2e",
       "anchors": [
         {
-          "line": 144,
+          "line": 145,
           "text": "fn config(&mut self) -> B {"
         },
         {
-          "line": 218,
+          "line": 231,
           "text": "fn execute("
         },
         {
-          "line": 100,
+          "line": 101,
           "text": "fn acquire(&mut self, sender: &str, app: &str) -> io::Result<u32> {"
         },
         {
-          "line": 133,
+          "line": 134,
           "text": "pub fn lost(&mut self, bus: &mut Bus, sender: &str) -> io::Result<()> {"
         },
         {
-          "line": 288,
+          "line": 301,
           "text": "(3, \"SetPresentation\", [B::Bool(value)]) => {"
         }
       ]
     },
     "hex-power_management/src/manager/policy.rs": {
       "path": "hex-power_management/src/manager/policy.rs",
-      "sha256": "dc1c561aefe9a4f67a9273a8a31f40fe5c9626ad46de5b95a5d5fcb975e56a2c",
+      "sha256": "f84f6dce879bc3b8ef4e04e8b1167315b5c02f9fb3a8aa0faa64e2fb644f610d",
       "anchors": [
         {
           "line": 137,
@@ -944,50 +944,54 @@
           "text": "pub fn read(p: &Profile) -> Result<Self, XfconfError> {"
         },
         {
-          "line": 215,
+          "line": 217,
           "text": "impl DisplayPolicy {"
         }
       ]
     },
     "hex-power_management/src/manager/hardware.rs": {
       "path": "hex-power_management/src/manager/hardware.rs",
-      "sha256": "3bc8645875ec1728e859d901a86c498fe7d319d7cada62b29b26f474c3af9ddb",
+      "sha256": "1e54fb6983ff387ebc4a10f70ce727758e3d537ab4cb0b224e0dc44684b68599",
       "anchors": [
         {
-          "line": 239,
+          "line": 270,
           "text": "pub fn read(bus: &mut Bus) -> io::Result<Self> {"
         },
         {
-          "line": 97,
+          "line": 98,
           "text": "fn parse(path: String, data: &B) -> io::Result<Self> {"
         },
         {
-          "line": 224,
+          "line": 255,
           "text": "pub fn level(&self, threshold: u32) -> Level {"
         },
         {
-          "line": 147,
+          "line": 173,
           "text": "pub fn description(&self) -> String {"
         },
         {
-          "line": 61,
+          "line": 62,
           "text": "fn duration(seconds: Option<i64>) -> String {"
         },
         {
-          "line": 71,
+          "line": 72,
           "text": "fn icon(kind: u32, state: u32, percent: Option<u32>, present: bool) -> String {"
         },
         {
-          "line": 216,
+          "line": 247,
           "text": "pub fn level(percent: Option<u32>, threshold: u32) -> Level {"
         },
         {
-          "line": 306,
+          "line": 354,
           "text": "pub fn refresh("
         },
         {
-          "line": 284,
+          "line": 330,
           "text": "let lid = matches!(properties.get(\"LidIsPresent\"), Some(B::Bool(true)));"
+        },
+        {
+          "line": 207,
+          "text": "pub fn export(&self) -> B {"
         }
       ]
     },
@@ -1011,7 +1015,7 @@
     },
     "hex-power_management/src/manager/light.rs": {
       "path": "hex-power_management/src/manager/light.rs",
-      "sha256": "fc52267a2021813fd5c2eba8323cb814cf72584d138cf77b6ad9b13ba5f5535f",
+      "sha256": "36e9b414cc09e63dc062d913146815399fffba35ab4cbdf8088b11d4a006989c",
       "anchors": [
         {
           "line": 50,
@@ -1022,7 +1026,7 @@
           "text": "fn set(&mut self, bus: Option<&mut Bus>, expected: u32, value: u32) -> io::Result<()> {"
         },
         {
-          "line": 396,
+          "line": 414,
           "text": "fn replacement_does_not_inherit_dim_restore() {"
         },
         {
@@ -1034,7 +1038,7 @@
           "text": "fn next(p: &DisplayPolicy, max: u32, old: u32, up: bool) -> u32 {"
         },
         {
-          "line": 422,
+          "line": 440,
           "text": "fn linear_and_exponential_bounds() {"
         },
         {
@@ -1042,24 +1046,28 @@
           "text": "pub fn firmware(&mut self, own: bool) {"
         },
         {
-          "line": 274,
+          "line": 292,
           "text": "pub fn adjust("
         },
         {
-          "line": 312,
+          "line": 330,
           "text": "fn notify(&mut self, bus: &mut Bus, kbd: bool, percent: i32) -> io::Result<()> {"
         },
         {
-          "line": 350,
+          "line": 368,
           "text": "pub fn dim("
         },
         {
-          "line": 367,
+          "line": 385,
           "text": "pub fn wake(&mut self, bus: Option<&mut Bus>) {"
         },
         {
           "line": 172,
           "text": "fn keyboard(bus: &mut Bus, action: &str) -> io::Result<(u32, u32)> {"
+        },
+        {
+          "line": 274,
+          "text": "pub fn absolute("
         }
       ]
     },
@@ -1117,18 +1125,18 @@
     },
     "hex-power_management/src/manager/controls.rs": {
       "path": "hex-power_management/src/manager/controls.rs",
-      "sha256": "feac76eaa42deb0250491f5d72e85d33381f5afac15d683e068beb1f35466d72",
+      "sha256": "7c59fe26e0d9eccea1d3e99d636937ec5d32affb44c3ff18b5b177ecc21da504",
       "anchors": [
         {
-          "line": 239,
+          "line": 251,
           "text": "pub(super) fn controls_tick(&mut self) {"
         },
         {
-          "line": 100,
+          "line": 101,
           "text": "fn build(p: &DisplayPolicy, battery: bool, paused: bool) -> Self {"
         },
         {
-          "line": 378,
+          "line": 403,
           "text": "fn order_and_pause() {"
         },
         {
@@ -1136,7 +1144,7 @@
           "text": "pub fn external<'a>(names: impl Iterator<Item = &'a str>) -> Option<bool> {"
         },
         {
-          "line": 396,
+          "line": 421,
           "text": "fn lid_requires_an_edge_and_layout() {"
         }
       ]
@@ -1203,42 +1211,42 @@
     },
     "hex-power_management/src/manager/saver/mod.rs": {
       "path": "hex-power_management/src/manager/saver/mod.rs",
-      "sha256": "55b68ea6fca41129318e6f9398cebe4a7393dcb3e52ed3772b39d409487ce15d",
+      "sha256": "b87427385d5bbf5c767b97581f40feefe9756ded2fdd8fb452c1c7c358e4796b",
       "anchors": [
         {
-          "line": 599,
+          "line": 600,
           "text": "fn execute(&mut self, caller: &str, member: &str, args: &[B]) -> io::Result<Vec<B>> {"
         },
         {
-          "line": 379,
+          "line": 380,
           "text": "fn lock(&mut self) -> io::Result<()> {"
         },
         {
-          "line": 156,
+          "line": 157,
           "text": "impl Cookies {"
         },
         {
-          "line": 717,
+          "line": 718,
           "text": "fn signal(&mut self, msg: &BusMessage) {"
         },
         {
-          "line": 486,
+          "line": 487,
           "text": "fn idle(&mut self, sample: Sample) -> io::Result<()> {"
         },
         {
-          "line": 301,
+          "line": 302,
           "text": "fn power_hold(&mut self, wanted: bool) {"
         },
         {
-          "line": 79,
+          "line": 80,
           "text": "impl Prefs {"
         },
         {
-          "line": 471,
+          "line": 472,
           "text": "fn visuals(&mut self, cycle: bool) -> io::Result<()> {"
         },
         {
-          "line": 429,
+          "line": 430,
           "text": "fn lock_state(&self) -> &'static str {"
         }
       ]
@@ -1307,7 +1315,7 @@
     },
     "hex-power_management/src/manager/saver/themes.rs": {
       "path": "hex-power_management/src/manager/saver/themes.rs",
-      "sha256": "e894ec444c6ecac7346f21a5c9f96dfea70ef40b85daec6dddc5a7530209f491",
+      "sha256": "b415141f1de81566652a17d6d78339111ed016adbf3bad5a4b63341e3b1771e3",
       "anchors": [
         {
           "line": 118,
@@ -1328,6 +1336,10 @@
         {
           "line": 188,
           "text": "impl Drop for Job {"
+        },
+        {
+          "line": 344,
+          "text": "pub fn preview(name: &str) -> io::Result<()> {"
         }
       ]
     },
@@ -1474,6 +1486,102 @@
         {
           "line": 118,
           "text": "fn accessibility_changes() {"
+        }
+      ]
+    },
+    "hex-power_management/ui/settings.rs": {
+      "path": "hex-power_management/ui/settings.rs",
+      "sha256": "d3a6c10c96982133c9608b0f917ae94a9081c97d486158e59e6e3c26fb3623db",
+      "anchors": [
+        {
+          "line": 218,
+          "text": "fn power(self: &Rc<Self>, root: &WidgetBox, data: &Snapshot) -> Result<()> {"
+        },
+        {
+          "line": 630,
+          "text": "fn tick(self: &Rc<Self>) -> Result<()> {"
+        },
+        {
+          "line": 404,
+          "text": "fn screensaver(self: &Rc<Self>, root: &WidgetBox, data: &Snapshot) -> Result<()> {"
+        },
+        {
+          "line": 556,
+          "text": "fn start_preview(&self, image: &Image, name: &str) -> Result<()> {"
+        }
+      ]
+    },
+    "hex-power_management/src/manager/preferences.rs": {
+      "path": "hex-power_management/src/manager/preferences.rs",
+      "sha256": "e6e588eb5a74902b1de863226bbf321015752cb5d1facf774b2b0f6fe7013aae",
+      "anchors": [
+        {
+          "line": 180,
+          "text": "pub fn sleep_choices(&self) -> Vec<(u32, &'static str)> {"
+        },
+        {
+          "line": 451,
+          "text": "fn capability_filter() {"
+        },
+        {
+          "line": 238,
+          "text": "fn plan(&self, key: &str, value: Option<V>) -> io::Result<BTreeMap<String, Option<V>>> {"
+        },
+        {
+          "line": 293,
+          "text": "pub fn change(&self, address: &str, key: &str, value: Option<V>) -> io::Result<()> {"
+        },
+        {
+          "line": 461,
+          "text": "fn timer_dependencies_and_locks() {"
+        },
+        {
+          "line": 71,
+          "text": "pub fn label(&self, style: u32, vertical: bool) -> String {"
+        },
+        {
+          "line": 483,
+          "text": "fn horizontal_and_vertical_labels() {"
+        }
+      ]
+    },
+    "hex-power_management/test_preferences.py": {
+      "path": "hex-power_management/test_preferences.py",
+      "sha256": "388ba84221d06d4b5ad45a870ded9114620589839a7db0c1ed97c8e406e47827",
+      "anchors": [
+        {
+          "line": 38,
+          "text": "def preferences(b,bus,f):"
+        },
+        {
+          "line": 89,
+          "text": "def panel(b,bus,f,level):"
+        }
+      ]
+    },
+    "hex-power_management/ui/panel.rs": {
+      "path": "hex-power_management/ui/panel.rs",
+      "sha256": "0f77025d6fb3b59825ec9a830beb315d380c8548f4f77a8c8f9dd0fe16e0dfca",
+      "anchors": [
+        {
+          "line": 239,
+          "text": "fn contents(self: &Rc<Self>, app: &Rc<App>, root: &WidgetBox) -> Result<()> {"
+        },
+        {
+          "line": 333,
+          "text": "pub fn tick("
+        },
+        {
+          "line": 80,
+          "text": "fn attach(self: &Rc<Self>, app: &Rc<App>, button: &Button) -> Result<()> {"
+        },
+        {
+          "line": 132,
+          "text": "fn in_tray(&self) -> bool {"
+        },
+        {
+          "line": 149,
+          "text": "pub fn close(&self) {"
         }
       ]
     }
@@ -3639,17 +3747,52 @@
           "anchor": 0
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/ui/settings.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/preferences.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/service.rs",
+          "anchor": 0
+        }
+      ],
       "trigger": "A user opens settings on a desktop or laptop",
       "expected": "Expose only supported power actions and hardware controls in a HexTk settings window.",
       "edge_cases": "Hardware availability changes while preferences remain open.",
       "rust_plan": "Bind HexTk controls to the manager capability snapshot and Core configuration channels.",
       "acceptance": "Compare available actions with and without batteries, lid and sleep support.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/src/manager/preferences.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hex-power_management/test_preferences.py",
+          "anchor": 0
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Expose only supported power actions and hardware controls in a HexTk settings window."
+      "comment": "The HexTk window follows connected hardware, available profiles and permitted sleep actions.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "/usr/bin/python3 -B hex-power_management/test_preferences.py target/debug",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug",
+          "python3 -B hex-power_management/test_lock.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\"",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B hex-power_management/test_saver.py target/debug --wayland"
+        ],
+        "scope": "Private Xvfb, Xfconf and D-Bus checks covered preferences, previews, the panel and tray with simulated hardware. Native Wayland settings windows and real sleep were not tested."
+      }
     },
     {
       "id": "PM38",
@@ -3669,17 +3812,52 @@
           "anchor": 2
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/preferences.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hex-power_management/src/manager/preferences.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hex-power_management/src/manager/controls.rs",
+          "anchor": 0
+        }
+      ],
       "trigger": "The user edits dim, sleep and power-off delays",
       "expected": "Keep timeout adjustments consistent and respect locked settings for both power sources.",
       "edge_cases": "A related administrator-locked value prevents an adjustment.",
       "rust_plan": "Validate timeout relationships before writing and refresh related controls on external edits.",
       "acceptance": "Edit overlapping delays, switch power sources and reset defaults.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/src/manager/preferences.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hex-power_management/test_preferences.py",
+          "anchor": 0
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Keep timeout adjustments consistent and respect locked settings for both power sources."
+      "comment": "AC and battery timers adjust together within each source. Locked values block conflicting changes.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "/usr/bin/python3 -B hex-power_management/test_preferences.py target/debug",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug",
+          "python3 -B hex-power_management/test_lock.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\"",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B hex-power_management/test_saver.py target/debug --wayland"
+        ],
+        "scope": "Private Xvfb, Xfconf and D-Bus checks covered preferences, previews, the panel and tray with simulated hardware. Native Wayland settings windows and real sleep were not tested."
+      }
     },
     {
       "id": "PM39",
@@ -3700,17 +3878,48 @@
           "anchor": 4
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/hardware.rs",
+          "anchor": 9
+        },
+        {
+          "file": "hex-power_management/ui/settings.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/ui/settings.rs",
+          "anchor": 1
+        }
+      ],
       "trigger": "A user selects a power device",
       "expected": "Show live device details and support opening preferences for a specific device.",
       "edge_cases": "A startup device identifier is no longer valid.",
       "rust_plan": "Bind the selected object path to live device details and clear stale rows on removal.",
       "acceptance": "Remove the selected device and open a missing device identifier.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_preferences.py",
+          "anchor": 0
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Show live device details and support opening preferences for a specific device."
+      "comment": "Select a live UPower device by path. Removal clears its details and a missing startup path shows a message.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "/usr/bin/python3 -B hex-power_management/test_preferences.py target/debug",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug",
+          "python3 -B hex-power_management/test_lock.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\"",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B hex-power_management/test_saver.py target/debug --wayland"
+        ],
+        "scope": "Private Xvfb, Xfconf and D-Bus checks covered preferences, previews, the panel and tray with simulated hardware. Native Wayland settings windows and real sleep were not tested."
+      }
     },
     {
       "id": "PM40",
@@ -3731,17 +3940,48 @@
           "anchor": 1
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/saver/themes.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hex-power_management/ui/settings.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hex-power_management/ui/settings.rs",
+          "anchor": 3
+        }
+      ],
       "trigger": "A user edits saver themes, lock timing or accessibility",
       "expected": "Preview themes and edit lock policy without disturbing the active lock or current session.",
       "edge_cases": "A preview exits while the user changes themes.",
       "rust_plan": "Use an isolated preview instance and load settings through the screensaver channel.",
       "acceptance": "Preview a missing theme and edit a locked delay in a copied profile.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_preferences.py",
+          "anchor": 0
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Preview themes and edit lock policy without disturbing the active lock or current session."
+      "comment": "Theme previews run on a private Xvfb display. Lock timing and keyboard controls respect administrator locks.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "/usr/bin/python3 -B hex-power_management/test_preferences.py target/debug",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug",
+          "python3 -B hex-power_management/test_lock.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\"",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B hex-power_management/test_saver.py target/debug --wayland"
+        ],
+        "scope": "Private Xvfb, Xfconf and D-Bus checks covered preferences, previews, the panel and tray with simulated hardware. Native Wayland settings windows and real sleep were not tested."
+      }
     },
     {
       "id": "PM41",
@@ -3762,17 +4002,52 @@
           "anchor": 1
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/ui/panel.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/ui/panel.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hex-power_management/src/manager/preferences.rs",
+          "anchor": 5
+        }
+      ],
       "trigger": "The panel updates its battery indicator or opens the menu",
       "expected": "Display selected devices, charge labels, inhibitors and presentation state at panel scale.",
       "edge_cases": "The selected battery vanishes while the menu is open.",
       "rust_plan": "Drive the panel indicator from the display device and current inhibitor snapshot.",
       "acceptance": "Change label style and panel orientation while removing a battery.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_preferences.py",
+          "anchor": 1
+        },
+        {
+          "file": "hex-power_management/src/manager/preferences.rs",
+          "anchor": 6
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Display selected devices, charge labels, inhibitors and presentation state at panel scale."
+      "comment": "The panel shows charge, time and presentation state. Open controls follow device and inhibitor changes.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "/usr/bin/python3 -B hex-power_management/test_preferences.py target/debug",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug",
+          "python3 -B hex-power_management/test_lock.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\"",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B hex-power_management/test_saver.py target/debug --wayland"
+        ],
+        "scope": "Private Xvfb, Xfconf and D-Bus checks covered preferences, previews, the panel and tray with simulated hardware. Native Wayland settings windows and real sleep were not tested."
+      }
     },
     {
       "id": "PM42",
@@ -3798,17 +4073,52 @@
           "anchor": 9
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/ui/panel.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hex-power_management/ui/panel.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hex-power_management/ui/panel.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hex-power_management/src/manager/light.rs",
+          "anchor": 12
+        }
+      ],
       "trigger": "The user scrolls brightness or selects an action",
       "expected": "Apply slider changes, switch presentation mode and coordinate tray visibility.",
       "edge_cases": "A stale slider update targets a replaced panel.",
       "rust_plan": "Route panel actions through the service API and retire pending slider events on teardown.",
       "acceptance": "Repeat rapid scrolling and recreate the panel while the menu is open.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_preferences.py",
+          "anchor": 1
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Apply slider changes, switch presentation mode and coordinate tray visibility."
+      "comment": "Scroll or drag to adjust brightness. One indicator moves between panel and tray. Closing clears pending edits.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "/usr/bin/python3 -B hex-power_management/test_preferences.py target/debug",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug",
+          "python3 -B hex-power_management/test_lock.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\"",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B hex-power_management/test_saver.py target/debug --wayland"
+        ],
+        "scope": "Private Xvfb, Xfconf and D-Bus checks covered preferences, previews, the panel and tray with simulated hardware. Native Wayland settings windows and real sleep were not tested."
+      }
     },
     {
       "id": "PM43",
@@ -4037,7 +4347,7 @@
     "summary_heading": "Implementation by milestone",
     "section_label": "Milestone",
     "search_placeholder": "Try PM01, battery, brightness, lock, resume…",
-    "scoring_note": "36 of 48 goals implemented. M01 through M06 are complete. Testing earns no implementation credit.",
+    "scoring_note": "42 of 48 goals implemented. M01 through M07 are complete. Testing earns no implementation credit.",
     "focus_cards": [
       {
         "area": "M06 · Locking and authentication",
@@ -4045,7 +4355,7 @@
       },
       {
         "area": "M07 · Settings and panel integration",
-        "description": "Connect power preferences and panel controls."
+        "description": "Review power preferences, private previews and live panel controls."
       },
       {
         "area": "M08 · Sleep, recovery and deployment",
@@ -4056,7 +4366,7 @@
   "guidance": {
     "Package layout and first deliverable": [
       "Build hex-power_management as one Rust package with independent power and screen lock processes. Keep the active desktop providers in place during development.",
-      "Next, implement PM37–PM42 for settings and panel integration."
+      "Next, implement PM43–PM48 for sleep, recovery and deployment."
     ],
     "Shared settings and services": [
       "The library reads 42 power and 19 saver settings defined by the original headers. Compare lock preferences without changing either channel.",
@@ -4073,10 +4383,10 @@
   },
   "validation_summary": {
     "date": "2026-12-12",
-    "scope": "Private D-Bus, Xvfb, headless Sway and temporary PAM policies passed scoped checks. Real credentials, session switching, logout and physical sleep remain untested.",
+    "scope": "Private Xvfb, Xfconf and D-Bus checks covered preferences, previews, the panel and tray with simulated hardware. Native Wayland settings windows and real sleep were not tested.",
     "testing_counts": false,
     "implementation_credit_from_validation": 0,
-    "passed_scenarios": 36,
+    "passed_scenarios": 42,
     "failed_scenarios": 0,
     "suites": {},
     "checks": [
@@ -4088,7 +4398,9 @@
       "Checked CLI commands, cookie cleanup, presentation and independent lock delegation on private buses.",
       "Verified X11 and Wayland rendering, real idle deadlines, theme crashes, rotation and rapid restarts.",
       "Verified failed grabs and focus recovery on Xvfb, plus Wayland configuration, rotation, scaling and output removal on headless Sway.",
-      "Checked grace cancellation, PAM denial and account policy with synthetic inputs, helper failure, retry and prompt timeout."
+      "Checked grace cancellation, PAM denial and account policy with synthetic inputs, helper failure, retry and prompt timeout.",
+      "Verified timer adjustments, reset, a locked saver delay, device removal and isolated animation previews.",
+      "Clicked the live slider and presentation control, moved the indicator into the tray and restarted the panel vertically."
     ]
   }
 }

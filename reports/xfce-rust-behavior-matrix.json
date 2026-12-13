@@ -5481,29 +5481,33 @@
     },
     "apps/hexface/src/desktop_wm/manager/cycle.rs": {
       "path": "apps/hexface/src/desktop_wm/manager/cycle.rs",
-      "sha256": "2b815264362434eb1798c3b99d312efe0bbc78e85c2d1780dd259106db0a69dd",
+      "sha256": "19275a7b25dacc6fda6cc2caaf8ddcdfbb1718a088b84fdc18627cb5bb845b4f",
       "anchors": [
         {
           "text": "pub(super) fn begin_cycle(",
-          "line": 122
+          "line": 133
         },
         {
           "text": "pub(super) fn end_cycle(",
-          "line": 464
+          "line": 501
         },
         {
           "text": "pub(super) fn poll_cycle(",
-          "line": 525
+          "line": 562
         },
         {
           "text": "pub(super) fn cycle_input(",
-          "line": 592
+          "line": 639
+        },
+        {
+          "line": 232,
+          "text": "check_initial_hold: true,"
         }
       ]
     },
     "apps/hexface/tests/wm_cycle_actions.rs": {
       "path": "apps/hexface/tests/wm_cycle_actions.rs",
-      "sha256": "8351b276c13697e54ffeddc674f0ecee8c060767740f4b614eb63b060073e199",
+      "sha256": "f0adf591cf5cf015f3ceadd1283f1dea84e3a82ec853296bfe274bbcc907c00d",
       "anchors": [
         {
           "text": "fn cycle_filters_hidden_workspaces_skip_modal_focus_and_non_application_roles(",
@@ -5537,49 +5541,53 @@
     },
     "apps/hexface/tests/wm_cycle_actions_native.rs": {
       "path": "apps/hexface/tests/wm_cycle_actions_native.rs",
-      "sha256": "4018a4386637c460b20f75b6f0738f5d42ca93e220e06b7a6ae0d2f2d5ac6b25",
+      "sha256": "a7bc15348465534f991215737c3f9b535e3109d5f449579238aa327352f224e4",
       "anchors": [
         {
           "text": "fn switcher_mru_preview_cancel_and_commit_preserve_real_focus_stack_and_client_visibility(",
-          "line": 133
+          "line": 159
         },
         {
           "text": "fn cycle_filters_minimized_other_workspaces_skip_clients_and_application_groups_with_modal_redirects()",
-          "line": 189
+          "line": 227
         },
         {
           "text": "fn highlighted_destruction_and_keyboard_mapping_changes_cancel_or_repair_owned_switchers()",
-          "line": 287
+          "line": 325
         },
         {
           "text": "fn urgency_attention_acknowledges_focus_without_overwriting_client_hints_or_unrelated_state()",
-          "line": 320
+          "line": 358
         },
         {
           "text": "fn menu_and_external_state_requests_share_motif_fixed_fullscreen_and_shade_restrictions()",
-          "line": 377
+          "line": 415
         },
         {
           "text": "fn high_dpi_menu_scrolls_all_workspace_actions_into_reachable_native_bounds()",
-          "line": 429
-        },
-        {
-          "text": "fn configured_wm_actions_dispatch_states_fill_workspaces_and_modifierless_cycling()",
           "line": 467
         },
         {
+          "text": "fn configured_wm_actions_dispatch_states_fill_workspaces_and_modifierless_cycling()",
+          "line": 505
+        },
+        {
           "text": "fn foreign_conflicts_roll_back_all_lock_variants_retry_and_retire_only_owned_configured_grants()",
-          "line": 554
+          "line": 601
         },
         {
           "text": "fn shortcut_live_rebinding_invalid_updates_and_semantic_alt_remap_preserve_typed_dispatch()",
-          "line": 595
+          "line": 642
+        },
+        {
+          "line": 133,
+          "text": "fn quick_alt_tab_switches_individual_windows_and_releases_the_grab() {"
         }
       ]
     },
     "apps/hexface/src/wm_actions.rs": {
       "path": "apps/hexface/src/wm_actions.rs",
-      "sha256": "9bedc24333a9460ec33b3a323866550e85f2ed74378aca56f7949e6e1bb2fcad",
+      "sha256": "d7334c698003a2ebf93e410c3b9177b27eb3fe7df7d55909dcc7db95be365735",
       "anchors": [
         {
           "text": "pub struct WindowCapabilities",
@@ -7370,7 +7378,7 @@
     },
     "reports/hexface-session-milestones.json": {
       "path": "reports/hexface-session-milestones.json",
-      "sha256": "9d2ea16d193642c4884dbafb4716f41d174d673c37ecac69f020de5b2e1a1655",
+      "sha256": "4cb5e956e53503fe847cda12c202937d259909375199e2d7d904975d482408c6",
       "anchors": [
         {
           "text": "\"id\": \"SM01\"",
@@ -7940,7 +7948,7 @@
     },
     "reports/hex-desktop-milestones.json": {
       "path": "reports/hex-desktop-milestones.json",
-      "sha256": "791da2ab37677d935c025e70a76561eb829a24ac8e2c02b2f010df76f638b005",
+      "sha256": "e6ddca0ba6113fab06b0601c00d79423c445fbac89356775b9594d22739f7b8b",
       "anchors": [
         {
           "text": "\"scope\":",
@@ -7970,15 +7978,19 @@
     },
     "hex-desktop/wayland_session.rs": {
       "path": "hex-desktop/wayland_session.rs",
-      "sha256": "1cf7c4a7622d8c80bc25ddfa5086db1dbad832531696eab2c87bb81e11285df3",
+      "sha256": "1cd75874e9af0bff0831c816cba845ac34fba83bb0ad7cb62199caebf5ab22ac",
       "anchors": [
         {
           "text": "fn supervise(",
-          "line": 272
+          "line": 277
         },
         {
-          "line": 217,
+          "line": 222,
           "text": "pub fn login("
+        },
+        {
+          "line": 46,
+          "text": "bindsym Mod1+Tab nop hexface-next-window"
         }
       ]
     },
@@ -8334,7 +8346,7 @@
     },
     "reports/hexface-notifications-milestones.json": {
       "path": "reports/hexface-notifications-milestones.json",
-      "sha256": "cb9761ebae8001e1d839518e85465e8453b9c8181227026b0061852d5fb75416",
+      "sha256": "c8ed31bd31b5c7be7f7281ca1eba1a785f9154997055ae4dfc2f6570338738e6",
       "anchors": [
         {
           "text": "\"desktop_name\": \"hexface-notifications\",",
@@ -9586,14 +9598,14 @@
     },
     "hexface-thunar/src/lib.rs": {
       "path": "hexface-thunar/src/lib.rs",
-      "sha256": "1c38206852d0b7bdb5990c8c6910093c59d886b8309ad0c1369030dea9e8a74a",
+      "sha256": "20542c08f511e4afdf3afd6d560be76a88239730cd17382d06005fdd263051a6",
       "anchors": [
         {
           "line": 28,
           "text": "pub fn local_path(cwd: &Path, arg: &OsStr) -> io::Result<PathBuf> {"
         },
         {
-          "line": 243,
+          "line": 293,
           "text": "pub fn navigate(&mut self, action: Action) -> io::Result<()> {"
         }
       ]
@@ -9610,14 +9622,14 @@
     },
     "hexface-thunar/test_browser.py": {
       "path": "hexface-thunar/test_browser.py",
-      "sha256": "1d87eb4f684a85547e51b2573794a1e512e4af50b0427cdf2ae28bf93e3f755e",
+      "sha256": "33472aacfba2c874dd74b8ec83adc27827ccc267f22d551d7cdda1a910b45b15",
       "anchors": [
         {
           "line": 29,
           "text": "def check_x11(window, path, env):"
         },
         {
-          "line": 309,
+          "line": 413,
           "text": "def check_wayland(window, path, root):"
         }
       ]
@@ -9663,44 +9675,44 @@
     },
     "hexface-thunar/ui/x11.rs": {
       "path": "hexface-thunar/ui/x11.rs",
-      "sha256": "5c3be49e10fbcf385f2dc3d99c309f74679b3f8f3c28c662b432ecff2b134f4e",
+      "sha256": "ce1bff29bbb9482214c19fd12b7c6a4e60e10507977c1823cb15226cf82ed93d",
       "anchors": [
         {
-          "line": 327,
+          "line": 372,
           "text": "pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {"
         }
       ]
     },
     "hexface-thunar/ui/mod.rs": {
       "path": "hexface-thunar/ui/mod.rs",
-      "sha256": "9672e678e34752fb5a8b3160b8b5a4025f745ce5bb02521e4d1b957b6c67d3f9",
+      "sha256": "ab6b99663305f20a74d8f4c4b60b3b58d9843176d1edb220de1d058913134748",
       "anchors": [
         {
-          "line": 50,
+          "line": 52,
           "text": "pub fn command(args: impl Iterator<Item = OsString>) -> Result<()> {"
         },
         {
-          "line": 35,
+          "line": 37,
           "text": "pub fn desktop_entry(args: &[String]) -> Option<Result<()>> {"
         }
       ]
     },
     "hexface-thunar/ui/wayland.rs": {
       "path": "hexface-thunar/ui/wayland.rs",
-      "sha256": "f7382b2151b0bf585fd084c267ceffb8636ab1123a6512e093ba57b6ec720aa2",
+      "sha256": "897cf4a99bf3590dc653548b765e6f2481336d240c8fa6172e4768d88182e9a7",
       "anchors": [
         {
-          "line": 337,
+          "line": 345,
           "text": "pub(super) fn run(view: View, duration: Option<u64>, status: Option<PathBuf>) -> Result<()> {"
         }
       ]
     },
     "hexface-thunar/src/workspace.rs": {
       "path": "hexface-thunar/src/workspace.rs",
-      "sha256": "8573a1d65d6b6f7caa573aaeab426bdbf82e24f726a189adf9c2f37fa652089a",
+      "sha256": "a2d97d71cf21813740aa294350065aa2e0043637411f37a629834d50b9c7df7e",
       "anchors": [
         {
-          "line": 464,
+          "line": 541,
           "text": "pub fn split(&mut self) -> io::Result<()> {"
         }
       ]
@@ -9717,7 +9729,7 @@
     },
     "hexface-thunar/src/navigation.rs": {
       "path": "hexface-thunar/src/navigation.rs",
-      "sha256": "911bfa8298535ab46efe95ca70e13e3c0fa6fdb855628fa0baeda107ec33bb84",
+      "sha256": "5c0d01dd12f7876e0a3cd98f326c5acc91287db2d3b7d2841a386a2ab3a65691",
       "anchors": [
         {
           "line": 47,
@@ -9727,7 +9739,7 @@
     },
     "hexface-thunar/ui/scene.rs": {
       "path": "hexface-thunar/ui/scene.rs",
-      "sha256": "78c01c8385ad784646e4ca451ec3452ebd1ee3eb654b5ba39313a9483ee80651",
+      "sha256": "7d2eff3957b8b6dc695f85df76e0bd9698e061b13f0a070ffedb183143ea7326",
       "anchors": [
         {
           "line": 71,
@@ -9737,7 +9749,7 @@
     },
     "hexface-thunar/tests/workspace.rs": {
       "path": "hexface-thunar/tests/workspace.rs",
-      "sha256": "d92e19a4748acc7f0aa320001b8c8a5fbc374d50181761ab9363cde03ad25afe",
+      "sha256": "17102ab9715b367fb22beae707b1511cc05aa3820d4f82112b04b9eb8e754467",
       "anchors": [
         {
           "line": 48,
@@ -9789,10 +9801,10 @@
     },
     "hexface-thunar/ui/files.rs": {
       "path": "hexface-thunar/ui/files.rs",
-      "sha256": "ee70f5c8602596a11dc7bc10c1cfd1317fa70a5002aac6416aad068a24bc31c8",
+      "sha256": "0f1ef0a92c45505649371bd3b9f703a392e7ac188aeb4faa5f6bd3d76d2df173",
       "anchors": [
         {
-          "line": 940,
+          "line": 964,
           "text": "pub(super) fn poll_files(&mut self) -> io::Result<()> {"
         }
       ]
@@ -9839,10 +9851,10 @@
     },
     "hexface-thunar/ui/drag.rs": {
       "path": "hexface-thunar/ui/drag.rs",
-      "sha256": "c8eed332be2a5c6846a654e91f91c9c69fc3f1349679575a99ae1b158be86ee4",
+      "sha256": "ad8751aafe676723cbf791a71b4e109857e9d10ea3949f45025dfa5e96e4bfd6",
       "anchors": [
         {
-          "line": 183,
+          "line": 229,
           "text": "pub(super) fn release_drag(&mut self, mods: u32) -> bool {"
         }
       ]
@@ -9873,7 +9885,7 @@
     },
     "hexface-thunar/src/integration.rs": {
       "path": "hexface-thunar/src/integration.rs",
-      "sha256": "7fffc60dd8f5bb93de9881d94e77f195a18de322b6b56386f120ed5bc83675bc",
+      "sha256": "4df380b8670b0e3f7e4dd06fd6c130d8077fb34129d345595d73e191f3655dac",
       "anchors": [
         {
           "line": 201,
@@ -10003,10 +10015,10 @@
     },
     "hexface-thunar/ui/storage.rs": {
       "path": "hexface-thunar/ui/storage.rs",
-      "sha256": "94d3fd8c8d4ce6098ffe2229c309aead4c953c6d88658d26bbc28b4dc7e4b9ad",
+      "sha256": "77ea240a0db648e156f4ccaa545119824c5a4b0037adba9ddb2b8b4ff399b0ca",
       "anchors": [
         {
-          "line": 665,
+          "line": 684,
           "text": "pub fn poll_storage(&mut self) -> io::Result<()> {"
         }
       ]
@@ -10043,7 +10055,7 @@
     },
     "hexface-thunar/test_storage.py": {
       "path": "hexface-thunar/test_storage.py",
-      "sha256": "cbe4656c7532e7bbad7cae44cc7abeef3b8a8cf8b5385822de85c48339af0549",
+      "sha256": "d12f135d7e67124d28bf9bce6914063a663bac3a4a00df4b0e1ff9a139d1be5c",
       "anchors": [
         {
           "line": 306,
@@ -10058,7 +10070,7 @@
           "text": "Gio.DBusMessageFlags.ALLOW_INTERACTIVE_AUTHORIZATION)"
         },
         {
-          "line": 490,
+          "line": 512,
           "text": "assert b\"Worker(Backpressure)\" not in run.stderr, \"X11 dialog sync exhausted the worker queue\""
         }
       ]
@@ -10243,6 +10255,26 @@
         {
           "line": 24,
           "text": "pub fn open(self) -> io::Result<()> {"
+        }
+      ]
+    },
+    "hex-desktop/wayland_switcher.rs": {
+      "path": "hex-desktop/wayland_switcher.rs",
+      "sha256": "6d67b266002503924ede464890481ba8b73e9a5c83933266fa1037ff3ceb41e1",
+      "anchors": [
+        {
+          "line": 59,
+          "text": "fn target(tree: &Value, reverse: bool) -> Option<u64> {"
+        }
+      ]
+    },
+    "tools/test_wayland_window_switching.py": {
+      "path": "tools/test_wayland_window_switching.py",
+      "sha256": "59e6927b74594278f1798ffbc2a674ab6c49fa6111782827f19a4b8d92116aa9",
+      "anchors": [
+        {
+          "line": 32,
+          "text": "def tab(shift, expected):"
         }
       ]
     }
@@ -15263,7 +15295,7 @@
       "edge_cases": "Minimized/hidden/workspace filters, modal windows and target destruction.",
       "status": "existing",
       "priority": "P1",
-      "rust_plan": "Implemented native window, application and within-application cycling with typed xfwm4 hidden/workspace/skip/minimized/app preferences and deterministic MRU, stacking or creation order. Class/leader/validated ancestry identify application groups; modal targets redirect before selection. The bounded native switcher owns one pointer/keyboard lease, scales its scrolling list and outline per output and supports configured forward/reverse actions, keyboard/pointer selection, Enter commit and Escape cancellation. Preview leaves real focus/workspace/minimized state untouched; optional raising restores surviving original stack order on cancellation. Modifier release commits only after a held modifier is released, preventing unrelated queued key releases from overtaking cancellation. Destruction repairs the fixed eligible snapshot; mapping/configuration/output changes cancel and release resources. Optional actual-client bitmap previews are capped at four million pixels and require a viewable unobscured source; unavailable sources display an explicit caption. No compositor capture or exhaustive upstream application certification is claimed.",
+      "rust_plan": "Alt+Tab switches individual windows and Shift reverses direction. X11 supports quick MRU switching, a cancellable chooser and previews for visible windows. Dedicated Wayland sessions cycle tiled and floating windows on the focused workspace.",
       "rust_refs": [
         {
           "file": "apps/hexface/src/window_cycle.rs",
@@ -15296,6 +15328,18 @@
         {
           "file": "apps/hexface/src/desktop_wm/manager.rs",
           "anchor": 57
+        },
+        {
+          "file": "hex-desktop/wayland_session.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hex-desktop/wayland_switcher.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/src/desktop_wm/manager/cycle.rs",
+          "anchor": 4
         }
       ],
       "acceptance": "Cycle a mixed fixture set, cancel, destroy the highlighted client and confirm focus/stack restoration.",
@@ -15323,6 +15367,14 @@
         {
           "file": "apps/hexface/tests/wm_cycle_actions_native.rs",
           "anchor": 2
+        },
+        {
+          "file": "apps/hexface/tests/wm_cycle_actions_native.rs",
+          "anchor": 9
+        },
+        {
+          "file": "tools/test_wayland_window_switching.py",
+          "anchor": 0
         }
       ],
       "depends_on": [
@@ -15342,7 +15394,7 @@
           "cd apps/hexface && env -u DBUS_SESSION_BUS_ADDRESS -u DISPLAY /usr/bin/cargo test --offline --test wm_cycle_actions_native -- --test-threads=1",
           "cd apps/hexface && env -u DBUS_SESSION_BUS_ADDRESS -u DISPLAY /usr/bin/cargo test --offline --test settings_service_native native_input_service_applies_layout_commands_pointer_profiles_and_reloads_configuration -- --test-threads=1"
         ],
-        "result": "Private native clients verified actual MRU selection, unchanged focus/visibility during preview, cyan source pixels in the switcher, Escape stack restoration, modifier/Enter commit and reverse selection. Mixed clients verified minimized/workspace/skip filters, modal redirects, class deduplication and explicit within-application bindings. Destroying a highlighted client repaired selection; keyboard map changes cancelled the popup and independent contenders acquired both input channels afterward. Pure policy checks covered ordering, ties, wrap, invalid inventories and typed preferences. Testing adds no implementation credit."
+        "result": "Private X11 checks covered quick and held switching, reverse order, title pixels, previews, cancellation and input release. The private Wayland fixture verified wraparound and workspace isolation with three windows, including a floating one."
       }
     },
     {
@@ -19771,7 +19823,7 @@
       "edge_cases": "Eligible drives mount without opening a window. Manual mounts can request authorization. Software always requires approval.",
       "status": "partial",
       "priority": "P1",
-      "rust_plan": "Use hexface-thunar for desktop and browser actions. Continue with Places, file views, dialogs and desktop integration.",
+      "rust_plan": "Use hexface-thunar for desktop and browser actions. Continue with file views, selection, dialogs and desktop integration.",
       "rust_refs": [
         {
           "file": "hexface-thunar/src/lib.rs",
@@ -20038,7 +20090,7 @@
       ],
       "contract_kind": "upstream-parity",
       "verification": "not-run",
-      "comment": "M01–M12 cover file operations, menus, paths and split tabs. M13–M18 track the remaining interface and integration work."
+      "comment": "M01–M13 cover file operations, menus, split tabs, Places and Trash. M14–M18 cover views, actions and integration."
     },
     {
       "id": "U08",

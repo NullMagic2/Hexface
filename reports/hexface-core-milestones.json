@@ -2906,7 +2906,7 @@
     },
     "apps/hexface/src/wm_actions.rs": {
       "path": "apps/hexface/src/wm_actions.rs",
-      "sha256": "9bedc24333a9460ec33b3a323866550e85f2ed74378aca56f7949e6e1bb2fcad",
+      "sha256": "d7334c698003a2ebf93e410c3b9177b27eb3fe7df7d55909dcc7db95be365735",
       "anchors": [
         {
           "line": 179,
@@ -2940,14 +2940,14 @@
     },
     "apps/hexface/tests/wm_cycle_actions_native.rs": {
       "path": "apps/hexface/tests/wm_cycle_actions_native.rs",
-      "sha256": "4018a4386637c460b20f75b6f0738f5d42ca93e220e06b7a6ae0d2f2d5ac6b25",
+      "sha256": "a7bc15348465534f991215737c3f9b535e3109d5f449579238aa327352f224e4",
       "anchors": [
         {
-          "line": 595,
+          "line": 642,
           "text": "fn shortcut_live_rebinding_invalid_updates_and_semantic_alt_remap_preserve_typed_dispatch() {"
         },
         {
-          "line": 554,
+          "line": 601,
           "text": "fn foreign_conflicts_roll_back_all_lock_variants_retry_and_retire_only_owned_configured_grants() {"
         }
       ]

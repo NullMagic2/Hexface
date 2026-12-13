@@ -4643,11 +4643,11 @@
     },
     "hex-desktop/wayland_session.rs": {
       "path": "hex-desktop/wayland_session.rs",
-      "sha256": "1cf7c4a7622d8c80bc25ddfa5086db1dbad832531696eab2c87bb81e11285df3",
+      "sha256": "1cd75874e9af0bff0831c816cba845ac34fba83bb0ad7cb62199caebf5ab22ac",
       "anchors": [
         {
           "text": "pub fn capabilities(",
-          "line": 59
+          "line": 64
         }
       ]
     },

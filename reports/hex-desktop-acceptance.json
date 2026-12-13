@@ -7687,17 +7687,17 @@
           {
             "path": "hex-desktop/wayland_session.rs",
             "text": "pub fn login(",
-            "line": 217
+            "line": 222
           },
           {
             "path": "hex-desktop/wayland_session.rs",
             "text": "fn supervise(",
-            "line": 272
+            "line": 277
           },
           {
             "path": "hex-desktop/wayland_session.rs",
             "text": "fn admit(",
-            "line": 74
+            "line": 79
           },
           {
             "path": "apps/xfce_session/installation.rs",
@@ -7839,7 +7839,7 @@
     "hex-desktop/wayland_interaction.rs": "c6e45500f4843c15f3b591f5d30c218e432c3636599f949a2e2fb7c583e61e36",
     "hex-desktop/wayland_platform.rs": "32b9e2b50ea62e3fad30a3c875e720dfa00464db1d6e293366b05f7611acdf81",
     "hex-desktop/wayland_scene.rs": "a80ccedf2ff81fdcc017ec085c317cb504017e64a719d3046ec29da120534d70",
-    "hex-desktop/wayland_session.rs": "1cf7c4a7622d8c80bc25ddfa5086db1dbad832531696eab2c87bb81e11285df3",
+    "hex-desktop/wayland_session.rs": "1cd75874e9af0bff0831c816cba845ac34fba83bb0ad7cb62199caebf5ab22ac",
     "hex-desktop/wayland_transfer.rs": "3ea3439b25d47784241a1188df3a3597a87c0f64ff014625bdda2f54044dd09c",
     "hex-desktop/window_icons.rs": "86856a2ae02aa0626bfa5a6ecdd6433d8eb5b874bcf1321f135a5c84f2a3530d",
     "hex-desktop/window_menu.rs": "0c510ba241e962f4eaf89882b12b34c924ace88b97273049ae22999ff6f8411e",

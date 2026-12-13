@@ -18,7 +18,7 @@
     "scope": "The overview counts U06 as one contract. This report tracks power and locking separately within U06."
   },
   "desktop_name": "hexface-Thunar",
-  "scope": "M01–M10 cover local files, desktop services, bulk rename, volumes, read-only network browsing and opt-in media policy.",
+  "scope": "M01–M10 cover local files, desktop services, bulk rename, volumes, network file operations and opt-in media policy.",
   "baseline": [
     {
       "id": "thunar",
@@ -852,7 +852,7 @@
     },
     "hexface-Thunar/ui/mod.rs": {
       "path": "hexface-Thunar/ui/mod.rs",
-      "sha256": "8af6c58c588e98f2d4bce80a943c503ff79b24cd48e08afd9a9f681dd2deb65d",
+      "sha256": "64d71c7620a66fe769f10fdf61766b014f3d55f1b2d1e994174d12f386815cac",
       "anchors": [
         {
           "line": 27,
@@ -863,15 +863,15 @@
           "text": "fn child(&mut self) -> Option<Self> {"
         },
         {
-          "line": 374,
+          "line": 384,
           "text": "Focus(i) if i < self.work.tab().panes.len() => self.work.tab_mut().active = i,"
         },
         {
-          "line": 462,
+          "line": 472,
           "text": "Complete => {"
         },
         {
-          "line": 396,
+          "line": 406,
           "text": "Crumbs => {"
         },
         {
@@ -879,7 +879,7 @@
           "text": "fn refresh_places(&mut self) {"
         },
         {
-          "line": 583,
+          "line": 593,
           "text": "Reorder => l.columns.swap(i, (i + 1) % count),"
         }
       ]
@@ -1250,54 +1250,54 @@
     },
     "hexface-Thunar/ui/files.rs": {
       "path": "hexface-Thunar/ui/files.rs",
-      "sha256": "243b04056b08e2eba2d328fc1454f0198f0b979828ab170ff7ab67b54ab30dea",
+      "sha256": "734fb31b7385a808bac3404029d28569fabf94597d078e29efa5ebaf81cb146e",
       "anchors": [
         {
-          "line": 947,
+          "line": 987,
           "text": "Reply::Plan(plan) => {"
         },
         {
-          "line": 861,
+          "line": 894,
           "text": "Op::Run | Op::Display | Op::Editor => {"
         },
         {
-          "line": 700,
+          "line": 719,
           "text": "fn inspect(&mut self) -> io::Result<()> {"
         },
         {
-          "line": 839,
+          "line": 872,
           "text": "Op::Apply => {"
         },
         {
-          "line": 632,
+          "line": 645,
           "text": "pub(super) fn file_accept(&mut self, form: Form, text: String) -> io::Result<()> {"
         },
         {
-          "line": 908,
+          "line": 941,
           "text": "pub(super) fn poll_files(&mut self) -> io::Result<()> {"
         },
         {
-          "line": 742,
+          "line": 767,
           "text": "Op::Paste(selected) => {"
         },
         {
-          "line": 222,
+          "line": 230,
           "text": "pub fn drop_files("
         },
         {
-          "line": 766,
+          "line": 791,
           "text": "Op::Restore(i) => {"
         },
         {
-          "line": 802,
+          "line": 827,
           "text": "Op::Confirm => {"
         },
         {
-          "line": 976,
+          "line": 1016,
           "text": "if let Some(batch) = done.recovery {"
         },
         {
-          "line": 279,
+          "line": 288,
           "text": "Op::Storage(storage::Action::Send(i)),"
         }
       ]
@@ -1726,7 +1726,7 @@
     },
     "hexface-Thunar/tests/storage.rs": {
       "path": "hexface-Thunar/tests/storage.rs",
-      "sha256": "a9491d3a95c22c304b68b93e575970990caafd98652cf5d43814ee5b65a78d5c",
+      "sha256": "7ab08e54826bcb01921fa998dc459c49d4c54dfd58ad9c8b82852298f473e218",
       "anchors": [
         {
           "line": 88,
@@ -1775,20 +1775,32 @@
         {
           "line": 272,
           "text": "fn command_validation() {"
+        },
+        {
+          "line": 286,
+          "text": "fn remote_names_are_literal() {"
+        },
+        {
+          "line": 315,
+          "text": "fn cancelled_network_write() {"
         }
       ]
     },
     "hexface-Thunar/test_storage.py": {
       "path": "hexface-Thunar/test_storage.py",
-      "sha256": "4b60e88967424c210d13ba6986742d7f52492a2400384ebca26e63e1899a24ef",
+      "sha256": "e807f912a8b1324562383971593d8ebc2b54a605664e79e650100324a3c662c2",
       "anchors": [
         {
-          "line": 130,
+          "line": 297,
           "text": "def check(binary, root, children):"
         },
         {
-          "line": 22,
+          "line": 24,
           "text": "class Dav(BaseHTTPRequestHandler):"
+        },
+        {
+          "line": 135,
+          "text": "def check_writes(server, source, xid, controls, find, click):"
         }
       ]
     },
@@ -1846,30 +1858,30 @@
     },
     "hexface-Thunar/ui/storage.rs": {
       "path": "hexface-Thunar/ui/storage.rs",
-      "sha256": "0328bfe925fcd55ed6b977706a6016438c6e254f252f726e142ee8fb2075154d",
+      "sha256": "c576c0e50f76b6752e57fc9e19d8ce9c81efd734d63eeb2fe0d32f0105d99e78",
       "anchors": [
         {
-          "line": 628,
+          "line": 609,
           "text": "ResultPage::Open(v) => self"
         },
         {
-          "line": 673,
+          "line": 654,
           "text": "pub fn poll_storage(&mut self) -> io::Result<()> {"
         },
         {
-          "line": 533,
+          "line": 514,
           "text": "Remove(op) => {"
         },
         {
-          "line": 639,
+          "line": 620,
           "text": "ResultPage::Removed(message) => {"
         },
         {
-          "line": 446,
+          "line": 427,
           "text": "pub fn network("
         },
         {
-          "line": 632,
+          "line": 613,
           "text": "ResultPage::Send(v, dest, items) => {"
         },
         {
@@ -1881,11 +1893,11 @@
           "text": "pub fn wake(home: &Path) -> Option<PathBuf> {"
         },
         {
-          "line": 555,
+          "line": 536,
           "text": "Accept => {"
         },
         {
-          "line": 409,
+          "line": 390,
           "text": "fn launch(v: &Volume, offer: Suggestion, stop: &AtomicBool) -> io::Result<Reply> {"
         },
         {
@@ -1893,30 +1905,38 @@
           "text": "fn policy(c: &Channel, v: Option<&Volume>) -> Policy {"
         },
         {
-          "line": 396,
+          "line": 377,
           "text": "fn save(key: String, value: String, boolean: bool) -> io::Result<Reply> {"
         },
         {
-          "line": 462,
+          "line": 443,
           "text": "pub fn save_command(&mut self, k: Kind, text: String) -> io::Result<()> {"
         }
       ]
     },
     "hexface-Thunar/src/remote.rs": {
       "path": "hexface-Thunar/src/remote.rs",
-      "sha256": "74afe0272e4c7abb5949e4c3be555a3c272a0e5763691a95df2d041c6b82cf0f",
+      "sha256": "bafeb4396719aaf54480976bbb8da91b6fd7aa45b2ccf78168e9f6a6b9298f6c",
       "anchors": [
         {
-          "line": 15,
+          "line": 19,
           "text": "pub fn validate(address: &str) -> io::Result<()> {"
         },
         {
-          "line": 38,
+          "line": 42,
           "text": "fn run(args: &[&str], stop: &AtomicBool) -> io::Result<String> {"
         },
         {
-          "line": 121,
+          "line": 209,
           "text": "pub fn read("
+        },
+        {
+          "line": 330,
+          "text": "pub fn apply(&self, change: &Change, stop: &AtomicBool) -> io::Result<String> {"
+        },
+        {
+          "line": 261,
+          "text": "fn download(entry: &Entry, dest: &Destination, name: &str, stop: &AtomicBool) -> io::Result<()> {"
         }
       ]
     },
@@ -1947,6 +1967,20 @@
         {
           "line": 180,
           "text": "pub fn validate(argv: &[String]) -> io::Result<()> {"
+        }
+      ]
+    },
+    "hexface-Thunar/ui/network.rs": {
+      "path": "hexface-Thunar/ui/network.rs",
+      "sha256": "b5fa1f0cff8f61745bb7974b5e5a3549c3d921ae317828863386c15218f17221",
+      "anchors": [
+        {
+          "line": 61,
+          "text": "pub(super) fn network_panel(&self, page: &Page, rows: &mut Vec<Vec<Control>>) -> &'static str {"
+        },
+        {
+          "line": 162,
+          "text": "fn change(&mut self, change: Change) -> io::Result<()> {"
         }
       ]
     }
@@ -4913,7 +4947,7 @@
     {
       "id": "TH53",
       "area": "M09 · Volumes and remote locations",
-      "behavior": "Remote URI navigation",
+      "behavior": "Network browsing and file operations",
       "source_refs": [
         {
           "file": "hexface-Thunar/upstream/thunar-4.20.7/thunar/thunar-browser.c",
@@ -4921,11 +4955,11 @@
         }
       ],
       "trigger": "Enter a supported network address",
-      "expected": "Resolve remote locations, request access and expose provider errors.",
+      "expected": "Browse and modify supported network folders under server permissions. Allow cancellation and report provider errors.",
       "edge_cases": "Handle offline servers, timeouts and redirects without freezing the window.",
       "status": "existing",
       "priority": "P1",
-      "rust_plan": "Abstract local snapshots behind a cancellable URI provider.",
+      "rust_plan": "Recheck remote entries before changes. Require confirmation for permanent deletion and versioned replacement.",
       "rust_refs": [
         {
           "file": "hexface-Thunar/src/remote.rs",
@@ -4942,9 +4976,25 @@
         {
           "file": "hexface-Thunar/ui/storage.rs",
           "anchor": 4
+        },
+        {
+          "file": "hexface-Thunar/src/remote.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hexface-Thunar/src/remote.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hexface-Thunar/ui/network.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-Thunar/ui/network.rs",
+          "anchor": 1
         }
       ],
-      "acceptance": "Disconnect a remote fixture during a folder read.",
+      "acceptance": "Transfer binary files, reject conflicts and stale replacements, then disconnect and restore a test share.",
       "test_refs": [
         {
           "file": "hexface-Thunar/tests/storage.rs",
@@ -4957,6 +5007,18 @@
         {
           "file": "hexface-Thunar/test_storage.py",
           "anchor": 1
+        },
+        {
+          "file": "hexface-Thunar/tests/storage.rs",
+          "anchor": 12
+        },
+        {
+          "file": "hexface-Thunar/tests/storage.rs",
+          "anchor": 13
+        },
+        {
+          "file": "hexface-Thunar/test_storage.py",
+          "anchor": 2
         }
       ],
       "depends_on": [
@@ -4965,9 +5027,9 @@
       ],
       "contract_kind": "upstream-parity",
       "verification": "scoped-passed",
-      "comment": "Ctrl+L browses read-only GIO network folders. Cancel or retry failed requests. Sign in through the desktop if required.",
+      "comment": "Ctrl+L opens a share. Create, rename, upload or download files. Confirm deletion or replacement. Server permissions apply.",
       "validation": {
-        "scope": "Read-only WebDAV on loopback with disconnect and retry",
+        "scope": "Private X11 and loopback WebDAV with binary transfers, stale entries, conflicts, denied writes, disconnect and retry",
         "commands": [
           "cargo test --offline --locked -p hexface-thunar",
           "/usr/bin/python3 -B hexface-Thunar/test_storage.py target/debug"
@@ -5382,7 +5444,7 @@
   "presentation": {
     "title": "hexface-Thunar milestone report",
     "browser_title": "hexface-Thunar · U07 milestones",
-    "subtitle": "Manage local files, browse network folders and choose how removable media behaves on X11 and Wayland.",
+    "subtitle": "Manage local files and network shares and choose how removable media behaves on X11 and Wayland.",
     "summary_heading": "Implementation by milestone",
     "section_label": "Milestone",
     "search_placeholder": "Try TH07, tabs, Trash, permissions, mount…",
@@ -5394,7 +5456,7 @@
       },
       {
         "area": "M09 · Volumes and remote locations",
-        "description": "Open drives from Places. Enter a network address with Ctrl+L for read-only browsing."
+        "description": "Open drives from Places. Use Ctrl+L to browse, transfer and manage files on network shares."
       },
       {
         "area": "M10 · Removable media policy",
@@ -5406,7 +5468,7 @@
     "Implementation order": [
       "Use M01 to explore folders without changing files or desktop defaults.",
       "M02–M08 cover navigation, file jobs, desktop services and bulk rename.",
-      "M09 provides volume operations and network folders. M10 adds optional per-device actions."
+      "M09 covers volumes and network file operations. M10 adds optional per-device actions."
     ],
     "Boundaries": [
       "Use the installed HexTk SDK on X11 and native Wayland.",
@@ -5420,13 +5482,13 @@
   },
   "validation_summary": {
     "date": "2026-12-13",
-    "scope": "M01–M10 on two filesystems, private X11 and Sway, isolated services, simulated devices and loopback WebDAV. X11 logged a transient worker queue warning.",
+    "scope": "M01–M10 on two filesystems, private X11 and Sway, isolated services and simulated drives. WebDAV reads and writes passed on X11 with worker queue and GIO metadata warnings.",
     "testing_counts": false,
     "implementation_credit_from_validation": 0,
-    "passed_scenarios": 66,
+    "passed_scenarios": 68,
     "failed_scenarios": 0,
     "suites": {
-      "Rust model": 62,
+      "Rust model": 64,
       "Private X11": 1,
       "Private Wayland": 1,
       "Private services": 1,

@@ -9392,7 +9392,7 @@
     },
     "hexface-Thunar/ui/mod.rs": {
       "path": "hexface-Thunar/ui/mod.rs",
-      "sha256": "8af6c58c588e98f2d4bce80a943c503ff79b24cd48e08afd9a9f681dd2deb65d",
+      "sha256": "64d71c7620a66fe769f10fdf61766b014f3d55f1b2d1e994174d12f386815cac",
       "anchors": [
         {
           "line": 27,
@@ -9504,10 +9504,10 @@
     },
     "hexface-Thunar/ui/files.rs": {
       "path": "hexface-Thunar/ui/files.rs",
-      "sha256": "243b04056b08e2eba2d328fc1454f0198f0b979828ab170ff7ab67b54ab30dea",
+      "sha256": "734fb31b7385a808bac3404029d28569fabf94597d078e29efa5ebaf81cb146e",
       "anchors": [
         {
-          "line": 908,
+          "line": 941,
           "text": "pub(super) fn poll_files(&mut self) -> io::Result<()> {"
         }
       ]
@@ -9682,11 +9682,19 @@
     },
     "hexface-Thunar/src/remote.rs": {
       "path": "hexface-Thunar/src/remote.rs",
-      "sha256": "74afe0272e4c7abb5949e4c3be555a3c272a0e5763691a95df2d041c6b82cf0f",
+      "sha256": "bafeb4396719aaf54480976bbb8da91b6fd7aa45b2ccf78168e9f6a6b9298f6c",
       "anchors": [
         {
-          "line": 121,
+          "line": 209,
           "text": "pub fn read("
+        },
+        {
+          "line": 330,
+          "text": "pub fn apply(&self, change: &Change, stop: &AtomicBool) -> io::Result<String> {"
+        },
+        {
+          "line": 261,
+          "text": "fn download(entry: &Entry, dest: &Destination, name: &str, stop: &AtomicBool) -> io::Result<()> {"
         }
       ]
     },
@@ -9702,17 +9710,17 @@
     },
     "hexface-Thunar/ui/storage.rs": {
       "path": "hexface-Thunar/ui/storage.rs",
-      "sha256": "0328bfe925fcd55ed6b977706a6016438c6e254f252f726e142ee8fb2075154d",
+      "sha256": "c576c0e50f76b6752e57fc9e19d8ce9c81efd734d63eeb2fe0d32f0105d99e78",
       "anchors": [
         {
-          "line": 673,
+          "line": 654,
           "text": "pub fn poll_storage(&mut self) -> io::Result<()> {"
         }
       ]
     },
     "hexface-Thunar/tests/storage.rs": {
       "path": "hexface-Thunar/tests/storage.rs",
-      "sha256": "a9491d3a95c22c304b68b93e575970990caafd98652cf5d43814ee5b65a78d5c",
+      "sha256": "7ab08e54826bcb01921fa998dc459c49d4c54dfd58ad9c8b82852298f473e218",
       "anchors": [
         {
           "line": 132,
@@ -9721,16 +9729,42 @@
         {
           "line": 252,
           "text": "fn usb_classification() {"
+        },
+        {
+          "line": 286,
+          "text": "fn remote_names_are_literal() {"
+        },
+        {
+          "line": 315,
+          "text": "fn cancelled_network_write() {"
         }
       ]
     },
     "hexface-Thunar/test_storage.py": {
       "path": "hexface-Thunar/test_storage.py",
-      "sha256": "4b60e88967424c210d13ba6986742d7f52492a2400384ebca26e63e1899a24ef",
+      "sha256": "e807f912a8b1324562383971593d8ebc2b54a605664e79e650100324a3c662c2",
       "anchors": [
         {
-          "line": 130,
+          "line": 297,
           "text": "def check(binary, root, children):"
+        },
+        {
+          "line": 135,
+          "text": "def check_writes(server, source, xid, controls, find, click):"
+        }
+      ]
+    },
+    "hexface-Thunar/ui/network.rs": {
+      "path": "hexface-Thunar/ui/network.rs",
+      "sha256": "b5fa1f0cff8f61745bb7974b5e5a3549c3d921ae317828863386c15218f17221",
+      "anchors": [
+        {
+          "line": 61,
+          "text": "pub(super) fn network_panel(&self, page: &Page, rows: &mut Vec<Vec<Control>>) -> &'static str {"
+        },
+        {
+          "line": 162,
+          "text": "fn change(&mut self, change: Change) -> io::Result<()> {"
         }
       ]
     }
@@ -19246,7 +19280,7 @@
       "edge_cases": "Automatic media actions are off by default. Running software from a device requires approval.",
       "status": "existing",
       "priority": "P1",
-      "rust_plan": "Use shared volume identities for mount, safe removal and copies. Configure optional handlers per device.",
+      "rust_plan": "Manage files locally and on writable GIO shares. Check volume identity before removal and transfers. Configure optional handlers per device.",
       "rust_refs": [
         {
           "file": "hexface-Thunar/src/lib.rs",
@@ -19367,6 +19401,22 @@
         {
           "file": "hexface-Thunar/ui/storage.rs",
           "anchor": 0
+        },
+        {
+          "file": "hexface-Thunar/src/remote.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-Thunar/src/remote.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-Thunar/ui/network.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-Thunar/ui/network.rs",
+          "anchor": 1
         }
       ],
       "acceptance": "Compare local browsing on both backends. Exercise jobs and removable devices against disposable fixtures.",
@@ -19438,6 +19488,18 @@
         {
           "file": "hexface-Thunar/test_storage.py",
           "anchor": 0
+        },
+        {
+          "file": "hexface-Thunar/tests/storage.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-Thunar/tests/storage.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hexface-Thunar/test_storage.py",
+          "anchor": 1
         }
       ],
       "depends_on": [
@@ -19445,9 +19507,9 @@
       ],
       "contract_kind": "upstream-parity",
       "verification": "scoped-passed",
-      "comment": "All 60 goals implemented. Network folders are read-only. Physical media and interactive authorization still need checks.",
+      "comment": "All 60 goals implemented. GIO supports network reads and writes. Physical media and sign-in checks remain.",
       "validation": {
-        "scope": "M01–M10 with native windows, isolated services, simulated drives and loopback WebDAV",
+        "scope": "M01–M10 with native windows, isolated services, simulated drives and loopback WebDAV reads and writes",
         "commands": [
           "cargo test --offline --locked -p hexface-thunar",
           "python3 -B hexface-Thunar/test_browser.py target/debug",

@@ -37,19 +37,19 @@
   "evidence": {
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "f326dd549217e8c6417f30e233b0456ef2b32f6f17023a4c421a36af0621bafe",
+      "sha256": "67ab76b5db4045f7da5508047792a39c23d429b946a5227a8828c11bc023bd8b",
       "anchors": [
         {
           "text": "fn surface(",
-          "line": 1152
+          "line": 1193
         },
         {
           "text": "fn refresh_files(",
-          "line": 736
+          "line": 764
         },
         {
           "text": "pub(super) fn open_file(",
-          "line": 976
+          "line": 1015
         }
       ]
     },
@@ -1585,15 +1585,15 @@
     },
     "apps/hexface/Cargo.toml": {
       "path": "apps/hexface/Cargo.toml",
-      "sha256": "077e0e20255f52dc4e97ca34e13f4652a399143f61cb4e07c1acbfb125f13626",
+      "sha256": "7b68a2f9688afa85d2d00c3b302683d6c4475946dd20fa5e325d4d2fe8b276ed",
       "anchors": [
         {
           "text": "name = \"hex-desktop\"",
-          "line": 37
+          "line": 38
         },
         {
           "text": "[features]",
-          "line": 40
+          "line": 41
         }
       ]
     },
@@ -5766,7 +5766,7 @@
     },
     "tools/build_hexface.py": {
       "path": "tools/build_hexface.py",
-      "sha256": "7a5fcaa907b2b3f7277c424146f98322a102ff441fda64cb889b7b3818f15e72",
+      "sha256": "f5bc0b6bd99d299f5dd590fb05c123f1c4b9f9ebd246f441d1e2e37ea6c32fc0",
       "anchors": [
         {
           "text": "def prepare_sdk_cache",
@@ -5978,7 +5978,7 @@
     },
     "hex-desktop/wayland_session.rs": {
       "path": "hex-desktop/wayland_session.rs",
-      "sha256": "f445d40c623b869965534b6bdc7ee4b890c9ca10f9ce5be936365c10fc44e47b",
+      "sha256": "3f744d60b1a1ee1391da419394cc3bdbfc6f3e1a2b18e3f1e379a390a1cd7908",
       "anchors": [
         {
           "text": "pub fn login(",
@@ -6016,7 +6016,7 @@
     },
     "apps/hexface/tests/fixtures/wayland_login.py": {
       "path": "apps/hexface/tests/fixtures/wayland_login.py",
-      "sha256": "9d2024a05355506505299db573d66a46874cecf3487ef0d0bba8ab88c6ce8a73",
+      "sha256": "13b1456857ff5451b05e220333b6b669b9f9d6ea1a123adebee4a49c5dee0db3",
       "anchors": [
         {
           "text": "def main(",

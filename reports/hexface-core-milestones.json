@@ -728,7 +728,7 @@
     },
     "hexface-session/policy.rs": {
       "path": "hexface-session/policy.rs",
-      "sha256": "f6ebf297f47dbf2ab0311bd93e62c842271c819ca15c3fc03956a655554ca796",
+      "sha256": "b865353e7a5391270ca09b516af66ff5cbd166a5944ecff92d6cb6f8fe020bf3",
       "anchors": [
         {
           "line": 23,
@@ -739,7 +739,7 @@
           "text": "pub enum PolicyOperation {"
         },
         {
-          "line": 200,
+          "line": 206,
           "text": "let connect = |name| XfconfChannel::connect_address(address, name).map_err(other);"
         },
         {
@@ -1934,10 +1934,10 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "ac7bb0dbf6cb52cff40d96443fecbc17412a02d580672e07910919a648b82dba",
+      "sha256": "4995b6cab412e475dff9cfec30045392102255bf11af95d7881f3ffe734eadd5",
       "anchors": [
         {
-          "line": 608,
+          "line": 624,
           "text": "if let Some(binding) = &app.icon_preference {"
         }
       ]

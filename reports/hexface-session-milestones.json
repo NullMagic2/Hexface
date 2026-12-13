@@ -568,23 +568,23 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "ac7bb0dbf6cb52cff40d96443fecbc17412a02d580672e07910919a648b82dba",
+      "sha256": "4995b6cab412e475dff9cfec30045392102255bf11af95d7881f3ffe734eadd5",
       "anchors": [
         {
           "text": "app.session_application.connect_query_end(move |_| {",
-          "line": 561
+          "line": 577
         },
         {
           "text": "hex_toolkit::wm_session::request_save(app.display.get_name())",
-          "line": 564
+          "line": 580
         },
         {
           "text": "--session-backend",
-          "line": 206
+          "line": 214
         },
         {
           "text": "HEXFACE_SESSION_MANAGED",
-          "line": 371
+          "line": 384
         }
       ]
     },
@@ -892,11 +892,11 @@
     },
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "f326dd549217e8c6417f30e233b0456ef2b32f6f17023a4c421a36af0621bafe",
+      "sha256": "67ab76b5db4045f7da5508047792a39c23d429b946a5227a8828c11bc023bd8b",
       "anchors": [
         {
           "text": "pub(super) fn redraw_color(",
-          "line": 78
+          "line": 81
         }
       ]
     },
@@ -1044,11 +1044,11 @@
     },
     "hexface-session/native.rs": {
       "path": "hexface-session/native.rs",
-      "sha256": "eaa006c48e306f48edfcf684fb9e6d5d79f175f36df70f57e0c413874d274551",
+      "sha256": "1dd9a33578b4db134a77f34122616b6996f6e53c5a38b88e2ac52b0e2488714d",
       "anchors": [
         {
           "text": "pub fn command(",
-          "line": 4143
+          "line": 4178
         },
         {
           "text": "pub struct ManagerService",
@@ -1056,15 +1056,15 @@
         },
         {
           "text": "pub fn acquire(",
-          "line": 359
+          "line": 360
         },
         {
           "text": "fn ensure_authority(",
-          "line": 446
+          "line": 448
         },
         {
           "text": "pub fn retire(",
-          "line": 469
+          "line": 471
         },
         {
           "text": "const DO_NOT_QUEUE: u32 = 4;",
@@ -1080,87 +1080,87 @@
         },
         {
           "text": "fn publish(",
-          "line": 1041
+          "line": 1057
         },
         {
           "text": "fn response(",
-          "line": 3629
+          "line": 3664
         },
         {
           "text": "pub fn poll(",
-          "line": 4052
+          "line": 4087
         },
         {
           "text": "pub fn status(",
-          "line": 485
+          "line": 487
         },
         {
           "text": "pub fn authorize(",
-          "line": 1021
+          "line": 1037
         },
         {
           "text": "pub fn begin_startup(",
-          "line": 554
+          "line": 556
         },
         {
           "text": "pub fn startup_registered(",
-          "line": 648
+          "line": 650
         },
         {
           "text": "fn poll_startup(",
-          "line": 656
+          "line": 658
         },
         {
           "text": "impl Drop for ManagerService",
-          "line": 4137
+          "line": 4172
         },
         {
           "text": "pub fn run_action_hooks(",
-          "line": 698
+          "line": 714
         },
         {
           "text": "pub fn cancel_action_hooks(",
-          "line": 721
+          "line": 737
         },
         {
           "text": "pub fn update_startup_restart_hint(",
-          "line": 729
+          "line": 745
         },
         {
           "text": "pub fn terminate_startup_client(",
-          "line": 742
+          "line": 758
         },
         {
           "text": "pub fn transition(",
-          "line": 1068
+          "line": 1084
         },
         {
           "text": "pub fn prepare_services(",
-          "line": 496
+          "line": 498
         },
         {
           "text": "fn credentials(",
-          "line": 1393
+          "line": 1409
         },
         {
           "text": "fn register_client(",
-          "line": 1456
+          "line": 1472
         },
         {
           "text": "fn client_owner(",
-          "line": 1428
+          "line": 1444
         },
         {
           "text": "fn remove_client(",
-          "line": 1541
+          "line": 1557
         },
         {
           "text": "fn client_response(",
-          "line": 3500
+          "line": 3535
         },
         {
           "text": "fn client_events(",
-          "line": 1511
+          "line": 1527
         },
         {
           "text": "pub fn client_introspection(",
@@ -1168,35 +1168,35 @@
         },
         {
           "text": "fn poll_ice(",
-          "line": 3464
+          "line": 3499
         },
         {
           "text": "fn xsmp_request(",
-          "line": 3308
+          "line": 3343
         },
         {
           "text": "fn edit_xsmp(",
-          "line": 3422
+          "line": 3457
         },
         {
           "text": "fn save_actions(",
-          "line": 1575
+          "line": 1591
         },
         {
           "text": "pub fn begin_client_save(",
-          "line": 3000
+          "line": 3035
         },
         {
           "text": "pub fn cancel_client_save(",
-          "line": 3302
+          "line": 3337
         },
         {
           "text": "fn poll_legacy(",
-          "line": 3227
+          "line": 3262
         },
         {
           "text": "pub fn commit_client_end_session(",
-          "line": 3258
+          "line": 3293
         },
         {
           "text": "struct PendingCheckpoint",
@@ -1204,235 +1204,235 @@
         },
         {
           "text": "pub fn last_checkpoint(",
-          "line": 2978
+          "line": 3013
         },
         {
           "text": "pub fn checkpoint(",
-          "line": 2984
+          "line": 3019
         },
         {
           "text": "fn begin_save(",
-          "line": 3042
+          "line": 3077
         },
         {
           "text": "MethodAction::Checkpoint =>",
-          "line": 3868
+          "line": 3903
         },
         {
           "text": "let expired = self.saves.expire(",
-          "line": 4069
+          "line": 4104
         },
         {
           "text": "fn persist_checkpoint(",
-          "line": 2517
+          "line": 2552
         },
         {
           "text": "fn choose_session(",
-          "line": 2674
+          "line": 2709
         },
         {
           "text": "fn validate_restore_target(",
-          "line": 2637
+          "line": 2672
         },
         {
           "text": "pub fn select_saved_session(",
-          "line": 2652
+          "line": 2687
         },
         {
           "text": "fn sync_registry(",
-          "line": 1089
+          "line": 1105
         },
         {
           "text": "fn discard_changed(",
-          "line": 1775
+          "line": 1791
         },
         {
           "text": "fn flush_lifecycle(",
-          "line": 1784
+          "line": 1800
         },
         {
           "text": "pub fn retire_saved_session(",
-          "line": 1839
+          "line": 1855
         },
         {
           "text": "pub fn resign_retained_client(",
-          "line": 1853
+          "line": 1869
         },
         {
           "text": "fn run_shutdown_commands(",
-          "line": 1910
+          "line": 1926
         },
         {
           "text": "fn capture_layout(",
-          "line": 2569
+          "line": 2604
         },
         {
           "text": "fn restore_layout(",
-          "line": 2592
+          "line": 2627
         },
         {
           "text": "fn arm_layout(",
-          "line": 2610
+          "line": 2645
         },
         {
           "text": "MethodAction::Inhibit =>",
-          "line": 3918
+          "line": 3953
         },
         {
           "text": "MethodAction::Uninhibit =>",
-          "line": 3946
+          "line": 3981
         },
         {
           "text": "MethodAction::IsInhibited =>",
-          "line": 3970
+          "line": 4005
         },
         {
           "text": "pub fn request_end_session(",
-          "line": 2733
+          "line": 2768
         },
         {
           "text": "pub fn resolve_end_dialog(",
-          "line": 2826
+          "line": 2861
         },
         {
           "text": "fn process_end_dialog(",
-          "line": 2915
+          "line": 2950
         },
         {
           "text": "fn begin_save_admitted(",
-          "line": 3052
+          "line": 3087
         },
         {
           "text": "fn poll_shutdown(",
-          "line": 2343
+          "line": 2378
         },
         {
           "text": "pub fn set_bootstrap_alive(",
-          "line": 2417
+          "line": 2452
         },
         {
           "text": "pub fn finalize_end_session(",
-          "line": 2439
+          "line": 2474
         },
         {
           "text": "fn observe_system(",
-          "line": 2193
+          "line": 2209
         },
         {
           "text": "fn system_capability(",
-          "line": 2205
+          "line": 2221
         },
         {
           "text": "pub fn sleep(",
-          "line": 2244
+          "line": 2260
         },
         {
           "text": "fn poll_sleep(",
-          "line": 2317
+          "line": 2352
         },
         {
           "text": "fn live_action(",
-          "line": 1965
+          "line": 1981
         },
         {
           "text": "fn seat_path(",
-          "line": 2026
+          "line": 2042
         },
         {
           "text": "pub fn lock(",
-          "line": 2035
+          "line": 2051
         },
         {
           "text": "pub fn switch_user(",
-          "line": 2056
+          "line": 2072
         },
         {
           "text": "pub fn action_capabilities(",
-          "line": 2091
+          "line": 2107
         },
         {
           "text": "fn power_preflight(",
-          "line": 2141
+          "line": 2157
         },
         {
           "text": "\"trigger-attempted-uncertain\"",
-          "line": 2460
+          "line": 2495
         },
         {
           "text": "\"queued-awaiting-reboot\"",
-          "line": 2462
+          "line": 2497
         },
         {
           "text": "fn coordinated_hooks(",
-          "line": 1991
+          "line": 2007
         },
         {
           "text": "fn hook_result(",
-          "line": 2015
+          "line": 2031
         },
         {
           "text": "end_hook_save: Option<u64>",
-          "line": 344
+          "line": 345
         },
         {
           "text": "Hexface final action failed; manager remains idle",
-          "line": 4418
+          "line": 4471
         },
         {
           "text": "capability_status: Value",
-          "line": 346
+          "line": 347
         },
         {
           "text": "pub fn logout_capabilities(",
-          "line": 2095
+          "line": 2111
         },
         {
           "text": "pub fn resolve_logout_choice(",
-          "line": 2863
+          "line": 2898
         },
         {
           "text": "fn client_observation(",
-          "line": 1142
+          "line": 1158
         },
         {
           "text": "pub fn running_clients(",
-          "line": 1163
+          "line": 1179
         },
         {
           "text": "pub fn edit_client(",
-          "line": 1205
+          "line": 1221
         },
         {
           "text": "pub fn terminate_client(",
-          "line": 1239
+          "line": 1255
         },
         {
           "text": "fn poll_client_terminations(",
-          "line": 1314
+          "line": 1330
         },
         {
           "text": "fn editor_caller(",
-          "line": 1369
+          "line": 1385
         },
         {
           "text": "fn observe_saved_sessions(",
-          "line": 958
+          "line": 974
         },
         {
           "text": "fn remove_editor_sessions(",
-          "line": 980
+          "line": 996
         },
         {
           "text": "fn choose_editor_session(",
-          "line": 994
+          "line": 1010
         },
         {
           "text": "fn session_preferences(",
-          "line": 888
+          "line": 904
         },
         {
           "text": "pub fn capabilities(",
-          "line": 750
+          "line": 766
         }
       ]
     },
@@ -1524,7 +1524,7 @@
     },
     "apps/hexface/tests/session_manager_native.rs": {
       "path": "apps/hexface/tests/session_manager_native.rs",
-      "sha256": "417063b777082363962789396841266b1fe536560edf5472c39135028e9998ee",
+      "sha256": "30e94175cf5d28771ad9f87c48eb59cc4b87bcaa6d7905f3409a6d4745ca807f",
       "anchors": [
         {
           "text": "fn admission_observes_locked_preferences_and_rejects_malformed_denied_or_changing_settings_before_authority()",
@@ -2146,7 +2146,7 @@
     },
     "hexface-session/policy.rs": {
       "path": "hexface-session/policy.rs",
-      "sha256": "f6ebf297f47dbf2ab0311bd93e62c842271c819ca15c3fc03956a655554ca796",
+      "sha256": "b865353e7a5391270ca09b516af66ff5cbd166a5944ecff92d6cb6f8fe020bf3",
       "anchors": [
         {
           "text": "pub struct PolicyIdentity",
@@ -2162,27 +2162,27 @@
         },
         {
           "text": "pub fn refresh(",
-          "line": 230
+          "line": 237
         },
         {
           "text": "pub fn authorize(",
-          "line": 359
+          "line": 366
         },
         {
           "text": "pub fn startup_snapshot(",
-          "line": 292
+          "line": 299
         },
         {
           "text": "lock_before_sleep: matches!",
-          "line": 398
+          "line": 405
         },
         {
           "text": "pub(super) fn edit_preference(",
-          "line": 123
+          "line": 129
         },
         {
           "text": "pub(super) fn general_preferences(",
-          "line": 187
+          "line": 193
         }
       ]
     },
@@ -4331,37 +4331,37 @@
     },
     "apps/xfce_session/settings_dashboard.rs": {
       "path": "apps/xfce_session/settings_dashboard.rs",
-      "sha256": "6545cad38b9ae81a624cc098a3e94fd55f03b5fd58113f58f6581ae20b368d0e",
+      "sha256": "b26a12759d2ceb9ae73ec2f60d831f9e5f668a47db738b33588b7185bbb6a141",
       "anchors": [
         {
           "text": "pub(super) fn session_autostart_preferences(",
-          "line": 226
+          "line": 229
         },
         {
           "text": "pub(super) fn session_client_preferences(",
-          "line": 265
+          "line": 268
         },
         {
           "text": "pub(super) fn session_settings_preferences(",
-          "line": 243
+          "line": 246
         }
       ]
     },
     "apps/hexface/src/settings_catalog.rs": {
       "path": "apps/hexface/src/settings_catalog.rs",
-      "sha256": "ad8f68789d61bf938c2eb849506f65bb364ba8f9aa77e1c138804e3d026399dc",
+      "sha256": "53b2da9a0adb80adc1bf87e37b1f253405648ea16e64549ddc1feec2f13b0af9",
       "anchors": [
         {
           "text": "\"session-autostart\"",
-          "line": 63
+          "line": 75
         },
         {
           "text": "\"session-general\"",
-          "line": 51
+          "line": 63
         },
         {
           "text": "\"session-saved\"",
-          "line": 57
+          "line": 69
         }
       ]
     },
@@ -4643,7 +4643,7 @@
     },
     "hex-desktop/wayland_session.rs": {
       "path": "hex-desktop/wayland_session.rs",
-      "sha256": "f445d40c623b869965534b6bdc7ee4b890c9ca10f9ce5be936365c10fc44e47b",
+      "sha256": "3f744d60b1a1ee1391da419394cc3bdbfc6f3e1a2b18e3f1e379a390a1cd7908",
       "anchors": [
         {
           "text": "pub fn capabilities(",

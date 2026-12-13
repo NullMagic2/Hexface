@@ -52,31 +52,31 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "ac7bb0dbf6cb52cff40d96443fecbc17412a02d580672e07910919a648b82dba",
+      "sha256": "4995b6cab412e475dff9cfec30045392102255bf11af95d7881f3ffe734eadd5",
       "anchors": [
         {
           "text": "\"--notifications\" => role = \"notifications\",",
-          "line": 241
+          "line": 249
         },
         {
           "text": "let notifications = notifications::NotificationHost::new(role, activation)?;",
-          "line": 448
+          "line": 461
         },
         {
           "text": "self.notifications.redraw_color()?;",
-          "line": 749
+          "line": 765
         },
         {
           "text": "return Err(\"could not initialize the native X11 display\".into());",
-          "line": 396
+          "line": 409
         },
         {
           "text": "return notification_service::command(args.skip(1).collect());",
-          "line": 161
+          "line": 168
         },
         {
           "text": "&& (notification_service::signals::pending() || app.notifications.finished())",
-          "line": 603
+          "line": 619
         }
       ]
     },
@@ -2235,7 +2235,7 @@
     },
     "hex-desktop/wayland_session.rs": {
       "path": "hex-desktop/wayland_session.rs",
-      "sha256": "f445d40c623b869965534b6bdc7ee4b890c9ca10f9ce5be936365c10fc44e47b",
+      "sha256": "3f744d60b1a1ee1391da419394cc3bdbfc6f3e1a2b18e3f1e379a390a1cd7908",
       "anchors": [
         {
           "text": "let _notifications = if installation",

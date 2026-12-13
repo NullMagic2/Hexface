@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "review_date": "2026-12-12",
+  "review_date": "2026-12-13",
   "hextk_version": "0.5.0",
   "hextk_git_head": "01a02d4ae0ebed9f44dfbe9918bf593cb1c1e4d1",
   "desktop_name": "hex-power_management",
-  "scope": "The opt-in power service handles shared settings, inhibitors, battery warnings and profiles. Screen locking and deployment remain planned.",
+  "scope": "Power, screensaver and lock services support opt-in managed startup, sleep and recovery. Settings and the panel use X11. Native authentication needs a reviewed PAM policy.",
   "baseline": [
     {
       "id": "xfce4-power-manager",
@@ -182,14 +182,14 @@
     },
     "hex-power_management/src/lib.rs": {
       "path": "hex-power_management/src/lib.rs",
-      "sha256": "d773515afc7826458d3358387a5e928dbd1db174376c8b6b04ce3bcf81716e01",
+      "sha256": "aefdcb11fa4cc391e976732d172f7d2baaf025ef9adaa0f86f81a5cfbcfd04de",
       "anchors": [
         {
-          "line": 45,
+          "line": 49,
           "text": "pub fn read(address: &str) -> Result<Self, XfconfError> {"
         },
         {
-          "line": 73,
+          "line": 77,
           "text": "pub fn sleep_lock(&self) -> Result<SleepLockPreferences, XfconfError> {"
         }
       ]
@@ -827,155 +827,175 @@
     },
     "hex-power_management/src/manager/mod.rs": {
       "path": "hex-power_management/src/manager/mod.rs",
-      "sha256": "25a063b15e90794e32da1c38f3bac36d0cb477bc7700cc51bca3c036e45391f3",
+      "sha256": "85cf685659c1bb8d9a6c88230167998ac17e7b24cb33ce7b911f7cde5e906167",
       "anchors": [
         {
-          "line": 88,
+          "line": 110,
           "text": "fn start() -> io::Result<Self> {"
         },
         {
-          "line": 330,
+          "line": 386,
           "text": "pub fn serve(stop: impl Fn() -> bool) -> Result<(), Box<dyn std::error::Error>> {"
         },
         {
-          "line": 125,
+          "line": 153,
           "text": "fn configuration(&mut self) {"
         },
         {
-          "line": 185,
+          "line": 216,
           "text": "fn system_events(&mut self) {"
         },
         {
-          "line": 70,
+          "line": 85,
           "text": "fn system_bus() -> io::Result<Bus> {"
         },
         {
-          "line": 215,
+          "line": 276,
           "text": "fn refresh(&mut self) -> io::Result<()> {"
         },
         {
-          "line": 267,
+          "line": 329,
           "text": "fn critical(&mut self, op: Op, automatic: bool) {"
         }
       ]
     },
     "hex-power_management/test_services.py": {
       "path": "hex-power_management/test_services.py",
-      "sha256": "103b85baa5491acd3d4a5681d1339fbc13b668765c90709fb62ce723db51294b",
+      "sha256": "db4b5fd3123f816540df2806a89cb463f3fe657af93d827073e7bd64547231ea",
       "anchors": [
         {
-          "line": 291,
+          "line": 355,
           "text": "def ownership(buses,bus):"
         },
         {
-          "line": 273,
+          "line": 337,
           "text": "def contracts(bus):"
         },
         {
-          "line": 328,
+          "line": 392,
           "text": "def authorization(bus,f):"
         },
         {
-          "line": 349,
+          "line": 413,
           "text": "def settings(buses,bus,conf):"
         },
         {
-          "line": 311,
+          "line": 375,
           "text": "def inhibitors(buses,bus,signals):"
         },
         {
-          "line": 498,
+          "line": 562,
           "text": "def recovery(buses,bus,f):"
         },
         {
-          "line": 370,
+          "line": 434,
           "text": "def sources(bus,f,signals):"
         },
         {
-          "line": 417,
+          "line": 481,
           "text": "def critical(bus,f):"
         },
         {
-          "line": 464,
+          "line": 528,
           "text": "def profiles(bus,f):"
         }
       ]
     },
     "hex-power_management/src/manager/service.rs": {
       "path": "hex-power_management/src/manager/service.rs",
-      "sha256": "ee503e4cfc8367e68adc15586db46a47086424fda1679f1ce040ba6708160803",
+      "sha256": "8d9f43d2859417b21847acba3f1a26c0acafc1d914383fb3abbb0a7f842ac964",
       "anchors": [
         {
-          "line": 135,
+          "line": 145,
           "text": "fn config(&mut self) -> B {"
         },
         {
-          "line": 208,
+          "line": 233,
           "text": "fn execute("
         },
         {
-          "line": 91,
+          "line": 101,
           "text": "fn acquire(&mut self, sender: &str, app: &str) -> io::Result<u32> {"
         },
         {
-          "line": 124,
+          "line": 134,
           "text": "pub fn lost(&mut self, bus: &mut Bus, sender: &str) -> io::Result<()> {"
+        },
+        {
+          "line": 299,
+          "text": "(3, \"SetPresentation\", [B::Bool(value)]) => {"
         }
       ]
     },
     "hex-power_management/src/manager/policy.rs": {
       "path": "hex-power_management/src/manager/policy.rs",
-      "sha256": "303d02f5e3abb2ca76ade455773b273b4d1e2082e1d99834fc7a090e1dfc028b",
+      "sha256": "d3fc469375f9a0b0bfc40143027c71f1ca0442141f0c55d9a639250d08918bf5",
       "anchors": [
         {
-          "line": 129,
+          "line": 137,
           "text": "pub fn capability(session: &mut Bus, system: Option<&mut Bus>, op: Op) -> (bool, bool) {"
         },
         {
-          "line": 139,
+          "line": 152,
           "text": "pub fn dispatch("
         },
         {
-          "line": 33,
+          "line": 40,
           "text": "pub fn read(p: &Profile) -> Result<Self, XfconfError> {"
+        },
+        {
+          "line": 277,
+          "text": "impl DisplayPolicy {"
+        },
+        {
+          "line": 152,
+          "text": "pub fn dispatch(manager: &mut Manager, op: Op, cause: Cause) -> io::Result<()> {"
         }
       ]
     },
     "hex-power_management/src/manager/hardware.rs": {
       "path": "hex-power_management/src/manager/hardware.rs",
-      "sha256": "9cdfe3b53304bb60d690dfd7b8294fa7311c0e53345db83a5a20f6588b9123ed",
+      "sha256": "1e54fb6983ff387ebc4a10f70ce727758e3d537ab4cb0b224e0dc44684b68599",
       "anchors": [
         {
-          "line": 238,
+          "line": 270,
           "text": "pub fn read(bus: &mut Bus) -> io::Result<Self> {"
         },
         {
-          "line": 97,
+          "line": 98,
           "text": "fn parse(path: String, data: &B) -> io::Result<Self> {"
         },
         {
-          "line": 223,
+          "line": 255,
           "text": "pub fn level(&self, threshold: u32) -> Level {"
         },
         {
-          "line": 147,
+          "line": 173,
           "text": "pub fn description(&self) -> String {"
         },
         {
-          "line": 61,
+          "line": 62,
           "text": "fn duration(seconds: Option<i64>) -> String {"
         },
         {
-          "line": 71,
+          "line": 72,
           "text": "fn icon(kind: u32, state: u32, percent: Option<u32>, present: bool) -> String {"
         },
         {
-          "line": 215,
+          "line": 247,
           "text": "pub fn level(percent: Option<u32>, threshold: u32) -> Level {"
         },
         {
-          "line": 301,
+          "line": 354,
           "text": "pub fn refresh("
+        },
+        {
+          "line": 330,
+          "text": "let lid = matches!(properties.get(\"LidIsPresent\"), Some(B::Bool(true)));"
+        },
+        {
+          "line": 207,
+          "text": "pub fn export(&self) -> B {"
         }
       ]
     },
@@ -994,6 +1014,712 @@
         {
           "line": 188,
           "text": "pub fn action(&mut self, msg: &BusMessage) -> Option<Op> {"
+        }
+      ]
+    },
+    "hex-power_management/src/manager/light.rs": {
+      "path": "hex-power_management/src/manager/light.rs",
+      "sha256": "36e9b414cc09e63dc062d913146815399fffba35ab4cbdf8088b11d4a006989c",
+      "anchors": [
+        {
+          "line": 50,
+          "text": "fn discover(root: &Path, logind: bool) -> Option<Self> {"
+        },
+        {
+          "line": 100,
+          "text": "fn set(&mut self, bus: Option<&mut Bus>, expected: u32, value: u32) -> io::Result<()> {"
+        },
+        {
+          "line": 414,
+          "text": "fn replacement_does_not_inherit_dim_restore() {"
+        },
+        {
+          "line": 137,
+          "text": "fn bounds(p: &DisplayPolicy, max: u32) -> (u32, u32) {"
+        },
+        {
+          "line": 146,
+          "text": "fn next(p: &DisplayPolicy, max: u32, old: u32, up: bool) -> u32 {"
+        },
+        {
+          "line": 440,
+          "text": "fn linear_and_exponential_bounds() {"
+        },
+        {
+          "line": 256,
+          "text": "pub fn firmware(&mut self, own: bool) {"
+        },
+        {
+          "line": 292,
+          "text": "pub fn adjust("
+        },
+        {
+          "line": 330,
+          "text": "fn notify(&mut self, bus: &mut Bus, kbd: bool, percent: i32) -> io::Result<()> {"
+        },
+        {
+          "line": 368,
+          "text": "pub fn dim("
+        },
+        {
+          "line": 385,
+          "text": "pub fn wake(&mut self, bus: Option<&mut Bus>) {"
+        },
+        {
+          "line": 172,
+          "text": "fn keyboard(bus: &mut Bus, action: &str) -> io::Result<(u32, u32)> {"
+        },
+        {
+          "line": 274,
+          "text": "pub fn absolute("
+        }
+      ]
+    },
+    "hex-power_management/test_controls.py": {
+      "path": "hex-power_management/test_controls.py",
+      "sha256": "d6bc9c7698a4f634789ca9f451893fac095253476881dd69a27852e9d7c92ac4",
+      "anchors": [
+        {
+          "line": 33,
+          "text": "def lighting(bus,f,level):"
+        },
+        {
+          "line": 60,
+          "text": "def x11(buses,bus,f):"
+        },
+        {
+          "line": 144,
+          "text": "def lid_and_outputs(buses,bus,f):"
+        }
+      ]
+    },
+    "hex-power_management/src/manager/xdisplay.rs": {
+      "path": "hex-power_management/src/manager/xdisplay.rs",
+      "sha256": "32700dfac16658080e54aecebe85c8b4db5ad7885a9855ed9579f091f8a4df67",
+      "anchors": [
+        {
+          "line": 262,
+          "text": "fn keys(&mut self, wanted: [bool; 9]) -> io::Result<()> {"
+        },
+        {
+          "line": 63,
+          "text": "fn configure(&mut self, w: &mut NativeWire, times: &[u32]) -> io::Result<()> {"
+        },
+        {
+          "line": 319,
+          "text": "pub fn poll("
+        },
+        {
+          "line": 138,
+          "text": "fn manage(&self, w: &mut impl DpmsServer, enable: bool) -> io::Result<()> {"
+        },
+        {
+          "line": 153,
+          "text": "fn force(&self, w: &mut impl DpmsServer, level: u16) -> io::Result<()> {"
+        },
+        {
+          "line": 160,
+          "text": "fn restore(&self, w: &mut impl DpmsServer) {"
+        },
+        {
+          "line": 496,
+          "text": "fn disabled_server_and_rejected_mode() {"
+        }
+      ]
+    },
+    "hex-power_management/src/manager/controls.rs": {
+      "path": "hex-power_management/src/manager/controls.rs",
+      "sha256": "6d9b427ce93174a4e54b22c0c296be5b6825af36550e4aaed6c476f58b36abb5",
+      "anchors": [
+        {
+          "line": 278,
+          "text": "pub(super) fn controls_tick(&mut self) {"
+        },
+        {
+          "line": 101,
+          "text": "fn build(p: &DisplayPolicy, battery: bool, paused: bool) -> Self {"
+        },
+        {
+          "line": 435,
+          "text": "fn order_and_pause() {"
+        },
+        {
+          "line": 28,
+          "text": "pub fn external<'a>(names: impl Iterator<Item = &'a str>) -> Option<bool> {"
+        },
+        {
+          "line": 453,
+          "text": "fn lid_requires_an_edge_and_layout() {"
+        },
+        {
+          "line": 199,
+          "text": "pub(super) fn still_idle(&mut self) -> io::Result<bool> {"
+        },
+        {
+          "line": 186,
+          "text": "pub(super) fn resume(&mut self, bus: Option<&mut Bus>) {"
+        }
+      ]
+    },
+    "hex-power_management/src/manager/wayland.rs": {
+      "path": "hex-power_management/src/manager/wayland.rs",
+      "sha256": "3a377d7ff086a475afb49ea384cf52b0f2e05adb23f43fa446d074cfac9bc750",
+      "anchors": [
+        {
+          "line": 131,
+          "text": "fn bind(&mut self, data: &[u8]) -> io::Result<()> {"
+        },
+        {
+          "line": 171,
+          "text": "fn clear_alarms(&mut self) -> io::Result<()> {"
+        },
+        {
+          "line": 299,
+          "text": "pub fn poll(&mut self, times: &[u32], refresh: bool) -> io::Result<Frame> {"
+        },
+        {
+          "line": 437,
+          "text": "fn idle_seat_and_global_replacement() {"
+        },
+        {
+          "line": 500,
+          "text": "fn private_compositor() {"
+        },
+        {
+          "line": 223,
+          "text": "fn event(&mut self, id: u32, op: u32, data: &[u8]) -> io::Result<()> {"
+        },
+        {
+          "line": 178,
+          "text": "fn remove(&mut self, name: u32) -> io::Result<()> {"
+        },
+        {
+          "line": 390,
+          "text": "pub fn mode(&mut self, mode: Mode) -> io::Result<()> {"
+        },
+        {
+          "line": 468,
+          "text": "fn output_ack_failure_and_replacement() {"
+        }
+      ]
+    },
+    "hex-power_management/src/manager/input.rs": {
+      "path": "hex-power_management/src/manager/input.rs",
+      "sha256": "ae818d7c768fd7b43b13aae6bc088db6ac144dcd3b206b8628aaa033027ec94d",
+      "anchors": [
+        {
+          "line": 98,
+          "text": "fn inhibit(owner: &str, what: &str) -> io::Result<OwnedFd> {"
+        },
+        {
+          "line": 206,
+          "text": "pub(super) fn input_action(&mut self, action: u32, lid: bool) -> io::Result<()> {"
+        },
+        {
+          "line": 181,
+          "text": "impl Lid {"
+        }
+      ]
+    },
+    "hex-power_management/src/manager/saver/mod.rs": {
+      "path": "hex-power_management/src/manager/saver/mod.rs",
+      "sha256": "b87427385d5bbf5c767b97581f40feefe9756ded2fdd8fb452c1c7c358e4796b",
+      "anchors": [
+        {
+          "line": 600,
+          "text": "fn execute(&mut self, caller: &str, member: &str, args: &[B]) -> io::Result<Vec<B>> {"
+        },
+        {
+          "line": 380,
+          "text": "fn lock(&mut self) -> io::Result<()> {"
+        },
+        {
+          "line": 157,
+          "text": "impl Cookies {"
+        },
+        {
+          "line": 718,
+          "text": "fn signal(&mut self, msg: &BusMessage) {"
+        },
+        {
+          "line": 487,
+          "text": "fn idle(&mut self, sample: Sample) -> io::Result<()> {"
+        },
+        {
+          "line": 302,
+          "text": "fn power_hold(&mut self, wanted: bool) {"
+        },
+        {
+          "line": 80,
+          "text": "impl Prefs {"
+        },
+        {
+          "line": 472,
+          "text": "fn visuals(&mut self, cycle: bool) -> io::Result<()> {"
+        },
+        {
+          "line": 430,
+          "text": "fn lock_state(&self) -> &'static str {"
+        }
+      ]
+    },
+    "hex-power_management/src/manager/saver/client.rs": {
+      "path": "hex-power_management/src/manager/saver/client.rs",
+      "sha256": "9c6362f0d9f30a14842bb259584428d86205f0f4705b672f113639b00f1b6f79",
+      "anchors": [
+        {
+          "line": 3,
+          "text": "pub fn command(args: &[String], stop: impl Fn() -> bool) -> io::Result<()> {"
+        }
+      ]
+    },
+    "hex-power_management/test_saver.py": {
+      "path": "hex-power_management/test_saver.py",
+      "sha256": "494e01eba75c7cbee27dac4af4bd779db2165542ea04f41fe4c235242129bb98",
+      "anchors": [
+        {
+          "line": 43,
+          "text": "def contracts(buses,bus):"
+        },
+        {
+          "line": 145,
+          "text": "def delegation(buses,bus):"
+        },
+        {
+          "line": 68,
+          "text": "def cookies_and_presentation(buses,bus):"
+        },
+        {
+          "line": 195,
+          "text": "def countdown(buses,bus,wayland):"
+        },
+        {
+          "line": 174,
+          "text": "def rotation(bus,daemon,expected):"
+        },
+        {
+          "line": 102,
+          "text": "def themes(buses,bus,daemon,wayland):"
+        },
+        {
+          "line": 94,
+          "text": "def pixels(buses,wayland):"
+        }
+      ]
+    },
+    "hex-power_management/src/manager/saver/surface.rs": {
+      "path": "hex-power_management/src/manager/saver/surface.rs",
+      "sha256": "0250ca7848c45ca9cbdabef3a349872963ef7fc7a586454e2e007bf87afd4de9",
+      "anchors": [
+        {
+          "line": 225,
+          "text": "impl X {"
+        },
+        {
+          "line": 96,
+          "text": "impl W {"
+        },
+        {
+          "line": 351,
+          "text": "pub(super) fn squares(id: u32) -> io::Result<()> {"
+        }
+      ]
+    },
+    "hex-power_management/src/manager/saver/themes.rs": {
+      "path": "hex-power_management/src/manager/saver/themes.rs",
+      "sha256": "b415141f1de81566652a17d6d78339111ed016adbf3bad5a4b63341e3b1771e3",
+      "anchors": [
+        {
+          "line": 118,
+          "text": "fn resolve(name: &str, extra: &str, wayland: bool) -> Option<Theme> {"
+        },
+        {
+          "line": 217,
+          "text": "pub fn sync("
+        },
+        {
+          "line": 295,
+          "text": "fn missing_and_untrusted_theme_fall_back() {"
+        },
+        {
+          "line": 141,
+          "text": "fn launch(target: Target, theme: &Theme) -> io::Result<Self> {"
+        },
+        {
+          "line": 188,
+          "text": "impl Drop for Job {"
+        },
+        {
+          "line": 344,
+          "text": "pub fn preview(name: &str) -> io::Result<()> {"
+        }
+      ]
+    },
+    "hex-power_management/src/manager/saver/lock/mod.rs": {
+      "path": "hex-power_management/src/manager/saver/lock/mod.rs",
+      "sha256": "68ee4350d0bc9cc2a7a1cd361f807b20509b92effbdba2cf6cffbda1ea5dc952",
+      "anchors": [
+        {
+          "line": 308,
+          "text": "impl Worker {"
+        },
+        {
+          "line": 360,
+          "text": "fn worker_receipts() -> io::Result<()> {"
+        },
+        {
+          "line": 388,
+          "text": "fn prompt_feedback_and_timeout() -> io::Result<()> {"
+        },
+        {
+          "line": 156,
+          "text": "fn tick(&mut self, dirty: &mut bool) -> bool {"
+        },
+        {
+          "line": 422,
+          "text": "fn cancel_deny_retry() -> io::Result<()> {"
+        }
+      ]
+    },
+    "hex-power_management/src/manager/saver/lock/x.rs": {
+      "path": "hex-power_management/src/manager/saver/lock/x.rs",
+      "sha256": "7399143354e551e6409e3d3bb43156f531297b3e785a1c2478885d33fc05c46f",
+      "anchors": [
+        {
+          "line": 74,
+          "text": "fn grab(&mut self) -> io::Result<()> {"
+        },
+        {
+          "line": 111,
+          "text": "fn cover(&mut self) -> io::Result<bool> {"
+        },
+        {
+          "line": 167,
+          "text": "pub fn recover(&mut self) -> io::Result<()> {"
+        },
+        {
+          "line": 268,
+          "text": "fn private_x11_lock() -> io::Result<()> {"
+        },
+        {
+          "line": 91,
+          "text": "fn dpi_scale(w: &mut NativeWire) -> io::Result<u32> {"
+        }
+      ]
+    },
+    "hex-power_management/src/manager/saver/lock/wayland.rs": {
+      "path": "hex-power_management/src/manager/saver/lock/wayland.rs",
+      "sha256": "6471aacf93eed4a94fdad9d11bcdebf84de2604460930eef25279f825c917645",
+      "anchors": [
+        {
+          "line": 72,
+          "text": "fn connect(socket: UnixStream) -> io::Result<Self> {"
+        },
+        {
+          "line": 350,
+          "text": "pub fn ready(&self) -> bool {"
+        },
+        {
+          "line": 359,
+          "text": "pub fn draw(&mut self, p: &mut Prompt) -> io::Result<()> {"
+        },
+        {
+          "line": 486,
+          "text": "fn refusal_pending_and_disconnect() -> io::Result<()> {"
+        },
+        {
+          "line": 426,
+          "text": "fn private_wayland_lock() -> io::Result<()> {"
+        },
+        {
+          "line": 196,
+          "text": "fn remove(&mut self, name: u32) -> io::Result<()> {"
+        },
+        {
+          "line": 25,
+          "text": "fn pixels(&self) -> io::Result<(u32, u32, u32)> {"
+        }
+      ]
+    },
+    "hex-power_management/src/manager/saver/lock/prompt.rs": {
+      "path": "hex-power_management/src/manager/saver/lock/prompt.rs",
+      "sha256": "cedf1901c3ee80c730d7fd254e3a6ae4cabb06d7deddf7ed4f169a2b89554589",
+      "anchors": [
+        {
+          "line": 51,
+          "text": "pub fn render(&mut self, width: u32, height: u32, scale: u32) -> io::Result<Canvas> {"
+        }
+      ]
+    },
+    "hex-power_management/src/manager/saver/lock/auth.rs": {
+      "path": "hex-power_management/src/manager/saver/lock/auth.rs",
+      "sha256": "f61392e3570a964afd186b038e3fe553abd32b6238e12c946d7c1732f1ea2cb9",
+      "anchors": [
+        {
+          "line": 210,
+          "text": "fn verify(dir: &CStr, password: &CStr) -> io::Result<bool> {"
+        },
+        {
+          "line": 279,
+          "text": "impl Attempt {"
+        },
+        {
+          "line": 336,
+          "text": "fn private_pam_account_and_authentication() {"
+        },
+        {
+          "line": 363,
+          "text": "fn helper_requires_both_reply_and_exit() {"
+        }
+      ]
+    },
+    "hex-power_management/src/manager/saver/lock/keyboard.rs": {
+      "path": "hex-power_management/src/manager/saver/lock/keyboard.rs",
+      "sha256": "6c2dff90791fad8bce6888e4e2f4f951edc774cac167228a76ca35619fbb04dc",
+      "anchors": [
+        {
+          "line": 129,
+          "text": "pub fn modifiers(&mut self, down: u32, latched: u32, locked: u32, group: u32) -> Event {"
+        }
+      ]
+    },
+    "hex-power_management/src/manager/saver/lock/policy.rs": {
+      "path": "hex-power_management/src/manager/saver/lock/policy.rs",
+      "sha256": "c444ada94a194604a8f1f7a9dcc8c60d8e05e0bba9835da80ae1e97df8c14ae7",
+      "anchors": [
+        {
+          "line": 31,
+          "text": "fn read(elapsed: Duration) -> io::Result<Options> {"
+        },
+        {
+          "line": 72,
+          "text": "pub(super) fn perform(logout: bool, elapsed: Duration) -> io::Result<()> {"
+        },
+        {
+          "line": 118,
+          "text": "fn accessibility_changes() {"
+        }
+      ]
+    },
+    "hex-power_management/ui/settings.rs": {
+      "path": "hex-power_management/ui/settings.rs",
+      "sha256": "d3a6c10c96982133c9608b0f917ae94a9081c97d486158e59e6e3c26fb3623db",
+      "anchors": [
+        {
+          "line": 218,
+          "text": "fn power(self: &Rc<Self>, root: &WidgetBox, data: &Snapshot) -> Result<()> {"
+        },
+        {
+          "line": 630,
+          "text": "fn tick(self: &Rc<Self>) -> Result<()> {"
+        },
+        {
+          "line": 404,
+          "text": "fn screensaver(self: &Rc<Self>, root: &WidgetBox, data: &Snapshot) -> Result<()> {"
+        },
+        {
+          "line": 556,
+          "text": "fn start_preview(&self, image: &Image, name: &str) -> Result<()> {"
+        }
+      ]
+    },
+    "hex-power_management/src/manager/preferences.rs": {
+      "path": "hex-power_management/src/manager/preferences.rs",
+      "sha256": "e6e588eb5a74902b1de863226bbf321015752cb5d1facf774b2b0f6fe7013aae",
+      "anchors": [
+        {
+          "line": 180,
+          "text": "pub fn sleep_choices(&self) -> Vec<(u32, &'static str)> {"
+        },
+        {
+          "line": 451,
+          "text": "fn capability_filter() {"
+        },
+        {
+          "line": 238,
+          "text": "fn plan(&self, key: &str, value: Option<V>) -> io::Result<BTreeMap<String, Option<V>>> {"
+        },
+        {
+          "line": 293,
+          "text": "pub fn change(&self, address: &str, key: &str, value: Option<V>) -> io::Result<()> {"
+        },
+        {
+          "line": 461,
+          "text": "fn timer_dependencies_and_locks() {"
+        },
+        {
+          "line": 71,
+          "text": "pub fn label(&self, style: u32, vertical: bool) -> String {"
+        },
+        {
+          "line": 483,
+          "text": "fn horizontal_and_vertical_labels() {"
+        }
+      ]
+    },
+    "hex-power_management/test_preferences.py": {
+      "path": "hex-power_management/test_preferences.py",
+      "sha256": "388ba84221d06d4b5ad45a870ded9114620589839a7db0c1ed97c8e406e47827",
+      "anchors": [
+        {
+          "line": 38,
+          "text": "def preferences(b,bus,f):"
+        },
+        {
+          "line": 89,
+          "text": "def panel(b,bus,f,level):"
+        }
+      ]
+    },
+    "hex-power_management/ui/panel.rs": {
+      "path": "hex-power_management/ui/panel.rs",
+      "sha256": "0f77025d6fb3b59825ec9a830beb315d380c8548f4f77a8c8f9dd0fe16e0dfca",
+      "anchors": [
+        {
+          "line": 239,
+          "text": "fn contents(self: &Rc<Self>, app: &Rc<App>, root: &WidgetBox) -> Result<()> {"
+        },
+        {
+          "line": 333,
+          "text": "pub fn tick("
+        },
+        {
+          "line": 80,
+          "text": "fn attach(self: &Rc<Self>, app: &Rc<App>, button: &Button) -> Result<()> {"
+        },
+        {
+          "line": 132,
+          "text": "fn in_tray(&self) -> bool {"
+        },
+        {
+          "line": 149,
+          "text": "pub fn close(&self) {"
+        }
+      ]
+    },
+    "hex-power_management/src/manager/sleep.rs": {
+      "path": "hex-power_management/src/manager/sleep.rs",
+      "sha256": "fb1c38d15609770181219e2ae5223d1974cd19ed7305ab38fc4626ae91e0e6a6",
+      "anchors": [
+        {
+          "line": 198,
+          "text": "pub(super) fn validate_cause(&mut self, op: Op, cause: Cause) -> io::Result<()> {"
+        },
+        {
+          "line": 159,
+          "text": "pub(super) fn check_queue(&mut self, idle: bool) -> io::Result<()> {"
+        },
+        {
+          "line": 39,
+          "text": "pub fn confirm_lock(bus: &mut Bus) -> io::Result<String> {"
+        },
+        {
+          "line": 12,
+          "text": "pub fn verify_lock(bus: &mut Bus, id: &str) -> io::Result<()> {"
+        },
+        {
+          "line": 72,
+          "text": "pub fn accepted(&mut self, owner: String) {"
+        },
+        {
+          "line": 120,
+          "text": "pub(super) fn prepare(&mut self, id: &str, entering: bool) {"
+        },
+        {
+          "line": 149,
+          "text": "fn resume(&mut self) {"
+        }
+      ]
+    },
+    "hex-power_management/test_sleep.py": {
+      "path": "hex-power_management/test_sleep.py",
+      "sha256": "53d0b4f6b008446e820cba7cec9ed9c0c19df2ef1519175252357bf0f7a36a44",
+      "anchors": [
+        {
+          "line": 82,
+          "text": "def idle(buses, bus, f):"
+        },
+        {
+          "line": 34,
+          "text": "def transitions(buses, bus, f):"
+        },
+        {
+          "line": 163,
+          "text": "def deployment(buses, bus):"
+        }
+      ]
+    },
+    "hex-power_management/src/manager/deployment.rs": {
+      "path": "hex-power_management/src/manager/deployment.rs",
+      "sha256": "de9fe951c382b38e745a34c3282bdbef79854c8135ff6d202500b19bcb1f3044",
+      "anchors": [
+        {
+          "line": 234,
+          "text": "pub struct Supervisor {"
+        },
+        {
+          "line": 168,
+          "text": "impl Role {"
+        },
+        {
+          "line": 88,
+          "text": "fn stage(root: &Path, id: &str) -> io::Result<String> {"
+        },
+        {
+          "line": 110,
+          "text": "pub fn select(prefix: &Path, action: &str) -> io::Result<()> {"
+        },
+        {
+          "line": 67,
+          "text": "fn resolve(root: &Path, record: &str) -> io::Result<Option<PathBuf>> {"
+        }
+      ]
+    },
+    "hexface-session/native.rs": {
+      "path": "hexface-session/native.rs",
+      "sha256": "1dd9a33578b4db134a77f34122616b6996f6e53c5a38b88e2ac52b0e2488714d",
+      "anchors": [
+        {
+          "line": 2285,
+          "text": "let mut native_locker = None;"
+        },
+        {
+          "line": 2260,
+          "text": "pub fn sleep(&mut self, action: SystemAction) -> io::Result<()> {"
+        },
+        {
+          "line": 4438,
+          "text": "hex_power_management::manager::deployment::Supervisor::open(prefix, &address)"
+        }
+      ]
+    },
+    "hex-desktop/wayland_session.rs": {
+      "path": "hex-desktop/wayland_session.rs",
+      "sha256": "3f744d60b1a1ee1391da419394cc3bdbfc6f3e1a2b18e3f1e379a390a1cd7908",
+      "anchors": [
+        {
+          "line": 323,
+          "text": "hex_power_management::manager::deployment::Supervisor::open(prefix, &address)"
+        }
+      ]
+    },
+    "apps/hexface/tests/session_manager_native.rs": {
+      "path": "apps/hexface/tests/session_manager_native.rs",
+      "sha256": "30e94175cf5d28771ad9f87c48eb59cc4b87bcaa6d7905f3409a6d4745ca807f",
+      "anchors": [
+        {
+          "line": 9067,
+          "text": "fn managed_manager_alias_holds_its_lease_and_capability_queries_do_not_take_it() {"
+        }
+      ]
+    },
+    "apps/hexface/tests/fixtures/wayland_login.py": {
+      "path": "apps/hexface/tests/fixtures/wayland_login.py",
+      "sha256": "13b1456857ff5451b05e220333b6b669b9f9d6ea1a123adebee4a49c5dee0db3",
+      "anchors": [
+        {
+          "line": 104,
+          "text": "print('Both managed power providers joined the private Wayland login',flush=True)"
         }
       ]
     }
@@ -1650,17 +2376,44 @@
           "anchor": 0
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/light.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/light.rs",
+          "anchor": 1
+        }
+      ],
       "trigger": "A display or brightness device becomes available",
       "expected": "Discover the usable backlight and its bounds through supported display or system interfaces.",
       "edge_cases": "A device reports an invalid maximum or disappears during an update.",
       "rust_plan": "Probe brightness backends independently and select a bounded, authorized device interface.",
       "acceptance": "Simulate multiple devices, missing hardware and denied writes.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_controls.py",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/light.rs",
+          "anchor": 2
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Discover the usable backlight and its bounds through supported display or system interfaces."
+      "comment": "Discovery ranks usable Linux backlights, rejects invalid limits and checks device identity before writing.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug"
+        ],
+        "scope": "Private D-Bus, Xvfb and headless Sway checks passed. Hardware, DPMS rejection and system actions used fixtures. No physical sleep or lock was exercised."
+      }
     },
     {
       "id": "PM14",
@@ -1680,17 +2433,44 @@
           "anchor": 2
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/light.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hex-power_management/src/manager/light.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hex-power_management/src/manager/policy.rs",
+          "anchor": 3
+        }
+      ],
       "trigger": "A user adjusts display brightness",
       "expected": "Respect minimum level, step count, exponential controls and hardware limits.",
       "edge_cases": "Rounding small steps could leave the value unchanged.",
       "rust_plan": "Centralize bounded step calculations for keys and panel controls.",
       "acceptance": "Compare linear and exponential steps at both endpoints.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/src/manager/light.rs",
+          "anchor": 5
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Respect minimum level, step count, exponential controls and hardware limits."
+      "comment": "Linear and exponential steps honor the slider minimum and hardware bounds, including one-level devices.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug"
+        ],
+        "scope": "Private D-Bus, Xvfb and headless Sway checks passed. Hardware, DPMS rejection and system actions used fixtures. No physical sleep or lock was exercised."
+      }
     },
     {
       "id": "PM15",
@@ -1710,17 +2490,48 @@
           "anchor": 1
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/light.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hex-power_management/src/manager/light.rs",
+          "anchor": 7
+        },
+        {
+          "file": "hex-power_management/src/manager/light.rs",
+          "anchor": 8
+        },
+        {
+          "file": "hex-power_management/src/manager/xdisplay.rs",
+          "anchor": 0
+        }
+      ],
       "trigger": "A brightness key repeats or the handler changes",
       "expected": "Apply each key action once and update the optional brightness popup.",
       "edge_cases": "Firmware has already handled a key press.",
       "rust_plan": "Coordinate desktop key ownership with platform handling and replace the previous feedback notification.",
       "acceptance": "Switch key handling while holding a key. Confirm original hardware behavior returns.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_controls.py",
+          "anchor": 1
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Apply each key action once and update the optional brightness popup."
+      "comment": "X11 grabs both keys together. Firmware changes are respected and optional feedback replaces the previous popup.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug"
+        ],
+        "scope": "Private D-Bus, Xvfb and headless Sway checks passed. Hardware, DPMS rejection and system actions used fixtures. No physical sleep or lock was exercised."
+      }
     },
     {
       "id": "PM16",
@@ -1741,17 +2552,48 @@
           "anchor": 3
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/light.rs",
+          "anchor": 9
+        },
+        {
+          "file": "hex-power_management/src/manager/light.rs",
+          "anchor": 10
+        },
+        {
+          "file": "hex-power_management/src/manager/controls.rs",
+          "anchor": 0
+        }
+      ],
       "trigger": "A dim timer expires and input resumes",
       "expected": "Dim according to AC or battery settings and preserve manual adjustments on wake.",
       "edge_cases": "An old reset arrives after an output is replaced.",
       "rust_plan": "Save the brightness before dimming and invalidate it on manual adjustment.",
       "acceptance": "Adjust brightness during dimming and resume after an AC change.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_controls.py",
+          "anchor": 1
+        },
+        {
+          "file": "hex-power_management/src/manager/light.rs",
+          "anchor": 2
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Dim according to AC or battery settings and preserve manual adjustments on wake."
+      "comment": "AC and battery dimming restore the original level only if the same device still has the dimmed value.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug"
+        ],
+        "scope": "Private D-Bus, Xvfb and headless Sway checks passed. Hardware, DPMS rejection and system actions used fixtures. No physical sleep or lock was exercised."
+      }
     },
     {
       "id": "PM17",
@@ -1771,17 +2613,40 @@
           "anchor": 1
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/light.rs",
+          "anchor": 11
+        },
+        {
+          "file": "hex-power_management/src/manager/light.rs",
+          "anchor": 8
+        }
+      ],
       "trigger": "The keyboard backlight changes",
       "expected": "Support brightness steps, cycling and feedback on keyboards with backlight hardware.",
       "edge_cases": "A keyboard reports a single level or no light.",
       "rust_plan": "Use a separate keyboard backlight adapter and report its actual supported range.",
       "acceptance": "Exercise a one-step keyboard and a missing backlight provider.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_controls.py",
+          "anchor": 0
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Support brightness steps, cycling and feedback on keyboards with backlight hardware."
+      "comment": "UPower provides keyboard levels, stepping and cycling. Missing light providers leave screen controls available.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug"
+        ],
+        "scope": "Private D-Bus, Xvfb and headless Sway checks passed. Hardware, DPMS rejection and system actions used fixtures. No physical sleep or lock was exercised."
+      }
     },
     {
       "id": "PM18",
@@ -1802,17 +2667,44 @@
           "anchor": 1
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/controls.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hex-power_management/src/manager/controls.rs",
+          "anchor": 0
+        }
+      ],
       "trigger": "Display timeouts change or idle suppression starts",
       "expected": "Order blanking, sleep and power-off timers and restore display power after activity.",
       "edge_cases": "Sleep and power-off are configured for the same instant.",
       "rust_plan": "Derive display deadlines from power state and active inhibitors.",
       "acceptance": "Set conflicting timeouts and inhibit the display during a countdown.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/src/manager/controls.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hex-power_management/test_controls.py",
+          "anchor": 1
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Order blanking, sleep and power-off timers and restore display power after activity."
+      "comment": "Idle stages run in order. Off wins ties. Activity, presentation and inhibitors cancel the previous countdown.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug"
+        ],
+        "scope": "Private D-Bus, Xvfb and headless Sway checks passed. Hardware, DPMS rejection and system actions used fixtures. No physical sleep or lock was exercised."
+      }
     },
     {
       "id": "PM19",
@@ -1832,17 +2724,40 @@
           "anchor": 1
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/xdisplay.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hex-power_management/src/manager/xdisplay.rs",
+          "anchor": 2
+        }
+      ],
       "trigger": "X11 input stops or resumes",
       "expected": "Track idle thresholds and clear stale XSync alarms on reset or session changes.",
       "edge_cases": "A reset arrives after an alarm was removed.",
       "rust_plan": "Associate XSync alarms with the current display connection and input generation.",
       "acceptance": "Replace alarms while idle and verify one reset on new input.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_controls.py",
+          "anchor": 1
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Track idle thresholds and clear stale XSync alarms on reset or session changes."
+      "comment": "XSync tracks idle thresholds and a single reset. Retired alarm IDs cannot affect a replacement.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug"
+        ],
+        "scope": "Private D-Bus, Xvfb and headless Sway checks passed. Hardware, DPMS rejection and system actions used fixtures. No physical sleep or lock was exercised."
+      }
     },
     {
       "id": "PM20",
@@ -1862,17 +2777,48 @@
           "anchor": 0
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/wayland.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/wayland.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hex-power_management/src/manager/wayland.rs",
+          "anchor": 2
+        }
+      ],
       "trigger": "The Wayland seat becomes idle or active",
       "expected": "Bind idle notification per seat and report unsupported compositors explicitly.",
       "edge_cases": "A seat disappears during a pending timeout.",
       "rust_plan": "Manage idle objects per seat and retire them when their protocol globals disappear.",
       "acceptance": "Remove the idle global and reconnect the seat while a timer is active.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/src/manager/wayland.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hex-power_management/src/manager/wayland.rs",
+          "anchor": 4
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Bind idle notification per seat and report unsupported compositors explicitly."
+      "comment": "Wayland waits for all seats to idle, rebuilds timers on seat changes and reports missing idle support.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug"
+        ],
+        "scope": "Private D-Bus, Xvfb and headless Sway checks passed. Hardware, DPMS rejection and system actions used fixtures. No physical sleep or lock was exercised."
+      }
     },
     {
       "id": "PM21",
@@ -1892,17 +2838,48 @@
           "anchor": 1
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/xdisplay.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hex-power_management/src/manager/xdisplay.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hex-power_management/src/manager/xdisplay.rs",
+          "anchor": 5
+        }
+      ],
       "trigger": "An X11 monitor reaches its sleep timeout",
       "expected": "Apply supported DPMS modes and restore settings when management ends.",
       "edge_cases": "The X server has disabled DPMS.",
       "rust_plan": "Save the original display policy and translate supported modes through the X11 backend.",
       "acceptance": "Check disabled DPMS and monitors that reject a mode.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/src/manager/xdisplay.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hex-power_management/test_controls.py",
+          "anchor": 1
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Apply supported DPMS modes and restore settings when management ends."
+      "comment": "X11 checks DPMS mode changes and restores the original timers, enable state and screensaver settings on exit.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug"
+        ],
+        "scope": "Private D-Bus, Xvfb and headless Sway checks passed. Hardware, DPMS rejection and system actions used fixtures. No physical sleep or lock was exercised."
+      }
     },
     {
       "id": "PM22",
@@ -1922,17 +2899,48 @@
           "anchor": 1
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/wayland.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hex-power_management/src/manager/wayland.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hex-power_management/src/manager/wayland.rs",
+          "anchor": 7
+        }
+      ],
       "trigger": "A Wayland output sleeps, wakes or disconnects",
       "expected": "Track each output independently and surface compositor failures without guessing its state.",
       "edge_cases": "A disconnected output is replaced under the same name.",
       "rust_plan": "Bind output power objects to live monitor identities and wait for compositor events.",
       "acceptance": "Unplug one sleeping display and reject a power change on another.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/src/manager/wayland.rs",
+          "anchor": 8
+        },
+        {
+          "file": "hex-power_management/src/manager/wayland.rs",
+          "anchor": 4
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Track each output independently and surface compositor failures without guessing its state."
+      "comment": "Each Wayland output reports confirmed, pending, unknown or failed power state. Reconnected outputs get a new ID.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug"
+        ],
+        "scope": "Private D-Bus, Xvfb and headless Sway checks passed. Hardware, DPMS rejection and system actions used fixtures. No physical sleep or lock was exercised."
+      }
     },
     {
       "id": "PM23",
@@ -1954,17 +2962,48 @@
           "anchor": 7
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/input.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/input.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hex-power_management/src/manager/xdisplay.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/controls.rs",
+          "anchor": 0
+        }
+      ],
       "trigger": "A power, suspend, hibernate or battery button is pressed",
       "expected": "Coordinate desktop and logind handling so a key press produces only one request.",
       "edge_cases": "Both logind and the desktop could process a single event.",
       "rust_plan": "Separate platform key events from action dispatch and track logind delegation.",
       "acceptance": "Change ownership, hold the button and simulate a rejected grab.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_controls.py",
+          "anchor": 1
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Coordinate desktop and logind handling so a key press produces only one request."
+      "comment": "Successful grabs and logind leases determine key ownership. Held keys cannot repeat a request across handoffs.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug"
+        ],
+        "scope": "Private D-Bus, Xvfb and headless Sway checks passed. Hardware, DPMS rejection and system actions used fixtures. No physical sleep or lock was exercised."
+      }
     },
     {
       "id": "PM24",
@@ -1987,17 +3026,52 @@
           "anchor": 0
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/input.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hex-power_management/src/manager/input.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hex-power_management/src/manager/controls.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hex-power_management/src/manager/hardware.rs",
+          "anchor": 8
+        }
+      ],
       "trigger": "The lid closes while an external display is connected",
       "expected": "Choose the lid action using the active power source, display layout and logind policy.",
       "edge_cases": "An output disconnects while the lid remains closed.",
       "rust_plan": "Evaluate lid state with the current monitor layout and selected power profile.",
       "acceptance": "Dock, close the lid, unplug the display and reopen on battery.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/src/manager/controls.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hex-power_management/test_controls.py",
+          "anchor": 2
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Choose the lid action using the active power source, display layout and logind policy."
+      "comment": "A docked lid close waits for unplug. Actions recheck the current source, layout and logind policy.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug"
+        ],
+        "scope": "Private D-Bus, Xvfb and headless Sway checks passed. Hardware, DPMS rejection and system actions used fixtures. No physical sleep or lock was exercised."
+      }
     },
     {
       "id": "PM25",
@@ -2019,7 +3093,15 @@
       ],
       "rust_refs": [
         {
-          "file": "hexface-core/src/services/saver.rs",
+          "file": "hex-power_management/src/manager/saver/mod.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/mod.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/client.rs",
           "anchor": 0
         }
       ],
@@ -2028,11 +3110,31 @@
       "edge_cases": "The display already has an active screensaver.",
       "rust_plan": "Export the original screensaver methods and provide a client for command-line operations.",
       "acceptance": "Compare command replies and a second instance without claiming a live session.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_saver.py",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/test_saver.py",
+          "anchor": 1
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Own the Xfce screensaver name and support status, activation, lock and command-line requests."
+      "comment": "The saver handles Xfce CLI requests. Lock uses the native worker with an installed PAM policy or delegates to a locker.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug --countdown"
+        ],
+        "scope": "Private D-Bus, Xvfb and headless Sway checks passed. Output pixels, idle deadlines and rotation were exercised. Lock delegation used a mock provider. No physical sleep or authentication was tested."
+      }
     },
     {
       "id": "PM26",
@@ -2055,8 +3157,12 @@
       ],
       "rust_refs": [
         {
-          "file": "hexface-core/src/services/saver.rs",
-          "anchor": 1
+          "file": "hex-power_management/src/manager/saver/mod.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/mod.rs",
+          "anchor": 3
         }
       ],
       "trigger": "Clients inhibit or throttle the screensaver",
@@ -2064,11 +3170,27 @@
       "edge_cases": "An inhibitor owner exits while a different client still throttles.",
       "rust_plan": "Maintain independent cookie tables for inhibition and throttling with owner cleanup.",
       "acceptance": "Nest two inhibitors and a throttle. Drop one connection at a time.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_saver.py",
+          "anchor": 2
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Keep inhibition and throttling separate and retire cookies when clients disappear."
+      "comment": "Inhibitors and throttles use separate tables. A disconnect removes only the departing client’s cookies.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug --countdown"
+        ],
+        "scope": "Private D-Bus, Xvfb and headless Sway checks passed. Output pixels, idle deadlines and rotation were exercised. Lock delegation used a mock provider. No physical sleep or authentication was tested."
+      }
     },
     {
       "id": "PM27",
@@ -2090,17 +3212,46 @@
           "anchor": 1
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/saver/mod.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/surface.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/surface.rs",
+          "anchor": 1
+        }
+      ],
       "trigger": "A display becomes idle during playback or ordinary use",
       "expected": "Respect idle delay, fullscreen suppression and user activity on both backends.",
       "edge_cases": "The focused application enters fullscreen at the deadline.",
       "rust_plan": "Feed platform idle events and focused-window changes into a single activation timer.",
       "acceptance": "Change focus between a fullscreen window and a normal window near timeout.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_saver.py",
+          "anchor": 3
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Respect idle delay, fullscreen suppression and user activity on both backends."
+      "comment": "X11 and Wayland track idle, focused fullscreen apps and activity. Returning from fullscreen restarts the delay.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug --countdown"
+        ],
+        "scope": "Private D-Bus, Xvfb and headless Sway checks passed. Output pixels, idle deadlines and rotation were exercised. Lock delegation used a mock provider. No physical sleep or authentication was tested."
+      }
     },
     {
       "id": "PM28",
@@ -2121,17 +3272,50 @@
           "anchor": 8
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/saver/mod.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/mod.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hex-power_management/src/manager/service.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hex-power_management/src/manager/controls.rs",
+          "anchor": 0
+        }
+      ],
       "trigger": "Presentation mode is toggled from a panel or settings view",
       "expected": "Coordinate the saver, idle sleep and display power without discarding unrelated inhibitors.",
       "edge_cases": "An application releases its own inhibition during presentation.",
       "rust_plan": "Share presentation state across the panel, display and idle policy without losing other requests.",
       "acceptance": "End presentation mode while a different client still inhibits sleep.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_saver.py",
+          "anchor": 2
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Coordinate the saver, idle sleep and display power without discarding unrelated inhibitors."
+      "comment": "Both daemons read the same presentation setting. Switching it off preserves independent application holds.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug --countdown"
+        ],
+        "scope": "Private D-Bus, Xvfb and headless Sway checks passed. Output pixels, idle deadlines and rotation were exercised. Lock delegation used a mock provider. No physical sleep or authentication was tested."
+      }
     },
     {
       "id": "PM29",
@@ -2151,17 +3335,50 @@
           "anchor": 0
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/saver/themes.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/themes.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/mod.rs",
+          "anchor": 6
+        }
+      ],
       "trigger": "A user selects a blank, single or rotating screensaver",
       "expected": "Resolve available themes and honor the selected mode and cycle interval.",
       "edge_cases": "A theme disappears while selected.",
       "rust_plan": "Load available theme entries and schedule bounded rotation with a blank fallback.",
       "acceptance": "Remove the selected theme and check fallback and timer cleanup.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_saver.py",
+          "anchor": 4
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/themes.rs",
+          "anchor": 2
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Resolve available themes and honor the selected mode and cycle interval."
+      "comment": "Blank, single and random modes honor the cycle interval. Missing or incompatible entries fall back to black.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug --countdown"
+        ],
+        "scope": "Private D-Bus, Xvfb and headless Sway checks passed. Output pixels, idle deadlines and rotation were exercised. Lock delegation used a mock provider. No physical sleep or authentication was tested."
+      }
     },
     {
       "id": "PM30",
@@ -2185,17 +3402,54 @@
           "anchor": 1
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/saver/themes.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/themes.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/surface.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/mod.rs",
+          "anchor": 7
+        }
+      ],
       "trigger": "A visual theme starts, exits or is throttled",
       "expected": "Supervise visual jobs per output and keep locker operation independent of theme failures.",
       "edge_cases": "A theme exits while the prompt is active.",
       "rust_plan": "Track child process lifetime per display and separate theme exit from unlock handling.",
       "acceptance": "Terminate a theme unexpectedly and cycle while throttled.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_saver.py",
+          "anchor": 5
+        },
+        {
+          "file": "hex-power_management/test_saver.py",
+          "anchor": 6
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Supervise visual jobs per output and keep locker operation independent of theme failures."
+      "comment": "Each output has a visual job over a blank surface. A crash or throttle leaves the saver active.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug --countdown"
+        ],
+        "scope": "Private D-Bus, Xvfb and headless Sway checks passed. Output pixels, idle deadlines and rotation were exercised. Lock delegation used a mock provider. No physical sleep or authentication was tested."
+      }
     },
     {
       "id": "PM31",
@@ -2216,17 +3470,55 @@
           "anchor": 0
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/saver/mod.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/mod.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/mod.rs",
+          "anchor": 8
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/lock/mod.rs",
+          "anchor": 0
+        }
+      ],
       "trigger": "The user requests a lock or the activation grace period ends",
       "expected": "Distinguish a running saver from a confirmed lock and apply the configured delay.",
       "edge_cases": "An explicit request arrives during the automatic grace period.",
       "rust_plan": "Model saver activation, lock pending and confirmed locking as distinct states.",
       "acceptance": "Cancel during the grace period, then request an immediate lock.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_saver.py",
+          "anchor": 1
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/lock/mod.rs",
+          "anchor": 1
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Distinguish a running saver from a confirmed lock and apply the configured delay."
+      "comment": "The saver honors the lock delay. Explicit requests skip it. Only a confirmed native worker sets Locked.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug",
+          "python3 -B hex-power_management/test_lock.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\"",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B hex-power_management/test_saver.py target/debug --wayland"
+        ],
+        "scope": "Private D-Bus, Xvfb, headless Sway and temporary PAM policies passed scoped checks. Real credentials, session switching, logout and physical sleep remain untested."
+      }
     },
     {
       "id": "PM32",
@@ -2246,17 +3538,47 @@
           "anchor": 3
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/saver/lock/x.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/lock/x.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/lock/x.rs",
+          "anchor": 2
+        }
+      ],
       "trigger": "An X11 lock request needs exclusive input",
       "expected": "Require successful input ownership and complete display coverage before acknowledging a lock.",
       "edge_cases": "A lock request cannot acquire all required input devices.",
       "rust_plan": "Coordinate X11 window readiness with the native input backend and surface acquisition errors.",
       "acceptance": "Simulate a failed grab, focus loss and output reconfiguration on a private server.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/src/manager/saver/lock/x.rs",
+          "anchor": 3
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Require successful input ownership and complete display coverage before acknowledging a lock."
+      "comment": "One X root covers all RandR outputs. The worker checks both grabs, focus and geometry before reporting success.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug",
+          "python3 -B hex-power_management/test_lock.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\"",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B hex-power_management/test_saver.py target/debug --wayland"
+        ],
+        "scope": "Private D-Bus, Xvfb, headless Sway and temporary PAM policies passed scoped checks. Real credentials, session switching, logout and physical sleep remain untested."
+      }
     },
     {
       "id": "PM33",
@@ -2280,17 +3602,51 @@
           "anchor": 2
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/saver/lock/wayland.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/lock/wayland.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/lock/wayland.rs",
+          "anchor": 2
+        }
+      ],
       "trigger": "The compositor accepts or rejects a session lock",
       "expected": "Require the compositor lock event and configure a lock surface for each output.",
       "edge_cases": "The compositor declines or terminates a pending request.",
       "rust_plan": "Track protocol events and per-output configure sequences through the Wayland backend.",
       "acceptance": "Exercise missing support, refusal, delayed configuration and compositor shutdown.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/src/manager/saver/lock/wayland.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/lock/wayland.rs",
+          "anchor": 4
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Require the compositor lock event and configure a lock surface for each output."
+      "comment": "Wayland requires compositor ownership and a processed opaque commit for every configured output.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug",
+          "python3 -B hex-power_management/test_lock.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\"",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B hex-power_management/test_saver.py target/debug --wayland"
+        ],
+        "scope": "Private D-Bus, Xvfb, headless Sway and temporary PAM policies passed scoped checks. Real credentials, session switching, logout and physical sleep remain untested."
+      }
     },
     {
       "id": "PM34",
@@ -2315,17 +3671,55 @@
           "anchor": 0
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/saver/lock/wayland.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/lock/wayland.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/lock/x.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/lock/prompt.rs",
+          "anchor": 0
+        }
+      ],
       "trigger": "A monitor is added, resized or removed while locked",
       "expected": "Maintain screen coverage and keep one active prompt across mixed scales and rotations.",
       "edge_cases": "The monitor showing the prompt is removed.",
       "rust_plan": "Reconcile surfaces by output identity and retain prompt focus across hotplug changes.",
       "acceptance": "Move the prompt between outputs at 100%, 125% and 200% scaling.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/src/manager/saver/lock/wayland.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/lock/mod.rs",
+          "anchor": 2
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "hextk-extension",
-      "comment": "Maintain screen coverage and keep one active prompt across mixed scales and rotations."
+      "comment": "One prompt follows the selected output. Scaling, rotation and unplugging preserve coverage.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug",
+          "python3 -B hex-power_management/test_lock.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\"",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B hex-power_management/test_saver.py target/debug --wayland"
+        ],
+        "scope": "Private D-Bus, Xvfb, headless Sway and temporary PAM policies passed scoped checks. Real credentials, session switching, logout and physical sleep remain untested."
+      }
     },
     {
       "id": "PM35",
@@ -2349,17 +3743,55 @@
           "anchor": 0
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/saver/lock/auth.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/lock/auth.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/lock/mod.rs",
+          "anchor": 3
+        }
+      ],
       "trigger": "A user attempts to unlock",
       "expected": "Use system authentication and preserve the lock on denial, cancellation or helper failure.",
       "edge_cases": "The authentication helper times out or terminates unexpectedly.",
       "rust_plan": "Keep authentication in a dedicated process and handle only explicit verified results as success.",
       "acceptance": "Use a test authentication provider for denial, retry, failure and success.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/src/manager/saver/lock/auth.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/lock/auth.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/lock/mod.rs",
+          "anchor": 4
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Use system authentication and preserve the lock on denial, cancellation or helper failure."
+      "comment": "A child checks the session account with PAM. Denial or helper failure retains the lock. Deployment needs a PAM policy.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug",
+          "python3 -B hex-power_management/test_lock.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\"",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B hex-power_management/test_saver.py target/debug --wayland"
+        ],
+        "scope": "Private D-Bus, Xvfb, headless Sway and temporary PAM policies passed scoped checks. Real credentials, session switching, logout and physical sleep remain untested."
+      }
     },
     {
       "id": "PM36",
@@ -2383,17 +3815,55 @@
           "anchor": 2
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/saver/lock/prompt.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/lock/keyboard.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/lock/policy.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/lock/policy.rs",
+          "anchor": 1
+        }
+      ],
       "trigger": "A prompt opens, times out or switches user",
       "expected": "Provide keyboard feedback, accessible prompts, user switching and policy-controlled logout.",
       "edge_cases": "Keyboard layout and accessibility preferences change mid-prompt.",
       "rust_plan": "Build the prompt with HexTk and show only actions permitted by the session policy.",
       "acceptance": "Exercise Caps Lock, keyboard layout changes, timeout and disabled switching.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/src/manager/saver/lock/mod.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/lock/policy.rs",
+          "anchor": 2
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Provide keyboard feedback, accessible prompts, user switching and policy-controlled logout."
+      "comment": "HexTk shows layout and Caps Lock. Policy gates the keyboard, greeter and delayed logout. Timeout clears input.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug",
+          "python3 -B hex-power_management/test_lock.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\"",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B hex-power_management/test_saver.py target/debug --wayland"
+        ],
+        "scope": "Private D-Bus, Xvfb, headless Sway and temporary PAM policies passed scoped checks. Real credentials, session switching, logout and physical sleep remain untested."
+      }
     },
     {
       "id": "PM37",
@@ -2415,17 +3885,52 @@
           "anchor": 0
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/ui/settings.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/preferences.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/service.rs",
+          "anchor": 0
+        }
+      ],
       "trigger": "A user opens settings on a desktop or laptop",
       "expected": "Expose only supported power actions and hardware controls in a HexTk settings window.",
       "edge_cases": "Hardware availability changes while preferences remain open.",
       "rust_plan": "Bind HexTk controls to the manager capability snapshot and Core configuration channels.",
       "acceptance": "Compare available actions with and without batteries, lid and sleep support.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/src/manager/preferences.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hex-power_management/test_preferences.py",
+          "anchor": 0
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Expose only supported power actions and hardware controls in a HexTk settings window."
+      "comment": "The HexTk window follows connected hardware, available profiles and permitted sleep actions.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "/usr/bin/python3 -B hex-power_management/test_preferences.py target/debug",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug",
+          "python3 -B hex-power_management/test_lock.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\"",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B hex-power_management/test_saver.py target/debug --wayland"
+        ],
+        "scope": "Private Xvfb, Xfconf and D-Bus checks covered preferences, previews, the panel and tray with simulated hardware. Native Wayland settings windows and real sleep were not tested."
+      }
     },
     {
       "id": "PM38",
@@ -2445,17 +3950,52 @@
           "anchor": 2
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/preferences.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hex-power_management/src/manager/preferences.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hex-power_management/src/manager/controls.rs",
+          "anchor": 0
+        }
+      ],
       "trigger": "The user edits dim, sleep and power-off delays",
       "expected": "Keep timeout adjustments consistent and respect locked settings for both power sources.",
       "edge_cases": "A related administrator-locked value prevents an adjustment.",
       "rust_plan": "Validate timeout relationships before writing and refresh related controls on external edits.",
       "acceptance": "Edit overlapping delays, switch power sources and reset defaults.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/src/manager/preferences.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hex-power_management/test_preferences.py",
+          "anchor": 0
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Keep timeout adjustments consistent and respect locked settings for both power sources."
+      "comment": "AC and battery timers adjust together within each source. Locked values block conflicting changes.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "/usr/bin/python3 -B hex-power_management/test_preferences.py target/debug",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug",
+          "python3 -B hex-power_management/test_lock.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\"",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B hex-power_management/test_saver.py target/debug --wayland"
+        ],
+        "scope": "Private Xvfb, Xfconf and D-Bus checks covered preferences, previews, the panel and tray with simulated hardware. Native Wayland settings windows and real sleep were not tested."
+      }
     },
     {
       "id": "PM39",
@@ -2476,17 +4016,48 @@
           "anchor": 4
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/hardware.rs",
+          "anchor": 9
+        },
+        {
+          "file": "hex-power_management/ui/settings.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/ui/settings.rs",
+          "anchor": 1
+        }
+      ],
       "trigger": "A user selects a power device",
       "expected": "Show live device details and support opening preferences for a specific device.",
       "edge_cases": "A startup device identifier is no longer valid.",
       "rust_plan": "Bind the selected object path to live device details and clear stale rows on removal.",
       "acceptance": "Remove the selected device and open a missing device identifier.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_preferences.py",
+          "anchor": 0
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Show live device details and support opening preferences for a specific device."
+      "comment": "Select a live UPower device by path. Removal clears its details and a missing startup path shows a message.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "/usr/bin/python3 -B hex-power_management/test_preferences.py target/debug",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug",
+          "python3 -B hex-power_management/test_lock.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\"",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B hex-power_management/test_saver.py target/debug --wayland"
+        ],
+        "scope": "Private Xvfb, Xfconf and D-Bus checks covered preferences, previews, the panel and tray with simulated hardware. Native Wayland settings windows and real sleep were not tested."
+      }
     },
     {
       "id": "PM40",
@@ -2507,17 +4078,48 @@
           "anchor": 1
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/saver/themes.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hex-power_management/ui/settings.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hex-power_management/ui/settings.rs",
+          "anchor": 3
+        }
+      ],
       "trigger": "A user edits saver themes, lock timing or accessibility",
       "expected": "Preview themes and edit lock policy without disturbing the active lock or current session.",
       "edge_cases": "A preview exits while the user changes themes.",
       "rust_plan": "Use an isolated preview instance and load settings through the screensaver channel.",
       "acceptance": "Preview a missing theme and edit a locked delay in a copied profile.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_preferences.py",
+          "anchor": 0
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Preview themes and edit lock policy without disturbing the active lock or current session."
+      "comment": "Theme previews run on a private Xvfb display. Lock timing and keyboard controls respect administrator locks.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "/usr/bin/python3 -B hex-power_management/test_preferences.py target/debug",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug",
+          "python3 -B hex-power_management/test_lock.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\"",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B hex-power_management/test_saver.py target/debug --wayland"
+        ],
+        "scope": "Private Xvfb, Xfconf and D-Bus checks covered preferences, previews, the panel and tray with simulated hardware. Native Wayland settings windows and real sleep were not tested."
+      }
     },
     {
       "id": "PM41",
@@ -2538,17 +4140,52 @@
           "anchor": 1
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/ui/panel.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/ui/panel.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hex-power_management/src/manager/preferences.rs",
+          "anchor": 5
+        }
+      ],
       "trigger": "The panel updates its battery indicator or opens the menu",
       "expected": "Display selected devices, charge labels, inhibitors and presentation state at panel scale.",
       "edge_cases": "The selected battery vanishes while the menu is open.",
       "rust_plan": "Drive the panel indicator from the display device and current inhibitor snapshot.",
       "acceptance": "Change label style and panel orientation while removing a battery.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_preferences.py",
+          "anchor": 1
+        },
+        {
+          "file": "hex-power_management/src/manager/preferences.rs",
+          "anchor": 6
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Display selected devices, charge labels, inhibitors and presentation state at panel scale."
+      "comment": "The panel shows charge, time and presentation state. Open controls follow device and inhibitor changes.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "/usr/bin/python3 -B hex-power_management/test_preferences.py target/debug",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug",
+          "python3 -B hex-power_management/test_lock.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\"",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B hex-power_management/test_saver.py target/debug --wayland"
+        ],
+        "scope": "Private Xvfb, Xfconf and D-Bus checks covered preferences, previews, the panel and tray with simulated hardware. Native Wayland settings windows and real sleep were not tested."
+      }
     },
     {
       "id": "PM42",
@@ -2574,17 +4211,52 @@
           "anchor": 9
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/ui/panel.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hex-power_management/ui/panel.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hex-power_management/ui/panel.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hex-power_management/src/manager/light.rs",
+          "anchor": 12
+        }
+      ],
       "trigger": "The user scrolls brightness or selects an action",
       "expected": "Apply slider changes, switch presentation mode and coordinate tray visibility.",
       "edge_cases": "A stale slider update targets a replaced panel.",
       "rust_plan": "Route panel actions through the service API and retire pending slider events on teardown.",
       "acceptance": "Repeat rapid scrolling and recreate the panel while the menu is open.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_preferences.py",
+          "anchor": 1
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Apply slider changes, switch presentation mode and coordinate tray visibility."
+      "comment": "Scroll or drag to adjust brightness. One indicator moves between panel and tray. Closing clears pending edits.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "/usr/bin/python3 -B hex-power_management/test_preferences.py target/debug",
+          "cargo test --offline --locked -p hex-power_management",
+          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug",
+          "python3 -B hex-power_management/test_lock.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\"",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B hex-power_management/test_saver.py target/debug --wayland"
+        ],
+        "scope": "Private Xvfb, Xfconf and D-Bus checks covered preferences, previews, the panel and tray with simulated hardware. Native Wayland settings windows and real sleep were not tested."
+      }
     },
     {
       "id": "PM43",
@@ -2606,17 +4278,46 @@
           "anchor": 11
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/controls.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hex-power_management/src/manager/sleep.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/sleep.rs",
+          "anchor": 1
+        }
+      ],
       "trigger": "The inactivity deadline is reached",
       "expected": "Choose the correct AC or battery action and honor current inhibitors and supported modes.",
       "edge_cases": "A final activity event races the sleep timer.",
       "rust_plan": "Recompute one inactivity deadline per active policy and recheck inhibitors at expiry.",
       "acceptance": "Inhibit just before the deadline and disconnect AC while idle.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_sleep.py",
+          "anchor": 0
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Choose the correct AC or battery action and honor current inhibitors and supported modes."
+      "comment": "Idle sleep follows the current source and cancels on activity, new inhibitors or changed permissions.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "cargo test --offline --locked -p hexface --test session_installation --test session_system --test session_shutdown",
+          "cargo test --offline --locked -p hexface --test session_manager_native -- sleep managed_manager_alias --test-threads=1",
+          "/usr/bin/python3 -B hex-power_management/test_sleep.py target/debug",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B apps/hexface/tests/fixtures/wayland_login.py target/debug/hextk-desktop-session --power"
+        ],
+        "scope": "Private X11 and Sway logins verified provider startup. Private buses and simulated devices covered sleep, failed locks, resume and rollback. Real sleep, credentials and physical hardware remain untested."
+      }
     },
     {
       "id": "PM44",
@@ -2640,8 +4341,20 @@
       ],
       "rust_refs": [
         {
-          "file": "hex-power_management/src/lib.rs",
-          "anchor": 1
+          "file": "hex-power_management/src/manager/sleep.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hex-power_management/src/manager/sleep.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hex-power_management/src/manager/policy.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hexface-session/native.rs",
+          "anchor": 0
         }
       ],
       "trigger": "A sleep action requires locking",
@@ -2649,11 +4362,27 @@
       "edge_cases": "The locker reports an active saver without confirming a lock.",
       "rust_plan": "Coordinate the session and lock service through a bounded acknowledgement tied to the current provider.",
       "acceptance": "Reject, delay or replace the locker and confirm no simulated sleep request escapes.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_sleep.py",
+          "anchor": 1
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "hextk-extension",
-      "comment": "Coordinate session and locker requests and stop the normal sleep path if confirmation fails."
+      "comment": "Locking requires explicit confirmation from the same saver. A visual or delegated saver cannot authorize sleep.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "cargo test --offline --locked -p hexface --test session_installation --test session_system --test session_shutdown",
+          "cargo test --offline --locked -p hexface --test session_manager_native -- sleep managed_manager_alias --test-threads=1",
+          "/usr/bin/python3 -B hex-power_management/test_sleep.py target/debug",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B apps/hexface/tests/fixtures/wayland_login.py target/debug/hextk-desktop-session --power"
+        ],
+        "scope": "Private X11 and Sway logins verified provider startup. Private buses and simulated devices covered sleep, failed locks, resume and rollback. Real sleep, credentials and physical hardware remain untested."
+      }
     },
     {
       "id": "PM45",
@@ -2675,8 +4404,16 @@
       ],
       "rust_refs": [
         {
-          "file": "hexface-session/system.rs",
-          "anchor": 0
+          "file": "hex-power_management/src/manager/policy.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hex-power_management/src/manager/sleep.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hexface-session/native.rs",
+          "anchor": 1
         }
       ],
       "trigger": "The session authorizes a sleep transition",
@@ -2684,11 +4421,27 @@
       "edge_cases": "A second request arrives during an outstanding transition.",
       "rust_plan": "Submit one transition through the session backend and propagate explicit refusal to the caller.",
       "acceptance": "Reject authorization or replace the system service between discovery and dispatch.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_sleep.py",
+          "anchor": 1
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Dispatch one authorized suspend, hibernate or hybrid sleep request and report failures."
+      "comment": "The session dispatches one authorized request. Competing requests, owner changes and refusals fail explicitly.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "cargo test --offline --locked -p hexface --test session_installation --test session_system --test session_shutdown",
+          "cargo test --offline --locked -p hexface --test session_manager_native -- sleep managed_manager_alias --test-threads=1",
+          "/usr/bin/python3 -B hex-power_management/test_sleep.py target/debug",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B apps/hexface/tests/fixtures/wayland_login.py target/debug/hextk-desktop-session --power"
+        ],
+        "scope": "Private X11 and Sway logins verified provider startup. Private buses and simulated devices covered sleep, failed locks, resume and rollback. Real sleep, credentials and physical hardware remain untested."
+      }
     },
     {
       "id": "PM46",
@@ -2708,17 +4461,50 @@
           "anchor": 13
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/sleep.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hex-power_management/src/manager/sleep.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hex-power_management/src/manager/controls.rs",
+          "anchor": 6
+        }
+      ],
       "trigger": "The desktop resumes after a sleep transition",
       "expected": "Restore idle monitoring, display state, brightness and inhibitors without unlocking early.",
       "edge_cases": "Duplicate resume signals arrive after the output layout changes.",
       "rust_plan": "Refresh device and display state and rearm deadlines after the resume notification.",
       "acceptance": "Replay duplicate resume events with a changed output layout and power source.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_sleep.py",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/test_sleep.py",
+          "anchor": 1
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "upstream-parity",
-      "comment": "Restore idle monitoring, display state, brightness and inhibitors without unlocking early."
+      "comment": "A matching logind wake event refreshes devices, brightness, idle timers and input leases without unlocking.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "cargo test --offline --locked -p hexface --test session_installation --test session_system --test session_shutdown",
+          "cargo test --offline --locked -p hexface --test session_manager_native -- sleep managed_manager_alias --test-threads=1",
+          "/usr/bin/python3 -B hex-power_management/test_sleep.py target/debug",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B apps/hexface/tests/fixtures/wayland_login.py target/debug/hextk-desktop-session --power"
+        ],
+        "scope": "Private X11 and Sway logins verified provider startup. Private buses and simulated devices covered sleep, failed locks, resume and rollback. Real sleep, credentials and physical hardware remain untested."
+      }
     },
     {
       "id": "PM47",
@@ -2739,17 +4525,58 @@
           "anchor": 5
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/deployment.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/deployment.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-session/native.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hex-desktop/wayland_session.rs",
+          "anchor": 0
+        }
+      ],
       "trigger": "A managed login starts power and locking services",
       "expected": "Start each role independently and recover from a service failure without duplicating owners.",
       "edge_cases": "One service already exists or restarts during login.",
       "rust_plan": "Stage independent service launch entries and coordinate owner recovery with the session manager.",
       "acceptance": "Start with one role already running and restart the other independently.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_sleep.py",
+          "anchor": 2
+        },
+        {
+          "file": "apps/hexface/tests/session_manager_native.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/tests/fixtures/wayland_login.py",
+          "anchor": 0
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "hextk-extension",
-      "comment": "Start each role independently and recover from a service failure without duplicating owners."
+      "comment": "Managed X11 and Wayland sessions supervise both roles independently and respect existing service owners.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "cargo test --offline --locked -p hexface --test session_installation --test session_system --test session_shutdown",
+          "cargo test --offline --locked -p hexface --test session_manager_native -- sleep managed_manager_alias --test-threads=1",
+          "/usr/bin/python3 -B hex-power_management/test_sleep.py target/debug",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B apps/hexface/tests/fixtures/wayland_login.py target/debug/hextk-desktop-session --power"
+        ],
+        "scope": "Private X11 and Sway logins verified provider startup. Private buses and simulated devices covered sleep, failed locks, resume and rollback. Real sleep, credentials and physical hardware remain untested."
+      }
     },
     {
       "id": "PM48",
@@ -2769,17 +4596,46 @@
           "anchor": 0
         }
       ],
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/deployment.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hex-power_management/src/manager/deployment.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hex-power_management/src/manager/deployment.rs",
+          "anchor": 4
+        }
+      ],
       "trigger": "A managed session adopts or removes the package",
       "expected": "Select one provider per role and retain settings and a working fallback across upgrades.",
       "edge_cases": "An interrupted upgrade leaves only one new provider available.",
       "rust_plan": "Publish managed provider selection with preserved profile files and prior activation metadata.",
       "acceptance": "Interrupt a staged change and restore the prior pair on isolated sessions.",
-      "status": "gap",
-      "test_refs": [],
-      "verification": "not-run",
+      "status": "existing",
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_sleep.py",
+          "anchor": 2
+        }
+      ],
+      "verification": "scoped-passed",
       "contract_kind": "hextk-extension",
-      "comment": "Select one provider per role and retain settings and a working fallback across upgrades."
+      "comment": "One selection publishes both verified images. Rollback and removal preserve settings and earlier providers.",
+      "validation": {
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "cargo test --offline --locked -p hexface --test session_installation --test session_system --test session_shutdown",
+          "cargo test --offline --locked -p hexface --test session_manager_native -- sleep managed_manager_alias --test-threads=1",
+          "/usr/bin/python3 -B hex-power_management/test_sleep.py target/debug",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B apps/hexface/tests/fixtures/wayland_login.py target/debug/hextk-desktop-session --power"
+        ],
+        "scope": "Private X11 and Sway logins verified provider startup. Private buses and simulated devices covered sleep, failed locks, resume and rollback. Real sleep, credentials and physical hardware remain untested."
+      }
     }
   ],
   "implementation_scoring": {
@@ -2813,26 +4669,26 @@
     "summary_heading": "Implementation by milestone",
     "section_label": "Milestone",
     "search_placeholder": "Try PM01, battery, brightness, lock, resume…",
-    "scoring_note": "12 of 48 goals implemented. M01 and M02 are complete. Testing earns no implementation credit.",
+    "scoring_note": "48 of 48 goals implemented. M01 through M08 are complete. Testing earns no implementation credit.",
     "focus_cards": [
       {
-        "area": "M01 · Service ownership and shared settings",
-        "description": "Inspect service ownership, settings and power permissions."
+        "area": "M06 · Locking and authentication",
+        "description": "Review native lock confirmation, the prompt and the system PAM policy."
       },
       {
-        "area": "M06 · Locking and authentication",
-        "description": "Compare X11 input ownership and native Wayland lock confirmation."
+        "area": "M07 · Settings and panel integration",
+        "description": "Review power preferences, private previews and live panel controls."
       },
       {
         "area": "M08 · Sleep, recovery and deployment",
-        "description": "Coordinate lock, sleep, wake and reversible deployment."
+        "description": "Review sleep authorization, wake recovery and provider rollback."
       }
     ]
   },
   "guidance": {
     "Package layout and first deliverable": [
       "Build hex-power_management as one Rust package with independent power and screen lock processes. Keep the active desktop providers in place during development.",
-      "Next, implement brightness and backlight control in PM13–PM18. Keep hardware tests isolated from the host."
+      "Use the documented per-user staging and rollback commands in a dedicated managed session. The demo leaves existing providers in place."
     ],
     "Shared settings and services": [
       "The library reads 42 power and 19 saver settings defined by the original headers. Compare lock preferences without changing either channel.",
@@ -2848,17 +4704,27 @@
     ]
   },
   "validation_summary": {
-    "date": "2026-12-12",
-    "scope": "PM01–PM12 passed on private buses with temporary settings, simulated devices and mock power actions. No physical sleep, shutdown or lock was exercised.",
+    "date": "2026-12-13",
+    "scope": "Private X11 and Sway logins verified provider startup. Private buses and simulated devices covered sleep, failed locks, resume and rollback. Real sleep, credentials and physical hardware remain untested.",
     "testing_counts": false,
     "implementation_credit_from_validation": 0,
-    "passed_scenarios": 12,
+    "passed_scenarios": 48,
     "failed_scenarios": 0,
     "suites": {},
     "checks": [
       "Verified both release archives and 578 source files.",
       "Checked ownership, restart, authorization, settings, inhibitor cleanup and provider recovery on private buses.",
-      "Simulated device removal, source changes, alerts, critical actions, profile restrictions and provider replacement."
+      "Simulated device removal, source changes, alerts, critical actions, profile restrictions and provider replacement.",
+      "Checked brightness, manual changes, key handoff and docked lid actions with simulated hardware and Xvfb.",
+      "Verified idle and power acknowledgements on two headless Sway outputs. Simulated DPMS rejection and output replacement.",
+      "Checked CLI commands, cookie cleanup, presentation and independent lock delegation on private buses.",
+      "Verified X11 and Wayland rendering, real idle deadlines, theme crashes, rotation and rapid restarts.",
+      "Verified failed grabs and focus recovery on Xvfb, plus Wayland configuration, rotation, scaling and output removal on headless Sway.",
+      "Checked grace cancellation, PAM denial and account policy with synthetic inputs, helper failure, retry and prompt timeout.",
+      "Verified timer adjustments, reset, a locked saver delay, device removal and isolated animation previews.",
+      "Clicked the live slider and presentation control, moved the indicator into the tray and restarted the panel vertically.",
+      "Interrupted idle deadlines with activity, inhibitors and an AC disconnect. Blocked unconfirmed locks and duplicate sleep.",
+      "Simulated logind wake with new outputs and verified independent roles, incomplete upgrade fallback and provider rollback."
     ]
   }
 }

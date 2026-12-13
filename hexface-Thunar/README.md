@@ -65,12 +65,26 @@ them and choose a writable device under File → Actions or use Copy selection
 here on the device menu.
 
 Enter a network folder such as `smb://server/share/` or `davs://host/folder/`
-with Ctrl+L. Choose Connect with GIO to request access. The read-only browser
-uses installed GIO backends and existing access grants. For interactive sign-in,
+with Ctrl+L. Choose Connect with GIO to request access. Available operations
+depend on the installed GIO backend and your server permissions. For interactive sign-in,
 connect the share using your desktop first. Do not embed passwords in addresses.
-The provider also accepts SFTP, FTP, FTPS, DAV and AFP where installed. A
-listing can contain up to 10,000 entries or 4 MiB. Each request times out
-after 20 seconds and can be cancelled.
+The provider also accepts SFTP, FTP, FTPS, DAV and AFP where installed.
+
+- Choose New file or New folder to create an empty item. Choose a file or
+  a folder's Actions button to rename or permanently delete it. Deletion
+  requires confirmation, bypasses Trash and only removes empty folders or files.
+- Select local files before opening the share and choose Upload selected,
+  or use Upload file to enter a local path. Choose a remote file and Download
+  to save it in the active local folder. Both operations keep existing names
+  intact. Choose a different name if there is a conflict.
+- To update an existing file, select one local file before connecting. Choose
+  the remote file, then Replace with selected file and confirm. This requires
+  a version tag (ETag) from the provider. Remote changes cannot be undone here.
+
+Listings are limited to 10,000 entries or 4 MiB. Transfers time out after
+10 minutes per file and other requests after 20 seconds. After cancellation
+or a disconnect, reload the folder before retrying. The server may already
+have applied changes, including some files in a batch upload.
 
 ## Removable media
 
@@ -226,7 +240,9 @@ Run the model tests and isolated desktop checks from the repository root.
 The native tests use Xvfb, xdotool and dbus-daemon. The service fixture also
 uses Python GI, gdbus, dbus-monitor and xfconf-query on a private bus.
 The storage check uses a simulated UDisks2 service and the system DAV
-backend on loopback. No physical drive is mounted or powered off.
+backend with a private in-memory WebDAV share on loopback. It verifies
+binary transfers, stale versions, denied writes, conflicts and disconnects.
+No physical drive is mounted or powered off.
 
 ```sh
 cargo test --offline --locked -p hexface-thunar

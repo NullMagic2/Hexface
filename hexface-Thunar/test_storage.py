@@ -2,6 +2,8 @@
 """A private UDisks service with temporary directories in place of real devices."""
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import hashlib
+from urllib.parse import quote, unquote, urlsplit
 import json
 import os
 import subprocess as sp
@@ -20,37 +22,202 @@ V = GLib.Variant
 
 
 class Dav(BaseHTTPRequestHandler):
-    def log_message(self,*args):
-        pass
+    """Small in-memory share. No request maps to a host filesystem path."""
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, fmt, *args):
+        self.server.log.append(fmt % args)
+
+    def key(self):
+        return unquote(urlsplit(self.path).path.rstrip("/"))
+
+    def reply(self, status, body=b"", **headers):
+        self.send_response(status)
+        for k, v in headers.items():
+            self.send_header(k, v)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        if self.command != "HEAD" and body:
+            self.wfile.write(body)
+
     def do_OPTIONS(self):
-        self.send_response(200)
-        self.send_header("DAV","1,2")
-        self.send_header("Allow","OPTIONS, GET, PROPFIND")
-        self.end_headers()
+        self.reply(200, DAV="1,2", Allow="OPTIONS, HEAD, GET, PROPFIND, MKCOL, MOVE, DELETE, PUT")
+
+    def read_request(self):
+        if self.headers.get("Transfer-Encoding") != "chunked":
+            return self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        body = bytearray()
+        while True:
+            length = int(self.rfile.readline().strip(), 16)
+            body.extend(self.rfile.read(length))
+            self.rfile.readline()
+            if not length:
+                return bytes(body)
+
     def do_PROPFIND(self):
+        self.read_request()
         if self.server.offline:
-            self.close_connection=True
+            self.close_connection = True
             return
-        items=[self.path]
-        if self.headers.get("Depth")!="0":
-            items.append(self.path.rstrip("/")+"/Summer/")
-        xml='<?xml version="1.0"?><D:multistatus xmlns:D="DAV:">'
+        key = self.key()
+        if key not in self.server.items:
+            return self.reply(404)
+        items = [key]
+        if self.headers.get("Depth") != "0":
+            items.extend(k for k in self.server.items if k and k.rsplit("/", 1)[0] == key)
+        xml = '<?xml version="1.0"?><D:multistatus xmlns:D="DAV:">'
         for item in items:
-            xml+=f"""<D:response><D:href>{item}</D:href><D:propstat>
-                <D:prop><D:resourcetype><D:collection/></D:resourcetype>
-                <D:getcontentlength>0</D:getcontentlength></D:prop>
+            content = self.server.items[item]
+            href = quote(item) + ("/" if content is None else "")
+            kind = "<D:collection/>" if content is None else ""
+            xml += f"""<D:response><D:href>{href}</D:href><D:propstat>
+                <D:prop><D:resourcetype>{kind}</D:resourcetype>
+                <D:getetag>{self.etag(item)}</D:getetag>
+                <D:getcontentlength>{len(content or b'')}</D:getcontentlength></D:prop>
                 <D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response>"""
-        data=(xml+"</D:multistatus>").encode()
-        self.send_response(207)
-        self.send_header("Content-Type","application/xml")
-        self.send_header("Content-Length",str(len(data)))
-        self.end_headers()
-        self.wfile.write(data)
+        self.reply(207, (xml+"</D:multistatus>").encode(), **{"Content-Type": "application/xml"})
+
+    def etag(self, key):
+        return '"' + hashlib.sha256(self.server.items[key] or b"").hexdigest() + '"'
+
+    def do_GET(self):
+        key = self.key()
+        if key not in self.server.items:
+            return self.reply(404)
+        self.reply(200, self.server.items[key] or b"", ETag=self.etag(key))
+
+    do_HEAD = do_GET
+
+    def do_PUT(self):
+        data = self.read_request()
+        key = self.key()
+        if key == "/denied":
+            return self.reply(403)
+        exists = key in self.server.items
+        if exists and self.headers.get("If-None-Match") == "*":
+            return self.reply(412)
+        if self.headers.get("If-Match") and (not exists or self.headers["If-Match"] != self.etag(key)):
+            return self.reply(412)
+        self.server.items[key] = data
+        self.reply(204 if exists else 201, ETag=self.etag(key))
+
+    def do_MKCOL(self):
+        if self.key() in self.server.items:
+            return self.reply(405)
+        self.server.items[self.key()] = None
+        self.reply(201)
+
+    def do_MOVE(self):
+        target = unquote(urlsplit(self.headers["Destination"]).path.rstrip("/"))
+        if self.key() not in self.server.items:
+            return self.reply(404)
+        if target in self.server.items and self.headers.get("Overwrite") == "F":
+            return self.reply(412)
+        self.server.items[target] = self.server.items.pop(self.key())
+        self.reply(201)
+
+    def do_DELETE(self):
+        if self.key() not in self.server.items:
+            return self.reply(404)
+        del self.server.items[self.key()]
+        self.reply(204)
+
+
 def start_dav():
-    server=ThreadingHTTPServer(("127.0.0.1",0),Dav)
-    server.offline=False
-    Thread(target=server.serve_forever,daemon=True).start()
-    return server,"dav://127.0.0.1:%d/"%server.server_port
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Dav)
+    server.offline = False
+    server.log = []
+    server.items = {"": None, "/Summer": None, "/Summer/preserve.txt": b"keep", "/old.txt": b"old"}
+    Thread(target=server.serve_forever, daemon=True).start()
+    return server, "dav://127.0.0.1:%d/" % server.server_port
+
+
+def check_writes(server, source, xid, controls, find, click):
+    def choose(label):
+        click(wait(lambda: find(label)))
+
+    def enter(text):
+        wait(lambda: "editor" in controls())
+        sp.check_call(["xdotool", "windowfocus", xid, "type", "--delay", "36", text])
+        sp.check_call(["xdotool", "key", "Return"])
+
+    def notice(part):
+        wait(lambda: part in (controls().get("network-status", {}).get("access", {}).get("accessible_name") or ""))
+
+    try:
+        choose("New folder")
+        enter("Blue sky")
+        wait(lambda: find("▸ Blue sky"))
+        assert server.items["/Blue sky"] is None
+        choose("New file")
+        enter("notes.txt")
+        wait(lambda: find("notes.txt"))
+        assert server.items["/notes.txt"] == b""
+        choose("notes.txt")
+        choose("Rename…")
+        enter("moved.txt")
+        wait(lambda: find("moved.txt"))
+        assert "/notes.txt" not in server.items
+        choose("Upload selected")
+        choose("Upload")
+        wait(lambda: find("send.txt"))
+        assert server.items["/send.txt"] == (source/"send.txt").read_bytes()
+        choose("Upload selected")
+        choose("Upload")
+        notice("Already exists")
+        choose("old.txt")
+        choose("Replace with selected file…")
+        choose("Back to folder")
+        assert server.items["/old.txt"] == b"old"
+        choose("old.txt")
+        choose("Replace with selected file…")
+        wait(lambda: find("Replace permanently"))
+        server.items["/old.txt"] = b"new"
+        choose("Replace permanently")
+        notice("changed")
+        assert server.items["/old.txt"] == b"new"
+        choose("old.txt")
+        choose("Replace with selected file…")
+        choose("Replace permanently")
+        notice("Remote file replaced")
+        assert server.items["/old.txt"] == (source/"send.txt").read_bytes()
+        choose("old.txt")
+        choose("Download…")
+        enter("returned.txt")
+        notice("Downloaded")
+        assert (source/"returned.txt").read_bytes() == server.items["/old.txt"]
+        choose("old.txt")
+        choose("Download…")
+        enter("other.txt")
+        notice("already exists")
+        assert (source/"other.txt").read_text() == "unselected"
+        choose("moved.txt")
+        choose("Delete…")
+        choose("Back to folder")
+        assert "/moved.txt" in server.items
+        choose("moved.txt")
+        choose("Delete…")
+        choose("Delete permanently")
+        notice("Deleted")
+        assert "/moved.txt" not in server.items
+        choose("Actions · Summer")
+        choose("Delete…")
+        choose("Delete permanently")
+        notice("Only empty")
+        assert server.items["/Summer/preserve.txt"] == b"keep"
+        choose("Actions · Blue sky")
+        choose("Delete…")
+        choose("Delete permanently")
+        notice("Deleted")
+        assert "/Blue sky" not in server.items
+        choose("New file")
+        enter("denied")
+        notice("failed")
+        assert "/denied" not in server.items
+        print("WebDAV create, rename, binary upload and download, stale and confirmed replacement, collision, denial and delete passed", flush=True)
+    except Exception:
+        print("DAV", server.log[-18:], server.items, flush=True)
+        raise
 
 
 class Disk:
@@ -143,7 +310,7 @@ def check(binary, root, children):
     disk = Disk(folder)
     source = root / "source"
     source.mkdir()
-    (source / "send.txt").write_text("exact selection")
+    (source / "send.txt").write_bytes(b"exact selection\0\xff")
     (source / "other.txt").write_text("unselected")
     state = root / "status"
     app = sp.Popen([binary, "--duration", "130", "--status-file", state, source])
@@ -199,7 +366,7 @@ def check(binary, root, children):
         click(menu)
         click(wait(lambda: find("Copy selection here")))
         wait(lambda: (folder/"send.txt").exists())
-        assert (folder/"send.txt").read_text() == "exact selection"
+        assert (folder/"send.txt").read_bytes() == b"exact selection\0\xff"
         assert not (folder/"other.txt").exists()
         print("Mount and send selected files passed", flush=True)
         click(menu)
@@ -243,6 +410,7 @@ def check(binary, root, children):
         server.offline = False
         click(find("Retry listing"))
         wait(lambda: find("▸ Summer"))
+        check_writes(server, source, xid, controls, find, click)
         click("file-Dismiss")
         sp.run(["gio", "mount", "-u", url], timeout=10, check=True)
         server.shutdown()

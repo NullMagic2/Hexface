@@ -3,6 +3,8 @@ use super::scene::{button, row};
 use super::*;
 #[path = "extra.rs"]
 mod extra;
+#[path = "network.rs"]
+mod network;
 #[path = "storage.rs"]
 pub(super) mod storage;
 use hexface_thunar::extensions::{self, ActionDef, Providers};
@@ -24,6 +26,7 @@ use std::{collections::VecDeque, io::Read};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Form {
+    Network(network::Input),
     Media(hexface_thunar::media::Kind),
     Rule,
     Name(usize),
@@ -41,6 +44,7 @@ pub(super) enum Form {
 impl Form {
     pub fn label(self) -> &'static str {
         match self {
+            Self::Network(input) => input.label(),
             Self::Media(k) => k.label(),
             Self::Rule => "Rename rule",
             Self::Name(_) => "New name",
@@ -59,6 +63,7 @@ impl Form {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Op {
+    Network(network::Action),
     Storage(storage::Action),
     Bulk,
     Rules,
@@ -104,6 +109,7 @@ pub(super) enum Op {
     Next,
 }
 enum Sheet {
+    Network(network::Page),
     Storage(storage::Page),
     Batch,
     Preferences,
@@ -121,6 +127,7 @@ enum Sheet {
     Jobs,
 }
 enum Reply {
+    Network(Option<hexface_thunar::remote::Folder>, String),
     Storage(storage::ResultPage),
     Context(Providers, Vec<ActionDef>, Vec<String>),
     Bin(Bin, Vec<Trashed>, Vec<String>),
@@ -131,6 +138,7 @@ enum Reply {
 }
 #[derive(Default)]
 pub(super) struct Files {
+    network: network::Network,
     pub storage: storage::Storage,
     extra: extra::Extra,
     pub clipboard: Option<Clipboard>,
@@ -181,7 +189,7 @@ impl Files {
         self.extra.full
     }
     pub fn busy(&self) -> bool {
-        self.queue.active()
+        self.network.writing || self.queue.active()
     }
     pub fn showing(&self) -> bool {
         self.sheet.is_some()
@@ -257,6 +265,7 @@ impl Files {
         let dialog = self.sheet.as_ref()?;
         let mut rows: Vec<Vec<Control>> = vec![];
         let title = match dialog {
+            Sheet::Network(page) => self.network_panel(page, &mut rows),
             Sheet::Storage(page) => self.storage.panel(page, &mut rows),
             Sheet::Batch => {
                 self.extra.plan(&mut rows);
@@ -382,6 +391,10 @@ impl Files {
                     ],
                 ]);
                 "File actions"
+            }
+            Sheet::Loading if self.network.writing => {
+                rows.push(vec![info("Waiting for the server…")]);
+                "Network operation"
             }
             Sheet::Loading => {
                 rows.push(vec![info("Working…")]);
@@ -639,6 +652,12 @@ impl View {
                 .ok_or_else(|| err("Selection changed"))
         };
         let job = match form {
+            Form::Network(input) => {
+                if let Err(e) = self.network_input(input, text) {
+                    self.files.return_to_network(Some(e.to_string()))
+                }
+                return Ok(());
+            }
             Form::Media(k) => return self.save_command(k, text),
             Form::Name(_) | Form::Rule | Form::Shortcut => return self.accept_extra(form, text),
             Form::File | Form::Folder => Job::Create {
@@ -715,6 +734,12 @@ impl View {
     pub(super) fn operation(&mut self, action: Op) -> io::Result<()> {
         let files = &mut self.files;
         match action {
+            Op::Network(a) => {
+                if let Err(e) = self.network_action(a) {
+                    self.files.return_to_network(Some(e.to_string()))
+                }
+                return Ok(());
+            }
             Op::Storage(a) => return self.storage_action(a),
             Op::Bulk
             | Op::Rules
@@ -806,6 +831,14 @@ impl View {
             }
             Op::Menu => files.show(Sheet::Menu),
             Op::Dismiss => {
+                files.network.confirmation = None;
+                if std::mem::take(&mut files.network.writing) {
+                    files.task = None;
+                    files.return_to_network(Some(
+                        "Cancelled locally. Reload to check what the server completed.".into(),
+                    ));
+                    return Ok(());
+                }
                 files.storage.pending = None;
                 files.storage.offer = None;
                 files.task = None;
@@ -913,6 +946,7 @@ impl View {
             Err(_) => Some(Err(err("File action interrupted"))),
         }) {
             f.task = None;
+            f.network.writing = false;
             f.storage.pending = None;
             f.sheet = None;
             self.dirty = true;
@@ -925,6 +959,12 @@ impl View {
                 }
             };
             match reply {
+                Reply::Network(next, notice) => {
+                    if let Some(folder) = next {
+                        f.storage.remote = Some(folder)
+                    }
+                    f.return_to_network(Some(notice))
+                }
                 Reply::Storage(result) => return self.storage_reply(result),
                 Reply::Context(providers, actions, outputs) => {
                     f.extra.providers = providers;

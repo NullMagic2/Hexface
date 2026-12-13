@@ -192,7 +192,7 @@ pub struct Storage {
     policy: Policy,
     profile: String,
     pub(super) pending: Option<Volume>,
-    remote: Option<remote::Folder>,
+    pub(super) remote: Option<remote::Folder>,
     failed: Option<String>,
     pub(super) offer: Option<(Volume, Suggestion)>,
 }
@@ -217,7 +217,6 @@ pub enum Page {
     Device,
     Settings,
     Offer,
-    Network,
     Connect,
 }
 pub enum ResultPage {
@@ -361,24 +360,6 @@ impl Storage {
                     ])
                 }
                 "Confirm media action"
-            }
-            Page::Network => {
-                if let Some(folder) = &self.remote {
-                    rows.push(vec![info(&folder.address)]);
-                    if folder.previous.is_some() {
-                        rows.push(vec![control("Back", Back)])
-                    }
-                    rows.push(vec![control("Reload", Retry(false))]);
-                    for (i, (uri, dir)) in folder.entries.iter().enumerate() {
-                        let name = uri.trim_end_matches('/').rsplit('/').next().unwrap_or(uri);
-                        rows.push(vec![if *dir {
-                            control(&format!("▸ {name}"), Enter(i))
-                        } else {
-                            info(name)
-                        }])
-                    }
-                }
-                "Network folder"
             }
             Page::Connect => {
                 if let Some(error) = &self.failed {
@@ -583,9 +564,9 @@ impl View {
                         folder
                             .entries
                             .get(i)
-                            .filter(|e| e.1)
+                            .filter(|e| e.directory)
                             .ok_or_else(|| err("Missing folder"))?
-                            .0
+                            .uri
                             .clone(),
                         Some(folder.address.clone()),
                     ),
@@ -608,7 +589,7 @@ impl View {
         match result {
             ResultPage::Network(folder) => {
                 f.storage.remote = Some(folder);
-                f.show(Sheet::Storage(Page::Network))
+                f.return_to_network(None)
             }
             ResultPage::Failed(address, why) => {
                 let previous = f

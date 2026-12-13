@@ -342,6 +342,16 @@ impl View {
         use Cmd::*;
         let active = self.work.tab().active;
         let step = self.capacity[active];
+        if matches!(c, Cancel)
+            && self
+                .editor
+                .as_ref()
+                .is_some_and(|e| matches!(e.kind, Edit::File(Form::Network(_))))
+        {
+            self.editor = Option::None;
+            self.files.return_to_network(Option::None);
+            return Ok(());
+        }
         if !matches!(c, Accept | Complete | Insert(_) | Start(_) | Cmd::None) {
             self.editor = Option::None;
         }

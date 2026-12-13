@@ -152,7 +152,7 @@ fn remote_listing() {
         "smb://host/share/a%20b\t1\t(regular)\nsmb://host/share/dir\t0\t(directory)\n",
     )
     .unwrap();
-    assert!(f.entries[0].1);
+    assert!(f.entries[0].directory);
     assert!(remote::parse(root, None, "smb://host/share/dir\t0").is_err());
     assert!(remote::parse(root, None, "file:///etc\t0\t(directory)\n").is_err());
     assert!(remote::validate("sftp://name:pass@host/").is_err());
@@ -280,4 +280,48 @@ fn command_validation() {
     let mut new = v.clone();
     new.insertion = "new".into();
     assert_eq!(v.profile(), new.profile());
+}
+
+#[test]
+fn remote_names_are_literal() {
+    let parent = "dav://server/Trips/";
+    let name = "夏 #100%? &+.txt";
+    let uri = remote::child(parent, name).unwrap();
+    assert_eq!(
+        uri,
+        "dav://server/Trips/%E5%A4%8F%20%23100%25%3F%20%26%2B.txt"
+    );
+    let listing = format!("{uri}\t8\t(regular)\tetag::value=\"v1\" time::modified=1\n");
+    let f = remote::parse(parent, None, &listing).unwrap();
+    assert_eq!(f.entries[0].name, name);
+    assert_eq!(f.entries[0].etag(), Some("\"v1\""));
+    for bad in ["", ".", "..", "a/b", "a\\b", "a\0b", "a\nb"] {
+        assert!(remote::child(parent, bad).is_err());
+    }
+    for component in ["%2F", "%2e%2E", "bad%", "%00", "%5c", "%zz"] {
+        assert!(
+            remote::parse(
+                parent,
+                None,
+                &format!("{parent}{component}\t8\t(regular)\n")
+            )
+            .is_err()
+        );
+    }
+    assert!(remote::parse(parent, None, &listing.repeat(2)).is_err());
+}
+
+#[test]
+fn cancelled_network_write() {
+    let folder = remote::parse("dav://host/", None, "").unwrap();
+    assert_eq!(
+        folder
+            .apply(
+                &remote::Change::NewFolder("unused".into()),
+                &AtomicBool::new(true)
+            )
+            .unwrap_err()
+            .kind(),
+        io::ErrorKind::Interrupted
+    );
 }

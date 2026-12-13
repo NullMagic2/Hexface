@@ -340,8 +340,8 @@ impl X {
 // The bundled visual draws into a disposable X drawable or its own native
 // Wayland layer. The daemon retains a black surface underneath it.
 const SIDE: u32 = 10;
-fn color(index: u32, frame: u32) -> u32 {
-    let phase = (frame + index.wrapping_mul(37)) % 100;
+pub fn square_color(index: u32, frame: u32) -> u32 {
+    let phase = (frame % 100 + index.wrapping_mul(37) % 100) % 100;
     let light = phase.min(100 - phase);
     let r = 45 + light * 4;
     let g = 18 + light;
@@ -377,7 +377,7 @@ pub(super) fn squares(id: u32) -> io::Result<()> {
             let n = advance();
             for i in 0..SIDE * SIDE {
                 let (x, y) = (i % SIDE * width / SIDE, i / SIDE * height / SIDE);
-                w.send(56, 0, words(&[gc, 4, color(i, n) & 0xffffff]))?;
+                w.send(56, 0, words(&[gc, 4, square_color(i, n) & 0xffffff]))?;
                 w.send(
                     70,
                     0,
@@ -418,7 +418,7 @@ pub(super) fn squares(id: u32) -> io::Result<()> {
                 for row in y * h / SIDE..(y + 1) * h / SIDE {
                     pixels[(row * w + x * w / SIDE) as usize
                         ..(row * w + (x + 1) * w / SIDE) as usize]
-                        .fill(color(i, n));
+                        .fill(square_color(i, n));
                 }
             }
             if let Err(e) = client.present(&t, &pixels) {

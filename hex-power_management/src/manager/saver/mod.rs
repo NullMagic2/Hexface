@@ -5,9 +5,10 @@ pub mod lock;
 mod surface;
 mod themes;
 pub use client::command;
+pub use surface::square_color;
 use surface::{Sample, Surface};
 use themes::Jobs;
-pub use themes::{catalog, preview};
+pub use themes::{catalog, preview, wayland_available};
 
 const EP: Endpoint = SCREENSAVER.endpoints[0];
 const STATUS: &str = "org.hexface.ScreenSaver.Status";

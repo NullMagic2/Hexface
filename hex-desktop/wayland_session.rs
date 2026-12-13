@@ -58,7 +58,7 @@ pub fn capabilities() -> Value {
         "platform":"wayland","compositor":"external","dedicated_compositor":SWAY,
         "requires":["wl_compositor v4","wl_shm ARGB8888","zwlr_layer_shell_v1 v4","xdg_wm_base","wl_seat","wl_data_device_manager v3"],
         "xwayland":{"required":false,"enabled_by_login":false,"bridge_qualified":false},
-        "x11_session_manager":false,"panel_plugins":false,
+        "x11_session_manager":false,"panel_plugins":false,"managed_power_indicator":true,
         "optional":["foreign-toplevel","ext-workspace","fractional-scale","color-management"]})
 }
 
@@ -326,6 +326,25 @@ fn supervise(
                     None
                 })
         });
+    // Start just the power slot for opt-in managed logins. A second
+    // invocation on the same display forwards to the existing panel.
+    let _power_panel = if power.is_some() {
+        Command::new(installation.base().executable())
+            .arg("--panel")
+            .env("WAYLAND_DISPLAY", &display.socket)
+            .env("XDG_SESSION_TYPE", "wayland")
+            .env("XDG_CONFIG_HOME", installation.base().config_root())
+            .env("XDG_DATA_HOME", installation.base().data_root())
+            .env_remove("DISPLAY")
+            .env_remove("XAUTHORITY")
+            .env_remove("WAYLAND_SOCKET")
+            .spawn()
+            .map(OwnedChild)
+            .map_err(|e| eprintln!("Wayland power indicator unavailable: {e}"))
+            .ok()
+    } else {
+        None
+    };
     let began = Instant::now();
     let report = runtime.0.join("desktop.json");
     let mut generation = 0;

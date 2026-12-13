@@ -35,9 +35,17 @@ Open **Power Manager** or **Screensaver** in the settings dashboard. The standal
 
 Power settings follow the running manager's hardware and permission checks. Each row has its own Apply and Reset controls. The AC and battery pages adjust related dim, display sleep and power-off timers together. Administrator locks block conflicting changes. System sleep uses a separate inactivity deadline and follows session authorization. A zero-minute deadline disables that timer.
 
-Screensaver preferences use the saver channel directly. The preview runs the selected engine for three seconds in a private Xvfb display. It requires `xvfb-run`, `xauth` and `timeout`. Only compatible X11 engines and the bundled Pop Squares visual can be previewed. The preference window does not activate the saver or lock the session.
+Screensaver preferences use the saver channel directly. On X11 the preview runs the selected engine for three seconds in a private Xvfb display. It requires `xvfb-run`, `xauth` and `timeout`. On Wayland the bundled Pop Squares animation renders inside the preferences window. External engines have no embedded Wayland preview. The preference window does not activate the saver or lock the session.
 
-The panel shows a single power indicator per panel when the power service is available. Choose the system tray location in General to move it into an existing tray. The session actions area holds the indicator when there is no tray. Scroll to step brightness, or open the menu to set a level, change presentation mode, see inhibitors and inspect devices. `org.hexface.Power.Status.SetBrightness` accepts an unsigned hardware level and returns the applied level. The panel and settings currently use the HexTk X11 host.
+The X11 panel shows a single power indicator per panel when the power service is available. Choose the system tray location in General to move it into an existing tray. The session actions area holds the indicator when there is no tray. Scroll to step brightness, or open the menu to set a level, change presentation mode, see inhibitors and inspect devices. `org.hexface.Power.Status.SetBrightness` accepts an unsigned hardware level and returns the applied level.
+
+### Native Wayland controls
+
+Both settings commands use native Wayland windows in a Wayland session. An explicit `--display DISPLAY` selects X11. Select a number and type a value, or use the step buttons, then choose **Apply**. A second device link selects that device in the existing window. Use **Page Up** and **Page Down** to scroll.
+
+Managed Wayland logins with the power services selected start a small indicator at the bottom right. This layer uses only the visible badge for pointer input and reserves no work area. The remaining Hexface panel plugins still need the full DP07 host. Swaybar continues to provide the workspace bar in dedicated logins.
+
+Run `hextk-desktop-session --panel --panel-output DP-1` to start or move the indicator. Substitute the connector name for your display. Scroll the badge for brightness or click to open the menu. The power profile applies to the current AC or battery policy. Escape or an outside click closes the menu.
 
 ## Visual screensaver
 
@@ -115,3 +123,10 @@ The restoration tool verifies the archives before extracting the original source
 | [xfce4-screensaver 4.20.2](https://archive.xfce.org/src/apps/xfce4-screensaver/4.20/) | Idle handling, themes, screen locking and authentication |
 
 See the [milestones](../reports/hex-power_management-milestones.html) and [source inventory](../reports/hex-power_management-source-baseline.json) for scope, checksums and per-file provenance.
+
+
+Run the settings and panel check inside the private compositor fixture. It uses virtual input, two headless displays and simulated power hardware.
+
+```sh
+python3 -B tools/run_wayland_fixture.py --sway "$SWAY" --library-dir "$SWAY_LIB" --grim "$GRIM" -- /usr/bin/python3 -B hex-power_management/test_wayland_ui.py target/debug
+```

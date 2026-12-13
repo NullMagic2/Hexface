@@ -67,8 +67,12 @@ def main():
                    stderr=subprocess.PIPE) as rejected:
             with server.accept()[0] as connection:
                 connection.settimeout(5)
-                requests = connection.recv(24,socket.MSG_WAITALL)
-                assert len(requests)==24
+                # Registry and sync requests can arrive in separate reads.
+                requests = bytearray()
+                while len(requests)<24:
+                    chunk = connection.recv(24-len(requests))
+                    assert chunk, "Wayland client disconnected before sync"
+                    requests.extend(chunk)
                 callback=struct.unpack_from('=I',requests,20)[0]
                 connection.sendall(struct.pack('=III',callback,12<<16,1))
                 assert rejected.wait(5)!=0
@@ -101,7 +105,14 @@ def main():
                         '--dest','org.freedesktop.DBus','--object-path','/org/freedesktop/DBus',
                         '--method','org.freedesktop.DBus.NameHasOwner',role],env=guest)
                 until(owned_role,session)
-            print('Both managed power providers joined the private Wayland login',flush=True)
+            def power_slot():
+                for path in runtime.glob("hf-panel-*"):
+                    with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as client:
+                        client.connect(str(path))
+                        return True
+                return False
+            until(power_slot,session)
+            print('Both power providers and the native power panel joined the private Wayland login',flush=True)
         def bar():
             output=subprocess.check_output([os.environ['HEXTK_SWAYMSG'],'-r','-t','get_bar_config'],env=guest)
             return json.loads(output)

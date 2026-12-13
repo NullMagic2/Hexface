@@ -51,7 +51,7 @@ pub fn command(role: &str) -> Result<()> {
     run_host(args.into_iter(), None)
 }
 type Values = Vec<(V, String)>;
-enum Field {
+pub(super) enum Field {
     Flag(bool),
     Num(u32, u32, u32),
     Choice(Values, V),
@@ -216,15 +216,7 @@ impl Ui {
         add(root, OwnedWidget::new(row), false)
     }
     fn power(self: &Rc<Self>, root: &WidgetBox, data: &Snapshot) -> Result<()> {
-        use Field::*;
         let l = &data.live;
-        let field = |k: &str, title: &str, kind| self.field(root, k, title, kind);
-        let sleep = l.sleep_choices();
-        let mut actions = vec![(0, "Do nothing"), (3, "Ask")];
-        actions.extend(sleep.clone());
-        if l.has("can-shutdown") {
-            actions.push((4, "Shut down"))
-        }
         if self.page.get() == "Devices" {
             if l.devices.is_empty() {
                 label(root, "No power devices connected")?;
@@ -248,257 +240,25 @@ impl Ui {
             }
             return Ok(());
         }
-        if self.page.get() == "General" {
-            field("general-notification", "Power notifications", Flag(true))?;
-            field(
-                "show-panel-label",
-                "Panel label",
-                options(
-                    &[
-                        (0, "Icon only"),
-                        (1, "Percentage"),
-                        (2, "Time"),
-                        (3, "Percentage and time"),
-                    ],
-                    1,
-                ),
-            )?;
-            field(
-                "show-tray-icon",
-                "Use the system tray when present",
-                Flag(false),
-            )?;
-            field(
-                "show-presentation-indicator",
-                "Mark presentation mode",
-                Flag(false),
-            )?;
-            if !sleep.is_empty() {
-                field(
-                    "lock-screen-suspend-hibernate",
-                    "Lock before sleep",
-                    Flag(true),
-                )?;
-            }
-            for (key, title) in [
-                ("power", "Power button"),
-                ("sleep", "Sleep button"),
-                ("hibernate", "Hibernate button"),
-                ("battery", "Battery button"),
-            ] {
-                if l.has(&format!("{key}-button")) {
-                    field(&format!("{key}-button-action"), title, options(&actions, 0))?;
-                }
-            }
-            if l.has("PowerSupported") {
-                field("dpms-enabled", "Manage display power", Flag(true))?;
-            }
-            if l.has("has-brightness") {
-                field("brightness-step-count", "Brightness steps", Num(2, 100, 10))?;
-                field(
-                    "brightness-exponential",
-                    "Exponential brightness steps",
-                    Flag(false),
-                )?;
-                field(
-                    "handle-brightness-keys",
-                    "Handle brightness keys",
-                    Flag(true),
-                )?;
-                field(
-                    "show-brightness-popup",
-                    "Show brightness notifications",
-                    Flag(true),
-                )?;
-            }
-            return Ok(());
-        }
-        let battery = self.page.get() == "Battery";
-        let src = if battery { "battery" } else { "ac" };
-        if battery {
-            field(
-                "critical-power-level",
-                "Critical charge (%)",
-                Num(1, 70, 10),
-            )?;
-            actions.remove(0);
-            field(
-                "critical-power-action",
-                "At critical charge",
-                options(&actions, 3),
-            )?;
-        }
-        if !l.profiles.is_empty() {
-            field(
-                &format!("profile-on-{src}"),
-                "Power profile",
-                Choice(
-                    l.profiles
-                        .iter()
-                        .map(|s| (V::String(s.clone()), s.clone()))
-                        .collect(),
-                    V::String("balanced".into()),
-                ),
-            )?;
-        }
-        if l.has("has-lid") {
-            let mut lid = vec![
-                (4, "Do nothing"),
-                (0, "Turn display off"),
-                (3, "Lock screen"),
-            ];
-            lid.extend(sleep.clone());
-            if l.has("can-shutdown") {
-                lid.push((6, "Shut down"))
-            }
-            field(
-                &format!("lid-action-on-{src}"),
-                "When the lid closes",
-                options(&lid, 3),
-            )?;
-        }
-        if l.has("IdleSupported") {
+        if matches!(self.page.get(), "AC" | "Battery") && l.has("IdleSupported") {
             label(
                 root,
                 "Use zero minutes to disable a timer. A dim delay of 9 seconds disables dimming.",
             )?;
-            if l.has("has-brightness") {
-                field(
-                    &format!("brightness-on-{src}"),
-                    "Dim after (seconds)",
-                    Num(9, 3600, if battery { 300 } else { 9 }),
-                )?;
-                field(
-                    &format!("brightness-level-on-{src}"),
-                    "Dim to (%)",
-                    Num(1, 100, if battery { 20 } else { 80 }),
-                )?;
-            }
-            if l.has("PowerSupported") {
-                field(
-                    &format!("dpms-on-{src}-sleep"),
-                    "Display sleep (minutes)",
-                    Num(0, 480, if battery { 5 } else { 10 }),
-                )?;
-                field(
-                    &format!("dpms-on-{src}-off"),
-                    "Display off (minutes)",
-                    Num(0, 480, if battery { 10 } else { 15 }),
-                )?;
-            }
-            if !sleep.is_empty() {
-                field(
-                    &format!("inactivity-sleep-mode-on-{src}"),
-                    "System sleep mode",
-                    options(&sleep, 1),
-                )?;
-                field(
-                    &format!("inactivity-on-{src}"),
-                    "System sleep (minutes)",
-                    Num(0, 480, 0),
-                )?;
-            }
         }
-        Ok(())
+        power_fields(self.page.get(), data, |k, title, kind| {
+            self.field(root, k, title, kind)
+        })
     }
     fn screensaver(self: &Rc<Self>, root: &WidgetBox, data: &Snapshot) -> Result<()> {
-        use Field::*;
-        let f = |k: &str, title: &str, kind| self.field(root, k, title, kind);
+        saver_fields(self.page.get(), |k, title, kind| {
+            self.field(root, k, title, kind)
+        })?;
         if self.page.get() == "Lock" {
-            f("/lock/enabled", "Allow locking", Flag(true))?;
-            f(
-                "/lock/saver-activation/enabled",
-                "Lock when the saver starts",
-                Flag(true),
-            )?;
-            f(
-                "/lock/saver-activation/delay",
-                "Lock delay (minutes)",
-                Num(0, 480, 0),
-            )?;
-            f("/lock/sleep-activation", "Lock on sleep", Flag(true))?;
-            f(
-                "/lock/embedded-keyboard/enabled",
-                "On-screen keyboard",
-                Flag(false),
-            )?;
-            f(
-                "/lock/embedded-keyboard/displayed",
-                "Show keyboard by default",
-                Flag(false),
-            )?;
-            f(
-                "/lock/user-switching/enabled",
-                "Allow switching users",
-                Flag(true),
-            )?;
-            f("/lock/logout/enabled", "Allow delayed logout", Flag(false))?;
-            f(
-                "/lock/logout/delay",
-                "Logout delay (minutes)",
-                Num(0, 480, 120),
-            )?;
-            f(
-                "/lock/logout/command",
-                "Logout request",
-                Choice(
-                    vec![
-                        (
-                            V::String("hexface-session-logout --logout".into()),
-                            "Hexface session".into(),
-                        ),
-                        (
-                            V::String("xfce4-session-logout --logout".into()),
-                            "Xfce session".into(),
-                        ),
-                    ],
-                    V::String(String::new()),
-                ),
-            )?;
             return Ok(());
         }
-        f("/saver/enabled", "Enable screensaver", Flag(true))?;
-        f(
-            "/saver/idle-activation/enabled",
-            "Start when idle",
-            Flag(true),
-        )?;
-        f(
-            "/saver/idle-activation/delay",
-            "Idle time (minutes)",
-            Num(1, 480, 5),
-        )?;
-        f(
-            "/saver/fullscreen-inhibit",
-            "Pause for fullscreen windows",
-            Flag(true),
-        )?;
-        f(
-            "/saver/mode",
-            "Mode",
-            options(
-                &[(0, "Blank"), (1, "Random rotation"), (2, "Single theme")],
-                0,
-            ),
-        )?;
-        f(
-            "/saver/themes/cycle-delay",
-            "Cycle time (minutes)",
-            Num(1, 480, 10),
-        )?;
         let key = "/saver/themes/list";
-        let mut names = saver::catalog();
-        let mut selected = vec![];
-        if let Some(V::Array(values)) = data.settings.values.get(key) {
-            for v in values {
-                if let V::String(name) = v {
-                    selected.push(name.clone());
-                    if !names.contains(name) {
-                        names.push(name.clone());
-                    }
-                }
-            }
-        }
+        let (names, selected) = theme_names(data);
         let image = Image::new();
         let random = uint(data.settings.values.get("/saver/mode"), 0) == 1;
         for name in names {
@@ -762,4 +522,274 @@ pub(super) fn open(app: &Rc<App>, saver: bool, device: Option<String>) -> Result
             true
         })?;
     Ok(())
+}
+
+// Both backends use the same capability checks, ranges and persisted values.
+pub(super) fn power_fields(
+    page: &str,
+    data: &Snapshot,
+    mut field: impl FnMut(&str, &str, Field) -> Result<()>,
+) -> Result<()> {
+    use Field::*;
+    let l = &data.live;
+    let sleep = l.sleep_choices();
+    let mut actions = vec![(0, "Do nothing"), (3, "Ask")];
+    actions.extend(sleep.clone());
+    if l.has("can-shutdown") {
+        actions.push((4, "Shut down"))
+    }
+    if page == "General" {
+        field("general-notification", "Power notifications", Flag(true))?;
+        field(
+            "show-panel-label",
+            "Panel label",
+            options(
+                &[
+                    (0, "Icon only"),
+                    (1, "Percentage"),
+                    (2, "Time"),
+                    (3, "Percentage and time"),
+                ],
+                1,
+            ),
+        )?;
+        field(
+            "show-tray-icon",
+            "Use the system tray when present",
+            Flag(false),
+        )?;
+        field(
+            "show-presentation-indicator",
+            "Mark presentation mode",
+            Flag(false),
+        )?;
+        if !sleep.is_empty() {
+            field(
+                "lock-screen-suspend-hibernate",
+                "Lock before sleep",
+                Flag(true),
+            )?;
+        }
+        for (key, title) in [
+            ("power", "Power button"),
+            ("sleep", "Sleep button"),
+            ("hibernate", "Hibernate button"),
+            ("battery", "Battery button"),
+        ] {
+            if l.has(&format!("{key}-button")) {
+                field(&format!("{key}-button-action"), title, options(&actions, 0))?;
+            }
+        }
+        if l.has("PowerSupported") {
+            field("dpms-enabled", "Manage display power", Flag(true))?;
+        }
+        if l.has("has-brightness") {
+            field("brightness-step-count", "Brightness steps", Num(2, 100, 10))?;
+            field(
+                "brightness-exponential",
+                "Exponential brightness steps",
+                Flag(false),
+            )?;
+            field(
+                "handle-brightness-keys",
+                "Handle brightness keys",
+                Flag(true),
+            )?;
+            field(
+                "show-brightness-popup",
+                "Show brightness notifications",
+                Flag(true),
+            )?;
+        }
+        return Ok(());
+    }
+    let battery = page == "Battery";
+    let src = if battery { "battery" } else { "ac" };
+    if battery {
+        field(
+            "critical-power-level",
+            "Critical charge (%)",
+            Num(1, 70, 10),
+        )?;
+        actions.remove(0);
+        field(
+            "critical-power-action",
+            "At critical charge",
+            options(&actions, 3),
+        )?;
+    }
+    if !l.profiles.is_empty() {
+        field(
+            &format!("profile-on-{src}"),
+            "Power profile",
+            Choice(
+                l.profiles
+                    .iter()
+                    .map(|s| (V::String(s.clone()), s.clone()))
+                    .collect(),
+                V::String("balanced".into()),
+            ),
+        )?;
+    }
+    if l.has("has-lid") {
+        let mut lid = vec![
+            (4, "Do nothing"),
+            (0, "Turn display off"),
+            (3, "Lock screen"),
+        ];
+        lid.extend(sleep.clone());
+        if l.has("can-shutdown") {
+            lid.push((6, "Shut down"))
+        }
+        field(
+            &format!("lid-action-on-{src}"),
+            "When the lid closes",
+            options(&lid, 3),
+        )?;
+    }
+    if l.has("IdleSupported") {
+        if l.has("has-brightness") {
+            field(
+                &format!("brightness-on-{src}"),
+                "Dim after (seconds)",
+                Num(9, 3600, if battery { 300 } else { 9 }),
+            )?;
+            field(
+                &format!("brightness-level-on-{src}"),
+                "Dim to (%)",
+                Num(1, 100, if battery { 20 } else { 80 }),
+            )?;
+        }
+        if l.has("PowerSupported") {
+            field(
+                &format!("dpms-on-{src}-sleep"),
+                "Display sleep (minutes)",
+                Num(0, 480, if battery { 5 } else { 10 }),
+            )?;
+            field(
+                &format!("dpms-on-{src}-off"),
+                "Display off (minutes)",
+                Num(0, 480, if battery { 10 } else { 15 }),
+            )?;
+        }
+        if !sleep.is_empty() {
+            field(
+                &format!("inactivity-sleep-mode-on-{src}"),
+                "System sleep mode",
+                options(&sleep, 1),
+            )?;
+            field(
+                &format!("inactivity-on-{src}"),
+                "System sleep (minutes)",
+                Num(0, 480, 0),
+            )?;
+        }
+    }
+    Ok(())
+}
+
+pub(super) fn saver_fields(
+    page: &str,
+    mut f: impl FnMut(&str, &str, Field) -> Result<()>,
+) -> Result<()> {
+    use Field::*;
+    if page == "Lock" {
+        f("/lock/enabled", "Allow locking", Flag(true))?;
+        f(
+            "/lock/saver-activation/enabled",
+            "Lock when the saver starts",
+            Flag(true),
+        )?;
+        f(
+            "/lock/saver-activation/delay",
+            "Lock delay (minutes)",
+            Num(0, 480, 0),
+        )?;
+        f("/lock/sleep-activation", "Lock on sleep", Flag(true))?;
+        f(
+            "/lock/embedded-keyboard/enabled",
+            "On-screen keyboard",
+            Flag(false),
+        )?;
+        f(
+            "/lock/embedded-keyboard/displayed",
+            "Show keyboard by default",
+            Flag(false),
+        )?;
+        f(
+            "/lock/user-switching/enabled",
+            "Allow switching users",
+            Flag(true),
+        )?;
+        f("/lock/logout/enabled", "Allow delayed logout", Flag(false))?;
+        f(
+            "/lock/logout/delay",
+            "Logout delay (minutes)",
+            Num(0, 480, 120),
+        )?;
+        f(
+            "/lock/logout/command",
+            "Logout request",
+            Choice(
+                vec![
+                    (
+                        V::String("hexface-session-logout --logout".into()),
+                        "Hexface session".into(),
+                    ),
+                    (
+                        V::String("xfce4-session-logout --logout".into()),
+                        "Xfce session".into(),
+                    ),
+                ],
+                V::String(String::new()),
+            ),
+        )?;
+        return Ok(());
+    }
+    f("/saver/enabled", "Enable screensaver", Flag(true))?;
+    f(
+        "/saver/idle-activation/enabled",
+        "Start when idle",
+        Flag(true),
+    )?;
+    f(
+        "/saver/idle-activation/delay",
+        "Idle time (minutes)",
+        Num(1, 480, 5),
+    )?;
+    f(
+        "/saver/fullscreen-inhibit",
+        "Pause for fullscreen windows",
+        Flag(true),
+    )?;
+    f(
+        "/saver/mode",
+        "Mode",
+        options(
+            &[(0, "Blank"), (1, "Random rotation"), (2, "Single theme")],
+            0,
+        ),
+    )?;
+    f(
+        "/saver/themes/cycle-delay",
+        "Cycle time (minutes)",
+        Num(1, 480, 10),
+    )?;
+    Ok(())
+}
+pub(super) fn theme_names(data: &Snapshot) -> (Vec<String>, Vec<String>) {
+    let key = "/saver/themes/list";
+    let mut names = saver::catalog();
+    let mut selected = vec![];
+    if let Some(V::Array(values)) = data.settings.values.get(key) {
+        for v in values {
+            if let V::String(name) = v {
+                selected.push(name.clone());
+                if !names.contains(name) {
+                    names.push(name.clone());
+                }
+            }
+        }
+    }
+    (names, selected)
 }

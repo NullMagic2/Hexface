@@ -85,7 +85,7 @@ try:
     for name,output in outputs.items():
         pointer=new('virtual_pointer');send(bound['zwlr_virtual_pointer_manager_v1'],2,W(bound['wl_seat'],output,pointer));pointer_ids[name]=pointer
     keyboard=new('virtual_keyboard');send(bound['zwp_virtual_keyboard_manager_v1'],0,W(bound['wl_seat'],keyboard))
-    keymap=b'xkb_keymap { xkb_keycodes "test" { minimum=8; maximum=255; <ESC>=9; <RTRN>=36; <UP>=111; <DOWN>=116; <RIGHT>=114; <LEFT>=113; <HOME>=110; <END>=115; <COPY>=54; <CUT>=53; <PASTE>=55; }; xkb_types "test" { type "ONE_LEVEL" { modifiers=none; map[None]=Level1; }; }; xkb_compatibility "test" {}; xkb_symbols "test" { key <ESC> { type="ONE_LEVEL", [ Escape ] }; key <RTRN> { type="ONE_LEVEL", [ Return ] }; key <UP> { type="ONE_LEVEL", [ Up ] }; key <DOWN> { type="ONE_LEVEL", [ Down ] }; key <RIGHT> { type="ONE_LEVEL", [ Right ] }; key <LEFT> { type="ONE_LEVEL", [ Left ] }; key <HOME> { type="ONE_LEVEL", [ Home ] }; key <END> { type="ONE_LEVEL", [ End ] }; key <COPY> { type="ONE_LEVEL", [ c ] }; key <CUT> { type="ONE_LEVEL", [ x ] }; key <PASTE> { type="ONE_LEVEL", [ v ] }; }; };\0'
+    keymap=b'xkb_keymap { xkb_keycodes "test" { minimum=8; maximum=255; <ESC>=9; <AE01>=10; <AE02>=11; <RTRN>=36; <UP>=111; <DOWN>=116; <RIGHT>=114; <LEFT>=113; <HOME>=110; <END>=115; <COPY>=54; <CUT>=53; <PASTE>=55; }; xkb_types "test" { type "ONE_LEVEL" { modifiers=none; map[None]=Level1; }; }; xkb_compatibility "test" {}; xkb_symbols "test" { key <AE01> { type="ONE_LEVEL", [ 1 ] }; key <AE02> { type="ONE_LEVEL", [ 2 ] }; key <ESC> { type="ONE_LEVEL", [ Escape ] }; key <RTRN> { type="ONE_LEVEL", [ Return ] }; key <UP> { type="ONE_LEVEL", [ Up ] }; key <DOWN> { type="ONE_LEVEL", [ Down ] }; key <RIGHT> { type="ONE_LEVEL", [ Right ] }; key <LEFT> { type="ONE_LEVEL", [ Left ] }; key <HOME> { type="ONE_LEVEL", [ Home ] }; key <END> { type="ONE_LEVEL", [ End ] }; key <COPY> { type="ONE_LEVEL", [ c ] }; key <CUT> { type="ONE_LEVEL", [ x ] }; key <PASTE> { type="ONE_LEVEL", [ v ] }; }; };\0'
     f=tempfile.TemporaryFile();f.write(keymap);f.flush();files.append(f);send(keyboard,0,W(1,len(keymap)),f.fileno());send(keyboard,2,W(0,0,0,0))
     device=new('wl_data_device');send(bound['wl_data_device_manager'],1,W(device,bound['wl_seat']))
     surface=new('surface');send(bound['wl_compositor'],0,W(surface));layer=new('layer');send(bound['zwlr_layer_shell_v1'],0,W(layer,surface,outputs['HEADLESS-2'],1)+S('independent-native-peer'));send(layer,0,W(0,0));send(layer,1,W(15));send(layer,2,W(0xffffffff));send(layer,4,W(2));send(surface,6);roundtrip()
@@ -99,6 +99,9 @@ try:
                 if op in ('press','release','move'):
                     pointer=pointer_ids[a.get('output','HEADLESS-1')];send(pointer,1,W(now,a.get('x',20),a.get('y',20),a.get('width',640),a.get('height',320)));send(pointer,4)
                     if op!='move':send(pointer,2,W(now,a.get('button',272),int(op=='press')));send(pointer,4)
+                elif op=='axis':
+                    pointer=pointer_ids[a.get('output','HEADLESS-1')]
+                    send(pointer,3,W(now,0,a['value']*256));send(pointer,4)
                 elif op=='button':
                     pointer=pointer_ids[a.get('output','HEADLESS-2')];send(pointer,2,W(now,a.get('button',272),a['state']));send(pointer,4)
                 elif op=='key':

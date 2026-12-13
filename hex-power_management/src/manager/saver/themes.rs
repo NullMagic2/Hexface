@@ -319,6 +319,10 @@ mod tests {
     }
 }
 
+pub fn wayland_available(name: &str) -> bool {
+    resolve(name, "", true).is_some()
+}
+
 pub fn catalog() -> Vec<String> {
     let mut names = std::collections::BTreeSet::from(["hexface-popsquares".to_owned()]);
     for dir in data_dirs() {

@@ -291,7 +291,7 @@ impl Surface {
             .take(v.capacity[v.work.tab().active])
             .map(|&i| display(&p.rows()[i].name))
             .collect::<Vec<_>>();
-        serde_json::json!({"backend":"wayland","previews":v.controls.iter().filter(|c|c.preview.is_some()).count(),"path":display(p.path.as_os_str()),"rows":rows,"status":p.status(),"hidden":p.hidden,"selected":p.focus(),"tabs":v.work.tabs.len(),"panes":v.work.tab().panes.len(),"active":v.work.tab().active,"mode":format!("{:?}",p.layout.mode),"controls":v.controls.iter().map(|c|(c.name.clone(),c.bounds)).collect::<BTreeMap<_,_>>()})
+        serde_json::json!({"backend":"wayland","keyboard_focus":v.keyboard.and_then(|i| v.controls.get(i)).map(|c| &c.name),"previews":v.controls.iter().filter(|c|c.preview.is_some()).count(),"path":display(p.path.as_os_str()),"rows":rows,"status":p.status(),"hidden":p.hidden,"selected":p.focus(),"tabs":v.work.tabs.len(),"panes":v.work.tab().panes.len(),"active":v.work.tab().active,"mode":format!("{:?}",p.layout.mode),"controls":v.controls.iter().map(|c|(c.name.clone(),c.bounds)).collect::<BTreeMap<_,_>>()})
     }
 }
 pub(super) fn run(view: View, duration: Option<u64>, status: Option<PathBuf>) -> Result<()> {

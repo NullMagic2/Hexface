@@ -1279,10 +1279,10 @@ impl Interaction {
         match symbol {
             "Home" => menu.selected = enabled.first().copied(),
             "End" => menu.selected = enabled.last().copied(),
-            "Down" => {
+            "Down" | "Tab" => {
                 menu.selected = Some(enabled[index.map(|i| (i + 1) % enabled.len()).unwrap_or(0)])
             }
-            "Up" => {
+            "Up" | "ISO_Left_Tab" => {
                 menu.selected = Some(
                     enabled[index
                         .map(|i| (i + enabled.len() - 1) % enabled.len())
@@ -1561,7 +1561,18 @@ impl Interaction {
             frame,
             &items,
             self.menus.contains_key(&ticket.surface),
-        )
+        )?;
+        if let Some(view) = self.views.get(&ticket.surface) {
+            for (bounds, light) in view.selection.focus_dashes() {
+                let color = if light {
+                    RgbaPixel::new(255, 255, 255, 255)
+                } else {
+                    RgbaPixel::new(15, 24, 48, 255)
+                };
+                super::wayland_scene::fill(ticket, frame, bounds, color)?;
+            }
+        }
+        Ok(())
     }
 
     pub fn popup_background(&self, surface: u32) -> Option<RgbaPixel> {

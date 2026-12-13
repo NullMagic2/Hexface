@@ -329,59 +329,59 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "30fa6c5b6a83dcab396e0380ca0f6ecc0bfad4bbc8481c4a421fbc317cc6dafb",
+      "sha256": "73085f7bd714fe483e8f657fa8deaa7715b28f70c3bf78eb763a4267aa68310f",
       "anchors": [
         {
           "text": "role = \"applications\";",
-          "line": 213
+          "line": 215
         },
         {
           "text": "app.report(app.poll_finders());",
-          "line": 694
+          "line": 696
         },
         {
           "text": "fn error_dialog(self: &Rc<Self>, message: &str) {",
-          "line": 865
+          "line": 867
         },
         {
           "text": "window.set_startup_id(Some(startup_id))",
-          "line": 913
+          "line": 915
         },
         {
           "text": "settings_access::prepare(&window, root)?;",
-          "line": 921
+          "line": 923
         },
         {
           "text": "let window = Window::with_environment(&self.runtime.window_environment())?;",
-          "line": 904
-        },
-        {
-          "text": "settings_access::fit(&window, &self.display)?;",
           "line": 906
         },
         {
+          "text": "settings_access::fit(&window, &self.display)?;",
+          "line": 908
+        },
+        {
           "text": ".wait_future(window.set_startup_id(Some(startup_id)), NATIVE_TIMEOUT)??;",
-          "line": 913
+          "line": 915
         },
         {
           "text": "match host.tick(&app) {",
-          "line": 743
+          "line": 745
         },
         {
           "text": "fn error_for(self: &Rc<Self>, message: &str, parent: Option<&Window>) {",
-          "line": 869
+          "line": 871
         },
         {
           "text": ".finder-selected { background-color: @active; color: #102440; border-color: @focus; }",
-          "line": 112
+          "line": 113
         },
         {
           "text": "tooltip { background-color: @menu; color: #17202e; font-size: 14px; border: 1px solid #c9d1dc; padding: 6px 8px; }",
-          "line": 133
+          "line": 135
         },
         {
           "text": "(\"Run Program…\", \"run-program\"),",
-          "line": 966
+          "line": 968
         }
       ]
     },

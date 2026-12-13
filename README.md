@@ -104,6 +104,22 @@ Documents follows the XDG location and creates the default Documents folder on
 first use if needed. Trash opens the recovery view. The full Settings dashboard
 currently requires X11.
 
+### Keyboard navigation
+
+In the X11 demo, press **Super+D** to show the desktop and **Super+T** to
+focus the panel. Repeat the shortcut to return. Custom shortcut profiles
+take precedence. On Wayland the compositor owns global shortcuts.
+
+Use **Tab** or **Shift+Tab** to move through controls, **arrows** to choose a
+direction, **Home** or **End** to jump, and **Enter** or **Space** to activate.
+On the desktop, **Shift+F10** opens the menu. A dashed outline remembers the
+last shortcut after a click on the wallpaper. The blue tint lasts only while
+pressing the shortcut. A single click still opens it.
+
+In Thunar, **F6** enters control navigation and **Esc** returns to the file
+list. **Tab** moves between controls or switches panes in split view.
+**Ctrl+Tab** and **Ctrl+Shift+Tab** cycle through open tabs.
+
 ## Session selection
 
 Use a dedicated configuration root when setting up a development installation. For example:

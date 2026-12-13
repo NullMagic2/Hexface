@@ -119,6 +119,43 @@ fn shortcut_feedback(button: &Button, icon: &Image, name: &'static str) -> Resul
     Ok(())
 }
 
+const PLACE_WIDTH: u32 = 96;
+const PLACE_HEIGHT: u32 = 82;
+
+// The focus cue belongs to the last shortcut, independently of the
+// transient blue press. Alternate light and dark dashes for busy wallpaper.
+fn shortcut_outline() -> Result<Arc<ImagePixels>> {
+    use hex_toolkit::{
+        geometry::PixelDimensions,
+        surface::{CpuSurface, RgbaPixel},
+    };
+    let mut art = CpuSurface::new(
+        PixelDimensions::new(PLACE_WIDTH, PLACE_HEIGHT)?,
+        RgbaPixel::TRANSPARENT,
+    )?;
+    let dash = |offset: u32| {
+        if offset % 6 < 3 {
+            RgbaPixel::new(255, 255, 255, 238)
+        } else {
+            RgbaPixel::new(15, 24, 48, 196)
+        }
+    };
+    for x in 1..PLACE_WIDTH - 1 {
+        for y in [1, PLACE_HEIGHT - 2] {
+            art.set_pixel(x, y, dash(x))?;
+        }
+    }
+    for y in 2..PLACE_HEIGHT - 2 {
+        for x in [1, PLACE_WIDTH - 2] {
+            art.set_pixel(x, y, dash(y))?;
+        }
+    }
+    Ok(Arc::new(ImagePixels::new(
+        art,
+        hex_toolkit::color::RgbProfile::Srgb,
+    )))
+}
+
 // The installed HexTk label painter omits CSS text shadows. Keep the
 // offset in logical pixels so both glyph layers follow the output scale.
 fn desktop_caption(app: &Rc<App>, title: &str) -> Result<Grid> {
@@ -295,6 +332,8 @@ impl OutputSurfaces {
             .add_class("hextk-panel")?;
         let applications = MenuButton::new();
         applications.set_caption("Start")?;
+        applications.widget().set_can_focus(true)?;
+        settings_access::name(&applications.widget(), "Start")?;
         let application_menu = app.menu()?;
         applications.set_popup(Some(&application_menu))?;
         let application_button = applications.widget().clone();
@@ -414,6 +453,7 @@ impl OutputSurfaces {
             .add_class("hextk-desktop")?;
         let context = app.menu()?;
         context.attach_to_widget(&desktop_root.widget(), None)?;
+        let keyboard_menu = context.clone();
         desktop_root.widget().connect_specific_event(
             hex_toolkit::widget::WidgetEventKind::ButtonPress,
             move |event| {
@@ -432,6 +472,7 @@ impl OutputSurfaces {
         let spacer = Label::new("");
         spacer.widget().set_size_request(1, PANEL_HEIGHT)?;
         add(&icons, OwnedWidget::new(spacer.clone()), false)?;
+        let mut outlines = BTreeMap::new();
         let desktop_row = WidgetBox::new(BoxOrientation::Horizontal, MARGIN);
         if matches!(app.role, "session" | "desktop") {
             let places = WidgetBox::new(BoxOrientation::Vertical, SPACING);
@@ -441,7 +482,7 @@ impl OutputSurfaces {
                 let widget = button.widget();
                 widget.set_name(Some(&format!("desktop-place-{key}")))?;
                 widget.get_style_context()?.add_class("desktop-place")?;
-                widget.set_size_request(96, 82)?;
+                widget.set_size_request(PLACE_WIDTH as i32, PLACE_HEIGHT as i32)?;
                 settings_access::name(widget, title)?;
                 let icon = Image::new_from_icon_name(
                     Some(icon_name),
@@ -472,7 +513,13 @@ impl OutputSurfaces {
                         }
                     }
                 })?;
-                add(&places, OwnedWidget::new(button), false)?;
+                let frame = Grid::new();
+                paint_panel_grid(app, &frame)?;
+                let outline = Image::new();
+                outlines.insert(widget.get_name(), outline.clone());
+                frame.attach_object(OwnedWidget::new(outline), GridAttachment::new(0, 0, 1, 1)?)?;
+                frame.attach_object(OwnedWidget::new(button), GridAttachment::new(0, 0, 1, 1)?)?;
+                add(&places, OwnedWidget::new(frame), false)?;
             }
             add(&desktop_row, OwnedWidget::new(places), false)?;
         }
@@ -489,6 +536,53 @@ impl OutputSurfaces {
         } else {
             None
         };
+        if let Some(window) = &desktop {
+            let pixels = shortcut_outline()?;
+            let last = RefCell::new(None::<Image>);
+            window.connect_set_focus(true, move |request| {
+                // A click on the wallpaper or a newly opened window leaves
+                // the dotted keyboard position in place.
+                let Some(target) = &request.target else {
+                    return;
+                };
+                let name = target.widget_state().get_name();
+                if let Some(previous) = last.borrow_mut().take() {
+                    let _ = previous.clear();
+                }
+                if let Some(image) = outlines.get(&name) {
+                    let _ = image.set_from_pixels(Some(pixels.clone()));
+                    last.replace(Some(image.clone()));
+                }
+            });
+            let menu = keyboard_menu;
+            let weak = window.downgrade();
+            window.widget().connect_specific_event(
+                hex_toolkit::widget::WidgetEventKind::KeyPress,
+                move |event| {
+                    let modifiers = event.event.get_state().unwrap_or_default() & (1 | 4 | 8 | 64);
+                    if !matches!(
+                        (event.event.get_keyval(), modifiers),
+                        (Some(0xff67), 0) | (Some(0xffc7), 1)
+                    ) {
+                        return false;
+                    }
+                    let Some(window) = weak.upgrade() else {
+                        return false;
+                    };
+                    let anchor = window
+                        .get_focus()
+                        .map(|w| w.widget_state())
+                        .unwrap_or_else(|| window.widget());
+                    use hex_toolkit::gdk_window::GdkGravity;
+                    menu.popup_at_widget(&anchor, GdkGravity::SouthWest, GdkGravity::NorthWest)
+                        .is_ok()
+                },
+            )?;
+            keyboard::install(window, false)?;
+        }
+        if let Some(window) = &panel {
+            keyboard::install(window, true)?;
+        }
         let mut surface = Self {
             itembar: Default::default(),
             resource_epoch: Default::default(),

@@ -36,6 +36,7 @@ pub enum WmAction {
     Raise,
     RaiseLower,
     ShowDesktop,
+    FocusPanel,
     TaskView,
     Tile(DesktopSnapLayout),
     SnapDirection(WorkspaceDirection, bool),
@@ -73,6 +74,7 @@ impl WmAction {
             "below_key" => Self::Below,
             "fullscreen_key" => Self::Fullscreen,
             "task_view_key" => Self::TaskView,
+            "focus_panel_key" => Self::FocusPanel,
             "show_desktop_key" => Self::ShowDesktop,
             "cycle_windows_key" => Self::Cycle(CycleMode::Windows, false),
             "cycle_reverse_windows_key" => Self::Cycle(CycleMode::Windows, true),
@@ -176,26 +178,54 @@ pub struct WmShortcut {
 
 pub fn shortcuts(values: &BTreeMap<String, V>) -> io::Result<Vec<WmShortcut>> {
     let provider = Provider::active(values, WM)?;
-    if !provider.custom && !provider.has_defaults {
-        return Ok(native_defaults());
-    }
-    provider
-        .bindings
-        .values()
-        .map(|b| {
-            Ok(WmShortcut {
-                accelerator: b.accelerator.clone(),
-                action: if b.accelerator.eq_ignore_ascii_case("<Super>Tab")
-                    && ((!provider.custom && b.action == "switch_application_key")
-                        || b.action == "switch_window_key")
-                {
-                    WmAction::TaskView
-                } else {
-                    WmAction::parse(&b.action)?
-                },
+    let mut bindings = if !provider.custom && !provider.has_defaults {
+        native_defaults()
+    } else {
+        provider
+            .bindings
+            .values()
+            .map(|b| {
+                Ok(WmShortcut {
+                    accelerator: b.accelerator.clone(),
+                    action: if b.accelerator.eq_ignore_ascii_case("<Super>Tab")
+                        && ((!provider.custom && b.action == "switch_application_key")
+                            || b.action == "switch_window_key")
+                    {
+                        WmAction::TaskView
+                    } else {
+                        WmAction::parse(&b.action)?
+                    },
+                })
             })
-        })
-        .collect()
+            .collect::<io::Result<Vec<_>>>()?
+    };
+    // Imported XFCE defaults still need shell entry points. Respect explicit
+    // WM overrides, command bindings, aliases and deliberately disabled keys.
+    if !provider.custom {
+        for (key, action) in [
+            ("<Super>d", WmAction::ShowDesktop),
+            ("<Super>t", WmAction::FocusPanel),
+        ] {
+            let canonical = hexface_core::shortcuts::canonical(key)?;
+            let taken = values.keys().any(|path| {
+                ["/xfwm4/default/", "/commands/default/", "/commands/custom/"]
+                    .iter()
+                    .filter_map(|prefix| path.strip_prefix(prefix))
+                    .any(|name| {
+                        !name.contains('/')
+                            && hexface_core::shortcuts::canonical(name).ok().as_ref()
+                                == Some(&canonical)
+                    })
+            });
+            if !taken {
+                bindings.push(WmShortcut {
+                    accelerator: key.into(),
+                    action,
+                });
+            }
+        }
+    }
+    Ok(bindings)
 }
 
 fn native_defaults() -> Vec<WmShortcut> {

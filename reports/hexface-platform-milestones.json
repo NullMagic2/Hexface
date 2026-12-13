@@ -584,7 +584,7 @@
     },
     "hex-desktop/wayland_interaction.rs": {
       "path": "hex-desktop/wayland_interaction.rs",
-      "sha256": "aed19d37857c83ca9f8a4110402d7ece65f42b8c36a4b3527a1556eefcfb9abd",
+      "sha256": "c6e45500f4843c15f3b591f5d30c218e432c3636599f949a2e2fb7c583e61e36",
       "anchors": [
         {
           "line": 188,

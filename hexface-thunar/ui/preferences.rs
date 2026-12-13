@@ -134,20 +134,24 @@ impl View {
         self.dirty = false;
     }
     pub(super) fn traverse(&mut self, key: &str, shift: bool) -> bool {
-        if key != "F6" && self.keyboard.is_none() && !(key == "Tab" && self.files.showing()) {
+        if key != "F6" && key != "Tab" && self.keyboard.is_none() {
             return false;
         }
         match key {
-            "Tab" | "F6" | "Down" | "Up" | "Left" | "Right" => {
+            "Tab" | "F6" | "Down" | "Up" | "Left" | "Right" | "Home" | "End" => {
                 let n = self.controls.len();
                 if n == 0 {
                     return true;
                 }
-                let previous = shift
+                let previous = key == "End"
+                    || (shift && key != "Home")
                     || key == "Up"
                     || ((key == "Left" || key == "Right")
                         && ((key == "Left") != self.settings.rtl));
-                let mut i = self.keyboard.unwrap_or(if previous { 0 } else { n - 1 });
+                let mut i = self
+                    .keyboard
+                    .filter(|_| !matches!(key, "Home" | "End"))
+                    .unwrap_or(if previous { 0 } else { n - 1 });
                 for _ in 0..n {
                     i = if previous {
                         (i + n - 1) % n

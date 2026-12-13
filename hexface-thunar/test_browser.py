@@ -52,6 +52,18 @@ def check_x11(window, path, env):
 
     state = wait_for(window, path, lambda s: "Photos" in label(s, 7))
     xdo("windowfocus", str(state["dialogs"][0]["id"]))
+    def focused(s):
+        return next((w["name"] for w in s["dialogs"][0]["widgets"]
+                     if (w["access"]["accessible_name"] or "").startswith("› ")), None)
+
+    xdo("key", "Tab")
+    first = focused(wait_for(window, path, focused))
+    xdo("key", "Shift+Tab")
+    wait_for(window, path, lambda s: focused(s) and focused(s) != first)
+    xdo("key", "Home")
+    wait_for(window, path, lambda s: focused(s) == first)
+    xdo("key", "Escape")
+    wait_for(window, path, lambda s: not focused(s))
     click(7, "Photos")
     click(0, "beach.jpg")
     click(4, "Photos")
@@ -182,6 +194,12 @@ def check_wayland(window, path, root):
         tmp.replace(root / "command.json")
 
     wait_for(window, path, lambda s: "Photos" in s["rows"][0])
+    key(15)  # Tab enters the toolbar
+    first = wait_for(window, path, lambda s: s["keyboard_focus"])["keyboard_focus"]
+    key(106)
+    wait_for(window, path, lambda s: s["keyboard_focus"] and s["keyboard_focus"] != first)
+    key(1)  # Escape returns to the file list
+    wait_for(window, path, lambda s: s["keyboard_focus"] is None)
     key(108)
     wait_for(window, path, lambda s: s["selected"] == 0)
     key(28)

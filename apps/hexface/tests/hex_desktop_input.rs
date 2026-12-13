@@ -194,3 +194,23 @@ fn literal_file_receipts_reject_changed_paths_replacements_and_broken_links() {
     assert!(target.current().is_err());
     std::fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn background_click_keeps_cursor_and_tab_wraps_without_range_selection() {
+    let registry = Registry::new(None).unwrap();
+    let mut s = Selection::default();
+    s.reconcile(Mode::Multiple, items()).unwrap();
+    s.choose("a", 0, false);
+    s.press(1, 0, [260., 260.]);
+    s.release(1, 0, [260., 260.]);
+    assert!(s.ids().is_empty());
+    assert_eq!(s.cursor(), Some("a"));
+    for (symbol, mods, expected) in [(0xfe20, 1, "d"), (0xff09, 0, "a"), (0xff09, 1, "d")] {
+        let Some(Key::Move(dir)) = registry.resolve(2, symbol, mods) else {
+            panic!("Missing Tab binding")
+        };
+        s.navigate(dir, mods);
+        assert_eq!(s.ids(), vec![expected]);
+    }
+    assert_eq!(registry.resolve(2, 0xff09, 4), None);
+}

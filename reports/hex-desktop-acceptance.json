@@ -2497,12 +2497,12 @@
           {
             "path": "hex-desktop/icon_viewport.rs",
             "text": "pub fn bind(",
-            "line": 123
+            "line": 136
           },
           {
             "path": "hex-desktop/icon_viewport.rs",
             "text": "pub fn configure(",
-            "line": 446
+            "line": 459
           },
           {
             "path": "hex-desktop/actions.rs",
@@ -2957,7 +2957,7 @@
           {
             "path": "hex-desktop/icon_viewport.rs",
             "text": "let press = crate::gesture::GestureMultiPress::new(widget)?;",
-            "line": 132
+            "line": 145
           }
         ],
         "test_refs": [
@@ -3052,27 +3052,27 @@
           {
             "path": "hex-desktop/selection.rs",
             "text": "pub fn motion(",
-            "line": 220
+            "line": 221
           },
           {
             "path": "hex-desktop/selection.rs",
             "text": "pub fn release(",
-            "line": 257
+            "line": 258
           },
           {
             "path": "hex-desktop/icon_viewport.rs",
             "text": "pub fn bind(",
-            "line": 123
+            "line": 136
           },
           {
             "path": "hex-desktop/icon_viewport.rs",
             "text": "fn paint_selection(",
-            "line": 476
+            "line": 489
           },
           {
             "path": "hex-desktop/icon_viewport.rs",
             "text": "pub fn selection(",
-            "line": 543
+            "line": 556
           },
           {
             "path": "hex-desktop/actions.rs",
@@ -3147,22 +3147,22 @@
           {
             "path": "hex-desktop/input.rs",
             "text": "pub struct Activation {",
-            "line": 412
+            "line": 421
           },
           {
             "path": "hex-desktop/icon_viewport.rs",
             "text": "pub fn bind(",
-            "line": 123
+            "line": 136
           },
           {
             "path": "hex-desktop/icon_viewport.rs",
             "text": "pub fn configure_input(",
-            "line": 628
+            "line": 641
           },
           {
             "path": "hex-desktop/icon_viewport.rs",
             "text": "fn paint_selection(",
-            "line": 476
+            "line": 489
           },
           {
             "path": "hex-desktop/actions.rs",
@@ -3262,42 +3262,42 @@
           {
             "path": "hex-desktop/input.rs",
             "text": "pub struct Registry {",
-            "line": 83
+            "line": 85
           },
           {
             "path": "hex-desktop/input.rs",
             "text": "pub fn available(",
-            "line": 342
+            "line": 351
           },
           {
             "path": "hex-desktop/input.rs",
             "text": "pub struct Search {",
-            "line": 367
+            "line": 376
           },
           {
             "path": "hex-desktop/icon_viewport.rs",
             "text": "pub fn bind(",
-            "line": 123
+            "line": 136
           },
           {
             "path": "hex-desktop/icon_viewport.rs",
             "text": "pub fn configure_input(",
-            "line": 628
+            "line": 641
           },
           {
             "path": "hex-desktop/selection.rs",
             "text": "pub fn navigate(",
-            "line": 347
+            "line": 384
           },
           {
             "path": "hex-desktop/selection.rs",
             "text": "pub fn choose(",
-            "line": 286
+            "line": 323
           },
           {
             "path": "hex-desktop/selection.rs",
             "text": "pub fn select_all(",
-            "line": 321
+            "line": 358
           },
           {
             "path": "hex-desktop/actions.rs",
@@ -3387,22 +3387,22 @@
           {
             "path": "hex-desktop/input.rs",
             "text": "pub struct Registry {",
-            "line": 83
+            "line": 85
           },
           {
             "path": "hex-desktop/input.rs",
             "text": "pub fn available(",
-            "line": 342
+            "line": 351
           },
           {
             "path": "hex-desktop/input.rs",
             "text": "pub fn menu_actions(",
-            "line": 459
+            "line": 468
           },
           {
             "path": "hex-desktop/icon_viewport.rs",
             "text": "pub fn suspend(",
-            "line": 688
+            "line": 701
           },
           {
             "path": "hex-desktop/actions.rs",
@@ -4212,12 +4212,12 @@
           {
             "path": "hex-desktop/input.rs",
             "text": "pub fn available",
-            "line": 342
+            "line": 351
           },
           {
             "path": "hex-desktop/input.rs",
             "text": "pub fn menu_actions",
-            "line": 459
+            "line": 468
           },
           {
             "path": "hex-desktop/actions.rs",
@@ -4807,12 +4807,12 @@
           {
             "path": "hex-desktop/input.rs",
             "text": "Action::Trash | Action::Delete =>",
-            "line": 362
+            "line": 371
           },
           {
             "path": "hex-desktop/input.rs",
             "text": "(Action::Delete, \"Delete\")",
-            "line": 480
+            "line": 489
           },
           {
             "path": "hex-desktop/actions.rs",
@@ -5907,17 +5907,17 @@
           {
             "path": "hex-desktop/input.rs",
             "text": "pub struct Binding",
-            "line": 77
+            "line": 79
           },
           {
             "path": "hex-desktop/input.rs",
             "text": "pub fn all_entries",
-            "line": 276
+            "line": 278
           },
           {
             "path": "hex-desktop/input.rs",
             "text": "pub fn bindings",
-            "line": 282
+            "line": 284
           },
           {
             "path": "hex-desktop/preferences_ui.rs",
@@ -5937,7 +5937,7 @@
           {
             "path": "hex-desktop/icon_viewport.rs",
             "text": "self.registry.borrow().bindings()",
-            "line": 697
+            "line": 710
           }
         ],
         "test_refs": [
@@ -6032,12 +6032,12 @@
           {
             "path": "hex-desktop/icon_viewport.rs",
             "text": "root.notify_active_descendant",
-            "line": 497
+            "line": 510
           },
           {
             "path": "hex-desktop/icon_viewport.rs",
             "text": "super::accessibility::selected",
-            "line": 527
+            "line": 540
           },
           {
             "path": "hex-desktop/actions.rs",
@@ -7552,7 +7552,7 @@
           {
             "path": "hex-desktop/wayland_interaction.rs",
             "text": "pub fn reconcile(",
-            "line": 1580
+            "line": 1591
           },
           {
             "path": "reference/sdk-review/src/wayland/desktop_protocols.rs",
@@ -7766,7 +7766,7 @@
     "apps/hexface/tests/hex_desktop_dnd.rs": "a84a13c6f88bff11f830098ea9177785c7df3906cfcdcbb2459ba2cd6b3793e4",
     "apps/hexface/tests/hex_desktop_file_actions.rs": "ae95c59747d390db4008b495238d956d5098346916629badbe6021e6bd9efbd8",
     "apps/hexface/tests/hex_desktop_files.rs": "0ca9f8c600f02451e5496eb1ab67b15a0880196ef19ec0636ad7bfebc1ac0813",
-    "apps/hexface/tests/hex_desktop_input.rs": "2ae082d2308dd68b9c6953b537204e2f7c6b903b8625eb2d10b9d05fc27e7d6c",
+    "apps/hexface/tests/hex_desktop_input.rs": "de41a0d4d142f022b8246a55905838af230e93e6d2e8e4aa5732f5bd9ef747b4",
     "apps/hexface/tests/hex_desktop_interactions.rs": "9cb092ceaab41d5c5a993f79fbdecc63011658ab3687c27381dba0945e453118",
     "apps/hexface/tests/hex_desktop_launchers.rs": "912f4291bc48f78049e6f2c427fc75de2242f4f970a8c1798ffbf50741987fe1",
     "apps/hexface/tests/hex_desktop_layout.rs": "6a2b518f3b66654d407db3f5376b1122fec2ce9ec8ba92b0ac4a618103f9c729",
@@ -7811,8 +7811,8 @@
     "hex-desktop/icon_metadata.rs": "73477d46e36754e5e3ce78d1806e2d6a8235b0866db9a345c78e6b0a9897fce1",
     "hex-desktop/icon_policy.rs": "74201fe16f7c7a29324efe7dd41b597543772af17cb64a439d014885f96d2c0e",
     "hex-desktop/icon_positions.rs": "9f1f40ff65d9ef70d5ee49ca6654f14109795dfed27efe7b86554aae78074c33",
-    "hex-desktop/icon_viewport.rs": "17ac1de8ef0dcfc635c2607104b90e1bef060fbb306e3cc6f7faa7e83d6c6861",
-    "hex-desktop/input.rs": "6b77310c62090c0b714c1324ee8d93cc327fdb76bde680b230e93a9ff32a849e",
+    "hex-desktop/icon_viewport.rs": "90bf2abc6c9ee0327f7e4c77a20eb53ceb913987a3de701e2fa595d242ccbb31",
+    "hex-desktop/input.rs": "1839c278d03296c91e8fdd0be48081c8bb5f01518313e8cc396b4d23885cbdfa",
     "hex-desktop/installation.rs": "91008d6aa8f00c7acbd1def5978288fdfeb1f99b2b017d0a8dc7d71236a4c573",
     "hex-desktop/layout_assignment.rs": "9d527603a81517317bbf1cc371c18af5d04fa7023b875086ff1556f3ebec0b2c",
     "hex-desktop/layout_migration.rs": "bd31809c0d2a99d8c1f7892015a3e936add2be0d04d8140abddcc07e1398f2a5",
@@ -7827,7 +7827,7 @@
     "hex-desktop/preferences.rs": "4ffba514a706d61b9554e0b2e169a1c7bd82c6bc0ec8a5f01e50d5867885d903",
     "hex-desktop/preferences_ui.rs": "382b47c21c4bf3cbb9a3f297f02f6654a9471fc6f0a2c05974fbff7fad8b7467",
     "hex-desktop/publication.rs": "84e15bcbd3898d0749d02d1d5c0ab0f2b9310375b6b335e8862f69fe6b82b20b",
-    "hex-desktop/selection.rs": "2be63a5fd823e1d488886e170d97be05291dd420e3b670e6b1fb19827ad24398",
+    "hex-desktop/selection.rs": "5c0b7e7d254b1dd4875e29a0b6cc29e147f0bfdbc95d59ea0816dfe11225bd00",
     "hex-desktop/service.rs": "843181a6c76632d18740f86675f6d9463588658e33e84cb346c895ce6a273c3b",
     "hex-desktop/session.rs": "db10f2ebdd1a7a9edc5394f13f9fbf68ab4cd9f13caf1af9608e21f890543359",
     "hex-desktop/settings.rs": "bcb04a56f5e9bb56177fa2d5aa38a130e9e9678804ab55ed491a6103256bee8f",
@@ -7836,7 +7836,7 @@
     "hex-desktop/spanning.rs": "57dbba7b4e36915fb860cdefc52747ce16e769d48d3ad02acca6794dab12c505",
     "hex-desktop/wayland.rs": "f65a2ee7366dd963f4cd4262d1bfd82ff6b034cd21a117fe6e31f79df50873fb",
     "hex-desktop/wayland_color.rs": "cf83027ff30a49b2694c9fa81cb97f161419bacd75ffb0f97a3b6d80e49f99b8",
-    "hex-desktop/wayland_interaction.rs": "aed19d37857c83ca9f8a4110402d7ece65f42b8c36a4b3527a1556eefcfb9abd",
+    "hex-desktop/wayland_interaction.rs": "c6e45500f4843c15f3b591f5d30c218e432c3636599f949a2e2fb7c583e61e36",
     "hex-desktop/wayland_platform.rs": "32b9e2b50ea62e3fad30a3c875e720dfa00464db1d6e293366b05f7611acdf81",
     "hex-desktop/wayland_scene.rs": "a80ccedf2ff81fdcc017ec085c317cb504017e64a719d3046ec29da120534d70",
     "hex-desktop/wayland_session.rs": "1cf7c4a7622d8c80bc25ddfa5086db1dbad832531696eab2c87bb81e11285df3",

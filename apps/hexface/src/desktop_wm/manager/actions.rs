@@ -54,6 +54,29 @@ impl DesktopWindowManager {
         use WmAction as A;
         match action {
             A::TaskView => return self.toggle_overview(),
+            A::FocusPanel => {
+                if let Some(panel) = self
+                    .clients
+                    .values()
+                    .find(|c| c.dock && c.mapped && c.title.starts_with("Hexface Panel — "))
+                {
+                    let mut target = panel.window;
+                    if self.connection.get_input_focus()?.focus
+                        == crate::x11::X11ObservedFocus::Window(target)
+                    {
+                        if let Some(id) = self.active {
+                            return self.activate(id, time);
+                        }
+                        target = self.desktop_focus_target();
+                    }
+                    self.connection.set_input_focus(
+                        X11FocusDestination::Peer(target),
+                        X11FocusRevert::PointerRoot,
+                        X11FocusTime::current_time(),
+                    )?;
+                }
+                return Ok(());
+            }
             A::ShowDesktop => return self.set_show_desktop(!self.showing_desktop),
             A::Workspace(direction, false) => {
                 let words = self.words(self.root, b"_NET_DESKTOP_LAYOUT", b"CARDINAL")?;

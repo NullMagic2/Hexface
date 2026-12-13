@@ -660,7 +660,8 @@ impl View {
             return;
         }
         let ctrl = mods & 4 != 0;
-        let shift = mods & 1 != 0;
+        let shift = mods & 1 != 0 || key == "ISO_Left_Tab";
+        let key = if key == "ISO_Left_Tab" { "Tab" } else { key };
         if let Some(edit) = &mut self.editor {
             match key {
                 "Escape" => self.handle(Cmd::Cancel, 0),
@@ -713,7 +714,13 @@ impl View {
             }
             return;
         }
-        if self.traverse(key, shift) {
+        // Preserve tab switching and split-pane focus even when a toolbar
+        // button already has keyboard focus.
+        let pane_tab =
+            key == "Tab" && !self.files.showing() && (ctrl || self.work.tab().panes.len() > 1);
+        if pane_tab {
+            self.keyboard = None;
+        } else if !ctrl && self.traverse(key, shift) {
             return;
         }
         if self.files.showing() {
@@ -762,6 +769,7 @@ impl View {
             "i" | "I" if ctrl => Cmd::Invert,
             "s" | "S" if ctrl => Cmd::Start(Edit::Pattern),
             "d" | "D" if ctrl => Cmd::Bookmark,
+            "Tab" if ctrl && shift => Cmd::Tab((self.work.active + n - 1) % n),
             "Tab" if ctrl => Cmd::Tab((self.work.active + 1) % n),
             "Tab" if t.panes.len() > 1 => Cmd::Focus(1 - t.active),
             "F3" => Cmd::Split,

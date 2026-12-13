@@ -16,6 +16,7 @@ mod display_settings;
 #[path = "../../hex-appfinder/mod.rs"]
 pub mod finder;
 mod installation;
+mod keyboard;
 mod launcher;
 #[path = "../../hexface-notifications/mod.rs"]
 pub mod notification_service;
@@ -118,7 +119,7 @@ button:hover { background-color: @hover; }
 .hextk-desktop .desktop-caption-shadow { color: rgba(12,14,36,0.85); }
 .hextk-desktop .shortcut-pressed .desktop-caption { background-color: #0048e0; color: #ffffff; }
 .hextk-desktop .shortcut-pressed .desktop-caption-shadow { background-color: transparent; color: transparent; }
-.hextk-desktop .desktop-place:hover, .hextk-desktop .desktop-place:focus { background-color: transparent; border-color: #d3e9ff; }
+.hextk-desktop .desktop-place:hover, .hextk-desktop .desktop-place:focus { background-color: transparent; border-color: transparent; }
 .hextk-panel button { background-color: transparent; border: 0px solid transparent; padding: 6px 8px; min-height: 28px; }
 .hextk-panel .hex-start { font-size: 19px; font-weight: bold; color: #122035; }
 .hextk-panel .hex-control { padding: 5px; min-height: 0; min-width: 0; }
@@ -127,6 +128,7 @@ button:hover { background-color: @hover; }
 .hextk-panel .hextk-task-active { background-color: @active; }
 .hextk-panel .hextk-task-urgent { background-color: #ffe18a; }
 button:focus, entry:focus { border-color: @focus; }
+.hextk-panel button:focus { background-color: #bad9ff; border: 1px solid #1857ae; }
 menu { background-color: @menu; color: #17202e; font-size: 14px; border: 1px solid #c9d1dc; padding: 4px; }
 menuitem { color: #17202e; min-height: 24px; padding: 6px 10px; }
 menuitem:hover { background-color: @hover; }

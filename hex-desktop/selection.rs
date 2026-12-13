@@ -202,7 +202,8 @@ impl Selection {
             if !multiple || !ctrl {
                 self.selected.clear();
             }
-            self.cursor = None;
+            // Clicking the background ends a selection range but keeps the
+            // keyboard position until the item disappears or focus moves.
             self.anchor = None;
         }
         self.gesture = Some(Gesture {
@@ -277,6 +278,42 @@ impl Selection {
             .map(|i| i.id.clone())
             .collect()
     }
+    // Both renderers use the same logical dash lengths. Limit work even
+    // for very large virtual desktops or imported cell sizes.
+    pub(super) fn focus_dashes(&self) -> impl Iterator<Item = (Rect, bool)> {
+        let bounds = self.cursor().and_then(|id| self.bounds(id));
+        bounds
+            .into_iter()
+            .filter(|b| b.width >= 4.0 && b.height >= 4.0)
+            .flat_map(|b| {
+                [true, false].into_iter().flat_map(move |horizontal| {
+                    let length = (if horizontal { b.width } else { b.height }) - 2.0;
+                    let count = (length / 3.0).ceil().min(512.0) as usize;
+                    let step = length / count as f64;
+                    (0..count).flat_map(move |i| {
+                        let offset = 1.0 + i as f64 * step;
+                        [false, true].map(move |far| {
+                            let rect = if horizontal {
+                                Rect {
+                                    x: b.x + offset,
+                                    y: b.y + if far { b.height - 2.0 } else { 1.0 },
+                                    width: step,
+                                    height: 1.0,
+                                }
+                            } else {
+                                Rect {
+                                    x: b.x + if far { b.width - 2.0 } else { 1.0 },
+                                    y: b.y + offset,
+                                    width: 1.0,
+                                    height: step,
+                                }
+                            };
+                            (rect, i % 2 == 0)
+                        })
+                    })
+                })
+            })
+    }
     pub fn cursor(&self) -> Option<&str> {
         self.cursor.as_deref()
     }
@@ -349,7 +386,7 @@ impl Selection {
         if self.items.is_empty() || self.mode == Mode::None {
             return;
         }
-        let row_major = matches!(direction, D::Left | D::Right | D::Home | D::End);
+        let row_major = !matches!(direction, D::Up | D::Down);
         let mut ordered = self.items.iter().collect::<Vec<_>>();
         if !row_major {
             ordered.sort_by_key(|i| (i.order.0, i.order.2, i.order.1));
@@ -360,6 +397,11 @@ impl Selection {
             .as_ref()
             .and_then(|id| ordered.iter().position(|i| &i.id == id));
         let index = match direction {
+            D::Next => current.map_or(0, |i| (i + 1) % ordered.len()),
+            D::Previous => current
+                .unwrap_or(0)
+                .checked_sub(1)
+                .unwrap_or(ordered.len() - 1),
             D::Home => 0,
             D::End => ordered.len() - 1,
             _ => current
@@ -373,6 +415,12 @@ impl Selection {
                 .unwrap_or(if reverse { ordered.len() - 1 } else { 0 }),
         };
         let id = ordered[index].id.clone();
+        // Shift+Tab reverses direction without extending the selection.
+        let modifiers = if matches!(direction, D::Next | D::Previous) {
+            0
+        } else {
+            modifiers
+        };
         self.choose(&id, modifiers, matches!(direction, D::Home | D::End));
     }
     pub fn mode(&self) -> Mode {

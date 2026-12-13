@@ -2960,6 +2960,13 @@ impl DesktopWindowManager {
         Ok(())
     }
 
+    fn desktop_focus_target(&self) -> X11PeerWindow {
+        self.clients
+            .values()
+            .find(|c| c.desktop && c.mapped && c.title.starts_with("Hexface Desktop — "))
+            .map_or(self.root, |c| c.window)
+    }
+
     fn set_show_desktop(&mut self, showing: bool) -> DesktopWmResult<()> {
         if self.showing_desktop == showing {
             return Ok(());
@@ -2969,7 +2976,7 @@ impl DesktopWindowManager {
         if showing {
             self.desktop_previous_active = self.active.take();
             self.connection.set_input_focus(
-                X11FocusDestination::Peer(self.root),
+                X11FocusDestination::Peer(self.desktop_focus_target()),
                 X11FocusRevert::PointerRoot,
                 X11FocusTime::current_time(),
             )?;

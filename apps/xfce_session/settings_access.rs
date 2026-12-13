@@ -246,29 +246,48 @@ pub fn install(
         changed.set(true);
     });
     let weak = window.downgrade();
-    let navigation = std::rc::Rc::new(std::cell::RefCell::new(
-        std::collections::VecDeque::<bool>::new(),
-    ));
+    let navigation = std::rc::Rc::new(std::cell::RefCell::new(std::collections::VecDeque::<(
+        String,
+        bool,
+    )>::new()));
     let queued = navigation.clone();
+    let dialog = window.downgrade();
     window
         .widget()
         .connect_specific_event(WidgetEventKind::KeyPress, move |event| {
-            const TAB: u32 = 0xff09;
-            const BACK_TAB: u32 = 0xfe20;
-            const SHIFT: u32 = 1;
-            const COMMAND_MODIFIERS: u32 = 4 | 8 | (1 << 6);
-            let key = event.event.get_keyval();
             let state = event.event.get_state().unwrap_or_default();
-            if matches!(key, Some(TAB | BACK_TAB)) && state & COMMAND_MODIFIERS == 0 {
-                if queued.borrow().len() < 64 {
-                    queued
-                        .borrow_mut()
-                        .push_back(key == Some(BACK_TAB) || state & SHIFT != 0);
-                }
-                true
-            } else {
-                false
+            if state & (4 | 8 | 64) != 0 {
+                return false;
             }
+            let Some(key) = event.event.get_keyval().and_then(hex_toolkit::keyval_name) else {
+                return false;
+            };
+            let tab = matches!(&*key, "Tab" | "ISO_Left_Tab");
+            // Editors, sliders, combo boxes and other composite controls
+            // must get first use of arrows and activation keys.
+            if !tab
+                && !(matches!(
+                    &*key,
+                    "Home"
+                        | "End"
+                        | "Left"
+                        | "Right"
+                        | "Up"
+                        | "Down"
+                        | "Return"
+                        | "KP_Enter"
+                        | "space"
+                ) && dialog
+                    .upgrade()
+                    .and_then(|w| w.get_focus())
+                    .is_some_and(|w| w.downcast_ref::<Button>().is_some()))
+            {
+                return false;
+            }
+            if queued.borrow().len() < 64 {
+                queued.borrow_mut().push_back((key, state & 1 != 0));
+            }
+            true
         })?;
     let mut viewport = None;
     let audit_source = main_loop.timeout_add(AUDIT_MS, move || {
@@ -286,29 +305,10 @@ pub fn install(
             viewport = Some(current);
             pending_focus.set(true);
         }
-        if let Some(backward) = navigation.borrow_mut().pop_front() {
-            if let Ok(controls) = controls(&window) {
-                if !controls.is_empty() {
-                    let current = controls.iter().position(|w| {
-                        w.widget_state().is_focus()
-                            || window.get_focus().is_some_and(|f| {
-                                f.widget_state()
-                                    .is_ancestor(&w.widget_state())
-                                    .unwrap_or(false)
-                            })
-                    });
-                    let next = match current {
-                        Some(i) if backward => (i + controls.len() - 1) % controls.len(),
-                        Some(i) => (i + 1) % controls.len(),
-                        None if backward => controls.len() - 1,
-                        None => 0,
-                    };
-                    let target = controls[next].widget_state();
-                    let _ = reveal_target(&window, &target);
-                    let _ = target.grab_focus();
-                    pending_focus.set(true);
-                }
-            }
+        let event = navigation.borrow_mut().pop_front();
+        if let Some((key, shift)) = event {
+            let _ = navigate(&window, &key, shift, false);
+            pending_focus.set(true);
         }
         let _ = visit(&OwnedWidget::new(window.clone()), &mut 0, None);
         if pending_focus.replace(false) {
@@ -329,4 +329,121 @@ pub fn install(
 
 pub fn fit(window: &Window, display: &hex_toolkit::GdkNativeDisplay) -> Result<()> {
     hex_toolkit::desktop_ui::fit_initial(window, display)
+}
+
+fn next(points: &[(i32, i32)], current: Option<usize>, key: &str, shift: bool) -> Option<usize> {
+    let n = points.len();
+    let end = n.checked_sub(1)?;
+    let backwards = matches!(key, "Left" | "Up" | "ISO_Left_Tab") || (key == "Tab" && shift);
+    match key {
+        "Home" => return Some(0),
+        "End" => return Some(end),
+        "Tab" | "ISO_Left_Tab" | "Left" | "Right" | "Up" | "Down" => (),
+        _ => return None,
+    }
+    let Some(i) = current else {
+        return Some(if backwards { end } else { 0 });
+    };
+    // Arrows follow the displayed layout. Tab follows widget order even
+    // when controls happen to overlap, e.g. during a panel relayout.
+    if !matches!(key, "Tab" | "ISO_Left_Tab") {
+        let (x, y) = points[i];
+        let candidate = points
+            .iter()
+            .enumerate()
+            .filter_map(|(j, &(a, b))| {
+                let (dx, dy) = (i64::from(a) - i64::from(x), i64::from(b) - i64::from(y));
+                let (along, across) = match key {
+                    "Left" => (-dx, dy),
+                    "Right" => (dx, dy),
+                    "Up" => (-dy, dx),
+                    _ => (dy, dx),
+                };
+                (along > 0).then_some((along + 3 * across.abs(), j))
+            })
+            .min();
+        if let Some((_, j)) = candidate {
+            return Some(j);
+        }
+    }
+    Some(if backwards {
+        (i + n - 1) % n
+    } else {
+        (i + 1) % n
+    })
+}
+
+fn focus(window: &Window, target: &OwnedWidget) -> Result<()> {
+    reveal_target(window, &target.widget_state())?;
+    window.set_focus(Some(target))?;
+    Ok(())
+}
+
+pub(super) fn navigate(window: &Window, key: &str, shift: bool, panel: bool) -> Result<bool> {
+    let mut controls = controls(window)?;
+    // Grid storage is in reverse insertion order. Follow the physical panel,
+    // including panels placed vertically or rearranged by the user.
+    if panel {
+        let size = window.widget().allocation();
+        controls.retain(|c| c.widget_state().get_name().as_ref() != "panel-drag-handle");
+        controls.sort_by_cached_key(|c| {
+            let w = c.widget_state();
+            let (x, y) = w
+                .translate_coordinates(&window.widget(), 0, 0)
+                .ok()
+                .flatten()
+                .unwrap_or_default();
+            if size.width >= size.height {
+                (x, y)
+            } else {
+                (y, x)
+            }
+        });
+    }
+    let current = controls.iter().position(|c| c.widget_state().is_focus());
+    if matches!(key, "Return" | "KP_Enter" | "space") {
+        let Some(i) = current else { return Ok(false) };
+        let item = &controls[i];
+        if let Some(button) = item.downcast_ref::<Button>() {
+            button.clicked()?;
+        } else if let Some(menu) = item.downcast_ref::<hex_toolkit::menu_button::MenuButton>() {
+            menu.body().button().clicked()?;
+        } else {
+            return Ok(false);
+        }
+        return Ok(true);
+    }
+    let points: Vec<_> = controls
+        .iter()
+        .map(|c| {
+            let w = c.widget_state();
+            let rect = w.allocation();
+            w.translate_coordinates(&window.widget(), rect.width / 2, rect.height / 2)
+                .ok()
+                .flatten()
+                .unwrap_or((rect.x, rect.y))
+        })
+        .collect();
+    let Some(i) = next(&points, current, key, shift) else {
+        return Ok(false);
+    };
+    focus(window, &controls[i])?;
+    Ok(true)
+}
+
+#[cfg(test)]
+mod navigation_tests {
+    use super::*;
+    #[test]
+    fn spatial_and_tab_navigation() {
+        let layout = [(0, 0), (0, 90), (120, 0), (240, 0)];
+        assert_eq!(next(&layout, Some(0), "Right", false), Some(2));
+        assert_eq!(next(&layout, Some(0), "Down", false), Some(1));
+        assert_eq!(next(&layout, Some(2), "Left", false), Some(0));
+        assert_eq!(next(&layout, Some(0), "Tab", true), Some(3));
+        assert_eq!(next(&layout, Some(3), "Tab", false), Some(0));
+        assert_eq!(next(&layout, None, "ISO_Left_Tab", false), Some(3));
+        assert_eq!(next(&layout, Some(2), "End", false), Some(3));
+        assert_eq!(next(&[], None, "Home", false), None);
+    }
 }

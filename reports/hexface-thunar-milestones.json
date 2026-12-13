@@ -106,14 +106,14 @@
     },
     "hexface-thunar/test_browser.py": {
       "path": "hexface-thunar/test_browser.py",
-      "sha256": "5371e5893e99da25e716c4de4d82958622b2763c95d441d64021b61df5589e7a",
+      "sha256": "ea91afacb58f72c551118d0a9de90e70d968e5681c42e87b255e08cb8b0d07c8",
       "anchors": [
         {
           "line": 29,
           "text": "def check_x11(window, path, env):"
         },
         {
-          "line": 166,
+          "line": 178,
           "text": "def check_wayland(window, path, root):"
         }
       ]
@@ -1004,7 +1004,7 @@
     },
     "hexface-thunar/ui/mod.rs": {
       "path": "hexface-thunar/ui/mod.rs",
-      "sha256": "b22dd3ef686675226f6f2dc0a21f07f8eeaca43db370f2d3e39ebf7a4869db24",
+      "sha256": "d8efeb7af017041c4276f353fdcbe90b176be69f022aff9fe02a779137ff9dfb",
       "anchors": [
         {
           "line": 45,
@@ -1050,7 +1050,7 @@
     },
     "hexface-thunar/ui/wayland.rs": {
       "path": "hexface-thunar/ui/wayland.rs",
-      "sha256": "a5acd23c0a36917109028a79c8951befac9a994465a99c201ad00c94fe7a1355",
+      "sha256": "d57ee85c3d6cd728cf28479b07c2bd7f89c1f4a149988c5879b84f20f9089970",
       "anchors": [
         {
           "line": 297,
@@ -1868,7 +1868,7 @@
     },
     "hexface-thunar/ui/preferences.rs": {
       "path": "hexface-thunar/ui/preferences.rs",
-      "sha256": "67fb98cb8f86a04a72f3103e5d17ea12a13eb47eae900c906627204544786af2",
+      "sha256": "1b5de090760b8a94eb2cefd38aa6bac23421ff47a6a4acfc4d79f9a61440d88f",
       "anchors": [
         {
           "line": 34,
@@ -2238,10 +2238,10 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "30fa6c5b6a83dcab396e0380ca0f6ecc0bfad4bbc8481c4a421fbc317cc6dafb",
+      "sha256": "73085f7bd714fe483e8f657fa8deaa7715b28f70c3bf78eb763a4267aa68310f",
       "anchors": [
         {
-          "line": 821,
+          "line": 823,
           "text": "async fn sync_dialog_display(&self) -> Result<()> {"
         }
       ]
@@ -6894,7 +6894,7 @@
       "edge_cases": "Check menus, icons, selection and focus.",
       "status": "partial",
       "priority": "P0",
-      "rust_plan": "Both backends share geometry. Finish themed icon rendering, text measurement and focus across output changes.",
+      "rust_plan": "Both backends support keyboard navigation. Finish icon themes, text sizing and focus when switching outputs.",
       "rust_refs": [
         {
           "file": "hexface-thunar/ui/wayland.rs",
@@ -6903,10 +6903,23 @@
         {
           "file": "hexface-thunar/ui/x11.rs",
           "anchor": 3
+        },
+        {
+          "file": "hexface-thunar/ui/preferences.rs",
+          "anchor": 2
         }
       ],
       "acceptance": "Move between 100%, 125%, 150% and 200% outputs with long RTL labels. Check menus, icons, selection and focus.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-thunar/test_browser.py",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-thunar/test_browser.py",
+          "anchor": 1
+        }
+      ],
       "depends_on": [
         "TH42",
         "TH62",
@@ -6915,7 +6928,7 @@
       ],
       "contract_kind": "upstream-parity",
       "verification": "not-run",
-      "comment": "Both backends share geometry. Finish themed icon rendering, text measurement and focus across output changes."
+      "comment": "Both backends support keyboard navigation. Finish icon themes, text sizing and focus when switching outputs."
     },
     {
       "id": "TH92",

@@ -52,31 +52,31 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "30fa6c5b6a83dcab396e0380ca0f6ecc0bfad4bbc8481c4a421fbc317cc6dafb",
+      "sha256": "73085f7bd714fe483e8f657fa8deaa7715b28f70c3bf78eb763a4267aa68310f",
       "anchors": [
         {
           "text": "\"--notifications\" => role = \"notifications\",",
-          "line": 274
+          "line": 276
         },
         {
           "text": "let notifications = notifications::NotificationHost::new(role, activation)?;",
-          "line": 519
+          "line": 521
         },
         {
           "text": "self.notifications.redraw_color()?;",
-          "line": 846
+          "line": 848
         },
         {
           "text": "return Err(\"could not initialize the native X11 display\".into());",
-          "line": 467
+          "line": 469
         },
         {
           "text": "return notification_service::command(args.skip(1).collect());",
-          "line": 187
+          "line": 189
         },
         {
           "text": "&& (notification_service::signals::pending() || app.notifications.finished())",
-          "line": 684
+          "line": 686
         }
       ]
     },

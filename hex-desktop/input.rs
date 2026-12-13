@@ -67,6 +67,8 @@ pub enum Direction {
     Down,
     Home,
     End,
+    Next,
+    Previous,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Key {
@@ -315,6 +317,13 @@ impl Registry {
             return None;
         }
         let direction = match normalized {
+            0xff09 | 0xfe20 if mods & 4 == 0 => {
+                if mods & 1 != 0 || normalized == 0xfe20 {
+                    Direction::Previous
+                } else {
+                    Direction::Next
+                }
+            }
             0xff51 | 0xff96 => Direction::Left,
             0xff53 | 0xff98 => Direction::Right,
             0xff52 | 0xff97 => Direction::Up,

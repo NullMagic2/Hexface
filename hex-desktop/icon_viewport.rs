@@ -92,6 +92,19 @@ impl Viewport {
         let selected = state.clone();
         band.connect_draw(move |_, canvas| {
             let s = selected.borrow();
+            for (b, light) in s.selection.focus_dashes() {
+                let x = b.x - f64::from(s.offset[0]);
+                let y = b.y - f64::from(s.offset[1]);
+                canvas.fill_rectangle(
+                    crate::vector_render::VectorClipRect::new(x, y, x + b.width, y + b.height)?,
+                    crate::color::ProfiledColor::new(
+                        if light { [1.0; 3] } else { [0.06, 0.09, 0.19] },
+                        0.92,
+                        crate::color::RgbProfile::Srgb,
+                    )
+                    .expect("constant focus color"),
+                )?;
+            }
             if let Some(b) = s.selection.band() {
                 let x = b.x - f64::from(s.offset[0]);
                 let y = b.y - f64::from(s.offset[1]);

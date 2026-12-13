@@ -318,3 +318,30 @@ fn miniatures_have_rounded_corners_and_only_the_selected_one_has_an_accent_edge(
         assert_ne!(other.pixel(w / 2, 5), other.pixel(w / 2, h - 5));
     }
 }
+
+#[test]
+fn shell_keys_fill_only_unbound_slots_in_the_default_xfce_catalog() {
+    let mut values = BTreeMap::from([(
+        "/xfwm4/default/<Alt>F4".into(),
+        V::String("close_window_key".into()),
+    )]);
+    let normal = shortcuts(&values).unwrap();
+    assert!(
+        normal
+            .iter()
+            .any(|s| s.accelerator == "<Super>t" && s.action == WmAction::FocusPanel)
+    );
+    assert!(
+        normal
+            .iter()
+            .any(|s| s.accelerator == "<Super>d" && s.action == WmAction::ShowDesktop)
+    );
+    values.insert(
+        "/commands/custom/<Super>t".into(),
+        V::String("terminal".into()),
+    );
+    values.insert("/xfwm4/default/<Super>d".into(), V::String(String::new()));
+    assert_eq!(shortcuts(&values).unwrap().len(), 1);
+    values.insert("/xfwm4/custom/override".into(), V::Bool(true));
+    assert!(shortcuts(&values).unwrap().is_empty());
+}

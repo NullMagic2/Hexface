@@ -51,6 +51,8 @@ def main():
     status = home / 'status.json'
     tool = Path(sys.argv[1]).resolve()
     subprocess.run([tool, '--install','--prefix',prefix,'--config',config],check=True)
+    if '--power' in sys.argv:
+        subprocess.run([tool.with_name('hex-power-manager'), '--stage', prefix],check=True)
     manager = prefix / 'bin' / tool.name
     entry = home / 'data/wayland-sessions/hexface.desktop'
     assert '--start-wayland-session' in entry.read_text()
@@ -92,6 +94,14 @@ def main():
         guest = {**env, **{os.fsdecode(k):os.fsdecode(v) for k,v in (pair.split(b'=',1) for pair in child_env if b'=' in pair) if k in (b'WAYLAND_DISPLAY',b'SWAYSOCK',b'DBUS_SESSION_BUS_ADDRESS')}}
         endpoint=Path(guest['WAYLAND_DISPLAY'])
         assert endpoint.exists() and endpoint.parent.parent==runtime
+        if '--power' in sys.argv:
+            for role in ['org.xfce.PowerManager', 'org.freedesktop.PowerManagement', 'org.xfce.ScreenSaver']:
+                def owned_role():
+                    return b'(true,)' in subprocess.check_output(['/usr/bin/gdbus','call','--session',
+                        '--dest','org.freedesktop.DBus','--object-path','/org/freedesktop/DBus',
+                        '--method','org.freedesktop.DBus.NameHasOwner',role],env=guest)
+                until(owned_role,session)
+            print('Both managed power providers joined the private Wayland login',flush=True)
         def bar():
             output=subprocess.check_output([os.environ['HEXTK_SWAYMSG'],'-r','-t','get_bar_config'],env=guest)
             return json.loads(output)

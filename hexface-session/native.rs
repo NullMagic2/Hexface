@@ -315,6 +315,7 @@ pub struct ManagerService {
     activation: Option<Value>,
     supervision: Value,
     startup: Option<StartupExecutor>,
+    managed_power: bool,
     autostart: Option<AutostartInventory>,
     hooks: Option<AutostartRunner>,
     accessibility: Option<AccessibilityGate>,
@@ -400,6 +401,7 @@ impl ManagerService {
             activation: None,
             supervision: json!([]),
             startup: None,
+            managed_power: false,
             autostart: None,
             hooks: None,
             accessibility: None,
@@ -676,7 +678,21 @@ impl ManagerService {
         }
         if let Some(startup) = &mut self.startup {
             if startup.poll(Instant::now())? {
-                let inventory = startup.inventory()?;
+                let mut inventory = startup.inventory()?;
+                if self.managed_power {
+                    for entry in &mut inventory.entries {
+                        if matches!(
+                            entry.basename.as_str(),
+                            "xfce4-power-manager.desktop"
+                                | "xfce4-screensaver.desktop"
+                                | "hex-power-manager.desktop"
+                                | "hex-screensaver.desktop"
+                        ) {
+                            entry.eligible = false;
+                            entry.reason = "managed-power-provider".into();
+                        }
+                    }
+                }
                 if self.admission.config.features.autostart {
                     self.hooks.as_mut().unwrap().dispatch_inventory(
                         1,
@@ -2266,18 +2282,29 @@ impl ManagerService {
             let observation = self.observe_system(action)?;
             let _ = self.backend()?.sleep_signals(&observation.owner)?;
             self.coordinated_hooks(action.operation())?;
-            let locked = if decision.lock_before_sleep {
+            let mut native_locker = None;
+            let locked = if decision.lock_before_sleep
+                || (self.managed_power && self.admission.policy.power_lock()?)
+            {
                 let bus = self
                     .bus
                     .as_mut()
                     .ok_or_else(|| invalid("Session bus unavailable"))?;
-                lock_before_sleep(bus)?;
+                if self.managed_power || hex_power_management::manager::sleep::native_required(bus)?
+                {
+                    native_locker = Some(hex_power_management::manager::sleep::confirm_lock(bus)?);
+                } else {
+                    lock_before_sleep(bus)?;
+                }
                 true
             } else {
                 false
             };
             let fresh = self.authorize(action.operation(), false, None)?;
-            if fresh.lock_before_sleep && !locked {
+            if !locked
+                && (fresh.lock_before_sleep
+                    || (self.managed_power && self.admission.policy.power_lock()?))
+            {
                 return Err(io::Error::new(
                     io::ErrorKind::WouldBlock,
                     "Lock policy changed; retry sleep",
@@ -2294,6 +2321,14 @@ impl ManagerService {
                 .next_sleep
                 .checked_add(1)
                 .ok_or_else(|| invalid("Sleep generation exhausted"))?;
+            if let Some(id) = native_locker {
+                hex_power_management::manager::sleep::verify_lock(
+                    self.bus
+                        .as_mut()
+                        .ok_or_else(|| invalid("Session bus unavailable"))?,
+                    &id,
+                )?;
+            }
             self.backend()?.dispatch(&observation)?;
             self.sleep_progress = Some(SleepProgress {
                 generation: self.next_sleep,
@@ -4399,6 +4434,14 @@ pub fn command(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn st
     } else {
         environment.publish(service.bus.as_mut().unwrap())?
     });
+    let mut power = managed_prefix.as_deref().and_then(|prefix| {
+        hex_power_management::manager::deployment::Supervisor::open(prefix, &address)
+            .unwrap_or_else(|e| {
+                eprintln!("Keeping session autostart for power services: {e}");
+                None
+            })
+    });
+    service.managed_power = power.is_some();
     let mut children = SessionSupervisor::start(&service.admission.config.children, &environment)?;
     service.supervision = children.value();
     if service.admission.config.startup.enabled {
@@ -4409,6 +4452,16 @@ pub fn command(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn st
     println!("{}", service.status());
     let mut outcome = None;
     while deadline.is_none_or(|end| Instant::now() < end) {
+        if !service.ending() {
+            if let Some(roles) = &mut power {
+                roles.poll(|command| {
+                    environment.apply(command);
+                    command
+                        .env_remove("WAYLAND_DISPLAY")
+                        .env_remove("WAYLAND_SOCKET");
+                })
+            }
+        }
         service.set_bootstrap_alive(children.owned_alive());
         service.poll()?;
         service.process_end_dialog(deadline)?;
@@ -4432,6 +4485,7 @@ pub fn command(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn st
         }
         service.supervision = children.value();
     }
+    drop(power);
     drop(children);
     service.retire();
     outcome.map(runtime::status_result).unwrap_or(Ok(()))

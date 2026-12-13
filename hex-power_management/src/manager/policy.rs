@@ -5,6 +5,7 @@ use hexface_core::services::power::{self, Backend, Operation as Op, SystemCapabi
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Policy {
+    pub display: DisplayPolicy,
     pub threshold: u32,
     pub action: Option<Op>,
     pub notify: bool,
@@ -16,6 +17,12 @@ pub struct Policy {
 impl Default for Policy {
     fn default() -> Self {
         Self {
+            display: DisplayPolicy::read(&Profile {
+                owner: String::new(),
+                power: BTreeMap::new(),
+                screensaver: BTreeMap::new(),
+            })
+            .expect("valid built-in defaults"),
             threshold: 10,
             action: None,
             notify: true,
@@ -62,6 +69,7 @@ impl Policy {
             _ => return Err(XfconfError::Invalid("critical-power-action")),
         };
         Ok(Self {
+            display: DisplayPolicy::read(p)?,
             threshold,
             action,
             notify: boolean("general-notification", true)?,
@@ -130,53 +138,230 @@ pub fn capability(session: &mut Bus, system: Option<&mut Bus>, op: Op) -> (bool,
     let Some(auth) = system.and_then(|bus| authority(bus, op).ok()) else {
         return (false, false);
     };
+    if matches!(op, Op::Suspend | Op::Hibernate | Op::HybridSleep)
+        && auth.backend != Backend::Logind
+    {
+        return (false, false);
+    }
     let allowed = auth.capability.permits()
         && require(session, SESSION.service)
             .and_then(|id| permits(session, &id, op))
             .unwrap_or(false);
     (auth.capability != Cap::Unavailable, allowed)
 }
-pub fn dispatch(
-    session: &mut Bus,
-    system: &mut Bus,
-    op: Op,
-    guard: impl FnOnce(&mut Bus) -> io::Result<()>,
-) -> io::Result<()> {
-    let id = require(session, SESSION.service)?;
-    let first = authority(system, op)?;
-    if !first.capability.permits() || !permits(session, &id, op)? {
+pub fn dispatch(manager: &mut Manager, op: Op, cause: Cause) -> io::Result<()> {
+    let sleeping = matches!(op, Op::Suspend | Op::Hibernate | Op::HybridSleep);
+    if sleeping && manager.sleep.busy() {
+        return Err(other("sleep in progress"));
+    }
+    let id = require(&mut manager.session, SESSION.service)?;
+    let first = authority(
+        manager
+            .system
+            .as_mut()
+            .ok_or_else(|| other("no system bus"))?,
+        op,
+    )?;
+    if !first.capability.permits() || !permits(&mut manager.session, &id, op)? {
         return Err(io::Error::new(
             io::ErrorKind::PermissionDenied,
             "power action denied",
         ));
     }
-    guard(system)?;
-    let current = authority(system, op)?;
+    if sleeping && first.backend != Backend::Logind {
+        return Err(other("sleep observation unavailable"));
+    }
+    if sleeping || !matches!(cause, Cause::Request) {
+        manager.validate_cause(op, cause)?
+    }
+    let idle = matches!(cause, Cause::Idle);
+    if sleeping {
+        manager.check_queue(idle)?
+    }
+    let lock = manager.policy.lock;
+    let confirmed = if sleeping && (lock.power || lock.screensaver) {
+        Some(sleep::confirm_lock(&mut manager.session)?)
+    } else {
+        None
+    };
+    let current = authority(
+        manager
+            .system
+            .as_mut()
+            .ok_or_else(|| other("no system bus"))?,
+        op,
+    )?;
     if first.backend != current.backend
         || first.owner != current.owner
         || !current.capability.permits()
+        || !permits(&mut manager.session, &id, op)?
     {
         return Err(io::Error::new(
             io::ErrorKind::PermissionDenied,
             "power authority changed",
         ));
     }
-    check(session, SESSION.service, &id)?;
-    let args = if matches!(op, Op::Restart | Op::Shutdown) {
-        vec![B::Bool(true)]
+    if sleeping {
+        manager.validate_cause(op, cause)?;
+        if let Some(owner) = confirmed {
+            sleep::verify_lock(&mut manager.session, &owner)?
+        }
+        check(&mut manager.session, SESSION.service, &id)?;
+        check(
+            manager
+                .system
+                .as_mut()
+                .ok_or_else(|| other("system disconnected"))?,
+            input::LOGIN,
+            &first.owner,
+        )?;
+        manager.check_queue(idle)?;
+        if idle && !manager.controls.still_idle()? {
+            return Err(other("activity before sleep"));
+        }
     } else {
+        check(&mut manager.session, SESSION.service, &id)?;
+    }
+    let args = if sleeping {
         vec![]
+    } else {
+        vec![B::Bool(true)]
     };
     let result = call(
-        session,
+        &mut manager.session,
         &id,
         SESSION.path,
         SESSION.interface,
         method(op),
         args,
-    )?;
-    if !result.is_empty() {
+    );
+    if sleeping {
+        // Even when a reply is lost, competing calls queued during the
+        // blocking request must never become a second transition.
+        if result.is_ok() {
+            manager.sleep.accepted(first.owner);
+        }
+        manager.check_queue(false)?;
+    }
+    if !result?.is_empty() {
         return Err(invalid("unexpected action reply"));
     }
     Ok(())
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Timers {
+    pub inactivity: u32,
+    pub sleep_action: u32,
+    pub dim: u32,
+    pub percent: u32,
+    pub sleep: u32,
+    pub off: u32,
+    pub lid: u32,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DisplayPolicy {
+    pub source: [Timers; 2],
+    pub blank: u32,
+    pub dpms: bool,
+    pub suspend: bool,
+    pub minimum: Option<u32>,
+    pub steps: u32,
+    pub exponential: bool,
+    pub keys: bool,
+    pub popup: bool,
+    pub buttons: [u32; 4],
+    pub logind: [bool; 4],
+}
+impl DisplayPolicy {
+    fn read(p: &Profile) -> Result<Self, XfconfError> {
+        use XfconfValue as V;
+        let get = |key: &str| {
+            if key.starts_with('/') {
+                p.screensaver.get(key)
+            } else {
+                p.power.get(&format!("/xfce4-power-manager/{key}"))
+            }
+        };
+        let boolean = |key: &str, default| match get(key) {
+            None => Ok(default),
+            Some(V::Bool(v)) => Ok(*v),
+            _ => Err(XfconfError::TypeMismatch(key.into())),
+        };
+        let number = |key: &str, default, min, max| {
+            let v = match get(key) {
+                None => default,
+                Some(V::U32(v)) => *v,
+                Some(V::I32(v)) if *v >= 0 => *v as u32,
+                _ => return Err(XfconfError::TypeMismatch(key.into())),
+            };
+            if (min..=max).contains(&v) {
+                Ok(v)
+            } else {
+                Err(XfconfError::Invalid("display policy range"))
+            }
+        };
+        // Both backends use millisecond deadlines. Never wrap a long timeout
+        // into an immediate off request.
+        let minutes = |k: &str, d| number(k, d, 0, u32::MAX / 60000).map(|n| n * 60000);
+        let timers = |source: &str, dim, percent, sleep, off| -> Result<Timers, XfconfError> {
+            let seconds = number(&format!("brightness-on-{source}"), dim, 9, u32::MAX / 1000)?;
+            Ok(Timers {
+                inactivity: minutes(&format!("inactivity-on-{source}"), 0)?,
+                sleep_action: number(&format!("inactivity-sleep-mode-on-{source}"), 1, 0, 5)?,
+                dim: if seconds == 9 { 0 } else { seconds * 1000 },
+                percent: number(&format!("brightness-level-on-{source}"), percent, 1, 100)?,
+                sleep: minutes(&format!("dpms-on-{source}-sleep"), sleep)?,
+                off: minutes(&format!("dpms-on-{source}-off"), off)?,
+                lid: number(&format!("lid-action-on-{source}"), 3, 0, 6)?,
+            })
+        };
+        let button = |name: &str| number(&format!("{name}-button-action"), 0, 0, 5);
+        let minimum = match get("brightness-slider-min-level") {
+            None | Some(V::I32(-1)) => None,
+            _ => Some(number(
+                "brightness-slider-min-level",
+                0,
+                0,
+                i32::MAX as u32,
+            )?),
+        };
+        Ok(Self {
+            source: [
+                timers("ac", 9, 80, 10, 15)?,
+                timers("battery", 300, 20, 5, 10)?,
+            ],
+            blank: if boolean("/saver/enabled", true)?
+                && boolean("/saver/idle-activation/enabled", true)?
+            {
+                minutes("/saver/idle-activation/delay", 5)?
+            } else {
+                0
+            },
+            dpms: boolean("dpms-enabled", true)?,
+            suspend: match get("dpms-sleep-mode") {
+                None => false,
+                Some(V::String(s)) if s == "Standby" || s == "Suspend" => s == "Suspend",
+                _ => return Err(XfconfError::Invalid("dpms-sleep-mode")),
+            },
+            minimum,
+            steps: number("brightness-step-count", 10, 2, 100)?,
+            exponential: boolean("brightness-exponential", false)?,
+            keys: boolean("handle-brightness-keys", true)?,
+            popup: boolean("show-brightness-popup", true)?,
+            buttons: [
+                button("power")?,
+                button("sleep")?,
+                button("hibernate")?,
+                button("battery")?,
+            ],
+            logind: [
+                boolean("logind-handle-power-key", false)?,
+                boolean("logind-handle-suspend-key", false)?,
+                boolean("logind-handle-hibernate-key", false)?,
+                boolean("logind-handle-lid-switch", false)?,
+            ],
+        })
+    }
 }

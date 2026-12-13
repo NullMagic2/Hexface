@@ -110,6 +110,7 @@ pub struct PolicyDecision {
 }
 
 pub struct SessionPolicy {
+    address: String,
     channel: XfconfChannel,
     canonical: Option<XfconfChannel>,
     kiosk: KioskSource,
@@ -120,6 +121,11 @@ pub struct SessionPolicy {
 }
 
 impl SessionPolicy {
+    pub(super) fn power_lock(&self) -> io::Result<bool> {
+        let profile = hex_power_management::Profile::read(&self.address).map_err(other)?;
+        let prefs = profile.sleep_lock().map_err(other)?;
+        Ok(prefs.power || prefs.screensaver)
+    }
     pub(super) fn edit_preference(
         &mut self,
         path: &str,
@@ -207,6 +213,7 @@ impl SessionPolicy {
         let settings = SessionSettings::read(&mut channel)?;
         let permissions = kiosk.read()?;
         let mut policy = Self {
+            address: address.into(),
             channel,
             canonical,
             kiosk,

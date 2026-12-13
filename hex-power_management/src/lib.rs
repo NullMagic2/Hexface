@@ -1,6 +1,10 @@
 //! Shared configuration and opt-in power management for Hexface.
 //! Loading the library never starts services or changes policy.
 pub mod manager;
+pub(crate) use hextk::{toolkit_init, x11};
+#[allow(dead_code)]
+#[path = "../../apps/hexface/src/native_wire.rs"]
+mod native_wire;
 use hexface_core::config::{XfconfChannel, XfconfError, XfconfValue};
 use std::collections::BTreeMap;
 

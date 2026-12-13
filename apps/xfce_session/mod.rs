@@ -24,6 +24,8 @@ pub mod notification_settings;
 mod notifications;
 mod panel;
 mod plugins;
+#[path = "../../hex-power_management/ui/settings.rs"]
+pub mod power_settings;
 mod profiles;
 mod roles;
 #[path = "../display_scaling/settings.rs"]
@@ -63,6 +65,8 @@ fn matches_status_role(role: &str) -> bool {
             | "panel-profile"
             | "settings-manager"
             | "notification-settings"
+            | "power-settings"
+            | "saver-settings"
             | "display-settings"
             | "appearance-themes"
             | "accessibility-settings"
@@ -89,6 +93,9 @@ window, viewport { background-color: #f6f5f4; color: #202020; }
 .hextk-panel, .hextk-panel viewport { background-color: #edf1f7; color: #17202e; font-size: 14px; }
 .hextk-desktop, .hextk-desktop viewport, .hextk-desktop flowbox { background-color: #253b53; color: #ffffff; }
 button, entry, spinbutton { background-color: #ffffff; color: #202020; border: 1px solid #8f8f8f; padding: 4px; }
+scale#power-brightness trough { min-height: 12px; background-color: #d9dce6; border-radius: 6px; }
+scale#power-brightness highlight { background-color: #b92e76; border-radius: 6px; }
+scale#power-brightness slider { min-height: 20px; min-width: 20px; background-color: #482f72; border-radius: 10px; }
 .finder-item { background-color: #f6f5f4; border-color: #f6f5f4; color: #17202e; }
 .finder-item:hover { background-color: #dce9f9; border-color: #bfd1e6; }
 .finder-selected { background-color: #c4dcf6; color: #102440; border-color: #3584e4; }
@@ -187,6 +194,7 @@ fn run_host(
         role = "applications";
     }
     let mut notification_socket = 0;
+    let mut power_device = None;
     let mut activation = false;
     let mut install = false;
     let mut uninstall = false;
@@ -268,6 +276,11 @@ fn run_host(
             "--settings" => role = "settings",
             "--logout-dialog" => role = "logout",
             "--notification-settings" => role = "notification-settings",
+            "--power-settings" => role = "power-settings",
+            "--saver-settings" => role = "saver-settings",
+            "--device-id" | "--device" if role == "power-settings" => {
+                power_device = Some(arguments.next().ok_or("Missing device path")?)
+            }
             "--notification-socket" if role == "notification-settings" => {
                 notification_socket = arguments.next().ok_or("missing socket")?.parse::<u32>()?;
             }
@@ -538,6 +551,9 @@ fn run_host(
         "settings" => app.scaling()?,
         "logout" => app.logout_dialog()?,
         "notification-settings" => notification_settings::open(&app, notification_socket)?,
+        "power-settings" | "saver-settings" => {
+            power_settings::open(&app, role == "saver-settings", power_device)?
+        }
         "settings-manager" => app.settings_manager()?,
         "display-settings" => app.display_modes_dialog()?,
         "configuration-editor" => app.configuration_editor()?,

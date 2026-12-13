@@ -9077,6 +9077,20 @@ fn managed_manager_alias_holds_its_lease_and_capability_queries_do_not_take_it()
     managed
         .install(std::path::Path::new(PROGRAM), None)
         .unwrap();
+    // When the separate U06 service binaries have been built, exercise
+    // the real opt-in prefix and verify the manager owns their lifetime.
+    let power_bin = std::path::Path::new(PROGRAM).with_file_name("hex-power-manager");
+    let power_pair = power_bin.is_file() && power_bin.with_file_name("hex-screensaver").is_file();
+    if power_pair {
+        assert!(
+            Command::new(power_bin)
+                .arg("--stage")
+                .arg(&prefix)
+                .status()
+                .unwrap()
+                .success()
+        );
+    }
     let alias = prefix.join("bin/hexface-session-manager");
     let mut c = Command::new(&alias);
     c.env_clear();
@@ -9108,6 +9122,21 @@ fn managed_manager_alias_holds_its_lease_and_capability_queries_do_not_take_it()
     }
     assert!(managed.select_backend(SessionBackend::Native).is_err());
     assert!(managed.uninstall().is_err());
+    let roles = [
+        "org.xfce.ScreenSaver",
+        "org.xfce.PowerManager",
+        "org.freedesktop.PowerManagement",
+    ];
+    if power_pair {
+        while roles.iter().any(|role| bus.get_name_owner(role).is_err()) {
+            assert!(
+                Instant::now() < end,
+                "{}",
+                std::fs::read_to_string(f.directory.join("managed-alias.log")).unwrap()
+            );
+            std::thread::sleep(STEP);
+        }
+    }
     let before = manifest(&mut bus);
     assert!(before.runtime);
     let mut query = Command::new(alias);
@@ -9132,6 +9161,9 @@ fn managed_manager_alias_holds_its_lease_and_capability_queries_do_not_take_it()
             .runtime
     );
     assert!(child.0.wait().unwrap().success());
+    if power_pair {
+        assert!(roles.iter().all(|role| bus.get_name_owner(role).is_err()));
+    }
     managed.select_backend(SessionBackend::Retained).unwrap();
     managed.uninstall().unwrap();
 }

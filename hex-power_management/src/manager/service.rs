@@ -1,5 +1,5 @@
 //! Xfce, freedesktop PowerManagement and inhibition contracts.
-//! The read-only status interface is separate from the original wire API.
+//! Hexface controls are separate from the original wire API.
 use super::*;
 
 const STATUS: &str = "org.hexface.Power.Status";
@@ -32,7 +32,14 @@ const METHODS: [&[(&str, &str, &str)]; 4] = [
         ("HasInhibit", "", "b"),
         ("GetInhibitors", "", "as"),
     ],
-    &[("GetDevices", "", "aa{sv}"), ("GetPolicy", "", "a{sv}")],
+    &[
+        ("GetDevices", "", "aa{sv}"),
+        ("GetPolicy", "", "a{sv}"),
+        ("GetControls", "", "a{sv}"),
+        ("SetPresentation", "b", ""),
+        ("SetBrightness", "u", "i"),
+        ("StepBrightness", "s", "i"),
+    ],
 ];
 const SIGNALS: [&[&str]; 4] = [
     &[],
@@ -88,6 +95,9 @@ pub struct Inhibitors {
     entries: BTreeMap<u32, (String, String)>,
 }
 impl Inhibitors {
+    pub fn active(&self) -> bool {
+        !self.entries.is_empty()
+    }
     fn acquire(&mut self, sender: &str, app: &str) -> io::Result<u32> {
         if app.len() > 1024 || self.entries.len() >= 1024 {
             return Err(io::Error::other("inhibitor limit"));
@@ -137,17 +147,18 @@ impl Manager {
         let mut add = |key: &str, value: bool| {
             items.push(entry(key, text(if value { "TRUE" } else { "FALSE" })))
         };
-        // Physical key and backlight adapters are PM13 and PM23. Never claim
-        // an unmapped button or a brightness control that cannot be driven.
-        for key in [
-            "sleep-button",
+        for (name, value) in [
             "power-button",
+            "sleep-button",
             "hibernate-button",
             "battery-button",
-            "has-brightness",
-        ] {
-            add(key, false)
+        ]
+        .into_iter()
+        .zip(self.controls.buttons)
+        {
+            add(name, value)
         }
+        add("has-brightness", self.controls.lights.available());
         add("has-lid", self.inventory.lid);
         add(
             "has-battery",
@@ -178,6 +189,18 @@ impl Manager {
     fn status(&self) -> B {
         let p = &self.policy;
         fields([
+            (
+                "DisplayDevice",
+                self.inventory
+                    .display
+                    .as_ref()
+                    .map(Device::export)
+                    .unwrap_or_else(|| fields([])),
+            ),
+            (
+                "Profiles",
+                list("s", self.profiles.choices.iter().map(|s| text(s)).collect()),
+            ),
             ("Available", B::Bool(self.inventory.owner.is_some())),
             ("SettingsCurrent", B::Bool(self.valid)),
             ("OnBattery", B::Bool(self.inventory.battery)),
@@ -189,6 +212,8 @@ impl Manager {
             ),
             ("Notifications", B::Bool(p.notify)),
             ("Presentation", B::Bool(p.presentation)),
+            ("SleepPending", B::Bool(self.sleep.busy())),
+            ("ResumeCount", B::U64(self.sleep.resumes())),
             ("PowerLock", B::Bool(p.lock.power)),
             ("SaverLock", B::Bool(p.lock.screensaver)),
             (
@@ -238,11 +263,7 @@ impl Manager {
                         policy::capability(&mut self.session, self.system.as_mut(), op).1,
                     ))
                 } else {
-                    let bus = self
-                        .system
-                        .as_mut()
-                        .ok_or_else(|| io::Error::other("no system connection"))?;
-                    policy::dispatch(&mut self.session, bus, op, |_| Ok(()))?;
+                    policy::dispatch(self, op, Cause::Request)?;
                 }
             }
             (2, "Inhibit", [B::String(app), B::String(_)]) => {
@@ -275,6 +296,37 @@ impl Manager {
                     .map(Device::export)
                     .collect(),
             )),
+            (3, "SetPresentation", [B::Bool(value)]) => {
+                let mut channel = hexface_core::config::XfconfChannel::connect_address(
+                    &self.address,
+                    POWER.channel,
+                )
+                .map_err(other)?;
+                channel
+                    .set(
+                        "/xfce4-power-manager/presentation-mode",
+                        XfconfValue::Bool(*value),
+                    )
+                    .map_err(other)?;
+                self.configuration();
+                if !self.valid || self.policy.presentation != *value {
+                    return Err(other("presentation mode not applied"));
+                }
+            }
+            (3, "GetControls", []) => reply.push(self.controls.status()),
+            (3, "SetBrightness", [B::U32(level)]) => {
+                if !self.valid || !self.controls.active {
+                    return Err(other("inactive brightness policy"));
+                }
+                reply.push(B::I32(self.controls.lights.absolute(
+                    self.system.as_mut(),
+                    &self.policy.display,
+                    *level,
+                )?))
+            }
+            (3, "StepBrightness", [B::String(action)]) => {
+                reply.push(B::I32(self.step(action, false)?))
+            }
             (3, "GetPolicy", []) => reply.push(self.status()),
             _ => return Err(invalid("method arguments")),
         }

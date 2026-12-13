@@ -9305,7 +9305,7 @@
     },
     "hexface-Thunar/src/lib.rs": {
       "path": "hexface-Thunar/src/lib.rs",
-      "sha256": "6e5fdce9ad111a7d55ae40b435a53268cb2f40de4f38ab2e63dad6a75d5f6bbc",
+      "sha256": "dab5215bd0db60f70651d793d4e2e3824167a4d03564d1a090be975c495ff036",
       "anchors": [
         {
           "line": 26,
@@ -9329,7 +9329,7 @@
     },
     "hexface-Thunar/test_browser.py": {
       "path": "hexface-Thunar/test_browser.py",
-      "sha256": "2d50c51c2f519d8a26213ef09f686cc2c8fbe63923ca9d1f0053dc6426b789b0",
+      "sha256": "5034310adcb23ef9cb3034282130ee3224ba094f914dbaee2d8975635d351d01",
       "anchors": [
         {
           "line": 29,
@@ -9382,47 +9382,47 @@
     },
     "hexface-Thunar/ui/x11.rs": {
       "path": "hexface-Thunar/ui/x11.rs",
-      "sha256": "4031bcd3a764848a937edcb8a9778ec5b7274260d7241687b8609c00d7a593a5",
+      "sha256": "041bc11de8a9838ffa6e9fbc57d376a6b01f794c1154fc7ac62c850b86fe8840",
       "anchors": [
         {
-          "line": 256,
+          "line": 262,
           "text": "pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {"
         }
       ]
     },
     "hexface-Thunar/ui/mod.rs": {
       "path": "hexface-Thunar/ui/mod.rs",
-      "sha256": "8e6bb93cbba901b340c66715f070a25aff5779a88d2aca4117525dba6a89af44",
+      "sha256": "b813d153e3094738699e009788d9e1bff5cc0a2b152cc19cec3eefbbbdf7e6be",
       "anchors": [
         {
-          "line": 25,
-          "text": "pub fn command(mut args: impl Iterator<Item = OsString>) -> Result<()> {"
+          "line": 27,
+          "text": "pub fn command(args: impl Iterator<Item = OsString>) -> Result<()> {"
         }
       ]
     },
     "hexface-Thunar/ui/wayland.rs": {
       "path": "hexface-Thunar/ui/wayland.rs",
-      "sha256": "105f374e783450a4c38b430a7686d620e2b75f6fc8974ff15ddace3d535a4524",
+      "sha256": "462d72f5242bdf11912940eeb62608893a64216d80eef0af3cfb4ad898a11153",
       "anchors": [
         {
-          "line": 286,
+          "line": 302,
           "text": "pub(super) fn run(view: View, duration: Option<u64>, status: Option<PathBuf>) -> Result<()> {"
         }
       ]
     },
     "hexface-Thunar/src/workspace.rs": {
       "path": "hexface-Thunar/src/workspace.rs",
-      "sha256": "3f16f479d3de6c6a273b36202367d6d9db204a4260d308d9231ea78bd25176ce",
+      "sha256": "79fdd7f502c60c3aea2ca58e48b453ec06b05ed81615148f33717a2a30ed7c66",
       "anchors": [
         {
-          "line": 429,
+          "line": 453,
           "text": "pub fn split(&mut self) -> io::Result<()> {"
         }
       ]
     },
     "hexface-Thunar/src/view.rs": {
       "path": "hexface-Thunar/src/view.rs",
-      "sha256": "53bf45150cb0c4522e40dbf2b32380d9746a3a9e772ed7c1f6af577632195730",
+      "sha256": "7a6e5889f1b11d9f5c633b0efb7abf8372981ea8c0e20ba392aee6a461853b39",
       "anchors": [
         {
           "line": 163,
@@ -9442,7 +9442,7 @@
     },
     "hexface-Thunar/ui/scene.rs": {
       "path": "hexface-Thunar/ui/scene.rs",
-      "sha256": "604909aa9e95e0c83dbc587117a6a3334f0fe8e95230f96a3cd650d630993fea",
+      "sha256": "fe0f7fa9c1e17eea940d00c8516800036c791dd43c337160e885d4486077e90e",
       "anchors": [
         {
           "line": 37,
@@ -9476,38 +9476,38 @@
     },
     "hexface-Thunar/src/preview.rs": {
       "path": "hexface-Thunar/src/preview.rs",
-      "sha256": "6fc9219a22ffdc188d1068c878be2d45f64ce6953257bb693826bfc5fd3b7880",
+      "sha256": "7a987beacf056698afa02805dbc3a5c403bd26e9cecd201a98ebde8260b029e6",
       "anchors": [
         {
-          "line": 46,
+          "line": 70,
           "text": "pub fn decode(&self) -> Option<Arc<ImagePixels>> {"
         }
       ]
     },
     "hexface-Thunar/src/jobs.rs": {
       "path": "hexface-Thunar/src/jobs.rs",
-      "sha256": "ebb586b987c70d58d5440c77bc3196b9906a37c0dbae75fef0da23fe21f81564",
+      "sha256": "1203c80db798bd24d87b1f581e91a815a8761c9cf8c6ea8e020c8af43de74711",
       "anchors": [
         {
-          "line": 462,
+          "line": 464,
           "text": "fn transfer("
         },
         {
-          "line": 596,
+          "line": 598,
           "text": "fn replay(&mut self, undo: bool, c: &Control, out: &mut Outcome) {"
         },
         {
-          "line": 793,
+          "line": 795,
           "text": "Job::Paste(offer, dest, guards) => {"
         }
       ]
     },
     "hexface-Thunar/ui/files.rs": {
       "path": "hexface-Thunar/ui/files.rs",
-      "sha256": "05c0b3df90c38b3e45708eed416a2e7e33cc0eba13f09680ef4efffb50e173ef",
+      "sha256": "79cce5872248001e30691ece3ba8ea557a565baf2657848011ce711ad494d07b",
       "anchors": [
         {
-          "line": 795,
+          "line": 883,
           "text": "pub(super) fn poll_files(&mut self) -> io::Result<()> {"
         }
       ]
@@ -9573,6 +9573,90 @@
         {
           "line": 253,
           "text": "pub fn list(&self, stop: &AtomicBool) -> io::Result<(Vec<Trashed>, Vec<String>)> {"
+        }
+      ]
+    },
+    "hexface-Thunar/src/service.rs": {
+      "path": "hexface-Thunar/src/service.rs",
+      "sha256": "6c86804cdb02ffa0893892fefc44dd45c647062a18216f1ac0989588d4c092b4",
+      "anchors": [
+        {
+          "line": 362,
+          "text": "pub fn start(o: &Options, r: &Request, home: PathBuf) -> Result<Start> {"
+        }
+      ]
+    },
+    "hexface-Thunar/src/integration.rs": {
+      "path": "hexface-Thunar/src/integration.rs",
+      "sha256": "c898d098d6ab355adcef6b35794dbdbc0be30d0cfd8516e965d311c47df36fe2",
+      "anchors": [
+        {
+          "line": 163,
+          "text": "pub fn restore(dir: &Path) -> io::Result<Vec<Saved>> {"
+        }
+      ]
+    },
+    "hexface-Thunar/ui/preferences.rs": {
+      "path": "hexface-Thunar/ui/preferences.rs",
+      "sha256": "67fb98cb8f86a04a72f3103e5d17ea12a13eb47eae900c906627204544786af2",
+      "anchors": [
+        {
+          "line": 136,
+          "text": "pub(super) fn traverse(&mut self, key: &str, shift: bool) -> bool {"
+        }
+      ]
+    },
+    "hexface-Thunar/src/bulk.rs": {
+      "path": "hexface-Thunar/src/bulk.rs",
+      "sha256": "74b36e2331c822c2aa0b471742788d2ddb2db4edbc25bda9fedb9fe9f401bfe3",
+      "anchors": [
+        {
+          "line": 236,
+          "text": "pub(crate) fn execute("
+        }
+      ]
+    },
+    "hexface-Thunar/src/extensions.rs": {
+      "path": "hexface-Thunar/src/extensions.rs",
+      "sha256": "fdde9e27bf618b164ae22755f69ed4e820f41e6d847e3bd1000ab0a41909908d",
+      "anchors": [
+        {
+          "line": 209,
+          "text": "pub fn discover(dir: &Path) -> Self {"
+        }
+      ]
+    },
+    "hexface-Thunar/ui/extra.rs": {
+      "path": "hexface-Thunar/ui/extra.rs",
+      "sha256": "38523c593b132383a69cd21cc1de6bedf3c5231cf0d03eb6151ebc1336212e73",
+      "anchors": [
+        {
+          "line": 39,
+          "text": "fn actions(dir: &Path, items: &[Target]) -> (Providers, Vec<ActionDef>) {"
+        }
+      ]
+    },
+    "hexface-Thunar/tests/integration.rs": {
+      "path": "hexface-Thunar/tests/integration.rs",
+      "sha256": "367de822d312987910183f36cb13f06b36fa38f3bf10b431755113fbd3167bb6",
+      "anchors": [
+        {
+          "line": 165,
+          "text": "fn partial_recovery_and_cycles() {"
+        },
+        {
+          "line": 216,
+          "text": "fn provider_isolation() {"
+        }
+      ]
+    },
+    "hexface-Thunar/test_services.py": {
+      "path": "hexface-Thunar/test_services.py",
+      "sha256": "b5064fa06681f5fde5433ca9d887a5d18ee7893421a49af55c97efda78eb21b4",
+      "anchors": [
+        {
+          "line": 82,
+          "text": "def check(binary, root, children):"
         }
       ]
     }
@@ -19088,7 +19172,7 @@
       "edge_cases": "The preview leaves desktop defaults and mounted devices unchanged.",
       "status": "partial",
       "priority": "P1",
-      "rust_plan": "M01–M06 provide local file management and recovery. M07 adds desktop services, session restore and preferences.",
+      "rust_plan": "M01–M08 cover local files and desktop integration. M09 and M10 cover volumes, remote locations and removable media.",
       "rust_refs": [
         {
           "file": "hexface-Thunar/src/lib.rs",
@@ -19165,6 +19249,30 @@
         {
           "file": "hexface-Thunar/src/trash.rs",
           "anchor": 1
+        },
+        {
+          "file": "hexface-Thunar/src/service.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-Thunar/src/integration.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-Thunar/ui/preferences.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-Thunar/src/bulk.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-Thunar/src/extensions.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-Thunar/ui/extra.rs",
+          "anchor": 0
         }
       ],
       "acceptance": "Compare local browsing on both backends. Exercise jobs and removable devices against disposable fixtures.",
@@ -19212,6 +19320,18 @@
         {
           "file": "hexface-Thunar/tests/files.rs",
           "anchor": 5
+        },
+        {
+          "file": "hexface-Thunar/tests/integration.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-Thunar/tests/integration.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-Thunar/test_services.py",
+          "anchor": 0
         }
       ],
       "depends_on": [
@@ -19219,14 +19339,15 @@
       ],
       "contract_kind": "upstream-parity",
       "verification": "scoped-passed",
-      "comment": "Local file jobs, native clipboard transfers, in-window drag and drop, and Trash work on X11 and Wayland.",
+      "comment": "Thunar now supports desktop services, saved sessions, bulk rename and custom actions on X11 and Wayland.",
       "validation": {
-        "scope": "M01–M06 local file management, inter-client clipboard and Trash",
+        "scope": "M01–M08 local files, session services, bulk rename and declarative providers",
         "commands": [
           "cargo test --offline --locked -p hexface-thunar",
           "python3 -B hexface-Thunar/test_browser.py target/debug",
           "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- /usr/bin/python3 -B hexface-Thunar/test_browser.py target/debug --wayland",
-          "THUNAR_TEST_SECOND_FS=/dev/shm cargo test --offline --locked -p hexface-thunar --test files cross_volume_move -- --ignored --exact"
+          "THUNAR_TEST_SECOND_FS=/dev/shm cargo test --offline --locked -p hexface-thunar --test files cross_volume_move -- --ignored --exact",
+          "/usr/bin/python3 -B hexface-Thunar/test_services.py target/debug"
         ]
       }
     },
@@ -19254,7 +19375,7 @@
   ],
   "guidance": {
     "Implementation sequence": [
-      "1. Continue U07 with desktop and session integration. Track Wayland and plugin discovery in U08.",
+      "1. Continue U07 with volumes and remote locations. Track Wayland and plugin discovery in U08.",
       "2. Implement the Rust Wayland compositor and floating window manager in DP02–DP03. Reuse the existing snapping, scale and color policies in DP04–DP06.",
       "3. Move the panel, plugins and settings to native Wayland in DP07–DP08. Finish desktop consumers and session restore in DP09–DP10. Keep both login choices available.",
       "4. Integrate optional XWayland compatibility in XW01. Qualify X11, native Wayland and XWayland separately before promoting the Wayland login to the default."

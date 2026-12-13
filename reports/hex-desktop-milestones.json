@@ -1585,15 +1585,15 @@
     },
     "apps/hexface/Cargo.toml": {
       "path": "apps/hexface/Cargo.toml",
-      "sha256": "7b68a2f9688afa85d2d00c3b302683d6c4475946dd20fa5e325d4d2fe8b276ed",
+      "sha256": "7ddff351cab2661b61c20c41f558f93f9eb5c4ae6804daf1e1a692915aac69b1",
       "anchors": [
         {
           "text": "name = \"hex-desktop\"",
-          "line": 38
+          "line": 39
         },
         {
           "text": "[features]",
-          "line": 41
+          "line": 42
         }
       ]
     },
@@ -5766,11 +5766,11 @@
     },
     "tools/build_hexface.py": {
       "path": "tools/build_hexface.py",
-      "sha256": "f5bc0b6bd99d299f5dd590fb05c123f1c4b9f9ebd246f441d1e2e37ea6c32fc0",
+      "sha256": "8cdfaba57329fc4a1263dcf5715b6c80f7dc85a63bea429fc87d0465d49c2f17",
       "anchors": [
         {
           "text": "def prepare_sdk_cache",
-          "line": 44
+          "line": 45
         }
       ]
     },

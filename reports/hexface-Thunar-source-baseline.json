@@ -1,0 +1,5694 @@
+{
+  "schema_version": 1,
+  "review_date": "2026-12-13",
+  "component": "hexface-Thunar",
+  "overview_id": "U07",
+  "baseline": [
+    {
+      "id": "thunar",
+      "version": "4.20.7",
+      "directory": "thunar-4.20.7",
+      "root": "hexface-Thunar/upstream/thunar-4.20.7",
+      "archive": "reference/downloads/thunar-4.20.7.tar.bz2",
+      "archive_sha256": "e0dfbb732c3d7c9174d1c0216dd6177f1d4e9297e623dbced32efd3f3e8682e5",
+      "url": "https://archive.xfce.org/src/xfce/thunar/4.20/thunar-4.20.7.tar.bz2"
+    },
+    {
+      "id": "thunar-volman",
+      "version": "4.20.0",
+      "directory": "thunar-volman-4.20.0",
+      "root": "hexface-Thunar/upstream/thunar-volman-4.20.0",
+      "archive": "reference/downloads/thunar-volman-4.20.0.tar.bz2",
+      "archive_sha256": "b0dad852959b515b8fbfd1ed552e362340347d26d5246e7f1b973027131eb1da",
+      "url": "https://archive.xfce.org/src/xfce/thunar-volman/4.20/thunar-volman-4.20.0.tar.bz2"
+    }
+  ],
+  "archives": [
+    {
+      "package": "thunar",
+      "sha256_confirmed_by": "https://archive.xfce.org/src/xfce/thunar/4.20/thunar-4.20.7.tar.bz2?sha256",
+      "regular_files": 715
+    },
+    {
+      "package": "thunar-volman",
+      "sha256_confirmed_by": "https://archive.xfce.org/src/xfce/thunar-volman/4.20/thunar-volman-4.20.0.tar.bz2?sha256",
+      "regular_files": 225
+    }
+  ],
+  "total_regular_files": 940,
+  "configuration": "System libhextk-dev with offline Cargo source replacement",
+  "artifacts": [
+    "reports/hexface-Thunar-milestones.html",
+    "reports/hexface-Thunar-milestones.json"
+  ],
+  "implementation_credit_from_source_acquisition_or_testing": 0,
+  "current_implementation": {
+    "implemented": 6,
+    "partial": 0,
+    "gap": 54,
+    "implementation_percent": 10,
+    "source_commit": "90c674c9ef40c680f0379b2db4e0849108b21793"
+  },
+  "files": [
+    {
+      "package": "thunar",
+      "path": "ABOUT-NLS",
+      "size": 94012,
+      "sha256": "39004a6f74a9a482bb70af3d17ba0d3ac32964e666302160dc8e6590eb1a35b8"
+    },
+    {
+      "package": "thunar",
+      "path": "AUTHORS",
+      "size": 600,
+      "sha256": "044fdfe8cefb7a4714c3a08644b42e2fbb719b5faac94ec52d31faba37109119"
+    },
+    {
+      "package": "thunar",
+      "path": "COPYING",
+      "size": 18092,
+      "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+    },
+    {
+      "package": "thunar",
+      "path": "COPYING.LIB",
+      "size": 23242,
+      "sha256": "c12422b73b26686e48afb876dca33c939b31ed921b8045ed707fb364eff197a9"
+    },
+    {
+      "package": "thunar",
+      "path": "ChangeLog",
+      "size": 3528640,
+      "sha256": "902434a87d9a60b35cb3dfe0a257fa30fd2e2875f2e2d4cfde1118efd2eae3a9"
+    },
+    {
+      "package": "thunar",
+      "path": "FAQ",
+      "size": 4104,
+      "sha256": "082c1656c61b25f52e7d6fc7fc54fd06975cac4a993284b25752885404bef3f4"
+    },
+    {
+      "package": "thunar",
+      "path": "HACKING",
+      "size": 2481,
+      "sha256": "582a792f5a07a573b946ab7b49d29817336090f64820b646abc09469371193dc"
+    },
+    {
+      "package": "thunar",
+      "path": "INSTALL",
+      "size": 16629,
+      "sha256": "db48150febec9760e5a2f8ca9cd727d124cfe77f70312a8b95dfd218a724927b"
+    },
+    {
+      "package": "thunar",
+      "path": "Makefile.am",
+      "size": 3988,
+      "sha256": "b895ef945a44744696284f62da83d1531e9aa79da88ca234ff0e876d762e2b33"
+    },
+    {
+      "package": "thunar",
+      "path": "Makefile.in",
+      "size": 41628,
+      "sha256": "86dd1b444c6644f4bb237e7025bf371539ffeecba113fb0d75a627038c9f6c09"
+    },
+    {
+      "package": "thunar",
+      "path": "NEWS",
+      "size": 137019,
+      "sha256": "070d7261b8bb03d5cfbfc1c5b3da1f75529f153371678ccb1db0262df570fc76"
+    },
+    {
+      "package": "thunar",
+      "path": "README.md",
+      "size": 1918,
+      "sha256": "2362128c7d21279f194cecb5ba3e468a30549d4a9d1de6be58d3448b4ca950f1"
+    },
+    {
+      "package": "thunar",
+      "path": "THANKS",
+      "size": 5030,
+      "sha256": "921ee6e0cbfab25eb25b611445d89125820c2453e4751e3e62a6ad23e304c041"
+    },
+    {
+      "package": "thunar",
+      "path": "acinclude.m4",
+      "size": 4025,
+      "sha256": "0ff168685b929056387fdb9e599cc870187a6268873169f728bb67600d3ae7e5"
+    },
+    {
+      "package": "thunar",
+      "path": "aclocal.m4",
+      "size": 85553,
+      "sha256": "5d4f94b0d07ffece25040e5aa5c067f02b9b2b3bcab0a945a1253d5135a2ec81"
+    },
+    {
+      "package": "thunar",
+      "path": "compile",
+      "size": 7400,
+      "sha256": "c207b390aac6323062b982214a6c63448e53e6911107993abe96f35fe7a30a18"
+    },
+    {
+      "package": "thunar",
+      "path": "config.guess",
+      "size": 49482,
+      "sha256": "cf610daf8afdedbf2110abd79bdd4121d59080cab5ec46deaf67f97273bb6bda"
+    },
+    {
+      "package": "thunar",
+      "path": "config.h.in",
+      "size": 9315,
+      "sha256": "57e2e3b1a382ed398e791ad2a623fd93c8059f19b1fac866778dd39c84f35e96"
+    },
+    {
+      "package": "thunar",
+      "path": "config.rpath",
+      "size": 18574,
+      "sha256": "b522487f9c47661d321367d133f3d41247dd16d435f2d4b9c643dee95bf65eee"
+    },
+    {
+      "package": "thunar",
+      "path": "config.sub",
+      "size": 35406,
+      "sha256": "deb02c26f43b2ea64276c9ede77ec0f53d08e6256710f3c0a12275712085c348"
+    },
+    {
+      "package": "thunar",
+      "path": "configure",
+      "size": 779182,
+      "sha256": "405b430c2ff21fcb4c470a2bbad5c1ea7258614b4f8edaa5ed49b5f7ac07e1a9"
+    },
+    {
+      "package": "thunar",
+      "path": "configure.ac",
+      "size": 10988,
+      "sha256": "6785518a6d26b90d461cac291ec90f9642d16b80e6edc429244febdd5ab03407"
+    },
+    {
+      "package": "thunar",
+      "path": "depcomp",
+      "size": 23568,
+      "sha256": "e44b49f71b265788187993090027193a6cd2b4718f9aa7be34412f537bce6873"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/Makefile.am",
+      "size": 391,
+      "sha256": "4b283ad2fde1344b24eb1eadd42a606409083f824e55212befb712433e85785d"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/Makefile.in",
+      "size": 28239,
+      "sha256": "8556a3fef6f1b8ac387f384eaecbfd140345efd506c08c7583746b2d8e748935"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/README.gtkrc",
+      "size": 2720,
+      "sha256": "4f0ae6103b7db60c7829600238dd64441b6d4bb646be4b3ae7afb6857fc67a5d"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/Thunar.1",
+      "size": 3584,
+      "sha256": "42b6f011363682ed8808767444b40108b1790ba6f6bf9c4633422f2fc4dd6df6"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/Thunar.xml",
+      "size": 4786,
+      "sha256": "7ee70f4119d9dba167f960353eb8c395ce809c11ebb0eacd195bf500c0bca6f8"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/design/Makefile.am",
+      "size": 109,
+      "sha256": "1528561aec5c363f4dd2216829802e118b0694c398155d3e2bfe3ca991907586"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/design/Makefile.in",
+      "size": 17619,
+      "sha256": "33460a481b75908429bd10e86d58d2abfc875456a3c4a45b4c17fe5131d31214"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/design/mime.xmi",
+      "size": 124925,
+      "sha256": "5d11150199dd6de4888b643c166fca311fb8f1cafa23ac85f1c0951629a0b853"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/design/overview.xmi",
+      "size": 1002178,
+      "sha256": "e9c09e793530a1eadc331c093b6a07b5b980d18f0c5ea375c605faaf22aa6da4"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/papers/HackingOnThunar.odt",
+      "size": 16951,
+      "sha256": "08574ff112736ddefa5c80c30a9bab25c8c1ae46acc7ebe905301e066ba236a1"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/papers/Makefile.am",
+      "size": 98,
+      "sha256": "d5bea59d2a1f78c739a363b163b71fbc0a514ae9c3e0cd68ff107dae93153311"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/papers/Makefile.in",
+      "size": 17608,
+      "sha256": "dfb460912a587d414ef7ae0692fdcf3cfa315c79d4554dfe9ab7fceb088c29f6"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/Makefile.am",
+      "size": 100,
+      "sha256": "ecba35bbc70eeb264116aee6826a5a6b8b57b91a0b992d7475849708fd7d858b"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/Makefile.in",
+      "size": 23983,
+      "sha256": "5388e94240036c71cd4076c78d56d5eebd112155b23a56978e8000beff25d040"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/Makefile.am",
+      "size": 2160,
+      "sha256": "4fdf75b5fdd62c584fe516773671152d3eb2101e2d529474699722eb42cee64d"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/Makefile.in",
+      "size": 31411,
+      "sha256": "18335661b6820240705f2a041b72cc81f55692b606c5049666cc2b1d29b3b583"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarAbstractDialog.html",
+      "size": 3907,
+      "sha256": "2a55a6eb1534b65ecd46c352a264e7880a1b22448a03bb5185166d99efef6df0"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarAbstractIconView.html",
+      "size": 3553,
+      "sha256": "f4713e483c2c03cb5caea9b5bfd1d01591d3a88ede0bd06ef8aa928dc31d3516"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarActionManager.html",
+      "size": 55445,
+      "sha256": "fa2bab7713a094dd4ac252a8bfd91634357163360a8861287b94588701b70fa8"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarApplication.html",
+      "size": 79867,
+      "sha256": "4fe733f3f22c4747f01afe8bcf7a15dfb2791baddb70b2e0f5576f6d8bbd7cac"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarBrowser.html",
+      "size": 19127,
+      "sha256": "ea5c4cfc226396b9d6f8b1b9726d36e6200614295ae23c7e885204b43209a733"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarChooserButton.html",
+      "size": 7825,
+      "sha256": "a2b0a582f5a5d0692d3b7e1148e8a0d7e9c79e388d5f798239f393be5a01cb3e"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarChooserDialog.html",
+      "size": 8758,
+      "sha256": "395eee24838dfbe2e42513c16399216b89a37e466d86628cd6b5bb67c13e16e9"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarChooserModel.html",
+      "size": 13345,
+      "sha256": "3eb3db2d8cc2680d837c850007a0edc78949abd08b697086329c8b2626184775"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarClipboardManager.html",
+      "size": 20391,
+      "sha256": "742d832570a47972edbad6795295d37537d6f9a562f8f8fabdf79e3cd69855ae"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarColumnEditor.html",
+      "size": 5585,
+      "sha256": "d521bce6f007b4440694bae0a862ada3b23b82d8e70e04c062bc433fc271fb7d"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarColumnModel.html",
+      "size": 27962,
+      "sha256": "94e3bd852d487dad7f576020ed7df522235f12d07b235e23b5847d3a468912c4"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarCompactView.html",
+      "size": 3329,
+      "sha256": "ed86d60bc7f2bf0125cc217b257212a8dfad98acd4a106927904f51c2368e8ed"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarComponent.html",
+      "size": 9507,
+      "sha256": "e6b990214bc40246e7e022f9645772b7ed3863bee742542981f902f401f9d027"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarDBusService.html",
+      "size": 4003,
+      "sha256": "95e8d2e0b804c960bcf1cd75587bf1506d1df90e6bb11bd2f7f4fab4e58c536b"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarDeepCountJob.html",
+      "size": 7791,
+      "sha256": "5be6bf37822cfc0fc0393a62c45a6dbb173a2b8824087b6c7d05324561d91918"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarDetailsView.html",
+      "size": 10753,
+      "sha256": "3b18253e11a8f6bdae433ef058c94a24e1a9616d1acbb207a34c7f079e578cc3"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarDevice.html",
+      "size": 22193,
+      "sha256": "6077270c426fd5459823e765d40b7c6e33664266055edd01881b5c95925092a8"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarDeviceMonitor.html",
+      "size": 10807,
+      "sha256": "f228cf411afe196c6058b40af98a3e221a5338442d8d682f3945154b9bea0861"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarEmblemChooser.html",
+      "size": 5529,
+      "sha256": "427261a7a5944a4495e9dc57cbca4416ee004a8bc4ddbf9fea2c7c191a77161e"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarFile.html",
+      "size": 216107,
+      "sha256": "d22193880d9f3fa99427f70fcd89a8fcfae08c8bc4e7dad44803334f8086bc79"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarFolder.html",
+      "size": 25956,
+      "sha256": "928dca1cf901aa43eab645c761cadae6b05a4bf7e4a3d79ed277e064d43ad627"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarHistory.html",
+      "size": 14943,
+      "sha256": "4d2012489b82caf14a1b0b5066df3f9c1787922939acac3fd7c8d11e6edbcb60"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarIconFactory.html",
+      "size": 24049,
+      "sha256": "fde81a52d1937cc03a95f0d84bed319241231dce61951ebdab1da7911c726cf5"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarIconRenderer.html",
+      "size": 13067,
+      "sha256": "7118ed4fdb96c6c33dff59c54d5742371baae66b1d9f65e376b9cb808b9413db"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarIconView.html",
+      "size": 4591,
+      "sha256": "d2a12014bc946ef77084713b145ea4d5915879d6ac3e439f349040e50f52a94e"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarImage.html",
+      "size": 5730,
+      "sha256": "809fa729fd7ad341e4898098664dc2581200bd57f4805fd060f931f8ca2e1c20"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarJob.html",
+      "size": 35285,
+      "sha256": "5750a60796f32ae76bbf374248e0656c4e9ff1ef84ee106a8135efe10b375a2c"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarJobOperation.html",
+      "size": 22179,
+      "sha256": "b59ab27863f7aedadaa0919163aac9d67abc7383794bb0a555b7466d804465e2"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarJobOperationHistory.html",
+      "size": 21915,
+      "sha256": "52ebe7146ac620d568eed9762855b46d6369dfedef47646e7c2c1971f901f2e5"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarListModel.html",
+      "size": 4950,
+      "sha256": "ad402969cb322b7c8831f87ce758a9fba425a5f2e263e5ed285aacffcf2fb81f"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarLocationBar.html",
+      "size": 11814,
+      "sha256": "3a14246c4f41ecfcd2716ec3081c06a0cc8eba306a7a78d3203b7e46206154fb"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarLocationButton.html",
+      "size": 18616,
+      "sha256": "dda6de8674660795651dd1dffaf84f8d11c024d0c9a43ab8a6631d15df8b88b9"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarLocationButtons.html",
+      "size": 4393,
+      "sha256": "d46b2f3d6b3236f9b0868ddea795659a1f383a8472996b9adc7807483353ac05"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarLocationEntry.html",
+      "size": 13184,
+      "sha256": "4c548c29bcac1fea5f6e941af12369e4be61f9f08d82356f381a34bbc5a10b35"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarMenu.html",
+      "size": 17409,
+      "sha256": "c18b654215d21179553dc962e0a74a1772620b578172ee222fb7509aff995ed0"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarNavigator.html",
+      "size": 17392,
+      "sha256": "155d872bed66776da59c8e43ef70550a0c53827ca96b934341af3a8bb6097429"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarPathEntry.html",
+      "size": 14425,
+      "sha256": "2279771ea9798b553ae8902803cdfe12c9de7a54946fa99519c9320327d73eee"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarPermissionsChooser.html",
+      "size": 6433,
+      "sha256": "db107b5f9daa46c820d160f8919ebcd884bc11949c12e652d2ea878eedb0e42a"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarPreferences.html",
+      "size": 85948,
+      "sha256": "d61f98a3155503d790207da263aa48afa49017c5284c04a3fe723e1f55018d9c"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarPreferencesDialog.html",
+      "size": 5314,
+      "sha256": "cc8c1e40a8fe42f5ccc99608cee1139e3bf55d92a76cdc0f2954326c772b8d64"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarProgressDialog.html",
+      "size": 8445,
+      "sha256": "4263428021795ac3ae434051a8b93ba72349cbe7bc82ce05a8a69b03e2a44011"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarProgressView.html",
+      "size": 15248,
+      "sha256": "19076b22dd414b9724421279a24d3d673db8c59a8d633fc2f2cd466b1c37e48e"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarPropertiesDialog.html",
+      "size": 17061,
+      "sha256": "da5abc7c091eabd5638ac99448a34a5351919f61ff86f0fa481d893b47931834"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarRenamerDialog.html",
+      "size": 10676,
+      "sha256": "f3c7dfdfa637e049c19bb0f8411ededfffa47d6ec2902e44b114ea9c4df84078"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarRenamerModel.html",
+      "size": 28775,
+      "sha256": "aebf7252db03adb296dad45d143b20d8f9055ceb802de7b82c15e989aad53c57"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarRenamerProgress.html",
+      "size": 9804,
+      "sha256": "e65ffc460bb636cb5cd72491b472f61bfce3e8a9c38266a01e4846588086536e"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarSendtoModel.html",
+      "size": 7088,
+      "sha256": "42c03b23575d4359b4af4e981d6d339fd6d48c68fb69fb2e8ea4b38fc16ff272"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarSessionClient.html",
+      "size": 5043,
+      "sha256": "d4a5ecabda6809c2480ff423eb69ba0469b1ec8a70830336f0ba7e4091c635d7"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarShortcutsIconRenderer.html",
+      "size": 6851,
+      "sha256": "297c6841daaa59436837ba36c5061de745a1ad705b0872a626e0523bbe83bb74"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarShortcutsModel.html",
+      "size": 30495,
+      "sha256": "2857a866d82b05cafc282ec43e9784673482730221566e8c00f61068e2a240f9"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarShortcutsPane.html",
+      "size": 5408,
+      "sha256": "1b38304cda8477abf416e2872aa865c84e16fbb7345070f85fabde81d877b171"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarShortcutsView.html",
+      "size": 7583,
+      "sha256": "0a5dd5f975377e96384b6e21edb0462332fd76e839235a98cfd63363b7a2f3eb"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarSidePane.html",
+      "size": 7955,
+      "sha256": "2a9ab983cf16db3f50991e2c213d25624f9577e226dec51082f82ee9ad6a50be"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarSimpleJob.html",
+      "size": 11034,
+      "sha256": "081db6f6af77ce18b82f08491ea268374a04cced9f28890bf6c3f7f1a098a9d0"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarSizeLabel.html",
+      "size": 10523,
+      "sha256": "24263cf69c1d5e39e116055c2f804dfd76b05f297a1287129afe69d14d70f103"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarStandardView.html",
+      "size": 44522,
+      "sha256": "4d201018667db88be69e7e15124c34349269bd1e6f154e2909a889746162795c"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarStatusbar.html",
+      "size": 12674,
+      "sha256": "bb4357494b8ed77e5ac10f484e8fae53a58f2f4ec8b0bbe263f5167524294525"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarTransferJob.html",
+      "size": 11572,
+      "sha256": "4fe7ce1e428fe886fe1eceef20960665fe66da34c541fd3f0ec38e8cf3e793f5"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarTreeModel.html",
+      "size": 17717,
+      "sha256": "75c690c839e3b31b0a6889bd3767d9a373bcc6c62aaa5a66f32e0bfc2a748df5"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarTreePane.html",
+      "size": 2983,
+      "sha256": "18af5a8bc88a41bea98fc537bda321b5c8df641411d398f3ac9a59e75b7b3c0e"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarTreeView.html",
+      "size": 7792,
+      "sha256": "3ea336ea8ecacc0cdb2e5870b5f26f57c27b5e20b8b976fc76f241753b9e2673"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarUserManager.html",
+      "size": 22668,
+      "sha256": "cdbeb766072641f1f8dda873a5c311cd6d642767b5c9600fd8e7bde2e5d5cb4e"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarView.html",
+      "size": 26697,
+      "sha256": "a4601f807efb4a60878a0d581dfccf677df0eb22c8f6ab65cb39677bfdf9be4e"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ThunarWindow.html",
+      "size": 68844,
+      "sha256": "189a36e4894690f4e57a1a12259015b066fa6b323ab314462a6bde3a361338ea"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/annotation-glossary.html",
+      "size": 3127,
+      "sha256": "7d4d37633c4842e5983732c4aaa2d6b331e98549c5dac208ddc9dc703dcf1c5f"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ch01.html",
+      "size": 1998,
+      "sha256": "a2704bc72d124ecaca036ed41a1333d2472caf6ae1f25dce11eae6a9ef9da7fe"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ch02.html",
+      "size": 2131,
+      "sha256": "6355a59ebb8b5712d11031200014efe0caa8345c3220503daeba4298f44c3dc9"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ch03.html",
+      "size": 2687,
+      "sha256": "591eb196a83683b0a8a12533c6e3e7b2a680b24e7551042982b7570ab1c3c093"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ch04.html",
+      "size": 2191,
+      "sha256": "3a2a7c42e1daf223c5b75819d0fa81ab1a34362931755adb5828c6a8cde12f45"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ch05.html",
+      "size": 2725,
+      "sha256": "0891a70b064ef9bc0841a279e1c6816f459f2aa3aff20d36c6a82bd66d37c8e6"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ch06.html",
+      "size": 2258,
+      "sha256": "b009e5a3310fde5b1ec059e6bf337a29ac50e5c65245b561d248a5c9b58eb90e"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ch07.html",
+      "size": 2505,
+      "sha256": "815ecb6ee1db86b9845f173f15066a26f8e15bbc7018139cc9b98920aeeec0d3"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ch08.html",
+      "size": 2394,
+      "sha256": "54ac009c56b5683ba23754836f71d6a9616ba79d5d219738e1b4d314a1c5a0b6"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ch09.html",
+      "size": 2424,
+      "sha256": "cea87e31f3af84d7bcec499e0046538a3f09078879164a4626add8fe558310d6"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ch10.html",
+      "size": 1865,
+      "sha256": "9f093aa749cded87528fffff5aa8fe58c9abacdcf74b8df016e3ec4d1a0b6244"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ch11.html",
+      "size": 2460,
+      "sha256": "5df34b730c21887c6ba4f8bb8bc47954b83d0b7b1705b2ce650b7b6334c6c03f"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ch12.html",
+      "size": 2857,
+      "sha256": "4749a5a978a0c960bd2606e9f2ef397ed30cc09beb6be9e8968656c77cb4f7f9"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ch13.html",
+      "size": 2550,
+      "sha256": "e137cfefba10f4981659ef5982c6f2b635f04e5a0b8b77972938ae2111149d8b"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ch14.html",
+      "size": 2171,
+      "sha256": "cbb34e6d70337082d1d03c177c2d7e6a17174bf0b39fc2ab6f80dca0f4445f1e"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ch15.html",
+      "size": 1881,
+      "sha256": "0d162416069d7eb67ac5168c58ee30ae203f203f3380ab4a26fb5393b6efc608"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ch16.html",
+      "size": 2129,
+      "sha256": "ecc58beaac391cdd3274d52a630285fd1fc5753e3cec6c06d6631cfa44ae182e"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ch17.html",
+      "size": 2286,
+      "sha256": "5245c1e25be3251ab0a5c9ab64eda5210a6641cf963024311aa60e808a465970"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ch18.html",
+      "size": 2059,
+      "sha256": "2ee6a620e48469ae2e673d662de6a9982189fa941f5a9c41bf0e868be20aab3b"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/ch19.html",
+      "size": 2329,
+      "sha256": "ab7daabd8b1e20f43c462d204d482437cd5273f74a03c8ea015e9af03104001d"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/glib-gtk-extensions.html",
+      "size": 2581,
+      "sha256": "a23b98dcbed9d7947e143a83086c76daf85e6eabc6fce7c43bb33a855839012c"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/home.png",
+      "size": 169,
+      "sha256": "365c5ef67da48451eff89b0cf9e04da7ab0031028fc2f8b151ee4434769c8373"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/index.html",
+      "size": 15144,
+      "sha256": "ed2772a0d093e894a9626d75693e6d5822d48cdfe13710542e19f368ab6e6901"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/left-insensitive.png",
+      "size": 334,
+      "sha256": "84d814ec600554111a9f05345ad25997f7f6bbae76806112740687c329b062df"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/left.png",
+      "size": 185,
+      "sha256": "a19d0fec510121a6fcdda2462e7c112da1de3d8cac0b0f2eb64576ddcf78ddb2"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/right-insensitive.png",
+      "size": 233,
+      "sha256": "45c2f9b90f1be5824290ed5f5439ab629f4aae4a317a32da9a1f110bb97545e2"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/right.png",
+      "size": 184,
+      "sha256": "6803350256c4ce7aecda2cab4bce7653146c9efdb50dfd3b447b2cb3cf334418"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/style.css",
+      "size": 12089,
+      "sha256": "cc238cda34ebb62154917cd7afcd791677efbeb1f15e6388f4be4407dd67bf3a"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/thunar-objects.html",
+      "size": 5244,
+      "sha256": "0043b11ee2f1b5214a7846805eceaad12e86dc6773f99569aced3183b341df60"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/thunar-thunar-dialogs.html",
+      "size": 26381,
+      "sha256": "8ac840d498b006742689de2674771907ecd09e5c4c576fcff6c3df5a5c1d65ce"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/thunar-thunar-dnd.html",
+      "size": 8875,
+      "sha256": "e12804076fb30e37df988875ecf73c01d79aad21d9cdd76cf576331678cc9bf5"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/thunar-thunar-enum-types.html",
+      "size": 60750,
+      "sha256": "575790b2980013efb2a1a038250aa954b5e0cb57e8fc350ea4974ce3f078139e"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/thunar-thunar-gdk-extensions.html",
+      "size": 6501,
+      "sha256": "dc6240b9b327d3e89aae45f36d0db4c3edaea4df6e5a4658337c92ed7d14b39d"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/thunar-thunar-gio-extensions.html",
+      "size": 60378,
+      "sha256": "c10a91b5efcedab48198c4c5f2f1e87ec983708e19a3bde97f5feeb19fe1f100"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/thunar-thunar-gobject-extensions.html",
+      "size": 12813,
+      "sha256": "b27e758cab43a4b46bb5a4e6cd30f1c394eda1ac13a36f0ca26598e21dd87fc4"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/thunar-thunar-gtk-extensions.html",
+      "size": 21833,
+      "sha256": "4843a3030b36aaf604cfe87c49465794825cae1ed664d9fe416f94874c78c710"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/thunar-thunar-ice.html",
+      "size": 3361,
+      "sha256": "23b057b780784edf2db12021d19fa55dadf4b91c3959ee54355e05ce36768868"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/thunar-thunar-io-jobs-util.html",
+      "size": 9361,
+      "sha256": "f11393688efd93625b6420fe3bd1f176b95ad63c73cb4c12796767d975c99fa0"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/thunar-thunar-io-jobs.html",
+      "size": 25317,
+      "sha256": "a0e7d848e0817f1241b45821a1a85b9c36ba2f31d65a375bde70ed8837556fe6"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/thunar-thunar-io-scan-directory.html",
+      "size": 6812,
+      "sha256": "249f564537271076a8edff574a2454da038f70737d9915d43f489f85bf48e61c"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/thunar-thunar-notify.html",
+      "size": 7109,
+      "sha256": "826141810ea74e03ededcccab47a98969701bb57a3dc7f3f832b258813c2317f"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/thunar-thunar-pango-extensions.html",
+      "size": 10944,
+      "sha256": "0ff0e9f825b57ec21580716f65176f0d6bca0b729a0ccb6a6489b89300472a1f"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/thunar-thunar-renamer-pair.html",
+      "size": 16047,
+      "sha256": "8a95616a883f0f387346c6699c997f19ad7c544bee6977e5bab2f51b23d67ffc"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/thunar-thunar-util.html",
+      "size": 41587,
+      "sha256": "3884a169754e3d0d012fea45bc6d8fdfcf8f3566b7a2d15b705f24ce14ea0e97"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/thunar-view.html",
+      "size": 5017,
+      "sha256": "286c144553cc38cebd4100f6dc9bdd2b201225a0b1c91c0fc417441c81b5d1d5"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/thunar-widgets.html",
+      "size": 7469,
+      "sha256": "352fd1d26392fd173d1326848d736e9f5471e81dfa32e7a89667b86f2257489f"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/thunar.devhelp2",
+      "size": 186067,
+      "sha256": "23b0264f999de96f8017baf1b98d301c9c9c97dfbc29a9eed878e6bfd4c8be32"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/up-insensitive.png",
+      "size": 288,
+      "sha256": "438734dedd6d8106b04d94ac2a0c60b590278604845132a3544bea2c71aa7eee"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/html/up.png",
+      "size": 186,
+      "sha256": "4575f16ce1e8d3b20385eef97cd6ec94ed875c9670809cbba7a2a808683f2d29"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/thunar-docs.xml",
+      "size": 12400,
+      "sha256": "1978649cfebdfa14133bb3a148acd06174848eacd3804df77c851b694f60d329"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/thunar-overrides.txt",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/thunar-sections.txt",
+      "size": 46623,
+      "sha256": "f0596dafca76e16564b41d87c3f7297802e20334003301794a3463310f2b63cc"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/thunar.types",
+      "size": 2826,
+      "sha256": "f4d0a3bc00b754afcd6e6a86b39e3f1b5a604d3265cb177b712628dca1c0b84c"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunar/version.xml.in",
+      "size": 18,
+      "sha256": "d01b2d8492fe2579b14b18f82e4cf9b4ec359cd43624c72e9fefe6d0a4a2b5b7"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/Makefile.am",
+      "size": 1369,
+      "sha256": "2d0964298da7ea2d2afeb8bc834abf9b2a835105c221cf755a54f0855b3de1ed"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/Makefile.in",
+      "size": 30623,
+      "sha256": "63a7a395448f6ce2c6bddbccd988197375cb54209b56990a1ad21cee1db6d2c5"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/html/ThunarxFileInfo.html",
+      "size": 44579,
+      "sha256": "84a4179a015b6352e9735b34fa328255bc85ab7f6664d07a43fb084116341f34"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/html/ThunarxMenu.html",
+      "size": 10579,
+      "sha256": "236b2e72236be549059348c8d75c8fcb9046438c8018a927d94a8d2c31e19709"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/html/ThunarxMenuItem.html",
+      "size": 21498,
+      "sha256": "affdabee9291a29423444033497d58577f00a5eba62a331ae20ef6d6185363e3"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/html/ThunarxMenuProvider.html",
+      "size": 25398,
+      "sha256": "07c3d66d26df4567af74e5d3955e561be7fc33c3c8ae07acf274b1a332a61c8c"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/html/ThunarxPreferencesProvider.html",
+      "size": 11670,
+      "sha256": "0dbc9e2eceb9ffcd9d555a6f7fea115ae6d4caca3eb049ef8796f8afb3540b5d"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/html/ThunarxPropertyPage.html",
+      "size": 20739,
+      "sha256": "798c778d6ad6159574063148ef172bed484b853f4d70dc573cba3157ab345a18"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/html/ThunarxPropertyPageProvider.html",
+      "size": 15453,
+      "sha256": "61df9f827e5814f5bf266f220b62485e1777ff14654fef41a8626ee3621c409c"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/html/ThunarxProviderFactory.html",
+      "size": 9151,
+      "sha256": "03d27d6253e96e368b1ce820781e0d90fa5b8cb744c88a365cc5424943afba97"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/html/ThunarxProviderPlugin.html",
+      "size": 31307,
+      "sha256": "d02197935320e4e2ddb0dbe6e3ffc6bcda8092bf7b87ed215ea9eb32504d8882"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/html/ThunarxRenamer.html",
+      "size": 43583,
+      "sha256": "d137e8ec2d65f5b09713a8bf713ccd2af5e5ce597dc8f7c73c437163b61ccdc2"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/html/ThunarxRenamerProvider.html",
+      "size": 10572,
+      "sha256": "8b474fcfeee964909df0aabba320430e9353212d27ccb4e905b03c5515aeeb4c"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/html/abstraction.png",
+      "size": 5045,
+      "sha256": "ca860436711c5ac61fe405917515fb893de69acd6b65bf433437290f270435ca"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/html/annotation-glossary.html",
+      "size": 2672,
+      "sha256": "c63907cb1ded79f75c983b24f64dbf3732433c032a353f22ebe56eff8ca4b445"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/html/bulk-rename.png",
+      "size": 46677,
+      "sha256": "5bff44f0ce05e35ee15673e30c2ee27812e9d3a31ec1df35797869959080608a"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/html/home.png",
+      "size": 169,
+      "sha256": "365c5ef67da48451eff89b0cf9e04da7ab0031028fc2f8b151ee4434769c8373"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/html/index.html",
+      "size": 4557,
+      "sha256": "61df683a156eeb7567f2dee018a9963eeaed8d3fe71a320959222f1bc70522c9"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/html/ix01.html",
+      "size": 19832,
+      "sha256": "9dc2dfab90dc865d40413fea64ccb92fc5a3ed71c34f640c76e1b26ecd3f6816"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/html/left-insensitive.png",
+      "size": 334,
+      "sha256": "84d814ec600554111a9f05345ad25997f7f6bbae76806112740687c329b062df"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/html/left.png",
+      "size": 185,
+      "sha256": "a19d0fec510121a6fcdda2462e7c112da1de3d8cac0b0f2eb64576ddcf78ddb2"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/html/menu-provider.png",
+      "size": 11493,
+      "sha256": "e3d1d2db3fd5edc37dbed6cab6839f1bdfdd1cb21cff762b3b30cf92ba8ba601"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/html/right-insensitive.png",
+      "size": 233,
+      "sha256": "45c2f9b90f1be5824290ed5f5439ab629f4aae4a317a32da9a1f110bb97545e2"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/html/right.png",
+      "size": 184,
+      "sha256": "6803350256c4ce7aecda2cab4bce7653146c9efdb50dfd3b447b2cb3cf334418"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/html/say-hello.png",
+      "size": 38625,
+      "sha256": "189a66a061051a4f318dc49ead1b47a1c9e0e02d65fa7dc56c27c787a43e6d86"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/html/style.css",
+      "size": 12089,
+      "sha256": "cc238cda34ebb62154917cd7afcd791677efbeb1f15e6388f4be4407dd67bf3a"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/html/thunarx-Variables-and-functions-to-check-the-library-version.html",
+      "size": 13583,
+      "sha256": "8e673bb1f133b04f3f7c7ed4d782d16e45c18e4a44e4d7eb39ad2c3068b24c3e"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/html/thunarx-abstraction-layer.html",
+      "size": 4373,
+      "sha256": "a95382782b477f6a403a35063f19a62e21b8de253da20879c95f3cf54695dbb7"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/html/thunarx-fundamentals.html",
+      "size": 2105,
+      "sha256": "b8d4cfb09290fa2be6a125f45f11f4be3e482d87d5837cd4fcb37a853f50c171"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/html/thunarx-overview.html",
+      "size": 4594,
+      "sha256": "afdce9fb5503374a9fd51283f17926b9831f282baeb52f211b6faf3d137f4ed4"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/html/thunarx-providers.html",
+      "size": 3255,
+      "sha256": "c4b2e41c9ebba1a7297589f412d6855c7021b42310839a2b01cb3fb2e804ac7e"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/html/thunarx-using-extensions.html",
+      "size": 2004,
+      "sha256": "e8d53cc5c0a05db6dc456bcc7103d597a0fa469e8b4713fa0e8632b807fb640e"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/html/thunarx-writing-extensions-advanced-topics.html",
+      "size": 4614,
+      "sha256": "e7225c644f536222bc758a7a8c70d219d61cba1dcbda08e25f3bdff629f3bcdc"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/html/thunarx-writing-extensions-getting-started.html",
+      "size": 14271,
+      "sha256": "3b9f98e54dbef40f212bfe92c99374b18835f802f1d01ec5055aeb7cb55a62f1"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/html/thunarx-writing-extensions.html",
+      "size": 7374,
+      "sha256": "085b1a54900fc9edf5087092285e6868f39ae026ec6061a04a4faecede3bab97"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/html/thunarx.devhelp2",
+      "size": 19710,
+      "sha256": "d5a287a28d480d2e6f7d944334372991f61d2827e714bac9ee04fab9cdaa09a6"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/html/up-insensitive.png",
+      "size": 288,
+      "sha256": "438734dedd6d8106b04d94ac2a0c60b590278604845132a3544bea2c71aa7eee"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/html/up.png",
+      "size": 186,
+      "sha256": "4575f16ce1e8d3b20385eef97cd6ec94ed875c9670809cbba7a2a808683f2d29"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/images/abstraction.png",
+      "size": 5045,
+      "sha256": "ca860436711c5ac61fe405917515fb893de69acd6b65bf433437290f270435ca"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/images/bulk-rename.png",
+      "size": 46677,
+      "sha256": "5bff44f0ce05e35ee15673e30c2ee27812e9d3a31ec1df35797869959080608a"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/images/menu-provider.png",
+      "size": 11493,
+      "sha256": "e3d1d2db3fd5edc37dbed6cab6839f1bdfdd1cb21cff762b3b30cf92ba8ba601"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/images/say-hello.png",
+      "size": 38625,
+      "sha256": "189a66a061051a4f318dc49ead1b47a1c9e0e02d65fa7dc56c27c787a43e6d86"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/thunarx-docs.xml",
+      "size": 20390,
+      "sha256": "0562bd53c1be18f032604dfef75370a8ad38ca469eff545ecf13f0764776c851"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/thunarx-overrides.txt",
+      "size": 1,
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/thunarx-sections.txt",
+      "size": 6088,
+      "sha256": "25248c9325ff5358e6f6ea2f8b6bf327e0bbc275b71914728eeb228de8555b03"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/thunarx.types",
+      "size": 373,
+      "sha256": "b54777688ef684a04b323ebb22e9577e094fea98f729e34611b5715b023820ac"
+    },
+    {
+      "package": "thunar",
+      "path": "docs/reference/thunarx/version.xml.in",
+      "size": 18,
+      "sha256": "d01b2d8492fe2579b14b18f82e4cf9b4ec359cd43624c72e9fefe6d0a4a2b5b7"
+    },
+    {
+      "package": "thunar",
+      "path": "examples/Makefile.am",
+      "size": 201,
+      "sha256": "e29bccf40d06b165ea7c35d12b72e0397413eafb3ca321a56304ca5a9f6aa50c"
+    },
+    {
+      "package": "thunar",
+      "path": "examples/Makefile.in",
+      "size": 24059,
+      "sha256": "d8f4525d4560e10e01709d6ad47dc58b8d8a466ba06ea0e0f9c40c0fc190826d"
+    },
+    {
+      "package": "thunar",
+      "path": "examples/nautilus-bulk-rename.py",
+      "size": 2800,
+      "sha256": "7165863ce80950837542c8335955c685e734cdbdbb24b59e8351b947db048a4c"
+    },
+    {
+      "package": "thunar",
+      "path": "examples/tex-open-terminal/Makefile.am",
+      "size": 1121,
+      "sha256": "e74a2aafec861d3d82989cc82a8056e0e9856709c3c3872eb95b13b6f17bcca4"
+    },
+    {
+      "package": "thunar",
+      "path": "examples/tex-open-terminal/Makefile.in",
+      "size": 30370,
+      "sha256": "a6483f7c93bec5d37a02878f6d7fba73fab6d2f4f36710f9c76c667b7d6d448a"
+    },
+    {
+      "package": "thunar",
+      "path": "examples/tex-open-terminal/README.md",
+      "size": 1161,
+      "sha256": "5f777331e77d1d89720b3c12e848d520942f6e78fb0c4330668dede93a0953fe"
+    },
+    {
+      "package": "thunar",
+      "path": "examples/tex-open-terminal/tex-open-terminal-plugin.c",
+      "size": 2118,
+      "sha256": "3902bbec881d069def0b43b59bc4f5a5e774a43936168320e87de37161ee7bd4"
+    },
+    {
+      "package": "thunar",
+      "path": "examples/tex-open-terminal/tex-open-terminal.c",
+      "size": 5177,
+      "sha256": "afd08c5e4928aa895adc55c5d008f90f08a50a8b8d558f1182e0b885e6935e40"
+    },
+    {
+      "package": "thunar",
+      "path": "examples/tex-open-terminal/tex-open-terminal.h",
+      "size": 1860,
+      "sha256": "cb691ecbe62601e2fc45e8f6c38678008979202cd114d5d76fef0df8cb68a6f7"
+    },
+    {
+      "package": "thunar",
+      "path": "examples/thunar-file-manager.py",
+      "size": 2074,
+      "sha256": "d69b46ba30e63bb69efe913d70f111e08bb6c020c924c49667a7d53eeb55f088"
+    },
+    {
+      "package": "thunar",
+      "path": "examples/xfce-file-manager.py",
+      "size": 2606,
+      "sha256": "b3b898f8e94d036c97445996e0986ac3ededee0b630337453b64c98a132b2d0b"
+    },
+    {
+      "package": "thunar",
+      "path": "gtk-doc.make",
+      "size": 10803,
+      "sha256": "5bfcd24b45a72a29e35adc08a1b97cc64e1f8e0730586ed0cddd7ee552e41438"
+    },
+    {
+      "package": "thunar",
+      "path": "icons/128x128/Makefile.am",
+      "size": 185,
+      "sha256": "4fb36bc568399db031b535c61647974ba96f37e5b30871b66f30a2e35bbb734a"
+    },
+    {
+      "package": "thunar",
+      "path": "icons/128x128/Makefile.in",
+      "size": 19895,
+      "sha256": "45fa8780172113e0f44e8f659b7d9d8391160dc2ed295e71311b0f83e1c93974"
+    },
+    {
+      "package": "thunar",
+      "path": "icons/128x128/org.xfce.thunar.png",
+      "size": 6707,
+      "sha256": "5457ec42c3028d16c98a869b49b341190f8bbbb8be6d04a8151f470c30a2ddb8"
+    },
+    {
+      "package": "thunar",
+      "path": "icons/16x16/Makefile.am",
+      "size": 337,
+      "sha256": "fe5dc0096b1f4b5eaa8083a2485bbaf80d0fb974a4c34eb4faca8a0c4a0dd14e"
+    },
+    {
+      "package": "thunar",
+      "path": "icons/16x16/Makefile.in",
+      "size": 20921,
+      "sha256": "6ff64f9566505dcf0b73a61b00d62d5586915b89a49fdcdc1622dcdef3d51539"
+    },
+    {
+      "package": "thunar",
+      "path": "icons/16x16/org.xfce.thunar.png",
+      "size": 634,
+      "sha256": "c7ccc900ff32562d3b9900b57509f66f3cf4b9035986d2cb819fd6138d4cdfac"
+    },
+    {
+      "package": "thunar",
+      "path": "icons/16x16/stock_folder-copy.png",
+      "size": 505,
+      "sha256": "ea1f02f67f31fc8c073d4b87932b4a3884f463fab9c778fcb6cf6323b9a4f244"
+    },
+    {
+      "package": "thunar",
+      "path": "icons/16x16/stock_folder-move.png",
+      "size": 589,
+      "sha256": "834dac95f13521506f363be59ad6bcb791311af2037282c3df76f767d5bb6c68"
+    },
+    {
+      "package": "thunar",
+      "path": "icons/24x24/Makefile.am",
+      "size": 227,
+      "sha256": "46007eb9dddce8e4506f92aba8e766028657b16cee6517ec818ded0ca32d1fc7"
+    },
+    {
+      "package": "thunar",
+      "path": "icons/24x24/Makefile.in",
+      "size": 19931,
+      "sha256": "24871a2da508b28ba4cf692d90f0f506c9bcc2d389a24c0f2b230ae3c17101ee"
+    },
+    {
+      "package": "thunar",
+      "path": "icons/24x24/stock_folder-copy.png",
+      "size": 614,
+      "sha256": "83c7fd50605a04093290fceacda1854fbfc6f07aa8a30cbd5f4e13aa2a24e660"
+    },
+    {
+      "package": "thunar",
+      "path": "icons/24x24/stock_folder-move.png",
+      "size": 731,
+      "sha256": "5d09937597a32c49ab503f84503cb408dfc9a69202f7eb51112b1a40f1e131ef"
+    },
+    {
+      "package": "thunar",
+      "path": "icons/48x48/Makefile.am",
+      "size": 183,
+      "sha256": "6020f3c6de89b6359dc5d663ac623f3159195af4d057c5f5da93d7185d86de92"
+    },
+    {
+      "package": "thunar",
+      "path": "icons/48x48/Makefile.in",
+      "size": 19887,
+      "sha256": "4d960b0acfb508307600d10fcf40fecca16532b7552477b56f87d31fb28afbad"
+    },
+    {
+      "package": "thunar",
+      "path": "icons/48x48/org.xfce.thunar.png",
+      "size": 1965,
+      "sha256": "2b4c4b915cadaa14d5392d8d3ca911c74d80ba8aea5069479de8ef019c2fff6a"
+    },
+    {
+      "package": "thunar",
+      "path": "icons/Makefile.am",
+      "size": 592,
+      "sha256": "1111954b17d1ad7497649223db265c69a090dde38a33edbdee3e1d36b92a7190"
+    },
+    {
+      "package": "thunar",
+      "path": "icons/Makefile.in",
+      "size": 24549,
+      "sha256": "3fd711beeff69993cffec93ba8a6092adcb984063a25976996a0dde8cad1bc8e"
+    },
+    {
+      "package": "thunar",
+      "path": "icons/scalable/Makefile.am",
+      "size": 186,
+      "sha256": "2edfe0268f08565bb72d6aed7d262e3748468ea485fb4f99bd1a688c262ee0f5"
+    },
+    {
+      "package": "thunar",
+      "path": "icons/scalable/Makefile.in",
+      "size": 19899,
+      "sha256": "40729114827d8bc2408432b412bca92c14b504a60714aae16f692906eae66a0e"
+    },
+    {
+      "package": "thunar",
+      "path": "icons/scalable/org.xfce.thunar.svg",
+      "size": 43894,
+      "sha256": "f475521446244b0c30a39b04ddb8cc5cfed372507095abe9cad678823e9e5f39"
+    },
+    {
+      "package": "thunar",
+      "path": "install-sh",
+      "size": 15358,
+      "sha256": "3d7488bebd0cfc9b5c440c55d5b44f1c6e2e3d3e19894821bae4a27f9307f1d2"
+    },
+    {
+      "package": "thunar",
+      "path": "its/xfce.its",
+      "size": 352,
+      "sha256": "ce06194f8d400101d199d4923a59323431ce2c63093bfe8e9c35550439890e14"
+    },
+    {
+      "package": "thunar",
+      "path": "its/xfce.loc",
+      "size": 265,
+      "sha256": "10896829584eb190b4578ce083f66cbac12a544fcb3a8dd47f049b887dda647a"
+    },
+    {
+      "package": "thunar",
+      "path": "ltmain.sh",
+      "size": 333053,
+      "sha256": "579a1445e6a9a8b0809a44aa9f908387d4a43a2a440c9b84ea979f2b4f17816c"
+    },
+    {
+      "package": "thunar",
+      "path": "m4/gettext.m4",
+      "size": 15859,
+      "sha256": "05781043516ad3ce11ac9a0302dae8f2b82f0cde1c2f6711467bc24251dc5a17"
+    },
+    {
+      "package": "thunar",
+      "path": "m4/gtk-doc.m4",
+      "size": 4528,
+      "sha256": "3ce7986c17334d921aea336bd68b4e4b680784aa8833e49076796abfae6907e1"
+    },
+    {
+      "package": "thunar",
+      "path": "m4/iconv.m4",
+      "size": 9274,
+      "sha256": "ea7126a93d72d42024de92902b97595b3f298df0c102492e6e2048a60d7b23ae"
+    },
+    {
+      "package": "thunar",
+      "path": "m4/intlmacosx.m4",
+      "size": 2533,
+      "sha256": "c8a4436aa757d9eb81596b5300d0e165626b0fb0280c08f9cdb4c36f50d8262f"
+    },
+    {
+      "package": "thunar",
+      "path": "m4/introspection.m4",
+      "size": 3550,
+      "sha256": "a32bc0a317234914503a0e841da3f7ca770ee84c8126f3b353180bf16feb40e9"
+    },
+    {
+      "package": "thunar",
+      "path": "m4/lib-ld.m4",
+      "size": 3683,
+      "sha256": "bef6a690ec92c57c1d89d56f25a5644a8e08116dacaea7c8b4a8a519c23fa185"
+    },
+    {
+      "package": "thunar",
+      "path": "m4/lib-link.m4",
+      "size": 33059,
+      "sha256": "e4625bdea3e99a9cda6d8f914cb7e58bebfd5caa7475d2919344e6927e90ec9e"
+    },
+    {
+      "package": "thunar",
+      "path": "m4/lib-prefix.m4",
+      "size": 8466,
+      "sha256": "84e3d207d3380b82ac25a23e26dbea480bed7a66113409d230dc93293824a820"
+    },
+    {
+      "package": "thunar",
+      "path": "m4/libtool.m4",
+      "size": 308138,
+      "sha256": "38a99c1d5072c1e0e1f45da415d39143d529b1052b73a60477e1bd6badf7e99f"
+    },
+    {
+      "package": "thunar",
+      "path": "m4/ltoptions.m4",
+      "size": 14525,
+      "sha256": "f3d4ed0426501308028dd7690cf343cb280479d637a2ebee6c289ec2e708df3b"
+    },
+    {
+      "package": "thunar",
+      "path": "m4/ltsugar.m4",
+      "size": 4395,
+      "sha256": "0896f153a5a40546566028a4272642ae291532f3e65c25fcae950c8812b8c265"
+    },
+    {
+      "package": "thunar",
+      "path": "m4/ltversion.m4",
+      "size": 714,
+      "sha256": "2a6baf40b64f34234e0b76c7ff62b01a1f6bbf60089f4f74506b49f800ffaf9e"
+    },
+    {
+      "package": "thunar",
+      "path": "m4/lt~obsolete.m4",
+      "size": 6151,
+      "sha256": "8533006830e1ea9625fc5e4c060e653eedf9d5464a9b2f5f494244ee272e2e2f"
+    },
+    {
+      "package": "thunar",
+      "path": "m4/nls.m4",
+      "size": 1223,
+      "sha256": "6872d30fdef628a78aa715675b824ee76982f60b21713b3d64a17bf54b0dafe9"
+    },
+    {
+      "package": "thunar",
+      "path": "m4/po.m4",
+      "size": 18969,
+      "sha256": "abfd95d9a6eba788f8b816761b0312130218ac05c33cdf2788647345d9fe9e05"
+    },
+    {
+      "package": "thunar",
+      "path": "m4/progtest.m4",
+      "size": 3092,
+      "sha256": "d8666b6056cf0b428cc6a57e6decc7625afd0286bdbb3301b754da06fb941dc7"
+    },
+    {
+      "package": "thunar",
+      "path": "missing",
+      "size": 6878,
+      "sha256": "a9865db4f39574ff128c0312c367f070d20f81847817021ecce95fd70a610c9d"
+    },
+    {
+      "package": "thunar",
+      "path": "org.xfce.FileManager.service.in",
+      "size": 115,
+      "sha256": "baf05c707232125eb0ff5bec7816785d7d89f57e7c8ef1cb743e67d46928e6c8"
+    },
+    {
+      "package": "thunar",
+      "path": "org.xfce.Thunar.FileManager1.service.in",
+      "size": 124,
+      "sha256": "ed1e9cf949520ce4014d7d9c05e670ffea033299a2a75413112a56fa9fa42616"
+    },
+    {
+      "package": "thunar",
+      "path": "org.xfce.Thunar.service.in",
+      "size": 110,
+      "sha256": "867582d318557c9aae6a855cc31b260c4595d9ae80fc205603f9aa09aec06856"
+    },
+    {
+      "package": "thunar",
+      "path": "org.xfce.thunar.appdata.xml.in",
+      "size": 1483,
+      "sha256": "8d106131eb3ee15d4d9371df0950477bcc487a38d2634bcc1eca94100c541022"
+    },
+    {
+      "package": "thunar",
+      "path": "org.xfce.thunar.policy.in.in",
+      "size": 1287,
+      "sha256": "97e51a4bfd2073310f0e8e1ebed728eec441d47634f2f2cf179a0d678b7f23c1"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/Makefile.am",
+      "size": 568,
+      "sha256": "ff382abd8361d9a9be3aa79eb4959e508fba760737e3846e79f8451b15dcf6eb"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/Makefile.in",
+      "size": 24483,
+      "sha256": "add26699b70014115e90f305d6edc000e132f574a22b6f281c8aabef9de6a485"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-apr/Makefile.am",
+      "size": 1565,
+      "sha256": "c6e98065e734d9a91017309cedc43dd0e076fc75f1f288c8b5ddc20b83642033"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-apr/Makefile.in",
+      "size": 36829,
+      "sha256": "7287a623f0c73a49a22554325186fc4b7966ef4c3741b4ae1d865a501b788766"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-apr/README.md",
+      "size": 1394,
+      "sha256": "d59336d9a7bf82bc261bf803e20788edd35c41d960d1cfcce94670625f0b8d4c"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-apr/thunar-apr-abstract-page.c",
+      "size": 7402,
+      "sha256": "d2d406db3941ebc7b2640887377c05454813e3739738384d70795e7f6e48e6ea"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-apr/thunar-apr-abstract-page.h",
+      "size": 2573,
+      "sha256": "b0e49fd5c60205444605292c05747d28a2dc4924fcb5ee2e08427cff4d06c66f"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-apr/thunar-apr-desktop-page.c",
+      "size": 43439,
+      "sha256": "f0316a221ab4f4ce8ee754e2f94ab42ca11aca8f965dc7bf096a515b80cac284"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-apr/thunar-apr-desktop-page.h",
+      "size": 2022,
+      "sha256": "a0e8f642654b6523fc5a0b5afebdb04c636bd30354e58960748d813806a7540f"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-apr/thunar-apr-image-page.c",
+      "size": 11463,
+      "sha256": "0f0758ed71d1c391a9b51adc0d2033e3ae78a48b3660a54588d82c7afce4647e"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-apr/thunar-apr-image-page.h",
+      "size": 1974,
+      "sha256": "131eec11e50f4ecde087cd10431f1b2f2b5d6e26032bd100995659e3b73ef495"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-apr/thunar-apr-plugin.c",
+      "size": 2517,
+      "sha256": "4db5f851ae45ba4ca7664401a00394eb4dc92e198b0fae565ef0950bf3c27a39"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-apr/thunar-apr-private.c",
+      "size": 1337,
+      "sha256": "43b03e602bc7f47e2fd81eafcf63f15132365300a5b88f127e060462e3b2ae4a"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-apr/thunar-apr-private.h",
+      "size": 1034,
+      "sha256": "75106f512acae3093c4b5acf1d0617c1d21b6c1ad0eb3d598e039ca38a65c830"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-apr/thunar-apr-provider.c",
+      "size": 3992,
+      "sha256": "7a120313538a32370f3f4ecda5bd9718fdc7ee5590a2d80acbf2a757af8fccf9"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-apr/thunar-apr-provider.h",
+      "size": 1913,
+      "sha256": "58facfbc8b1557c016da7a0a659c2483a263dff02cd26e92453fd857e3ae0366"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-sbr/Makefile.am",
+      "size": 1630,
+      "sha256": "9daa113793842c76d98ecceeeda1752b6b83aa346ea054100b8103c09d41f267"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-sbr/Makefile.in",
+      "size": 42041,
+      "sha256": "907f6895f407f8ee0926e9bbd0abecd0378ceb64188a70de3a5a86e04a8a6e10"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-sbr/README.md",
+      "size": 1429,
+      "sha256": "b3cff362d8ed2ffabcf7caa4e12cad7dc6496398cec2b80f3019b7c2ad7aa165"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-sbr/thunar-sbr-case-renamer.c",
+      "size": 8956,
+      "sha256": "d2e279466bf1eab4a6abc54e3c91d117d8a4f1bdad97870ca544feaf255c66ce"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-sbr/thunar-sbr-case-renamer.h",
+      "size": 2329,
+      "sha256": "98e9e1751cb572c3dfa797e594612ff0fa30f5b91480a6e2cff6577ed7e019e9"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-sbr/thunar-sbr-date-renamer.c",
+      "size": 23812,
+      "sha256": "8fa8a94155b8f311d7561321ff53ee3eefcecdc541164772ee9f29e43c64ef3b"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-sbr/thunar-sbr-date-renamer.h",
+      "size": 3083,
+      "sha256": "5a35e0938cc9eb4813ea27a02cff2115480b975fcca8d1a281d0d51d1f9ff4b7"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-sbr/thunar-sbr-enum-types.c",
+      "size": 5879,
+      "sha256": "81c10199a52fa800edf475e6af1cd4fd17cb1b40ccf7ffc260ab737251ac23d9"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-sbr/thunar-sbr-enum-types.h",
+      "size": 4769,
+      "sha256": "e5c9191bdc4684e525ef92524121f4118278af538eed74059f56ff3485d37e79"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-sbr/thunar-sbr-insert-renamer.c",
+      "size": 18478,
+      "sha256": "ef557036bf53ec532dd6b5e67c16b267b9d2cbf002fcf0c8564ac6c2c10130c8"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-sbr/thunar-sbr-insert-renamer.h",
+      "size": 3140,
+      "sha256": "0863e211c449cbaec9546661789f31523e42f05b0101416fc6e6bcb34f783eb2"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-sbr/thunar-sbr-number-renamer.c",
+      "size": 22629,
+      "sha256": "0fc20c20efa106caa71658760daf8740ae6703faaa5a0c4767cabe4cfd485fe9"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-sbr/thunar-sbr-number-renamer.h",
+      "size": 3134,
+      "sha256": "adbee68126c748d04c144aaba8119c821d14fbc2e798ea328b0d1faaa0867c1d"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-sbr/thunar-sbr-plugin.c",
+      "size": 2920,
+      "sha256": "63db339644d2495c7a17f5f3438ebb34b2679ec53e86657077d96b7fcd80a33d"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-sbr/thunar-sbr-provider.c",
+      "size": 2790,
+      "sha256": "de6e2a52cdd7378820d8c865ba18723196b8d0061c2a4f5d9606f87570869840"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-sbr/thunar-sbr-provider.h",
+      "size": 1908,
+      "sha256": "ec10520b23aed76f1b4d1f8bb1d1e850641fafa5b13d062041e01a507688407f"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-sbr/thunar-sbr-remove-renamer.c",
+      "size": 21534,
+      "sha256": "74f6dbe21ad4bcf702dfaf07b75043a641b2e8a4c557d9fe1d9f0ff209cb3bba"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-sbr/thunar-sbr-remove-renamer.h",
+      "size": 3248,
+      "sha256": "4cdb9c6e526ce9bbd67d3f26b540fb41f7f5e2e7036c1151849429d748e6ca96"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-sbr/thunar-sbr-replace-renamer.c",
+      "size": 26866,
+      "sha256": "0edb931c40770c44c5741f5072312cac758466fb53eb4ec10cf69194c603d819"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-sbr/thunar-sbr-replace-renamer.h",
+      "size": 3219,
+      "sha256": "ae8767e7f23eba9a8b730b6468d38b4d8f37e66feef48d37984565477a38e76f"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-sendto-email/Makefile.am",
+      "size": 1243,
+      "sha256": "19d4392317a4105e408d2198ac5c4d06a27163361008a72405f55a38f439c668"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-sendto-email/Makefile.in",
+      "size": 31287,
+      "sha256": "1975394a51572deab5d9da420f338b430223b8db303b6c51d3d3850171f2ae18"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-sendto-email/README.md",
+      "size": 638,
+      "sha256": "231fa7c9949f710aaa76ba8b0e1a5901e77db1ade1efcd652053ab2e5cccc3d3"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-sendto-email/main.c",
+      "size": 21904,
+      "sha256": "ae3dec36c8acf6b77c8ea7655d1e55d31416307af7648f669a0191d6c6a8a304"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-sendto-email/thunar-sendto-email.desktop.in.in",
+      "size": 127,
+      "sha256": "9b675a8295ad028e04948be791f4e530c5bad17af589d7666b6399802542510b"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-tpa/Makefile.am",
+      "size": 1706,
+      "sha256": "1f185ba83bccc078796546525138354a6e9462a832ea166d2e35d2636a27bcf9"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-tpa/Makefile.in",
+      "size": 32010,
+      "sha256": "8397915cda5a0db1ba41d3688b60692c8f3d98c4e2f76b2d155b178d9aaae0ab"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-tpa/README.md",
+      "size": 1231,
+      "sha256": "711725bfb5adf27f79392a45dce98c1ea670ab3908daa5efd189706407f8bf9f"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-tpa/thunar-tpa-bindings.c",
+      "size": 66393,
+      "sha256": "a69527c2d87a5a70779e8dbb1327ced5c20de0c2359fdd7b1c8f104d27f71df2"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-tpa/thunar-tpa-bindings.h",
+      "size": 8789,
+      "sha256": "b78e4b6d0c0b5bccac555db88b08f89c572536cda2dda9ced40a5dd72b4cbd39"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-tpa/thunar-tpa-bindings.xml",
+      "size": 3661,
+      "sha256": "0c9f37b395e43f6ee71b75a0c9fa6909021219ba13dbb0e95e6faf8d656fd8f9"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-tpa/thunar-tpa.c",
+      "size": 19298,
+      "sha256": "efc841a86f408826ae7bd734b6924bece062ac07c5b4ad701bd2ac0a1b0b29b1"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-tpa/thunar-tpa.desktop.in",
+      "size": 182,
+      "sha256": "44b68be8de0d15ed8cb533680d0e80c16f1d9b927414a57c883bb80237998128"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-uca/Makefile.am",
+      "size": 2499,
+      "sha256": "21dd8f02fc1f7cba86e95a32253b242da199a667f63971645cf28ab9e5d20636"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-uca/Makefile.in",
+      "size": 41570,
+      "sha256": "0fdbd27274f7d23b910043027447b015696a4abf72c87869c2dfd2e87e02102a"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-uca/README.md",
+      "size": 1639,
+      "sha256": "61b29e3c02ebfa04067711fe7d407bce911f0ed99fdeae365e656bdf38e5f0f7"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-uca/thunar-uca-chooser.c",
+      "size": 15987,
+      "sha256": "6597a684636acaea1802ab855f9c6e4b0d7baa57d9025af6c2e8e7951c921175"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-uca/thunar-uca-chooser.h",
+      "size": 1884,
+      "sha256": "9721dcb1ffd509e589170939bded1becb7980400bbe87f5b5acf707db87b93ab"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-uca/thunar-uca-chooser.ui",
+      "size": 7325,
+      "sha256": "e7c2928c64515aed0151c19945c5e3571739f2c2b1572aa4e4c53ec82c48a5fa"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-uca/thunar-uca-context.c",
+      "size": 3392,
+      "sha256": "51d659fb83466b1715cd59336c6917f2181ccf967a495d3398115de1dd33dae3"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-uca/thunar-uca-context.h",
+      "size": 1441,
+      "sha256": "29d39b0c5de245435ccd690fbfb06c7327687ab5a2ee62c0a72c6be6558764b4"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-uca/thunar-uca-editor.c",
+      "size": 25465,
+      "sha256": "8f7a9ab6ac714a573880aaaf7bfeb839a7be1a4f53cf410cc88739705961e3a0"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-uca/thunar-uca-editor.h",
+      "size": 2191,
+      "sha256": "b46283b90727a5b669899073770191ed586928d4cd3a0a0b8f8a4692fc7189c9"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-uca/thunar-uca-editor.ui",
+      "size": 47181,
+      "sha256": "7473492ad42f637f3dfe3ae1efb05126c7ee63d8ce82c82f97b0edcf106a1de3"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-uca/thunar-uca-model.c",
+      "size": 52047,
+      "sha256": "72c0b2f600f1a0ce6375d7b59e22f5f6ea9781aaaa7403aff42e587fbd097d78"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-uca/thunar-uca-model.h",
+      "size": 4630,
+      "sha256": "c91c6978d4d935868366d725d810e9731aa545ea2d092bf462fa40b04a3ce2f2"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-uca/thunar-uca-plugin.c",
+      "size": 2478,
+      "sha256": "200147d64f37db17d2bbc95fa91acf8bea84d928caa38d5e949be60bd681c84f"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-uca/thunar-uca-private.c",
+      "size": 1337,
+      "sha256": "e0d60af44f1ea7afd8ef0a578f003cd6115b52ec36e1532a56c49582d6d10ac3"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-uca/thunar-uca-private.h",
+      "size": 1034,
+      "sha256": "231bd34af0e6166def418e6a9038aa6e5ddea47e799343e3cd66eb2725b99fbd"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-uca/thunar-uca-provider.c",
+      "size": 21953,
+      "sha256": "3028bb5d31fcf979ab2f4a384835d434b3a4b5a18f84af8f7675563888078a1b"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-uca/thunar-uca-provider.h",
+      "size": 1908,
+      "sha256": "cf5fa3473e0f1107d77c2698caf61be89895c1bcf0c4400e27cd39de1f0f8c22"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-uca/thunar-uca.gresource.c",
+      "size": 28169,
+      "sha256": "300dcf1fe0ab0866997b22dc19eaf6e212dd3bef4ce7a1bb2ea8f74cee7d052c"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-uca/thunar-uca.gresource.xml",
+      "size": 275,
+      "sha256": "2de0dc70b75a9aa6b7258510a19bf384805eab68416740d0e3c6d0b9965ea983"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-uca/uca.xml.in",
+      "size": 1302,
+      "sha256": "b35281d1c256d9ba1a829c613a826f082bdaa186712472fd8f748d81c36a7381"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-wallpaper/Makefile.am",
+      "size": 1251,
+      "sha256": "3bfe54d395e65c807772a405afd11fa6ef025f665512e52fc953b1d4d67a77d7"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-wallpaper/Makefile.in",
+      "size": 30706,
+      "sha256": "d75cf19224a6dba6d939a20c88a18d829f629904ffefd6599242d0d0c28b8f05"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-wallpaper/README.md",
+      "size": 312,
+      "sha256": "afd331b812d0f35efd19ad8eab385f2f075c4ce4cb48770c313d6ef221c65611"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-wallpaper/thunar-wallpaper-plugin.c",
+      "size": 2255,
+      "sha256": "614d393b8da34144ebe8e1cf531e439b979730e46b16179a3407e277f2b1f667"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-wallpaper/twp-provider.c",
+      "size": 12564,
+      "sha256": "bff9d0e915053d8d43022868b13b5d0b5c3342269859b0fe5074751c789fc989"
+    },
+    {
+      "package": "thunar",
+      "path": "plugins/thunar-wallpaper/twp-provider.h",
+      "size": 1771,
+      "sha256": "ee0a6cd79c2a3c416ffa1959a807b86a5e3005c5c82f24ed6d2c9d0437c87cdf"
+    },
+    {
+      "package": "thunar",
+      "path": "po/LINGUAS",
+      "size": 283,
+      "sha256": "97c1ca3c6063dea776053134717d3a3233b078622825bff2b10cc6f174f5e534"
+    },
+    {
+      "package": "thunar",
+      "path": "po/Makefile.in.in",
+      "size": 17577,
+      "sha256": "ed85e3a2a4ce7157180b40ffab00bd8a24b4891c9ffc3e3bc94cb161d62e744c"
+    },
+    {
+      "package": "thunar",
+      "path": "po/Makevars",
+      "size": 3790,
+      "sha256": "1e312a5cc548a2d4b89d804dd20dbf69ddf954976cd8943979d26b4e35ec1063"
+    },
+    {
+      "package": "thunar",
+      "path": "po/POTFILES.in",
+      "size": 3852,
+      "sha256": "85583ffd357d02c489d092276e66008a4d4a4c66fd7967b6ac59aab4b9d366ef"
+    },
+    {
+      "package": "thunar",
+      "path": "po/Rules-quot",
+      "size": 2203,
+      "sha256": "01b364b311c593a1a80c02fe2dd68cbeff7014515f4d54b3bf62dc74370a1790"
+    },
+    {
+      "package": "thunar",
+      "path": "po/am.gmo",
+      "size": 28960,
+      "sha256": "1701607143ac2a913afd90ca3ca49f7cd2e13a9ac5c14e040faa553b9890a9e7"
+    },
+    {
+      "package": "thunar",
+      "path": "po/am.po",
+      "size": 105925,
+      "sha256": "90e6df55faf991c4da1e29478595fe094ad71277810a10dfbe8fa1f0c5bd3b81"
+    },
+    {
+      "package": "thunar",
+      "path": "po/ar.gmo",
+      "size": 99567,
+      "sha256": "0447a22ea6c55e157f59de5d634789a2593c65602ede7cabce8e7faddccdfb55"
+    },
+    {
+      "package": "thunar",
+      "path": "po/ar.po",
+      "size": 169441,
+      "sha256": "bbafdacb5a096b1db0923fe272369338fe17e3239d3c11498df1c770acb63e24"
+    },
+    {
+      "package": "thunar",
+      "path": "po/ast.gmo",
+      "size": 96454,
+      "sha256": "056fb7aa791df87ec3c9ffa0d7023034544e35932e1c6f81ac050d50b0ea4fab"
+    },
+    {
+      "package": "thunar",
+      "path": "po/ast.po",
+      "size": 155853,
+      "sha256": "2b4656a70c1188e2eb01c627bf4dc3945553e85089e454e5ad0650b91983775a"
+    },
+    {
+      "package": "thunar",
+      "path": "po/be.gmo",
+      "size": 93353,
+      "sha256": "a6e8eb592d75847723a92b149c3a53eef56a602cc0771fcae7fc4623c8a64c69"
+    },
+    {
+      "package": "thunar",
+      "path": "po/be.po",
+      "size": 168870,
+      "sha256": "17fd723b82dbde2c77fa73ccae6bc631e7fc27cfa9009a6b7ec093b8b96ce2dc"
+    },
+    {
+      "package": "thunar",
+      "path": "po/bg.gmo",
+      "size": 135842,
+      "sha256": "54af34597db4f642d4cae690c5722aee2e4f5421415a6abdc92b3eea5d60c1e2"
+    },
+    {
+      "package": "thunar",
+      "path": "po/bg.po",
+      "size": 193101,
+      "sha256": "ed669f56b367c503dd3f8eac98ed80f4100ad9fb7141dd517030a3d8ee3f4d2f"
+    },
+    {
+      "package": "thunar",
+      "path": "po/bn.gmo",
+      "size": 82484,
+      "sha256": "310a0e06e94d6af6ef9f4ac4723c91c1562b8f5b3132b8ad3821559c2e9e1ef9"
+    },
+    {
+      "package": "thunar",
+      "path": "po/bn.po",
+      "size": 168485,
+      "sha256": "0b1c0f788c48e1f48335056a10aa992491f7c878efb6280cdc004c4d464df0c1"
+    },
+    {
+      "package": "thunar",
+      "path": "po/boldquot.sed",
+      "size": 217,
+      "sha256": "33234736a58f1610c73e1c8c08faf1b2ef1397d878dd7d2cbd888ca0f2da4ffc"
+    },
+    {
+      "package": "thunar",
+      "path": "po/ca.gmo",
+      "size": 103871,
+      "sha256": "7066c55e0fb1ad78bcc077ff7f17e3629fcd65f34318de223eaa129ccfd4543c"
+    },
+    {
+      "package": "thunar",
+      "path": "po/ca.po",
+      "size": 161142,
+      "sha256": "e720d895b4a5b6da67bc5f80782ede4cc7dd436812e0ebdee81ef2b4e4fa4cde"
+    },
+    {
+      "package": "thunar",
+      "path": "po/cs.gmo",
+      "size": 104983,
+      "sha256": "0940d2e1de45c891e7bf4c9f2c3aa943ffeab3897051f66b0dd5cb8a62d9a8ec"
+    },
+    {
+      "package": "thunar",
+      "path": "po/cs.po",
+      "size": 163246,
+      "sha256": "e7d1eb6e68e0b3d49a7c4ade20b189b982928b458ba9f88c6412539eb244ffb8"
+    },
+    {
+      "package": "thunar",
+      "path": "po/da.gmo",
+      "size": 97482,
+      "sha256": "25411de41f7f22ae7378af8e43d8358259ea953f31b9eb8852a1bd071899d5e4"
+    },
+    {
+      "package": "thunar",
+      "path": "po/da.po",
+      "size": 154716,
+      "sha256": "6d1a55ce41d3bc4f9529afebd2a29768b63c55eaf36fc74dd9606b02532d8313"
+    },
+    {
+      "package": "thunar",
+      "path": "po/de.gmo",
+      "size": 105723,
+      "sha256": "0270ae6795c847a7cce9e04d62517ef4ad63f572673125d3a0c1e414db1b6ed6"
+    },
+    {
+      "package": "thunar",
+      "path": "po/de.po",
+      "size": 163081,
+      "sha256": "cd36b16fd9534b873d6be227bff40ca0af3c99e51816f1f62f627de303831de5"
+    },
+    {
+      "package": "thunar",
+      "path": "po/el.gmo",
+      "size": 136287,
+      "sha256": "9bd7f1859af9c0d76ea0797555d32918dd77e8507ac591de6d70880e5158fb36"
+    },
+    {
+      "package": "thunar",
+      "path": "po/el.po",
+      "size": 193655,
+      "sha256": "06597b614e57ca4b925e6eab3855ea0fb1a6436cfcbc43d1079d2c0ce7f8bfc2"
+    },
+    {
+      "package": "thunar",
+      "path": "po/en@boldquot.header",
+      "size": 1337,
+      "sha256": "3b0b89aa6625c051e69cce1e341f973f62ca94aff62cbb36b4a452ce67eb261c"
+    },
+    {
+      "package": "thunar",
+      "path": "po/en@quot.header",
+      "size": 1203,
+      "sha256": "90e35325bf9b6b9562bd0882128ea4650b65c9389b35edf9ff534dc3a48e8bed"
+    },
+    {
+      "package": "thunar",
+      "path": "po/en_AU.gmo",
+      "size": 60064,
+      "sha256": "b1d1f952f57ee8f0de48a2192a8b3fd2de42957f9eef3741b3e75307bcebefcf"
+    },
+    {
+      "package": "thunar",
+      "path": "po/en_AU.po",
+      "size": 139362,
+      "sha256": "a3737a6260c2097fff4811d4538df0f8ae3c80f2cac5275af03ad41104eebac7"
+    },
+    {
+      "package": "thunar",
+      "path": "po/en_GB.gmo",
+      "size": 96097,
+      "sha256": "4e76a0fbab61da699c08691e6028657aabd85cc60b9c845068a372418a07cfa8"
+    },
+    {
+      "package": "thunar",
+      "path": "po/en_GB.po",
+      "size": 153352,
+      "sha256": "abfdcc5efee96acd82d737f3a8df0b228d00d57cebde953ca6328bff05b5e6c3"
+    },
+    {
+      "package": "thunar",
+      "path": "po/eo.gmo",
+      "size": 47720,
+      "sha256": "3f2da7b690098e633147fa08083e5e77d6734f36a3a584a34c7eedfe03003b30"
+    },
+    {
+      "package": "thunar",
+      "path": "po/eo.po",
+      "size": 135001,
+      "sha256": "a226f3a011e7a3599b2998bb13aff9ca5f7cede97c053f826fff612e2d12629a"
+    },
+    {
+      "package": "thunar",
+      "path": "po/es.gmo",
+      "size": 106504,
+      "sha256": "a433ade1fc06ac4e2cfcce73932364f7e48f7744f6aa2045734d84518c5df662"
+    },
+    {
+      "package": "thunar",
+      "path": "po/es.po",
+      "size": 164356,
+      "sha256": "f0a02ae36ecf27eb9f3da7fb7c6580021302d83663bed09cec7695c5cd71ce07"
+    },
+    {
+      "package": "thunar",
+      "path": "po/et.gmo",
+      "size": 97931,
+      "sha256": "7209bb825629214d46a40e50dd6722b75f90d151c129d66e6904a6cfa95c9616"
+    },
+    {
+      "package": "thunar",
+      "path": "po/et.po",
+      "size": 154983,
+      "sha256": "9af63740a11e11d49422a21d03ebc75452788cdf2ec9e2b75fe44bcc86cb2a65"
+    },
+    {
+      "package": "thunar",
+      "path": "po/eu.gmo",
+      "size": 78611,
+      "sha256": "47f9c840b5eb116c0ba2fcb82a7d1dc720f6f5a3b4d2a88297211f357fa3785e"
+    },
+    {
+      "package": "thunar",
+      "path": "po/eu.po",
+      "size": 148044,
+      "sha256": "03f39abbf3654e95913b4ca45cd1f25747e3508f9fdecf2bcb28ddd36922664d"
+    },
+    {
+      "package": "thunar",
+      "path": "po/fa_IR.gmo",
+      "size": 60636,
+      "sha256": "ad48ba77ca2635fba742e8dae764136bfcfe3b34dc2e5e396b82edb7f19f1932"
+    },
+    {
+      "package": "thunar",
+      "path": "po/fa_IR.po",
+      "size": 147103,
+      "sha256": "44f9c17918c4b50071295d0a5b0dfec320a9fbb811ff9eaa8316b0c720165742"
+    },
+    {
+      "package": "thunar",
+      "path": "po/fi.gmo",
+      "size": 85109,
+      "sha256": "eb4470f46cda7b7ba56ccbeac6e52668161633456e42bae0a81c4d3f07aead07"
+    },
+    {
+      "package": "thunar",
+      "path": "po/fi.po",
+      "size": 150414,
+      "sha256": "f8234e0323bb47a529994104d0e97a6e6921d4d274ce258baed0f83e763640bb"
+    },
+    {
+      "package": "thunar",
+      "path": "po/fr.gmo",
+      "size": 109340,
+      "sha256": "a1712d45ae01d3399bf4021ecf52474f0f7db5ccf9a65db414f78fecbfe1fd5e"
+    },
+    {
+      "package": "thunar",
+      "path": "po/fr.po",
+      "size": 167148,
+      "sha256": "aecb271381f8e4894cafa97abd1fd1adca6efbcd689ede3d649e1f7d59db4582"
+    },
+    {
+      "package": "thunar",
+      "path": "po/gl.gmo",
+      "size": 102820,
+      "sha256": "e6a7a4de5fe5f3e2983155cd69fac1e99ef43fde3b1656397119ec42b2901762"
+    },
+    {
+      "package": "thunar",
+      "path": "po/gl.po",
+      "size": 160207,
+      "sha256": "ddc1c7620b845ebcad2f3e52df669699c84a80311b7f8c9c81e1fa03f454d6d8"
+    },
+    {
+      "package": "thunar",
+      "path": "po/he.gmo",
+      "size": 113092,
+      "sha256": "ac323f391dddf544f51b73fcd49f2469198fe2cf5cc040dcc8d98f19e43b4d07"
+    },
+    {
+      "package": "thunar",
+      "path": "po/he.po",
+      "size": 170366,
+      "sha256": "efe8b4a5046d9b3144738e1d694d36492df1cf947b695ceb9cfa4fe410355209"
+    },
+    {
+      "package": "thunar",
+      "path": "po/hr.gmo",
+      "size": 61313,
+      "sha256": "6011cafe3c52f914e8974f0ee57bf52bc908ae92b6c67988faa391cd113efde2"
+    },
+    {
+      "package": "thunar",
+      "path": "po/hr.po",
+      "size": 141201,
+      "sha256": "074afa655a97c648816adc08f8359f4e7a6dd7f6708aec50f4a576153fb5bc69"
+    },
+    {
+      "package": "thunar",
+      "path": "po/hu.gmo",
+      "size": 103017,
+      "sha256": "e981553438a6972aa0d1adc41fd8f6bb78f3f741cbe752cfb5bfb0d3a345ee41"
+    },
+    {
+      "package": "thunar",
+      "path": "po/hu.po",
+      "size": 160366,
+      "sha256": "58340c480123637e913728f75d1a9499373489b709e2aa9e2bca7b4802824a9d"
+    },
+    {
+      "package": "thunar",
+      "path": "po/hy.gmo",
+      "size": 75836,
+      "sha256": "6e871b022f19d000de25385b2d0148c7fc15ca3ce39a633c5669604786e5c4e8"
+    },
+    {
+      "package": "thunar",
+      "path": "po/hy.po",
+      "size": 155308,
+      "sha256": "7a7865e4fb9fda5c290bba21919ed08a64871b0ae96b9c3de833233bc0f6bce4"
+    },
+    {
+      "package": "thunar",
+      "path": "po/hy_AM.gmo",
+      "size": 82702,
+      "sha256": "033a63ab322dfa4f1f52f18e7a26ee59eb8ac22ebb4b59bfa4473ef440fcb96d"
+    },
+    {
+      "package": "thunar",
+      "path": "po/hy_AM.po",
+      "size": 159202,
+      "sha256": "4e9c466b1129bebc764416bb52881f5d05da3e3a2cffe4542ba3ad465e58e818"
+    },
+    {
+      "package": "thunar",
+      "path": "po/hye.gmo",
+      "size": 79203,
+      "sha256": "7c1967a2f34bdded43f6b452c49310e790d3f38191a97f52bd49cfe86a287a00"
+    },
+    {
+      "package": "thunar",
+      "path": "po/hye.po",
+      "size": 157290,
+      "sha256": "54d58dad0aab0f37f97d079ae9d86d789c325517222547f2d8fc7036162d0a05"
+    },
+    {
+      "package": "thunar",
+      "path": "po/id.gmo",
+      "size": 97015,
+      "sha256": "be5e849356676d02cfb12025581ba6e50c6c5f3a776e325329011bd48b3422ef"
+    },
+    {
+      "package": "thunar",
+      "path": "po/id.po",
+      "size": 154040,
+      "sha256": "51d2acb462c5e8236880be925dda1bfc3ea3a969a2001ed2984687e54cb189ff"
+    },
+    {
+      "package": "thunar",
+      "path": "po/ie.gmo",
+      "size": 83284,
+      "sha256": "3925afa7a9d5ab392faff49f7efbdd585c53a5cf1c46d28b8289443796d0eb0a"
+    },
+    {
+      "package": "thunar",
+      "path": "po/ie.po",
+      "size": 148613,
+      "sha256": "5c9e30257146fd714f656f9305e4bbf135427c802a93d9c666339691d6b4c00c"
+    },
+    {
+      "package": "thunar",
+      "path": "po/insert-header.sin",
+      "size": 672,
+      "sha256": "73e650aeccc3ef0a7c2e1bbab934b0882b61f19569e96e4615d069dc50b6becd"
+    },
+    {
+      "package": "thunar",
+      "path": "po/is.gmo",
+      "size": 56790,
+      "sha256": "384c069e17a54d5f349469e9fd90620c74c44abf4f2193c20049bcc4f33818f0"
+    },
+    {
+      "package": "thunar",
+      "path": "po/is.po",
+      "size": 138314,
+      "sha256": "8449077f18aeea35d79e40c60e02f2381e163e0424b154042f94b33c40224782"
+    },
+    {
+      "package": "thunar",
+      "path": "po/it.gmo",
+      "size": 104291,
+      "sha256": "03936817ac9c240c52f7c90f5f0555deb27df24e58fead7e2e9dd7a56dc9ba2e"
+    },
+    {
+      "package": "thunar",
+      "path": "po/it.po",
+      "size": 162147,
+      "sha256": "a621871a554226f644f6398109320978b5a15d1246309a83c4faace5697c40a7"
+    },
+    {
+      "package": "thunar",
+      "path": "po/ja.gmo",
+      "size": 114387,
+      "sha256": "e8a87b74a3335b91e14c383c15caba57ececbfa3810d8f9e50448f962c50ab1e"
+    },
+    {
+      "package": "thunar",
+      "path": "po/ja.po",
+      "size": 170787,
+      "sha256": "b316b11d2d38df27cd72e8641f63f6a65b1557ac5cdab4e567ea201fabe4449c"
+    },
+    {
+      "package": "thunar",
+      "path": "po/ka.gmo",
+      "size": 81532,
+      "sha256": "067b356d81cc51c372a3a16e230045f067efeec63ad0ed66911063076dbb44c5"
+    },
+    {
+      "package": "thunar",
+      "path": "po/ka.po",
+      "size": 164621,
+      "sha256": "2724a3652847f7af9ccc943832fb99166bf8b658298a3c7bb7514190b5e9dd9b"
+    },
+    {
+      "package": "thunar",
+      "path": "po/kk.gmo",
+      "size": 128756,
+      "sha256": "fae71f574032acf22427332e3092d4c84cd7b3ecfc08739d106114fd1580159a"
+    },
+    {
+      "package": "thunar",
+      "path": "po/kk.po",
+      "size": 186078,
+      "sha256": "9ca6e8cbf814a73e4908b539920aec3f22a6c50322a9a02c4425b4e51f42c680"
+    },
+    {
+      "package": "thunar",
+      "path": "po/ko.gmo",
+      "size": 87751,
+      "sha256": "1a462db85f284c83560c0801a2bc19807af17a55e988ab26d31e3a146dac4d3c"
+    },
+    {
+      "package": "thunar",
+      "path": "po/ko.po",
+      "size": 151965,
+      "sha256": "549f9223bff1ea87bb28ae59d838e9506e715ab2dc1b331a5ad792140c19e591"
+    },
+    {
+      "package": "thunar",
+      "path": "po/lt.gmo",
+      "size": 67804,
+      "sha256": "183412c1b901840fddb572301330d3d2f68599e52f96859680a3742964220d1a"
+    },
+    {
+      "package": "thunar",
+      "path": "po/lt.po",
+      "size": 146501,
+      "sha256": "1b32c2c2a58f9f944cc51adee5ac56439834848123d38e647013778a65355556"
+    },
+    {
+      "package": "thunar",
+      "path": "po/lv.gmo",
+      "size": 50633,
+      "sha256": "0b1d8b2a672def4ec0ee64b3baf927c40d91c4503a5a8816c36c6763aa0983ba"
+    },
+    {
+      "package": "thunar",
+      "path": "po/lv.po",
+      "size": 137645,
+      "sha256": "7c7c10f633573fd4bf05c1b5d710a7a05d592d3a0e94d66f51b0bc0d356f9268"
+    },
+    {
+      "package": "thunar",
+      "path": "po/ms.gmo",
+      "size": 74129,
+      "sha256": "349138b8b8f41ed6f19ef9dffa54a12578c91693d5196629030db36ef2097404"
+    },
+    {
+      "package": "thunar",
+      "path": "po/ms.po",
+      "size": 144179,
+      "sha256": "e82b0c5318e4bdd874196ecd94b4d78971779cd8726962910e4f23c07939a916"
+    },
+    {
+      "package": "thunar",
+      "path": "po/nb.gmo",
+      "size": 96467,
+      "sha256": "9dda4ca41cae999e0933a8f27bf21a5ad484991402d1a224be398b2c93cc906d"
+    },
+    {
+      "package": "thunar",
+      "path": "po/nb.po",
+      "size": 153459,
+      "sha256": "9f5985b82a79ad6ae6b5b0248c217701bfe56145ae9e6b5e67cdc581b80ef884"
+    },
+    {
+      "package": "thunar",
+      "path": "po/nl.gmo",
+      "size": 102454,
+      "sha256": "3dbb1a73aa263f220e0873ff144b6b1d597d17215363829a0d3a88705cadc155"
+    },
+    {
+      "package": "thunar",
+      "path": "po/nl.po",
+      "size": 159665,
+      "sha256": "df322c159af38484a6efb4f37879376a4aff6e6e30c5266b7219d5a6a102cc9d"
+    },
+    {
+      "package": "thunar",
+      "path": "po/nn.gmo",
+      "size": 62629,
+      "sha256": "216a1d82597c6283a11d464a0077aefb6773e4b3411b77213a0a2dc25b970f6d"
+    },
+    {
+      "package": "thunar",
+      "path": "po/nn.po",
+      "size": 140312,
+      "sha256": "8304cac698899c320333ce5f516ce01c650a805c58aa7286ed2adb120e63f37f"
+    },
+    {
+      "package": "thunar",
+      "path": "po/oc.gmo",
+      "size": 105470,
+      "sha256": "b83d135d377ca1b733c0891a6e0e330c49cfe2059962677059e52b8aefc8f6ba"
+    },
+    {
+      "package": "thunar",
+      "path": "po/oc.po",
+      "size": 162685,
+      "sha256": "0251e15ac631a27027ed6d907d8f165fafaa48fd5261c9dbd88c1bda3b5b883f"
+    },
+    {
+      "package": "thunar",
+      "path": "po/pa.gmo",
+      "size": 43183,
+      "sha256": "2478df56fac31ff2d89618d3c805b115d21b39947e92dcbbda7d70136ba69d69"
+    },
+    {
+      "package": "thunar",
+      "path": "po/pa.po",
+      "size": 139196,
+      "sha256": "d34bb47e71c1d2f00ae413b3af8026371149f605c9f6ce1aa5b40426dbf3616d"
+    },
+    {
+      "package": "thunar",
+      "path": "po/pl.gmo",
+      "size": 103704,
+      "sha256": "51a4cbcb10f13d52af2ea3c4ea9fb38651992fd2eaeb75c909636ba293c749b9"
+    },
+    {
+      "package": "thunar",
+      "path": "po/pl.po",
+      "size": 161637,
+      "sha256": "408919b99be3ed857a98e9d38e73bc281d380c56485287fdea8326f221bff52a"
+    },
+    {
+      "package": "thunar",
+      "path": "po/pt.gmo",
+      "size": 103749,
+      "sha256": "f0b7d8057fe6847c288376a1933a234a0a4b216c55be1046ef08d931e7ebf550"
+    },
+    {
+      "package": "thunar",
+      "path": "po/pt.po",
+      "size": 161445,
+      "sha256": "46b98244b02dfb8a84fe41e62c3f0e4cb06a997ae1330bbb522ca6b105ec04a6"
+    },
+    {
+      "package": "thunar",
+      "path": "po/pt_BR.gmo",
+      "size": 104020,
+      "sha256": "ecbd3f2e1ce930e3da1e9cad047c3613d8b04854dbaf84a42ed3b3b78889e390"
+    },
+    {
+      "package": "thunar",
+      "path": "po/pt_BR.po",
+      "size": 161928,
+      "sha256": "192ea8867f6da758327b610a61c39357c4f9dd4918c825072e9f5391d1de8223"
+    },
+    {
+      "package": "thunar",
+      "path": "po/quot.sed",
+      "size": 153,
+      "sha256": "d19ab2cc69000c1206f1b8460952857f05d154158da8b89273ac2900a5c80ec0"
+    },
+    {
+      "package": "thunar",
+      "path": "po/remove-potcdate.sin",
+      "size": 432,
+      "sha256": "9a36cf3e93b6374521c81fa4f302350d3c04b95573f5570717284107689188e6"
+    },
+    {
+      "package": "thunar",
+      "path": "po/ro.gmo",
+      "size": 107619,
+      "sha256": "c1b763f9df059c6bb88050413255a0fced905f30c9589075f3e10ccc0fd83deb"
+    },
+    {
+      "package": "thunar",
+      "path": "po/ro.po",
+      "size": 165379,
+      "sha256": "d3fdf067566d50319b21e98fa508d519e4e027480ee9c9f1b27b983af492ce16"
+    },
+    {
+      "package": "thunar",
+      "path": "po/ru.gmo",
+      "size": 126989,
+      "sha256": "b2fd3eeada006fc8ac5298b681ca2b710e0a7f5cc07af318858b20fbb71b5113"
+    },
+    {
+      "package": "thunar",
+      "path": "po/ru.po",
+      "size": 186829,
+      "sha256": "bc5c97fe0fffb9ed7543fb47cae454bf1394ec93e1b850e3e38efbeda33d56f2"
+    },
+    {
+      "package": "thunar",
+      "path": "po/si.gmo",
+      "size": 3277,
+      "sha256": "b643c3ac85f38a5d3fce294806fc091fc5a23f6bde1d1cb9ad76d88108604908"
+    },
+    {
+      "package": "thunar",
+      "path": "po/si.po",
+      "size": 87433,
+      "sha256": "1b9c00442e726ae12c55ff0c997196d72f287c0b5f924f331b71c8f58412674e"
+    },
+    {
+      "package": "thunar",
+      "path": "po/sk.gmo",
+      "size": 77360,
+      "sha256": "725af78fb69dbde6b2a7e564d23b462c9d7ef89dbefc209f92c7cdef3e5e3968"
+    },
+    {
+      "package": "thunar",
+      "path": "po/sk.po",
+      "size": 149704,
+      "sha256": "a5534d771210cc24f27c110ea44df5dc69656d94d56a181eefd669140b886deb"
+    },
+    {
+      "package": "thunar",
+      "path": "po/sl.gmo",
+      "size": 96552,
+      "sha256": "4280c02ebc2973311a5aebfb93ee916e251d208b1d060dbb31df6032412b149b"
+    },
+    {
+      "package": "thunar",
+      "path": "po/sl.po",
+      "size": 156839,
+      "sha256": "7de3fa258517e2a1d4dbab2801fe701334e64db8818c3b14bd99ed4f97ce734a"
+    },
+    {
+      "package": "thunar",
+      "path": "po/sq.gmo",
+      "size": 104009,
+      "sha256": "f8fc6ced7a22b72f99ba120b51afab1daf065c9a56eb7c76b4e0d1d0f59f5517"
+    },
+    {
+      "package": "thunar",
+      "path": "po/sq.po",
+      "size": 161245,
+      "sha256": "cb82b1633ad8cf75005dc9e52b88d2a14254296915c537f94cd571bab116136f"
+    },
+    {
+      "package": "thunar",
+      "path": "po/sr.gmo",
+      "size": 130029,
+      "sha256": "d09657032e0b7d735ab0e703bd689245b831332929aefa00aefa4ac3cf25fe87"
+    },
+    {
+      "package": "thunar",
+      "path": "po/sr.po",
+      "size": 187590,
+      "sha256": "2d8341bfe15f0790869b4e486eb67b58c0f13cee8129c35eed2b8d65f3554456"
+    },
+    {
+      "package": "thunar",
+      "path": "po/stamp-po",
+      "size": 10,
+      "sha256": "2cd8ec3de6a07e1fd39676100db57ba62372e820c19812fee55899f65746e192"
+    },
+    {
+      "package": "thunar",
+      "path": "po/sv.gmo",
+      "size": 99325,
+      "sha256": "03c403b29b5c7dce8041a76750fe6c1432d5b99ff93d66f75849b9c4ff94a364"
+    },
+    {
+      "package": "thunar",
+      "path": "po/sv.po",
+      "size": 156692,
+      "sha256": "ebdb054ca2254f8c2a4f768ade0b5c632338d420f06b4015900e25a02300a297"
+    },
+    {
+      "package": "thunar",
+      "path": "po/te.gmo",
+      "size": 57111,
+      "sha256": "87a18b713c19ca5f8704e761829a067c7bea660518b75b06794469b59a9e4fd2"
+    },
+    {
+      "package": "thunar",
+      "path": "po/te.po",
+      "size": 150750,
+      "sha256": "97a33a3897b5a96ebb9a6f4851bcfa52789bf011ee59d3054424567bc16fa49b"
+    },
+    {
+      "package": "thunar",
+      "path": "po/th.gmo",
+      "size": 147677,
+      "sha256": "ba56c5d5002f34e023e20246da4c5d70a7f0001f3212f33b9587cdddcbc1bcff"
+    },
+    {
+      "package": "thunar",
+      "path": "po/th.po",
+      "size": 204295,
+      "sha256": "39347050d23c0792b072bcc170c8573606fe83a79f14155629b1a6255d910cd7"
+    },
+    {
+      "package": "thunar",
+      "path": "po/thunar.pot",
+      "size": 116944,
+      "sha256": "460071cc1510f2c9ff17d76a704326a423ee1ac05c380fb4094b7909bc1d3b07"
+    },
+    {
+      "package": "thunar",
+      "path": "po/tr.gmo",
+      "size": 100171,
+      "sha256": "dd6e805481df9095048ad174b05c6496c9f8471d574d3fc68290b19ed9d4c1a0"
+    },
+    {
+      "package": "thunar",
+      "path": "po/tr.po",
+      "size": 157800,
+      "sha256": "2333812b937ba51a639be950b6c21bcbbb0a6281a7a87b6c2300747a19928afb"
+    },
+    {
+      "package": "thunar",
+      "path": "po/ug.gmo",
+      "size": 65445,
+      "sha256": "a7effc9d2e81c7cea3faab014d5a8c82be7d753d87d99418de0fb4493f6f7c7d"
+    },
+    {
+      "package": "thunar",
+      "path": "po/ug.po",
+      "size": 151803,
+      "sha256": "d9f5b0ab4465ba6d57a8f77058645e195bf231ea1c93cd207fbea44ed9433643"
+    },
+    {
+      "package": "thunar",
+      "path": "po/uk.gmo",
+      "size": 84482,
+      "sha256": "84624b7cc9c9a7494bf2c83fd294beaf17422c98ab322eca924610e544a49d49"
+    },
+    {
+      "package": "thunar",
+      "path": "po/uk.po",
+      "size": 164237,
+      "sha256": "c4f14c7fc695a8dae87d313cc9881019dd5a08bfe503e642992ea05cd992b4ed"
+    },
+    {
+      "package": "thunar",
+      "path": "po/ur.gmo",
+      "size": 56594,
+      "sha256": "3ad4749ac60b32b44c14eb5ff76500110cd7c36ac92d15302b44ad95a2990b2b"
+    },
+    {
+      "package": "thunar",
+      "path": "po/ur.po",
+      "size": 143714,
+      "sha256": "9e002a2b824958a16bb99daf66d74a80563b34924257cd62e2b98fe75dc0c0a0"
+    },
+    {
+      "package": "thunar",
+      "path": "po/ur_PK.gmo",
+      "size": 56611,
+      "sha256": "f289ae3d3705e45569a0f245245b35f89684ab33966569fe99e351a92b16d996"
+    },
+    {
+      "package": "thunar",
+      "path": "po/ur_PK.po",
+      "size": 143731,
+      "sha256": "d8af75b624efb5d703239b5812b606ef0cd7886db6dbe7bd36d84b35f3be868f"
+    },
+    {
+      "package": "thunar",
+      "path": "po/vec.gmo",
+      "size": 85711,
+      "sha256": "138b5b6ce2211b20e6c970b61713d6f242f4fd5244dd23b9354ae4dba3ea14ca"
+    },
+    {
+      "package": "thunar",
+      "path": "po/vec.po",
+      "size": 151552,
+      "sha256": "b0f7dbbcd8d4e192003dee4db812fb411f61082487efffae84d7617070ab1726"
+    },
+    {
+      "package": "thunar",
+      "path": "po/vi.gmo",
+      "size": 103928,
+      "sha256": "875682709045ed0f28c8d3579d78e17c6507f29445c8ca5c5ea6c63e23271683"
+    },
+    {
+      "package": "thunar",
+      "path": "po/vi.po",
+      "size": 160682,
+      "sha256": "d79bbc03f74e6b24c30e6f62b10176b71e79c2825bdc0cec69cbb099007a82ce"
+    },
+    {
+      "package": "thunar",
+      "path": "po/zh_CN.gmo",
+      "size": 93180,
+      "sha256": "39b034c5f1f6c45bb0d458eaab8b89ef34ca1d6dcacc5d386e3bf7f1dbf6b941"
+    },
+    {
+      "package": "thunar",
+      "path": "po/zh_CN.po",
+      "size": 149581,
+      "sha256": "bd91c3f7f8d032e4697e9e49780a62f185844e44cd63f63ab30d08f4d35e0f24"
+    },
+    {
+      "package": "thunar",
+      "path": "po/zh_HK.gmo",
+      "size": 53084,
+      "sha256": "3a1344a6b35cc30cca0c9b5a1f4fe7b53404641f3891979edd051f54c8349b6a"
+    },
+    {
+      "package": "thunar",
+      "path": "po/zh_HK.po",
+      "size": 134808,
+      "sha256": "1034277d6e0c059f80fc636c62224aaa2c4b512eb0f25c113c96516eb1ed607f"
+    },
+    {
+      "package": "thunar",
+      "path": "po/zh_TW.gmo",
+      "size": 94012,
+      "sha256": "bf6bc0e4552efc4e0084224db60fa2040cefb4bccc3f63a5c8213d221595d141"
+    },
+    {
+      "package": "thunar",
+      "path": "po/zh_TW.po",
+      "size": 150186,
+      "sha256": "a98b8a0a11407c2f0586552e49c35e2754da92f5cddc3dde77417ff197d92733"
+    },
+    {
+      "package": "thunar",
+      "path": "test-driver",
+      "size": 4879,
+      "sha256": "08ff8986c3a0ce8bf32d25ec7e4752ffbce9c89589f018836c97a08b6573ac2c"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar-bulk-rename.desktop.in.in",
+      "size": 303,
+      "sha256": "df07ab94bccf30bfadefd8ca14e33cf836780517c9a832ec4ec6b164e36dd519"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar.desktop.in.in",
+      "size": 669,
+      "sha256": "43826783d46a5622132afb7f9a4b8ab5ccd56d97fe9695a6b2a5faddcfaeaf59"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar.service.in",
+      "size": 273,
+      "sha256": "9e5a5082d37a0bbcc09f8bc01124b619213bbacee9196db6afaa2b5bf9951c78"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/Makefile.am",
+      "size": 10643,
+      "sha256": "900c5895b3e34b9f4bb0b37f8b2f0bb05f02c93a75a1f1415846222db9f54d5d"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/Makefile.in",
+      "size": 262912,
+      "sha256": "d4eddbe6b5a048f109a977a8629ffce80daf002691dd877c86a6ba97139b2523"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/main.c",
+      "size": 2662,
+      "sha256": "3995c1e1bfadbf5c5c6745a4dcf8885c57cf53b7cc9fccd26ce6d671c5c11ebb"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-abstract-dialog.c",
+      "size": 2207,
+      "sha256": "1c72b118336be8e0aade784fce52eb3337f2eb5264d65e37620c28fb72f4e173"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-abstract-dialog.h",
+      "size": 1992,
+      "sha256": "1c1b4249037a06cad491742173bd8bced7e965b92e401d459ab9cac257f8ad82"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-abstract-icon-view.c",
+      "size": 31637,
+      "sha256": "99b972791786f2c27d13278696238bed8f61a3b4f2c3be9e260cf6f8d14aa145"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-abstract-icon-view.h",
+      "size": 2236,
+      "sha256": "0927acf635a6739f142fa20b31605953eb4269697efdaa1ad0c31c9e0da2298a"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-action-manager.c",
+      "size": 152957,
+      "sha256": "c336d464a1b89ffad8c02b56fb97f51b8cc1d9466d943fed5b7b7af18936611c"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-action-manager.h",
+      "size": 6873,
+      "sha256": "22635faa9ba88e185fcbbe97838231fb6383ffc5770c7eb6b6274a0b074f6bca"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-application.c",
+      "size": 109062,
+      "sha256": "04b3d9bea2e4fb98a991ec7b3f59288a4e2b2e70986922b7e89b7b9932e80350"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-application.h",
+      "size": 9533,
+      "sha256": "ddd6cea27d9fc99cc418c0d3f1d1bc5a8fed15feca71c4f3b47b701a441cb6e0"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-browser.c",
+      "size": 24521,
+      "sha256": "1fe5c57d7e8bedbb2086122193a443d768893696af455697f56cd14c4c6bddaa"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-browser.h",
+      "size": 3817,
+      "sha256": "bfd762ee77b63aa98738c16b5ab599f3d6a525b04bbba8aca9a07552fd90a88e"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-chooser-button.c",
+      "size": 20625,
+      "sha256": "ffe6758d58f78b58a6d051d95c3690d68ccf822200f74de84af1242719608ffd"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-chooser-button.h",
+      "size": 2059,
+      "sha256": "de6374996a241c2bdfeff1df8b9dbb956598e3e36f9fc99d39aa26299742a92c"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-chooser-dialog.c",
+      "size": 52301,
+      "sha256": "65211f06a603212a5b4a0d373abbc78e87bd14c453e5ebf42466b219144db053"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-chooser-dialog.h",
+      "size": 2078,
+      "sha256": "22f1ee754d3ee8bec8cea30594e212189947e658206f7b6446a9fd6c46b70059"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-chooser-model.c",
+      "size": 12807,
+      "sha256": "7b25503e582625b3d653f4f9a32dae8c0c107c09f9f7aa2c39b05b6b31ee2436"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-chooser-model.h",
+      "size": 3047,
+      "sha256": "8f67bd19b53cba07a5add3a87b3956648a4948356cb5139843491a51b356dc43"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-clipboard-manager.c",
+      "size": 25039,
+      "sha256": "363a6cecbc51937f35d39590cfcb1cb3114f7f1826477c9dad17e3f973afd52c"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-clipboard-manager.h",
+      "size": 2902,
+      "sha256": "775f25e5f1b817a09ed75c9ee3b5ae47c513fa3195abb5fc6c290e49c6db2ea2"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-column-editor.c",
+      "size": 25633,
+      "sha256": "6299effee5f73fc32cdc547d85ccf3546127a5494702df108784374fd18ad343"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-column-editor.h",
+      "size": 1897,
+      "sha256": "5c42a484885da40d5b3993318e85bb720fe045ecd2f4fb69fba6812a9d2160a7"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-column-model.c",
+      "size": 33081,
+      "sha256": "ac8bc44cca3464ad2a36904020ac4a0964e8864a21496c77b2790a0104cd1264"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-column-model.h",
+      "size": 3796,
+      "sha256": "e0eb9490a8125fd6620b66b09d03bf0c4e10cff07ffcb283a2c18179cc56a7e5"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-compact-view.c",
+      "size": 4277,
+      "sha256": "8a34b4b44ba070f303ac71da0373e2eb7b840a5e2f6b7e23fcd37e58d7886d2d"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-compact-view.h",
+      "size": 1879,
+      "sha256": "a6a9fe9391cfd53f1379aee9e84e9388f263da6b20dc88bba21f6dfaaf211c2a"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-component.c",
+      "size": 4408,
+      "sha256": "7173c1183442018082f194e3010df9c739d69039a18f7033fb898f3ddc355d0a"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-component.h",
+      "size": 2019,
+      "sha256": "367b2c10d63d97c329f004605c8bb26aee24d48f2de34efb0ba6c26f2534fb1f"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-dbus-freedesktop-interfaces.c",
+      "size": 60062,
+      "sha256": "b38865fb4ba4a54110a2fd44bd34b30540acbbec537a205a552047112450c0c5"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-dbus-freedesktop-interfaces.h",
+      "size": 10005,
+      "sha256": "d1652e2da38d3326b500d99449cf80209813542112b029f64241aaa5063eece5"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-dbus-freedesktop-interfaces.xml",
+      "size": 1388,
+      "sha256": "8d7cee12c5851ef4eeba53c7ae3399a0d6ba870fe98e92978b0b7e9a3b25cd3a"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-dbus-service-infos.c",
+      "size": 285928,
+      "sha256": "93bcdaa0d626cc98c20efdf8bed416a7873732cbde28be517a109320ed5f3732"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-dbus-service-infos.h",
+      "size": 39373,
+      "sha256": "d42b446a53cad410231336a568a0b8bedd4c5b2d6b44e54ba082af03b3190969"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-dbus-service-infos.xml",
+      "size": 22395,
+      "sha256": "b144275097067cb4711b7f2aa2d2d475d78aa8b306561260b288a55c0f084c03"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-dbus-service.c",
+      "size": 66768,
+      "sha256": "6b2a68562f973abfabe3edf68943017724f8d9e195b523869f7fd578524826f5"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-dbus-service.h",
+      "size": 2022,
+      "sha256": "25747ad23e8b9e404cb665e86cedb8d324325b7ec7d7b14b427af9d6c6f4c1dc"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-deep-count-job.c",
+      "size": 12876,
+      "sha256": "ca0036a66c613b20a7343be777f61b43bf4e1c2f487de6b538de7590b63620ac"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-deep-count-job.h",
+      "size": 2119,
+      "sha256": "9ac90e7ce10304762eafe05d3c352c168a6ac65f788cb22442a70f2ec3a34a9c"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-details-view.c",
+      "size": 65681,
+      "sha256": "5c6a64563036c9f33e749dfa9c5c2e07ba9460e8e5533caed813a39dded0fbcd"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-details-view.h",
+      "size": 2279,
+      "sha256": "aa7a10dfa056996657f804fa1bc9c49ec0a3066d69bc2e56e41f5faca3def430"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-device-monitor.c",
+      "size": 24812,
+      "sha256": "8e32d2d2f644a62f4b61ef75f3577b18d1d67687339af3e37f79f185dc4816e0"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-device-monitor.h",
+      "size": 2181,
+      "sha256": "b5f4a438e50ce25d73b750558272db979a23fd20f99d8dfc48808db8e076443e"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-device.c",
+      "size": 27189,
+      "sha256": "8953bc0a30caa514068154654181c1185c21ef37833d6e5f4f7fb235b6a08e57"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-device.h",
+      "size": 3961,
+      "sha256": "3dab1e6f059ee20e0f81c97df030ebc81093f2f0d620f99118e6cb4ea11d1a3c"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-dialogs.c",
+      "size": 50049,
+      "sha256": "a7c174a6b7b6800b702f59331ce614995049c6993247672041c0c295ab290d46"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-dialogs.h",
+      "size": 2975,
+      "sha256": "130c9d94a87868c78a6d412d0574f47ae372ef66a755639a9242988ed15ae552"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-dnd.c",
+      "size": 10835,
+      "sha256": "58e6e7d5a28b265d365d7c2b76cec7ced429a6eeee8b40f6e402c62e31aa11e3"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-dnd.h",
+      "size": 1370,
+      "sha256": "5c2383e0657f11c2eda66935e451620b36d15fd65af15d1dda37e18d327c4216"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-emblem-chooser.c",
+      "size": 21317,
+      "sha256": "b8bfa146c370a30fd0c3c8594b9f4169ea9a8a041748843d893458c7afb9d660"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-emblem-chooser.h",
+      "size": 1918,
+      "sha256": "9a664c969816939a51d21d33762f30a18df9aeb447962d33a5c8f70231239c41"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-enum-types.c",
+      "size": 33949,
+      "sha256": "96bedc5a27fda05c2ad9779d388a9ab74da508a41985bc3b0dee88cf0f4a561c"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-enum-types.h",
+      "size": 18994,
+      "sha256": "9de0af3aa340e8d33aaf75eebc70a7b76507078b2cd93906a91dc0a7c969d1b9"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-file.c",
+      "size": 158133,
+      "sha256": "1f3bfcac0e8707f0cc0c9f5a8b3f3bee85d90cea2cfd0435f3585cf40f769169"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-file.h",
+      "size": 18447,
+      "sha256": "bcd9394a18264f209ed1766283966fd5268f5305d310f85f5d5fcca68cdbee6f"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-folder.c",
+      "size": 41727,
+      "sha256": "0af846dfed0d52d58c0cef4a3d6cbbc5f45f725cf5c9c5a164cc6a907a3a7901"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-folder.h",
+      "size": 2133,
+      "sha256": "dd2bfec08a08a466f90dd23667255654688eb158d79cbd330b850e26e44a7100"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-gdk-extensions.c",
+      "size": 7824,
+      "sha256": "ff97ece643f5000403e154ea4565bf8d9f6a08e4774575999b7f1a28d35ac46e"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-gdk-extensions.h",
+      "size": 1420,
+      "sha256": "023efb94206fe0784d81dfc6016534773ee5802a9ac133cd500ec6c725942ab9"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-gio-extensions.c",
+      "size": 59764,
+      "sha256": "ce03f35d3ba522b1ae67f1f3859015e3770ace230de7d4d243e203522e3a3032"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-gio-extensions.h",
+      "size": 6331,
+      "sha256": "c458c07d2bc97f3cbbe396e5e4a744f99c9ace7811cab7416913e4485b0bb2d0"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-gobject-extensions.c",
+      "size": 9563,
+      "sha256": "0d28625063d704c6f41d1698df0fd681a448e0c778aee641c1c7c4816041cce8"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-gobject-extensions.h",
+      "size": 2104,
+      "sha256": "a581fcc715b813bde43f43af382de9dd0dfd953e75cbac8438d519d582538e98"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-gtk-extensions.c",
+      "size": 13024,
+      "sha256": "61d698cf035fefd6c102e9a9fcb3ba61396f27073c2759c821a3fca57eb8044e"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-gtk-extensions.h",
+      "size": 2112,
+      "sha256": "11a64b3ac54ab711792fd33b2afe41b94f657def84315f521f3744a6688fd133"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-history.c",
+      "size": 21258,
+      "sha256": "44306734caaa841bfe515d1b6f4683bfaf9c5e2c4ad1a3422e05486bf77f947b"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-history.h",
+      "size": 2702,
+      "sha256": "c5db66796cb422e1c356b4fdd64cfde86f543d9631689347960699eaf5043ef4"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-ice.c",
+      "size": 3915,
+      "sha256": "2664501fc7cf865a37d9b908fb7f113970203f4d0d3c4988630b81c0e348bb92"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-ice.h",
+      "size": 977,
+      "sha256": "72bd86675e317e00ee920faaf5e0c64cb1e1178ac5e2343316bfcab584c7a08f"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-icon-factory.c",
+      "size": 37083,
+      "sha256": "13629da2255064b8fa6e2e63e1c4ae2a39b1fe8815be85e82a1ebc12afaef5ff"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-icon-factory.h",
+      "size": 3092,
+      "sha256": "d2202ec82765a6aab499ae584b6540ddcd594ad7cef32f6b7215b1b4af0a7190"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-icon-renderer.c",
+      "size": 27074,
+      "sha256": "028444b0da9cbe86b4bc923df12b58f7e37826ae97780c89f7450d9a0b926dda"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-icon-renderer.h",
+      "size": 2395,
+      "sha256": "30b1df2b40a1c4c1bfa0f83209dfd03f4025f111e40e5561cf8bb09f71d24b52"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-icon-view.c",
+      "size": 8996,
+      "sha256": "80dff8344c3ee8c34118de83573f7dbd27c139de491322e7bbe30ac896baadcd"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-icon-view.h",
+      "size": 1759,
+      "sha256": "4d836d95dc728bae5193590d34a35091950159749e48165d39aa199f4e84da55"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-image.c",
+      "size": 6908,
+      "sha256": "d8a744cc14fb379fd03003aec208d6970588557258a4f0fcf211d075a8a78f72"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-image.h",
+      "size": 1867,
+      "sha256": "5052af131f18f9a78f08b459bf209871eaa4f23f259622c45fb3e04fa8cb9f41"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-io-jobs-util.c",
+      "size": 6762,
+      "sha256": "ff19abc2a9d9ecc4f8b1c1a5e7ccf1b8653efc2171811d017a3174b356508139"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-io-jobs-util.h",
+      "size": 1696,
+      "sha256": "74d22e07cc79e1d72b9d75800de6d2d0fffe6115d6d717248e69ddbab1894d82"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-io-jobs.c",
+      "size": 71325,
+      "sha256": "05cb9eb6ac3499aa733eb28bf3130e82b59a1d7e81441c012f93a189c912e9bc"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-io-jobs.h",
+      "size": 4119,
+      "sha256": "bdc21d1e54a153d32899839d34b3bacf3d527006424c3afad1db8b7e25591053"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-io-scan-directory.c",
+      "size": 7996,
+      "sha256": "ab7f22166a7eb76cc82b7209c4551206d3de62727d2351e5c40015760ee6ae6c"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-io-scan-directory.h",
+      "size": 1532,
+      "sha256": "d4e2cba4fd7361cc489d4a0f2d9c1a4585ee65c92ce1dce6a91d180e7f7d5151"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-job-operation-history.c",
+      "size": 20731,
+      "sha256": "29a09baa6ac87f7d620ef96e0b3605d954748e8d7b9578b23b99aa13ffe45680"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-job-operation-history.h",
+      "size": 1774,
+      "sha256": "bc2c834cbf7bd0133e104dca4b2191c372d8753c8c2c649f65f685a3c877d6c7"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-job-operation.c",
+      "size": 27312,
+      "sha256": "be052d905e84dea08407720b3ca41df0f9a182579c0d42f3635827e50115c0f4"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-job-operation.h",
+      "size": 2849,
+      "sha256": "49c45510727f542d62e69546dd3dacf238cad78814d6703911bb96b1457f863e"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-job.c",
+      "size": 24900,
+      "sha256": "7e033ef6ed5e35420016192c3d82877c5f9fe6f8a12c772d42e47e39bf44b49c"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-job.h",
+      "size": 4348,
+      "sha256": "4b28d408f812b0d693fb0c5ffdd47b4ea20fc413580d2e335173dc7faeff422c"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-list-model.c",
+      "size": 84624,
+      "sha256": "5cc04c0fca8a540d9242b566c5ae86c094051dca248cd414ebfc5c0e0f1c10ee"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-list-model.h",
+      "size": 1924,
+      "sha256": "a262fe552e890d70c8e1b97ac9d2b71b0b39e67d3c6a5f1930d2127463c3a6a7"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-location-bar.c",
+      "size": 13289,
+      "sha256": "e015f679ae9d39c4d2433e1f303ac3149d06cbdd225cca3198db06aa65a8d34b"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-location-bar.h",
+      "size": 1986,
+      "sha256": "e479d51402f79e4a46e008da64f3d167900d9763743730185c7b75a2ec7cdefa"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-location-button.c",
+      "size": 36222,
+      "sha256": "01dc936e403588e3c39c3b4abf3d6101106a547e4a750586defdaea9758b7052"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-location-button.h",
+      "size": 2410,
+      "sha256": "dbb00f6c4a7704153cff4539f0cabe3303edfdc04894436b9eb4856844d3fb5a"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-location-buttons.c",
+      "size": 47668,
+      "sha256": "281806d689a81d882a47c882b12649bda34a07b570569c37807461de0871318a"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-location-buttons.h",
+      "size": 1911,
+      "sha256": "15a0e0e61e1ccdc3dfd29cfc4bcaf3df6370a88912d3b2b088ec2091a241ff4a"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-location-entry.c",
+      "size": 16518,
+      "sha256": "cd8d318b76883ceea794f5a81fe63c364917694fee62beac3413a8ba8a171975"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-location-entry.h",
+      "size": 2243,
+      "sha256": "5ef9fa6b05d1552b779264e0eec11f1eb4aa67ad993ea65375af5d9e58213432"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-marshal.c",
+      "size": 19202,
+      "sha256": "59050d3b1a5f71199f84cdc9f7faeb41f35edb8248af3de2d5734582c3e819c9"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-marshal.h",
+      "size": 5762,
+      "sha256": "580428f080a68d45b908c7d7a3e4332a4868eec15ebb6299f973ca98a1f87b90"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-marshal.list",
+      "size": 212,
+      "sha256": "757a22f1081c8c23bcd377885effd4681188eb5dfdb70e13c9595bb2ffdd7221"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-menu.c",
+      "size": 15125,
+      "sha256": "4e4f27e901b6ca40fa8f3bd3c1456c77149f6618c5c5b4560960a680f9123000"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-menu.h",
+      "size": 2963,
+      "sha256": "dca3cdd29179f24fe3f1eb7bd30e0c99cc26fedf1b3ca090f7f5690077be9158"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-navigator.c",
+      "size": 7647,
+      "sha256": "ee0d01405e0c52310c93b13c302ea977b93cadaddc2a22ab139e3de9168ecc9f"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-navigator.h",
+      "size": 2541,
+      "sha256": "41715ddf8bbfe512397c55501709a37a78fe585f72c31b67a0cdfc8b6d0cd555"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-notify.c",
+      "size": 10358,
+      "sha256": "c3cf91160453b20809d2d0b11afc423542d51ac2cba4d29682da06a925205d07"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-notify.h",
+      "size": 1426,
+      "sha256": "68cd75a4bc5db0b41a54e59a46fb8d846511f5d12a75d305666fdcce3e26c994"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-pango-extensions.c",
+      "size": 5988,
+      "sha256": "5bc35c62eaf1e59804e76fec714bdd671f52140ce12b967d6a533aa5afaa6ce0"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-pango-extensions.h",
+      "size": 1587,
+      "sha256": "19fe8bf59f4287f50c5557cd6e01cccd50931b4db844c508f08c839abb20a77e"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-path-entry.c",
+      "size": 46994,
+      "sha256": "46c4672ee9c6976d1519c56e7c8c79b76db4781563ba4064c5dfb6dbce4b54cd"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-path-entry.h",
+      "size": 2376,
+      "sha256": "821e36a0c4d3a35e49dbfc78ebeae0a97f214c81cacb20852b710a9752ea9abe"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-permissions-chooser.c",
+      "size": 54608,
+      "sha256": "25bc411b42a67be5c6dd2959030ef5e09ecd2de7bc6dfcedf8377d888092a04c"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-permissions-chooser.h",
+      "size": 2043,
+      "sha256": "8e25663342ab2e5f351c840b5eeac87fef1426dc25eba531367a4bd9d1f0c353"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-preferences-dialog.c",
+      "size": 66960,
+      "sha256": "c1794f6419aafe34e9baec7cd4bcc6a1bcfc3a24d06f72a14fbbf5ad818ee855"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-preferences-dialog.h",
+      "size": 2016,
+      "sha256": "ac415df1495fa6509de84f422d33be0e8d2a59f057e8f8d6d331c9e2f80a7ffd"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-preferences.c",
+      "size": 55644,
+      "sha256": "4f0c74772cac1109bd11863d0aaf6a4d167c155887f83e20e87bb66afb3c7d0e"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-preferences.h",
+      "size": 2031,
+      "sha256": "e1a3d28f667b3f11e765662fa159c0406b2296778bac0914a903b2c7fae326c8"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-private.h",
+      "size": 4078,
+      "sha256": "76e5f8f1815d82e19140b3ad72a6d04f0a877cf2b0e1aa8435f0f1a78fdcf655"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-progress-dialog.c",
+      "size": 12897,
+      "sha256": "9cdcceb76dc06c705a8d577f98f19db7d0720011d9b46896d3cde8f1b2d8f4a3"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-progress-dialog.h",
+      "size": 2425,
+      "sha256": "110f4098a7c6d96a2410b4e32daf724ddde3e90911aa5559bfb04c5825da88c8"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-progress-view.c",
+      "size": 25500,
+      "sha256": "ebda67f7b7e62d117e741be6d1758a15c199f5df6badfd86bed5838bf60bab83"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-progress-view.h",
+      "size": 2383,
+      "sha256": "8b457988406a2fb6f119dfaa8589f5ed6520762d2c176c0387baac572a22b190"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-properties-dialog.c",
+      "size": 81605,
+      "sha256": "fa16a1edb7a780940132da47f3b9401d1bad1752daae3f747267f32cc21c37cf"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-properties-dialog.h",
+      "size": 2704,
+      "sha256": "35f43a2092c75975acfa4f40272bfe5f66b92e746620c4c424acaeb397024689"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-renamer-dialog.c",
+      "size": 76672,
+      "sha256": "3370aba5e9a4b19079b3952e44a042dd3681386073a5f1f4e17f7d0e992d2d30"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-renamer-dialog.h",
+      "size": 2132,
+      "sha256": "743ecc6f0cdd04e9ba70ce6fea53f8de2873bcd987b4f300a579b589b61b1038"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-renamer-model.c",
+      "size": 47113,
+      "sha256": "f04b13f63924ba2731f2c406cbb5349adf20fbc2c437ffad1fd23f54b5aa5c80"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-renamer-model.h",
+      "size": 4043,
+      "sha256": "1b219fb4ca1add27dd94f37d0f89efe3bebeb3a6302ed32f7b8dfc3e033a597d"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-renamer-pair.c",
+      "size": 5325,
+      "sha256": "f36d82f433c356bc9a5debd4de5eea04326868088062f4497800581aca832ff5"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-renamer-pair.h",
+      "size": 1902,
+      "sha256": "b7197fd03d0f8edc9b7aa9a6b0fe28b1dae33bbb528264c060301691293c8630"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-renamer-progress.c",
+      "size": 18327,
+      "sha256": "045450ae3553068536ac486154eff724f7d2e7b28373b347090e2c356581b90b"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-renamer-progress.h",
+      "size": 2284,
+      "sha256": "faf2ede59d948c1dad129897d0c587a7590e824b3c8f121396581df3d108086c"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-resources.c",
+      "size": 8357,
+      "sha256": "5a2a29863c33a91b031fa37a93e484b9108b10e2105df8cb7c3eb77109712eb3"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-resources.h",
+      "size": 136,
+      "sha256": "135a3cc79f6774cd7718d74381e717a2ce27d50b1acc6c833683457ed440d6ba"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-sendto-model.c",
+      "size": 10200,
+      "sha256": "39e20adb6618ac532d04bfdcec5d7c37f4e7056b80b4b8a2e5fa7092b276de22"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-sendto-model.h",
+      "size": 2051,
+      "sha256": "bc556a2b1f18958a840b8ac38d3a1524dd7e948315d2456d4f2237bd22576ab0"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-session-client.c",
+      "size": 15222,
+      "sha256": "e6c326d7537b3427f5bf9f7d5ae2fa3fab0082f7ee37ff770781f21e7621cc84"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-session-client.h",
+      "size": 1939,
+      "sha256": "3b0422c7abe9788e517416022ab285e3f0488e08fc3ae4bc158ad9679428490b"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-settings",
+      "size": 286,
+      "sha256": "e021f138d5f8d15673eed7dd6fcaf297dc227fee063e892ddabb43dfd2b6850d"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-settings.desktop.in",
+      "size": 390,
+      "sha256": "59a5188980304b15ebcc4267357b9ffd53e27893ad6e07ae5059247ace33101c"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-shortcuts-icon-renderer.c",
+      "size": 11512,
+      "sha256": "c6568451a5de0732e2a775749b53b83c463455bc076f86cbc90fd086691db3cc"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-shortcuts-icon-renderer.h",
+      "size": 2148,
+      "sha256": "f2a5f3cdffd162b10fb0e9d1e1a4b715dc73056c5055cc28b83afe47318ed93f"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-shortcuts-model.c",
+      "size": 77178,
+      "sha256": "e433096c85597fc93835434dc50e3a50e520a161411ef7b47c2b326f226fa489"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-shortcuts-model.h",
+      "size": 6704,
+      "sha256": "74580d919e3ab0df85e5fd1c272eaa2b0c659241fb2cb876443b69f5ef3fbc07"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-shortcuts-pane.c",
+      "size": 12916,
+      "sha256": "471434cf6607d2ac01fdfc53c949dd9f76dd461cf34b3f41a9959f3da2a72c3c"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-shortcuts-pane.h",
+      "size": 2004,
+      "sha256": "68f16c24eca5e905710bfc31bfe91e0ea300267fcf7c0c8e9b4f9322e325328e"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-shortcuts-view.c",
+      "size": 74966,
+      "sha256": "0f08d05de27b3530b00e769027cbb1d0fb7e5199b378bd1a6fc8a716c91a28f5"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-shortcuts-view.h",
+      "size": 2194,
+      "sha256": "49b662a7172f8119aa3731751da25a5a6689ad214690d868da14625eecd781a3"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-side-pane.c",
+      "size": 3626,
+      "sha256": "357b8d2782d08171437c51711e5a6679ae4d5900c79810387d4958a992b487c4"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-side-pane.h",
+      "size": 1998,
+      "sha256": "4f89020bd6b338700cc8066ea3fe06a75e8bcae4d9deea9779946844f2a2d4e9"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-simple-job.c",
+      "size": 5943,
+      "sha256": "e6bea51ed4a8fceb26d6c5526b08731b77445723140d0b5c5c8f39f83131b308"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-simple-job.h",
+      "size": 2615,
+      "sha256": "aa6c572b05157621b2203d030001f58e15dc7bdf96b7efb4d7cf3252e2efc35d"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-size-label.c",
+      "size": 20096,
+      "sha256": "5cc2baa58f1b2becd22feaf6eee05f756714aedc20e59d725cdbd654e66517e7"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-size-label.h",
+      "size": 2096,
+      "sha256": "a669495a703f4cb8c781bfb102e6cf72cf934946a6ccb7dd86065682f5264f59"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-standard-view-model.c",
+      "size": 19217,
+      "sha256": "172e4f80c317ccdb3fe81a10c3854271668e49c6819933c4fb7b242627310e98"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-standard-view-model.h",
+      "size": 8077,
+      "sha256": "ef69e838f0435d08921d8fa53386fc135a660fc75ce8c1c42fcba945d1223d45"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-standard-view.c",
+      "size": 192320,
+      "sha256": "7cef3986915a4a40364a0326e901ce3fb4ff714d5a5a959cc4d3df702e45c140"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-standard-view.h",
+      "size": 9572,
+      "sha256": "0dd186142e34e81754f4b7f24a28ac422707c3af2a085a07c737ba50025de000"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-statusbar.c",
+      "size": 15905,
+      "sha256": "30093bbacc3f0c283f1a581b400d1bfba9015d2e186bdbff644cfb0ee52bf2c9"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-statusbar.h",
+      "size": 2607,
+      "sha256": "96802e7a334935a9ec6ad538abb03f2571c9486654a9c43c0c125da45c140f4f"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-text-renderer.c",
+      "size": 8031,
+      "sha256": "c33032696d49508104865fbee6d703482c280abaee598d0bbc1d3f60ef7a8131"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-text-renderer.h",
+      "size": 1909,
+      "sha256": "5cf47606b0bee07603a7af01079eea2246886ce4a2ef91a77887940307450cbd"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-thumbnail-cache-proxy.c",
+      "size": 67779,
+      "sha256": "a72063425fe6c804e604cafb516b21974241bae9fb5c81d029a9f8aa63c66fca"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-thumbnail-cache-proxy.h",
+      "size": 9765,
+      "sha256": "739b02e24c0d5b2066d010292c9717ff1df3d73ae8bb830930a56a2714dd602a"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-thumbnail-cache.c",
+      "size": 23823,
+      "sha256": "a634590929a11af0ad256aab01ac28b2baeee88ead2b8bb7182f7e8d84c097b3"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-thumbnail-cache.h",
+      "size": 2738,
+      "sha256": "c76914ab9bda0ffe24fdb8f0e82886278f43f5b4354f4096ff391169a554d288"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-thumbnail-frame.png",
+      "size": 333,
+      "sha256": "f3f0aea60ae16c48b31508c139bbd237e299b97ac22c6e9ae648f6b70370b4f6"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-thumbnailer-proxy.c",
+      "size": 87589,
+      "sha256": "9470e5423f901a5d3327647d16aab07a732621e72cc1cd68b3b84192e818447b"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-thumbnailer-proxy.h",
+      "size": 10638,
+      "sha256": "b919cad373da33eb5c0f217d602ed4abb8b0340007082ba246b8ef0615fe9494"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-thumbnailer.c",
+      "size": 37750,
+      "sha256": "7693bf9275f779b573aacb7af27cc231f8bbf39b8dee2432ff73b6f0559cbacf"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-thumbnailer.h",
+      "size": 2240,
+      "sha256": "144421d84e35043a9a30759cf08ee45f546ec448893da3c4c43b595b59cc3e32"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-toolbar-editor.c",
+      "size": 27169,
+      "sha256": "0d8f9e376ca25473c462bc505a535fab1956902b2330c69144618ef5d92fd1aa"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-toolbar-editor.h",
+      "size": 2018,
+      "sha256": "f9a1e1229eccf461ee87c69d7103802eab8acc81e5dee45460aabd28922ce489"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-transfer-job.c",
+      "size": 69818,
+      "sha256": "e38517704cfd25c947562c96976f69e60f51f118867b7a9b130271cd8af49def"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-transfer-job.h",
+      "size": 2583,
+      "sha256": "fd5ba0e09a54c50e04ed58e4830919fc49bb2dcf6b6dcc529bd6a50bd67ab9ad"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-tree-model.c",
+      "size": 64405,
+      "sha256": "962067a27d675894b15f01dd77c292a85e2d7ca7070e4a021f110ae2d15fdf10"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-tree-model.h",
+      "size": 3218,
+      "sha256": "a2f7c43827f18ab5ff73795f3cfa89b23e38e17175202531d123358fdb8b1689"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-tree-pane.c",
+      "size": 8721,
+      "sha256": "4f17246ece97e72011aa72710c02eabbcdcf2872ade48b4f5e5fc99c8b6dd37c"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-tree-pane.h",
+      "size": 1747,
+      "sha256": "87dcc1be1a48eb1c111869c8aaad90305f2af19fab4267c85c9bd90bac6e9111"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-tree-view-model.c",
+      "size": 96646,
+      "sha256": "5702f261dcd93b8c06769966d3f124987f027f11864a88065b6fe10fd0892dce"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-tree-view-model.h",
+      "size": 2226,
+      "sha256": "eb5e82b14702b391e526238341e1987b907318a45809247681f7e3254c7677fa"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-tree-view.c",
+      "size": 76014,
+      "sha256": "eb60bc37e39183350cfbb173eec617147f877cf44760f00aa5373f8b7fa46e73"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-tree-view.h",
+      "size": 1803,
+      "sha256": "028e92b41adf6a065ebfee487216bdb3bed596bd03d15c8ba1fa89942e2403ac"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-user.c",
+      "size": 17105,
+      "sha256": "0ae5e3978217142be63b54f25f52b29e470d4424f71ca7f2fa4ed57e8bb72f27"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-user.h",
+      "size": 4085,
+      "sha256": "f4fe58f9c0dca374b3d56df9d6de34f41c5d55b9580b2225d088f70cdeabaa11"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-util.c",
+      "size": 50373,
+      "sha256": "f04553f98d5d5a65c34e74c31bda8087a5ba6705962d01b78db4a0811891fce8"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-util.h",
+      "size": 5099,
+      "sha256": "06543c5d9d5d0e9e85ab1ce070633ca35b4ca2b66f2d3dc1835262fbe4667a53"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-view.c",
+      "size": 9510,
+      "sha256": "96c06a7472069830f2f955bcb641c9091922f3e43696aa059137bf1ca8c6d9d2"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-view.h",
+      "size": 3884,
+      "sha256": "2b3901553bb2602e1e99f0239d054b171bc35b0dd3d512e9ec1703c17103989d"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-window.c",
+      "size": 293880,
+      "sha256": "bfd605bf8d8a2dd992b609e7357986d59ada8d798b78ace79e7f2ef93ac77000"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar-window.h",
+      "size": 7866,
+      "sha256": "ca80adc2fe962d9e221f9045d47790f72836466094b21a32bd40dfce661eb40e"
+    },
+    {
+      "package": "thunar",
+      "path": "thunar/thunar.gresource.xml",
+      "size": 211,
+      "sha256": "265b03dcf66460d40a577586cf65e2a0676c43b7a92c9a90f817167020cccd5d"
+    },
+    {
+      "package": "thunar",
+      "path": "thunarx/Makefile.am",
+      "size": 3572,
+      "sha256": "61898daa48f7fb89e3431263f6d6735db9cf8a8f9a3de993f7fb05851f2ce614"
+    },
+    {
+      "package": "thunar",
+      "path": "thunarx/Makefile.in",
+      "size": 69076,
+      "sha256": "1a9a201b9eee6bb6f29432b90759c94366c6d434f9b530bc2e9e1a2fdebb5694"
+    },
+    {
+      "package": "thunar",
+      "path": "thunarx/abicheck.sh",
+      "size": 1185,
+      "sha256": "106458b7962707addf7b121c83f9a29ca6b847998e7fcb75ab756e0a12961d6d"
+    },
+    {
+      "package": "thunar",
+      "path": "thunarx/thunarx-3.pc.in",
+      "size": 361,
+      "sha256": "206f047e394141837e609104baa6b4e756e0bdcce9b15598b4833e132aeec0d9"
+    },
+    {
+      "package": "thunar",
+      "path": "thunarx/thunarx-config.c",
+      "size": 4389,
+      "sha256": "325ec6c575f85467fb52e7ca9a9447ebd1efbceeb8d196b86292b5214503597c"
+    },
+    {
+      "package": "thunar",
+      "path": "thunarx/thunarx-config.h",
+      "size": 2225,
+      "sha256": "95b0937c4f7db8447f578452b64ab3a2df7210d3e6d99d02901c1fa99ad34197"
+    },
+    {
+      "package": "thunar",
+      "path": "thunarx/thunarx-config.h.in",
+      "size": 2287,
+      "sha256": "a64830363da0905e644a0dc02ec0725f6f9499f515025d54664fa367287db7c3"
+    },
+    {
+      "package": "thunar",
+      "path": "thunarx/thunarx-file-info.c",
+      "size": 13283,
+      "sha256": "18e0bee354badc341d09b401a35aa3dfb7f9d01d2cc104ff08ba400a1f501547"
+    },
+    {
+      "package": "thunar",
+      "path": "thunarx/thunarx-file-info.h",
+      "size": 6151,
+      "sha256": "77fb2138c75535c10a07f284a0d619224bc9382e98dc9aa47920ce8c3be19a44"
+    },
+    {
+      "package": "thunar",
+      "path": "thunarx/thunarx-menu-item.c",
+      "size": 12556,
+      "sha256": "cd12ee9e6a0367ead4336820e7a4c468a56910311a2626fc5e0987d5dc2f1ad4"
+    },
+    {
+      "package": "thunar",
+      "path": "thunarx/thunarx-menu-item.h",
+      "size": 1094,
+      "sha256": "f3e62ef36c015aeeb2628091f94095df46aab1aba4fd7d16dd58f25d9265008d"
+    },
+    {
+      "package": "thunar",
+      "path": "thunarx/thunarx-menu-provider.c",
+      "size": 10366,
+      "sha256": "1fc4bbcd22992737292b99b0212bbc672889702f09d66d6e2a754a3c070e2946"
+    },
+    {
+      "package": "thunar",
+      "path": "thunarx/thunarx-menu-provider.h",
+      "size": 4068,
+      "sha256": "e8a9ac82f71bde277e2afa51aabe870f93578f406c089aeb52abbeedc4e3eb57"
+    },
+    {
+      "package": "thunar",
+      "path": "thunarx/thunarx-menu.c",
+      "size": 3461,
+      "sha256": "dad3ab9627251025723fedc35d4512a8885a7f365b4fa4973d618c6425d7c0f4"
+    },
+    {
+      "package": "thunar",
+      "path": "thunarx/thunarx-menu.h",
+      "size": 4175,
+      "sha256": "9729f78b5708521d72482a6704e22681bc170cf590a44959e520454de34d51c4"
+    },
+    {
+      "package": "thunar",
+      "path": "thunarx/thunarx-preferences-provider.c",
+      "size": 4965,
+      "sha256": "6f843e76a397b61b320223243c6335e54c9134c30f2e7f49710e0a2362806439"
+    },
+    {
+      "package": "thunar",
+      "path": "thunarx/thunarx-preferences-provider.h",
+      "size": 2860,
+      "sha256": "0ac1c9129d2c1c34c4343231492050c734639cac76d4aeb0716166eedf763e46"
+    },
+    {
+      "package": "thunar",
+      "path": "thunarx/thunarx-private.c",
+      "size": 2395,
+      "sha256": "476896fe3433f118fdd4178c05c0d7c13371af723c0e36701e17ef7756a167f6"
+    },
+    {
+      "package": "thunar",
+      "path": "thunarx/thunarx-private.h",
+      "size": 1668,
+      "sha256": "e77dc66003e9135941c37f04fa1bbba21140d314549a2043569a3476e6f215a3"
+    },
+    {
+      "package": "thunar",
+      "path": "thunarx/thunarx-property-page-provider.c",
+      "size": 5553,
+      "sha256": "d28946cac4bd37759b721c49dfb4e719117bcdef3e44c490c6d341ca96d2088f"
+    },
+    {
+      "package": "thunar",
+      "path": "thunarx/thunarx-property-page-provider.h",
+      "size": 2792,
+      "sha256": "6f58243233c1ac98f46cef9e95e6a8cbb99b2251e4c1ac2eb4d8f936bd3b2c30"
+    },
+    {
+      "package": "thunar",
+      "path": "thunarx/thunarx-property-page.c",
+      "size": 11321,
+      "sha256": "21b0abc8587fac24eed394d5143391734c6a4800db69a53a19a4192feebec4fc"
+    },
+    {
+      "package": "thunar",
+      "path": "thunarx/thunarx-property-page.h",
+      "size": 3050,
+      "sha256": "83df4444fac5c00054340d85c3e9a24de12d3b911bf0efc6cec149a99827cf4f"
+    },
+    {
+      "package": "thunar",
+      "path": "thunarx/thunarx-provider-factory.c",
+      "size": 11453,
+      "sha256": "a60a4daf7dc8d217217b79cebc18860c173f04353df76666437ad755b95f4912"
+    },
+    {
+      "package": "thunar",
+      "path": "thunarx/thunarx-provider-factory.h",
+      "size": 2368,
+      "sha256": "13ed3cae3c19d3991afea14d277248777beaf768911edfd16d0daf14bc8112b1"
+    },
+    {
+      "package": "thunar",
+      "path": "thunarx/thunarx-provider-module.c",
+      "size": 9861,
+      "sha256": "9dcb94ffe358c16072bdd48d949d0ffc1ae48b162cdd7244a740dcb33eb08ada"
+    },
+    {
+      "package": "thunar",
+      "path": "thunarx/thunarx-provider-module.h",
+      "size": 2463,
+      "sha256": "f3ed03fe3456fc36d956069a5736ed8fb43595dbb1929250e5e095c27c1d7c1c"
+    },
+    {
+      "package": "thunar",
+      "path": "thunarx/thunarx-provider-plugin.c",
+      "size": 10142,
+      "sha256": "ee1467a02df1ca88f582c42346f3d374d7474e72f68f3e145b17637ec661f093"
+    },
+    {
+      "package": "thunar",
+      "path": "thunarx/thunarx-provider-plugin.h",
+      "size": 5066,
+      "sha256": "6e18aea5e55d7e21d398326839ada8166a8ad5d393effdef071d87ebf8475a34"
+    },
+    {
+      "package": "thunar",
+      "path": "thunarx/thunarx-renamer-provider.c",
+      "size": 4147,
+      "sha256": "de6ae02c14f7e9dce6d611ba02e47c5b6b049a752533e6a127c8a77a340daeb6"
+    },
+    {
+      "package": "thunar",
+      "path": "thunarx/thunarx-renamer-provider.h",
+      "size": 2566,
+      "sha256": "03e3213323b9ea76f5936bd50b06b42808ee554a7f63ed11b648a45ad0e9e0b4"
+    },
+    {
+      "package": "thunar",
+      "path": "thunarx/thunarx-renamer.c",
+      "size": 25226,
+      "sha256": "a4942b1a3e3a27729db3e2950fea2d651d86a0cc83f684a34f0723f5ea19af32"
+    },
+    {
+      "package": "thunar",
+      "path": "thunarx/thunarx-renamer.h",
+      "size": 4639,
+      "sha256": "88fa0e5be25775e65b4c755ed37eb35455594b5629516132e14e5651fe47670f"
+    },
+    {
+      "package": "thunar",
+      "path": "thunarx/thunarx.h",
+      "size": 3688,
+      "sha256": "f8f4a97fc30eb1143975815df8530aca02e69bf6e1dd8c2d88fe7d9bca11ef98"
+    },
+    {
+      "package": "thunar",
+      "path": "thunarx/thunarx.symbols",
+      "size": 3939,
+      "sha256": "a242b4786fbe805c3155a728411163f8780f0db3e9b2a1b4d648bbd1f37d1199"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "ABOUT-NLS",
+      "size": 94012,
+      "sha256": "39004a6f74a9a482bb70af3d17ba0d3ac32964e666302160dc8e6590eb1a35b8"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "AUTHORS",
+      "size": 224,
+      "sha256": "feca3a5474fa78b1e00df1bc9f971d434dd3f50bf46fdd39fed54fa69dd1fd1b"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "COPYING",
+      "size": 18092,
+      "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "ChangeLog",
+      "size": 313731,
+      "sha256": "ed7a9d5ed85c4f7afecea9cc5890500d3d1fdf1ecc98099d265dc733a55f1e57"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "Makefile.am",
+      "size": 660,
+      "sha256": "304a62068f9830ea1d5de7fe8f204e57720a332f76ceedf90acebb9f7a0fcedc"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "Makefile.in",
+      "size": 29166,
+      "sha256": "00fadacc0f62c9971e5b4efa6a8891bdf98fe3f2be6d18b96ba41721c9724b91"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "NEWS",
+      "size": 9223,
+      "sha256": "753b0d3ddffe46f13726d0a9f3fd8eb9a2f1f614088b4bb95edffbc17fe997bf"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "README.md",
+      "size": 1736,
+      "sha256": "7afcad7ccbab987a22a7982cc4e3b72aac172d2547dbe4f96344445dd3f46f04"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "THANKS",
+      "size": 1578,
+      "sha256": "e4bb09b9d3590acdbf331ab4c4972c2a1ddb5dbf4471750642150a344c9b0858"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "aclocal.m4",
+      "size": 85464,
+      "sha256": "f7a9500c69c8026036ac35c9385f70ca134d784add56a6ffd8ea68eb7a4f684b"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "compile",
+      "size": 7400,
+      "sha256": "c207b390aac6323062b982214a6c63448e53e6911107993abe96f35fe7a30a18"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "config.guess",
+      "size": 49482,
+      "sha256": "cf610daf8afdedbf2110abd79bdd4121d59080cab5ec46deaf67f97273bb6bda"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "config.h.in",
+      "size": 6251,
+      "sha256": "99f12a6534a6da49d97e8992d6157d4aa7598d6980d6db88494343721f95d644"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "config.rpath",
+      "size": 18574,
+      "sha256": "b522487f9c47661d321367d133f3d41247dd16d435f2d4b9c643dee95bf65eee"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "config.sub",
+      "size": 35406,
+      "sha256": "deb02c26f43b2ea64276c9ede77ec0f53d08e6256710f3c0a12275712085c348"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "configure",
+      "size": 644600,
+      "sha256": "6912b9002257f2d487cf4c96dec9b5d62bc2e200cbb7de750de6474b2579a727"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "configure.ac",
+      "size": 5574,
+      "sha256": "60e4a1827cd8fe50f0db4de9a2d53ea1aa6f96a509ecd9531f68412de015fa3b"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "depcomp",
+      "size": 23568,
+      "sha256": "e44b49f71b265788187993090027193a6cd2b4718f9aa7be34412f537bce6873"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "icons/128x128/Makefile.am",
+      "size": 185,
+      "sha256": "2cad4d7df51d7711552d8256d259a1c690705a56f8cdacb32ce860dd71507a75"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "icons/128x128/Makefile.in",
+      "size": 17112,
+      "sha256": "e1df6d0a973a40ed09a7f73a457bcbd8316da56e070b51b946b0927fb2e29a2d"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "icons/128x128/org.xfce.volman.png",
+      "size": 2072,
+      "sha256": "6672b7d785e9dc612431661a218df7c1da6b4e829721d11f1c306c17e9c9b1a7"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "icons/16x16/Makefile.am",
+      "size": 183,
+      "sha256": "35d958b1470ed0ca806eb097cbb2868b6b4add41e8491950a8a48d3c50ba8be5"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "icons/16x16/Makefile.in",
+      "size": 17104,
+      "sha256": "2fdbc5375c044a8fbeeb0a45cda26ee176a439eebf1a16f41e24f524ff705bef"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "icons/16x16/org.xfce.volman.png",
+      "size": 514,
+      "sha256": "4e6db77e99f67f23a2c16e3c8838712876da732888718d71a523f442e56428a9"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "icons/24x24/Makefile.am",
+      "size": 183,
+      "sha256": "844485a110b44d6d4b1b90a8244032848583538b4a99841dfdfac40a55b9cd3b"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "icons/24x24/Makefile.in",
+      "size": 17104,
+      "sha256": "6f7ca73ac7325f83a6fe448ca972b176c34b3f3c5283e9daa0c8a448516ca38c"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "icons/24x24/org.xfce.volman.png",
+      "size": 725,
+      "sha256": "78854b4fd6eb10fc20a82642db21d701d7a0295c537b91425232577034aaa151"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "icons/32x32/Makefile.am",
+      "size": 183,
+      "sha256": "f68ad1d6db1798ffe5a2c046d76e6b31e4e5862ecd026e15942f6c1a32ea338f"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "icons/32x32/Makefile.in",
+      "size": 17104,
+      "sha256": "6b1e5b575bc6f6ce6a409b8d26d24909f868e0f471d05eec82e1ad4a1b27e34f"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "icons/32x32/org.xfce.volman.png",
+      "size": 893,
+      "sha256": "95d61a052e60130dbd5825313dff54b336181727a826a3d49e8e0b88efeb72b6"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "icons/48x48/Makefile.am",
+      "size": 183,
+      "sha256": "42a8f405a0f44be9db8a7475a5cd2adf27f401cf29090196044fc44da66f1512"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "icons/48x48/Makefile.in",
+      "size": 17104,
+      "sha256": "c45602f903735869a9d5d10015f778b92413890491a18379f85978474a978e4b"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "icons/48x48/org.xfce.volman.png",
+      "size": 883,
+      "sha256": "03fef9759cb26158bbc708a281d480db18c3463bcc3c55aa0019885cd70325db"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "icons/64x64/Makefile.am",
+      "size": 183,
+      "sha256": "65f3903d549e281fa125ba358e4f4a19c7f4f1201bff09270b2c26a63886c157"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "icons/64x64/Makefile.in",
+      "size": 17104,
+      "sha256": "d4d1d4e1b893f099cf2e7c9889a8bb075296838826333be12780b1bc86e61110"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "icons/64x64/org.xfce.volman.png",
+      "size": 1315,
+      "sha256": "3ecc3d0b34a8aae3ca8e95a609d7564bf79fc83faa7753c87fc924d7dd8d3beb"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "icons/96x96/Makefile.am",
+      "size": 183,
+      "sha256": "04386589859b99f94ac8d285b849dff44790edf0927dd2f4baecd4d02d22a406"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "icons/96x96/Makefile.in",
+      "size": 17104,
+      "sha256": "a09344c35758a8026cc4324aa57109ae33ab4a85c6e82bf410cef54e687df037"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "icons/96x96/org.xfce.volman.png",
+      "size": 1677,
+      "sha256": "6ac06ec704ea06e1ad7edaeb6e057bc3133f15fee2cc75ded4cf75a485f1ac0f"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "icons/Makefile.am",
+      "size": 617,
+      "sha256": "d0277ec0ace9c1022e8109bcfee048615cf046af451c9f1a31d11dd8968b3588"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "icons/Makefile.in",
+      "size": 21790,
+      "sha256": "edb88994da948b166ef22535aa5b6a068f1d4a072aa47b15222a27357f26b011"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "icons/scalable/Makefile.am",
+      "size": 186,
+      "sha256": "b81704e4b27221ef5f4203f843e542856aa9242560bd5cad1e9e48a25fca04aa"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "icons/scalable/Makefile.in",
+      "size": 17116,
+      "sha256": "2d330b2fa7481b9ce95b731ee3f06572536e24c90b522105327796bc371b38dd"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "icons/scalable/org.xfce.volman.svg",
+      "size": 10531,
+      "sha256": "362d7c2814676a1c9046933e97bf0dde4f79f62763c7a1fa5de2adf58bd61dd9"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "install-sh",
+      "size": 15358,
+      "sha256": "3d7488bebd0cfc9b5c440c55d5b44f1c6e2e3d3e19894821bae4a27f9307f1d2"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "ltmain.sh",
+      "size": 333053,
+      "sha256": "579a1445e6a9a8b0809a44aa9f908387d4a43a2a440c9b84ea979f2b4f17816c"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "m4/gettext.m4",
+      "size": 15859,
+      "sha256": "05781043516ad3ce11ac9a0302dae8f2b82f0cde1c2f6711467bc24251dc5a17"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "m4/iconv.m4",
+      "size": 9274,
+      "sha256": "ea7126a93d72d42024de92902b97595b3f298df0c102492e6e2048a60d7b23ae"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "m4/intlmacosx.m4",
+      "size": 2533,
+      "sha256": "c8a4436aa757d9eb81596b5300d0e165626b0fb0280c08f9cdb4c36f50d8262f"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "m4/lib-ld.m4",
+      "size": 3683,
+      "sha256": "bef6a690ec92c57c1d89d56f25a5644a8e08116dacaea7c8b4a8a519c23fa185"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "m4/lib-link.m4",
+      "size": 33059,
+      "sha256": "e4625bdea3e99a9cda6d8f914cb7e58bebfd5caa7475d2919344e6927e90ec9e"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "m4/lib-prefix.m4",
+      "size": 8466,
+      "sha256": "84e3d207d3380b82ac25a23e26dbea480bed7a66113409d230dc93293824a820"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "m4/libtool.m4",
+      "size": 308138,
+      "sha256": "38a99c1d5072c1e0e1f45da415d39143d529b1052b73a60477e1bd6badf7e99f"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "m4/ltoptions.m4",
+      "size": 14525,
+      "sha256": "f3d4ed0426501308028dd7690cf343cb280479d637a2ebee6c289ec2e708df3b"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "m4/ltsugar.m4",
+      "size": 4395,
+      "sha256": "0896f153a5a40546566028a4272642ae291532f3e65c25fcae950c8812b8c265"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "m4/ltversion.m4",
+      "size": 714,
+      "sha256": "2a6baf40b64f34234e0b76c7ff62b01a1f6bbf60089f4f74506b49f800ffaf9e"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "m4/lt~obsolete.m4",
+      "size": 6151,
+      "sha256": "8533006830e1ea9625fc5e4c060e653eedf9d5464a9b2f5f494244ee272e2e2f"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "m4/nls.m4",
+      "size": 1223,
+      "sha256": "6872d30fdef628a78aa715675b824ee76982f60b21713b3d64a17bf54b0dafe9"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "m4/po.m4",
+      "size": 18969,
+      "sha256": "abfd95d9a6eba788f8b816761b0312130218ac05c33cdf2788647345d9fe9e05"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "m4/progtest.m4",
+      "size": 3092,
+      "sha256": "d8666b6056cf0b428cc6a57e6decc7625afd0286bdbb3301b754da06fb941dc7"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "missing",
+      "size": 6878,
+      "sha256": "a9865db4f39574ff128c0312c367f070d20f81847817021ecce95fd70a610c9d"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/LINGUAS",
+      "size": 264,
+      "sha256": "57c160d992abd7dae222edb1d0102e5f2e0798e352ebaeb11418fd79baa68ba0"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/Makefile.in.in",
+      "size": 17577,
+      "sha256": "ed85e3a2a4ce7157180b40ffab00bd8a24b4891c9ffc3e3bc94cb161d62e744c"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/Makevars",
+      "size": 3475,
+      "sha256": "9804428d8187e87bcc940ea00867d423bc511c720810a9c5c79a74b48aaecb72"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/POTFILES.in",
+      "size": 505,
+      "sha256": "4b27a8c33e8cbb434cd712cd88474e83b42a4ad7efa6d30abee30e9de1e5774e"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/Rules-quot",
+      "size": 2203,
+      "sha256": "01b364b311c593a1a80c02fe2dd68cbeff7014515f4d54b3bf62dc74370a1790"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/am.gmo",
+      "size": 7329,
+      "sha256": "b4d9f0f7f525dec72df0f415ff993e80f10f791302730b0a693add3fc43938ab"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/am.po",
+      "size": 16100,
+      "sha256": "90e18a32b4d96c51f420cf636746df5ecbf679c803845f894126f46c0083d476"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/ar.gmo",
+      "size": 10838,
+      "sha256": "73892913d3a631db4037982e585cf3efa42fd50415a076fc31b14460f8627c93"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/ar.po",
+      "size": 18263,
+      "sha256": "5d999c44f3c25b168fcf0fdb9279fbf8532672263935178474cff436a80a3a64"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/ast.gmo",
+      "size": 9374,
+      "sha256": "2896756eecbf3410706e6b2459552c1e14206295cdfe3c97348b55edbabd4ce3"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/ast.po",
+      "size": 16418,
+      "sha256": "adcd66d72bf51595b6d5ae907f2613cfe432183513e201f212f04cc499cb8b13"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/be.gmo",
+      "size": 11767,
+      "sha256": "7df8be4e951a01b58c7cd6e8fcf9d812bd0f0769f55848f956ae8654e4cd5772"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/be.po",
+      "size": 18927,
+      "sha256": "6ed3fe8aaa287edeb29445d56a4cb2ea3022d5c9034b176050b277b70f4c83e2"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/bg.gmo",
+      "size": 12034,
+      "sha256": "1ed1b1284b8e7db1aa99ed6ff43e4a90fe9270b3f24452d82716095f6df0129f"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/bg.po",
+      "size": 19095,
+      "sha256": "f4e5aca995446b8614f93d095416ada11c0b3c396bc4125c4ab67b0bef3a3ed9"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/boldquot.sed",
+      "size": 217,
+      "sha256": "33234736a58f1610c73e1c8c08faf1b2ef1397d878dd7d2cbd888ca0f2da4ffc"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/ca.gmo",
+      "size": 9607,
+      "sha256": "76e31015e5cd291c664c0a6ddcc5aeaa35cb4a362d66bc04d52722dbc4100e91"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/ca.po",
+      "size": 16803,
+      "sha256": "1f9ba1008c68453fd5868fc84483e0a999e46a32a179a1ca614d236013017cb7"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/cs.gmo",
+      "size": 9760,
+      "sha256": "2014f940eed9cd40a79a2119d6e3d614e1899938cc3f02f51f9f489dd0ca96bb"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/cs.po",
+      "size": 16828,
+      "sha256": "2de915ae7690dfba990291a867dc1814601e4ccde15667dd7d469033f647a7a5"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/da.gmo",
+      "size": 9223,
+      "sha256": "b8da6ac25ed38b92e6fa58410b8a9a3a4b8d5ed1f1269ea4b652972f283de5e4"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/da.po",
+      "size": 16428,
+      "sha256": "fd0ae7783502a827dfc0614e3b9b054e6b4eb48cdc6f9cef4f99491a9483f395"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/de.gmo",
+      "size": 9652,
+      "sha256": "0ddb9c313f937ec021b6b535692973bf9681e5910f87d48e94e93b2683d09808"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/de.po",
+      "size": 16891,
+      "sha256": "958994f1ccfce959a1f8bf8da7550445c0ddd4d362ed5c9e08d660f78ef7d92e"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/el.gmo",
+      "size": 12374,
+      "sha256": "2774151befd7906813aaa5044c1023f9ade0d4c190791f6e2ceaa22857696c5d"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/el.po",
+      "size": 19745,
+      "sha256": "ca49df6bcf64b246922fbfe6c57dd561eb327aebe7f657db53fdcec58f2eb3f0"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/en@boldquot.header",
+      "size": 1337,
+      "sha256": "3b0b89aa6625c051e69cce1e341f973f62ca94aff62cbb36b4a452ce67eb261c"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/en@quot.header",
+      "size": 1203,
+      "sha256": "90e35325bf9b6b9562bd0882128ea4650b65c9389b35edf9ff534dc3a48e8bed"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/en_AU.gmo",
+      "size": 8966,
+      "sha256": "a5280034fe6bf2c21b247896810f757ebb520ff08032f3c587446594533a988b"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/en_AU.po",
+      "size": 16083,
+      "sha256": "0d2e02eea5ad4ef674bd02fb2b73422cfebb99ed77e9c10b1bbc01f268e8881d"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/en_CA.gmo",
+      "size": 8967,
+      "sha256": "fb28897a7ba0145ef6433b295c55cd8f38cea80955f6f73e1268f8b102d3066f"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/en_CA.po",
+      "size": 15921,
+      "sha256": "4fa6a5e3c9bcc9722a4c8375c013ef1c60843bced0840346805ec4002fb6e6bb"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/en_GB.gmo",
+      "size": 8971,
+      "sha256": "1a05aac9f7eed89b04b72f784c136eebd35e2d5466ce6178878b3aa54ab47b00"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/en_GB.po",
+      "size": 16128,
+      "sha256": "24686e2b71ac857f33678af0b88d48b42d3af3139c50b154bd2335245c772fca"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/es.gmo",
+      "size": 9805,
+      "sha256": "a0be57182aee8f7fd3c75dfaa0d12f37a4ee084672c0f8fc1bc61f2274b622be"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/es.po",
+      "size": 17323,
+      "sha256": "9e4367de6b2ef324b92dd40e5f04d0b02e86d0f2e1c179258dd0366a3b86a3e2"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/et.gmo",
+      "size": 9454,
+      "sha256": "ad4d9813f0058ba889b4418e33c19a753b7f4ac656a8f028d372c019ae6767c9"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/et.po",
+      "size": 16468,
+      "sha256": "5ce655615c18efb5446342fb433bf7f6dbd5b21e20761479a46cfebce7941362"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/eu.gmo",
+      "size": 9285,
+      "sha256": "3428537267b4025f5c4b0bfeb08808874faf7e6b1e4766c91efabc36657cf9c9"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/eu.po",
+      "size": 16400,
+      "sha256": "908230fbf22d6c12ad0138a755c7cc31abb6267f7f855ec973fae41126dbef2e"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/fi.gmo",
+      "size": 9252,
+      "sha256": "754824c856f721e0fbb2b58813262d498207fee458b7bc3f5cc00ba212a6abd4"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/fi.po",
+      "size": 16300,
+      "sha256": "8ea97b7085314000c49c4481a52693cfa7a605b3b20eab09148d474ec835db79"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/fr.gmo",
+      "size": 10007,
+      "sha256": "ade3b5899d58c8443b5d4eb2b21f5f22ccfd79ac75bfcb52bfaf69249bccc5e3"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/fr.po",
+      "size": 17261,
+      "sha256": "978e0413274223b34f07c87348c5872c98bda749e31fc484d526170280dd2a4e"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/gl.gmo",
+      "size": 9537,
+      "sha256": "64a761720dffef06be5af8dbe63afa8d124291bf2a78ca8adb98db21213154d6"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/gl.po",
+      "size": 16736,
+      "sha256": "972e5486b95a869c5222aabe0ac3ed011f02888fec060a53b34f48496d0f6a1d"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/he.gmo",
+      "size": 10314,
+      "sha256": "b2832a8ee5e39d649999a8458bf499441c94c5cea370419a7c82094480774110"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/he.po",
+      "size": 17534,
+      "sha256": "c398f80f7b87d53a404433a3f1372fd2755594f0f210a891cd94eb591d8d84a6"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/hi.gmo",
+      "size": 14581,
+      "sha256": "d9e0988c5c799c8212ede3ba56894b0ae195e1792b1746cb97499fca90a389d8"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/hi.po",
+      "size": 21600,
+      "sha256": "d37a24d994802a91da6fff033da991f9caba3b89268197f3158534c189963695"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/hr.gmo",
+      "size": 9181,
+      "sha256": "57c23a47b4b8e659365407919e2df82caa0fac3cf825c17b8e4a3f8c570e1a10"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/hr.po",
+      "size": 16237,
+      "sha256": "594d4a77cf032c880695327dc55900dd0ae61a5fa5bbf661872257ee52061e80"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/hu.gmo",
+      "size": 9736,
+      "sha256": "2a42939c2e0b1a3058b95dd2e5e8af02f0610b3431f76e20db07a6c4efe25e5f"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/hu.po",
+      "size": 16841,
+      "sha256": "ed626343a78818149959f1b60db1f25a9901bef9aa15e8cc3e9f877c2a69a7ae"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/hy_AM.gmo",
+      "size": 12070,
+      "sha256": "6419f0cda48bb9c5fe0ceb24b490be99a7b36485470b4d4184b016307734c98f"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/hy_AM.po",
+      "size": 19074,
+      "sha256": "11bdee5b32cf0c5ea4095142fee7baca0a812a0a28a9f9666459d286b1ec3650"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/hye.gmo",
+      "size": 12055,
+      "sha256": "274d37c3d88253a83ecad7607553df154c5aae87d173de64303a55d473d02574"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/hye.po",
+      "size": 19130,
+      "sha256": "9aac778cd0567b0547af2786e7b14e41c092e3e2e320cd1d20fa17a160013f33"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/id.gmo",
+      "size": 9155,
+      "sha256": "76ddf86c8370ba6edf107d6f979757be779ffaf04c9cb4ade044b1aace9846d9"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/id.po",
+      "size": 16238,
+      "sha256": "c77b165b491b06ad687db6c6f3e6db3d55a1f9979ec42536ec831e86f1f990e5"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/ie.gmo",
+      "size": 9247,
+      "sha256": "ec56137811f3d0dd8c157f4f6127e4e6006af247db46eb44bf65db1e96201d36"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/ie.po",
+      "size": 16265,
+      "sha256": "d31fda9df68a39628c273eaa9bd44d011de105262d29fa0f9922dc362ad097d1"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/insert-header.sin",
+      "size": 672,
+      "sha256": "73e650aeccc3ef0a7c2e1bbab934b0882b61f19569e96e4615d069dc50b6becd"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/is.gmo",
+      "size": 9551,
+      "sha256": "3a76401163b9a32ba4006f3feb5cdb16b346e0f073b30efde54bd2e0f3622f43"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/is.po",
+      "size": 16641,
+      "sha256": "13fc9341b64abb3936282b527e61f5b72f60a4a44f2da96e8fb332eba38b5c0f"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/it.gmo",
+      "size": 9620,
+      "sha256": "e92fb25b03c815f961fe3f35569c673c6b8f3f247955367bafec5f5015737e81"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/it.po",
+      "size": 16792,
+      "sha256": "c07ad0bf149b1ee5185253bae452674c0f829034c6cc9e438f8315827e473154"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/ja.gmo",
+      "size": 10699,
+      "sha256": "7636ae45987ec9eaf153240388196d3cec4848ebb316ef97caa50c220b938255"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/ja.po",
+      "size": 17734,
+      "sha256": "c502a3c36de6e4d05414439b949ec5b4491ca0408723a1aab6f41cb453a2d2c4"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/kk.gmo",
+      "size": 11418,
+      "sha256": "826d7a12b4c94dcd391e65a8b8612a794fdd158c4d86c9297ecfa7bcd40b4ee1"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/kk.po",
+      "size": 18465,
+      "sha256": "5b68c1328533d731ffb79bdaccbd29db6ebddf088c7d2558a723e7a49f6d9d6c"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/ko.gmo",
+      "size": 9669,
+      "sha256": "947c668b86f3f1a240b2288c22c2e759e36a097ead507e6cb47dd8b797fd7d6f"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/ko.po",
+      "size": 16709,
+      "sha256": "9c5ff72cf06f80476e636175034b0f1c10c6d0b45e19e263fe6e4071fca5e2df"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/lt.gmo",
+      "size": 9467,
+      "sha256": "c6eadbee3fc84b6af1239d6affaf4de698e4036e1abe8c8d0096715f5f54ac42"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/lt.po",
+      "size": 16516,
+      "sha256": "9575d608e3afc4d1be9fa21f188b008e4c92e1f32e47f155bf94404577cd1576"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/lv.gmo",
+      "size": 5219,
+      "sha256": "d4e1d2c6154489b0791322092fc92c90aed4e9f07a838ada51580d7e5b1aa9fe"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/lv.po",
+      "size": 14936,
+      "sha256": "04496cb3047d73d9ab5c6498ae96e1a3716d1928427aaeefe56ceddc535cd754"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/ms.gmo",
+      "size": 9003,
+      "sha256": "191f39895962477626a3432b531592554d674d5eb66b949f7489881e942cde8e"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/ms.po",
+      "size": 16065,
+      "sha256": "b2246eaff0a8c34b813e39f8cc15156e73417852bc83352c990b2cbb978cbc84"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/nb.gmo",
+      "size": 9108,
+      "sha256": "f4cec157690b8d6f4b1876bc3cc54500109fb3e9ddccb4ff87a9a3cf76563398"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/nb.po",
+      "size": 16343,
+      "sha256": "928e2ec1d3753ebd97a55537b58013f6998b9ccf0136ad96fe6ba4c8390fc1d0"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/nl.gmo",
+      "size": 9600,
+      "sha256": "2c5ee8aa9b910418041d32fea6c49dc9d510aeb963bda1f0a59bc4ab40fffb1b"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/nl.po",
+      "size": 16640,
+      "sha256": "f28f55376d3f5b2fc601538690a27f1028b8a1368b4445fec82f27230b693137"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/nn.gmo",
+      "size": 8674,
+      "sha256": "386d6fd315595b2b688cc0e91519b0b9634ff0aa384257ae8ef7983866ec3f44"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/nn.po",
+      "size": 15915,
+      "sha256": "b3837cce4ec925a0652d5178faee4a375247045e1379307d39d5fb16dc727e6d"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/oc.gmo",
+      "size": 9545,
+      "sha256": "91cb79d04fc9d5017efb96aa39f1f703c970651a310322ee979fc18d0bd781f9"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/oc.po",
+      "size": 16572,
+      "sha256": "cee029c2a305de656b52140fac3e33bbc773c57a6eab2019b2e500e3ff7f6894"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/pl.gmo",
+      "size": 9765,
+      "sha256": "8c8e8a8af9b394d08bc8c0260b7bc6391c83c42b03d6c0a1734efcf78bfcc224"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/pl.po",
+      "size": 16902,
+      "sha256": "ad826a5cf0c0b3761f24fd7d0c8a1926805d0f400d4bae2c51ce9aa4c97c9755"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/pt.gmo",
+      "size": 9560,
+      "sha256": "ad353411090561ae7970e520bc87c3e8046b438a62df449f4b59a984ac11eabc"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/pt.po",
+      "size": 16636,
+      "sha256": "fc99b57fd156b9a66cf342ad549e0ad55341a8ec32446ad6df8a0da140442f16"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/pt_BR.gmo",
+      "size": 9653,
+      "sha256": "4c0bc803863fecb6bbdf9a8a6636df4c0ce10e4429e4fddbed053759a87e200b"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/pt_BR.po",
+      "size": 16767,
+      "sha256": "d1ed322333a5c7105b3e9fe1fb389ed661d17ef5a2ad43587f51ede7e4281978"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/quot.sed",
+      "size": 153,
+      "sha256": "d19ab2cc69000c1206f1b8460952857f05d154158da8b89273ac2900a5c80ec0"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/remove-potcdate.sin",
+      "size": 432,
+      "sha256": "9a36cf3e93b6374521c81fa4f302350d3c04b95573f5570717284107689188e6"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/ro.gmo",
+      "size": 9569,
+      "sha256": "881b143d9e8c0ed51a4356407a4b0c4a57b537c7c2796c643317377898fa803d"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/ro.po",
+      "size": 16633,
+      "sha256": "f762cbd149a21f355b6261c7ffa746a20002cc642bf70d6789ec522510a3857e"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/ru.gmo",
+      "size": 12243,
+      "sha256": "ebd7810157ac4587344efd404781f9634a08de9ce790091d838343deeb9eb04c"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/ru.po",
+      "size": 19359,
+      "sha256": "2a747fc0c50ef24c5e12448e74eeb1e96813435e12b59432b585c793954aed3f"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/sk.gmo",
+      "size": 9708,
+      "sha256": "2f5ea30c977bf5e8db47ca6951ef7a66f89a128e31327e3e5dfc8aa382d57d4c"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/sk.po",
+      "size": 16980,
+      "sha256": "6ea2d44c6c5a5c405001947112455ca61187e491c3769b6f3eed6c986c781b48"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/sl.gmo",
+      "size": 9141,
+      "sha256": "50e80907876ec613b77150ee4cee5e7841bcf28d07479eeed2a6a3c0fc440be6"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/sl.po",
+      "size": 16211,
+      "sha256": "7991f6d1cca20319e9ac4d528cdb14ff6a6538b1335f966516bd6bdfcc8f8a0f"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/sq.gmo",
+      "size": 9251,
+      "sha256": "5b3a324bf16c4c2db47260fee00ec8144b20470f169348b9062a098fff8af2a7"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/sq.po",
+      "size": 16393,
+      "sha256": "828ef68d4b6ffbf34407996e2ede7b9838f57c1ec6c5d4efa91f513561731f6f"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/sr.gmo",
+      "size": 11785,
+      "sha256": "55e5bfcc62b6f574978001304ca84876a7273317e2c83db61e3ddf0644fe60b4"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/sr.po",
+      "size": 18888,
+      "sha256": "9666d20776ab4b30b724ed97836c84eb90ffa7d1d30a73e0235f1fc4cc58f52c"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/stamp-po",
+      "size": 10,
+      "sha256": "2cd8ec3de6a07e1fd39676100db57ba62372e820c19812fee55899f65746e192"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/sv.gmo",
+      "size": 9180,
+      "sha256": "13f5346276440c6af43d38bf6d8764ca9f1f3e0257794d516867abcf663debbc"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/sv.po",
+      "size": 16340,
+      "sha256": "53a491397cf076ef55acc9f2619b23f648d5861eae9948a2cf1967207e0aad05"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/te.gmo",
+      "size": 11434,
+      "sha256": "2cef66c5c077b1e3873d16618c6a3bb77a1a4ac500ea61462fce66924071d7d5"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/te.po",
+      "size": 19960,
+      "sha256": "82e02830154bef0f339c079fda56f02c7851ca69c7e1bff8b2201e52deb7cc6b"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/th.gmo",
+      "size": 14005,
+      "sha256": "5576c44944b949669a5f68265aaf0edf846e2a50bd24e2f8fea37368b19efb48"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/th.po",
+      "size": 21103,
+      "sha256": "783fba631ed1ef95f6a752c58585b2768b80d2e491d66ffc59c633dd9f2483fd"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/thunar-volman.pot",
+      "size": 12416,
+      "sha256": "aa65517c49080ec4fd61a712704a65b3b570d3d755e04cc64c93ff53932dcea4"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/tr.gmo",
+      "size": 9505,
+      "sha256": "773ac90f7a76b7d4391c7fe32717338c3b3d81ca77992bcc113599320f4436b7"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/tr.po",
+      "size": 16839,
+      "sha256": "90c020483eb58bbb7cdab91172909274d4e8cb098c336cf86b62078c41858742"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/ug.gmo",
+      "size": 11683,
+      "sha256": "ef5c42c2580bdf94fd5f008e21a2490f65ff147928c32afb28f847c47f50bd87"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/ug.po",
+      "size": 18935,
+      "sha256": "639dc7ccf08122d3d9d4b0c70f6cde1934a63eb8490a15dfbb9dbd9140f8888d"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/uk.gmo",
+      "size": 11781,
+      "sha256": "cdca3d86ebc0ad19a4318c4694219a1a7ce34cdc602fa0a36feb4556a101bef8"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/uk.po",
+      "size": 18858,
+      "sha256": "233598752c919205080499dee95ab12473c935d01f027b910b5b0ae6a083014f"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/ur.gmo",
+      "size": 6007,
+      "sha256": "872ffbc9ef3817fb2616917fc2535a43df609351b20fc1f29cc6e9ad68cb1b33"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/ur.po",
+      "size": 15626,
+      "sha256": "522b40d46677632f86722cb4f419d3c29185c2293a40a071a6f61c40abf98d13"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/ur_PK.gmo",
+      "size": 6024,
+      "sha256": "1c5b68690cb547e358fd5355139424d16b5a3bbce14f44fa8bde735977cbb3d0"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/ur_PK.po",
+      "size": 15643,
+      "sha256": "b2ff883223cc26b389c98c8d89c22c64f117b190e4e5b83acf2282f216130ed0"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/vi.gmo",
+      "size": 6576,
+      "sha256": "0c2a3382b86b890afec15e36ec2cc74a905d6b0d0a16f44a293d65c1e4bc0769"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/vi.po",
+      "size": 15564,
+      "sha256": "73fafd1a971307cfe5234014e6f1503b4670815d0f90c92377ffcf8b8a407e1e"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/zh_CN.gmo",
+      "size": 8714,
+      "sha256": "aa10f4798d1ce4c9fa53ab16bf6273c814b9d5e3ac326a647093ccdaabcb3b51"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/zh_CN.po",
+      "size": 15930,
+      "sha256": "2c32dda88278edf82f1c0bd8705a31efe2d321425bd0aaeaa8aa79c756519be8"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/zh_HK.gmo",
+      "size": 8437,
+      "sha256": "81b0857ae431a7baf7479d26ce39a705709ce3c92c3e396d50a1e86dd0a94525"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/zh_HK.po",
+      "size": 15689,
+      "sha256": "64e864364f065c2e424bb1da802fc18496b53a4dc50499f9465343ffe081a108"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/zh_TW.gmo",
+      "size": 8819,
+      "sha256": "7d2da7e77d6850c508b80d96f99c54e9caaa329e1aa67735447c53dd90f570c1"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "po/zh_TW.po",
+      "size": 15960,
+      "sha256": "5f6df4f37d5d24d80f8a6dd34e03bdb18a164e2bd4868402188071acfa4331c4"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "thunar-volman-settings/Makefile.am",
+      "size": 2439,
+      "sha256": "6bafb68398ca5115fdb2ac073bdb845877e169682f7ad52827764d0dd360e9ab"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "thunar-volman-settings/Makefile.in",
+      "size": 39361,
+      "sha256": "8213af81f461e96492395f6c3d6b530bd784e7e8a699e96006fdecb7193bd7e4"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "thunar-volman-settings/main.c",
+      "size": 3073,
+      "sha256": "287aa65ff30c73e0cff9b05140888d273658ef1d66d15a0783a1c299235d122d"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "thunar-volman-settings/thunar-volman-settings.desktop.in.in",
+      "size": 384,
+      "sha256": "b034bd11764fe5f81e6af6f2b076e93a43a746303f29878183941c229f1bd7d1"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "thunar-volman-settings/tvm-command-entry.c",
+      "size": 12314,
+      "sha256": "6aebd9bf5a2bb3b18e70a9ad04fec7b961094f8fd1fa773c1adaa4e3ffc887be"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "thunar-volman-settings/tvm-command-entry.h",
+      "size": 2515,
+      "sha256": "005c439d80aaf6a51ea3fd46cbde6ccbcc924499ad498670aff151e7899b4093"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "thunar-volman-settings/tvm-preferences-dialog.c",
+      "size": 24830,
+      "sha256": "dd2b2dc115a544fc5045d8ff73749c396032f54c1cb22eaf6f95b5c04039eec3"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "thunar-volman-settings/tvm-preferences-dialog.h",
+      "size": 2093,
+      "sha256": "552899502d6c5b6ca100d55d3d47ca9ab5335ae80e9ee72f7c6b004a763b94e0"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "thunar-volman/Makefile.am",
+      "size": 2298,
+      "sha256": "954c9b35077b1727b6eeb5042d5d7d44aa35ad1ee6a1eadadc02a1acb77371ab"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "thunar-volman/Makefile.in",
+      "size": 51307,
+      "sha256": "dcc1fa53441dce26206f679524789488c52ac461afba7aa3e79cd869f94b4468"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "thunar-volman/main.c",
+      "size": 6191,
+      "sha256": "c5ca3e9e62b4ce7611411b71bc02a2e5b1d53f644cea3875033a89a082011c5e"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "thunar-volman/tvm-block-device.c",
+      "size": 32587,
+      "sha256": "fdf25fc637b4b09765eb4ddd26245d25733da032cb1d2e18408dc05043cf1679"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "thunar-volman/tvm-block-device.h",
+      "size": 1107,
+      "sha256": "61a813a71fe422b829f841ecdeb37b3cb0ae978b1326ce0e7146171055cfa2ae"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "thunar-volman/tvm-context.c",
+      "size": 2391,
+      "sha256": "8720c9e6ab8318262f460c99e7341778f87e3f8eedc594b981c63824b8eace8e"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "thunar-volman/tvm-context.h",
+      "size": 1724,
+      "sha256": "39a66c7d2613c4573bb092712a3946b37e6f94f3fda170ef5f14badf5880dfc7"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "thunar-volman/tvm-device.c",
+      "size": 3702,
+      "sha256": "cfa56f7970b75c8c56faba12840692ea7c82f6f2625e5713b48c04e9cb3855df"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "thunar-volman/tvm-device.h",
+      "size": 1314,
+      "sha256": "81cbd239f03716f034adf062146a4dfccf714d5be189c167727861dbc58d2bbc"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "thunar-volman/tvm-gio-extensions.c",
+      "size": 1886,
+      "sha256": "6b5f5af06fbff47fa0bf94e2e58cae2674befb77932b216de5c4e585997ffda8"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "thunar-volman/tvm-gio-extensions.h",
+      "size": 1216,
+      "sha256": "18040800972c92631d85abd01e78b64ede7aaee0e5e7bfc74687004df3e5f0a6"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "thunar-volman/tvm-input-device.c",
+      "size": 5088,
+      "sha256": "a730c8915090f7674b534a2c1f018df32e5b6ac64a921631ecdb8b388f165691"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "thunar-volman/tvm-input-device.h",
+      "size": 1107,
+      "sha256": "cbeab2e99a278cc9d1536070b620e7751d3b01c86350a58f86ce98cb0a11b2bf"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "thunar-volman/tvm-notify.c",
+      "size": 3230,
+      "sha256": "5b521a248b36de6ad78f81f39b645feb9b48ad3122b537f288a9f4f01339d100"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "thunar-volman/tvm-notify.h",
+      "size": 1183,
+      "sha256": "a3a1805c748ecbe23fb224926505a16af320feb4c5881875880b295da1c32075"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "thunar-volman/tvm-pango-extensions.c",
+      "size": 4799,
+      "sha256": "6b67820bf2eeb0899a008f671c97d0adaf1486dc39a646df8aa78190a964d0fc"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "thunar-volman/tvm-pango-extensions.h",
+      "size": 1541,
+      "sha256": "f4a3d38679dde6e8857d241dfcc88bbd0ce6542a05b476ab19c34bc18cf402b0"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "thunar-volman/tvm-prompt.c",
+      "size": 5699,
+      "sha256": "4f42c53d2a435dd276216b3cb84974e6c563757c9f527b1aa86518d86a9a8591"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "thunar-volman/tvm-prompt.h",
+      "size": 1556,
+      "sha256": "40cf86aeda53e03d76c4163d1bcdbc7aa4b4936ea5af4fd6bef44f8958677b87"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "thunar-volman/tvm-run.c",
+      "size": 8760,
+      "sha256": "202e5aa1506baac1f00415420df8e762c9b3afec563e76fcfad738e016436a68"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "thunar-volman/tvm-run.h",
+      "size": 1429,
+      "sha256": "e164923c836d0a9fa40a2d3200d34a148b2d872e7c03756d56551ca286ec61dd"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "thunar-volman/tvm-usb-device.c",
+      "size": 3270,
+      "sha256": "77f1cbec55dff3e8a3bc8585e6f888fcf0b6a5097127327da93e82c05949bf8a"
+    },
+    {
+      "package": "thunar-volman",
+      "path": "thunar-volman/tvm-usb-device.h",
+      "size": 1099,
+      "sha256": "b12f7c3188008f377999ff1195640165650e6944c5db70cc279c1cb427538a8d"
+    }
+  ]
+}

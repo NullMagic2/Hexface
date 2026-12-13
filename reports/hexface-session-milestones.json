@@ -568,23 +568,23 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "50cdd619f4fc779eb8b711d6ddac7783ae5cf630c933a0d5947ea031be6356cd",
+      "sha256": "8e3e71ba792f1f9aaaad374ee0b8565bd696d43b7dd88d1e89dccc2b5e1748cb",
       "anchors": [
         {
           "text": "app.session_application.connect_query_end(move |_| {",
-          "line": 607
+          "line": 636
         },
         {
           "text": "hex_toolkit::wm_session::request_save(app.display.get_name())",
-          "line": 610
+          "line": 639
         },
         {
           "text": "--session-backend",
-          "line": 225
+          "line": 230
         },
         {
           "text": "HEXFACE_SESSION_MANAGED",
-          "line": 414
+          "line": 436
         }
       ]
     },

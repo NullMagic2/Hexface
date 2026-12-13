@@ -1934,10 +1934,10 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "50cdd619f4fc779eb8b711d6ddac7783ae5cf630c933a0d5947ea031be6356cd",
+      "sha256": "8e3e71ba792f1f9aaaad374ee0b8565bd696d43b7dd88d1e89dccc2b5e1748cb",
       "anchors": [
         {
-          "line": 654,
+          "line": 683,
           "text": "if let Some(binding) = &app.icon_preference {"
         }
       ]

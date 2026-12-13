@@ -112,13 +112,17 @@ def validate(data):
         archive = ROOT / package["archive"]
         assert digest(archive.read_bytes()) == package["archive_sha256"], archive
         with tarfile.open(archive, "r:*") as source:
-            for item in evidence.values():
-                if item.get("package") != package["id"]:
+            # Read in archive order to avoid decompressing Thunar again for every anchor.
+            wanted = {package["directory"] + "/" + item["relative_path"]: item["sha256"]
+                      for item in evidence.values() if item.get("package") == package["id"]}
+            for member in source:
+                if member.name not in wanted:
                     continue
-                member = package["directory"] + "/" + item["relative_path"]
                 stream = source.extractfile(member)
-                assert stream is not None, member
-                assert digest(stream.read()) == item["sha256"], f"Archive mismatch: {member}"
+                assert stream is not None, member.name
+                expected = wanted.pop(member.name)
+                assert digest(stream.read()) == expected, f"Archive mismatch: {member.name}"
+            assert not wanted, f"Missing archive evidence: {list(wanted)}"
 
 
 def render(data, data_path=DATA, document_path=DOCUMENT):
@@ -134,8 +138,13 @@ def render(data, data_path=DATA, document_path=DOCUMENT):
     def esc(value):
         return escape(str(value), quote=True)
 
+    component_scores = {}
+
+    def row_percent(row):
+        return component_scores.get(row.get("id"), status_percent[row["status"]])
+
     def implementation_percent(subset):
-        return sum(status_percent[row["status"]] for row in subset) / len(subset)
+        return sum(row_percent(row) for row in subset) / len(subset)
 
     # Pull component totals from their own contracts. The overview still
     # counts each U row once, independently of the number of milestones.
@@ -153,13 +162,17 @@ def render(data, data_path=DATA, document_path=DOCUMENT):
         assert inventory["implementation_scoring"]["testing_counts"] is False
         goals = inventory["behaviors"]
         complete = sum(goal["status"] == "existing" for goal in goals)
-        score = round(implementation_percent(goals), 1)
+        weights = inventory["implementation_scoring"]["status_percent"]
+        component_scores[key] = sum(weights[goal["status"]] for goal in goals) / len(goals)
+        score = round(component_scores[key], 1)
         report_labels[item["path"]] = f'{key} · {item["label"]} · {score:g}% ↗'
+        github = ""
+        if item.get("published", True):
+            github = (f' · <a href="https://github.com/NullMagic2/Hexface/tree/main/{esc(package)}" '
+                      f'aria-label="{esc(package)} on GitHub">GitHub ↗</a>')
         component_links[key] = (
             f'<div class="component-links"><a href="{esc(report.name)}">'
-            f'{complete}/{len(goals)} goals · {score:g}%</a> · '
-            f'<a href="https://github.com/NullMagic2/Hexface/tree/main/{esc(package)}" '
-            f'aria-label="{esc(package)} on GitHub">GitHub ↗</a></div>'
+            f'{complete}/{len(goals)} goals · {score:g}%</a>{github}</div>'
         )
 
     def progress(subset, label):
@@ -257,7 +270,7 @@ def render(data, data_path=DATA, document_path=DOCUMENT):
                              f'data-priority="{esc(row["priority"])}" data-area="{esc(group)}" data-search="{search}">'
                              f'<th scope="row"><a class="row-id" href="#{esc(row["id"])}">{esc(row["id"])}</a>'
                              f'<span class="badge {esc(row["status"])}" title="{labels[row["status"]]}">'
-                             f'{status_percent[row["status"]]}%</span></th>'
+                             f'{round(row_percent(row), 1):g}%</span></th>'
                              f'<td><strong>{esc(row["behavior"])}</strong>'
                              f'<span class="priority {esc(row["priority"])}">{esc(row["priority"])} · {labels[row["status"]]}</span>'
                              f'{component_links.get(row["id"], "")}</td>'
@@ -330,6 +343,10 @@ def render(data, data_path=DATA, document_path=DOCUMENT):
         "DATE": esc(data["review_date"]), "VERSION": esc(data["hextk_version"]),
         "COUNT": str(len(behaviors)), "OPEN": str(len(behaviors) - counts["existing"]),
         "P0": str(sum(row["priority"] == "P0" and row["status"] != "existing" for row in behaviors)),
+        "SCORE_RULES": ("Every contract has equal weight. Linked components use their milestone percentage. "
+                        "Other rows earn 100% for implemented paths, 50% for partial paths and 0% otherwise. "
+                        "Filters leave scores unchanged." if component_links else
+                        "All contracts have equal weight. Existing paths earn 100%, partial paths 50% and remaining work 0%. Filters leave scores unchanged."),
         "SCOPE": esc(data["scope"]), "BASELINE": baseline, "LEGEND": legend,
         "STATUS_OPTIONS": status_options, "AREA_OPTIONS": area_options,
         "SECTIONS": ''.join(sections), "GUIDANCE": guidance,
@@ -418,7 +435,7 @@ Architecture: Generated offline from @@DATA_PATH@@ by tools/xfce_behavior_matrix
 </style></head><body>
 <header class="hero"><div class="container"><div class="hero-top"><span class="eyebrow">Hexface / Desktop engineering</span><span class="snapshot">Source review · @@DATE@@ · HexTk @@VERSION@@</span></div><h1>@@TITLE@@</h1><p class="subtitle">@@SUBTITLE@@</p><div class="hero-bottom"><div class="metrics"><div class="metric"><b>@@COUNT@@</b><span>behavior contracts</span></div><div class="metric"><b>@@OPEN@@</b><span>remaining / discovery</span></div><div class="metric"><b>@@P0@@</b><span>open P0 contracts</span></div><div class="metric"><b>@@SOURCE_COUNT@@</b><span>frozen source releases</span></div></div><div class="hero-actions">@@PLATFORM_LINK@@<a href="@@DATA_NAME@@">Canonical JSON ↗</a>@@RELATED_REPORTS@@<button id="print" type="button">Print / save PDF</button></div></div></div></header>
 <main><div class="container intro"><p class="scope">Open <strong>Details</strong> for requirements, acceptance checks and evidence. Full upstream parity remains unverified.</p>
-@@PLATFORM_SECTION@@<section class="implementation-summary guide" aria-labelledby="implementation-heading"><span class="eyebrow">Implementation · testing excluded</span><h2 id="implementation-heading">@@SUMMARY_HEADING@@ <span class="overall">@@IMPLEMENTATION_OVERALL@@ overall</span></h2><div class="table-wrap"><table class="progress-summary"><thead><tr><th scope="col">Matrix</th><th scope="col">Implementation</th><th scope="col">Coverage</th></tr></thead><tbody>@@IMPLEMENTATION_SUMMARY@@</tbody></table></div><p class="muted">@@SCORING_NOTE@@</p><details><summary>Scope and scoring</summary><p>All contracts have equal weight. Existing paths earn 100%, partial paths 50% and remaining work 0%. Filters leave scores unchanged.</p><p>@@SCOPE@@</p></details></section>
+@@PLATFORM_SECTION@@<section class="implementation-summary guide" aria-labelledby="implementation-heading"><span class="eyebrow">Implementation · testing excluded</span><h2 id="implementation-heading">@@SUMMARY_HEADING@@ <span class="overall">@@IMPLEMENTATION_OVERALL@@ overall</span></h2><div class="table-wrap"><table class="progress-summary"><thead><tr><th scope="col">Matrix</th><th scope="col">Implementation</th><th scope="col">Coverage</th></tr></thead><tbody>@@IMPLEMENTATION_SUMMARY@@</tbody></table></div><p class="muted">@@SCORING_NOTE@@</p><details><summary>Scope and scoring</summary><p>@@SCORE_RULES@@</p><p>@@SCOPE@@</p></details></section>
 @@FOCUS_CARDS@@
 <details class="baseline"><summary>Frozen source baseline & provenance · @@EVIDENCE@@ evidence files</summary><table><tbody>@@BASELINE@@</tbody></table><p>Each cited upstream file is checked byte-for-byte against its downloaded archive. Archive hashes identify local downloads; they do not establish upstream signature verification. Patched <code>work/xfce-native/src</code> and build trees are excluded. Run <code>python3 tools/fetch_references.py</code> to restore ignored reference trees for verification.</p><p>Inspected HexTk commit: <code>@@HEAD@@</code>. Evidence hashes also pin the inspected working-tree files.</p></details></div>
 <div class="controls"><div class="container"><div class="filter-grid"><label class="search-control"><span class="control-label">Search behavior / work / acceptance</span><input id="search" type="search" placeholder="@@SEARCH_PLACEHOLDER@@" autocomplete="off"></label><label><span class="control-label">Matrix area</span><select id="area"><option value="">All areas</option>@@AREA_OPTIONS@@</select></label><label><span class="control-label">Status</span><select id="status"><option value="">All statuses</option>@@STATUS_OPTIONS@@</select></label><label><span class="control-label">Priority</span><select id="priority"><option value="">All priorities</option><option>P0</option><option>P1</option><option>P2</option></select></label><button id="reset" type="button">Reset filters</button></div><div class="filter-bottom"><label><input id="existing" type="checkbox" checked> Include completed native paths</label><span class="result-count" id="result-count" aria-live="polite"></span></div></div></div>

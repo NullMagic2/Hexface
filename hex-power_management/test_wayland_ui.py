@@ -114,6 +114,29 @@ def exercise(b):
         wait(lambda:call(bus,XFCONF,"GetProperty","ss",SAVER,"/saver/themes/list")==(["hexface-popsquares"],))
         click("preview")
         wait(lambda:read(path).get("preview"))
+        click("page-Floaters")
+        count="/screensavers/floaters/count"
+        click("more-"+count)
+        click("apply-"+count)
+        wait(lambda:call(bus,XFCONF,"GetProperty","ss",SAVER,count)==(6,))
+        click("page-Slideshow")
+        delay="/screensavers/slideshow/interval"
+        click("more-"+delay)
+        click("apply-"+delay)
+        wait(lambda:call(bus,XFCONF,"GetProperty","ss",SAVER,delay)==(11,))
+        click("reset-"+delay)
+        wait(lambda:not call(bus,XFCONF,"PropertyExists","ss",SAVER,delay)[0])
+        assert call(bus,XFCONF,"GetProperty","ss",SAVER,count)==(6,)
+        click("page-Themes")
+        for _ in range(5):
+            if "preview-hexface-floaters" in read(path).get("controls",{}):
+                break
+            click("down")
+        click("preview-hexface-floaters")
+        wait(lambda:read(path).get("preview"))
+        first=frame()
+        time.sleep(.35)
+        assert first!=frame()
         click("page-Lock")
         wait(lambda:"Locked" in str(read(path).get("labels")))
         assert not read(path)["preview"]

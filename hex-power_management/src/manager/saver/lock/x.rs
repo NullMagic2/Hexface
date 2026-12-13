@@ -223,6 +223,7 @@ impl XLock {
                 15 | 18 | 22 => self.next = Instant::now(),
                 34 => {
                     self.keyboard = Keyboard::from_x()?;
+                    self.initial = true;
                     events.push(Event::Reset);
                     dirty = true
                 }
@@ -293,7 +294,7 @@ fn private_x11_lock() -> io::Result<()> {
     x.poll(&mut e)?;
     assert!(
         e.iter()
-            .any(|ev| matches!(ev,Event::Modifiers(true,s) if !s.is_empty()))
+            .any(|ev| matches!(ev,Event::Modifiers(true,s,_) if !s.is_empty()))
     );
     assert!(e.iter().any(|ev| matches!(ev, Event::Text('A'))));
     Ok(())

@@ -220,7 +220,12 @@ impl Settings {
             ..Default::default()
         };
         if locks {
-            for &key in part.keys {
+            let extra: &[&str] = if saver {
+                &super::saver::visual::KEYS
+            } else {
+                &[]
+            };
+            for &key in part.keys.iter().chain(extra) {
                 if channel.is_locked(key).map_err(other)? {
                     s.locked.insert(key.into());
                 }
@@ -242,7 +247,14 @@ impl Settings {
     }
     fn plan(&self, key: &str, value: Option<V>) -> io::Result<BTreeMap<String, Option<V>>> {
         let part = if self.saver { SCREENSAVER } else { POWER };
-        if !part.keys.contains(&key) {
+        if self.saver && super::saver::visual::KEYS.contains(&key) {
+            if value
+                .as_ref()
+                .is_some_and(|v| !super::saver::visual::valid(key, v))
+            {
+                return Err(invalid("Check the range or enter an absolute path"));
+            }
+        } else if !part.keys.contains(&key) {
             return Err(invalid("unknown preference"));
         }
         let mut edits = BTreeMap::from([(key.to_string(), value.clone())]);
@@ -466,6 +478,18 @@ impl Client {
     pub fn updates(&self) -> impl Iterator<Item = (Snapshot, Option<String>)> + '_ {
         self.rx.try_iter().take(3)
     }
+}
+
+pub fn path_character(key: &str) -> Option<char> {
+    #[link(name = "xkbcommon")]
+    unsafe extern "C" {
+        fn xkb_keysym_from_name(name: *const std::ffi::c_char, flags: u32) -> u32;
+        fn xkb_keysym_to_utf32(sym: u32) -> u32;
+    }
+    let name = std::ffi::CString::new(key).ok()?;
+    // SAFETY: the keysym name is NUL-terminated and valid through the call.
+    char::from_u32(unsafe { xkb_keysym_to_utf32(xkb_keysym_from_name(name.as_ptr(), 0)) })
+        .filter(|c| !c.is_control())
 }
 
 #[cfg(test)]

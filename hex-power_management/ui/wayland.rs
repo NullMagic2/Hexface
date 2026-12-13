@@ -37,7 +37,7 @@ use std::{
 
 type Bounds = [u32; 4];
 const ROW: u32 = 38;
-const PREVIEW: &str = "hexface-popsquares";
+use saver::visual;
 const THEMES: &str = "/saver/themes/list";
 fn rect([x, y, w, h]: Bounds) -> Rect {
     Rect {
@@ -116,6 +116,7 @@ enum Op {
     Edit(String, Option<V>),
     Adjust(String, V),
     Number(String, u32, u32),
+    Path(String),
     Preview(String),
     Launch(Option<String>),
     Presentation(bool),
@@ -132,6 +133,7 @@ struct Control {
 }
 #[derive(Default)]
 struct View {
+    preview_area: Option<Bounds>,
     labels: Vec<PaintItem>,
     blocks: Vec<(Bounds, u32)>,
     buttons: Vec<Control>,
@@ -218,6 +220,15 @@ fn number_like(v: V, old: Option<&V>, signed: bool) -> V {
 }
 fn values(field: Field, old: Option<&V>) -> (String, V, V, V) {
     match field {
+        Field::Path => {
+            let path = if let Some(V::String(path)) = old {
+                path.clone()
+            } else {
+                String::new()
+            };
+            let v = V::String(path.clone());
+            (path, v.clone(), v.clone(), v)
+        }
         Field::Flag(default) => {
             let b = match old {
                 Some(V::Bool(v)) => *v,
@@ -262,7 +273,8 @@ struct State {
     draft: BTreeMap<String, V>,
     typing: Option<(String, u32, u32, String)>,
     top: usize,
-    preview: Option<Instant>,
+    preview: Option<visual::Visual>,
+    editing_path: Option<String>,
     message: String,
     focus: Option<usize>,
 }
@@ -282,12 +294,14 @@ impl State {
             typing: None,
             top: 0,
             preview: None,
+            editing_path: None,
             message: String::new(),
             focus: None,
         }
     }
     fn navigate(&mut self, page: &'static str) {
         self.typing = None;
+        self.editing_path = None;
         self.page = page;
         self.top = 0;
         self.focus = None;
@@ -302,9 +316,13 @@ impl State {
         }
         if self.data.settings != snap.settings {
             self.typing = None;
+            self.editing_path = None;
             self.draft.clear();
             self.focus = None;
-            if self.data.settings.values.get(THEMES) != snap.settings.values.get(THEMES)
+            if visual::KEYS
+                .iter()
+                .any(|k| self.data.settings.values.get(*k) != snap.settings.values.get(*k))
+                || self.data.settings.values.get(THEMES) != snap.settings.values.get(THEMES)
                 || self.data.settings.owner != snap.settings.owner
             {
                 self.preview = None
@@ -332,7 +350,7 @@ impl State {
         let l = &self.data.live;
         let prefs = &self.data.settings;
         let mut pages = if saver {
-            vec!["Themes", "Lock"]
+            vec!["Themes", "Lock", "Floaters", "Slideshow"]
         } else {
             vec!["General", "AC", "Battery", "Devices"]
         };
@@ -383,22 +401,10 @@ impl State {
             return Ok(v);
         }
         let mut start = 46;
-        if let Some(time) = self.preview {
+        if self.preview.is_some() {
             let height = (h / 4).clamp(32, 140);
             let width = (height * 2).min(w.saturating_sub(120).max(10));
-            let phase = ((time.elapsed().as_millis() / 100) % 100) as u32;
-            for i in 0..100 {
-                let (x, y) = (i % 10, i / 10);
-                v.blocks.push((
-                    [
-                        8 + x * width / 10,
-                        start + y * height / 10,
-                        (x + 1) * width / 10 - x * width / 10,
-                        (y + 1) * height / 10 - y * height / 10,
-                    ],
-                    saver::square_color(i, phase),
-                ));
-            }
+            v.preview_area = Some([8, start, width, height]);
             v.button(
                 "preview-stop",
                 [width + 14, start, w.saturating_sub(width + 22).min(100), 32],
@@ -461,6 +467,7 @@ impl State {
                     );
                     return Ok(());
                 }
+                let is_path = matches!(&field, Field::Path);
                 let numeric = match &field {
                     Field::Num(low, high, _) => Some((*low, *high)),
                     _ => None,
@@ -475,7 +482,7 @@ impl State {
                 } else {
                     title.to_string()
                 };
-                if locked || !narrow || numeric.is_none() {
+                if locked || !is_path && (!narrow || numeric.is_none()) {
                     v.text([0, y, x, 32], label, false, !locked);
                 }
                 if locked {
@@ -489,43 +496,72 @@ impl State {
                     let end = w.saturating_sub(8);
                     let action = if narrow { 67 } else { 70 };
                     let plus = end - 2 * action - 36;
-                    v.button(
-                        format!("less-{key}"),
-                        [x, y, 34, 32],
-                        "−",
-                        Op::Adjust(key.clone(), left),
-                        false,
-                    );
-                    if let Some((low, high)) = numeric {
-                        let input = self.typing.as_ref().filter(|(k, ..)| k == &key);
-                        let shown = input.map_or(value, |(_, _, _, digits)| format!("{digits}▏"));
-                        let area = if narrow {
-                            [0, y, x, 32]
+                    if is_path {
+                        let active = self.editing_path.as_ref() == Some(&key);
+                        let title = if active {
+                            format!(
+                                "{}▏",
+                                value
+                                    .chars()
+                                    .rev()
+                                    .take(36)
+                                    .collect::<String>()
+                                    .chars()
+                                    .rev()
+                                    .collect::<String>()
+                            )
+                        } else if value.is_empty() {
+                            title.into()
                         } else {
-                            [x + 35, y, plus - x - 35, 32]
-                        };
-                        let text = if narrow {
-                            format!("{shown} • {title}")
-                        } else {
-                            shown
+                            value
                         };
                         v.button(
-                            format!("number-{key}"),
-                            area,
-                            &text,
-                            Op::Number(key.clone(), low, high),
-                            input.is_some(),
-                        )
-                    } else if !narrow {
-                        v.text([x + 35, y, plus - x - 35, 32], value, false, true)
+                            format!("path-{key}"),
+                            [6, y, end - 2 * action - 10, 32],
+                            &title,
+                            Op::Path(key.clone()),
+                            active,
+                        );
+                    } else {
+                        v.button(
+                            format!("less-{key}"),
+                            [x, y, 34, 32],
+                            "−",
+                            Op::Adjust(key.clone(), left),
+                            false,
+                        );
+                        if let Some((low, high)) = numeric {
+                            let input = self.typing.as_ref().filter(|(k, ..)| k == &key);
+                            let shown =
+                                input.map_or(value, |(_, _, _, digits)| format!("{digits}▏"));
+                            let area = if narrow {
+                                [0, y, x, 32]
+                            } else {
+                                [x + 35, y, plus - x - 35, 32]
+                            };
+                            let text = if narrow {
+                                format!("{shown} • {title}")
+                            } else {
+                                shown
+                            };
+                            v.button(
+                                format!("number-{key}"),
+                                area,
+                                &text,
+                                Op::Number(key.clone(), low, high),
+                                input.is_some(),
+                            )
+                        } else if !narrow {
+                            v.text([x + 35, y, plus - x - 35, 32], value, false, true)
+                        }
+                        v.button(
+                            format!("more-{key}"),
+                            [plus, y, 34, 32],
+                            "+",
+                            Op::Adjust(key.clone(), right),
+                            false,
+                        );
                     }
-                    v.button(
-                        format!("more-{key}"),
-                        [plus, y, 34, 32],
-                        "+",
-                        Op::Adjust(key.clone(), right),
-                        false,
-                    );
                     v.button(
                         format!("apply-{key}"),
                         [end - 2 * action, y, action - 3, 32],
@@ -567,13 +603,17 @@ impl State {
                         format!("Unavailable • {name}")
                     };
                     v.text([0, y, w - 196, 32], label, false, available);
-                    if name == PREVIEW {
+                    if visual::BUILTINS.contains(&name.as_str()) {
                         v.button(
-                            "preview",
+                            if name == visual::SQUARES {
+                                "preview".into()
+                            } else {
+                                format!("preview-{name}")
+                            },
                             [w - 194, y, 92, 32],
                             "Preview",
                             Op::Preview(name.clone()),
-                            self.preview.is_some(),
+                            self.preview.as_ref().is_some_and(|p| p.name() == name),
                         )
                     } else if available {
                         v.text([w - 194, y, 92, 32], "No preview", false, false)
@@ -872,7 +912,12 @@ impl Host {
                 return Ok(());
             }
         }
+        self.state.editing_path = None;
         match op {
+            Op::Path(k) => {
+                self.state.editing_path = Some(k);
+                self.state.message = "Type an absolute path, then Apply".into();
+            }
             Op::Number(key, low, high) => {
                 self.state.typing = Some((key, low, high, String::new()));
                 self.state.message = format!("Enter {low}–{high}, then Apply");
@@ -898,7 +943,13 @@ impl Host {
                 self.state.message = "Saving…".into()
             }
             Op::Preview(name) => {
-                self.state.preview = (name == PREVIEW).then(Instant::now);
+                self.state.preview = None;
+                if !name.is_empty() {
+                    self.state.preview = Some(visual::Visual::new(
+                        &name,
+                        visual::Options::read(&self.state.data.settings.values),
+                    )?);
+                }
                 self.state.message.clear()
             }
             Op::Profile(name) => self.client.send(
@@ -1027,6 +1078,41 @@ impl Host {
             } if Some(surface) == active
                 || (self.popup.is_some() && Some(surface) == self.main) =>
             {
+                if let Some(path) = self.state.editing_path.clone() {
+                    self.dirty = true;
+                    let value = self.state.draft.entry(path.clone()).or_insert_with(|| {
+                        self.state
+                            .data
+                            .settings
+                            .values
+                            .get(&path)
+                            .cloned()
+                            .unwrap_or(V::String(String::new()))
+                    });
+                    if let V::String(text) = value {
+                        match key.as_str() {
+                            "BackSpace" => {
+                                text.pop();
+                            }
+                            "Delete" => text.clear(),
+                            "Return" | "Tab" => self.state.editing_path = None,
+                            "Escape" => {
+                                self.state.editing_path = None;
+                                self.state.draft.remove(&path);
+                            }
+                            _ => {
+                                if let Some(ch) =
+                                    hex_power_management::manager::preferences::path_character(&key)
+                                {
+                                    if text.len() + ch.len_utf8() <= 4096 {
+                                        text.push(ch)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    return Ok(());
+                }
                 if let Some((k, lo, hi, digits)) = &mut self.state.typing {
                     self.dirty = true;
                     if key == "Escape" {
@@ -1112,7 +1198,25 @@ impl Host {
                 self.state.settings(size, self.saver)?
             };
         }
-        let frame = view.paint(painter, &t, self.state.focus, badge)?;
+        let mut frame = view.paint(painter, &t, self.state.focus, badge)?;
+        if let (Some([x, y, w, h]), Some(visual)) = (view.preview_area, &mut self.state.preview) {
+            let g = &t.geometry;
+            let px = |n: u32| ((u64::from(n) * u64::from(g.scale_120) + 60) / 120) as u32;
+            let (x0, y0) = (px(x), px(y));
+            let width = px((x + w).min(size[0])).saturating_sub(x0);
+            let height = px((y + h).min(size[1])).saturating_sub(y0);
+            if width > 0 && height > 0 {
+                visual.advance();
+                let pixels = visual.frame(width, height)?;
+                for row in 0..height {
+                    for col in 0..width {
+                        let [a, b] = g.buffer_point(x0 + col, y0 + row)?;
+                        frame.pixels_mut()[(b * g.pixels[0] + a) as usize] =
+                            pixels[(row * width + col) as usize];
+                    }
+                }
+            }
+        }
         if badge {
             c.set_overlay_input(
                 &t,

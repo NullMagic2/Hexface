@@ -142,6 +142,58 @@ def themes(buses,bus,daemon,wayland):
     print("Output jobs, throttle, crash, cycle and missing theme passed.",flush=True)
 
 
+def sample_pictures(folder):
+    import zlib
+    import struct
+    folder.mkdir()
+    def chunk(tag,data):
+        return struct.pack(">I",len(data))+tag+data+struct.pack(">I",zlib.crc32(tag+data))
+    for name,w,h,color in [("1.png",5,10,bytes([243,16,13])),("2.png",10,5,bytes([15,207,74]))]:
+        header=struct.pack(">IIBBBBB",w,h,8,2,0,0,0)
+        rows=(bytes([0])+color*w)*h
+        (folder/name).write_bytes(bytes.fromhex("89504e470d0a1a0a")+chunk(b"IHDR",header)+
+            chunk(b"IDAT",zlib.compress(rows))+chunk(b"IEND",b""))
+    (folder/"0.png").write_bytes(b"broken")
+    with (folder/"large.jpg").open("wb") as oversized:
+        oversized.truncate(26*1024*1024)
+
+
+def bundled(buses,bus,wayland):
+    folder=buses.root/"Slide pictures"
+    sample_pictures(folder)
+    def choose(name):
+        set_value(bus,"/saver/themes/list","av",[V("s",name)],SAVER)
+    def color():
+        content=pixels(buses,wayland)
+        offset=len(content)//2+(320*3 if wayland else 400*4)
+        return content[offset:offset+3]
+    def red():
+        return color()==(bytes([243,16,13]) if wayland else bytes([13,16,243]))
+    def green():
+        return color()==(bytes([15,207,74]) if wayland else bytes([74,207,15]))
+    set_value(bus,"/screensavers/floaters/image","s",str(folder/"1.png"),SAVER)
+    set_value(bus,"/screensavers/floaters/count","i",3,SAVER)
+    set_value(bus,"/screensavers/slideshow/folder","s",str(folder),SAVER)
+    set_value(bus,"/screensavers/slideshow/interval","i",1,SAVER)
+    choose("hexface-floaters")
+    call(bus,SERVICE,"SetActive","b",True)
+    wait(lambda:status(bus)["Theme"]=="hexface-floaters")
+    pattern=bytes([243,16,13]) if wayland else bytes([13,16,243])
+    wait(lambda:pattern in pixels(buses,wayland))
+    frame=pixels(buses,wayland)
+    wait(lambda:frame!=pixels(buses,wayland))
+    choose("hexface-slideshow")
+    wait(red,10)
+    wait(green,10)
+    folder.rename(buses.root/"removed")
+    wait(lambda:color()==bytes(3))
+    assert call(bus,SERVICE,"GetActive")[0]
+    choose("hexface-popsquares")
+    wait(lambda:status(bus)["Theme"]=="hexface-popsquares")
+    call(bus,SERVICE,"SetActive","b",False)
+    print("Floaters motion, portrait and landscape slideshow, bad inputs and folder removal passed.",flush=True)
+
+
 def delegation(buses,bus):
     name="org.freedesktop.ScreenSaver"
     provider=connect(buses.session)
@@ -236,6 +288,7 @@ def exercise(buses,wayland):
             contracts(buses,bus)
             cookies_and_presentation(buses,bus)
             themes(buses,bus,daemon,wayland)
+            bundled(buses,bus,wayland)
             delegation(buses,bus)
         sp.check_call([BIN/"hex-screensaver-command","--exit"],env=buses.env)
         assert daemon.wait(5)==0

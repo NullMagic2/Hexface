@@ -4,6 +4,7 @@ mod client;
 pub mod lock;
 mod surface;
 mod themes;
+pub mod visual;
 pub use client::command;
 pub use surface::square_color;
 use surface::{Sample, Surface};
@@ -61,6 +62,7 @@ struct Prefs {
     mode: u32,
     cycle: Duration,
     themes: Vec<(String, String)>,
+    options: visual::Options,
 }
 impl Default for Prefs {
     fn default() -> Self {
@@ -75,6 +77,7 @@ impl Default for Prefs {
             mode: 0,
             cycle: Duration::from_secs(600),
             themes: vec![],
+            options: Default::default(),
         }
     }
 }
@@ -142,6 +145,7 @@ impl Prefs {
                 num("/saver/themes/cycle-delay", 10)?.clamp(1, 480) as u64 * 60,
             ),
             themes,
+            options: visual::Options::read(&p.screensaver),
         })
     }
 }
@@ -281,6 +285,7 @@ impl Saver {
             Ok(p) => {
                 if p.mode != self.prefs.mode
                     || p.themes != self.prefs.themes
+                    || p.options != self.prefs.options
                     || p.cycle != self.prefs.cycle
                     || p.enabled != self.prefs.enabled
                 {
@@ -627,6 +632,17 @@ impl Saver {
                         member,
                         args.into(),
                     )?;
+                } else if let Some(worker) = self.native.as_ref() {
+                    if self.valid
+                        && Profile::read(&self.address).is_ok_and(|p| {
+                            matches!(
+                                p.screensaver.get("/lock/status-messages/enabled"),
+                                Some(XfconfValue::Bool(true))
+                            )
+                        })
+                    {
+                        worker.show_status(summary);
+                    }
                 } else if self.active() {
                     let id = require(&mut self.bus, NOTIFY.service)?;
                     call(
@@ -767,5 +783,9 @@ pub fn serve(stop: impl Fn() -> bool) -> io::Result<()> {
     saver.dismiss()
 }
 pub fn popsquares(output: u32) -> io::Result<()> {
-    surface::squares(output)
+    surface::play(output, visual::SQUARES)
+}
+
+pub fn play(output: u32, name: &str) -> io::Result<()> {
+    surface::play(output, name)
 }

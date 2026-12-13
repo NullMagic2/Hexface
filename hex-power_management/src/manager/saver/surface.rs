@@ -339,7 +339,7 @@ impl X {
 
 // The bundled visual draws into a disposable X drawable or its own native
 // Wayland layer. The daemon retains a black surface underneath it.
-const SIDE: u32 = 10;
+
 pub fn square_color(index: u32, frame: u32) -> u32 {
     let phase = (frame % 100 + index.wrapping_mul(37) % 100) % 100;
     let light = phase.min(100 - phase);
@@ -348,7 +348,7 @@ pub fn square_color(index: u32, frame: u32) -> u32 {
     let b = 96 + light * 2;
     0xff000000 | r << 16 | g << 8 | b
 }
-pub(super) fn squares(id: u32) -> io::Result<()> {
+pub(super) fn play(id: u32, name: &str) -> io::Result<()> {
     use std::io::Read;
     use std::sync::mpsc;
     let (tx, rx) = mpsc::channel();
@@ -357,12 +357,8 @@ pub(super) fn squares(id: u32) -> io::Result<()> {
         let _ = io::stdin().read(&mut [0]);
         let _ = tx.send(());
     });
-    let mut frame = 0;
-    let mut advance = || {
-        let n = frame;
-        frame = (frame + 1) % 100;
-        n
-    };
+    let mut renderer = visual::Visual::new(name, visual::Options::environment())?;
+    let mut previous = None;
     if let Ok(value) = std::env::var("XSCREENSAVER_WINDOW") {
         let window = u32::from_str_radix(value.trim_start_matches("0x"), 16).map_err(other)?;
         let mut w = NativeWire::connect(&std::env::var("DISPLAY").map_err(other)?)?;
@@ -374,26 +370,33 @@ pub(super) fn squares(id: u32) -> io::Result<()> {
             rx.recv_timeout(Duration::from_millis(80)),
             Err(mpsc::RecvTimeoutError::Timeout)
         ) {
-            let n = advance();
-            for i in 0..SIDE * SIDE {
-                let (x, y) = (i % SIDE * width / SIDE, i / SIDE * height / SIDE);
-                w.send(56, 0, words(&[gc, 4, square_color(i, n) & 0xffffff]))?;
-                w.send(
-                    70,
-                    0,
-                    words(&[
-                        window,
-                        gc,
-                        x | (y << 16),
-                        width.div_ceil(SIDE) | (height.div_ceil(SIDE) << 16),
-                    ]),
-                )?;
+            let revision = renderer.advance();
+            if previous == Some(revision) {
+                continue;
             }
+            if width == 0 || width > 14000 || height > 32767 {
+                return Err(other("Unsupported X visual size"));
+            }
+            let frame = renderer.frame(width, height)?;
+            let chunk = (14000 / width).max(1);
+            for start in (0..height).step_by(chunk as usize) {
+                let rows = chunk.min(height - start);
+                let mut data = words(&[window, gc, width | (rows << 16)]);
+                put16(&mut data, 0);
+                put16(&mut data, start as u16);
+                data.extend([0, w.depth, 0, 0]);
+                data.extend(words(
+                    &frame[(start * width) as usize..((start + rows) * width) as usize],
+                ));
+                w.send(72, 2, data)?;
+            }
+            previous = Some(revision);
             query(&mut w, 43, 0, vec![])?;
         }
     } else {
         let mut client = Client::connect_environment(RETRY)?;
-        let surface = client.create_overlay(id, "hexface-popsquares")?;
+        let surface = client.create_overlay(id, name)?;
+        let mut last = None;
         while matches!(
             rx.recv_timeout(Duration::from_millis(100)),
             Err(mpsc::RecvTimeoutError::Timeout)
@@ -407,24 +410,35 @@ pub(super) fn squares(id: u32) -> io::Result<()> {
             let Some(t) = client.configured(surface) else {
                 continue;
             };
-            let [w, h] = t.geometry.pixels;
-            if w as u64 * h as u64 > 33554432 {
-                return Err(other("theme buffer limit"));
+            let revision = renderer.advance();
+            if last.as_ref() == Some(&t) && previous == Some(revision) {
+                continue;
             }
-            let mut pixels = vec![0; w as usize * h as usize];
-            let n = advance();
-            for i in 0..SIDE * SIDE {
-                let (x, y) = (i % SIDE, i / SIDE);
-                for row in y * h / SIDE..(y + 1) * h / SIDE {
-                    pixels[(row * w + x * w / SIDE) as usize
-                        ..(row * w + (x + 1) * w / SIDE) as usize]
-                        .fill(square_color(i, n));
+            let g = &t.geometry;
+            let [mut w, mut h] = g.pixels;
+            if g.transform % 2 != 0 {
+                std::mem::swap(&mut w, &mut h)
+            }
+            let frame = renderer.frame(w, h)?;
+            let pixels = if g.transform == 0 {
+                frame
+            } else {
+                let mut buf = vec![0; frame.len()];
+                for y in 0..h {
+                    for x in 0..w {
+                        let [a, b] = g.buffer_point(x, y)?;
+                        buf[(b * g.pixels[0] + a) as usize] = frame[(y * w + x) as usize];
+                    }
                 }
-            }
+                buf
+            };
             if let Err(e) = client.present(&t, &pixels) {
                 if e.kind() != io::ErrorKind::WouldBlock {
                     return Err(e);
                 }
+            } else {
+                last = Some(t);
+                previous = Some(revision);
             }
         }
     }

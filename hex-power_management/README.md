@@ -35,7 +35,7 @@ Open **Power Manager** or **Screensaver** in the settings dashboard. The standal
 
 Power settings follow the running manager's hardware and permission checks. Each row has its own Apply and Reset controls. The AC and battery pages adjust related dim, display sleep and power-off timers together. Administrator locks block conflicting changes. System sleep uses a separate inactivity deadline and follows session authorization. A zero-minute deadline disables that timer.
 
-Screensaver preferences use the saver channel directly. On X11 the preview runs the selected engine for three seconds in a private Xvfb display. It requires `xvfb-run`, `xauth` and `timeout`. On Wayland the bundled Pop Squares animation renders inside the preferences window. External engines have no embedded Wayland preview. The preference window does not activate the saver or lock the session.
+Screensaver preferences use the saver channel directly. On X11 the preview runs the selected engine for three seconds in a private Xvfb display. It requires `xvfb-run`, `xauth` and `timeout`. On Wayland all three bundled themes render inside the preferences window. External engines have no embedded Wayland preview. The preference window does not activate the saver or lock the session.
 
 The X11 panel shows a single power indicator per panel when the power service is available. Choose the system tray location in General to move it into an existing tray. The session actions area holds the indicator when there is no tray. Scroll to step brightness, or open the menu to set a level, change presentation mode, see inhibitors and inspect devices. `org.hexface.Power.Status.SetBrightness` accepts an unsigned hardware level and returns the applied level.
 
@@ -55,17 +55,24 @@ Use `target/debug/hex-screensaver-command` with `--query`, `--time`, `--activate
 
 The saver reads the Xfce idle delay and fullscreen preference. Under Wayland it needs layer shell for display, idle notification for automatic activation and foreign toplevel state for fullscreen detection. The panel or settings client can call `org.hexface.Power.Status.SetPresentation` with a boolean. Both daemons follow the same Xfconf value and keep independent application inhibitors.
 
-The `xfce4-screensaver` channel supports blank (mode 0), random rotation (1) and single theme (2). Select `hexface-popsquares` in `/saver/themes/list` for the bundled Rust visual. X11 saver entries use installed engines and `XSCREENSAVER_WINDOW`. Native Wayland external entries must support output selection through `HEXFACE_SAVER_OUTPUT` and declare `X-Hexface-Wayland=true`. Legacy X11-only themes fall back to black on Wayland. Each output has an independent visual job. Failure, throttling and theme changes leave the underlying blank surface intact.
+The `xfce4-screensaver` channel supports blank (mode 0), random rotation (1) and single theme (2). The bundled theme IDs for `/saver/themes/list` are `hexface-popsquares`, `hexface-floaters` and `hexface-slideshow`. X11 saver entries use installed engines and `XSCREENSAVER_WINDOW`. Native Wayland external entries must support output selection through `HEXFACE_SAVER_OUTPUT` and declare `X-Hexface-Wayland=true`. Legacy X11-only themes fall back to black on Wayland. Each output has an independent visual job. Failure, throttling and theme changes leave the underlying blank surface intact.
+
+The Floaters and Slideshow pages save options independently in the same channel. Previews and playback use the saved values. Use absolute paths to local PNG or JPEG images and folders.
+
+- `/screensavers/floaters/` stores `image`, `count` (1–32) and `speed` (1–10). Floaters uses colored hexagons if the image cannot be loaded.
+- `/screensavers/slideshow/` stores `folder` (defaults to `~/Pictures`), `interval` in seconds (1–3600), `shuffle` and `fill`. With fill disabled, the whole image fits on screen. The loader checks up to 2,048 directory entries, skips invalid images and leaves a blank surface if none can be displayed.
 
 ## Native locking
 
-**Development use only.** The build leaves system authentication and autostart untouched. The native worker requires a root-owned, non-group-writable and non-world-writable `/etc/pam.d/hexface-screensaver`. The [Debian and Ubuntu example](pam/hexface-screensaver) needs administrator review in a disposable session with an independent recovery path. It supports one password challenge for the signed-in account. A stack requiring more prompts can leave the session locked. No real-account or hardware qualification has been performed.
+**Development use only.** The build leaves system authentication and autostart untouched. The native worker requires a root-owned, non-group-writable and non-world-writable `/etc/pam.d/hexface-screensaver`. The [Debian and Ubuntu example](pam/hexface-screensaver) needs administrator review in a disposable session with an independent recovery path. The worker handles separate hidden and visible PAM questions for the signed-in account. Cancellation, timeouts and failed authentication or account checks keep the session locked. No real-account or hardware qualification has been performed.
 
 The daemon honors `/lock/enabled` and the `/lock/saver-activation/` settings. Activity during the delay cancels activation. An explicit lock skips the delay. Read `org.hexface.ScreenSaver.Status.GetStatus` on the saver object for `LockState`. Only `confirmed` sets `Locked` for native coverage. A delegated request has its own state. A pending request may finish after the caller times out.
 
 The X11 worker verifies both input grabs and covers one X root, including its RandR monitors. It rejects separate X screens. X11 clients share the server and a killed worker loses its grabs. Wayland requires `ext-session-lock-v1` and a configured surface per output. A failed locker can leave the compositor locked. Hexface never falls back to Xwayland for a Wayland session.
 
-Type to wake the prompt and press Enter to submit. Escape and a minute of inactivity clear the input. Tab moves between controls. F2 toggles the built-in keyboard when enabled. F6 requires a permitted display-manager greeter. F8 requires a permitted logout, expiry of the configured delay and a second confirmation. Only the logout commands `xfce4-session-logout --logout` and `hexface-session-logout --logout` map to a session request. The worker never runs custom shell commands.
+The lock prompt shows a local date and 24-hour clock. Optional status summaries from `ShowMessage` are hidden by default. Enable `/lock/status-messages/enabled` to show the summary for up to 20 seconds. Message bodies stay hidden.
+
+Type to wake the prompt and press Enter to submit each answer. Escape and a minute of inactivity clear the input. Tab moves between controls. F2 toggles the built-in keyboard when enabled. It follows the active XKB layout and shares dead-key composition with physical input. F6 requires a permitted display-manager greeter. F8 requires a permitted logout, expiry of the configured delay and a second confirmation. Only the logout commands `xfce4-session-logout --logout` and `hexface-session-logout --logout` map to a session request. The worker never runs custom shell commands.
 
 ## Sleep and recovery
 

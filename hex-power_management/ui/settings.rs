@@ -53,6 +53,7 @@ pub fn command(role: &str) -> Result<()> {
 type Values = Vec<(V, String)>;
 pub(super) enum Field {
     Flag(bool),
+    Path,
     Num(u32, u32, u32),
     Choice(Values, V),
 }
@@ -129,6 +130,18 @@ impl Ui {
         let row = line();
         let locked = data.settings.locked.contains(&key);
         let (widget, read): (OwnedWidget, Box<dyn Fn() -> Result<V>>) = match kind {
+            Field::Path => {
+                label(&row, title)?;
+                let value = match old {
+                    Some(V::String(s)) => s.as_str(),
+                    _ => "",
+                };
+                let entry = hex_toolkit::Entry::new(value)?;
+                (
+                    OwnedWidget::new(entry.clone()),
+                    Box::new(move || Ok(V::String(entry.get_text()?))),
+                )
+            }
             Field::Flag(default) => {
                 let b = CheckButton::new(title);
                 b.set_active(if let Some(V::Bool(v)) = old {
@@ -254,7 +267,7 @@ impl Ui {
         saver_fields(self.page.get(), |k, title, kind| {
             self.field(root, k, title, kind)
         })?;
-        if self.page.get() == "Lock" {
+        if self.page.get() != "Themes" {
             return Ok(());
         }
         let key = "/saver/themes/list";
@@ -316,7 +329,10 @@ impl Ui {
     fn start_preview(&self, image: &Image, name: &str) -> Result<()> {
         self.preview.take();
         let path = std::env::current_exe()?.with_file_name("hex-screensaver");
-        let mut child = Command::new("/usr/bin/xvfb-run")
+        let mut command = Command::new("/usr/bin/xvfb-run");
+        saver::visual::Options::read(&self.data.borrow().settings.values)
+            .export(&mut command, name);
+        let mut child = command
             .args([
                 "-a",
                 "-s",
@@ -437,7 +453,7 @@ impl Ui {
         let root = column();
         let tabs = line();
         let pages: &[&str] = if self.saver {
-            &["Themes", "Lock"]
+            &["Themes", "Lock", "Floaters", "Slideshow"]
         } else {
             &["General", "AC", "Battery", "Devices"]
         };
@@ -693,7 +709,24 @@ pub(super) fn saver_fields(
     mut f: impl FnMut(&str, &str, Field) -> Result<()>,
 ) -> Result<()> {
     use Field::*;
+    use saver::visual as vis;
+    if page == "Floaters" {
+        f(vis::IMAGE, "Image path (empty for hexagons)", Path)?;
+        f(vis::COUNT, "Floating objects", Num(1, 32, 5))?;
+        return f(vis::SPEED, "Motion speed", Num(1, 10, 3));
+    }
+    if page == "Slideshow" {
+        f(vis::FOLDER, "Folder (empty for ~/Pictures)", Path)?;
+        f(vis::INTERVAL, "Seconds per picture", Num(1, 3600, 10))?;
+        f(vis::SHUFFLE, "Shuffle pictures", Flag(false))?;
+        return f(vis::FILL, "Fill and crop", Flag(false));
+    }
     if page == "Lock" {
+        f(
+            "/lock/status-messages/enabled",
+            "Show status on lock screen",
+            Flag(false),
+        )?;
         f("/lock/enabled", "Allow locking", Flag(true))?;
         f(
             "/lock/saver-activation/enabled",
@@ -791,5 +824,7 @@ pub(super) fn theme_names(data: &Snapshot) -> (Vec<String>, Vec<String>) {
             }
         }
     }
+    // Keep the active choice visible even when the catalog extends below the fold.
+    names.sort_by_key(|name| !selected.contains(name));
     (names, selected)
 }

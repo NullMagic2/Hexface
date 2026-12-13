@@ -116,7 +116,7 @@ fn entry(name: &str, extra: &str, dirs: &[PathBuf], engines: &[PathBuf]) -> Opti
     })
 }
 fn resolve(name: &str, extra: &str, wayland: bool) -> Option<Theme> {
-    if name == "hexface-popsquares" {
+    if visual::BUILTINS.contains(&name) {
         return Some(Theme {
             name: name.into(),
             argv: vec![],
@@ -138,10 +138,15 @@ struct Job {
     child: Option<Child>,
 }
 impl Job {
-    fn launch(target: Target, theme: &Theme) -> io::Result<Self> {
+    fn launch(target: Target, theme: &Theme, options: &visual::Options) -> io::Result<Self> {
         let mut cmd = if theme.argv.is_empty() {
             let mut cmd = Command::new(env::current_exe()?);
-            cmd.arg("--popsquares").arg(target.id.to_string());
+            if theme.name == visual::SQUARES {
+                cmd.arg("--popsquares");
+            } else {
+                cmd.arg("--visual").arg(&theme.name);
+            }
+            cmd.arg(target.id.to_string());
             cmd
         } else {
             let mut cmd = Command::new(&theme.argv[0]);
@@ -151,6 +156,9 @@ impl Job {
         cmd.env_clear()
             .env("PATH", "/usr/bin:/bin")
             .env("HEXFACE_SAVER_OUTPUT", target.id.to_string());
+        if theme.argv.is_empty() {
+            options.export(&mut cmd, &theme.name)
+        }
         for key in [
             "HOME",
             "LANG",
@@ -276,7 +284,7 @@ impl Jobs {
                 continue;
             };
             // Record failed launches too. Retry only on cycle or a new output.
-            let job = Job::launch(target, theme).unwrap_or_else(|e| {
+            let job = Job::launch(target, theme, &prefs.options).unwrap_or_else(|e| {
                 eprintln!("Saver theme unavailable: {e}");
                 Job {
                     target,
@@ -324,7 +332,7 @@ pub fn wayland_available(name: &str) -> bool {
 }
 
 pub fn catalog() -> Vec<String> {
-    let mut names = std::collections::BTreeSet::from(["hexface-popsquares".to_owned()]);
+    let mut names = std::collections::BTreeSet::new();
     for dir in data_dirs() {
         let Ok(entries) = fs::read_dir(dir.join("applications/screensavers")) else {
             continue;
@@ -341,7 +349,11 @@ pub fn catalog() -> Vec<String> {
             }
         }
     }
-    names.into_iter().collect()
+    visual::BUILTINS
+        .into_iter()
+        .map(str::to_owned)
+        .chain(names)
+        .collect()
 }
 // Invoked by the UI in a disposable Xvfb. Give the visual its own child
 // drawable. Never send Activate, Cycle or Lock to the running saver.
@@ -364,6 +376,7 @@ pub fn preview(name: &str) -> io::Result<()> {
             height: 144,
         },
         &theme,
+        &visual::Options::environment(),
     )?;
     let mut stdout = io::stdout().lock();
     for _ in 0..24 {

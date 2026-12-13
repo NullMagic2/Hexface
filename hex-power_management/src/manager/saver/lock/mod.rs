@@ -18,6 +18,14 @@ mod x;
 pub use auth::{helper, installed};
 use prompt::{Action, Prompt};
 
+fn display_text(s: &str) -> String {
+    s.chars()
+        .filter(|c| {
+            !c.is_control() && !matches!(*c,'\u{202a}'..='\u{202e}'|'\u{2066}'..='\u{2069}')
+        })
+        .take(160)
+        .collect()
+}
 enum Event {
     Wake,
     Submit,
@@ -29,13 +37,16 @@ enum Event {
     Logout,
     Text(char),
     Click(u32, u32),
-    Modifiers(bool, String),
+    Modifiers(bool, String, keyboard::Keys),
+    Symbol(u32),
     Reset,
 }
 struct Controller {
     prompt: Prompt,
+    compose: keyboard::Compose,
     secret: auth::Secret,
     attempt: Option<auth::Attempt>,
+    submitted: bool,
     retry: Instant,
     last: Instant,
     started: Instant,
@@ -48,7 +59,9 @@ impl Controller {
                 name,
                 ..Default::default()
             },
+            compose: Default::default(),
             secret: Default::default(),
+            submitted: false,
             attempt: None,
             last: now,
             retry: now,
@@ -57,14 +70,21 @@ impl Controller {
     }
     fn cancel(&mut self) {
         self.attempt = None;
+        self.submitted = false;
+        self.compose.clear();
         self.secret.clear();
         let p = &mut self.prompt;
         p.count = 0;
+        p.question.clear();
+        p.notice.clear();
+        p.echo = false;
+        p.plain.clear();
         p.visible = false;
         p.index = 0;
         p.busy = false;
         p.confirm = false;
         p.shift = false;
+        p.altgr = false;
         p.message = "";
         p.buttons.clear();
     }
@@ -83,8 +103,14 @@ impl Controller {
             return true;
         }
         let p = &mut self.prompt;
-        if let E::Modifiers(caps, layout) = event {
-            let changed = (caps != p.caps || layout != p.layout) && p.visible;
+        if let E::Modifiers(caps, layout, keys) = event {
+            let changed = (caps != p.caps || layout != p.layout || keys != p.keys) && p.visible;
+            if layout != p.layout {
+                self.compose.clear();
+                p.shift = false;
+                p.altgr = false;
+            }
+            p.keys = keys;
             p.caps = caps;
             p.layout = layout;
             return changed;
@@ -103,6 +129,7 @@ impl Controller {
             E::Switch => Some(Action::Switch),
             E::Logout => Some(Action::Logout),
             E::Text(c) => Some(Action::Type(c)),
+            E::Symbol(s) => Some(Action::Symbol(s)),
             E::Next => {
                 p.index = (p.index + 1) % p.buttons.len().max(1);
                 return true;
@@ -116,24 +143,45 @@ impl Controller {
         p.index = 0;
         p.message = "";
         match action {
-            Action::Space => self.secret.push(' '),
-            Action::Type(c) => {
-                self.secret.push(c);
+            Action::Space | Action::Type(_) | Action::Symbol(_) => {
+                let ch = match action {
+                    Action::Type(ch) => self.compose.character(ch),
+                    Action::Symbol(sym) => self.compose.feed(sym),
+                    _ => self.compose.character(' '),
+                };
+                if let Some(c) = ch {
+                    self.secret.push(c)
+                }
                 p.shift = false;
+                p.altgr = false;
             }
-            Action::Back => self.secret.pop(),
+            Action::Back => {
+                self.compose.clear();
+                self.secret.pop()
+            }
+            Action::AltGr => p.altgr = !p.altgr,
             Action::Shift => p.shift = !p.shift,
             Action::Keyboard if p.keyboard_allowed => p.keyboard = !p.keyboard,
             Action::Submit if self.secret.count() > 0 && self.last >= self.retry => {
-                if let Ok(a) = auth::Attempt::start(&mut self.secret) {
-                    self.attempt = Some(a);
+                self.compose.clear();
+                let answered = self
+                    .attempt
+                    .as_mut()
+                    .is_some_and(|a| a.answer(&self.secret).is_ok());
+                self.secret.clear();
+                p.plain.clear();
+                p.echo = false;
+                p.question.clear();
+                p.notice.clear();
+                if answered {
+                    self.submitted = true;
                     p.busy = true
                 } else {
                     self.denied();
                     return true;
                 }
             }
-            Action::Submit => p.message = "Enter a password and try again.",
+            Action::Submit => p.message = "Enter a response and try again.",
             Action::Logout if p.logout && !p.confirm => {
                 p.confirm = true;
                 p.message = "Confirm to end this session."
@@ -141,6 +189,9 @@ impl Controller {
             Action::Switch if p.switch => return self.request(false),
             Action::Logout if p.logout => return self.request(true),
             _ => p.message = "Unavailable",
+        }
+        if p.echo {
+            p.plain = self.secret.visible_text().to_owned()
         }
         p.count = self.secret.count();
         true
@@ -159,11 +210,39 @@ impl Controller {
             *dirty = true;
         }
         if let Some(verified) = self.attempt.as_mut().and_then(auth::Attempt::result) {
-            if verified {
+            if verified && self.submitted {
                 return true;
             }
+            let notice = self
+                .attempt
+                .as_mut()
+                .map(|a| std::mem::take(&mut a.notice))
+                .unwrap_or_default();
             self.denied();
+            self.prompt.notice = notice;
+            if !self.prompt.notice.is_empty() {
+                self.prompt.message = ""
+            }
             *dirty = true;
+        }
+        if let Some(attempt) = &mut self.attempt {
+            if let Some((echo, question)) = attempt.question.take() {
+                // Never reveal type-ahead intended for a masked prompt.
+                if echo || self.submitted {
+                    self.secret.clear();
+                    self.prompt.count = 0;
+                }
+                self.prompt.message = "";
+                self.prompt.echo = echo;
+                self.prompt.question = question;
+                self.prompt.busy = false;
+                self.last = Instant::now();
+                *dirty = true;
+            }
+            if attempt.notice != self.prompt.notice {
+                self.prompt.notice.clone_from(&attempt.notice);
+                *dirty = true
+            }
         }
         false
     }
@@ -192,6 +271,21 @@ impl Backend {
         }
     }
 }
+fn clock(
+    now: i64,
+    zone: &hextk::local_time::LocalTimeZone,
+    locale: &hextk::local_time::LocaleTime,
+) -> String {
+    let local = now.saturating_add(i64::from(zone.offset_at(now)));
+    let date = hextk::local_time::CivilDate::from_days_since_epoch(local.div_euclid(86400));
+    let minutes = local.rem_euclid(86400) / 60;
+    format!(
+        "{}   {:02}:{:02}",
+        locale.format_date("%x", date),
+        minutes / 60,
+        minutes % 60
+    )
+}
 pub fn run() -> io::Result<()> {
     if !std::fs::metadata("/proc/self/fd/1")?
         .file_type()
@@ -217,6 +311,12 @@ pub fn run() -> io::Result<()> {
     let mut dirty = true;
     let mut confirmed = false;
     let mut next = Instant::now();
+    use hextk::local_time::{LocalTimeZone, LocaleTime, unix_now};
+    use std::os::fd::AsFd;
+    let status = std::os::unix::net::UnixDatagram::from(io::stdin().as_fd().try_clone_to_owned()?);
+    status.set_nonblocking(true)?;
+    let mut expiry = Instant::now();
+    let locale = LocaleTime::from_environment();
     let mut report = io::stdout().lock();
     loop {
         let mut events = vec![];
@@ -256,6 +356,23 @@ pub fn run() -> io::Result<()> {
             for e in events {
                 dirty |= c.event(e)
             }
+            if c.prompt.visible
+                && c.last >= c.retry
+                && c.attempt.is_none()
+                && Instant::now() >= c.retry
+            {
+                match auth::Attempt::start() {
+                    Ok(a) => {
+                        c.attempt = Some(a);
+                        c.prompt.busy = true;
+                        dirty = true;
+                    }
+                    Err(_) => {
+                        c.denied();
+                        dirty = true;
+                    }
+                }
+            }
             if c.tick(&mut dirty) {
                 if let Backend::Wayland(w) = &mut backend {
                     w.unlock()?
@@ -276,6 +393,30 @@ pub fn run() -> io::Result<()> {
             }
             dirty = true
         }
+        if confirmed && Instant::now() >= next {
+            dirty |= policy::refresh(&mut c.prompt, c.started.elapsed());
+            let value = clock(unix_now(), &LocalTimeZone::local(), &locale);
+            if c.prompt.clock != value {
+                c.prompt.clock = value;
+                dirty |= c.prompt.visible
+            }
+            next = Instant::now() + Duration::from_secs(3);
+        }
+        let mut packet = [0; 768];
+        for _ in 0..8 {
+            let Ok(n) = status.recv(&mut packet) else {
+                break;
+            };
+            if c.prompt.allow_status {
+                c.prompt.status = display_text(&String::from_utf8_lossy(&packet[..n]));
+                expiry = Instant::now() + Duration::from_secs(20);
+                dirty |= c.prompt.visible;
+            }
+        }
+        if Instant::now() >= expiry && !c.prompt.status.is_empty() {
+            c.prompt.status.clear();
+            dirty |= c.prompt.visible
+        }
         if dirty {
             if let Err(e) = backend.draw(&mut c.prompt) {
                 if !confirmed {
@@ -292,35 +433,41 @@ pub fn run() -> io::Result<()> {
             let _ = report.write_all(if confirmed { b"C" } else { b"P" });
             let _ = report.flush();
         }
-        if confirmed && Instant::now() >= next {
-            dirty |= policy::refresh(&mut c.prompt, c.started.elapsed());
-            next = Instant::now() + Duration::from_secs(3);
-        }
         std::thread::sleep(Duration::from_millis(24))
     }
 }
 pub(super) struct Worker {
     child: Child,
     channel: UnixStream,
+    status: Option<std::os::unix::net::UnixDatagram>,
     pub confirmed: bool,
     unlocked: bool,
 }
 impl Worker {
     pub fn start() -> io::Result<Self> {
         let (channel, child_channel) = UnixStream::pair()?;
+        let (status, receiver) = std::os::unix::net::UnixDatagram::pair()?;
+        status.set_nonblocking(true)?;
         channel.set_nonblocking(true)?;
         let child = Command::new("/proc/self/exe")
             .arg("--lock-worker")
-            .stdin(Stdio::null())
+            .stdin(Stdio::from(OwnedFd::from(receiver)))
             .stdout(Stdio::from(OwnedFd::from(child_channel)))
             .process_group(0)
             .spawn()?;
         Ok(Self {
             child,
             channel,
+            status: Some(status),
             confirmed: false,
             unlocked: false,
         })
+    }
+    // Display-only datagrams have no route to the authentication stream.
+    pub fn show_status(&self, summary: &str) {
+        if let Some(socket) = &self.status {
+            let _ = socket.send(display_text(summary).as_bytes());
+        }
     }
     pub fn poll(&mut self) -> io::Result<bool> {
         let status = self.child.try_wait()?;
@@ -363,6 +510,7 @@ mod tests {
             channel.set_nonblocking(true)?;
             let child = Command::new("cat").stdin(Stdio::piped()).spawn()?;
             let mut w = Worker {
+                status: None,
                 child,
                 channel,
                 confirmed: false,
@@ -387,7 +535,7 @@ mod tests {
     #[test]
     fn prompt_feedback_and_timeout() -> io::Result<()> {
         let mut c = Controller::new("Fixture".into());
-        c.event(Event::Modifiers(true, "English".into()));
+        c.event(Event::Modifiers(true, "English".into(), vec![]));
         c.event(Event::Text('é'));
         c.event(Event::Text('λ'));
         c.event(Event::Back);
@@ -395,7 +543,7 @@ mod tests {
         assert!(c.prompt.caps);
         c.event(Event::Reset);
         assert!(c.prompt.visible && c.secret.count() == 0);
-        c.event(Event::Modifiers(false, "Portuguese".into()));
+        c.event(Event::Modifiers(false, "Portuguese".into(), vec![]));
         assert_eq!(c.prompt.layout, "Portuguese");
         c.event(Event::Switch);
         c.event(Event::Keyboard);
@@ -421,20 +569,14 @@ mod tests {
     #[test]
     fn cancel_deny_retry() -> io::Result<()> {
         let mut c = Controller::new("Fixture".into());
-        c.attempt = Some(auth::Attempt::launch(
-            Command::new("sleep").arg("5"),
-            &c.secret,
-        )?);
+        c.attempt = Some(auth::Attempt::launch(Command::new("sleep").arg("5"))?);
         c.event(Event::Cancel);
         assert!(c.attempt.is_none() && !c.tick(&mut false));
-        for (script, want) in [
-            ("cat >/dev/null; exit 1", false),
-            ("cat >/dev/null; printf 'verified\\n'", true),
-        ] {
+        for (script, want) in [("exit 1", false), ("printf 'verified\\n'", true)] {
             c.attempt = Some(auth::Attempt::launch(
                 Command::new("sh").args(["-c", script]),
-                &c.secret,
             )?);
+            c.submitted = true;
             loop {
                 let verified = c.tick(&mut false);
                 if verified || c.attempt.is_none() {
@@ -446,4 +588,83 @@ mod tests {
         }
         Ok(())
     }
+}
+
+#[test]
+fn sequential_prompts_and_cancellation() -> io::Result<()> {
+    const PEER: &str = r#"
+import struct,sys
+for style,label,expected in [(4,b'Information',None),(1,b'First',b'abc'),(2,b'Second',b'xyz')]:
+    sys.stdout.buffer.write(struct.pack('<BH',style,len(label))+label)
+    sys.stdout.buffer.flush()
+    if expected is not None:
+        length=struct.unpack('<H',sys.stdin.buffer.read(2))[0]
+        assert sys.stdin.buffer.read(length)==expected
+sys.stdout.buffer.write(b'verified\n')
+"#;
+    for cancel in [1, 2, 0] {
+        let mut c = Controller::new("Fixture".into());
+        c.attempt = Some(auth::Attempt::launch(
+            Command::new("/usr/bin/python3").args(["-I", "-c", PEER]),
+        )?);
+        c.prompt.visible = true;
+        c.prompt.busy = true;
+        let began = Instant::now();
+        for (i, title, value) in [(1, "First", "abc"), (2, "Second", "xyz")] {
+            while c.prompt.question != title {
+                assert!(
+                    !c.tick(&mut false)
+                        && c.attempt.is_some()
+                        && began.elapsed() < Duration::from_secs(3)
+                );
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            assert_eq!(c.secret.count(), 0);
+            if i == 1 {
+                assert_eq!(c.prompt.notice, "Information")
+            }
+            for ch in value.chars() {
+                c.event(Event::Text(ch));
+            }
+            assert_eq!(c.prompt.plain, if i == 1 { "" } else { value });
+            if cancel == i {
+                c.event(Event::Cancel);
+                assert!(c.attempt.is_none() && !c.tick(&mut false) && c.secret.count() == 0);
+                break;
+            }
+            c.event(Event::Submit);
+            assert!(c.secret.count() == 0 && c.prompt.busy && c.prompt.plain.is_empty());
+        }
+        if cancel == 0 {
+            while !c.tick(&mut false) {
+                assert!(c.attempt.is_some() && began.elapsed() < Duration::from_secs(3));
+                std::thread::sleep(Duration::from_millis(5))
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn local_clock_and_private_status() -> io::Result<()> {
+    use hextk::local_time::{LocalTimeZone, LocaleTime};
+    let mut locale = LocaleTime::c_locale();
+    let utc = LocalTimeZone::utc();
+    assert!(clock(86399, &utc, &locale).ends_with("23:59"));
+    let next = clock(86400, &utc, &locale);
+    assert!(next.ends_with("00:00"));
+    locale.date_format = "%d/%m/%Y".into();
+    assert_ne!(next, clock(86400, &utc, &locale));
+    assert!(clock(86400, &utc, &locale).starts_with("02/01/1970"));
+    let mut p = Prompt {
+        clock: next,
+        ..Default::default()
+    };
+    let base = p.render(630, 480, 180)?.data;
+    p.status = display_text(&"A\n\u{202e}B".repeat(300));
+    assert_eq!(p.status.chars().count(), 160);
+    assert_eq!(base, p.render(630, 480, 180)?.data);
+    p.allow_status = true;
+    assert_ne!(base, p.render(630, 480, 180)?.data);
+    Ok(())
 }

@@ -18,7 +18,7 @@
     "scope": "The overview counts U06 as one contract. This report tracks power and locking separately within U06."
   },
   "desktop_name": "hexface-Thunar",
-  "scope": "M01–M03 cover local browsing, navigation, selection, search and live updates. File activation starts in M04.",
+  "scope": "M01–M05 cover local browsing, search, file activation, previews, properties and queued file operations on X11 and Wayland.",
   "baseline": [
     {
       "id": "thunar",
@@ -42,7 +42,7 @@
   "evidence": {
     "hexface-Thunar/src/lib.rs": {
       "path": "hexface-Thunar/src/lib.rs",
-      "sha256": "cdd6435a93c9f956e4487a5f84c0fe86efdebf1cf408400b8ddf7fcbd74ac68c",
+      "sha256": "05bd19215bcc0d1422f1c14c95773830154f10440a02ff44bcbc0ac3904217e2",
       "anchors": [
         {
           "line": 26,
@@ -106,14 +106,14 @@
     },
     "hexface-Thunar/test_browser.py": {
       "path": "hexface-Thunar/test_browser.py",
-      "sha256": "86a8a110d3e32c43e8b5e522aeb8d3fcd2a676244d881df95a40ba86ac7d7c13",
+      "sha256": "5249ff145c500ae8fc3ba06e1eca2cb2412fc0fe2e290e3ee56e9e38ce258635",
       "anchors": [
         {
           "line": 26,
           "text": "def check_x11(window, path, env):"
         },
         {
-          "line": 99,
+          "line": 118,
           "text": "def check_wayland(window, path, root):"
         }
       ]
@@ -814,70 +814,74 @@
     },
     "hexface-Thunar/ui/x11.rs": {
       "path": "hexface-Thunar/ui/x11.rs",
-      "sha256": "b344c7f05375ec145bd6a199e46878f56816aec6a504eda7b01150d710425e9e",
+      "sha256": "16a97620a6e362604f150f1ede446c9534860441f7a70820e1aa286d825fac8b",
       "anchors": [
         {
-          "line": 118,
+          "line": 133,
           "text": "pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {"
         },
         {
-          "line": 177,
+          "line": 192,
           "text": "if let Some(child) = view.child() {"
         },
         {
-          "line": 148,
+          "line": 163,
           "text": ".get_clipboard(SelectionTarget::new(\"CLIPBOARD\").ok()?)"
         },
         {
           "line": 9,
           "text": "fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View>>) -> Result<()> {"
+        },
+        {
+          "line": 96,
+          "text": "let image = crate::Image::new_from_scaled_pixels("
         }
       ]
     },
     "hexface-Thunar/ui/mod.rs": {
       "path": "hexface-Thunar/ui/mod.rs",
-      "sha256": "18c12355b59aa81885beb4104b788c537e2154646cf7f5e2ec6b6c9599e8a86d",
+      "sha256": "b7d7e335228f862466ec20f1cd1bd1a17992514380d0a9f325f44223066dd4d4",
       "anchors": [
         {
-          "line": 14,
+          "line": 22,
           "text": "pub fn command(mut args: impl Iterator<Item = OsString>) -> Result<()> {"
         },
         {
-          "line": 218,
+          "line": 234,
           "text": "fn child(&mut self) -> Option<Self> {"
         },
         {
-          "line": 345,
+          "line": 368,
           "text": "Focus(i) if i < self.work.tab().panes.len() => self.work.tab_mut().active = i,"
         },
         {
-          "line": 432,
+          "line": 456,
           "text": "Complete => {"
         },
         {
-          "line": 367,
+          "line": 390,
           "text": "Crumbs => {"
         },
         {
-          "line": 223,
+          "line": 239,
           "text": "fn refresh_places(&mut self) {"
         },
         {
-          "line": 549,
+          "line": 574,
           "text": "Reorder => l.columns.swap(i, (i + 1) % count),"
         }
       ]
     },
     "hexface-Thunar/ui/wayland.rs": {
       "path": "hexface-Thunar/ui/wayland.rs",
-      "sha256": "21cfac897bede6330c074f2dca3f7eece4baf3d139a30d9125d98f56700d88de",
+      "sha256": "6cfdd9f63a7e358ea1da01f77509b76d8965fe1dfb8dc2dbc7bf65a28ae5479c",
       "anchors": [
         {
-          "line": 153,
+          "line": 175,
           "text": "pub(super) fn run(view: View, duration: Option<u64>, status: Option<PathBuf>) -> Result<()> {"
         },
         {
-          "line": 163,
+          "line": 185,
           "text": "for v in create.drain(..) {"
         },
         {
@@ -887,6 +891,10 @@
         {
           "line": 103,
           "text": "fn paint(&mut self, client: &mut Client, id: u32) -> Result<()> {"
+        },
+        {
+          "line": 151,
+          "text": "crate::hex_desktop::wayland_scene::blit("
         }
       ]
     },
@@ -984,22 +992,22 @@
     },
     "hexface-Thunar/ui/scene.rs": {
       "path": "hexface-Thunar/ui/scene.rs",
-      "sha256": "1c649e46aff256a4051f831a798bfa4303e022f105235a38a70b245efa06150e",
+      "sha256": "fac4ccd3f579bc438d021bc6cf349081797c9a4bbad225151edf448ab407eea2",
       "anchors": [
         {
-          "line": 458,
+          "line": 472,
           "text": "let split = tab.panes.len() == 2;"
         },
         {
-          "line": 272,
+          "line": 286,
           "text": "let paths = crumbs(&p.path);"
         },
         {
-          "line": 35,
+          "line": 37,
           "text": "fn grid("
         },
         {
-          "line": 45,
+          "line": 47,
           "text": "let mut columns = vec![];"
         }
       ]
@@ -1044,7 +1052,7 @@
     },
     "hexface-Thunar/src/view.rs": {
       "path": "hexface-Thunar/src/view.rs",
-      "sha256": "af4fbd44255ae65497d6a7ebef35ed58236bda56cc3e9cd91bc592f60e510b60",
+      "sha256": "53bf45150cb0c4522e40dbf2b32380d9746a3a9e772ed7c1f6af577632195730",
       "anchors": [
         {
           "line": 94,
@@ -1085,6 +1093,214 @@
         {
           "line": 337,
           "text": "pub fn reconcile(&mut self, old: &[Entry], new: &[Entry]) {"
+        }
+      ]
+    },
+    "hexface-Thunar/tests/files.rs": {
+      "path": "hexface-Thunar/tests/files.rs",
+      "sha256": "99ddc158ddc125bc1e7f4d16185a5ae207ae11666807ba7b7a429de10515450a",
+      "anchors": [
+        {
+          "line": 420,
+          "text": "fn grouped_open_and_missing() {"
+        },
+        {
+          "line": 441,
+          "text": "fn one_time_and_default() {"
+        },
+        {
+          "line": 474,
+          "text": "fn execution_requires_explicit_choice() {"
+        },
+        {
+          "line": 350,
+          "text": "fn preview_revision_and_scale() {"
+        },
+        {
+          "line": 334,
+          "text": "fn properties_link_and_cancel() {"
+        },
+        {
+          "line": 302,
+          "text": "fn mixed_modes_do_not_follow_links() {"
+        },
+        {
+          "line": 71,
+          "text": "fn create_template_and_collisions() {"
+        },
+        {
+          "line": 111,
+          "text": "fn rename_and_dangling_links() {"
+        },
+        {
+          "line": 142,
+          "text": "fn verified_tree_copy() {"
+        },
+        {
+          "line": 174,
+          "text": "fn cross_volume_move() {"
+        },
+        {
+          "line": 214,
+          "text": "fn conflicts_recheck_and_apply_all() {"
+        },
+        {
+          "line": 247,
+          "text": "fn pause_queue_and_cancel() {"
+        },
+        {
+          "line": 271,
+          "text": "fn guarded_undo_redo() {"
+        },
+        {
+          "line": 502,
+          "text": "fn chained_history() {"
+        }
+      ]
+    },
+    "hexface-Thunar/src/activation.rs": {
+      "path": "hexface-Thunar/src/activation.rs",
+      "sha256": "e7a3d24d2898035c732a78dddf5e9298c167ad6ed2421c12ae29aadaef2a9dcd",
+      "anchors": [
+        {
+          "line": 158,
+          "text": "pub fn activate(items: Vec<Target>, ask: bool, stop: &AtomicBool) -> io::Result<Plan> {"
+        },
+        {
+          "line": 61,
+          "text": "pub fn chooser(mime: String, items: Vec<Target>) -> Chooser {"
+        },
+        {
+          "line": 105,
+          "text": "pub fn choose(&self, index: usize, remember: bool) -> io::Result<usize> {"
+        },
+        {
+          "line": 123,
+          "text": "fn trusted(path: &Path) -> bool {"
+        },
+        {
+          "line": 137,
+          "text": "pub fn run(&self) -> io::Result<()> {"
+        },
+        {
+          "line": 248,
+          "text": "pub fn properties(items: &[Target], stop: &AtomicBool) -> io::Result<Properties> {"
+        }
+      ]
+    },
+    "hexface-Thunar/ui/files.rs": {
+      "path": "hexface-Thunar/ui/files.rs",
+      "sha256": "1fb31cfc6f27ea74435a8e91b9ecf1b9970b0071f9a3b91f0a5e9a11ffd8309c",
+      "anchors": [
+        {
+          "line": 617,
+          "text": "Reply::Plan(plan) => {"
+        },
+        {
+          "line": 551,
+          "text": "Op::Run | Op::Display | Op::Editor => {"
+        },
+        {
+          "line": 489,
+          "text": "fn inspect(&mut self) -> io::Result<()> {"
+        },
+        {
+          "line": 529,
+          "text": "Op::Apply => {"
+        },
+        {
+          "line": 423,
+          "text": "pub(super) fn file_accept(&mut self, form: Form, text: String) -> io::Result<()> {"
+        },
+        {
+          "line": 598,
+          "text": "pub(super) fn poll_files(&mut self) -> io::Result<()> {"
+        }
+      ]
+    },
+    "hexface-Thunar/src/preview.rs": {
+      "path": "hexface-Thunar/src/preview.rs",
+      "sha256": "6fc9219a22ffdc188d1068c878be2d45f64ce6953257bb693826bfc5fd3b7880",
+      "anchors": [
+        {
+          "line": 46,
+          "text": "pub fn decode(&self) -> Option<Arc<ImagePixels>> {"
+        }
+      ]
+    },
+    "hexface-Thunar/ui/previews.rs": {
+      "path": "hexface-Thunar/ui/previews.rs",
+      "sha256": "0dc7098f8145a99f12297004434399feed799209b03389fcbb4b78936010d7e2",
+      "anchors": [
+        {
+          "line": 30,
+          "text": "pub fn attach(&mut self, controls: &mut [Control], tab: &Tab, scale: u32) {"
+        }
+      ]
+    },
+    "hexface-Thunar/src/jobs.rs": {
+      "path": "hexface-Thunar/src/jobs.rs",
+      "sha256": "50de6aef6246e35d64366ba35b0b19e494a6ef192a267d335869038e64c070a8",
+      "anchors": [
+        {
+          "line": 636,
+          "text": "fn permissions(target: &Target, access: Access, c: &Control, out: &mut Outcome) -> io::Result<()> {"
+        },
+        {
+          "line": 569,
+          "text": "fn create(dest: &Path, recipe: &Recipe, c: &Control) -> io::Result<()> {"
+        },
+        {
+          "line": 220,
+          "text": "fn rename(a: &Path, b: &Path, exchange: bool) -> io::Result<()> {"
+        },
+        {
+          "line": 804,
+          "text": "Job::Rename(src, dest) => {"
+        },
+        {
+          "line": 574,
+          "text": "Recipe::Link(src) => symlink(src, dest),"
+        },
+        {
+          "line": 312,
+          "text": "fn copy_tree(source: &Path, dest: &Path, tree: &Tree, c: &Control) -> io::Result<()> {"
+        },
+        {
+          "line": 450,
+          "text": "fn transfer("
+        },
+        {
+          "line": 400,
+          "text": "fn remove_verified(p: &Path, expected: &Tree, c: &Control) -> io::Result<()> {"
+        },
+        {
+          "line": 184,
+          "text": "fn ask(&self, path: &Path, replace: bool, all: &mut Option<Choice>) -> io::Result<Choice> {"
+        },
+        {
+          "line": 437,
+          "text": "fn publish(staged: &Path, dest: &Path, replace: Option<&Stamp>) -> io::Result<()> {"
+        },
+        {
+          "line": 703,
+          "text": "fn transfer_one("
+        },
+        {
+          "line": 915,
+          "text": "pub fn poll(&mut self) -> io::Result<Option<Outcome>> {"
+        },
+        {
+          "line": 891,
+          "text": "pub fn pause(&self, paused: bool) {"
+        },
+        {
+          "line": 584,
+          "text": "fn replay(&mut self, undo: bool, c: &Control, out: &mut Outcome) {"
+        },
+        {
+          "line": 524,
+          "text": "fn apply(&self, c: &Control) -> io::Result<(PathBuf, Step)> {"
         }
       ]
     }
@@ -2129,18 +2345,38 @@
       "trigger": "Activate files and folders together",
       "expected": "Open folders in the requested destination and dispatch files by content type.",
       "edge_cases": "One missing target must leave the other items usable.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P1",
       "rust_plan": "Group compatible launch requests and collect per-item failures.",
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-Thunar/src/activation.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-Thunar/ui/files.rs",
+          "anchor": 0
+        }
+      ],
       "acceptance": "Activate a folder, a document and a removed file.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-Thunar/tests/files.rs",
+          "anchor": 0
+        }
+      ],
       "depends_on": [
         "TH06"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Open folders in the requested destination and dispatch files by content type."
+      "verification": "scoped-passed",
+      "comment": "Ctrl+O opens folders and groups files by type. Missing items are reported separately.",
+      "validation": {
+        "scope": "Local files and disposable desktop fixtures",
+        "commands": [
+          "cargo test --offline --locked -p hexface-thunar"
+        ]
+      }
     },
     {
       "id": "TH20",
@@ -2155,18 +2391,38 @@
       "trigger": "Choose another application",
       "expected": "List compatible handlers and save a default only on request.",
       "edge_cases": "Cancel must leave associations unchanged.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P1",
       "rust_plan": "Connect the chooser to MIME association storage.",
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-Thunar/src/activation.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-Thunar/src/activation.rs",
+          "anchor": 2
+        }
+      ],
       "acceptance": "Compare one-time opening with a saved default.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-Thunar/tests/files.rs",
+          "anchor": 1
+        }
+      ],
       "depends_on": [
         "TH19"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "List compatible handlers and save a default only on request."
+      "verification": "scoped-passed",
+      "comment": "Ctrl+Shift+O shows compatible applications. The default changes only when explicitly requested.",
+      "validation": {
+        "scope": "Local files and disposable desktop fixtures",
+        "commands": [
+          "cargo test --offline --locked -p hexface-thunar"
+        ]
+      }
     },
     {
       "id": "TH21",
@@ -2181,18 +2437,42 @@
       "trigger": "Activate a script or desktop entry",
       "expected": "Respect trust metadata and ask before running untrusted content.",
       "edge_cases": "Treat file names as arguments and preserve cancellation.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P1",
       "rust_plan": "Separate display, edit and execute decisions.",
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-Thunar/src/activation.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hexface-Thunar/src/activation.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hexface-Thunar/ui/files.rs",
+          "anchor": 1
+        }
+      ],
       "acceptance": "Use inert fixtures to check each prompt and cancellation.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-Thunar/tests/files.rs",
+          "anchor": 2
+        }
+      ],
       "depends_on": [
         "TH19"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Respect trust metadata and ask before running untrusted content."
+      "verification": "scoped-passed",
+      "comment": "Programs and launchers show trust status and require an explicit Run action. The target is checked again before launch.",
+      "validation": {
+        "scope": "Local files and disposable desktop fixtures",
+        "commands": [
+          "cargo test --offline --locked -p hexface-thunar"
+        ]
+      }
     },
     {
       "id": "TH22",
@@ -2207,18 +2487,56 @@
       "trigger": "Scroll image files into view",
       "expected": "Request previews at the current scale and use icons while waiting.",
       "edge_cases": "Discard late previews after rename, deletion or reuse of a row.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P1",
       "rust_plan": "Queue visible files by URI, modification time and size.",
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-Thunar/src/preview.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-Thunar/ui/previews.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-Thunar/ui/wayland.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hexface-Thunar/ui/x11.rs",
+          "anchor": 4
+        }
+      ],
       "acceptance": "Replace an image during preview and inspect the refreshed row.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-Thunar/tests/files.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hexface-Thunar/test_browser.py",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-Thunar/test_browser.py",
+          "anchor": 1
+        }
+      ],
       "depends_on": [
         "TH06"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Request previews at the current scale and use icons while waiting."
+      "verification": "scoped-passed",
+      "comment": "Icons view loads visible image previews at display scale. Stale results are discarded. Unsupported files keep their icons.",
+      "validation": {
+        "scope": "Local files and disposable desktop fixtures",
+        "commands": [
+          "cargo test --offline --locked -p hexface-thunar",
+          "python3 -B hexface-Thunar/test_browser.py target/debug",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- /usr/bin/python3 -B hexface-Thunar/test_browser.py target/debug --wayland"
+        ]
+      }
     },
     {
       "id": "TH23",
@@ -2233,18 +2551,43 @@
       "trigger": "Inspect one file or a selection",
       "expected": "Show type, size, timestamps, link target and aggregate folder size.",
       "edge_cases": "Cancel counting when the dialog closes.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P1",
       "rust_plan": "Bind metadata and interruptible directory counts to the selection.",
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-Thunar/src/activation.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hexface-Thunar/ui/files.rs",
+          "anchor": 2
+        }
+      ],
       "acceptance": "Inspect a symlink and close a large folder count early.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-Thunar/tests/files.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hexface-Thunar/test_browser.py",
+          "anchor": 0
+        }
+      ],
       "depends_on": [
         "TH06"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Show type, size, timestamps, link target and aggregate folder size."
+      "verification": "scoped-passed",
+      "comment": "Alt+Enter shows metadata and link targets. Closing properties cancels the folder size count.",
+      "validation": {
+        "scope": "Local files and disposable desktop fixtures",
+        "commands": [
+          "cargo test --offline --locked -p hexface-thunar",
+          "python3 -B hexface-Thunar/test_browser.py target/debug"
+        ]
+      }
     },
     {
       "id": "TH24",
@@ -2259,18 +2602,38 @@
       "trigger": "Edit access rights for files or a tree",
       "expected": "Apply permitted changes and explain partial failures.",
       "edge_cases": "Respect mixed permissions and avoid following links recursively.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P1",
       "rust_plan": "Separate permission masks from recursive jobs and group changes.",
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-Thunar/src/jobs.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-Thunar/ui/files.rs",
+          "anchor": 3
+        }
+      ],
       "acceptance": "Compare modes before and after a cancelled recursive edit.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-Thunar/tests/files.rs",
+          "anchor": 5
+        }
+      ],
       "depends_on": [
         "TH23"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Apply permitted changes and explain partial failures."
+      "verification": "scoped-passed",
+      "comment": "Edit mode classes or numeric group IDs. Recursive jobs skip links, preserve untouched classes and report failures.",
+      "validation": {
+        "scope": "Local files and disposable desktop fixtures",
+        "commands": [
+          "cargo test --offline --locked -p hexface-thunar"
+        ]
+      }
     },
     {
       "id": "TH25",
@@ -2285,18 +2648,48 @@
       "trigger": "Name a new folder, file or template copy",
       "expected": "Create the requested item and select it once visible.",
       "edge_cases": "Reject invalid names and avoid overwriting existing entries.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P0",
       "rust_plan": "Use exclusive creation and a completion event for selection.",
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-Thunar/src/jobs.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-Thunar/ui/files.rs",
+          "anchor": 4
+        }
+      ],
       "acceptance": "Try duplicate names and copy a template with contents.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-Thunar/tests/files.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hexface-Thunar/test_browser.py",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-Thunar/test_browser.py",
+          "anchor": 1
+        }
+      ],
       "depends_on": [
         "TH06"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Create the requested item and select it once visible."
+      "verification": "scoped-passed",
+      "comment": "Create a folder, empty file or copy of a selected template. Existing names are protected and new items are selected.",
+      "validation": {
+        "scope": "Local files and disposable desktop fixtures",
+        "commands": [
+          "cargo test --offline --locked -p hexface-thunar",
+          "python3 -B hexface-Thunar/test_browser.py target/debug",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- /usr/bin/python3 -B hexface-Thunar/test_browser.py target/debug --wayland"
+        ]
+      }
     },
     {
       "id": "TH26",
@@ -2315,18 +2708,47 @@
       "trigger": "Rename an item or create a symbolic link",
       "expected": "Preserve extensions during editing and surface collisions.",
       "edge_cases": "Handle case-only changes and dangling link targets.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P0",
       "rust_plan": "Validate names and expose separate rename and link jobs.",
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-Thunar/src/jobs.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-Thunar/src/jobs.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hexface-Thunar/src/jobs.rs",
+          "anchor": 4
+        }
+      ],
       "acceptance": "Rename a multi-dot file and inspect the new link.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-Thunar/tests/files.rs",
+          "anchor": 7
+        },
+        {
+          "file": "hexface-Thunar/test_browser.py",
+          "anchor": 0
+        }
+      ],
       "depends_on": [
         "TH06"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Preserve extensions during editing and surface collisions."
+      "verification": "scoped-passed",
+      "comment": "F2 preserves the file extension. Rename and link creation reject collisions, including dangling symbolic links.",
+      "validation": {
+        "scope": "Local files and disposable desktop fixtures",
+        "commands": [
+          "cargo test --offline --locked -p hexface-thunar",
+          "python3 -B hexface-Thunar/test_browser.py target/debug"
+        ]
+      }
     },
     {
       "id": "TH27",
@@ -2341,18 +2763,47 @@
       "trigger": "Transfer files or nested folders",
       "expected": "Copy metadata and contents. For cross-volume moves, verify the copy before removal.",
       "edge_cases": "Prevent copying a folder into itself and keep sources on failure.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P0",
       "rust_plan": "Plan traversal, same-volume rename and fallback copies.",
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-Thunar/src/jobs.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hexface-Thunar/src/jobs.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hexface-Thunar/src/jobs.rs",
+          "anchor": 7
+        }
+      ],
       "acceptance": "Interrupt a cross-volume move and check both locations.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-Thunar/tests/files.rs",
+          "anchor": 8
+        },
+        {
+          "file": "hexface-Thunar/tests/files.rs",
+          "anchor": 9
+        }
+      ],
       "depends_on": [
         "TH25"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Copy metadata and contents. For cross-volume moves, verify the copy before removal."
+      "verification": "scoped-passed",
+      "comment": "Transfers preserve basic modes and times. Cross-volume moves verify copied bytes and recheck sources before removal.",
+      "validation": {
+        "scope": "Local files and disposable desktop fixtures",
+        "commands": [
+          "cargo test --offline --locked -p hexface-thunar",
+          "THUNAR_TEST_SECOND_FS=/dev/shm cargo test --offline --locked -p hexface-thunar --test files cross_volume_move -- --ignored --exact"
+        ]
+      }
     },
     {
       "id": "TH28",
@@ -2367,18 +2818,42 @@
       "trigger": "Encounter an existing destination",
       "expected": "Offer replace, skip, rename and apply-to-all decisions where valid.",
       "edge_cases": "Recheck the target after a prompt and isolate each job.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P0",
       "rust_plan": "Send typed conflict requests to the active window.",
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-Thunar/src/jobs.rs",
+          "anchor": 8
+        },
+        {
+          "file": "hexface-Thunar/src/jobs.rs",
+          "anchor": 9
+        },
+        {
+          "file": "hexface-Thunar/src/jobs.rs",
+          "anchor": 10
+        }
+      ],
       "acceptance": "Resolve two conflicts and change one destination during a prompt.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-Thunar/tests/files.rs",
+          "anchor": 10
+        }
+      ],
       "depends_on": [
         "TH27"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Offer replace, skip, rename and apply-to-all decisions where valid."
+      "verification": "scoped-passed",
+      "comment": "Skip, rename or permanently replace eligible files. Apply to all lasts one job. Changed conflicts are rechecked.",
+      "validation": {
+        "scope": "Local files and disposable desktop fixtures",
+        "commands": [
+          "cargo test --offline --locked -p hexface-thunar"
+        ]
+      }
     },
     {
       "id": "TH29",
@@ -2397,18 +2872,42 @@
       "trigger": "Start concurrent operations",
       "expected": "Show progress, pause, resume, cancellation and actionable errors.",
       "edge_cases": "Closing a progress view must preserve the intended job lifetime.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P0",
       "rust_plan": "Schedule jobs separately from progress subscribers.",
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-Thunar/src/jobs.rs",
+          "anchor": 11
+        },
+        {
+          "file": "hexface-Thunar/src/jobs.rs",
+          "anchor": 12
+        },
+        {
+          "file": "hexface-Thunar/ui/files.rs",
+          "anchor": 5
+        }
+      ],
       "acceptance": "Pause a transfer, queue another and cancel the first.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-Thunar/tests/files.rs",
+          "anchor": 11
+        }
+      ],
       "depends_on": [
         "TH27"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Show progress, pause, resume, cancellation and actionable errors."
+      "verification": "scoped-passed",
+      "comment": "Ctrl+J shows progress and errors. Pause, resume or cancel work. Hiding the panel keeps the queue active.",
+      "validation": {
+        "scope": "Local files and disposable desktop fixtures",
+        "commands": [
+          "cargo test --offline --locked -p hexface-thunar"
+        ]
+      }
     },
     {
       "id": "TH30",
@@ -2427,18 +2926,52 @@
       "trigger": "Reverse or repeat a completed operation",
       "expected": "Replay only reversible steps and identify paths that changed.",
       "edge_cases": "A new operation invalidates redo. Permanent deletion stays irreversible.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P0",
       "rust_plan": "Record successful steps with inverse operations and preconditions.",
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-Thunar/src/jobs.rs",
+          "anchor": 13
+        },
+        {
+          "file": "hexface-Thunar/src/jobs.rs",
+          "anchor": 14
+        }
+      ],
       "acceptance": "Undo a batch after an external rename, then branch history.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-Thunar/tests/files.rs",
+          "anchor": 12
+        },
+        {
+          "file": "hexface-Thunar/test_browser.py",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-Thunar/test_browser.py",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-Thunar/tests/files.rs",
+          "anchor": 13
+        }
+      ],
       "depends_on": [
         "TH29"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Replay only reversible steps and identify paths that changed."
+      "verification": "scoped-passed",
+      "comment": "Ctrl+Z and Ctrl+Y replay reversible steps and refuse changed paths. Replacements and permission changes are permanent.",
+      "validation": {
+        "scope": "Local files and disposable desktop fixtures",
+        "commands": [
+          "cargo test --offline --locked -p hexface-thunar",
+          "python3 -B hexface-Thunar/test_browser.py target/debug",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- /usr/bin/python3 -B hexface-Thunar/test_browser.py target/debug --wayland"
+        ]
+      }
     },
     {
       "id": "TH31",
@@ -3260,30 +3793,30 @@
   "presentation": {
     "title": "hexface-Thunar milestone report",
     "browser_title": "hexface-Thunar · U07 milestones",
-    "subtitle": "Browse local folders in tabs or split panes. Search by name, save places and customize the view on X11 and Wayland.",
+    "subtitle": "Browse and preview local files, choose applications and manage transfers on X11 and Wayland.",
     "summary_heading": "Implementation by milestone",
     "section_label": "Milestone",
     "search_placeholder": "Try TH07, tabs, Trash, permissions, mount…",
-    "scoring_note": "18 of 60 goals implemented. Downloads and testing earn no credit.",
+    "scoring_note": "30 of 60 goals implemented. Downloads and testing earn no credit.",
     "focus_cards": [
       {
-        "area": "M02 · Navigation and window state",
-        "description": "Use Ctrl+T for tabs, F3 to split and Ctrl+L to edit a location."
-      },
-      {
-        "area": "M03 · Views, selection and search",
-        "description": "Switch views, choose columns and search local folders with Ctrl+F."
-      },
-      {
         "area": "M04 · File activation and previews",
-        "description": "Next up are file handlers, previews, properties and permissions."
+        "description": "Choose an application, preview images and inspect file permissions."
+      },
+      {
+        "area": "M05 · Creation, transfers and jobs",
+        "description": "Create, rename, copy and move items. Ctrl+J opens the job queue."
+      },
+      {
+        "area": "M06 · Clipboard, drag and trash",
+        "description": "Next up are clipboard transfers, drag and drop, and Trash."
       }
     ]
   },
   "guidance": {
     "Implementation order": [
       "Use M01 to explore folders without changing files or desktop defaults.",
-      "M02 and M03 add navigation and live views. M04 covers file activation and previews.",
+      "M02–M05 add navigation, views and local file operations. M06 will connect clipboard transfers, drag and drop, and Trash.",
       "Use the shared volume model before enabling any automatic media policy."
     ],
     "Boundaries": [
@@ -3298,20 +3831,21 @@
   },
   "validation_summary": {
     "date": "2026-12-13",
-    "scope": "M01–M03 local model, private Xvfb and headless Sway with 100% and 150% outputs",
+    "scope": "M01–M05 local files, isolated handlers, cross-volume moves, private Xvfb and headless Sway at 100% and 150%",
     "testing_counts": false,
     "implementation_credit_from_validation": 0,
-    "passed_scenarios": 20,
+    "passed_scenarios": 34,
     "failed_scenarios": 0,
     "suites": {
-      "Rust model": 18,
+      "Rust model": 32,
       "Private X11": 1,
       "Private Wayland": 1
     },
     "checks": [
       "cargo test --offline --locked -p hexface-thunar",
       "python3 -B hexface-Thunar/test_browser.py target/debug",
-      "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- /usr/bin/python3 -B hexface-Thunar/test_browser.py target/debug --wayland"
+      "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- /usr/bin/python3 -B hexface-Thunar/test_browser.py target/debug --wayland",
+      "THUNAR_TEST_SECOND_FS=/dev/shm cargo test --offline --locked -p hexface-thunar --test files cross_volume_move -- --ignored --exact"
     ]
   }
 }

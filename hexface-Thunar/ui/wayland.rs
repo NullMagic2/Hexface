@@ -70,6 +70,21 @@ impl Surface {
             }
             Input::Button {
                 seat,
+                button: 273,
+                pressed: true,
+                ..
+            } => {
+                if let Some(&[x, y]) = self.pointer.get(&seat) {
+                    if let Some(i) = v.controls.iter().position(|c| {
+                        let [a, b, w, h] = c.bounds.map(f64::from);
+                        x >= a && y >= b && x < a + w && y < b + h
+                    }) {
+                        v.context_at(i)
+                    }
+                }
+            }
+            Input::Button {
+                seat,
                 button: 272,
                 receipt,
                 pressed,
@@ -215,6 +230,7 @@ impl Surface {
         };
         let [w, h] = t.geometry.logical;
         self.view.scale = t.geometry.scale_120;
+        self.view.outputs = client.outputs().into_iter().map(|o| o.name).collect();
         self.view.layout(w, h);
         if self.view.drag.is_none() {
             self.press.clear();
@@ -294,8 +310,12 @@ pub(super) fn run(view: View, duration: Option<u64>, status: Option<PathBuf>) ->
             break;
         }
         let mut changed = false;
-        for v in create.drain(..) {
-            let id = client.create_toplevel("Hexface Thunar", "org.hexface.Thunar", [1060, 610])?;
+        for mut v in create.drain(..) {
+            let id =
+                client.create_toplevel("Hexface Thunar", "org.hexface.Thunar", v.initial_size)?;
+            if !v.token.is_empty() {
+                let _ = client.activate_toplevel(id, &std::mem::take(&mut v.token));
+            }
             windows.insert(id, Surface::new(v));
         }
         let events = match client.poll() {
@@ -387,6 +407,10 @@ pub(super) fn run(view: View, duration: Option<u64>, status: Option<PathBuf>) ->
                 }
             }
             win.view.poll();
+            if win.view.work.tabs.is_empty() {
+                closed.push(id);
+                continue;
+            }
             if let Err(e) = win.clipboard(&mut client) {
                 win.view.work.pane_mut().message = e.to_string();
                 win.view.dirty = true

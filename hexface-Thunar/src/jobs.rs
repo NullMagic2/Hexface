@@ -121,6 +121,7 @@ pub enum Job {
     Permissions(Vec<Target>, Access),
     Paste(Files, Destination, Vec<Target>),
     Drop(Vec<Target>, Destination, DropAction),
+    Batch(crate::bulk::Batch, bool),
     Trash(Vec<Target>, Bin),
     Restore(Trashed, bool),
     Delete(Vec<Target>),
@@ -148,6 +149,7 @@ pub struct Progress {
 }
 #[derive(Debug, Default)]
 pub struct Outcome {
+    pub recovery: Option<crate::bulk::Batch>,
     pub cut: Option<(Files, Files)>,
     pub refresh_bin: bool,
     pub completed: Vec<PathBuf>,
@@ -229,7 +231,7 @@ unsafe extern "C" {
         flags: u32,
     ) -> i32;
 }
-fn rename(a: &Path, b: &Path, exchange: bool) -> io::Result<()> {
+pub(crate) fn rename(a: &Path, b: &Path, exchange: bool) -> io::Result<()> {
     let from = CString::new(a.as_os_str().as_bytes())?;
     let to = CString::new(b.as_os_str().as_bytes())?;
     // SAFETY: both paths are live NUL-terminated strings. AT_FDCWD is ignored for absolute paths.
@@ -869,6 +871,28 @@ fn execute(job: Job, journal: &mut Journal, c: &Control, out: &mut Outcome) -> i
                 if let Err(e) = result {
                     out.fail(&src.path, e)
                 }
+            }
+        }
+        Job::Batch(mut batch, back) => {
+            let result = batch.execute(back, |p| {
+                c.lock().current = p.into();
+                c.checkpoint()
+            });
+            for row in &batch.rows {
+                if row.original != row.proposed
+                    && row.current.path
+                        == if back {
+                            row.original.clone()
+                        } else {
+                            row.proposed.clone()
+                        }
+                {
+                    out.completed.push(row.current.path.clone())
+                }
+            }
+            if let Err(e) = result {
+                out.failures.push(e.to_string());
+                out.recovery = Some(batch);
             }
         }
         Job::Trash(items, bin) => {

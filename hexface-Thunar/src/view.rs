@@ -377,7 +377,7 @@ impl Selection {
             .or_else(|| self.focus.clone());
     }
 }
-fn matches_pattern(pattern: &str, s: &str) -> bool {
+pub(crate) fn matches_pattern(pattern: &str, s: &str) -> bool {
     let p: Vec<_> = pattern.chars().collect();
     let t: Vec<_> = s.chars().collect();
     let (mut i, mut j, mut star) = (0, 0, None);

@@ -1,0 +1,225 @@
+//! Literal command-line paths and versioned, location-only session snapshots.
+use super::*;
+use serde_json::{Value, json};
+use std::collections::BTreeMap;
+use workspace::{Pane, Tab, Workspace};
+
+#[derive(Default, Debug)]
+pub struct Options {
+    pub paths: Vec<PathBuf>,
+    pub warnings: Vec<String>,
+    pub host: Vec<String>,
+    pub hidden: bool,
+    pub list: bool,
+    pub independent: bool,
+    pub manager: bool,
+    pub window: bool,
+    pub quit: bool,
+    pub daemon: bool,
+    pub bulk: bool,
+    pub restore: bool,
+    pub save: bool,
+    pub help: bool,
+    pub version: bool,
+    pub client_id: String,
+}
+impl Options {
+    pub fn parse(cwd: &Path, mut args: impl Iterator<Item = OsString>) -> io::Result<Self> {
+        let mut o = Self::default();
+        let mut flags = true;
+        while let Some(arg) = args.next() {
+            if flags && let Some(key) = arg.to_str().filter(|s| s.starts_with('-')) {
+                match key {
+                    "--" => flags = false,
+                    "-h" | "--help" => o.help = true,
+                    "-V" | "--version" => o.version = true,
+                    "--standalone" => o.independent = true,
+                    "--file-manager" => o.manager = true,
+                    "--daemon" => o.daemon = true,
+                    "-q" | "--quit" => o.quit = true,
+                    "-B" | "--bulk-rename" => o.bulk = true,
+                    "-w" | "--window" => o.window = true,
+                    "--show-hidden" => o.hidden = true,
+                    "--list" => o.list = true,
+                    "--restore" => o.restore = true,
+                    "--save-session" => o.save = true,
+                    "--duration" | "--status-file" | "--display" | "--sm-client-id" => {
+                        let v = args
+                            .next()
+                            .and_then(|s| s.into_string().ok())
+                            .ok_or_else(|| io::Error::other(format!("Missing value for {key}")))?;
+                        if key == "--sm-client-id" {
+                            o.client_id = v
+                        } else {
+                            o.host.extend([key.into(), v])
+                        }
+                    }
+                    _ if key.starts_with("--sm-client-id=") => o.client_id = key[15..].into(),
+                    _ => o.warnings.push(format!("Unknown option {key}")),
+                }
+                continue;
+            }
+            match local_path(cwd, &arg).and_then(|p| {
+                p.symlink_metadata()?;
+                Ok(p)
+            }) {
+                Ok(p) => o.paths.push(p),
+                Err(e) => o.warnings.push(format!("{} — {e}", display(&arg))),
+            }
+        }
+        if o.paths.len() > 256 {
+            return Err(io::Error::other("At most 256 locations per invocation"));
+        }
+        if o.paths.is_empty() && !o.warnings.is_empty() {
+            return Err(io::Error::other(o.warnings.join("\n")));
+        }
+        if o.bulk && o.paths.is_empty() && !o.help && !o.version {
+            return Err(io::Error::other("--bulk-rename requires at least one item"));
+        }
+        if o.paths.is_empty() && !(o.daemon || o.quit || o.save || o.restore) {
+            o.paths.push(cwd.into())
+        }
+        if o.list && o.paths.len() != 1 {
+            return Err(io::Error::other("--list requires one folder"));
+        }
+        if (o.quit || o.save)
+            && (o.independent || o.daemon || !o.paths.is_empty() || o.restore || o.quit == o.save)
+        {
+            return Err(io::Error::other("Use --quit or --save-session alone"));
+        }
+        if o.independent && (o.manager || o.daemon) {
+            return Err(io::Error::other("Standalone windows do not own services"));
+        }
+        Ok(o)
+    }
+}
+#[derive(Clone, Debug, Default)]
+pub struct Request {
+    pub action: String,
+    pub paths: Vec<PathBuf>,
+    pub destination: Option<PathBuf>,
+    pub token: String,
+    pub hidden: bool,
+    pub window: bool,
+}
+impl Request {
+    pub fn groups(&self) -> io::Result<Vec<(PathBuf, Vec<OsString>)>> {
+        let mut result: Vec<(PathBuf, Vec<OsString>)> = vec![];
+        for p in &self.paths {
+            if matches!(self.action.as_str(), "folders" | "open") && p.is_dir() {
+                result.push((p.clone(), vec![]));
+                continue;
+            }
+            let parent = p
+                .parent()
+                .ok_or_else(|| io::Error::other("No parent folder"))?;
+            let name = p
+                .file_name()
+                .ok_or_else(|| io::Error::other("Invalid item"))?;
+            if let Some(group) = result.iter_mut().find(|(dir, _)| dir == parent) {
+                group.1.push(name.into())
+            } else {
+                result.push((parent.into(), vec![name.into()]))
+            }
+        }
+        Ok(result)
+    }
+}
+pub fn snapshot(w: &Workspace, size: [u32; 2], sidebar: usize) -> io::Result<Value> {
+    let mut tabs = vec![];
+    for t in &w.tabs {
+        let mut panes = vec![];
+        for p in &t.panes {
+            panes.push(json!({"uri":uri(&p.path)?,"hidden":p.hidden}))
+        }
+        tabs.push(json!({"active":t.active,"panes":panes}))
+    }
+    Ok(json!({"size":size,"sidebar":sidebar,"active":w.active,"tabs":tabs}))
+}
+pub fn save(dir: &Path, windows: &BTreeMap<u64, Value>) -> io::Result<()> {
+    if windows.is_empty() {
+        return Err(io::Error::other("No open windows"));
+    }
+    // Preserve the last good session if this one would exceed restore limits.
+    let panes = windows
+        .values()
+        .flat_map(|w| w["tabs"].as_array().into_iter().flatten())
+        .map(|tab| tab["panes"].as_array().map_or(0, Vec::len))
+        .sum::<usize>();
+    if windows.len() > 32 || panes > 128 {
+        return Err(io::Error::other("Session exceeds 32 windows or 128 panes"));
+    }
+    let data = json!({"version":1,"windows":windows.values().collect::<Vec<_>>()});
+    if serde_json::to_vec_pretty(&data)?.len() > 1024 * 1024 {
+        return Err(io::Error::other("Session too large"));
+    }
+    crate::view::write_json(&dir.join("session.json"), &data)
+}
+pub struct Saved {
+    pub work: Workspace,
+    pub size: [u32; 2],
+    pub sidebar: usize,
+}
+pub fn restore(dir: &Path) -> io::Result<Vec<Saved>> {
+    let file = dir.join("session.json");
+    if file.metadata()?.len() > 1024 * 1024 {
+        return Err(io::Error::other("Session too large"));
+    }
+    let data: Value = serde_json::from_slice(&fs::read(file)?)?;
+    let bad = || io::Error::other("Invalid Thunar session");
+    if data["version"] != 1 {
+        return Err(bad());
+    }
+    let mut windows = vec![];
+    let mut count = 0;
+    for w in data["windows"]
+        .as_array()
+        .filter(|a| !a.is_empty() && a.len() <= 32)
+        .ok_or_else(bad)?
+    {
+        let mut tabs = vec![];
+        for t in w["tabs"]
+            .as_array()
+            .filter(|a| !a.is_empty())
+            .ok_or_else(bad)?
+        {
+            let mut panes = vec![];
+            for p in t["panes"]
+                .as_array()
+                .filter(|a| !a.is_empty() && a.len() <= 2)
+                .ok_or_else(bad)?
+            {
+                count += 1;
+                if count > 128 {
+                    return Err(bad());
+                }
+                let raw = p["uri"]
+                    .as_str()
+                    .filter(|s| s.starts_with("file:"))
+                    .ok_or_else(bad)?;
+                let path = local_path(Path::new("/"), raw.as_ref())?;
+                // Pane::new dispatches a reader. Never stat a saved mount on this thread.
+                panes.push(Pane::new(
+                    path,
+                    p["hidden"].as_bool().unwrap_or(false),
+                    dir.into(),
+                )?);
+            }
+            tabs.push(Tab {
+                active: (t["active"].as_u64().unwrap_or(0) as usize).min(panes.len() - 1),
+                panes,
+            })
+        }
+        let size =
+            [0usize, 1].map(|i| w["size"][i].as_u64().unwrap_or(640).clamp(260, 16384) as u32);
+        windows.push(Saved {
+            size,
+            sidebar: w["sidebar"].as_u64().unwrap_or(1).min(2) as usize,
+            work: Workspace {
+                active: (w["active"].as_u64().unwrap_or(0) as usize).min(tabs.len() - 1),
+                tabs,
+            },
+        })
+    }
+    Ok(windows)
+}

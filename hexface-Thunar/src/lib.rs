@@ -312,3 +312,8 @@ pub mod activation;
 pub mod exchange;
 pub mod jobs;
 pub mod preview;
+
+pub mod bulk;
+pub mod extensions;
+pub mod integration;
+pub mod service;

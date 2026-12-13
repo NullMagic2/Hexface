@@ -43,7 +43,7 @@ impl Key {
     pub fn current(&self) -> bool {
         self.path.symlink_metadata().is_ok_and(|m| self.matches(&m))
     }
-    pub fn decode(&self) -> Option<Arc<ImagePixels>> {
+    fn original(&self) -> Option<Arc<ImagePixels>> {
         let f = fs::File::options()
             .read(true)
             .custom_flags(0x20000 | 0x800)
@@ -61,7 +61,14 @@ impl Key {
             unmarked_profile: Some(RgbProfile::Srgb),
             ..Default::default()
         };
-        let image = decode_image_bytes(&bytes, opts).ok()?.first_frame();
+        Some(decode_image_bytes(&bytes, opts).ok()?.first_frame())
+    }
+    pub fn dimensions(&self) -> Option<(u32, u32)> {
+        let image = self.original()?;
+        Some((image.dimensions().width(), image.dimensions().height()))
+    }
+    pub fn decode(&self) -> Option<Arc<ImagePixels>> {
+        let image = self.original()?;
         let (w, h) = (image.dimensions().width(), image.dimensions().height());
         let n = self.edge.clamp(1, 256);
         let width = (u64::from(w) * u64::from(n) / u64::from(w.max(h))).max(1) as u32;

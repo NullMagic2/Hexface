@@ -142,8 +142,7 @@ impl View {
     pub(super) fn layout(&mut self, w: u32, h: u32) {
         self.size = [w, h];
         if let Some(panel) = self.files.panel(w, h) {
-            self.controls = panel;
-            self.dirty = false;
+            self.finish_layout(panel, w);
             return;
         }
         let mut out = Vec::new();
@@ -160,6 +159,20 @@ impl View {
             button("tab-close", "Close", Cmd::Close, false),
             button("window", "Window", Cmd::Window, false),
         ];
+        if self.settings.compact {
+            tabs.retain(|c| c.name != "window")
+        } else if !small {
+            tabs.push(button(
+                "trash-indicator",
+                if self.files.indicator() {
+                    "Trash ●"
+                } else {
+                    "Trash"
+                },
+                Cmd::File(Op::Bin),
+                false,
+            ));
+        }
         if self.work.tabs.len() > 1 {
             tabs.extend([
                 button("detach", "Detach", Cmd::Detach, false),
@@ -513,8 +526,9 @@ impl View {
         );
         out.retain(|c| c.bounds[0] < w && c.bounds[1] < h && c.bounds[2] > 0 && c.bounds[3] > 0);
         self.decorate_files(&mut out);
-        self.previews.attach(&mut out, self.work.tab(), self.scale);
-        self.controls = out;
-        self.dirty = false;
+        if self.settings.previews {
+            self.previews.attach(&mut out, self.work.tab(), self.scale);
+        }
+        self.finish_layout(out, w);
     }
 }

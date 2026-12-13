@@ -1,6 +1,9 @@
 //! Window-scoped file commands shared by the widget and native surface hosts.
 use super::scene::{button, row};
 use super::*;
+#[path = "extra.rs"]
+mod extra;
+use hexface_thunar::extensions::{self, ActionDef, Providers};
 use hexface_thunar::{
     exchange::{Destination, DropAction, Files as Offer},
     jobs::trash::{Bin, Trashed},
@@ -19,6 +22,9 @@ use std::{collections::VecDeque, io::Read};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Form {
+    Rule,
+    Name(usize),
+    Shortcut,
     File,
     Folder,
     Template,
@@ -32,6 +38,9 @@ pub(super) enum Form {
 impl Form {
     pub fn label(self) -> &'static str {
         match self {
+            Self::Rule => "Rename rule",
+            Self::Name(_) => "New name",
+            Self::Shortcut => "Reload key",
             Self::File => "New file",
             Self::Folder => "New folder",
             Self::Template => "Template copy",
@@ -46,6 +55,17 @@ impl Form {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Op {
+    Bulk,
+    Rules,
+    Rule(usize),
+    Order(usize, bool),
+    Commit(bool),
+    Preferences,
+    Compact,
+    Previews,
+    Context,
+    Action(usize),
+    Wallpaper(usize),
     Copy(bool),
     Paste(bool),
     Trash,
@@ -79,6 +99,10 @@ pub(super) enum Op {
     Next,
 }
 enum Sheet {
+    Batch,
+    Preferences,
+    Rules,
+    Context,
     Bin(Bin, Vec<Trashed>, Vec<String>),
     Confirm(String, Job),
     Drop(Vec<Target>, Destination),
@@ -91,6 +115,7 @@ enum Sheet {
     Jobs,
 }
 enum Reply {
+    Context(Providers, Vec<ActionDef>, Vec<String>),
     Bin(Bin, Vec<Trashed>, Vec<String>),
     Plan(Plan),
     Info(Properties),
@@ -99,6 +124,7 @@ enum Reply {
 }
 #[derive(Default)]
 pub(super) struct Files {
+    extra: extra::Extra,
     pub clipboard: Option<Clipboard>,
     pub owned: Option<(Offer, Vec<Target>)>,
     refresh: Option<Bin>,
@@ -128,6 +154,24 @@ fn info(label: &str) -> Control {
     button("file-line", label, Cmd::None, false)
 }
 impl Files {
+    pub fn poll_indicator(&mut self, home: &Path) -> bool {
+        if self
+            .extra
+            .watch
+            .is_some_and(|t| t.elapsed() < Duration::from_secs(2))
+        {
+            return false;
+        }
+        self.extra.watch = Some(Instant::now());
+        let full = Bin::current(home)
+            .ok()
+            .and_then(|b| fs::read_dir(b.path().join("files")).ok())
+            .is_some_and(|mut entries| entries.next().is_some());
+        std::mem::replace(&mut self.extra.full, full) != full
+    }
+    pub fn indicator(&self) -> bool {
+        self.extra.full
+    }
     pub fn busy(&self) -> bool {
         self.queue.active()
     }
@@ -205,6 +249,22 @@ impl Files {
         let dialog = self.sheet.as_ref()?;
         let mut rows: Vec<Vec<Control>> = vec![];
         let title = match dialog {
+            Sheet::Batch => {
+                self.extra.plan(&mut rows);
+                "Bulk rename"
+            }
+            Sheet::Preferences => {
+                self.extra.preferences(&mut rows);
+                "Preferences"
+            }
+            Sheet::Rules => {
+                self.extra.rules(&mut rows);
+                "Rename rules"
+            }
+            Sheet::Context => {
+                self.extra.context(&mut rows);
+                "Selection actions"
+            }
             Sheet::Drop(items, dest) => {
                 rows.push(vec![info(&format!(
                     "{} items into {}",
@@ -293,6 +353,11 @@ impl Files {
                         op("Undo", Op::Undo),
                         op("Redo", Op::Redo),
                         op("Jobs", Op::Jobs),
+                    ],
+                    vec![
+                        op("Bulk rename", Op::Bulk),
+                        op("Actions", Op::Context),
+                        op("Preferences", Op::Preferences),
                     ],
                 ]);
                 "File actions"
@@ -553,6 +618,7 @@ impl View {
                 .ok_or_else(|| err("Selection changed"))
         };
         let job = match form {
+            Form::Name(_) | Form::Rule | Form::Shortcut => return self.accept_extra(form, text),
             Form::File | Form::Folder => Job::Create {
                 path: jobs::child(&p.path, text.as_ref())?,
                 folder: form == Form::Folder,
@@ -611,14 +677,36 @@ impl View {
     }
     fn inspect(&mut self) -> io::Result<()> {
         let items = self.files.items.clone();
+        let dir = self.prefs.clone();
         self.files.start(Task::once(move |stop| {
-            Ok(Reply::Info(activation::properties(&items, stop)?))
+            let mut data = activation::properties(&items, stop)?;
+            data.lines
+                .extend(Providers::discover(&dir.join("providers")).properties);
+            if items.len() == 1 {
+                data.lines
+                    .extend(extensions::extra_properties(&items[0]).unwrap_or_default())
+            }
+            Ok(Reply::Info(data))
         })?);
         Ok(())
     }
     pub(super) fn operation(&mut self, action: Op) -> io::Result<()> {
         let files = &mut self.files;
         match action {
+            Op::Bulk
+            | Op::Rules
+            | Op::Rule(_)
+            | Op::Order(..)
+            | Op::Commit(_)
+            | Op::Preferences
+            | Op::Compact
+            | Op::Previews
+            | Op::Context
+            | Op::Action(_)
+            | Op::Wallpaper(_) => return self.extended(action),
+            Op::Edit(form @ (Form::Rule | Form::Name(_) | Form::Shortcut)) => {
+                return self.extra_form(form);
+            }
             Op::Copy(cut) => {
                 let items = self.capture(false)?.0;
                 let offer = Offer {
@@ -811,7 +899,21 @@ impl View {
                 }
             };
             match reply {
+                Reply::Context(providers, actions, outputs) => {
+                    f.extra.providers = providers;
+                    f.extra.actions = actions;
+                    f.extra.outputs = outputs;
+                    f.show(Sheet::Context)
+                }
                 Reply::Bin(bin, rows, mut errors) => {
+                    if std::mem::take(&mut f.extra.empty) && !rows.is_empty() {
+                        f.bin = Some(bin);
+                        f.show(Sheet::Confirm(
+                            "Empty the listed items permanently?".into(),
+                            Job::Empty(rows),
+                        ));
+                        return Ok(());
+                    }
                     errors.append(&mut f.pending);
                     f.show(Sheet::Bin(bin, rows, errors))
                 }
@@ -844,6 +946,11 @@ impl View {
             self.dirty = true;
             f.repeat = false;
             let summary = done.message();
+            if let Some(batch) = done.recovery {
+                f.extra.batch = Some(batch);
+                f.extra.failure = Some(summary.clone());
+                f.show(Sheet::Batch)
+            }
             if let Some((old, remaining)) = &done.cut {
                 if old != remaining
                     && f.owned.as_ref().is_some_and(|(o, _)| o == old)

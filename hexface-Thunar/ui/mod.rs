@@ -14,6 +14,8 @@ use std::{
 };
 mod drag;
 mod files;
+mod host;
+mod preferences;
 use files::Clipboard;
 use files::{Files, Form, Op};
 use hexface_thunar::exchange;
@@ -22,59 +24,24 @@ mod scene;
 mod wayland;
 mod x11;
 use scene::Control;
-pub fn command(mut args: impl Iterator<Item = OsString>) -> Result<()> {
-    let mut location = None;
-    let mut options = true;
-    let mut host = Vec::new();
-    let mut show = false;
-    let mut list = false;
-    while let Some(arg) = args.next() {
-        if options {
-            match arg.to_str() {
-                Some("--") => {
-                    options = false;
-                    continue;
-                }
-                Some("--help" | "-h") => {
-                    println!(
-                        "hexface-thunar [--show-hidden] [--list] [--display DISPLAY] [--] [PATH|file:///URI]\nBrowse one local folder or reveal a file. Choose File for open, properties and file operations."
-                    );
-                    return Ok(());
-                }
-                Some("--version" | "-V") => {
-                    println!("hexface-thunar {}", env!("CARGO_PKG_VERSION"));
-                    return Ok(());
-                }
-                Some("--show-hidden") => {
-                    show = true;
-                    continue;
-                }
-                Some("--list") => {
-                    list = true;
-                    continue;
-                }
-                Some("--duration" | "--display" | "--status-file") => {
-                    host.push(arg.into_string().unwrap());
-                    host.push(
-                        args.next()
-                            .and_then(|s| s.into_string().ok())
-                            .ok_or("Missing option value")?,
-                    );
-                    continue;
-                }
-                Some(s) if s.starts_with('-') => {
-                    return Err(format!("Unsupported option {s}").into());
-                }
-                _ => (),
-            }
-        }
-        if location.replace(arg).is_some() {
-            return Err("Only one location per window is supported".into());
-        }
+pub fn command(args: impl Iterator<Item = OsString>) -> Result<()> {
+    let opts = hexface_thunar::integration::Options::parse(&std::env::current_dir()?, args)?;
+    if opts.help {
+        println!(
+            "hexface-thunar [--window] [--show-hidden] [--bulk-rename] [--file-manager] [--daemon] [--standalone] [--list] [--display DISPLAY] [--] [PATH|URI ...]\nUse --save-session, --restore or --quit for instance control."
+        );
+        return Ok(());
     }
-    let cwd = std::env::current_dir()?;
-    let path = local_path(&cwd, &location.unwrap_or_else(|| ".".into()))?;
-    if list {
+    if opts.version {
+        println!("hexface-thunar {}", env!("CARGO_PKG_VERSION"));
+        return Ok(());
+    }
+    for warning in &opts.warnings {
+        eprintln!("hexface-thunar: {warning}")
+    }
+    if opts.list {
+        let path = opts.paths[0].clone();
+        let show = opts.hidden;
         let browser = Browser::open(&path, show)?;
         let folder = browser.folder();
         let rows=folder.entries.iter().map(|e|Ok(serde_json::json!({"name":display(&e.name),"uri":uri(&folder.path.join(&e.name))?,
@@ -85,11 +52,7 @@ pub fn command(mut args: impl Iterator<Item = OsString>) -> Result<()> {
         );
         return Ok(());
     }
-    host.extend([
-        if show { "--files-all" } else { "--files" }.into(),
-        uri(&path)?,
-    ]);
-    run_host(host.into_iter(), None)
+    host::launch(opts)
 }
 pub(super) fn run(
     location: String,
@@ -107,8 +70,7 @@ pub(super) fn run(
         .filter(|p| p.is_absolute())
         .unwrap_or_else(|| home.join(".config"))
         .join("hexface/thunar");
-    let t = Tab::single(Pane::new(path, hidden, prefs.clone())?);
-    let view = View::new(t, home, prefs);
+    let view = View::initial(path, hidden, home, prefs)?;
     if let Some(app) = app {
         x11::open(app, view)
     } else {
@@ -176,6 +138,13 @@ struct Editor {
     caret: usize,
 }
 struct View {
+    registration: host::Registration,
+    additional: std::collections::VecDeque<Self>,
+    initial_size: [u32; 2],
+    token: String,
+    settings: preferences::Settings,
+    keyboard: Option<usize>,
+    outputs: Vec<String>,
     files: Files,
     work: Workspace,
     prefs: PathBuf,
@@ -206,6 +175,13 @@ struct View {
 impl View {
     fn new(tab: Tab, home: PathBuf, prefs: PathBuf) -> Self {
         let mut v = Self {
+            registration: host::Registration::new(),
+            additional: Default::default(),
+            initial_size: [1060, 610],
+            token: String::new(),
+            settings: Default::default(),
+            keyboard: None,
+            outputs: vec![],
             files: Files::default(),
             work: Workspace::new(tab),
             prefs,
@@ -237,6 +213,9 @@ impl View {
         v
     }
     fn child(&mut self) -> Option<Self> {
+        if let Some(child) = self.additional.pop_front() {
+            return Some(child);
+        }
         self.spawn
             .take()
             .map(|tab| Self::new(tab, self.home.clone(), self.prefs.clone()))
@@ -260,6 +239,15 @@ impl View {
         if self.work.tabs.is_empty() {
             return;
         }
+        if let Err(e) = self.host_poll() {
+            self.work.pane_mut().message = e.to_string();
+            self.dirty = true
+        }
+        if self.work.tabs.is_empty() {
+            return;
+        }
+        self.poll_settings();
+        self.dirty |= self.files.poll_indicator(&self.home);
         if let Err(e) = self.poll_files() {
             self.work.pane_mut().message = e.to_string();
             self.dirty = true
@@ -330,6 +318,7 @@ impl View {
             return;
         }
         self.dirty = true;
+        self.keyboard = None;
         self.work.pane_mut().message.clear();
         if let Err(e) = self.dispatch(c, mods) {
             if !self.work.tabs.is_empty() {
@@ -661,6 +650,9 @@ impl View {
             }
             return;
         }
+        if self.traverse(key, shift) {
+            return;
+        }
         if self.files.showing() {
             match key {
                 "Escape" => self.handle(Cmd::File(Op::Dismiss), 0),
@@ -682,6 +674,9 @@ impl View {
             "o" | "O" if ctrl => Cmd::File(Op::Open(shift)),
             "j" | "J" if ctrl => Cmd::File(Op::Jobs),
             "n" | "N" if ctrl && shift => Cmd::File(Op::Edit(Form::Folder)),
+            "Menu" | "F10" if shift || key == "Menu" => Cmd::File(Op::Context),
+            "b" | "B" if ctrl && shift => Cmd::File(Op::Bulk),
+            "F2" if self.work.pane().selection.names.len() > 1 => Cmd::File(Op::Bulk),
             "F2" => Cmd::File(Op::Edit(Form::Rename)),
             "Return" | "KP_Enter" if mods & 8 != 0 => Cmd::File(Op::Info),
             "Return" | "KP_Enter"
@@ -707,7 +702,7 @@ impl View {
             "Tab" if ctrl => Cmd::Tab((self.work.active + 1) % n),
             "Tab" if t.panes.len() > 1 => Cmd::Focus(1 - t.active),
             "F3" => Cmd::Split,
-            "F5" => Cmd::Nav(Action::Refresh),
+            k if k == self.settings.shortcut => Cmd::Nav(Action::Refresh),
             "Left" => Cmd::Nav(Action::Back),
             "Right" => Cmd::Nav(Action::Forward),
             "BackSpace" => Cmd::Nav(Action::Up),

@@ -2,7 +2,7 @@
 
 Browse, preview and manage local files in a native HexTk window on X11 or
 Wayland. Hexface runs alongside your installed file manager and leaves volume
-handling and D-Bus ownership with the existing desktop.
+handling and the standard file manager service names with the desktop by default.
 
 From the Hexface root with the system development package installed, run
 
@@ -11,8 +11,10 @@ python3 tools/build_hexface.py
 ./target/debug/hexface-thunar "$HOME"
 ```
 
-Use one path or local file URI, or omit it for the current directory. A file
-argument reveals the item in its parent. Select a folder to enter it or a file
+Pass paths or local file URIs, or omit them for the current directory. Files
+in the same folder appear together in a tab. Invalid arguments produce warnings
+when other locations are valid. Use `--` before a name beginning with a dash.
+Select a folder to enter it or a file
 to see its name and size. Back, Forward and Up restore selection where possible.
 Previous and Next move through pages sized to the window. Hidden toggles
 dotfiles and backup names. Reload reads a fresh snapshot immediately.
@@ -94,6 +96,80 @@ Trash uses the freedesktop layout under the XDG data directory or a private
 bin on the source filesystem. Deletion times use local time from
 `/usr/bin/date`. Invalid metadata is reported and skipped during emptying.
 
+## Desktop and session integration
+
+The first process owns `org.hexface.Thunar` on the session bus. Additional
+launches on the same display normally open tabs. Use `--window` for a new window,
+`--standalone` for an independent browser or `--daemon` to keep the service alive
+after the last window closes. Use `--quit` to stop the primary instance.
+
+Start the first process with **`--file-manager`** to serve FileManager1, the
+supported Thunar methods and a Trash indicator. Startup fails if another
+process already owns a required name. This option leaves desktop defaults
+unchanged. FileManager1 can reveal items, open folders and show properties.
+The [compatibility methods](src/service.rs) cover folder and file dialogs,
+preferences, transfers, Trash, bulk rename and termination.
+
+Run `hexface-thunar --save-session` while the primary instance is open. Use
+`--restore` on the next launch to reopen locations, split panes and active
+tabs. The session manager can also request a save on logout. The snapshot at
+`$XDG_CONFIG_HOME/hexface/thunar/session.json` stores up to 32 windows and
+128 panes. Unavailable locations fall back to a reachable parent. Running
+file jobs are excluded.
+
+File → Preferences controls toolbar density, previews and the reload key
+through the shared `hexface-thunar` settings channel. Choose F4, F5 or F7
+through F12 for reload. F6 focuses the controls. Move with Tab, Shift+Tab
+or the arrows, press Enter to activate and Escape to leave. The main controls
+include Portuguese and Arabic translations. Right-to-left locales mirror
+the layout and pointer targets.
+
+## Bulk rename
+
+Select items in one directory and choose File → Bulk rename. You can also
+run `hexface-thunar --bulk-rename first.txt second.txt`. Reorder the list
+before editing individual names. Changing the order recalculates the rule.
+
+| Rule | Effect |
+| --- | --- |
+| `number 1 3 File-` | Begin at File-001 and keep each file extension. |
+| `lower`, `upper`, `title` | Change the case of the name. |
+| `date` | Prefix the UTC modification date. |
+| `insert 0 New-`, `remove 0 1` | Insert text or remove characters at a zero-based Unicode position. |
+| `replace old=>new` | Replace literal matches. |
+
+Apply rename becomes available when names are valid and free of conflicts.
+A collision during execution stops the job. Inspect the current paths and
+choose Retry or Roll back while the window is still open. Recovery never
+overwrites items placed at those paths by another program.
+
+## Actions and extensions
+
+Right-click the selection or choose File → Actions. Available choices depend
+on file types, Send To entries and the installed mail handler. For a supported
+image, choose an output to update its first workspace through Xfconf.
+Properties shows image dimensions or launcher details when available.
+
+Put one version 1 JSON file per provider in
+`$XDG_CONFIG_HOME/hexface/thunar/providers/`. For example, a rename provider
+can offer a preset for travel photos.
+
+```json
+{"version":1,"kind":"rename","name":"Trip photos","value":"number 1 3 Trip-"}
+```
+
+Use `property` or `preference` with a text `value` for read-only information.
+A `menu` provider takes an `argv` array and optional `pattern` and `types` filters.
+Native ThunarX shared libraries are unsupported. Incompatible providers appear
+in Preferences and leave other providers available.
+
+The browser also reads basic actions from `$XDG_CONFIG_HOME/Thunar/uca.xml`
+with a name, command, patterns and file type tags. Placeholders `%f`, `%d`,
+`%n` and `%u` expand to a file path, parent, name or URI. Use uppercase
+placeholders as separate arguments for a list and `%%` for a percent sign.
+Commands run directly with literal selection arguments. Only install actions
+you trust.
+
 ## Development
 
 The Rust library owns paths, folder snapshots and history. The Hexface
@@ -101,12 +177,14 @@ application package builds the command and hosts both window backends.
 The upstream Thunar and thunar-volman archives are reference data only.
 Restore them with `python3 tools/fetch_references.py` for report validation.
 
-Run the model tests and the isolated X11 check from the repository root.
-The latter needs Xvfb, xdotool and dbus-daemon.
+Run the model tests and isolated desktop checks from the repository root.
+The native tests use Xvfb, xdotool and dbus-daemon. The service fixture also
+uses Python GI, gdbus, dbus-monitor and xfconf-query on a private bus.
 
 ```sh
 cargo test --offline --locked -p hexface-thunar
 python3 -B hexface-Thunar/test_browser.py target/debug
+/usr/bin/python3 -B hexface-Thunar/test_services.py target/debug
 ```
 
 To test cross-filesystem moves, undo and cancellation, supply a writable second

@@ -21,6 +21,7 @@ struct Snapshot {
     order: Vec<usize>,
 }
 pub struct Pane {
+    pub reveal_names: Vec<OsString>,
     pub path: PathBuf,
     pub hidden: bool,
     pub layout: Layout,
@@ -40,6 +41,7 @@ pub struct Pane {
 impl Pane {
     pub fn new(path: PathBuf, hidden: bool, prefs: PathBuf) -> io::Result<Self> {
         let mut p = Self {
+            reveal_names: vec![],
             path: path.clone(),
             hidden,
             prefs,
@@ -66,6 +68,7 @@ impl Pane {
             }
         }
         Ok(Self {
+            reveal_names: self.reveal_names.clone(),
             path: self.path.clone(),
             hidden: self.hidden,
             prefs: self.prefs.clone(),
@@ -123,7 +126,14 @@ impl Pane {
                         b.visit(path, matches!(request, Route::Reveal(_)), stop)?;
                         b
                     } else {
-                        Browser::open_until(path, hidden, false, stop)?
+                        match Browser::open_until(path, hidden, false, stop) {
+                            Err(e) if e.kind() == io::ErrorKind::NotFound => {
+                                let ancestor =
+                                    path.ancestors().skip(1).find(|a| a.is_dir()).ok_or(e)?;
+                                Browser::open_until(ancestor, hidden, false, stop)?
+                            }
+                            r => r?,
+                        }
                     }
                 }
                 Route::Go(_) | Route::Watch => {
@@ -217,6 +227,20 @@ impl Pane {
             {
                 self.selection
                     .pick(&s.browser.folder.entries, &s.order, i, false, false);
+            }
+        }
+        if !self.reveal_names.is_empty() {
+            let wanted = std::mem::take(&mut self.reveal_names)
+                .into_iter()
+                .collect::<std::collections::BTreeSet<_>>();
+            for (index, &j) in s.order.iter().enumerate() {
+                if wanted.contains(&s.browser.folder.entries[j].name) {
+                    self.selection
+                        .pick(&s.browser.folder.entries, &s.order, index, false, true);
+                }
+            }
+            if self.selection.names.len() != wanted.len() {
+                self.message = "Some requested items are unavailable".into()
             }
         }
         self.reveal_focus = self.selection.focus.is_some() && !matches!(r, Route::Watch);

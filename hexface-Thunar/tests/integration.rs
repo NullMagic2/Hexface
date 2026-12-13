@@ -1,0 +1,276 @@
+use hexface_thunar::{
+    bulk::{Batch, transform},
+    extensions::{self, ActionDef, Providers},
+    integration::{Options, Request, restore, save, snapshot},
+    jobs::{Job, Outcome, Queue, Target},
+    service::decode,
+    workspace::{Pane, Tab, Workspace},
+};
+use hextk::desktop_bus::BusValue as V;
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    sync::atomic::{AtomicUsize, Ordering},
+    time::{Duration, Instant},
+};
+struct Temp(PathBuf);
+impl Temp {
+    fn new() -> Self {
+        static ID: AtomicUsize = AtomicUsize::new(0);
+        let dir = std::env::temp_dir().join(format!(
+            "hexface-file-tests-{}-{}",
+            std::process::id(),
+            ID.fetch_add(1, Ordering::Relaxed)
+        ));
+        fs::create_dir(&dir).unwrap();
+        Self(dir.canonicalize().unwrap())
+    }
+    fn file(&self, n: &str) -> Target {
+        let p = self.0.join(n);
+        fs::write(&p, n).unwrap();
+        Target::new(&p).unwrap()
+    }
+}
+impl Drop for Temp {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+fn run(job: Job) -> Outcome {
+    let mut q = Queue::default();
+    q.submit(job).unwrap();
+    let start = Instant::now();
+    loop {
+        if let Some(out) = q.poll().unwrap() {
+            return out;
+        }
+        assert!(start.elapsed() < Duration::from_secs(5));
+        std::thread::sleep(Duration::from_millis(5))
+    }
+}
+#[test]
+fn options_keep_valid_paths() {
+    let d = Temp::new();
+    let a = d.file("a b");
+    let b = d.file("-f");
+    let o = Options::parse(
+        &d.0,
+        ["--window", "missing", "--bad", "a b", "--", "-f"]
+            .into_iter()
+            .map(Into::into),
+    )
+    .unwrap();
+    assert_eq!(o.paths, [a.path, b.path]);
+    assert!(o.window);
+    assert_eq!(o.warnings.len(), 2);
+    assert!(Options::parse(&d.0, ["--bulk-rename".into()].into_iter()).is_err());
+    assert!(Options::parse(&d.0, ["--display".into()].into_iter()).is_err());
+}
+#[test]
+fn group_filemanager_requests() {
+    let files = V::Array {
+        element_signature: "s".into(),
+        values: ["file:///one/a", "file:///two/b", "file:///one/c"]
+            .map(|s| V::String(s.into()))
+            .to_vec(),
+    };
+    let r = decode(
+        "org.freedesktop.FileManager1",
+        "ShowItems",
+        &[files, V::String("token".into())],
+        "",
+    )
+    .unwrap();
+    assert_eq!(r.token, "token");
+    let groups = r.groups().unwrap();
+    assert_eq!(groups.len(), 2);
+    assert_eq!(groups[0].1, ["a", "c"]);
+    assert!(
+        Request {
+            paths: vec!["/".into()],
+            action: "items".into(),
+            ..Default::default()
+        }
+        .groups()
+        .is_err()
+    );
+}
+#[test]
+fn compatibility_validation() {
+    let s = |v: &str| V::String(v.into());
+    assert!(
+        decode(
+            "org.xfce.FileManager",
+            "DisplayFolderAndSelect",
+            &[s("/tmp"), s("../escape"), s(""), s("")],
+            ""
+        )
+        .is_err()
+    );
+    assert!(decode("org.xfce.Trash", "EmptyTrash", &[s(":1"), s("")], ":9").is_err());
+    let a = V::Array {
+        element_signature: "s".into(),
+        values: vec![s("obj")],
+    };
+    let r = decode(
+        "org.xfce.FileManager",
+        "CopyInto",
+        &[s("/tmp"), a, s("dir"), s(""), s("")],
+        "",
+    )
+    .unwrap();
+    assert_eq!(r.paths, [PathBuf::from("/tmp/obj")]);
+    assert_eq!(r.destination.as_deref(), Some(Path::new("/tmp/dir")));
+}
+#[test]
+fn versioned_split_session() {
+    let d = Temp::new();
+    let mut t = Tab::single(Pane::new(d.0.clone(), true, d.0.clone()).unwrap());
+    t.split().unwrap();
+    let mut w = Workspace::new(t);
+    w.add().unwrap();
+    save(&d.0, &[(1, snapshot(&w, [900, 740], 2).unwrap())].into()).unwrap();
+    let oversized = (0..33)
+        .map(|id| (id, snapshot(&w, [900, 740], 2).unwrap()))
+        .collect();
+    assert!(save(&d.0, &oversized).is_err());
+    let v = restore(&d.0).unwrap().remove(0);
+    assert_eq!(v.work.active, w.active);
+    assert_eq!(v.work.tabs[0].panes.len(), 2);
+    assert_eq!(v.sidebar, 2);
+    assert_eq!(v.size, [900, 740]);
+    fs::write(d.0.join("session.json"), r#"{"version":2}"#).unwrap();
+    assert!(restore(&d.0).is_err())
+}
+#[test]
+fn preview_conflicts_and_order() {
+    let d = Temp::new();
+    let a = d.file("alpha.txt");
+    let b = d.file("beta.txt");
+    let mut batch = Batch::new(vec![a.clone(), b.clone()]).unwrap();
+    batch.preview("number 3 3 Test-");
+    batch.reorder(0, 1);
+    assert_eq!(batch.rows[0].original, b.path);
+    assert!(batch.rows[0].proposed.ends_with("Test-003.txt"));
+    batch.edit(1, "Test-003.txt").unwrap();
+    assert!(!batch.ready());
+    d.file("outside.txt");
+    batch.edit(1, "outside.txt").unwrap();
+    assert!(!batch.ready());
+    batch.preview("insert 0 /");
+    assert!(!batch.ready());
+    assert!(a.path.exists() && b.path.exists());
+}
+#[test]
+fn partial_recovery_and_cycles() {
+    let d = Temp::new();
+    let a = d.file("alpha.txt");
+    let b = d.file("beta.txt");
+    let mut plan = Batch::new(vec![a.clone(), b.clone()]).unwrap();
+    plan.preview("number 1 2 Seq-");
+    assert!(plan.ready());
+    let collision = d.file("Seq-02.txt");
+    let result = run(Job::Batch(plan, false));
+    assert_eq!(result.completed.len(), 1);
+    assert!(!a.path.exists());
+    assert!(b.path.exists());
+    let recovered = run(Job::Batch(result.recovery.unwrap(), true));
+    assert!(recovered.failures.is_empty());
+    assert_eq!(fs::read_to_string(&collision.path).unwrap(), "Seq-02.txt");
+    let mut swap = Batch::new(vec![Target::new(&a.path).unwrap(), b.clone()]).unwrap();
+    swap.edit(0, "beta.txt").unwrap();
+    swap.edit(1, "alpha.txt").unwrap();
+    let out = run(Job::Batch(swap, false));
+    assert!(out.failures.is_empty(), "{out:?}");
+    assert_eq!(fs::read_to_string(a.path).unwrap(), "beta.txt");
+    assert_eq!(fs::read_to_string(b.path).unwrap(), "alpha.txt");
+}
+#[test]
+fn unicode_rules() {
+    let d = Temp::new();
+    let a = d.file("á夏ß.txt");
+    for (rule, want) in [
+        ("upper", "Á夏SS.txt"),
+        ("number 1 4 Pic-", "Pic-0003.txt"),
+        ("insert 1 Sol", "áSol夏ß.txt"),
+        ("remove 1 1", "áß.txt"),
+        ("replace 夏=>!", "á!ß.txt"),
+    ] {
+        assert_eq!(transform(rule, &a.path, 2).unwrap(), want)
+    }
+    assert!(
+        transform("date", &a.path, 0)
+            .unwrap()
+            .ends_with("-á夏ß.txt")
+    );
+    for rule in [
+        "remove 1 9",
+        "replace =>a",
+        "number 0 123456 x",
+        "insert 99 z",
+    ] {
+        assert!(transform(rule, &a.path, 0).is_err())
+    }
+}
+#[test]
+fn provider_isolation() {
+    let d = Temp::new();
+    for (n, kind) in ["menu", "property", "preference", "rename"]
+        .iter()
+        .enumerate()
+    {
+        fs::write(d.0.join(format!("{n}.json")),serde_json::json!({"name":"Example","version":1,"kind":kind,"argv":["example","%F"],"value":"lower"}).to_string()).unwrap();
+    }
+    fs::write(d.0.join("future.json"), r#"{"version":8}"#).unwrap();
+    fs::write(d.0.join("old.so"), "unused").unwrap();
+    let p = Providers::discover(&d.0);
+    assert_eq!(p.issues.len(), 2);
+    assert_eq!(
+        [
+            p.actions.len(),
+            p.properties.len(),
+            p.preferences.len(),
+            p.rules.len()
+        ],
+        [1, 1, 1, 1]
+    );
+}
+#[test]
+fn literal_custom_arguments() {
+    let d = Temp::new();
+    let a = d.file("a $ & ' name.txt");
+    let b = d.file("b;file.txt");
+    let c = d.file("image.png");
+    let action = ActionDef {
+        name: "selection".into(),
+        pattern: "*.txt".into(),
+        kinds: vec![],
+        argv: ["tool", "--name=%n", "%F", "%%"].map(String::from).to_vec(),
+    };
+    assert!(!action.matches(&[c]));
+    let items = [a.clone(), b.clone()];
+    assert!(action.matches(&items));
+    let argv = action.expand(&items).unwrap();
+    assert_eq!(argv.len(), 5);
+    assert_eq!(argv[1], "--name=a $ & ' name.txt");
+    assert_eq!(argv[2], a.path);
+    assert_eq!(argv[3], b.path);
+    assert_eq!(argv[4], "%");
+}
+#[test]
+fn wallpaper_and_launcher_properties() {
+    assert_eq!(
+        extensions::wallpaper_key("HDMI-1", 2).unwrap(),
+        "/backdrop/screen0/monitorHDMI-1/workspace2/last-image"
+    );
+    assert!(extensions::wallpaper_key("../bad", 0).is_err());
+    let d = Temp::new();
+    let p = d.0.join("test.desktop");
+    fs::write(
+        &p,
+        "[Desktop Entry]\nType=Application\nName=Hello\nExec=never-run",
+    )
+    .unwrap();
+    let lines = extensions::extra_properties(&Target::new(&p).unwrap()).unwrap();
+    assert_eq!(lines.len(), 3);
+}

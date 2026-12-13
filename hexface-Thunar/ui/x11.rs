@@ -125,6 +125,12 @@ fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View
                 .widget()
                 .connect_specific_event(WidgetEventKind::ButtonPress, move |ev| {
                     reset.set(false);
+                    if ev.event.get_button() == Some(3) {
+                        if let Some(v) = pressed.upgrade() {
+                            v.borrow_mut().context_at(i)
+                        }
+                        return true;
+                    }
                     if ev.event.get_button() == Some(1) {
                         if let (Some(v), Some(pt)) = (pressed.upgrade(), ev.event.get_coords()) {
                             let mut v = v.borrow_mut();
@@ -257,9 +263,18 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
     let fixed = Fixed::new();
     let window = Window::with_environment(&app.runtime.window_environment())?;
     window.set_title(Some("Hexface Thunar"))?;
-    window.set_default_size(1060, 610)?;
+    let [width, height] = view.initial_size;
+    window.set_default_size(width as i32, height as i32)?;
+    if !view.token.is_empty() {
+        app.runtime
+            .context()
+            .wait_future(window.set_startup_id(Some(&view.token)), NATIVE_TIMEOUT)??;
+    }
+    view.outputs = (0..app.display.get_n_monitors())
+        .filter_map(|i| app.display.get_monitor(i).map(|m| m.snapshot().plug_name))
+        .collect();
     window.set_child(Some(&OwnedWidget::new(fixed.clone())))?;
-    view.layout(1060, 610);
+    view.layout(width, height);
     let model = Rc::new(RefCell::new(view));
     let mut slots = vec![];
     sync(app, &fixed, &mut slots, &model)?;
@@ -370,6 +385,11 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
                 }
             }
             view.poll();
+            if view.work.tabs.is_empty() {
+                drop(view);
+                window.widget().destroy();
+                return false;
+            }
             let a = window.widget().allocation();
             let size = [a.width.max(1) as u32, a.height.max(1) as u32];
             if let Some(native) = window.widget().get_window() {

@@ -149,7 +149,7 @@ def check_x11(window, path, env):
     other=path.parent/"other folder"
     other.mkdir()
     status=path.parent/"second-status"
-    peer=sp.Popen([Path(sys.argv[1]).resolve()/"hexface-thunar","--duration","16","--status-file",status,other],env=env)
+    peer=sp.Popen([Path(sys.argv[1]).resolve()/"hexface-thunar","--standalone","--duration","16","--status-file",status,other],env=env)
     try:
         remote=wait_for(peer,status,lambda s:widget(s,"file"))
         xdo("windowfocus",str(remote["dialogs"][0]["id"]),"sleep",".18","key","ctrl+v")
@@ -298,7 +298,7 @@ def run(home, children):
         b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">2I5B", 1, 1, 8, 6, 0, 0, 0))
         + chunk(b"IDAT", zlib.compress(b"\0\xff\x33\x22\xff")) + chunk(b"IEND", b""))
     status = home / "status"
-    args = [binary, "--duration", "85", "--status-file", status, folder.as_uri()]
+    args = [binary, "--standalone", "--duration", "85", "--status-file", status, folder.as_uri()]
     env = dict(os.environ, HOME=str(home), XDG_CONFIG_HOME=str(home / "config"),
                XDG_CACHE_HOME=str(home / "cache"), XDG_DATA_HOME=str(home / "data"))
     data = json.loads(sp.check_output([binary, "--list", folder.as_uri()], env=env))

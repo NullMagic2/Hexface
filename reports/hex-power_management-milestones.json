@@ -4,7 +4,7 @@
   "hextk_version": "0.5.0",
   "hextk_git_head": "01a02d4ae0ebed9f44dfbe9918bf593cb1c1e4d1",
   "desktop_name": "hex-power_management",
-  "scope": "M01–M09 and M11 cover power services, X11 and Wayland settings, locking and bundled visuals. M10 has six open goals for keys and session coordination. DP07 tracks the full Wayland panel.",
+  "scope": "All 11 milestones cover power and locking services, controls and bundled themes. Global Wayland shortcuts use the dedicated Sway login. DP07, DP08 and DP10 track wider desktop work.",
   "baseline": [
     {
       "id": "xfce4-power-manager",
@@ -871,34 +871,34 @@
     },
     "hex-power_management/src/manager/mod.rs": {
       "path": "hex-power_management/src/manager/mod.rs",
-      "sha256": "85cf685659c1bb8d9a6c88230167998ac17e7b24cb33ce7b911f7cde5e906167",
+      "sha256": "b4010b37980c1fe6272af8d794dadc2bf5f2eb9d0375aabeb397e5d651d168a2",
       "anchors": [
         {
-          "line": 110,
+          "line": 113,
           "text": "fn start() -> io::Result<Self> {"
         },
         {
-          "line": 386,
+          "line": 393,
           "text": "pub fn serve(stop: impl Fn() -> bool) -> Result<(), Box<dyn std::error::Error>> {"
         },
         {
-          "line": 153,
+          "line": 157,
           "text": "fn configuration(&mut self) {"
         },
         {
-          "line": 216,
+          "line": 223,
           "text": "fn system_events(&mut self) {"
         },
         {
-          "line": 85,
+          "line": 88,
           "text": "fn system_bus() -> io::Result<Bus> {"
         },
         {
-          "line": 276,
+          "line": 283,
           "text": "fn refresh(&mut self) -> io::Result<()> {"
         },
         {
-          "line": 329,
+          "line": 336,
           "text": "fn critical(&mut self, op: Op, automatic: bool) {"
         }
       ]
@@ -973,14 +973,14 @@
     },
     "hex-power_management/src/manager/policy.rs": {
       "path": "hex-power_management/src/manager/policy.rs",
-      "sha256": "d3fc469375f9a0b0bfc40143027c71f1ca0442141f0c55d9a639250d08918bf5",
+      "sha256": "bedb86483f05e0f60a05f35fd48e2eb73c092828ae63e744239e3c4b9c018c7f",
       "anchors": [
         {
-          "line": 137,
+          "line": 138,
           "text": "pub fn capability(session: &mut Bus, system: Option<&mut Bus>, op: Op) -> (bool, bool) {"
         },
         {
-          "line": 152,
+          "line": 154,
           "text": "pub fn dispatch("
         },
         {
@@ -988,11 +988,11 @@
           "text": "pub fn read(p: &Profile) -> Result<Self, XfconfError> {"
         },
         {
-          "line": 277,
+          "line": 286,
           "text": "impl DisplayPolicy {"
         },
         {
-          "line": 152,
+          "line": 154,
           "text": "pub fn dispatch(manager: &mut Manager, op: Op, cause: Cause) -> io::Result<()> {"
         }
       ]
@@ -1063,58 +1063,58 @@
     },
     "hex-power_management/src/manager/light.rs": {
       "path": "hex-power_management/src/manager/light.rs",
-      "sha256": "36e9b414cc09e63dc062d913146815399fffba35ab4cbdf8088b11d4a006989c",
+      "sha256": "f00bb22032c67583e50e54bede617b5a5ba9cac23f316eae81e0f15eaf95369e",
       "anchors": [
         {
-          "line": 50,
+          "line": 51,
           "text": "fn discover(root: &Path, logind: bool) -> Option<Self> {"
         },
         {
-          "line": 100,
+          "line": 101,
           "text": "fn set(&mut self, bus: Option<&mut Bus>, expected: u32, value: u32) -> io::Result<()> {"
         },
         {
-          "line": 414,
+          "line": 425,
           "text": "fn replacement_does_not_inherit_dim_restore() {"
         },
         {
-          "line": 137,
+          "line": 138,
           "text": "fn bounds(p: &DisplayPolicy, max: u32) -> (u32, u32) {"
         },
         {
-          "line": 146,
+          "line": 147,
           "text": "fn next(p: &DisplayPolicy, max: u32, old: u32, up: bool) -> u32 {"
         },
         {
-          "line": 440,
+          "line": 451,
           "text": "fn linear_and_exponential_bounds() {"
         },
         {
-          "line": 256,
+          "line": 262,
           "text": "pub fn firmware(&mut self, own: bool) {"
         },
         {
-          "line": 292,
+          "line": 303,
           "text": "pub fn adjust("
         },
         {
-          "line": 330,
+          "line": 341,
           "text": "fn notify(&mut self, bus: &mut Bus, kbd: bool, percent: i32) -> io::Result<()> {"
         },
         {
-          "line": 368,
+          "line": 379,
           "text": "pub fn dim("
         },
         {
-          "line": 385,
+          "line": 396,
           "text": "pub fn wake(&mut self, bus: Option<&mut Bus>) {"
         },
         {
-          "line": 172,
+          "line": 173,
           "text": "fn keyboard(bus: &mut Bus, action: &str) -> io::Result<(u32, u32)> {"
         },
         {
-          "line": 274,
+          "line": 285,
           "text": "pub fn absolute("
         }
       ]
@@ -1173,10 +1173,10 @@
     },
     "hex-power_management/src/manager/controls.rs": {
       "path": "hex-power_management/src/manager/controls.rs",
-      "sha256": "6d9b427ce93174a4e54b22c0c296be5b6825af36550e4aaed6c476f58b36abb5",
+      "sha256": "d91d9b3067b273b2965a5289894856497264d9621d69b6c86ac96cb4af6020f3",
       "anchors": [
         {
-          "line": 278,
+          "line": 281,
           "text": "pub(super) fn controls_tick(&mut self) {"
         },
         {
@@ -1184,7 +1184,7 @@
           "text": "fn build(p: &DisplayPolicy, battery: bool, paused: bool) -> Self {"
         },
         {
-          "line": 435,
+          "line": 461,
           "text": "fn order_and_pause() {"
         },
         {
@@ -1192,20 +1192,28 @@
           "text": "pub fn external<'a>(names: impl Iterator<Item = &'a str>) -> Option<bool> {"
         },
         {
-          "line": 453,
+          "line": 479,
           "text": "fn lid_requires_an_edge_and_layout() {"
         },
         {
-          "line": 199,
+          "line": 201,
           "text": "pub(super) fn still_idle(&mut self) -> io::Result<bool> {"
         },
         {
-          "line": 186,
+          "line": 188,
           "text": "pub(super) fn resume(&mut self, bus: Option<&mut Bus>) {"
         },
         {
-          "line": 266,
+          "line": 269,
           "text": "pub(super) fn step(&mut self, action: &str, physical: bool) -> io::Result<i32> {"
+        },
+        {
+          "line": 345,
+          "text": "c.shortcuts.poll(wanted, &mut frame);"
+        },
+        {
+          "line": 358,
+          "text": "let permits = c.lease.update(c.login.as_deref(), request);"
         }
       ]
     },
@@ -1271,42 +1279,42 @@
     },
     "hex-power_management/src/manager/saver/mod.rs": {
       "path": "hex-power_management/src/manager/saver/mod.rs",
-      "sha256": "1b420a6cad5d217c70a1027ae376c4d7549256c097a8ff4146b71b5dbcd7d2f1",
+      "sha256": "f3ffed8c73e005ace51d7c763d5dc34e061e013b5168890aad05bddca0ad4bc1",
       "anchors": [
         {
-          "line": 606,
+          "line": 621,
           "text": "fn execute(&mut self, caller: &str, member: &str, args: &[B]) -> io::Result<Vec<B>> {"
         },
         {
-          "line": 386,
+          "line": 397,
           "text": "fn lock(&mut self) -> io::Result<()> {"
         },
         {
-          "line": 162,
+          "line": 169,
           "text": "impl Cookies {"
         },
         {
-          "line": 735,
+          "line": 750,
           "text": "fn signal(&mut self, msg: &BusMessage) {"
         },
         {
-          "line": 493,
+          "line": 504,
           "text": "fn idle(&mut self, sample: Sample) -> io::Result<()> {"
         },
         {
-          "line": 308,
+          "line": 319,
           "text": "fn power_hold(&mut self, wanted: bool) {"
         },
         {
-          "line": 84,
+          "line": 87,
           "text": "impl Prefs {"
         },
         {
-          "line": 478,
+          "line": 489,
           "text": "fn visuals(&mut self, cycle: bool) -> io::Result<()> {"
         },
         {
-          "line": 436,
+          "line": 447,
           "text": "fn lock_state(&self) -> &'static str {"
         }
       ]
@@ -1421,18 +1429,18 @@
     },
     "hex-power_management/src/manager/saver/lock/mod.rs": {
       "path": "hex-power_management/src/manager/saver/lock/mod.rs",
-      "sha256": "4fef4650ed1ece88a2aa02aa009e76535e76550e8df1b1b6c8fa08d0bb110916",
+      "sha256": "aef39717d0a98043f9a0cc2270aa1c63a1275434ff4c0fe2a281fe2d939013d8",
       "anchors": [
         {
           "line": 446,
           "text": "impl Worker {"
         },
         {
-          "line": 507,
+          "line": 553,
           "text": "fn worker_receipts() -> io::Result<()> {"
         },
         {
-          "line": 536,
+          "line": 582,
           "text": "fn prompt_feedback_and_timeout() -> io::Result<()> {"
         },
         {
@@ -1440,11 +1448,11 @@
           "text": "fn tick(&mut self, dirty: &mut bool) -> bool {"
         },
         {
-          "line": 570,
+          "line": 616,
           "text": "fn cancel_deny_retry() -> io::Result<()> {"
         },
         {
-          "line": 594,
+          "line": 640,
           "text": "fn sequential_prompts_and_cancellation() -> io::Result<()> {"
         },
         {
@@ -1456,8 +1464,12 @@
           "text": "pub fn show_status(&self, summary: &str) {"
         },
         {
-          "line": 649,
+          "line": 695,
           "text": "fn local_clock_and_private_status() -> io::Result<()> {"
+        },
+        {
+          "line": 508,
+          "text": "fn private_login_receipts() -> io::Result<()> {"
         }
       ]
     },
@@ -1743,45 +1755,53 @@
     },
     "hex-power_management/src/manager/sleep.rs": {
       "path": "hex-power_management/src/manager/sleep.rs",
-      "sha256": "fb1c38d15609770181219e2ae5223d1974cd19ed7305ab38fc4626ae91e0e6a6",
+      "sha256": "cd893c0fb447a8a48e0c1e3386ea0d1ceb37a274f548e14aee08e8ab79bdd404",
       "anchors": [
         {
-          "line": 198,
+          "line": 238,
           "text": "pub(super) fn validate_cause(&mut self, op: Op, cause: Cause) -> io::Result<()> {"
         },
         {
-          "line": 159,
+          "line": 199,
           "text": "pub(super) fn check_queue(&mut self, idle: bool) -> io::Result<()> {"
         },
         {
-          "line": 39,
+          "line": 61,
           "text": "pub fn confirm_lock(bus: &mut Bus) -> io::Result<String> {"
         },
         {
-          "line": 12,
+          "line": 34,
           "text": "pub fn verify_lock(bus: &mut Bus, id: &str) -> io::Result<()> {"
         },
         {
-          "line": 72,
+          "line": 94,
           "text": "pub fn accepted(&mut self, owner: String) {"
         },
         {
-          "line": 120,
+          "line": 158,
           "text": "pub(super) fn prepare(&mut self, id: &str, entering: bool) {"
         },
         {
-          "line": 149,
+          "line": 189,
           "text": "fn resume(&mut self) {"
         },
         {
-          "line": 84,
+          "line": 117,
           "text": "pub(super) fn sleep_tick(&mut self) {"
+        },
+        {
+          "line": 13,
+          "text": "pub(super) fn acquire(address: &str, id: &str) -> io::Result<Self> {"
+        },
+        {
+          "line": 106,
+          "text": "fn saver_coordinates(&mut self) -> bool {"
         }
       ]
     },
     "hex-power_management/test_sleep.py": {
       "path": "hex-power_management/test_sleep.py",
-      "sha256": "53d0b4f6b008446e820cba7cec9ed9c0c19df2ef1519175252357bf0f7a36a44",
+      "sha256": "2daad21f63bc0c2b9a64160ec96de82f22df28057495f5739b08639d840cc47f",
       "anchors": [
         {
           "line": 82,
@@ -1843,7 +1863,7 @@
     },
     "hex-desktop/wayland_session.rs": {
       "path": "hex-desktop/wayland_session.rs",
-      "sha256": "9f5120876baa4c8d39f855bbe38569e0609dd5f792d5b2cbd978ce6d99f46bb6",
+      "sha256": "47937643bd24018d40e13a54834d91ca6724222815404057189b708ff4a5beb5",
       "anchors": [
         {
           "line": 323,
@@ -1854,8 +1874,16 @@
           "text": "fn supervise("
         },
         {
-          "line": 331,
+          "line": 336,
           "text": "let _power_panel = if power.is_some() {"
+        },
+        {
+          "line": 401,
+          "text": "command.env(\"HEXFACE_POWER_SWAY_IPC\", path);"
+        },
+        {
+          "line": 329,
+          "text": "let mut sleep_authority = power.as_ref().and_then(|_| {"
         }
       ]
     },
@@ -2033,6 +2061,104 @@
         {
           "line": 371,
           "text": "fn blit(pixels: &mut [u32], stride: u32, image: &ImagePixels, [x, y, w, h]: [u32; 4], fill: bool) {"
+        }
+      ]
+    },
+    "hex-power_management/src/manager/shortcuts.rs": {
+      "path": "hex-power_management/src/manager/shortcuts.rs",
+      "sha256": "c38d3bded0bbfeac4efd446cedc277ed237cfea0c24d49448fd9979e135b8dd4",
+      "anchors": [
+        {
+          "line": 155,
+          "text": "fn events(&mut self) -> io::Result<Vec<Key>> {"
+        },
+        {
+          "line": 105,
+          "text": "fn configure(&mut self, wanted: [bool; 9]) -> io::Result<()> {"
+        }
+      ]
+    },
+    "hex-power_management/test_coordination.py": {
+      "path": "hex-power_management/test_coordination.py",
+      "sha256": "72eaddf895e26790b2b5847498b20ae5a0d0f64dad27d295459a99a182c584b0",
+      "anchors": [
+        {
+          "line": 144,
+          "text": "def keys(b,bus,f,level,switch):"
+        },
+        {
+          "line": 168,
+          "text": "f.refuse=True"
+        },
+        {
+          "line": 205,
+          "text": "journal=b.root/\"hexface-backlight.restore\""
+        },
+        {
+          "line": 239,
+          "text": "def managed(b,bus,f):"
+        },
+        {
+          "line": 76,
+          "text": "def external(b,bus,f):"
+        },
+        {
+          "line": 115,
+          "text": "def confirmation(b,bus,f):"
+        }
+      ]
+    },
+    "hex-power_management/src/manager/light/recovery.rs": {
+      "path": "hex-power_management/src/manager/light/recovery.rs",
+      "sha256": "af136082812a9128ec9faeda5f740690151a5d324a4b8e09bf0c185d35d7f7ee",
+      "anchors": [
+        {
+          "line": 47,
+          "text": "fn identity(panel: &Panel, path: &Path) -> io::Result<String> {"
+        },
+        {
+          "line": 63,
+          "text": "fn save(&self, record: &str) -> io::Result<()> {"
+        },
+        {
+          "line": 77,
+          "text": "pub fn update(&mut self, panel: &Panel, path: &Path, wanted: bool) -> io::Result<()> {"
+        }
+      ]
+    },
+    "hex-power_management/src/manager/authority.rs": {
+      "path": "hex-power_management/src/manager/authority.rs",
+      "sha256": "36264176b88fbcc190e408caa3dec35a80944c54b33a8a2c1e59c5fe95f0ff6d",
+      "anchors": [
+        {
+          "line": 63,
+          "text": "fn dispatch(&mut self, msg: &BusMessage) -> io::Result<Vec<B>> {"
+        },
+        {
+          "line": 41,
+          "text": "fn allowed(bus: &mut Bus, op: Op) -> io::Result<String> {"
+        }
+      ]
+    },
+    "hex-power_management/src/manager/saver/login.rs": {
+      "path": "hex-power_management/src/manager/saver/login.rs",
+      "sha256": "46c71e5afcdef3324520e21eedf7c874db21c19452a5581ca69bf2c85bffd86b",
+      "anchors": [
+        {
+          "line": 30,
+          "text": "fn refresh(&mut self) -> io::Result<()> {"
+        },
+        {
+          "line": 72,
+          "text": "fn events(&mut self) -> io::Result<Vec<bool>> {"
+        },
+        {
+          "line": 140,
+          "text": "fn report(&mut self, confirmed: bool) {"
+        },
+        {
+          "line": 180,
+          "text": "pub(super) fn login_tick(&mut self) {"
         }
       ]
     }
@@ -5304,17 +5430,17 @@
       "trigger": "Press a display or keyboard brightness key in a native Wayland session.",
       "expected": "Route each key step to the selected backlight and give feedback once.",
       "edge_cases": "Respect compositor ownership, repeat limits and firmware-handled keys. Leave unsupported controls alone.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P1",
-      "rust_plan": "Register the DP08 shortcuts with the compositor and call the existing brightness step service. Drop bindings on ownership loss.",
+      "rust_plan": "Subscribe to binding events on the managed compositor. Rate-limit repeats and use the shared backlight, UPower and notification paths.",
       "acceptance": "Send both key families with and without compositor delegation. Check one change per accepted step, including at limits.",
       "depends_on": [
         "PM15",
         "PM17"
       ],
       "contract_kind": "hextk-extension",
-      "verification": "not-run",
-      "comment": "Bind display and keyboard brightness keys on Wayland without applying each step twice.",
+      "verification": "scoped-passed",
+      "comment": "A dedicated Sway login routes display and keyboard brightness keys once per step. Firmware changes are respected.",
       "source_refs": [
         {
           "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-button.c",
@@ -5325,9 +5451,43 @@
         {
           "file": "hex-power_management/src/manager/controls.rs",
           "anchor": 7
+        },
+        {
+          "file": "hex-power_management/src/manager/shortcuts.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/controls.rs",
+          "anchor": 8
+        },
+        {
+          "file": "hex-power_management/src/manager/light.rs",
+          "anchor": 7
+        },
+        {
+          "file": "hex-desktop/wayland_session.rs",
+          "anchor": 3
         }
       ],
-      "test_refs": []
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_coordination.py",
+          "anchor": 0
+        }
+      ],
+      "validation": {
+        "scope": "Private Xvfb and headless Sway sessions with synthetic input, temporary sysfs, recording logind and simulated worker replies. No physical sleep or real credentials.",
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "python3 -B hex-power_management/test_lock.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\"",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_sleep.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_coordination.py target/debug",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B hex-power_management/test_coordination.py target/debug --wayland",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B apps/hexface/tests/fixtures/wayland_login.py target/debug/hextk-desktop-session --power"
+        ]
+      }
     },
     {
       "id": "PM56",
@@ -5336,17 +5496,17 @@
       "trigger": "Press power, sleep, hibernate or battery keys while the active session changes.",
       "expected": "Dispatch the configured policy once through the active owner or leave it with the system.",
       "edge_cases": "Avoid duplicate actions on repeat, compositor restart and session changes. Preserve logind handling if registration fails.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P0",
-      "rust_plan": "Coordinate compositor bindings with logind key ownership. Forward accepted events to the policy dispatcher only while the session owns them.",
+      "rust_plan": "Register shortcuts only for the managed compositor. Match logind leases to accepted bindings and discard pending input across ownership changes.",
       "acceptance": "Use a recording backend to exercise all four keys, denied ownership and a compositor restart. Check one owner throughout.",
       "depends_on": [
         "PM23",
         "PM47"
       ],
       "contract_kind": "hextk-extension",
-      "verification": "not-run",
-      "comment": "Coordinate key handling with the compositor and logind so one press triggers one policy action.",
+      "verification": "scoped-passed",
+      "comment": "Power, sleep, hibernate and battery keys follow active-session policy. Failed grants leave system handling available.",
       "source_refs": [
         {
           "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-manager.c",
@@ -5357,9 +5517,39 @@
         {
           "file": "hex-power_management/src/manager/input.rs",
           "anchor": 1
+        },
+        {
+          "file": "hex-power_management/src/manager/shortcuts.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hex-power_management/src/manager/controls.rs",
+          "anchor": 9
+        },
+        {
+          "file": "hex-desktop/wayland_session.rs",
+          "anchor": 3
         }
       ],
-      "test_refs": []
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_coordination.py",
+          "anchor": 1
+        }
+      ],
+      "validation": {
+        "scope": "Private Xvfb and headless Sway sessions with synthetic input, temporary sysfs, recording logind and simulated worker replies. No physical sleep or real credentials.",
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "python3 -B hex-power_management/test_lock.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\"",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_sleep.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_coordination.py target/debug",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B hex-power_management/test_coordination.py target/debug --wayland",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B apps/hexface/tests/fixtures/wayland_login.py target/debug/hextk-desktop-session --power"
+        ]
+      }
     },
     {
       "id": "PM57",
@@ -5368,17 +5558,17 @@
       "trigger": "Restart the power service after it exited unexpectedly with firmware brightness handling changed.",
       "expected": "Restore the previous switch value for the same device before taking new ownership.",
       "edge_cases": "Skip stale records, replacement hardware and independent changes. Keep a pending record if restoration fails.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P1",
-      "rust_plan": "Persist the original value, expected override and device identity before writing. Reconcile on startup and clear the record after restoration.",
+      "rust_plan": "Save the original value and expected override before writing. Match boot and device identities. Preserve independent changes and verify restoration.",
       "acceptance": "Interrupt a simulated override and restart twice. Check restoration once, then repeat with a replacement device and a manual change.",
       "depends_on": [
         "PM13",
         "PM15"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Recover the previous brightness key setting after a crash without overwriting a later user change.",
+      "verification": "scoped-passed",
+      "comment": "After a crash, the manager checks the device and switch before restoring firmware control. Failed writes remain pending.",
       "source_refs": [
         {
           "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-backlight.c",
@@ -5393,9 +5583,39 @@
         {
           "file": "hex-power_management/src/manager/light.rs",
           "anchor": 6
+        },
+        {
+          "file": "hex-power_management/src/manager/light/recovery.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/light/recovery.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hex-power_management/src/manager/light/recovery.rs",
+          "anchor": 2
         }
       ],
-      "test_refs": []
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_coordination.py",
+          "anchor": 2
+        }
+      ],
+      "validation": {
+        "scope": "Private Xvfb and headless Sway sessions with synthetic input, temporary sysfs, recording logind and simulated worker replies. No physical sleep or real credentials.",
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "python3 -B hex-power_management/test_lock.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\"",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_sleep.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_coordination.py target/debug",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B hex-power_management/test_coordination.py target/debug --wayland",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B apps/hexface/tests/fixtures/wayland_login.py target/debug/hextk-desktop-session --power"
+        ]
+      }
     },
     {
       "id": "PM58",
@@ -5404,9 +5624,9 @@
       "trigger": "Request suspend or hibernate from a managed Wayland login without an X11 session manager.",
       "expected": "Use the authorized session service for one sleep request after inhibitor, permission and required lock checks.",
       "edge_cases": "Refuse on missing authority, denied permission, failed lock or loss of the service. Never retry an ambiguous request.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P0",
-      "rust_plan": "Provide the DP10 session action interface in the Wayland supervisor and connect the existing power dispatcher. Keep one authorized path.",
+      "rust_plan": "Only the current manager may call the managed sleep service. Pin the logind owner, reject interactive challenges and never retry an ambiguous reply.",
       "acceptance": "Under a private Wayland login, record one authorized request and zero requests for refusal, lock failure and missing authority.",
       "depends_on": [
         "PM44",
@@ -5414,8 +5634,8 @@
         "PM47"
       ],
       "contract_kind": "hextk-extension",
-      "verification": "not-run",
-      "comment": "Requires DP10. Give native Wayland logins a session service that can authorize suspend and hibernate.",
+      "verification": "scoped-passed",
+      "comment": "The Wayland supervisor checks session authority, permission, inhibitors and lock coverage before one sleep request.",
       "source_refs": [
         {
           "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-power.c",
@@ -5430,9 +5650,39 @@
         {
           "file": "hex-desktop/wayland_session.rs",
           "anchor": 1
+        },
+        {
+          "file": "hex-power_management/src/manager/authority.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/authority.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hex-desktop/wayland_session.rs",
+          "anchor": 4
         }
       ],
-      "test_refs": []
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_coordination.py",
+          "anchor": 3
+        }
+      ],
+      "validation": {
+        "scope": "Private Xvfb and headless Sway sessions with synthetic input, temporary sysfs, recording logind and simulated worker replies. No physical sleep or real credentials.",
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "python3 -B hex-power_management/test_lock.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\"",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_sleep.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_coordination.py target/debug",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B hex-power_management/test_coordination.py target/debug --wayland",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B apps/hexface/tests/fixtures/wayland_login.py target/debug/hextk-desktop-session --power"
+        ]
+      }
     },
     {
       "id": "PM59",
@@ -5441,9 +5691,9 @@
       "trigger": "Logind asks the current session to lock while only the screensaver is running.",
       "expected": "Lock the correct session and report the locked state only after native confirmation.",
       "edge_cases": "Ignore unrelated sessions and stale owners. Never dismiss the prompt on an unverified unlock signal.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P0",
-      "rust_plan": "Subscribe to the current logind session, track service replacement and route verified lock requests to the existing lock state machine.",
+      "rust_plan": "Resolve the process session with logind, follow owner replacement and ignore unrelated signals. A logind unlock signal cannot dismiss the native prompt.",
       "acceptance": "Send current and unrelated session requests on a private bus, replace logind and repeat. Verify confirmation on X11 and Wayland.",
       "depends_on": [
         "PM31",
@@ -5452,8 +5702,8 @@
         "PM35"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Let the screensaver handle logind lock requests even when the power manager is stopped.",
+      "verification": "scoped-passed",
+      "comment": "The saver handles lock signals for its own login. Only confirmed native coverage sets the locked hint.",
       "source_refs": [
         {
           "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-listener-dbus.c",
@@ -5464,9 +5714,43 @@
         {
           "file": "hex-power_management/src/manager/saver/mod.rs",
           "anchor": 3
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/login.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/login.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/login.rs",
+          "anchor": 2
         }
       ],
-      "test_refs": []
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_coordination.py",
+          "anchor": 4
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/lock/mod.rs",
+          "anchor": 9
+        }
+      ],
+      "validation": {
+        "scope": "Private Xvfb and headless Sway sessions with synthetic input, temporary sysfs, recording logind and simulated worker replies. No physical sleep or real credentials.",
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "python3 -B hex-power_management/test_lock.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\"",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_sleep.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_coordination.py target/debug",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B hex-power_management/test_coordination.py target/debug --wayland",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B apps/hexface/tests/fixtures/wayland_login.py target/debug/hextk-desktop-session --power"
+        ]
+      }
     },
     {
       "id": "PM60",
@@ -5475,9 +5759,9 @@
       "trigger": "Logind announces external sleep while the power manager is absent or restarting.",
       "expected": "Coordinate one delay inhibitor, request locking when required and retain the lock on wake.",
       "edge_cases": "Handle duplicate signals, lock failure, deadline expiry and ownership changes. Surface failures without claiming a secure lock.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P0",
-      "rust_plan": "Share sleep coordination between the two services. Let the saver assume responsibility on owner loss and reacquire the inhibitor after resume.",
+      "rust_plan": "Give the saver priority over the manager. Release the delay on confirmation, failure or deadline. Report missing coverage and rearm after resume.",
       "acceptance": "Simulate sleep with each provider arrangement, interrupt the manager midway and resume. Check inhibitor lifetime, one lock and no automatic unlock.",
       "depends_on": [
         "PM44",
@@ -5485,8 +5769,8 @@
         "PM59"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Keep lock protection active across external sleep and resume when the power manager exits.",
+      "verification": "scoped-passed",
+      "comment": "The saver can protect sleep on its own. One delay lease covers the lock attempt and resume keeps the lock active.",
       "source_refs": [
         {
           "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-listener-dbus.c",
@@ -5501,9 +5785,43 @@
         {
           "file": "hex-power_management/src/manager/saver/mod.rs",
           "anchor": 3
+        },
+        {
+          "file": "hex-power_management/src/manager/sleep.rs",
+          "anchor": 8
+        },
+        {
+          "file": "hex-power_management/src/manager/sleep.rs",
+          "anchor": 9
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/login.rs",
+          "anchor": 3
         }
       ],
-      "test_refs": []
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_coordination.py",
+          "anchor": 5
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/lock/mod.rs",
+          "anchor": 9
+        }
+      ],
+      "validation": {
+        "scope": "Private Xvfb and headless Sway sessions with synthetic input, temporary sysfs, recording logind and simulated worker replies. No physical sleep or real credentials.",
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "python3 -B hex-power_management/test_lock.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\"",
+          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_sleep.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_coordination.py target/debug",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B hex-power_management/test_coordination.py target/debug --wayland",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B apps/hexface/tests/fixtures/wayland_login.py target/debug/hextk-desktop-session --power"
+        ]
+      }
     },
     {
       "id": "PM61",
@@ -5947,11 +6265,11 @@
   "presentation": {
     "title": "hex-power_management milestone report",
     "browser_title": "hex-power_management · U06 milestones",
-    "subtitle": "Start M10 with PM55 for Wayland brightness keys. Filter by Gap to see all six remaining goals.",
+    "subtitle": "All 66 goals are implemented. Review key ownership and sleep coordination in M10. Physical hardware and local PAM policies still need qualification.",
     "summary_heading": "Implementation by milestone",
     "section_label": "Milestone",
     "search_placeholder": "Try PM49, Wayland, logind, PAM, Floaters…",
-    "scoring_note": "60 of 66 goals implemented. M01–M09 and M11 are complete within their recorded scope. Tests earn no credit.",
+    "scoring_note": "66 of 66 goals implemented. Tests earn no credit.",
     "focus_cards": [
       {
         "area": "M09 · Native Wayland settings and panel",
@@ -5959,7 +6277,7 @@
       },
       {
         "area": "M10 · Power keys and session coordination",
-        "description": "Connect hardware keys and sleep requests to the right session. Keep locking available if the power manager exits."
+        "description": "Review dedicated Sway shortcuts, firmware recovery, sleep permission and independent session locking."
       },
       {
         "area": "M11 · Lock prompts and bundled screensavers",
@@ -5970,7 +6288,7 @@
   "guidance": {
     "Implementation order": [
       "M09 provides the Wayland power slot. DP07 still owns the general panel, task list, workspace controls, tray and work area reservations.",
-      "Coordinate PM55–PM56 with the Wayland compositor and PM58 with DP10. PM57 and PM59 can start independently. PM60 builds on PM59.",
+      "PM55–PM56 use dedicated Sway bindings. PM58 uses the managed login authority. PM59–PM60 keep lock handling available independently of the power daemon.",
       "M11 shares preview and playback settings. Qualify the local authentication stack in a disposable session before deployment."
     ],
     "Shared settings and services": [
@@ -5988,10 +6306,10 @@
   },
   "validation_summary": {
     "date": "2026-12-13",
-    "scope": "PM01–PM54 and PM61–PM66 have scoped checks. PM55–PM60 remain open. Checks used private displays, synthetic prompts and simulated power devices. Real credentials, sleep and hardware still need qualification.",
+    "scope": "PM01–PM66 have scoped checks. Private display sessions covered shortcuts, power service handoff and lock confirmation with simulated hardware and authentication. Physical sleep and real credentials still need qualification.",
     "testing_counts": false,
     "implementation_credit_from_validation": 0,
-    "passed_scenarios": 60,
+    "passed_scenarios": 66,
     "failed_scenarios": 0,
     "suites": {},
     "checks": [
@@ -6012,7 +6330,9 @@
       "Verified one managed power slot, fractional output moves, popup dismissal, unplug, brightness, profiles, presentation, inhibitors and device activation.",
       "Checked successive prompts, cancellation, US and Brazilian layouts, date rollover and status privacy with synthetic input.",
       "Verified theme settings, reset and animated pixels on X11 and Wayland. Damaged images and folder removal left the saver running.",
-      "The X11 panel check passed with drawing warnings during teardown."
+      "The X11 panel check passed with drawing warnings during teardown.",
+      "Exercised both brightness key families, all four policy keys, denied delegation, session changes and Sway reload. Checked firmware recovery, replacement and manual changes.",
+      "A private managed login recorded authorized calls and refusals. Checked one sleep delay across manager exit, worker timeout, confirmation and resume."
     ]
   }
 }

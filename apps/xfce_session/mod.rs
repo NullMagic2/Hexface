@@ -35,6 +35,8 @@ mod scaling_settings;
 mod settings_access;
 mod settings_dashboard;
 mod shell;
+#[path = "../../hexface-Thunar/ui/mod.rs"]
+pub mod thunar;
 pub use shell::indicator::launch_notification_settings;
 mod workspaces;
 
@@ -67,6 +69,7 @@ fn matches_status_role(role: &str) -> bool {
             | "panel-profile"
             | "settings-manager"
             | "notification-settings"
+            | "files"
             | "power-settings"
             | "saver-settings"
             | "display-settings"
@@ -204,6 +207,8 @@ fn run_host(
         role = "applications";
     }
     let mut notification_socket = 0;
+    let mut file_location = None;
+    let mut show_hidden = false;
     let mut power_device = None;
     let mut panel_output = None;
     let mut activation = false;
@@ -290,6 +295,11 @@ fn run_host(
             "--settings" => role = "settings",
             "--logout-dialog" => role = "logout",
             "--notification-settings" => role = "notification-settings",
+            "--files" | "--files-all" => {
+                role = "files";
+                show_hidden = argument == "--files-all";
+                file_location = Some(arguments.next().ok_or("Missing folder")?);
+            }
             "--power-settings" => role = "power-settings",
             "--saver-settings" => role = "saver-settings",
             "--device-id" | "--device" if role == "power-settings" => {
@@ -370,11 +380,23 @@ fn run_host(
         )?);
     }
     if display.is_none()
-        && matches!(role, "power-settings" | "saver-settings" | "panel")
+        && matches!(
+            role,
+            "power-settings" | "saver-settings" | "panel" | "files"
+        )
         && std::env::var_os("WAYLAND_DISPLAY").is_some_and(|s| !s.is_empty())
         && (std::env::var_os("DISPLAY").is_none()
             || std::env::var("XDG_SESSION_TYPE").as_deref() == Ok("wayland"))
     {
+        if role == "files" {
+            return thunar::run(
+                file_location.ok_or("Missing folder")?,
+                show_hidden,
+                None,
+                duration,
+                status_file,
+            );
+        }
         return power_wayland::run(
             role,
             panel_output.or(power_device),
@@ -581,6 +603,13 @@ fn run_host(
         "settings" => app.scaling()?,
         "logout" => app.logout_dialog()?,
         "notification-settings" => notification_settings::open(&app, notification_socket)?,
+        "files" => thunar::run(
+            file_location.ok_or("Missing folder")?,
+            show_hidden,
+            Some(&app),
+            None,
+            None,
+        )?,
         "power-settings" | "saver-settings" => {
             power_settings::open(&app, role == "saver-settings", power_device)?
         }

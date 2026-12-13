@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 APPLICATION = ROOT / "apps/hexface"
 VENDOR = Path("/usr/share/hextk/rust-vendor").resolve()
 SDK_MANIFEST = VENDOR / "hex-toolkit-0.5.0/Cargo.toml"
-BINARIES = ("hextk-desktop-session", "hextk-display-scaling", "hexface-session-logout", "hexface-session-settings", "hex-desktop", "hex-desktop-settings", "hex-appfinder", "hexface-notifications", "hexface-notifications-settings", "hexconf", "hexconfd", "hexface-kiosk-query", "hex-power-manager", "hex-screensaver", "hex-screensaver-command", "hex-power-manager-settings", "hex-screensaver-settings")
+BINARIES = ("hextk-desktop-session", "hextk-display-scaling", "hexface-session-logout", "hexface-session-settings", "hex-desktop", "hex-desktop-settings", "hex-appfinder", "hexface-notifications", "hexface-notifications-settings", "hexconf", "hexconfd", "hexface-kiosk-query", "hex-power-manager", "hex-screensaver", "hex-screensaver-command", "hex-power-manager-settings", "hex-screensaver-settings", "hexface-thunar")
 
 
 def metadata():
@@ -28,6 +28,7 @@ def metadata():
         "hexface": APPLICATION / "Cargo.toml",
         "hexface-core": ROOT / "hexface-core/Cargo.toml",
         "hex-power_management": ROOT / "hex-power_management/Cargo.toml",
+        "hexface-thunar": ROOT / "hexface-Thunar/Cargo.toml",
     }
     for package in data["packages"]:
         path = Path(package["manifest_path"]).resolve()

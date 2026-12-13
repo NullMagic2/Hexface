@@ -11,6 +11,7 @@ license = "LGPL-2.0-or-later"
 
 [dependencies]
 hex-power_management = { path = "../../hex-power_management" }
+hexface-thunar = { path = "../../hexface-Thunar" }
 hexface-core = { path = "../../hexface-core" }
 hextk = { package = "hex-toolkit", version = "=0.5.0" }
 serde_json = "1.0"
@@ -65,3 +66,7 @@ path = "../../hex-power_management/ui/power.rs"
 [[bin]]
 name = "hex-screensaver-settings"
 path = "../../hex-power_management/ui/saver.rs"
+
+[[bin]]
+name = "hexface-thunar"
+path = "../../hexface-Thunar/main.rs"

@@ -38,6 +38,16 @@ pub(super) struct WindowCycle {
     thumbnail: Option<CpuSurface>,
 }
 
+impl WindowCycle {
+    fn list_width(&self) -> u32 {
+        if self.thumbnail.is_some() {
+            self.bounds.width() / 2
+        } else {
+            self.bounds.width()
+        }
+    }
+}
+
 impl DesktopWindowManager {
     fn cycle_application(&mut self, id: u32) -> DesktopWmResult<String> {
         let mut root = id;
@@ -164,7 +174,9 @@ impl DesktopWindowManager {
             .unwrap_or_else(|| self.output_for(self.clients[&ids[selected]].bounds));
         let area = self.area_for(&output);
         let width = u32::try_from(output.scale.snap_edge(WIDTH)?.max(1))?.min(area.width());
-        let height = u32::try_from(output.scale.snap_edge(HEIGHT)?.max(1))?.min(area.height());
+        let rows = i64::try_from(ids.len())?.min(HEIGHT / ROW);
+        let desired = (HEADER + rows * ROW + FOOTER).min(HEIGHT);
+        let height = u32::try_from(output.scale.snap_edge(desired)?.max(1))?.min(area.height());
         let bounds = rect(
             area.x() + (i64::from(area.width()) - i64::from(width)) / 2,
             area.y() + (i64::from(area.height()) - i64::from(height)) / 2,
@@ -341,16 +353,48 @@ impl DesktopWindowManager {
                 PixelDimensions::new(cycle.bounds.width(), cycle.bounds.height())?,
                 RgbaPixel::new(27, 33, 43, 255),
             )?;
-            self.popup_text(
+            let margin = cycle.scale.snap_edge(8)?.max(1) as u32;
+            // HexTk takes a line origin, not a baseline. Render each line
+            // within its own bounds so long titles cannot cross into previews.
+            let font_size = self.title_font().1;
+            let line_height = cycle
+                .scale
+                .snap_edge((font_size * 1.25).ceil() as i64)?
+                .max(1) as u32;
+            let caption = |wm: &mut Self,
+                           surface: &mut CpuSurface,
+                           label: &str,
+                           area: PixelRect,
+                           color|
+             -> DesktopWmResult<()> {
+                let mut tile = CpuSurface::new(
+                    PixelDimensions::new(area.width(), area.height())?,
+                    RgbaPixel::TRANSPARENT,
+                )?;
+                wm.popup_text_pixels(
+                    &mut tile,
+                    label,
+                    cycle.scale,
+                    i64::from(margin),
+                    i64::from(area.height().saturating_sub(line_height) / 2),
+                    color,
+                )?;
+                surface.blit(&tile, tile.dimensions().bounds(), area.x(), area.y())?;
+                Ok(())
+            };
+            let width = cycle.bounds.width();
+            let list_width = cycle.list_width();
+            caption(
+                self,
                 &mut surface,
-                "Switch windows",
-                cycle.scale,
-                8,
-                20,
+                &format!(
+                    "Switch windows    {} of {}",
+                    cycle.selected + 1,
+                    cycle.ids.len()
+                ),
+                rect(0, 0, width, cycle.header),
                 RgbaPixel::WHITE,
             )?;
-            let margin = cycle.scale.snap_edge(8)?.max(1) as u32;
-            let list_width = cycle.bounds.width() / 2;
             for (offset, id) in cycle.ids.iter().skip(cycle.first).take(visible).enumerate() {
                 let y = cycle.header + offset as u32 * cycle.row;
                 if cycle.first + offset == cycle.selected {
@@ -369,12 +413,11 @@ impl DesktopWindowManager {
                         },
                         c.title.chars().take(96).collect::<String>()
                     );
-                    self.popup_text_pixels(
+                    caption(
+                        self,
                         &mut surface,
                         &label,
-                        cycle.scale,
-                        i64::from(margin),
-                        i64::from(y + cycle.row * 3 / 4),
+                        rect(0, i64::from(y), list_width, cycle.row),
                         RgbaPixel::WHITE,
                     )?;
                 }
@@ -408,28 +451,18 @@ impl DesktopWindowManager {
                             }
                         }
                     }
-                } else {
-                    let label = if self.cycle_preferences.preview {
-                        "Live image unavailable"
-                    } else {
-                        "Preview disabled"
-                    };
-                    self.popup_text_pixels(
-                        &mut surface,
-                        label,
-                        cycle.scale,
-                        i64::from(x + margin),
-                        i64::from(y + cycle.row),
-                        RgbaPixel::new(177, 188, 205, 255),
-                    )?;
                 }
             }
-            self.popup_text_pixels(
+            caption(
+                self,
                 &mut surface,
-                "Release modifiers to select · Escape cancels",
-                cycle.scale,
-                i64::from(margin),
-                i64::from(cycle.bounds.height().saturating_sub(margin)),
+                "Release to switch    ·    Shift reverses    ·    Esc cancels",
+                rect(
+                    0,
+                    i64::from(cycle.bounds.height().saturating_sub(cycle.footer)),
+                    cycle.bounds.width(),
+                    cycle.footer,
+                ),
                 RgbaPixel::new(177, 188, 205, 255),
             )?;
             self.connection.upload_surface(
@@ -691,7 +724,7 @@ impl DesktopWindowManager {
                 / cycle.row)
                 .max(1) as usize;
             let in_list = inside
-                && i64::from(input.root_x) < cycle.bounds.x() + i64::from(cycle.bounds.width() / 2)
+                && i64::from(input.root_x) < cycle.bounds.x() + i64::from(cycle.list_width())
                 && i64::from(input.root_y) >= cycle.bounds.y() + i64::from(cycle.header)
                 && index >= 0
                 && (index as usize) < visible;

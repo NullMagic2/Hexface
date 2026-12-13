@@ -190,6 +190,18 @@ fn switcher_mru_preview_cancel_and_commit_preserve_real_focus_stack_and_client_v
         [30, 170, 210],
         "selected visible client readback preview"
     );
+    let pixel = f.capture(info[1]);
+    let has_text = |top: u32, height: u32| {
+        (top + 3..top + height - 3).any(|y| (8..270).any(|x| pixel(x, y as usize)[0] > 135))
+    };
+    assert!(has_text(0, info[6]), "switcher heading");
+    for row in 0..3 {
+        assert!(
+            has_text(info[6] + row * info[5], info[5]),
+            "window title {row}"
+        );
+    }
+    assert!(has_text(info[6] + 3 * info[5], 28), "key hints");
     assert_ne!(f.root_words(b"_NET_CLIENT_LIST_STACKING"), original);
     cancel_cycle(&mut f);
     assert_eq!(f.focus(), Some(c.id()));

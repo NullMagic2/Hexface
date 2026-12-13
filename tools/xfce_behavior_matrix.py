@@ -137,6 +137,31 @@ def render(data, data_path=DATA, document_path=DOCUMENT):
     def implementation_percent(subset):
         return sum(status_percent[row["status"]] for row in subset) / len(subset)
 
+    # Pull component totals from their own contracts. The overview still
+    # counts each U row once, independently of the number of milestones.
+    component_links = {}
+    report_labels = {}
+    for item in data.get("related_reports", []):
+        key = item.get("component_id")
+        if not key:
+            continue
+        report = ROOT / item["path"]
+        package = report.name.removesuffix("-milestones.html")
+        assert key in {row["id"] for row in behaviors} and key not in component_links
+        assert package and report.name == package + "-milestones.html"
+        inventory = json.loads(report.with_suffix(".json").read_text())
+        assert inventory["implementation_scoring"]["testing_counts"] is False
+        goals = inventory["behaviors"]
+        complete = sum(goal["status"] == "existing" for goal in goals)
+        score = round(implementation_percent(goals), 1)
+        report_labels[item["path"]] = f'{key} · {item["label"]} · {score:g}% ↗'
+        component_links[key] = (
+            f'<div class="component-links"><a href="{esc(report.name)}">'
+            f'{complete}/{len(goals)} goals · {score:g}%</a> · '
+            f'<a href="https://github.com/NullMagic2/Hexface/tree/main/{esc(package)}" '
+            f'aria-label="{esc(package)} on GitHub">GitHub ↗</a></div>'
+        )
+
     def progress(subset, label):
         percent = implementation_percent(subset)
         return (f'<span class="implementation-value">{percent:.1f}%</span>'
@@ -234,7 +259,8 @@ def render(data, data_path=DATA, document_path=DOCUMENT):
                              f'<span class="badge {esc(row["status"])}" title="{labels[row["status"]]}">'
                              f'{status_percent[row["status"]]}%</span></th>'
                              f'<td><strong>{esc(row["behavior"])}</strong>'
-                             f'<span class="priority {esc(row["priority"])}">{esc(row["priority"])} · {labels[row["status"]]}</span></td>'
+                             f'<span class="priority {esc(row["priority"])}">{esc(row["priority"])} · {labels[row["status"]]}</span>'
+                             f'{component_links.get(row["id"], "")}</td>'
                              f'<td><p class="comment">{esc(comment)}</p>'
                              f'<details class="notes"><summary>Details<span class="sr-only"> for {esc(row["id"])}</span></summary>'
                              f'<p><span class="field">When</span> {esc(row["trigger"])}</p>'
@@ -296,7 +322,7 @@ def render(data, data_path=DATA, document_path=DOCUMENT):
         "DATA_NAME": esc(data_path.name), "DATA_PATH": esc(data_path.relative_to(ROOT)),
         "COMMAND": esc(command),
         "RELATED_REPORTS": ''.join(
-            f'<a href="{esc((ROOT / item["path"]).relative_to(document_path.parent))}">{esc(item["label"])}</a>'
+            f'<a href="{esc((ROOT / item["path"]).relative_to(document_path.parent))}">{esc(report_labels.get(item["path"], item["label"]))}</a>'
             for item in data.get("related_reports", [])) + (
                 '<a href="xfce-rust-behavior-matrix.html#platform-roadmap">X11 and Wayland ↗</a>'
                 if any(item["path"] == "reports/xfce-rust-behavior-matrix.html"
@@ -319,7 +345,8 @@ def render(data, data_path=DATA, document_path=DOCUMENT):
 DEFAULT_FOCUS_CARDS = '<div class="focus-grid"><a class="focus-card" href="#area-5" data-focus="Window snapping"><span class="eyebrow">09 contracts · N01–N09</span><h2>Window snapping</h2><p>Reuse native layouts, edge/corner dragging, previews, keyboard transfers, the picker and restore history. Add configurable magnetic snapping and resistance; validate interaction parity.</p></a><a class="focus-card" href="#area-6" data-focus="High DPI"><span class="eyebrow">08 contracts · H01–H08</span><h2>High DPI</h2><p>Preserve exact fractional scaling and one policy owner. Extend evidence across every plugin, popup, asset, renderer and output transition, including retained-client limits.</p></a><a class="focus-card color" href="#area-7" data-focus="Unified color profiles"><span class="eyebrow">09 contracts · C01–C09</span><h2>Unified color profiles</h2><p>Build one per-output ICC policy and transform contract across CPU, Vulkan, WM and desktop surfaces, with calibration ownership and coherent color/DPI transitions.</p></a></div>'
 
 
-PLATFORM_STYLE = '''.platform-scores{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+PLATFORM_STYLE = '''.component-links{font-size:12px;margin-top:6px;font-weight:600}
+.platform-scores{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
 .platform-scores>div{background:#f1f6f6;border-radius:6px;padding:14px 18px}
 .platform-scores progress{width:100%}
 .platform-scores p{margin:8px 0 0}

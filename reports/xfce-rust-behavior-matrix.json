@@ -3,7 +3,7 @@
   "review_date": "2026-12-13",
   "hextk_version": "0.5.0",
   "hextk_git_head": "88cb20b4e681acba2504e4c7022d7960468b95c7",
-  "scope": "Hexface supports X11 and targets native Wayland through HexTk. U01–U06 have component reports. U07 and U08 still need source discovery.",
+  "scope": "All six ported components have milestone reports. U07 covers Thunar and removable devices. U08 covers the Wayland platform and additional plugins. Each component counts once in the 96-contract inventory.",
   "baseline": [
     {
       "id": "panel",
@@ -18454,7 +18454,7 @@
       "edge_cases": "Handle missing devices, failed locks, service replacement and resume with a changed monitor layout.",
       "status": "existing",
       "priority": "P1",
-      "rust_plan": "Use the shared power policy, native lock confirmation, session dispatch and reversible provider selection.",
+      "rust_plan": "The power manager checks the idle policy and lock confirmation before asking the session to sleep. The saver runs independently. Managed installations can roll back both providers together.",
       "rust_refs": [
         {
           "file": "hex-power_management/src/lib.rs",
@@ -18529,7 +18529,7 @@
           "anchor": 0
         }
       ],
-      "acceptance": "Verify private service ownership, power changes, lock failure, monitor coverage, sleep, resume and rollback.",
+      "acceptance": "Verify startup, sleep refusal, resume and rollback. Private sessions used simulated sleep. Physical hardware and real credentials still need qualification.",
       "test_refs": [
         {
           "file": "hex-power_management/test_services.py",
@@ -18578,7 +18578,7 @@
       ],
       "contract_kind": "upstream-parity",
       "verification": "scoped-passed",
-      "comment": "All 48 goals implemented. Managed startup is opt-in. Real sleep and hardware qualification remain open.",
+      "comment": "Managed X11 and Wayland logins can start both services. The panel and preferences still use X11.",
       "validation": {
         "commands": [
           "python3 -B tools/build_hexface.py",
@@ -18601,7 +18601,7 @@
       "edge_cases": "Launching files via MIME defaults is not a file manager implementation.",
       "status": "source-needed",
       "priority": "P2",
-      "rust_plan": "Freeze Thunar and relevant volume/service sources; keep this expansion distinct from the three downloaded packages.",
+      "rust_plan": "Identify compatible Thunar and volume service releases, then map their behavior and dependencies before porting.",
       "rust_refs": [
         {
           "file": "apps/xfce_session/launcher.rs",
@@ -18614,7 +18614,8 @@
         "F01"
       ],
       "contract_kind": "discovery",
-      "verification": "not-run"
+      "verification": "not-run",
+      "comment": "Next, pin Thunar and the volume services. Map browsing, file operations, trash and removable devices."
     },
     {
       "id": "U08",
@@ -18657,7 +18658,7 @@
       "Use one shared output identity/revision contract for geometry, exact scale, color assignment and transformed-resource lifetime. Reuse existing IccProfile, managed CPU/GPU final encoding and X11OutputTracker bindings. Keep policy, configuration, rendering and platform effects separate; those foundations still need unified desktop assignment, calibration and complete surface adoption.",
       "Preserve source/license provenance when translating algorithms. Cited upstream files are reference inputs only. Proposed extensions are labelled hextk-extension in the JSON/report; discovery rows do not assert source-backed behavior for undownloaded components.",
       "Hexface retains executable names, installation identities and required Xfce protocol names. F04 rollback covers returned failures, not crash atomicity. F05 owns an independent panel process with per-output configuration, native XEmbed and private launcher imports. F06 isolates native clock/separator/tray/directory/window children with bounded restart; legacy C/GObject binary plugins are excluded. Other plugin feature parity remains in its own matrix rows.",
-      "All ported Hexface application code now builds through apps/hexface against installed libhextk-dev 0.5.0-1. Cargo resolves hex-toolkit 0.5.0 and its dependency sources under /usr/share/hextk/rust-vendor; no workspace toolkit is linked. New service policy remains application-owned over installed public APIs. Root desktop binary commands forward to this separate SDK build. tools/build_hexface.py verifies the resolved paths and records built binary hashes; reports/hexface-sdk-baseline.json records SDK provenance. Installed package files and the running desktop session are unchanged.",
+      "Hexface builds against the system libhextk-dev package under /usr/share/hextk/rust-vendor. The U06 build used 0.5.0-1+hexface11. tools/build_hexface.py verifies dependency paths and records the build hashes.",
       "F07 now uses native workspace policy with one revisioned count/name-history Xfconf record, typed editor requests and EWMH/legacy reconciliation. A startup snapshot preserves first-import settings before SDK default publication. The retained workspace observer cannot be unloaded separately, but native functionality does not depend on it and private tests cover coexistence. Selection remains WM-owned; publication can be pending after an acknowledgement failure. Workspace insertion/deletion at arbitrary indices and wrapping remain separate W10 contracts.",
       "Managed panel instances now use a compiled availability catalog, persistent monotonic IDs and versioned per-instance preferences; the parent owns native widgets and only renders acknowledged provider settings. Complete ordering and cross-panel moves now use the P06 composition sidecar. P17–P19 now supply five clock modes and application-owned XEmbed/StatusNotifier host services. The native configuration editor validates only persistable forms and reports uncertain reset results; input inventory is read-only and physical policy remains retained until installed-SDK setter APIs are available.",
       "P01/P02 resolve stable panel identities independently of target output, with checked edge/floating geometry, locks, contiguous same-density spans, logical rows/icons and bounded percentage/content lengths. A native grid and scrollbar-free scroll viewports reuse installed widgets. Record versions 1–3 migrate to version 4 on save. Placement and size are implemented independently of P04: the SDK private reservation protocol remains top-only, while the application-owned WM now consumes a general edge protocol and alone publishes workareas.",
@@ -18686,12 +18687,11 @@
       "C07–C08 add a native accessible stale-checked color editor and conditionally owned external ICC target publication. External targets are working sRGB while the native compositor owns device encoding; publishing a device profile as a second target would violate the single-final-stage contract. Property presence is distinct from validity, native policy acknowledgements are distinct from verified rendering, and external source-color awareness remains unknown. Publication defaults off and old catalogs do not automatically enable it. C09 now retires obsolete transforms and exposes its defined digital acceptance contract. Testing and CMM interoperability checks add no implementation credit.",
       "C09 completes application-owned CPU/GPU cache lifetime policy and observable final-stage generation/counts, intent, execution, pre-scanout capture boundary and numerical acceptance tolerance. Independent fixed Little CMS data qualifies digital RGB8 output; a three-code bound accounts for the installed CSS-D50 versus reference ICC-D50 conventions at gamut boundaries, while alpha is exact. Test execution earns no implementation credit. Optical calibration, arbitrary external source inference, hardware-GPU/display certification and crash guardians remain outside the digital contract.",
       "Installed HexTk menu integration is corrected: native captions and tooltips paint through the SDK, with private pixel/lifecycle regression checks. No U component is required for the requested presentation changes. Fresh panels default to the bottom with larger logical controls; explicit saved preferences are preserved. Fractional percentages are explicit in display scaling. See reports/hexface-menu-rendering-assessment.json. Source acquisition and tests add no implementation credit.",
-      "Installed HexTk menu integration is corrected: native captions and tooltips paint through the SDK, with private pixel/lifecycle regression checks. No U component is required for the requested presentation changes. Fresh panels default to the bottom with larger logical controls; explicit saved preferences are preserved. Fractional percentages are explicit in display scaling. See reports/hexface-menu-rendering-assessment.json. Source acquisition and tests add no implementation credit.",
       "U01 covers 46 Linux/X11 session contracts. U02 pins 337 xfdesktop files and five bundled D-Bus interfaces. XD01–XD64 have implementation paths in the frozen xfdesktop 4.20.3 inventory with installed HexTk SDK5. All nine milestones score 100% for these contracts. Testing and source acquisition add no credit. The managed Wayland desktop uses an external compositor. The Hexface panel and plugins, XSMP session restore and general preferences still use X11. Native layout import and arrangement persistence, media, thumbnails and external accessibility transport remain implementation gaps. Physical login and release qualification remain open.",
       "U03 pins 219 files from xfce4-appfinder 4.20.0. The finder implements AF01–AF48, including the native Wayland scope in AF48.",
       "U04 tracks 273 files from xfce4-notifyd 0.9.7. M01–M08 cover 48 notification goals. The panel and preferences UI still use X11.",
       "U05 combines xfconf 4.20.0, libxfce4util 4.20.1 and libxfce4ui 4.20.2. The typed client in F03 remains reusable.",
-      "U06 combines xfce4-power-manager 4.20.1 and xfce4-screensaver 4.20.2 in hex-power_management. Preserve separate service lifetimes."
+      "U06 combines xfce4-power-manager 4.20.1 and xfce4-screensaver 4.20.2 in hex-power_management. All 48 goals are implemented. Deployment is opt-in and requires a reviewed PAM configuration for native locking."
     ]
   },
   "generator": "tools/xfce_behavior_matrix.py",
@@ -18822,33 +18822,39 @@
   "related_reports": [
     {
       "path": "reports/hexface-session-milestones.html",
-      "label": "Session manager milestones ↗"
+      "label": "hexface-session",
+      "component_id": "U01"
     },
     {
       "path": "reports/hex-desktop-milestones.html",
-      "label": "hex-desktop · XD01–XD64 milestones"
+      "label": "hex-desktop",
+      "component_id": "U02"
     },
     {
       "path": "reports/hex-appfinder-milestones.html",
-      "label": "hex-appfinder · AF01–AF48 ↗"
+      "label": "hex-appfinder",
+      "component_id": "U03"
     },
     {
       "path": "reports/hexface-notifications-milestones.html",
-      "label": "hexface-notifications · NT01–NT48 · 100% ↗"
+      "label": "hexface-notifications",
+      "component_id": "U04"
     },
     {
       "path": "reports/hexface-core-milestones.html",
-      "label": "hexface-core · HC01–HC60 ↗"
+      "label": "hexface-core",
+      "component_id": "U05"
     },
     {
       "path": "reports/hex-power_management-milestones.html",
-      "label": "hex-power_management · PM01–PM48 ↗"
+      "label": "hex-power_management",
+      "component_id": "U06"
     }
   ],
   "presentation": {
-    "scoring_note": "94 complete contracts and two awaiting discovery. U06 has 48 of 48 goals implemented. Testing is excluded.",
-    "summary_heading": "Original XFCE behavior inventory",
-    "subtitle": "One Rust desktop with two supported login targets. Follow the X11 and native Wayland roadmap, then explore the original behavior contracts.",
+    "scoring_note": "94 of 96 contracts are implemented. Six of eight components are complete. Testing and source downloads earn no implementation credit.",
+    "summary_heading": "XFCE behavior inventory",
+    "subtitle": "Six components are implemented, including power management and screen locking. Thunar, volume services and the remaining Wayland and plugin sources are next.",
     "focus_cards": [
       {
         "area": "Window snapping",
@@ -18962,9 +18968,11 @@
           "P03",
           "P04",
           "P22",
-          "NT37"
+          "NT37",
+          "PM41",
+          "PM42"
         ],
-        "work": "The notification indicator runs on X11. Port the panel, tasks, workspaces, autohide and plugins to Wayland."
+        "work": "X11 shows power and notification controls. Bring the panel, tasks, workspaces, autohide and plugins to Wayland."
       },
       {
         "id": "DP08",
@@ -18976,9 +18984,13 @@
           "D04",
           "D08",
           "D13",
-          "D16"
+          "D16",
+          "PM37",
+          "PM38",
+          "PM39",
+          "PM40"
         ],
-        "work": "Connect display and input settings to the compositor. Preserve shared preferences and rollback."
+        "work": "Power and screensaver settings use X11. Add native Wayland settings for power, displays and input."
       },
       {
         "id": "DP09",
@@ -19005,9 +19017,16 @@
           "SM45",
           "SM46",
           "XD64",
-          "NT43"
+          "NT43",
+          "U06",
+          "PM33",
+          "PM44",
+          "PM45",
+          "PM46",
+          "PM47",
+          "PM48"
         ],
-        "work": "Managed Wayland sessions start the desktop and alerts. Add native compositor and panel startup, restore and logout."
+        "work": "Managed Wayland logins can start power and lock services. Native session restore, sleep authority and logout remain open."
       }
     ],
     "compatibility": "XW01 · A separate XWayland guest runs under Sway. Add optional guest startup, window management, scaling, clipboard and drag support to the Hexface compositor.",
@@ -19015,7 +19034,8 @@
       "X11 — Run the preserved session on Xorg without a Wayland socket. Check login, panel plugins, floating windows, snapping, settings, save and restore.",
       "Native Wayland — Start the Hexface compositor without DISPLAY, Sway, Swaybar or XWayland. Check the same workflows, including restart and protocol refusal.",
       "Mixed displays — On each backend check fractional scales, output rotation, hotplug, pointer accuracy, panel reservations and color transitions. Record hardware and release qualification separately.",
-      "Compatibility — Repeat with optional XWayland clients and check focus, scaling and bidirectional clipboard and drag transfers. Guest results never raise native coverage."
+      "Compatibility — Repeat with optional XWayland clients and check focus, scaling and bidirectional clipboard and drag transfers. Guest results never raise native coverage.",
+      "Power and locking — Check lock coverage before sleep and after wake on real hardware. Confirm that failed locks block normal sleep and that rollback preserves user settings."
     ]
   }
 }

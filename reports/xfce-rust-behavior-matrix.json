@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "review_date": "2026-12-12",
+  "review_date": "2026-12-13",
   "hextk_version": "0.5.0",
   "hextk_git_head": "88cb20b4e681acba2504e4c7022d7960468b95c7",
   "scope": "Hexface supports X11 and targets native Wayland through HexTk. U01–U06 have component reports. U07 and U08 still need source discovery.",
@@ -7075,7 +7075,7 @@
     },
     "reports/hexface-session-milestones.json": {
       "path": "reports/hexface-session-milestones.json",
-      "sha256": "dc3a7cff37d9ecec7609a079abe45aa340e5613cd86f51fe200ffce070e85fbd",
+      "sha256": "277abce9779bbb274b81d8fe02df8a50a808fc0b0ee050b9b5387dcb5ca00ae5",
       "anchors": [
         {
           "text": "\"id\": \"SM01\"",
@@ -7645,7 +7645,7 @@
     },
     "reports/hex-desktop-milestones.json": {
       "path": "reports/hex-desktop-milestones.json",
-      "sha256": "126dc932c11243b4686089593e1e156b1b2ab34db2667ddaa4c5d2648a18b51c",
+      "sha256": "51204a20f84ecb3cb7c225469d9dcdfa7e0c79f407b0775a0a372394eb41e781",
       "anchors": [
         {
           "text": "\"scope\":",
@@ -7675,7 +7675,7 @@
     },
     "hex-desktop/wayland_session.rs": {
       "path": "hex-desktop/wayland_session.rs",
-      "sha256": "f445d40c623b869965534b6bdc7ee4b890c9ca10f9ce5be936365c10fc44e47b",
+      "sha256": "3f744d60b1a1ee1391da419394cc3bdbfc6f3e1a2b18e3f1e379a390a1cd7908",
       "anchors": [
         {
           "text": "fn supervise(",
@@ -8035,7 +8035,7 @@
     },
     "reports/hexface-notifications-milestones.json": {
       "path": "reports/hexface-notifications-milestones.json",
-      "sha256": "4509550437bb13524ec5dfa0ae15c24df28f53133b6559abf18fa53b4100548b",
+      "sha256": "e0833deee1c58853f7b3298700ded90ecc4a43b2bf06d9d35d08a215491928db",
       "anchors": [
         {
           "text": "\"desktop_name\": \"hexface-notifications\",",
@@ -8921,10 +8921,10 @@
     },
     "hex-power_management/src/manager/mod.rs": {
       "path": "hex-power_management/src/manager/mod.rs",
-      "sha256": "e7e2f881b01ddeef19f38f6445cee90eb2224bf622b0d176207c3104ad6d0df6",
+      "sha256": "85cf685659c1bb8d9a6c88230167998ac17e7b24cb33ce7b911f7cde5e906167",
       "anchors": [
         {
-          "line": 358,
+          "line": 386,
           "text": "pub fn serve(stop: impl Fn() -> bool) -> Result<(), Box<dyn std::error::Error>> {"
         }
       ]
@@ -8951,20 +8951,20 @@
     },
     "hex-power_management/test_services.py": {
       "path": "hex-power_management/test_services.py",
-      "sha256": "bece0c9b7c1f3dc62dddcdc5a276449d1fedc86f85fbac7a2b00f2deb58e98e8",
+      "sha256": "db4b5fd3123f816540df2806a89cb463f3fe657af93d827073e7bd64547231ea",
       "anchors": [
         {
-          "line": 547,
+          "line": 577,
           "text": "def exercise(buses):"
         }
       ]
     },
     "hex-power_management/src/manager/controls.rs": {
       "path": "hex-power_management/src/manager/controls.rs",
-      "sha256": "7c59fe26e0d9eccea1d3e99d636937ec5d32affb44c3ff18b5b177ecc21da504",
+      "sha256": "6d9b427ce93174a4e54b22c0c296be5b6825af36550e4aaed6c476f58b36abb5",
       "anchors": [
         {
-          "line": 251,
+          "line": 278,
           "text": "pub(super) fn controls_tick(&mut self) {"
         }
       ]
@@ -8981,20 +8981,20 @@
     },
     "hex-power_management/src/manager/input.rs": {
       "path": "hex-power_management/src/manager/input.rs",
-      "sha256": "ef0214149cfd80020f35fde46b1dd33414ebfcdddf775c354650d641a98fd249",
+      "sha256": "ae818d7c768fd7b43b13aae6bc088db6ac144dcd3b206b8628aaa033027ec94d",
       "anchors": [
         {
-          "line": 200,
+          "line": 206,
           "text": "pub(super) fn input_action(&mut self, action: u32, lid: bool) -> io::Result<()> {"
         }
       ]
     },
     "hex-power_management/src/manager/xdisplay.rs": {
       "path": "hex-power_management/src/manager/xdisplay.rs",
-      "sha256": "ae29719761e912b1590bcef1f27eef48b04620e4b02b78e98d90ff11e9eb6203",
+      "sha256": "32700dfac16658080e54aecebe85c8b4db5ad7885a9855ed9579f091f8a4df67",
       "anchors": [
         {
-          "line": 309,
+          "line": 319,
           "text": "pub fn poll("
         }
       ]
@@ -9015,7 +9015,7 @@
     },
     "hex-power_management/test_controls.py": {
       "path": "hex-power_management/test_controls.py",
-      "sha256": "412ef365802a0da45964583b0262103647b2dd11663b3c5c06fb6fe7e6910bd1",
+      "sha256": "d6bc9c7698a4f634789ca9f451893fac095253476881dd69a27852e9d7c92ac4",
       "anchors": [
         {
           "line": 200,
@@ -9124,6 +9124,50 @@
         {
           "line": 89,
           "text": "def panel(b,bus,f,level):"
+        }
+      ]
+    },
+    "hex-power_management/src/manager/sleep.rs": {
+      "path": "hex-power_management/src/manager/sleep.rs",
+      "sha256": "fb1c38d15609770181219e2ae5223d1974cd19ed7305ab38fc4626ae91e0e6a6",
+      "anchors": [
+        {
+          "line": 12,
+          "text": "pub fn verify_lock(bus: &mut Bus, id: &str) -> io::Result<()> {"
+        }
+      ]
+    },
+    "hex-power_management/src/manager/deployment.rs": {
+      "path": "hex-power_management/src/manager/deployment.rs",
+      "sha256": "de9fe951c382b38e745a34c3282bdbef79854c8135ff6d202500b19bcb1f3044",
+      "anchors": [
+        {
+          "line": 234,
+          "text": "pub struct Supervisor {"
+        }
+      ]
+    },
+    "hex-power_management/src/manager/policy.rs": {
+      "path": "hex-power_management/src/manager/policy.rs",
+      "sha256": "d3fc469375f9a0b0bfc40143027c71f1ca0442141f0c55d9a639250d08918bf5",
+      "anchors": [
+        {
+          "line": 152,
+          "text": "pub fn dispatch(manager: &mut Manager, op: Op, cause: Cause) -> io::Result<()> {"
+        }
+      ]
+    },
+    "hex-power_management/test_sleep.py": {
+      "path": "hex-power_management/test_sleep.py",
+      "sha256": "53d0b4f6b008446e820cba7cec9ed9c0c19df2ef1519175252357bf0f7a36a44",
+      "anchors": [
+        {
+          "line": 34,
+          "text": "def transitions(buses, bus, f):"
+        },
+        {
+          "line": 163,
+          "text": "def deployment(buses, bus):"
         }
       ]
     }
@@ -18408,9 +18452,9 @@
       "trigger": "A session changes power source, goes idle or requests sleep.",
       "expected": "Coordinate power, backlight, idle and locking policies across X11 and Wayland.",
       "edge_cases": "Handle missing devices, failed locks, service replacement and resume with a changed monitor layout.",
-      "status": "partial",
+      "status": "existing",
       "priority": "P1",
-      "rust_plan": "Continue with PM43–PM48 for sleep, recovery and deployment.",
+      "rust_plan": "Use the shared power policy, native lock confirmation, session dispatch and reversible provider selection.",
       "rust_refs": [
         {
           "file": "hex-power_management/src/lib.rs",
@@ -18471,6 +18515,18 @@
         {
           "file": "hex-power_management/ui/panel.rs",
           "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/sleep.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/deployment.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/policy.rs",
+          "anchor": 0
         }
       ],
       "acceptance": "Verify private service ownership, power changes, lock failure, monitor coverage, sleep, resume and rollback.",
@@ -18506,6 +18562,14 @@
         {
           "file": "hex-power_management/test_preferences.py",
           "anchor": 1
+        },
+        {
+          "file": "hex-power_management/test_sleep.py",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/test_sleep.py",
+          "anchor": 1
         }
       ],
       "depends_on": [
@@ -18514,19 +18578,17 @@
       ],
       "contract_kind": "upstream-parity",
       "verification": "scoped-passed",
-      "comment": "42 of 48 goals complete. Power preferences and panel controls are available. Sleep recovery and deployment remain.",
+      "comment": "All 48 goals implemented. Managed startup is opt-in. Real sleep and hardware qualification remain open.",
       "validation": {
         "commands": [
           "python3 -B tools/build_hexface.py",
-          "/usr/bin/python3 -B hex-power_management/test_preferences.py target/debug",
           "cargo test --offline --locked -p hex-power_management",
-          "/usr/bin/python3 -B hex-power_management/test_services.py target/debug",
-          "/usr/bin/python3 -B hex-power_management/test_controls.py target/debug",
-          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug",
-          "python3 -B hex-power_management/test_lock.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\"",
-          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B hex-power_management/test_saver.py target/debug --wayland"
+          "cargo test --offline --locked -p hexface --test session_installation --test session_system --test session_shutdown",
+          "cargo test --offline --locked -p hexface --test session_manager_native -- sleep managed_manager_alias --test-threads=1",
+          "/usr/bin/python3 -B hex-power_management/test_sleep.py target/debug",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B apps/hexface/tests/fixtures/wayland_login.py target/debug/hextk-desktop-session --power"
         ],
-        "scope": "Private Xvfb, Xfconf and D-Bus checks covered preferences, previews, the panel and tray with simulated hardware. Native Wayland settings windows and real sleep were not tested."
+        "scope": "Private X11 and Sway logins verified provider startup. Private buses and simulated devices covered sleep, failed locks, resume and rollback. Real sleep, credentials and physical hardware remain untested."
       }
     },
     {
@@ -18578,7 +18640,7 @@
   ],
   "guidance": {
     "Implementation sequence": [
-      "1. Continue U06 with PM43–PM48 for sleep, recovery and deployment. Inventory U07 and U08 separately.",
+      "1. Inventory U07 file manager and volume services. Track native Wayland and additional plugin discovery separately in U08.",
       "2. Implement the Rust Wayland compositor and floating window manager in DP02–DP03. Reuse the existing snapping, scale and color policies in DP04–DP06.",
       "3. Move the panel, plugins and settings to native Wayland in DP07–DP08. Finish desktop consumers and session restore in DP09–DP10. Keep both login choices available.",
       "4. Integrate optional XWayland compatibility in XW01. Qualify X11, native Wayland and XWayland separately before promoting the Wayland login to the default."
@@ -18645,12 +18707,12 @@
     "weighting": "equal-per-contract",
     "testing_counts": false,
     "basis": "Coarse source-status implementation estimate, following the existing roadmap convention. Existing paths receive 100, partial paths 50 and missing/delegated/discovery paths 0. Test existence, execution, passing and parity verification do not affect the score.",
-    "denominator": "All 96 overview contracts, including filtered rows. U06 counts as one partial contract. Its own report scores 48 goals individually.",
+    "denominator": "All 96 overview contracts, including filtered rows. U06 counts as one contract. Its own report scores 48 goals individually.",
     "scope": "Percentages measure the recorded contract inventory, not engineering effort or certified upstream parity. Overall is weighted by contract count, not an average of matrix percentages."
   },
   "desktop_name": "Hexface",
   "validation_summary": {
-    "date": "2026-12-12",
+    "date": "2026-12-13",
     "passed_scenarios": 779,
     "failed_scenarios": 0,
     "suites": {
@@ -18752,7 +18814,7 @@
       "U03 covers 48 goals. Private X11, native Wayland and nested XWayland checks earn no implementation credit.",
       "U04 covers 48 goals. M01–M08 passed scoped checks. M08 used installed HexTk +hexface7 with private X11, XWayland and Sway. Hardware and release qualification remain separate.",
       "U05 covers 927 source files. HC01–HC60 passed scoped checks with installed HexTk +hexface8. M10 used local ICE, Xvfb, fake system and locker services, and copied profiles on private buses. Native Wayland clipboard retention depends on the compositor. Testing earns no implementation credit.",
-      "U06 passed scoped checks for PM01–PM42 with installed HexTk +hexface11, private buses, Xvfb and headless Wayland."
+      "U06 passed scoped checks for PM01–PM48 with installed HexTk +hexface11, private buses, Xvfb and headless Wayland. Sleep requests used a simulated backend."
     ],
     "scope": "The original session run covered 313 checks across 22 suites. Component reports document later checks separately. Notification checks used private X11, XWayland and Wayland sessions with HexTk +hexface7. Physical login and release qualification remain open."
   },
@@ -18784,7 +18846,7 @@
     }
   ],
   "presentation": {
-    "scoring_note": "93 complete contracts, one partial and two awaiting discovery. U06 has 42 of 48 goals implemented. Testing is excluded.",
+    "scoring_note": "94 complete contracts and two awaiting discovery. U06 has 48 of 48 goals implemented. Testing is excluded.",
     "summary_heading": "Original XFCE behavior inventory",
     "subtitle": "One Rust desktop with two supported login targets. Follow the X11 and native Wayland roadmap, then explore the original behavior contracts.",
     "focus_cards": [

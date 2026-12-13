@@ -5978,7 +5978,7 @@
     },
     "hex-desktop/wayland_session.rs": {
       "path": "hex-desktop/wayland_session.rs",
-      "sha256": "f445d40c623b869965534b6bdc7ee4b890c9ca10f9ce5be936365c10fc44e47b",
+      "sha256": "3f744d60b1a1ee1391da419394cc3bdbfc6f3e1a2b18e3f1e379a390a1cd7908",
       "anchors": [
         {
           "text": "pub fn login(",
@@ -6016,7 +6016,7 @@
     },
     "apps/hexface/tests/fixtures/wayland_login.py": {
       "path": "apps/hexface/tests/fixtures/wayland_login.py",
-      "sha256": "9d2024a05355506505299db573d66a46874cecf3487ef0d0bba8ab88c6ce8a73",
+      "sha256": "13b1456857ff5451b05e220333b6b669b9f9d6ea1a123adebee4a49c5dee0db3",
       "anchors": [
         {
           "text": "def main(",

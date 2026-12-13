@@ -3701,11 +3701,11 @@
     },
     "apps/hexface/src/desktop_wm/manager.rs": {
       "path": "apps/hexface/src/desktop_wm/manager.rs",
-      "sha256": "60602dd3e8e3350b9262a5a971e7fd36499618ae7ab395a89031f7e6361716aa",
+      "sha256": "0317ada369458d2fad7d4ba12387aeee554895deb341c23208c2674fc3bc93a8",
       "anchors": [
         {
           "text": "crate::wm_session::SESSION_BRIDGE",
-          "line": 917
+          "line": 916
         }
       ]
     },
@@ -4643,11 +4643,11 @@
     },
     "hex-desktop/wayland_session.rs": {
       "path": "hex-desktop/wayland_session.rs",
-      "sha256": "47937643bd24018d40e13a54834d91ca6724222815404057189b708ff4a5beb5",
+      "sha256": "1cf7c4a7622d8c80bc25ddfa5086db1dbad832531696eab2c87bb81e11285df3",
       "anchors": [
         {
           "text": "pub fn capabilities(",
-          "line": 56
+          "line": 59
         }
       ]
     },

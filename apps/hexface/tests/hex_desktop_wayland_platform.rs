@@ -222,6 +222,27 @@ fn legacy_session_upgrade_claims_only_an_absent_wayland_entry() {
             .contains("--start-wayland-session")
     );
     record["version"] = 1.into();
+    // A real v1 install predates both the Wayland entry and v3 notifications.
+    let alias = f.root.join("prefix/bin/hexface-notifications");
+    record["commands"]
+        .as_array_mut()
+        .unwrap()
+        .retain(|p| p.as_str() != alias.to_str());
+    fs::remove_file(&alias).unwrap();
+    for relative in [
+        "config/autostart/hexface-notifications.desktop",
+        "data/applications/hexface-notifications-settings.desktop",
+        "data/hextk/notifications/dbus-1/services/org.freedesktop.Notifications.service",
+        "data/hextk/notifications/dbus-1/services/org.xfce.Notifyd.service",
+    ] {
+        let path = f.root.join(relative);
+        record["records"]
+            .as_object_mut()
+            .unwrap()
+            .remove(path.to_str().unwrap())
+            .unwrap();
+        fs::remove_file(path).unwrap();
+    }
     record["records"]
         .as_object_mut()
         .unwrap()
@@ -234,6 +255,7 @@ fn legacy_session_upgrade_claims_only_an_absent_wayland_entry() {
     assert_eq!(fs::read_to_string(&entry).unwrap(), "foreign session");
     fs::remove_file(&entry).unwrap();
     f.managed.install(Path::new(PROGRAM), None).unwrap();
+    assert!(alias.exists());
     assert!(
         fs::read_to_string(&entry)
             .unwrap()

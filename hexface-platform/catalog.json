@@ -1,0 +1,1177 @@
+{
+  "packages": {
+    "sway": "1.11",
+    "wayland": "1.24.0",
+    "wayland-protocols": "1.47",
+    "wlroots": "0.19.2",
+    "xfce4-battery-plugin": "1.1.5",
+    "xfce4-clipman-plugin": "1.6.6",
+    "xfce4-cpufreq-plugin": "1.2.8",
+    "xfce4-cpugraph-plugin": "1.2.10",
+    "xfce4-dict": "0.8.8",
+    "xfce4-diskperf-plugin": "2.7.0",
+    "xfce4-fsguard-plugin": "1.1.3",
+    "xfce4-genmon-plugin": "4.3.0",
+    "xfce4-mailwatch-plugin": "1.3.1",
+    "xfce4-netload-plugin": "1.5.0",
+    "xfce4-notes-plugin": "1.11.1",
+    "xfce4-places-plugin": "1.8.3",
+    "xfce4-pulseaudio-plugin": "0.5.1",
+    "xfce4-screenshooter": "1.11.1",
+    "xfce4-sensors-plugin": "1.4.4",
+    "xfce4-smartbookmark-plugin": "0.5.2",
+    "xfce4-systemload-plugin": "1.3.2",
+    "xfce4-timer-plugin": "1.7.3",
+    "xfce4-verve-plugin": "2.0.3",
+    "xfce4-wavelan-plugin": "0.6.3",
+    "xfce4-weather-plugin": "0.12.0",
+    "xfce4-whiskermenu-plugin": "2.10.1",
+    "xfce4-xkb-plugin": "0.8.5",
+    "xorg-server": "21.1.22",
+    "xwayland": "24.1.10"
+  },
+  "plugins": {
+    "battery": {
+      "module": "battery",
+      "package": "xfce4-battery-plugin",
+      "source": "panel-plugin/battery.desktop.in"
+    },
+    "cpufreq": {
+      "module": "cpufreq",
+      "package": "xfce4-cpufreq-plugin",
+      "source": "panel-plugin/cpufreq.desktop.in"
+    },
+    "cpugraph": {
+      "module": "cpugraph",
+      "package": "xfce4-cpugraph-plugin",
+      "source": "panel-plugin/cpugraph.desktop.in"
+    },
+    "diskperf": {
+      "module": "diskperf",
+      "package": "xfce4-diskperf-plugin",
+      "source": "panel-plugin/diskperf.desktop.in"
+    },
+    "fsguard": {
+      "module": "fsguard",
+      "package": "xfce4-fsguard-plugin",
+      "source": "panel-plugin/fsguard.desktop.in"
+    },
+    "genmon": {
+      "module": "genmon",
+      "package": "xfce4-genmon-plugin",
+      "source": "panel-plugin/genmon.desktop.in"
+    },
+    "mailwatch": {
+      "module": "mailwatch",
+      "package": "xfce4-mailwatch-plugin",
+      "source": "panel-plugin/mailwatch.desktop.in"
+    },
+    "netload": {
+      "module": "netload",
+      "package": "xfce4-netload-plugin",
+      "source": "panel-plugin/netload.desktop.in"
+    },
+    "places": {
+      "module": "places",
+      "package": "xfce4-places-plugin",
+      "source": "panel-plugin/places.desktop.in"
+    },
+    "pulseaudio": {
+      "module": "pulseaudio-plugin",
+      "package": "xfce4-pulseaudio-plugin",
+      "source": "panel-plugin/pulseaudio.desktop.in.in"
+    },
+    "screenshooter": {
+      "module": "screenshooterplugin",
+      "package": "xfce4-screenshooter",
+      "source": "panel-plugin/screenshooter.desktop.in"
+    },
+    "smartbookmark": {
+      "module": "smartbookmark",
+      "package": "xfce4-smartbookmark-plugin",
+      "source": "src/smartbookmark.desktop.in"
+    },
+    "systemload": {
+      "module": "systemload",
+      "package": "xfce4-systemload-plugin",
+      "source": "panel-plugin/systemload.desktop.in"
+    },
+    "wavelan": {
+      "module": "wavelan",
+      "package": "xfce4-wavelan-plugin",
+      "source": "panel-plugin/wavelan.desktop.in"
+    },
+    "weather": {
+      "module": "weather",
+      "package": "xfce4-weather-plugin",
+      "source": "panel-plugin/weather.desktop.in"
+    },
+    "whiskermenu": {
+      "module": "whiskermenu",
+      "package": "xfce4-whiskermenu-plugin",
+      "source": "panel-plugin/whiskermenu.desktop.in"
+    },
+    "xfce4-clipman-plugin": {
+      "module": "clipman",
+      "package": "xfce4-clipman-plugin",
+      "source": "panel-plugin/xfce4-clipman-plugin.desktop.in"
+    },
+    "xfce4-dict-plugin": {
+      "module": "xfce4dict",
+      "package": "xfce4-dict",
+      "source": "panel-plugin/xfce4-dict-plugin.desktop.in"
+    },
+    "xfce4-notes-plugin": {
+      "module": "notes",
+      "package": "xfce4-notes-plugin",
+      "source": "src/xfce4-notes-plugin.desktop.in"
+    },
+    "xfce4-sensors-plugin": {
+      "module": "xfce4-sensors-plugin",
+      "package": "xfce4-sensors-plugin",
+      "source": "panel-plugin/xfce4-sensors-plugin.desktop.in"
+    },
+    "xfce4-timer-plugin": {
+      "module": "xfcetimer",
+      "package": "xfce4-timer-plugin",
+      "source": "panel-plugin/xfce4-timer-plugin.desktop.in"
+    },
+    "xfce4-verve-plugin": {
+      "module": "verve",
+      "package": "xfce4-verve-plugin",
+      "source": "panel-plugin/xfce4-verve-plugin.desktop.in"
+    },
+    "xkb": {
+      "module": "xkb",
+      "package": "xfce4-xkb-plugin",
+      "source": "panel-plugin/xkb.desktop.in"
+    }
+  },
+  "protocols": {
+    "ext_background_effect_manager_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/ext-background-effect/ext-background-effect-v1.xml",
+      "version": 1
+    },
+    "ext_background_effect_surface_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/ext-background-effect/ext-background-effect-v1.xml",
+      "version": 1
+    },
+    "ext_data_control_device_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/ext-data-control/ext-data-control-v1.xml",
+      "version": 1
+    },
+    "ext_data_control_manager_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/ext-data-control/ext-data-control-v1.xml",
+      "version": 1
+    },
+    "ext_data_control_offer_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/ext-data-control/ext-data-control-v1.xml",
+      "version": 1
+    },
+    "ext_data_control_source_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/ext-data-control/ext-data-control-v1.xml",
+      "version": 1
+    },
+    "ext_foreign_toplevel_handle_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/ext-foreign-toplevel-list/ext-foreign-toplevel-list-v1.xml",
+      "version": 1
+    },
+    "ext_foreign_toplevel_image_capture_source_manager_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/ext-image-capture-source/ext-image-capture-source-v1.xml",
+      "version": 1
+    },
+    "ext_foreign_toplevel_list_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/ext-foreign-toplevel-list/ext-foreign-toplevel-list-v1.xml",
+      "version": 1
+    },
+    "ext_idle_notification_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/ext-idle-notify/ext-idle-notify-v1.xml",
+      "version": 2
+    },
+    "ext_idle_notifier_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/ext-idle-notify/ext-idle-notify-v1.xml",
+      "version": 2
+    },
+    "ext_image_capture_source_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/ext-image-capture-source/ext-image-capture-source-v1.xml",
+      "version": 1
+    },
+    "ext_image_copy_capture_cursor_session_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/ext-image-copy-capture/ext-image-copy-capture-v1.xml",
+      "version": 1
+    },
+    "ext_image_copy_capture_frame_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/ext-image-copy-capture/ext-image-copy-capture-v1.xml",
+      "version": 1
+    },
+    "ext_image_copy_capture_manager_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/ext-image-copy-capture/ext-image-copy-capture-v1.xml",
+      "version": 1
+    },
+    "ext_image_copy_capture_session_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/ext-image-copy-capture/ext-image-copy-capture-v1.xml",
+      "version": 1
+    },
+    "ext_output_image_capture_source_manager_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/ext-image-capture-source/ext-image-capture-source-v1.xml",
+      "version": 1
+    },
+    "ext_session_lock_manager_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/ext-session-lock/ext-session-lock-v1.xml",
+      "version": 1
+    },
+    "ext_session_lock_surface_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/ext-session-lock/ext-session-lock-v1.xml",
+      "version": 1
+    },
+    "ext_session_lock_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/ext-session-lock/ext-session-lock-v1.xml",
+      "version": 1
+    },
+    "ext_transient_seat_manager_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/ext-transient-seat/ext-transient-seat-v1.xml",
+      "version": 1
+    },
+    "ext_transient_seat_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/ext-transient-seat/ext-transient-seat-v1.xml",
+      "version": 1
+    },
+    "ext_workspace_group_handle_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/ext-workspace/ext-workspace-v1.xml",
+      "version": 1
+    },
+    "ext_workspace_handle_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/ext-workspace/ext-workspace-v1.xml",
+      "version": 1
+    },
+    "ext_workspace_manager_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/ext-workspace/ext-workspace-v1.xml",
+      "version": 1
+    },
+    "org_kde_kwin_server_decoration": {
+      "package": "wlroots",
+      "source": "protocol/server-decoration.xml",
+      "version": 1
+    },
+    "org_kde_kwin_server_decoration_manager": {
+      "package": "wlroots",
+      "source": "protocol/server-decoration.xml",
+      "version": 1
+    },
+    "wl_buffer": {
+      "package": "wayland",
+      "source": "protocol/wayland.xml",
+      "version": 1
+    },
+    "wl_callback": {
+      "package": "wayland",
+      "source": "protocol/wayland.xml",
+      "version": 1
+    },
+    "wl_compositor": {
+      "package": "wayland",
+      "source": "protocol/wayland.xml",
+      "version": 6
+    },
+    "wl_data_device": {
+      "package": "wayland",
+      "source": "protocol/wayland.xml",
+      "version": 3
+    },
+    "wl_data_device_manager": {
+      "package": "wayland",
+      "source": "protocol/wayland.xml",
+      "version": 3
+    },
+    "wl_data_offer": {
+      "package": "wayland",
+      "source": "protocol/wayland.xml",
+      "version": 3
+    },
+    "wl_data_source": {
+      "package": "wayland",
+      "source": "protocol/wayland.xml",
+      "version": 3
+    },
+    "wl_display": {
+      "package": "wayland",
+      "source": "protocol/wayland.xml",
+      "version": 1
+    },
+    "wl_drm": {
+      "package": "wlroots",
+      "source": "protocol/drm.xml",
+      "version": 2
+    },
+    "wl_fixes": {
+      "package": "wayland",
+      "source": "protocol/wayland.xml",
+      "version": 1
+    },
+    "wl_keyboard": {
+      "package": "wayland",
+      "source": "protocol/wayland.xml",
+      "version": 10
+    },
+    "wl_output": {
+      "package": "wayland",
+      "source": "protocol/wayland.xml",
+      "version": 4
+    },
+    "wl_pointer": {
+      "package": "wayland",
+      "source": "protocol/wayland.xml",
+      "version": 10
+    },
+    "wl_region": {
+      "package": "wayland",
+      "source": "protocol/wayland.xml",
+      "version": 1
+    },
+    "wl_registry": {
+      "package": "wayland",
+      "source": "protocol/wayland.xml",
+      "version": 1
+    },
+    "wl_seat": {
+      "package": "wayland",
+      "source": "protocol/wayland.xml",
+      "version": 10
+    },
+    "wl_shell": {
+      "package": "wayland",
+      "source": "protocol/wayland.xml",
+      "version": 1
+    },
+    "wl_shell_surface": {
+      "package": "wayland",
+      "source": "protocol/wayland.xml",
+      "version": 1
+    },
+    "wl_shm": {
+      "package": "wayland",
+      "source": "protocol/wayland.xml",
+      "version": 2
+    },
+    "wl_shm_pool": {
+      "package": "wayland",
+      "source": "protocol/wayland.xml",
+      "version": 2
+    },
+    "wl_subcompositor": {
+      "package": "wayland",
+      "source": "protocol/wayland.xml",
+      "version": 1
+    },
+    "wl_subsurface": {
+      "package": "wayland",
+      "source": "protocol/wayland.xml",
+      "version": 1
+    },
+    "wl_surface": {
+      "package": "wayland",
+      "source": "protocol/wayland.xml",
+      "version": 6
+    },
+    "wl_touch": {
+      "package": "wayland",
+      "source": "protocol/wayland.xml",
+      "version": 10
+    },
+    "wp_alpha_modifier_surface_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/alpha-modifier/alpha-modifier-v1.xml",
+      "version": 1
+    },
+    "wp_alpha_modifier_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/alpha-modifier/alpha-modifier-v1.xml",
+      "version": 1
+    },
+    "wp_color_management_output_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/color-management/color-management-v1.xml",
+      "version": 2
+    },
+    "wp_color_management_surface_feedback_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/color-management/color-management-v1.xml",
+      "version": 2
+    },
+    "wp_color_management_surface_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/color-management/color-management-v1.xml",
+      "version": 2
+    },
+    "wp_color_manager_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/color-management/color-management-v1.xml",
+      "version": 2
+    },
+    "wp_color_representation_manager_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/color-representation/color-representation-v1.xml",
+      "version": 1
+    },
+    "wp_color_representation_surface_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/color-representation/color-representation-v1.xml",
+      "version": 1
+    },
+    "wp_commit_timer_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/commit-timing/commit-timing-v1.xml",
+      "version": 1
+    },
+    "wp_commit_timing_manager_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/commit-timing/commit-timing-v1.xml",
+      "version": 1
+    },
+    "wp_content_type_manager_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/content-type/content-type-v1.xml",
+      "version": 1
+    },
+    "wp_content_type_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/content-type/content-type-v1.xml",
+      "version": 1
+    },
+    "wp_cursor_shape_device_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/cursor-shape/cursor-shape-v1.xml",
+      "version": 2
+    },
+    "wp_cursor_shape_manager_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/cursor-shape/cursor-shape-v1.xml",
+      "version": 2
+    },
+    "wp_drm_lease_connector_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/drm-lease/drm-lease-v1.xml",
+      "version": 1
+    },
+    "wp_drm_lease_device_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/drm-lease/drm-lease-v1.xml",
+      "version": 1
+    },
+    "wp_drm_lease_request_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/drm-lease/drm-lease-v1.xml",
+      "version": 1
+    },
+    "wp_drm_lease_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/drm-lease/drm-lease-v1.xml",
+      "version": 1
+    },
+    "wp_fifo_manager_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/fifo/fifo-v1.xml",
+      "version": 1
+    },
+    "wp_fifo_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/fifo/fifo-v1.xml",
+      "version": 1
+    },
+    "wp_fractional_scale_manager_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/fractional-scale/fractional-scale-v1.xml",
+      "version": 1
+    },
+    "wp_fractional_scale_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/fractional-scale/fractional-scale-v1.xml",
+      "version": 1
+    },
+    "wp_image_description_creator_icc_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/color-management/color-management-v1.xml",
+      "version": 2
+    },
+    "wp_image_description_creator_params_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/color-management/color-management-v1.xml",
+      "version": 2
+    },
+    "wp_image_description_info_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/color-management/color-management-v1.xml",
+      "version": 2
+    },
+    "wp_image_description_reference_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/color-management/color-management-v1.xml",
+      "version": 1
+    },
+    "wp_image_description_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/color-management/color-management-v1.xml",
+      "version": 2
+    },
+    "wp_linux_drm_syncobj_manager_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/linux-drm-syncobj/linux-drm-syncobj-v1.xml",
+      "version": 1
+    },
+    "wp_linux_drm_syncobj_surface_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/linux-drm-syncobj/linux-drm-syncobj-v1.xml",
+      "version": 1
+    },
+    "wp_linux_drm_syncobj_timeline_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/linux-drm-syncobj/linux-drm-syncobj-v1.xml",
+      "version": 1
+    },
+    "wp_pointer_warp_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/pointer-warp/pointer-warp-v1.xml",
+      "version": 1
+    },
+    "wp_presentation": {
+      "package": "wayland-protocols",
+      "source": "stable/presentation-time/presentation-time.xml",
+      "version": 2
+    },
+    "wp_presentation_feedback": {
+      "package": "wayland-protocols",
+      "source": "stable/presentation-time/presentation-time.xml",
+      "version": 2
+    },
+    "wp_security_context_manager_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/security-context/security-context-v1.xml",
+      "version": 1
+    },
+    "wp_security_context_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/security-context/security-context-v1.xml",
+      "version": 1
+    },
+    "wp_single_pixel_buffer_manager_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/single-pixel-buffer/single-pixel-buffer-v1.xml",
+      "version": 1
+    },
+    "wp_tearing_control_manager_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/tearing-control/tearing-control-v1.xml",
+      "version": 1
+    },
+    "wp_tearing_control_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/tearing-control/tearing-control-v1.xml",
+      "version": 1
+    },
+    "wp_viewport": {
+      "package": "wayland-protocols",
+      "source": "stable/viewporter/viewporter.xml",
+      "version": 1
+    },
+    "wp_viewporter": {
+      "package": "wayland-protocols",
+      "source": "stable/viewporter/viewporter.xml",
+      "version": 1
+    },
+    "xdg_activation_token_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/xdg-activation/xdg-activation-v1.xml",
+      "version": 1
+    },
+    "xdg_activation_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/xdg-activation/xdg-activation-v1.xml",
+      "version": 1
+    },
+    "xdg_dialog_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/xdg-dialog/xdg-dialog-v1.xml",
+      "version": 1
+    },
+    "xdg_popup": {
+      "package": "wayland-protocols",
+      "source": "stable/xdg-shell/xdg-shell.xml",
+      "version": 7
+    },
+    "xdg_positioner": {
+      "package": "wayland-protocols",
+      "source": "stable/xdg-shell/xdg-shell.xml",
+      "version": 7
+    },
+    "xdg_shell": {
+      "package": "wayland-protocols",
+      "source": "unstable/xdg-shell/xdg-shell-unstable-v5.xml",
+      "version": 1
+    },
+    "xdg_surface": {
+      "package": "wayland-protocols",
+      "source": "stable/xdg-shell/xdg-shell.xml",
+      "version": 7
+    },
+    "xdg_system_bell_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/xdg-system-bell/xdg-system-bell-v1.xml",
+      "version": 1
+    },
+    "xdg_toplevel": {
+      "package": "wayland-protocols",
+      "source": "stable/xdg-shell/xdg-shell.xml",
+      "version": 7
+    },
+    "xdg_toplevel_drag_manager_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/xdg-toplevel-drag/xdg-toplevel-drag-v1.xml",
+      "version": 1
+    },
+    "xdg_toplevel_drag_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/xdg-toplevel-drag/xdg-toplevel-drag-v1.xml",
+      "version": 1
+    },
+    "xdg_toplevel_icon_manager_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/xdg-toplevel-icon/xdg-toplevel-icon-v1.xml",
+      "version": 1
+    },
+    "xdg_toplevel_icon_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/xdg-toplevel-icon/xdg-toplevel-icon-v1.xml",
+      "version": 1
+    },
+    "xdg_toplevel_tag_manager_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/xdg-toplevel-tag/xdg-toplevel-tag-v1.xml",
+      "version": 1
+    },
+    "xdg_wm_base": {
+      "package": "wayland-protocols",
+      "source": "stable/xdg-shell/xdg-shell.xml",
+      "version": 7
+    },
+    "xdg_wm_dialog_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/xdg-dialog/xdg-dialog-v1.xml",
+      "version": 1
+    },
+    "xwayland_shell_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/xwayland-shell/xwayland-shell-v1.xml",
+      "version": 1
+    },
+    "xwayland_surface_v1": {
+      "package": "wayland-protocols",
+      "source": "staging/xwayland-shell/xwayland-shell-v1.xml",
+      "version": 1
+    },
+    "zwlr_data_control_device_v1": {
+      "package": "wlroots",
+      "source": "protocol/wlr-data-control-unstable-v1.xml",
+      "version": 2
+    },
+    "zwlr_data_control_manager_v1": {
+      "package": "wlroots",
+      "source": "protocol/wlr-data-control-unstable-v1.xml",
+      "version": 2
+    },
+    "zwlr_data_control_offer_v1": {
+      "package": "wlroots",
+      "source": "protocol/wlr-data-control-unstable-v1.xml",
+      "version": 1
+    },
+    "zwlr_data_control_source_v1": {
+      "package": "wlroots",
+      "source": "protocol/wlr-data-control-unstable-v1.xml",
+      "version": 1
+    },
+    "zwlr_export_dmabuf_frame_v1": {
+      "package": "wlroots",
+      "source": "protocol/wlr-export-dmabuf-unstable-v1.xml",
+      "version": 1
+    },
+    "zwlr_export_dmabuf_manager_v1": {
+      "package": "wlroots",
+      "source": "protocol/wlr-export-dmabuf-unstable-v1.xml",
+      "version": 1
+    },
+    "zwlr_foreign_toplevel_handle_v1": {
+      "package": "wlroots",
+      "source": "protocol/wlr-foreign-toplevel-management-unstable-v1.xml",
+      "version": 3
+    },
+    "zwlr_foreign_toplevel_manager_v1": {
+      "package": "wlroots",
+      "source": "protocol/wlr-foreign-toplevel-management-unstable-v1.xml",
+      "version": 3
+    },
+    "zwlr_gamma_control_manager_v1": {
+      "package": "wlroots",
+      "source": "protocol/wlr-gamma-control-unstable-v1.xml",
+      "version": 1
+    },
+    "zwlr_gamma_control_v1": {
+      "package": "wlroots",
+      "source": "protocol/wlr-gamma-control-unstable-v1.xml",
+      "version": 1
+    },
+    "zwlr_layer_shell_v1": {
+      "package": "wlroots",
+      "source": "protocol/wlr-layer-shell-unstable-v1.xml",
+      "version": 5
+    },
+    "zwlr_layer_surface_v1": {
+      "package": "wlroots",
+      "source": "protocol/wlr-layer-shell-unstable-v1.xml",
+      "version": 5
+    },
+    "zwlr_output_configuration_head_v1": {
+      "package": "wlroots",
+      "source": "protocol/wlr-output-management-unstable-v1.xml",
+      "version": 4
+    },
+    "zwlr_output_configuration_v1": {
+      "package": "wlroots",
+      "source": "protocol/wlr-output-management-unstable-v1.xml",
+      "version": 4
+    },
+    "zwlr_output_head_v1": {
+      "package": "wlroots",
+      "source": "protocol/wlr-output-management-unstable-v1.xml",
+      "version": 4
+    },
+    "zwlr_output_manager_v1": {
+      "package": "wlroots",
+      "source": "protocol/wlr-output-management-unstable-v1.xml",
+      "version": 4
+    },
+    "zwlr_output_mode_v1": {
+      "package": "wlroots",
+      "source": "protocol/wlr-output-management-unstable-v1.xml",
+      "version": 3
+    },
+    "zwlr_output_power_manager_v1": {
+      "package": "wlroots",
+      "source": "protocol/wlr-output-power-management-unstable-v1.xml",
+      "version": 1
+    },
+    "zwlr_output_power_v1": {
+      "package": "wlroots",
+      "source": "protocol/wlr-output-power-management-unstable-v1.xml",
+      "version": 1
+    },
+    "zwlr_screencopy_frame_v1": {
+      "package": "wlroots",
+      "source": "protocol/wlr-screencopy-unstable-v1.xml",
+      "version": 3
+    },
+    "zwlr_screencopy_manager_v1": {
+      "package": "wlroots",
+      "source": "protocol/wlr-screencopy-unstable-v1.xml",
+      "version": 3
+    },
+    "zwlr_virtual_pointer_manager_v1": {
+      "package": "wlroots",
+      "source": "protocol/wlr-virtual-pointer-unstable-v1.xml",
+      "version": 2
+    },
+    "zwlr_virtual_pointer_v1": {
+      "package": "wlroots",
+      "source": "protocol/wlr-virtual-pointer-unstable-v1.xml",
+      "version": 2
+    },
+    "zwp_confined_pointer_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/pointer-constraints/pointer-constraints-unstable-v1.xml",
+      "version": 1
+    },
+    "zwp_fullscreen_shell_mode_feedback_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/fullscreen-shell/fullscreen-shell-unstable-v1.xml",
+      "version": 1
+    },
+    "zwp_fullscreen_shell_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/fullscreen-shell/fullscreen-shell-unstable-v1.xml",
+      "version": 1
+    },
+    "zwp_idle_inhibit_manager_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/idle-inhibit/idle-inhibit-unstable-v1.xml",
+      "version": 1
+    },
+    "zwp_idle_inhibitor_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/idle-inhibit/idle-inhibit-unstable-v1.xml",
+      "version": 1
+    },
+    "zwp_input_method_context_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/input-method/input-method-unstable-v1.xml",
+      "version": 1
+    },
+    "zwp_input_method_keyboard_grab_v2": {
+      "package": "wlroots",
+      "source": "protocol/input-method-unstable-v2.xml",
+      "version": 1
+    },
+    "zwp_input_method_manager_v2": {
+      "package": "wlroots",
+      "source": "protocol/input-method-unstable-v2.xml",
+      "version": 1
+    },
+    "zwp_input_method_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/input-method/input-method-unstable-v1.xml",
+      "version": 1
+    },
+    "zwp_input_method_v2": {
+      "package": "wlroots",
+      "source": "protocol/input-method-unstable-v2.xml",
+      "version": 1
+    },
+    "zwp_input_panel_surface_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/input-method/input-method-unstable-v1.xml",
+      "version": 1
+    },
+    "zwp_input_panel_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/input-method/input-method-unstable-v1.xml",
+      "version": 1
+    },
+    "zwp_input_popup_surface_v2": {
+      "package": "wlroots",
+      "source": "protocol/input-method-unstable-v2.xml",
+      "version": 1
+    },
+    "zwp_input_timestamps_manager_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/input-timestamps/input-timestamps-unstable-v1.xml",
+      "version": 1
+    },
+    "zwp_input_timestamps_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/input-timestamps/input-timestamps-unstable-v1.xml",
+      "version": 1
+    },
+    "zwp_keyboard_shortcuts_inhibit_manager_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/keyboard-shortcuts-inhibit/keyboard-shortcuts-inhibit-unstable-v1.xml",
+      "version": 1
+    },
+    "zwp_keyboard_shortcuts_inhibitor_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/keyboard-shortcuts-inhibit/keyboard-shortcuts-inhibit-unstable-v1.xml",
+      "version": 1
+    },
+    "zwp_linux_buffer_params_v1": {
+      "package": "wayland-protocols",
+      "source": "stable/linux-dmabuf/linux-dmabuf-v1.xml",
+      "version": 5
+    },
+    "zwp_linux_buffer_release_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/linux-explicit-synchronization/linux-explicit-synchronization-unstable-v1.xml",
+      "version": 1
+    },
+    "zwp_linux_dmabuf_feedback_v1": {
+      "package": "wayland-protocols",
+      "source": "stable/linux-dmabuf/linux-dmabuf-v1.xml",
+      "version": 5
+    },
+    "zwp_linux_dmabuf_v1": {
+      "package": "wayland-protocols",
+      "source": "stable/linux-dmabuf/linux-dmabuf-v1.xml",
+      "version": 5
+    },
+    "zwp_linux_explicit_synchronization_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/linux-explicit-synchronization/linux-explicit-synchronization-unstable-v1.xml",
+      "version": 2
+    },
+    "zwp_linux_surface_synchronization_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/linux-explicit-synchronization/linux-explicit-synchronization-unstable-v1.xml",
+      "version": 2
+    },
+    "zwp_locked_pointer_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/pointer-constraints/pointer-constraints-unstable-v1.xml",
+      "version": 1
+    },
+    "zwp_pointer_constraints_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/pointer-constraints/pointer-constraints-unstable-v1.xml",
+      "version": 1
+    },
+    "zwp_pointer_gesture_hold_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/pointer-gestures/pointer-gestures-unstable-v1.xml",
+      "version": 3
+    },
+    "zwp_pointer_gesture_pinch_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/pointer-gestures/pointer-gestures-unstable-v1.xml",
+      "version": 2
+    },
+    "zwp_pointer_gesture_swipe_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/pointer-gestures/pointer-gestures-unstable-v1.xml",
+      "version": 2
+    },
+    "zwp_pointer_gestures_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/pointer-gestures/pointer-gestures-unstable-v1.xml",
+      "version": 3
+    },
+    "zwp_primary_selection_device_manager_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/primary-selection/primary-selection-unstable-v1.xml",
+      "version": 1
+    },
+    "zwp_primary_selection_device_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/primary-selection/primary-selection-unstable-v1.xml",
+      "version": 1
+    },
+    "zwp_primary_selection_offer_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/primary-selection/primary-selection-unstable-v1.xml",
+      "version": 1
+    },
+    "zwp_primary_selection_source_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/primary-selection/primary-selection-unstable-v1.xml",
+      "version": 1
+    },
+    "zwp_relative_pointer_manager_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/relative-pointer/relative-pointer-unstable-v1.xml",
+      "version": 1
+    },
+    "zwp_relative_pointer_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/relative-pointer/relative-pointer-unstable-v1.xml",
+      "version": 1
+    },
+    "zwp_tablet_manager_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/tablet/tablet-unstable-v1.xml",
+      "version": 1
+    },
+    "zwp_tablet_manager_v2": {
+      "package": "wayland-protocols",
+      "source": "stable/tablet/tablet-v2.xml",
+      "version": 2
+    },
+    "zwp_tablet_pad_dial_v2": {
+      "package": "wayland-protocols",
+      "source": "stable/tablet/tablet-v2.xml",
+      "version": 2
+    },
+    "zwp_tablet_pad_group_v2": {
+      "package": "wayland-protocols",
+      "source": "stable/tablet/tablet-v2.xml",
+      "version": 2
+    },
+    "zwp_tablet_pad_ring_v2": {
+      "package": "wayland-protocols",
+      "source": "stable/tablet/tablet-v2.xml",
+      "version": 2
+    },
+    "zwp_tablet_pad_strip_v2": {
+      "package": "wayland-protocols",
+      "source": "stable/tablet/tablet-v2.xml",
+      "version": 2
+    },
+    "zwp_tablet_pad_v2": {
+      "package": "wayland-protocols",
+      "source": "stable/tablet/tablet-v2.xml",
+      "version": 2
+    },
+    "zwp_tablet_seat_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/tablet/tablet-unstable-v1.xml",
+      "version": 1
+    },
+    "zwp_tablet_seat_v2": {
+      "package": "wayland-protocols",
+      "source": "stable/tablet/tablet-v2.xml",
+      "version": 2
+    },
+    "zwp_tablet_tool_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/tablet/tablet-unstable-v1.xml",
+      "version": 1
+    },
+    "zwp_tablet_tool_v2": {
+      "package": "wayland-protocols",
+      "source": "stable/tablet/tablet-v2.xml",
+      "version": 2
+    },
+    "zwp_tablet_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/tablet/tablet-unstable-v1.xml",
+      "version": 1
+    },
+    "zwp_tablet_v2": {
+      "package": "wayland-protocols",
+      "source": "stable/tablet/tablet-v2.xml",
+      "version": 2
+    },
+    "zwp_text_input_manager_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/text-input/text-input-unstable-v1.xml",
+      "version": 1
+    },
+    "zwp_text_input_manager_v3": {
+      "package": "wayland-protocols",
+      "source": "unstable/text-input/text-input-unstable-v3.xml",
+      "version": 1
+    },
+    "zwp_text_input_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/text-input/text-input-unstable-v1.xml",
+      "version": 1
+    },
+    "zwp_text_input_v3": {
+      "package": "wayland-protocols",
+      "source": "unstable/text-input/text-input-unstable-v3.xml",
+      "version": 1
+    },
+    "zwp_virtual_keyboard_manager_v1": {
+      "package": "wlroots",
+      "source": "protocol/virtual-keyboard-unstable-v1.xml",
+      "version": 1
+    },
+    "zwp_virtual_keyboard_v1": {
+      "package": "wlroots",
+      "source": "protocol/virtual-keyboard-unstable-v1.xml",
+      "version": 1
+    },
+    "zwp_xwayland_keyboard_grab_manager_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/xwayland-keyboard-grab/xwayland-keyboard-grab-unstable-v1.xml",
+      "version": 1
+    },
+    "zwp_xwayland_keyboard_grab_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/xwayland-keyboard-grab/xwayland-keyboard-grab-unstable-v1.xml",
+      "version": 1
+    },
+    "zxdg_decoration_manager_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/xdg-decoration/xdg-decoration-unstable-v1.xml",
+      "version": 1
+    },
+    "zxdg_exported_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/xdg-foreign/xdg-foreign-unstable-v1.xml",
+      "version": 1
+    },
+    "zxdg_exported_v2": {
+      "package": "wayland-protocols",
+      "source": "unstable/xdg-foreign/xdg-foreign-unstable-v2.xml",
+      "version": 1
+    },
+    "zxdg_exporter_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/xdg-foreign/xdg-foreign-unstable-v1.xml",
+      "version": 1
+    },
+    "zxdg_exporter_v2": {
+      "package": "wayland-protocols",
+      "source": "unstable/xdg-foreign/xdg-foreign-unstable-v2.xml",
+      "version": 1
+    },
+    "zxdg_imported_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/xdg-foreign/xdg-foreign-unstable-v1.xml",
+      "version": 1
+    },
+    "zxdg_imported_v2": {
+      "package": "wayland-protocols",
+      "source": "unstable/xdg-foreign/xdg-foreign-unstable-v2.xml",
+      "version": 1
+    },
+    "zxdg_importer_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/xdg-foreign/xdg-foreign-unstable-v1.xml",
+      "version": 1
+    },
+    "zxdg_importer_v2": {
+      "package": "wayland-protocols",
+      "source": "unstable/xdg-foreign/xdg-foreign-unstable-v2.xml",
+      "version": 1
+    },
+    "zxdg_output_manager_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/xdg-output/xdg-output-unstable-v1.xml",
+      "version": 3
+    },
+    "zxdg_output_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/xdg-output/xdg-output-unstable-v1.xml",
+      "version": 3
+    },
+    "zxdg_popup_v6": {
+      "package": "wayland-protocols",
+      "source": "unstable/xdg-shell/xdg-shell-unstable-v6.xml",
+      "version": 1
+    },
+    "zxdg_positioner_v6": {
+      "package": "wayland-protocols",
+      "source": "unstable/xdg-shell/xdg-shell-unstable-v6.xml",
+      "version": 1
+    },
+    "zxdg_shell_v6": {
+      "package": "wayland-protocols",
+      "source": "unstable/xdg-shell/xdg-shell-unstable-v6.xml",
+      "version": 1
+    },
+    "zxdg_surface_v6": {
+      "package": "wayland-protocols",
+      "source": "unstable/xdg-shell/xdg-shell-unstable-v6.xml",
+      "version": 1
+    },
+    "zxdg_toplevel_decoration_v1": {
+      "package": "wayland-protocols",
+      "source": "unstable/xdg-decoration/xdg-decoration-unstable-v1.xml",
+      "version": 1
+    },
+    "zxdg_toplevel_v6": {
+      "package": "wayland-protocols",
+      "source": "unstable/xdg-shell/xdg-shell-unstable-v6.xml",
+      "version": 1
+    }
+  }
+}

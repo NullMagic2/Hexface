@@ -1585,7 +1585,7 @@
     },
     "apps/hexface/Cargo.toml": {
       "path": "apps/hexface/Cargo.toml",
-      "sha256": "7ddff351cab2661b61c20c41f558f93f9eb5c4ae6804daf1e1a692915aac69b1",
+      "sha256": "317198a390ce9e2830522c4c3c66bbaa5b204fac061cdbbf99681923426ecddd",
       "anchors": [
         {
           "text": "name = \"hex-desktop\"",
@@ -5766,7 +5766,7 @@
     },
     "tools/build_hexface.py": {
       "path": "tools/build_hexface.py",
-      "sha256": "8cdfaba57329fc4a1263dcf5715b6c80f7dc85a63bea429fc87d0465d49c2f17",
+      "sha256": "ad5721253484b7daee410416be3a673136557a5d1f2a3821bd7824e3d7def666",
       "anchors": [
         {
           "text": "def prepare_sdk_cache",
@@ -5964,7 +5964,7 @@
     },
     "apps/hexface/tests/hex_desktop_wayland_platform.rs": {
       "path": "apps/hexface/tests/hex_desktop_wayland_platform.rs",
-      "sha256": "d400d161543ae957c2e2126c24b6e0eaac9e45242dac64f3521d3403fd3aa888",
+      "sha256": "2bfdb19fadb015d7b2ff19520cf16accd9abad14f2f5072e69860170ea383f9e",
       "anchors": [
         {
           "text": "fn version_one_migrates_to_auto",
@@ -5978,19 +5978,19 @@
     },
     "hex-desktop/wayland_session.rs": {
       "path": "hex-desktop/wayland_session.rs",
-      "sha256": "47937643bd24018d40e13a54834d91ca6724222815404057189b708ff4a5beb5",
+      "sha256": "1cf7c4a7622d8c80bc25ddfa5086db1dbad832531696eab2c87bb81e11285df3",
       "anchors": [
         {
           "text": "pub fn login(",
-          "line": 218
+          "line": 217
         },
         {
           "text": "fn supervise(",
-          "line": 273
+          "line": 272
         },
         {
           "text": "fn admit(",
-          "line": 67
+          "line": 74
         }
       ]
     },

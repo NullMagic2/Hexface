@@ -53,10 +53,17 @@ bar {
     tray_output none
 }
 ";
+#[path = "../hexface-platform/protocols.rs"]
+pub mod protocols;
+
 pub fn capabilities() -> Value {
     json!({"implemented":cfg!(target_os="linux"),"available":null,
         "platform":"wayland","compositor":"external","dedicated_compositor":SWAY,
-        "requires":["wl_compositor v4","wl_shm ARGB8888","zwlr_layer_shell_v1 v4","xdg_wm_base","wl_seat","wl_data_device_manager v3"],
+        "requires":protocols::REQUIRED.iter().map(|&(name, min)| match name {
+            "wl_shm" => "wl_shm ARGB8888".into(),
+            _ if min == 1 => name.to_owned(),
+            _ => format!("{name} v{min}"),
+        }).collect::<Vec<_>>(),
         "xwayland":{"required":false,"enabled_by_login":false,"bridge_qualified":false},
         "x11_session_manager":false,"panel_plugins":false,"managed_power_indicator":true,
         "optional":["foreign-toplevel","ext-workspace","fractional-scale","color-management"]})
@@ -65,17 +72,9 @@ pub fn capabilities() -> Value {
 /// Reject background-only compositors for managed interactive sessions. Seats can
 /// acquire a pointer or keyboard after startup, including in virtual sessions.
 pub(super) fn admit(client: &Client) -> Result<()> {
-    if !client
-        .globals()
-        .iter()
-        .any(|g| g.interface == "zwlr_layer_shell_v1" && g.version >= 4)
-        || !client.popup_supported()
-        || !client.data_supported()
-    {
-        return Err(
-            "Managed Wayland needs layer-shell v4, an xdg popup seat and native data devices"
-                .into(),
-        );
+    let missing = protocols::blockers(client);
+    if !missing.is_empty() {
+        return Err(format!("Managed Wayland unavailable · {}", missing.join(", ")).into());
     }
     Ok(())
 }

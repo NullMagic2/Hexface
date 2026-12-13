@@ -1,0 +1,2410 @@
+{
+  "schema_version": 1,
+  "hextk_version": "0.5.0",
+  "hextk_git_head": "01a02d4ae0ebed9f44dfbe9918bf593cb1c1e4d1",
+  "review_date": "2026-12-13",
+  "desktop_name": "hexface-platform",
+  "scope": "U08 tracks native Wayland, continued X11 support, optional XWayland and 23 additional panel plugins.",
+  "baseline": [
+    {
+      "id": "wayland",
+      "version": "1.24.0",
+      "archive_sha256": "c6d416e207d4d80d2577c316ce1554062b37f6e8776f81f25fb4f5a3515590f7",
+      "archive": "reference/downloads/wayland_1.24.0.orig.tar.gz",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/w/wayland/wayland_1.24.0.orig.tar.gz",
+      "directory": "wayland-1.24.0",
+      "root": "reference/upstream/wayland-1.24.0"
+    },
+    {
+      "id": "wayland-protocols",
+      "version": "1.47",
+      "archive_sha256": "5fd4349bcbc9bab9a46f8cf77d1f434296a7a052c87440a094f63fcf62a58e20",
+      "archive": "reference/downloads/wayland-protocols_1.47.orig.tar.xz",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/w/wayland-protocols/wayland-protocols_1.47.orig.tar.xz",
+      "directory": "wayland-protocols-1.47",
+      "root": "reference/upstream/wayland-protocols-1.47"
+    },
+    {
+      "id": "xorg-server",
+      "version": "21.1.22",
+      "archive_sha256": "f8e4f677b313642d9e175b7c69a8aa5453b85636166407232e8b55870c700fa0",
+      "archive": "reference/downloads/xorg-server_21.1.22.orig.tar.gz",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/x/xorg-server/xorg-server_21.1.22.orig.tar.gz",
+      "directory": "xorg-server-21.1.22",
+      "root": "reference/upstream/xorg-server-21.1.22"
+    },
+    {
+      "id": "xwayland",
+      "version": "24.1.10",
+      "archive_sha256": "459762be8ea046c94386687d77a87add6073868bee14f02913eafebb945b7aa0",
+      "archive": "reference/downloads/xwayland_24.1.10.orig.tar.xz",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/x/xwayland/xwayland_24.1.10.orig.tar.xz",
+      "directory": "xwayland-24.1.10",
+      "root": "reference/upstream/xwayland-24.1.10"
+    },
+    {
+      "id": "sway",
+      "version": "1.11",
+      "archive_sha256": "034ec4519326d6af5275814700dde46e852c5174614109affe4c86b2fbee062a",
+      "archive": "reference/downloads/sway_1.11.orig.tar.gz",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/s/sway/sway_1.11.orig.tar.gz",
+      "directory": "sway-1.11",
+      "root": "reference/upstream/sway-1.11"
+    },
+    {
+      "id": "wlroots",
+      "version": "0.19.2",
+      "archive_sha256": "804bd3eab10f03556628c4e977351b0b1b17bc34084342dfaff5086c54ce1fa0",
+      "archive": "reference/downloads/wlroots_0.19.2.orig.tar.bz2",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/w/wlroots/wlroots_0.19.2.orig.tar.bz2",
+      "directory": "wlroots-0.19.2",
+      "root": "reference/upstream/wlroots-0.19.2"
+    },
+    {
+      "id": "xfce4-battery-plugin",
+      "version": "1.1.5",
+      "archive_sha256": "752233bfb320ee1e26104a656cbb868299f562733063e2b9a18f0966585ce213",
+      "archive": "reference/downloads/xfce4-battery-plugin_1.1.5.orig.tar.bz2",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-battery-plugin/xfce4-battery-plugin_1.1.5.orig.tar.bz2",
+      "directory": "xfce4-battery-plugin-1.1.5",
+      "root": "reference/upstream/xfce4-battery-plugin-1.1.5"
+    },
+    {
+      "id": "xfce4-clipman-plugin",
+      "version": "1.6.6",
+      "archive_sha256": "08ad475b006f878df5dd20d83c98edc33ed21e69b414d0e5ff6d4accd64d7120",
+      "archive": "reference/downloads/xfce4-clipman-plugin_1.6.6.orig.tar.bz2",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-clipman-plugin/xfce4-clipman-plugin_1.6.6.orig.tar.bz2",
+      "directory": "xfce4-clipman-plugin-1.6.6",
+      "root": "reference/upstream/xfce4-clipman-plugin-1.6.6"
+    },
+    {
+      "id": "xfce4-cpufreq-plugin",
+      "version": "1.2.8",
+      "archive_sha256": "07e458d9f4725e572001fb7eb66b9e931792311146e0f75ad5d87b9ae19573e9",
+      "archive": "reference/downloads/xfce4-cpufreq-plugin_1.2.8.orig.tar.bz2",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-cpufreq-plugin/xfce4-cpufreq-plugin_1.2.8.orig.tar.bz2",
+      "directory": "xfce4-cpufreq-plugin-1.2.8",
+      "root": "reference/upstream/xfce4-cpufreq-plugin-1.2.8"
+    },
+    {
+      "id": "xfce4-cpugraph-plugin",
+      "version": "1.2.10",
+      "archive_sha256": "37792dd052691712195658169b95fb6583f924485ce7a467b33d01e08775d915",
+      "archive": "reference/downloads/xfce4-cpugraph-plugin_1.2.10.orig.tar.bz2",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-cpugraph-plugin/xfce4-cpugraph-plugin_1.2.10.orig.tar.bz2",
+      "directory": "xfce4-cpugraph-plugin-1.2.10",
+      "root": "reference/upstream/xfce4-cpugraph-plugin-1.2.10"
+    },
+    {
+      "id": "xfce4-dict",
+      "version": "0.8.8",
+      "archive_sha256": "0d0cb079d276d82c174a52c94ee4df12df490a525befc44650e261f8e5eae916",
+      "archive": "reference/downloads/xfce4-dict_0.8.8.orig.tar.bz2",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-dict/xfce4-dict_0.8.8.orig.tar.bz2",
+      "directory": "xfce4-dict-0.8.8",
+      "root": "reference/upstream/xfce4-dict-0.8.8"
+    },
+    {
+      "id": "xfce4-diskperf-plugin",
+      "version": "2.7.0",
+      "archive_sha256": "5909a65341a6af4d7ff3c7bb87aeac91c763f69b43ae9dc4a10668ac226fecc9",
+      "archive": "reference/downloads/xfce4-diskperf-plugin_2.7.0.orig.tar.bz2",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-diskperf-plugin/xfce4-diskperf-plugin_2.7.0.orig.tar.bz2",
+      "directory": "xfce4-diskperf-plugin-2.7.0",
+      "root": "reference/upstream/xfce4-diskperf-plugin-2.7.0"
+    },
+    {
+      "id": "xfce4-fsguard-plugin",
+      "version": "1.1.3",
+      "archive_sha256": "84ef8bb4752292d64c0ef101badf7b14448790bfa0a85de644dbfa22986ec258",
+      "archive": "reference/downloads/xfce4-fsguard-plugin_1.1.3.orig.tar.bz2",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-fsguard-plugin/xfce4-fsguard-plugin_1.1.3.orig.tar.bz2",
+      "directory": "xfce4-fsguard-plugin-1.1.3",
+      "root": "reference/upstream/xfce4-fsguard-plugin-1.1.3"
+    },
+    {
+      "id": "xfce4-genmon-plugin",
+      "version": "4.3.0",
+      "archive_sha256": "077197911d84e5ba22e7bb895ce6c038dbbd8e8e0067ed6f4e48502b7167a282",
+      "archive": "reference/downloads/xfce4-genmon-plugin_4.3.0.orig.tar.xz",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-genmon-plugin/xfce4-genmon-plugin_4.3.0.orig.tar.xz",
+      "directory": "xfce4-genmon-plugin-4.3.0",
+      "root": "reference/upstream/xfce4-genmon-plugin-4.3.0"
+    },
+    {
+      "id": "xfce4-mailwatch-plugin",
+      "version": "1.3.1",
+      "archive_sha256": "054964e9fe4ca668486400991ce1ea01d07aac7ba235f4b14d4a8f7d9800046a",
+      "archive": "reference/downloads/xfce4-mailwatch-plugin_1.3.1.orig.tar.bz2",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-mailwatch-plugin/xfce4-mailwatch-plugin_1.3.1.orig.tar.bz2",
+      "directory": "xfce4-mailwatch-plugin-1.3.1",
+      "root": "reference/upstream/xfce4-mailwatch-plugin-1.3.1"
+    },
+    {
+      "id": "xfce4-netload-plugin",
+      "version": "1.5.0",
+      "archive_sha256": "a868be8f73e8396c2d61903d46646993c5130d16ded71ddb5da9088abf7cb7ba",
+      "archive": "reference/downloads/xfce4-netload-plugin_1.5.0.orig.tar.xz",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-netload-plugin/xfce4-netload-plugin_1.5.0.orig.tar.xz",
+      "directory": "xfce4-netload-plugin-1.5.0",
+      "root": "reference/upstream/xfce4-netload-plugin-1.5.0"
+    },
+    {
+      "id": "xfce4-notes-plugin",
+      "version": "1.11.1",
+      "archive_sha256": "ef410999c9dafc5cf13fdcfd62ae49728508c0d37510f006971d5291061524aa",
+      "archive": "reference/downloads/xfce4-notes-plugin_1.11.1.orig.tar.bz2",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-notes-plugin/xfce4-notes-plugin_1.11.1.orig.tar.bz2",
+      "directory": "xfce4-notes-plugin-1.11.1",
+      "root": "reference/upstream/xfce4-notes-plugin-1.11.1"
+    },
+    {
+      "id": "xfce4-places-plugin",
+      "version": "1.8.3",
+      "archive_sha256": "f11d0e6d03f22ab02c2e6b507d365b5a918532e8819e50647ee1860eca60c743",
+      "archive": "reference/downloads/xfce4-places-plugin_1.8.3.orig.tar.bz2",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-places-plugin/xfce4-places-plugin_1.8.3.orig.tar.bz2",
+      "directory": "xfce4-places-plugin-1.8.3",
+      "root": "reference/upstream/xfce4-places-plugin-1.8.3"
+    },
+    {
+      "id": "xfce4-pulseaudio-plugin",
+      "version": "0.5.1",
+      "archive_sha256": "8e1f3a505f37aa3bc2816a58bec5f9555366f1c476f10eab59fd0e6581d08c47",
+      "archive": "reference/downloads/xfce4-pulseaudio-plugin_0.5.1.orig.tar.xz",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-pulseaudio-plugin/xfce4-pulseaudio-plugin_0.5.1.orig.tar.xz",
+      "directory": "xfce4-pulseaudio-plugin-0.5.1",
+      "root": "reference/upstream/xfce4-pulseaudio-plugin-0.5.1"
+    },
+    {
+      "id": "xfce4-screenshooter",
+      "version": "1.11.1",
+      "archive_sha256": "d94c4a37ac9b26f6d73214bdc254624a4ede4e111bee8d34e689f8f04c37d34d",
+      "archive": "reference/downloads/xfce4-screenshooter_1.11.1.orig.tar.bz2",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-screenshooter/xfce4-screenshooter_1.11.1.orig.tar.bz2",
+      "directory": "xfce4-screenshooter-1.11.1",
+      "root": "reference/upstream/xfce4-screenshooter-1.11.1"
+    },
+    {
+      "id": "xfce4-sensors-plugin",
+      "version": "1.4.4",
+      "archive_sha256": "6c1605a738e5df40e084d08ac93f962cd445093396de1e9bfadc7ab4588c36b6",
+      "archive": "reference/downloads/xfce4-sensors-plugin_1.4.4.orig.tar.bz2",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-sensors-plugin/xfce4-sensors-plugin_1.4.4.orig.tar.bz2",
+      "directory": "xfce4-sensors-plugin-1.4.4",
+      "root": "reference/upstream/xfce4-sensors-plugin-1.4.4"
+    },
+    {
+      "id": "xfce4-smartbookmark-plugin",
+      "version": "0.5.2",
+      "archive_sha256": "2a279e2f5a54518684e62ad1f3cd8ef950826505b39725f1b5d8f0c43031cdd3",
+      "archive": "reference/downloads/xfce4-smartbookmark-plugin_0.5.2.orig.tar.bz2",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-smartbookmark-plugin/xfce4-smartbookmark-plugin_0.5.2.orig.tar.bz2",
+      "directory": "xfce4-smartbookmark-plugin-0.5.2",
+      "root": "reference/upstream/xfce4-smartbookmark-plugin-0.5.2"
+    },
+    {
+      "id": "xfce4-systemload-plugin",
+      "version": "1.3.2",
+      "archive_sha256": "bb303fc3020e053ad1fa0b8fcbf0d7681c5563bb8f649357d6a95a577802b072",
+      "archive": "reference/downloads/xfce4-systemload-plugin_1.3.2.orig.tar.bz2",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-systemload-plugin/xfce4-systemload-plugin_1.3.2.orig.tar.bz2",
+      "directory": "xfce4-systemload-plugin-1.3.2",
+      "root": "reference/upstream/xfce4-systemload-plugin-1.3.2"
+    },
+    {
+      "id": "xfce4-timer-plugin",
+      "version": "1.7.3",
+      "archive_sha256": "acf4c861af88608b9e802a76a4b05846bd30189e0085e826680cc179b6df4cd3",
+      "archive": "reference/downloads/xfce4-timer-plugin_1.7.3.orig.tar.bz2",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-timer-plugin/xfce4-timer-plugin_1.7.3.orig.tar.bz2",
+      "directory": "xfce4-timer-plugin-1.7.3",
+      "root": "reference/upstream/xfce4-timer-plugin-1.7.3"
+    },
+    {
+      "id": "xfce4-verve-plugin",
+      "version": "2.0.3",
+      "archive_sha256": "e1bf121f1bf9cf2a199bf5c0f3aa802f503df9bea50724741e7a92fe6d9fe09e",
+      "archive": "reference/downloads/xfce4-verve-plugin_2.0.3.orig.tar.bz2",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-verve-plugin/xfce4-verve-plugin_2.0.3.orig.tar.bz2",
+      "directory": "xfce4-verve-plugin-2.0.3",
+      "root": "reference/upstream/xfce4-verve-plugin-2.0.3"
+    },
+    {
+      "id": "xfce4-wavelan-plugin",
+      "version": "0.6.3",
+      "archive_sha256": "61c0c2f56cb70872d403b770dd76349df9ff24c0dbe905ee1b4f913c34d8f72b",
+      "archive": "reference/downloads/xfce4-wavelan-plugin_0.6.3.orig.tar.bz2",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-wavelan-plugin/xfce4-wavelan-plugin_0.6.3.orig.tar.bz2",
+      "directory": "xfce4-wavelan-plugin-0.6.3",
+      "root": "reference/upstream/xfce4-wavelan-plugin-0.6.3"
+    },
+    {
+      "id": "xfce4-weather-plugin",
+      "version": "0.12.0",
+      "archive_sha256": "5dd90b032c06ef4b64b818023154ef9463a2c694a0290e57f3412296c7545ff6",
+      "archive": "reference/downloads/xfce4-weather-plugin_0.12.0.orig.tar.xz",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-weather-plugin/xfce4-weather-plugin_0.12.0.orig.tar.xz",
+      "directory": "xfce4-weather-plugin-0.12.0",
+      "root": "reference/upstream/xfce4-weather-plugin-0.12.0"
+    },
+    {
+      "id": "xfce4-whiskermenu-plugin",
+      "version": "2.10.1",
+      "archive_sha256": "8b5a777a5d9df1f1c39b109ba8b2d045cb2cc02c41a9a297aa00dcb2a4520530",
+      "archive": "reference/downloads/xfce4-whiskermenu-plugin_2.10.1.orig.tar.xz",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-whiskermenu-plugin/xfce4-whiskermenu-plugin_2.10.1.orig.tar.xz",
+      "directory": "xfce4-whiskermenu-plugin-2.10.1",
+      "root": "reference/upstream/xfce4-whiskermenu-plugin-2.10.1"
+    },
+    {
+      "id": "xfce4-xkb-plugin",
+      "version": "0.8.5",
+      "archive_sha256": "86ce4a194c47c506315cfded3a041067a72dedcb6d9cc2f9c99853203d332b19",
+      "archive": "reference/downloads/xfce4-xkb-plugin_0.8.5.orig.tar.bz2",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-xkb-plugin/xfce4-xkb-plugin_0.8.5.orig.tar.bz2",
+      "directory": "xfce4-xkb-plugin-0.8.5",
+      "root": "reference/upstream/xfce4-xkb-plugin-0.8.5"
+    }
+  ],
+  "evidence": {
+    "reference/upstream/xorg-server-21.1.22/hw/xfree86/common/xf86Init.c": {
+      "path": "reference/upstream/xorg-server-21.1.22/hw/xfree86/common/xf86Init.c",
+      "sha256": "26345a2fe0477ce0a4891ab6122bcc874024e457001f9d418b5dd2bbd597bcd8",
+      "anchors": [
+        {
+          "line": 287,
+          "text": "InitOutput(ScreenInfo * pScreenInfo, int argc, char **argv)"
+        }
+      ],
+      "package": "xorg-server",
+      "relative_path": "hw/xfree86/common/xf86Init.c",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/x/xorg-server/xorg-server_21.1.22.orig.tar.gz"
+    },
+    "reference/upstream/xwayland-24.1.10/hw/xwayland/xwayland.c": {
+      "path": "reference/upstream/xwayland-24.1.10/hw/xwayland/xwayland.c",
+      "sha256": "2744b3e499887c27bea614553ede1071742549bfa6268dcb05e93b9c720cba2c",
+      "anchors": [
+        {
+          "line": 411,
+          "text": "AddExtension(XWAYLAND_EXTENSION_NAME,"
+        }
+      ],
+      "package": "xwayland",
+      "relative_path": "hw/xwayland/xwayland.c",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/x/xwayland/xwayland_24.1.10.orig.tar.xz"
+    },
+    "reference/upstream/sway-1.11/sway/server.c": {
+      "path": "reference/upstream/sway-1.11/sway/server.c",
+      "sha256": "75b8f5bfd21a53fd359a8badc44eab7ab58c75db910eeac3e734bde189e12097",
+      "anchors": [
+        {
+          "line": 237,
+          "text": "server->wl_display = wl_display_create();"
+        },
+        {
+          "line": 514,
+          "text": "wlr_xwayland_create(server->wl_display, server->compositor,"
+        }
+      ],
+      "package": "sway",
+      "relative_path": "sway/server.c",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/s/sway/sway_1.11.orig.tar.gz"
+    },
+    "reference/upstream/wlroots-0.19.2/types/wlr_compositor.c": {
+      "path": "reference/upstream/wlroots-0.19.2/types/wlr_compositor.c",
+      "sha256": "e7961fbf06a87c1ff1d02ce50df5a599ca0d3a9f07d05fb7d71714ebcbaa9667",
+      "anchors": [
+        {
+          "line": 1373,
+          "text": "struct wlr_compositor *wlr_compositor_create(struct wl_display *display,"
+        }
+      ],
+      "package": "wlroots",
+      "relative_path": "types/wlr_compositor.c",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/w/wlroots/wlroots_0.19.2.orig.tar.bz2"
+    },
+    "reference/upstream/wlroots-0.19.2/protocol/wlr-layer-shell-unstable-v1.xml": {
+      "path": "reference/upstream/wlroots-0.19.2/protocol/wlr-layer-shell-unstable-v1.xml",
+      "sha256": "87e0b9c837aecd6977f76f3c47d73088b7159871f5d979dc1840f6cadb5e2ed8",
+      "anchors": [
+        {
+          "line": 28,
+          "text": "<interface name=\"zwlr_layer_shell_v1\" version=\"5\">"
+        }
+      ],
+      "package": "wlroots",
+      "relative_path": "protocol/wlr-layer-shell-unstable-v1.xml",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/w/wlroots/wlroots_0.19.2.orig.tar.bz2"
+    },
+    "reference/upstream/wayland-protocols-1.47/stable/xdg-shell/xdg-shell.xml": {
+      "path": "reference/upstream/wayland-protocols-1.47/stable/xdg-shell/xdg-shell.xml",
+      "sha256": "5084e76386f6c3959bee957a784c57de204be0de3f57533ce07b4be0617b171a",
+      "anchors": [
+        {
+          "line": 32,
+          "text": "<interface name=\"xdg_wm_base\" version=\"7\">"
+        }
+      ],
+      "package": "wayland-protocols",
+      "relative_path": "stable/xdg-shell/xdg-shell.xml",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/w/wayland-protocols/wayland-protocols_1.47.orig.tar.xz"
+    },
+    "reference/upstream/wayland-1.24.0/protocol/wayland.xml": {
+      "path": "reference/upstream/wayland-1.24.0/protocol/wayland.xml",
+      "sha256": "60abb5864546288a660f3d8af0c838fc87c85bb386582da23e52cb8476e9adbf",
+      "anchors": [
+        {
+          "line": 1889,
+          "text": "<interface name=\"wl_seat\" version=\"10\">"
+        },
+        {
+          "line": 193,
+          "text": "<interface name=\"wl_compositor\" version=\"6\">"
+        },
+        {
+          "line": 1030,
+          "text": "<interface name=\"wl_data_device_manager\" version=\"3\">"
+        }
+      ],
+      "package": "wayland",
+      "relative_path": "protocol/wayland.xml",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/w/wayland/wayland_1.24.0.orig.tar.gz"
+    },
+    "hexface-platform/main.rs": {
+      "path": "hexface-platform/main.rs",
+      "sha256": "1215b3172f95412bf4da414ab5f9a5ddafdb9f56ce6e346aef28821d0f681c0a",
+      "anchors": [
+        {
+          "line": 17,
+          "text": "fn wayland() -> Result<Value> {"
+        },
+        {
+          "line": 39,
+          "text": "fn x11(guest: bool) -> Result<Value> {"
+        },
+        {
+          "line": 108,
+          "text": "fn required_versions_match_sources() {"
+        }
+      ]
+    },
+    "hexface-platform/protocols.rs": {
+      "path": "hexface-platform/protocols.rs",
+      "sha256": "bb384974ee21bc2b8d7b4d819e42c7f0e1cb0dcc7386ed26f5ca2f656ff699f5",
+      "anchors": [
+        {
+          "line": 35,
+          "text": "pub fn blockers(client: &Client) -> Vec<String> {"
+        },
+        {
+          "line": 15,
+          "text": "pub fn versions(globals: &[Global]) -> BTreeMap<&str, u32> {"
+        }
+      ]
+    },
+    "hex-desktop/wayland_session.rs": {
+      "path": "hex-desktop/wayland_session.rs",
+      "sha256": "1cf7c4a7622d8c80bc25ddfa5086db1dbad832531696eab2c87bb81e11285df3",
+      "anchors": [
+        {
+          "line": 217,
+          "text": "pub fn login("
+        },
+        {
+          "line": 74,
+          "text": "pub(super) fn admit(client: &Client) -> Result<()> {"
+        },
+        {
+          "line": 272,
+          "text": "fn supervise("
+        }
+      ]
+    },
+    "hexface-platform/test_platform.py": {
+      "path": "hexface-platform/test_platform.py",
+      "sha256": "ba9aa6b1cc665ea7be705a784db5af1c1039fe8f724ba592c278272c5d607db5",
+      "anchors": [
+        {
+          "line": 40,
+          "text": "def local(root):"
+        },
+        {
+          "line": 68,
+          "text": "def wayland():"
+        }
+      ]
+    },
+    "apps/hexface/tests/fixtures/wayland_login.py": {
+      "path": "apps/hexface/tests/fixtures/wayland_login.py",
+      "sha256": "46e1864a4b961fe85a9388780277ea279b3168a45f0c4fbace4a267d859362c2",
+      "anchors": [
+        {
+          "line": 42,
+          "text": "def main():"
+        }
+      ]
+    },
+    "reference/upstream/wayland-protocols-1.47/stable/viewporter/viewporter.xml": {
+      "path": "reference/upstream/wayland-protocols-1.47/stable/viewporter/viewporter.xml",
+      "sha256": "dcb12279a03746301fe490aaed4b38a403485a925abfce2ccfceb644e104fe71",
+      "anchors": [
+        {
+          "line": 27,
+          "text": "<interface name=\"wp_viewporter\" version=\"1\">"
+        }
+      ],
+      "package": "wayland-protocols",
+      "relative_path": "stable/viewporter/viewporter.xml",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/w/wayland-protocols/wayland-protocols_1.47.orig.tar.xz"
+    },
+    "hexface-platform/catalog.py": {
+      "path": "hexface-platform/catalog.py",
+      "sha256": "60b743aab5d024e88884aebf4cb253068c65e5eb25ca52df09c3f7d49c084bf3",
+      "anchors": [
+        {
+          "line": 15,
+          "text": "def catalog():"
+        }
+      ]
+    },
+    "reference/upstream/xfce4-clipman-plugin-1.6.6/panel-plugin/xfce4-clipman-plugin.desktop.in": {
+      "path": "reference/upstream/xfce4-clipman-plugin-1.6.6/panel-plugin/xfce4-clipman-plugin.desktop.in",
+      "sha256": "c3a51e955e39f28a641bcb766292dbb5d7f9859cfc49de3a1fb9fda7c34f1ac8",
+      "anchors": [
+        {
+          "line": 7,
+          "text": "X-XFCE-Module=clipman"
+        }
+      ],
+      "package": "xfce4-clipman-plugin",
+      "relative_path": "panel-plugin/xfce4-clipman-plugin.desktop.in",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-clipman-plugin/xfce4-clipman-plugin_1.6.6.orig.tar.bz2"
+    },
+    "reference/upstream/xfce4-pulseaudio-plugin-0.5.1/panel-plugin/pulseaudio.desktop.in.in": {
+      "path": "reference/upstream/xfce4-pulseaudio-plugin-0.5.1/panel-plugin/pulseaudio.desktop.in.in",
+      "sha256": "30354f15fe461c8cabaedadf51b1e482f9701580737ac4856639d821223628f8",
+      "anchors": [
+        {
+          "line": 7,
+          "text": "X-XFCE-Module=pulseaudio-plugin"
+        }
+      ],
+      "package": "xfce4-pulseaudio-plugin",
+      "relative_path": "panel-plugin/pulseaudio.desktop.in.in",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-pulseaudio-plugin/xfce4-pulseaudio-plugin_0.5.1.orig.tar.xz"
+    },
+    "reference/upstream/xfce4-whiskermenu-plugin-2.10.1/panel-plugin/whiskermenu.desktop.in": {
+      "path": "reference/upstream/xfce4-whiskermenu-plugin-2.10.1/panel-plugin/whiskermenu.desktop.in",
+      "sha256": "75445ac64e0664e45cc4e6efcfe52a13f4fd090ffc2d0e0e279c02f217f5807b",
+      "anchors": [
+        {
+          "line": 7,
+          "text": "X-XFCE-Module=whiskermenu"
+        }
+      ],
+      "package": "xfce4-whiskermenu-plugin",
+      "relative_path": "panel-plugin/whiskermenu.desktop.in",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-whiskermenu-plugin/xfce4-whiskermenu-plugin_2.10.1.orig.tar.xz"
+    },
+    "hexface-platform/plugins.rs": {
+      "path": "hexface-platform/plugins.rs",
+      "sha256": "d00157d4a1a2dfb13796638487cebb01ba0c317b6377de3d3f495291f83f62ce",
+      "anchors": [
+        {
+          "line": 64,
+          "text": "pub fn scan(path: &Path, catalog: &Value) -> io::Result<Value> {"
+        },
+        {
+          "line": 10,
+          "text": "fn descriptor(text: &str) -> Option<&str> {"
+        },
+        {
+          "line": 108,
+          "text": "fn descriptor_identity() {"
+        }
+      ]
+    },
+    "hex-desktop/wayland_platform.rs": {
+      "path": "hex-desktop/wayland_platform.rs",
+      "sha256": "32b9e2b50ea62e3fad30a3c875e720dfa00464db1d6e293366b05f7611acdf81",
+      "anchors": [
+        {
+          "line": 37,
+          "text": "pub fn resolve("
+        }
+      ]
+    },
+    "apps/hexface/tests/hex_desktop_wayland_platform.rs": {
+      "path": "apps/hexface/tests/hex_desktop_wayland_platform.rs",
+      "sha256": "2bfdb19fadb015d7b2ff19520cf16accd9abad14f2f5072e69860170ea383f9e",
+      "anchors": [
+        {
+          "line": 97,
+          "text": "fn version_one_migrates_to_auto_then_explicit_wayland_survives_upgrade() {"
+        }
+      ]
+    },
+    "tools/run_hexface_demo.py": {
+      "path": "tools/run_hexface_demo.py",
+      "sha256": "10bfa636b738e41949849fb6e6d0bef96cb2fe26dbdf9be2c9a4aa7064d54993",
+      "anchors": [
+        {
+          "line": 55,
+          "text": "def worker(root, display, duration):"
+        }
+      ]
+    },
+    "reference/upstream/wayland-protocols-1.47/unstable/text-input/text-input-unstable-v3.xml": {
+      "path": "reference/upstream/wayland-protocols-1.47/unstable/text-input/text-input-unstable-v3.xml",
+      "sha256": "2d08f2cddb463e169c23f1c34769de12ae255540e51ee8f515b54667d60b90ba",
+      "anchors": [
+        {
+          "line": 437,
+          "text": "<interface name=\"zwp_text_input_manager_v3\" version=\"1\">"
+        }
+      ],
+      "package": "wayland-protocols",
+      "relative_path": "unstable/text-input/text-input-unstable-v3.xml",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/w/wayland-protocols/wayland-protocols_1.47.orig.tar.xz"
+    },
+    "reference/upstream/wayland-protocols-1.47/staging/xdg-dialog/xdg-dialog-v1.xml": {
+      "path": "reference/upstream/wayland-protocols-1.47/staging/xdg-dialog/xdg-dialog-v1.xml",
+      "sha256": "2822956bdf13d51848ff4b5e29c509028c1204c6e06262ee926b001f43a42dbb",
+      "anchors": [
+        {
+          "line": 26,
+          "text": "<interface name=\"xdg_wm_dialog_v1\" version=\"1\">"
+        }
+      ],
+      "package": "wayland-protocols",
+      "relative_path": "staging/xdg-dialog/xdg-dialog-v1.xml",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/w/wayland-protocols/wayland-protocols_1.47.orig.tar.xz"
+    },
+    "hex-desktop/wayland_interaction.rs": {
+      "path": "hex-desktop/wayland_interaction.rs",
+      "sha256": "3b23c9b0544537434575670e2edac0e96815df1d50b659c5e695e382e571700c",
+      "anchors": [
+        {
+          "line": 187,
+          "text": "pub fn configure(&mut self, client: &Client, ticket: &Configure) -> Result<()> {"
+        },
+        {
+          "line": 207,
+          "text": "pub fn observations("
+        }
+      ]
+    },
+    "reference/upstream/wayland-protocols-1.47/stable/presentation-time/presentation-time.xml": {
+      "path": "reference/upstream/wayland-protocols-1.47/stable/presentation-time/presentation-time.xml",
+      "sha256": "dffac93bcb2bb1d8c385e72b8a8c2c0d4d79a336866322f3ba886dce2b27b1e2",
+      "anchors": [
+        {
+          "line": 28,
+          "text": "<interface name=\"wp_presentation\" version=\"2\">"
+        }
+      ],
+      "package": "wayland-protocols",
+      "relative_path": "stable/presentation-time/presentation-time.xml",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/w/wayland-protocols/wayland-protocols_1.47.orig.tar.xz"
+    },
+    "reference/upstream/wayland-protocols-1.47/staging/ext-workspace/ext-workspace-v1.xml": {
+      "path": "reference/upstream/wayland-protocols-1.47/staging/ext-workspace/ext-workspace-v1.xml",
+      "sha256": "2437063d2011a06419380ab97acb84fe424a9747f004205b298fd407ace1a6dd",
+      "anchors": [
+        {
+          "line": 30,
+          "text": "<interface name=\"ext_workspace_manager_v1\" version=\"1\">"
+        }
+      ],
+      "package": "wayland-protocols",
+      "relative_path": "staging/ext-workspace/ext-workspace-v1.xml",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/w/wayland-protocols/wayland-protocols_1.47.orig.tar.xz"
+    },
+    "reference/upstream/sway-1.11/sway/tree/container.c": {
+      "path": "reference/upstream/sway-1.11/sway/tree/container.c",
+      "sha256": "04c0745378a60cbe533c97c861bd111fedb22b537f7fcfd9b8e135bb8bf5f15e",
+      "anchors": [
+        {
+          "line": 1005,
+          "text": "void container_set_floating(struct sway_container *container, bool enable) {"
+        }
+      ],
+      "package": "sway",
+      "relative_path": "sway/tree/container.c",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/s/sway/sway_1.11.orig.tar.gz"
+    },
+    "reference/upstream/sway-1.11/sway/input/seatop_move_floating.c": {
+      "path": "reference/upstream/sway-1.11/sway/input/seatop_move_floating.c",
+      "sha256": "5f8c0572985fc5b281bbbf4f89c5dea180b7406ce43cd03d4995ef5f69aa167e",
+      "anchors": [
+        {
+          "line": 58,
+          "text": "void seatop_begin_move_floating(struct sway_seat *seat,"
+        }
+      ],
+      "package": "sway",
+      "relative_path": "sway/input/seatop_move_floating.c",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/s/sway/sway_1.11.orig.tar.gz"
+    },
+    "reference/upstream/wayland-protocols-1.47/staging/fractional-scale/fractional-scale-v1.xml": {
+      "path": "reference/upstream/wayland-protocols-1.47/staging/fractional-scale/fractional-scale-v1.xml",
+      "sha256": "5941de5d28f427ecdadddc8623a6f6af0a30b0ab4726847236ba7a7652b81316",
+      "anchors": [
+        {
+          "line": 47,
+          "text": "<interface name=\"wp_fractional_scale_manager_v1\" version=\"1\">"
+        }
+      ],
+      "package": "wayland-protocols",
+      "relative_path": "staging/fractional-scale/fractional-scale-v1.xml",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/w/wayland-protocols/wayland-protocols_1.47.orig.tar.xz"
+    },
+    "hex-desktop/wayland.rs": {
+      "path": "hex-desktop/wayland.rs",
+      "sha256": "f65a2ee7366dd963f4cd4262d1bfd82ff6b034cd21a117fe6e31f79df50873fb",
+      "anchors": [
+        {
+          "line": 114,
+          "text": "observations.insert(F::FractionalScale,O::local(!self.stopped&&self.client.fractional_supported(),\"Observed fractional-scale and viewporter protocols; configure receipts gate presentation\"));"
+        },
+        {
+          "line": 104,
+          "text": "let color = self.client.color_status();"
+        }
+      ]
+    },
+    "reference/upstream/wayland-protocols-1.47/staging/color-management/color-management-v1.xml": {
+      "path": "reference/upstream/wayland-protocols-1.47/staging/color-management/color-management-v1.xml",
+      "sha256": "853f4d31ad95fd062fde22d91ab96ea445e5c48518ffb634f3f445e695654e58",
+      "anchors": [
+        {
+          "line": 80,
+          "text": "<interface name=\"wp_color_manager_v1\" version=\"2\">"
+        }
+      ],
+      "package": "wayland-protocols",
+      "relative_path": "staging/color-management/color-management-v1.xml",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/w/wayland-protocols/wayland-protocols_1.47.orig.tar.xz"
+    },
+    "reference/upstream/wlroots-0.19.2/protocol/wlr-foreign-toplevel-management-unstable-v1.xml": {
+      "path": "reference/upstream/wlroots-0.19.2/protocol/wlr-foreign-toplevel-management-unstable-v1.xml",
+      "sha256": "ea1008781ec4af7a5ceb131914081405c71336fdd7e600103bcc940c15fc741f",
+      "anchors": [
+        {
+          "line": 28,
+          "text": "<interface name=\"zwlr_foreign_toplevel_manager_v1\" version=\"3\">"
+        }
+      ],
+      "package": "wlroots",
+      "relative_path": "protocol/wlr-foreign-toplevel-management-unstable-v1.xml",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/w/wlroots/wlroots_0.19.2.orig.tar.bz2"
+    },
+    "hex-power_management/ui/wayland.rs": {
+      "path": "hex-power_management/ui/wayland.rs",
+      "sha256": "eb1fa709d142ba7ab683a829bb8883e74a3bdc4f642e6dc9f8f2c6ebc392ad16",
+      "anchors": [
+        {
+          "line": 710,
+          "text": "name: \"indicator\".into(),"
+        },
+        {
+          "line": 1254,
+          "text": "pub(super) fn run("
+        }
+      ]
+    },
+    "reference/upstream/wlroots-0.19.2/protocol/wlr-output-management-unstable-v1.xml": {
+      "path": "reference/upstream/wlroots-0.19.2/protocol/wlr-output-management-unstable-v1.xml",
+      "sha256": "890594ae68d47a441d47f34497e8e515f88de452b04615487ce97683c03ea9e1",
+      "anchors": [
+        {
+          "line": 42,
+          "text": "<interface name=\"zwlr_output_manager_v1\" version=\"4\">"
+        }
+      ],
+      "package": "wlroots",
+      "relative_path": "protocol/wlr-output-management-unstable-v1.xml",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/w/wlroots/wlroots_0.19.2.orig.tar.bz2"
+    },
+    "reference/upstream/wayland-protocols-1.47/staging/ext-session-lock/ext-session-lock-v1.xml": {
+      "path": "reference/upstream/wayland-protocols-1.47/staging/ext-session-lock/ext-session-lock-v1.xml",
+      "sha256": "a05df7d95c5e523e457037b3a149484e8064828cda66971f3c7caeb87d597a81",
+      "anchors": [
+        {
+          "line": 48,
+          "text": "<interface name=\"ext_session_lock_manager_v1\" version=\"1\">"
+        }
+      ],
+      "package": "wayland-protocols",
+      "relative_path": "staging/ext-session-lock/ext-session-lock-v1.xml",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/w/wayland-protocols/wayland-protocols_1.47.orig.tar.xz"
+    },
+    "reference/upstream/wayland-protocols-1.47/staging/xwayland-shell/xwayland-shell-v1.xml": {
+      "path": "reference/upstream/wayland-protocols-1.47/staging/xwayland-shell/xwayland-shell-v1.xml",
+      "sha256": "a6589c3205d1f424cbd2708c1507daf143db2d355dcd931f6f79986c0dc205b6",
+      "anchors": [
+        {
+          "line": 59,
+          "text": "<interface name=\"xwayland_shell_v1\" version=\"1\">"
+        }
+      ],
+      "package": "wayland-protocols",
+      "relative_path": "staging/xwayland-shell/xwayland-shell-v1.xml",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/w/wayland-protocols/wayland-protocols_1.47.orig.tar.xz"
+    },
+    "reference/upstream/xfce4-battery-plugin-1.1.5/panel-plugin/battery.desktop.in": {
+      "path": "reference/upstream/xfce4-battery-plugin-1.1.5/panel-plugin/battery.desktop.in",
+      "sha256": "0bd8f923a63fbcd3e667879aaae41ebab2c4e2f2be032524f9f94bae2200bdb8",
+      "anchors": [
+        {
+          "line": 8,
+          "text": "X-XFCE-Module=battery"
+        }
+      ],
+      "package": "xfce4-battery-plugin",
+      "relative_path": "panel-plugin/battery.desktop.in",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-battery-plugin/xfce4-battery-plugin_1.1.5.orig.tar.bz2"
+    },
+    "reference/upstream/xfce4-cpufreq-plugin-1.2.8/panel-plugin/cpufreq.desktop.in": {
+      "path": "reference/upstream/xfce4-cpufreq-plugin-1.2.8/panel-plugin/cpufreq.desktop.in",
+      "sha256": "bbfbcfc6281add4211565b4fda7c0e75d9d4a0ed323c066f9269f7aff2cbc773",
+      "anchors": [
+        {
+          "line": 7,
+          "text": "X-XFCE-Module=cpufreq"
+        }
+      ],
+      "package": "xfce4-cpufreq-plugin",
+      "relative_path": "panel-plugin/cpufreq.desktop.in",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-cpufreq-plugin/xfce4-cpufreq-plugin_1.2.8.orig.tar.bz2"
+    },
+    "reference/upstream/xfce4-cpugraph-plugin-1.2.10/panel-plugin/cpugraph.desktop.in": {
+      "path": "reference/upstream/xfce4-cpugraph-plugin-1.2.10/panel-plugin/cpugraph.desktop.in",
+      "sha256": "d17c21b2616d5395423bf77d41b652a6161198b08740d5126cbe1c020af0e15d",
+      "anchors": [
+        {
+          "line": 7,
+          "text": "X-XFCE-Module=cpugraph"
+        }
+      ],
+      "package": "xfce4-cpugraph-plugin",
+      "relative_path": "panel-plugin/cpugraph.desktop.in",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-cpugraph-plugin/xfce4-cpugraph-plugin_1.2.10.orig.tar.bz2"
+    },
+    "reference/upstream/xfce4-diskperf-plugin-2.7.0/panel-plugin/diskperf.desktop.in": {
+      "path": "reference/upstream/xfce4-diskperf-plugin-2.7.0/panel-plugin/diskperf.desktop.in",
+      "sha256": "141718256987f0dc8f0f90d022b0845a5ea26592772b78b33a542d2b8f33ffad",
+      "anchors": [
+        {
+          "line": 8,
+          "text": "X-XFCE-Module=diskperf"
+        }
+      ],
+      "package": "xfce4-diskperf-plugin",
+      "relative_path": "panel-plugin/diskperf.desktop.in",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-diskperf-plugin/xfce4-diskperf-plugin_2.7.0.orig.tar.bz2"
+    },
+    "reference/upstream/xfce4-fsguard-plugin-1.1.3/panel-plugin/fsguard.desktop.in": {
+      "path": "reference/upstream/xfce4-fsguard-plugin-1.1.3/panel-plugin/fsguard.desktop.in",
+      "sha256": "9bd32683efa2cecd3b61c5a756bfdfc3e52fd7091a88b42df1095ecc8d8e5a40",
+      "anchors": [
+        {
+          "line": 7,
+          "text": "X-XFCE-Module=fsguard"
+        }
+      ],
+      "package": "xfce4-fsguard-plugin",
+      "relative_path": "panel-plugin/fsguard.desktop.in",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-fsguard-plugin/xfce4-fsguard-plugin_1.1.3.orig.tar.bz2"
+    },
+    "reference/upstream/xfce4-netload-plugin-1.5.0/panel-plugin/netload.desktop.in": {
+      "path": "reference/upstream/xfce4-netload-plugin-1.5.0/panel-plugin/netload.desktop.in",
+      "sha256": "6dc143519981b60721145fd24970434e4e7b24d21b0ae261946b5e3acd396b5f",
+      "anchors": [
+        {
+          "line": 7,
+          "text": "X-XFCE-Module=netload"
+        }
+      ],
+      "package": "xfce4-netload-plugin",
+      "relative_path": "panel-plugin/netload.desktop.in",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-netload-plugin/xfce4-netload-plugin_1.5.0.orig.tar.xz"
+    },
+    "reference/upstream/xfce4-systemload-plugin-1.3.2/panel-plugin/systemload.desktop.in": {
+      "path": "reference/upstream/xfce4-systemload-plugin-1.3.2/panel-plugin/systemload.desktop.in",
+      "sha256": "2334436e46601d3062946ba8f5b4d5aa1505f37620bf73e4c94a41319d43665d",
+      "anchors": [
+        {
+          "line": 7,
+          "text": "X-XFCE-Module=systemload"
+        }
+      ],
+      "package": "xfce4-systemload-plugin",
+      "relative_path": "panel-plugin/systemload.desktop.in",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-systemload-plugin/xfce4-systemload-plugin_1.3.2.orig.tar.bz2"
+    },
+    "reference/upstream/xfce4-wavelan-plugin-0.6.3/panel-plugin/wavelan.desktop.in": {
+      "path": "reference/upstream/xfce4-wavelan-plugin-0.6.3/panel-plugin/wavelan.desktop.in",
+      "sha256": "c435894d90ee8061b17230b9fbc90da11b53d97ba139c7ea9e622a50c2b57cbf",
+      "anchors": [
+        {
+          "line": 8,
+          "text": "X-XFCE-Module=wavelan"
+        }
+      ],
+      "package": "xfce4-wavelan-plugin",
+      "relative_path": "panel-plugin/wavelan.desktop.in",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-wavelan-plugin/xfce4-wavelan-plugin_0.6.3.orig.tar.bz2"
+    },
+    "reference/upstream/xfce4-sensors-plugin-1.4.4/panel-plugin/xfce4-sensors-plugin.desktop.in": {
+      "path": "reference/upstream/xfce4-sensors-plugin-1.4.4/panel-plugin/xfce4-sensors-plugin.desktop.in",
+      "sha256": "39213be9bda012fe818fae7d2a3ec169c18ae1ff896cedeaa4d853ef745833a4",
+      "anchors": [
+        {
+          "line": 8,
+          "text": "X-XFCE-Module=xfce4-sensors-plugin"
+        }
+      ],
+      "package": "xfce4-sensors-plugin",
+      "relative_path": "panel-plugin/xfce4-sensors-plugin.desktop.in",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-sensors-plugin/xfce4-sensors-plugin_1.4.4.orig.tar.bz2"
+    },
+    "reference/upstream/xfce4-places-plugin-1.8.3/panel-plugin/places.desktop.in": {
+      "path": "reference/upstream/xfce4-places-plugin-1.8.3/panel-plugin/places.desktop.in",
+      "sha256": "281441fa9959647b49ee824de0d9031cb8b46ccb99d3ebbcefccb79b510724bc",
+      "anchors": [
+        {
+          "line": 6,
+          "text": "X-XFCE-Module=places"
+        }
+      ],
+      "package": "xfce4-places-plugin",
+      "relative_path": "panel-plugin/places.desktop.in",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-places-plugin/xfce4-places-plugin_1.8.3.orig.tar.bz2"
+    },
+    "reference/upstream/xfce4-screenshooter-1.11.1/panel-plugin/screenshooter.desktop.in": {
+      "path": "reference/upstream/xfce4-screenshooter-1.11.1/panel-plugin/screenshooter.desktop.in",
+      "sha256": "34341aa0c7d1409c4419577c242e76e55ec8a3f849823768d1abc3fc21891e23",
+      "anchors": [
+        {
+          "line": 7,
+          "text": "X-XFCE-Module=screenshooterplugin"
+        }
+      ],
+      "package": "xfce4-screenshooter",
+      "relative_path": "panel-plugin/screenshooter.desktop.in",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-screenshooter/xfce4-screenshooter_1.11.1.orig.tar.bz2"
+    },
+    "reference/upstream/xfce4-xkb-plugin-0.8.5/panel-plugin/xkb.desktop.in": {
+      "path": "reference/upstream/xfce4-xkb-plugin-0.8.5/panel-plugin/xkb.desktop.in",
+      "sha256": "49b5b492763f409bf9c1d12cc96166fb28d9faa93b5bb442b3f76dd4581ffdeb",
+      "anchors": [
+        {
+          "line": 6,
+          "text": "X-XFCE-Module=xkb"
+        }
+      ],
+      "package": "xfce4-xkb-plugin",
+      "relative_path": "panel-plugin/xkb.desktop.in",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-xkb-plugin/xfce4-xkb-plugin_0.8.5.orig.tar.bz2"
+    },
+    "reference/upstream/xfce4-notes-plugin-1.11.1/src/xfce4-notes-plugin.desktop.in": {
+      "path": "reference/upstream/xfce4-notes-plugin-1.11.1/src/xfce4-notes-plugin.desktop.in",
+      "sha256": "4d55e41a63dca911ee3302db810e522f0ade4c6a4733d41b433eeda132727b7c",
+      "anchors": [
+        {
+          "line": 8,
+          "text": "X-XFCE-Module=notes"
+        }
+      ],
+      "package": "xfce4-notes-plugin",
+      "relative_path": "src/xfce4-notes-plugin.desktop.in",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-notes-plugin/xfce4-notes-plugin_1.11.1.orig.tar.bz2"
+    },
+    "reference/upstream/xfce4-timer-plugin-1.7.3/panel-plugin/xfce4-timer-plugin.desktop.in": {
+      "path": "reference/upstream/xfce4-timer-plugin-1.7.3/panel-plugin/xfce4-timer-plugin.desktop.in",
+      "sha256": "38b40f8f500ce9430d0c7fa7b7e41b45c85cd8b25a74aa340c742ed8d4b5ec43",
+      "anchors": [
+        {
+          "line": 7,
+          "text": "X-XFCE-Module=xfcetimer"
+        }
+      ],
+      "package": "xfce4-timer-plugin",
+      "relative_path": "panel-plugin/xfce4-timer-plugin.desktop.in",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-timer-plugin/xfce4-timer-plugin_1.7.3.orig.tar.bz2"
+    },
+    "reference/upstream/xfce4-genmon-plugin-4.3.0/panel-plugin/genmon.desktop.in": {
+      "path": "reference/upstream/xfce4-genmon-plugin-4.3.0/panel-plugin/genmon.desktop.in",
+      "sha256": "64dd6483178bf6e903a7484a1282edf3a9e8c48e93bb35bd5d99b95cfd610a07",
+      "anchors": [
+        {
+          "line": 7,
+          "text": "X-XFCE-Module=genmon"
+        }
+      ],
+      "package": "xfce4-genmon-plugin",
+      "relative_path": "panel-plugin/genmon.desktop.in",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-genmon-plugin/xfce4-genmon-plugin_4.3.0.orig.tar.xz"
+    },
+    "reference/upstream/xfce4-mailwatch-plugin-1.3.1/panel-plugin/mailwatch.desktop.in": {
+      "path": "reference/upstream/xfce4-mailwatch-plugin-1.3.1/panel-plugin/mailwatch.desktop.in",
+      "sha256": "79776059eb30ef6823a53b7fa9c67b3d81087edfb9b194356134934c24ee4608",
+      "anchors": [
+        {
+          "line": 7,
+          "text": "X-XFCE-Module=mailwatch"
+        }
+      ],
+      "package": "xfce4-mailwatch-plugin",
+      "relative_path": "panel-plugin/mailwatch.desktop.in",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-mailwatch-plugin/xfce4-mailwatch-plugin_1.3.1.orig.tar.bz2"
+    },
+    "reference/upstream/xfce4-smartbookmark-plugin-0.5.2/src/smartbookmark.desktop.in": {
+      "path": "reference/upstream/xfce4-smartbookmark-plugin-0.5.2/src/smartbookmark.desktop.in",
+      "sha256": "38b8e4af04f7329bfc4d6f8138404ac2c3cc6d25073c699f416c2cacd17ddb94",
+      "anchors": [
+        {
+          "line": 6,
+          "text": "X-XFCE-Module=smartbookmark"
+        }
+      ],
+      "package": "xfce4-smartbookmark-plugin",
+      "relative_path": "src/smartbookmark.desktop.in",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-smartbookmark-plugin/xfce4-smartbookmark-plugin_0.5.2.orig.tar.bz2"
+    },
+    "reference/upstream/xfce4-weather-plugin-0.12.0/panel-plugin/weather.desktop.in": {
+      "path": "reference/upstream/xfce4-weather-plugin-0.12.0/panel-plugin/weather.desktop.in",
+      "sha256": "2b1b1657e4cb2753c9b14f872c5161676724e23517753099b7a549e8a74052d6",
+      "anchors": [
+        {
+          "line": 7,
+          "text": "X-XFCE-Module=weather"
+        }
+      ],
+      "package": "xfce4-weather-plugin",
+      "relative_path": "panel-plugin/weather.desktop.in",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-weather-plugin/xfce4-weather-plugin_0.12.0.orig.tar.xz"
+    },
+    "reference/upstream/xfce4-dict-0.8.8/panel-plugin/xfce4-dict-plugin.desktop.in": {
+      "path": "reference/upstream/xfce4-dict-0.8.8/panel-plugin/xfce4-dict-plugin.desktop.in",
+      "sha256": "cb567cefbc2b0fc72d25d21615282f7d447e695d8504c463528f6ba0e32547d1",
+      "anchors": [
+        {
+          "line": 7,
+          "text": "X-XFCE-Module=xfce4dict"
+        }
+      ],
+      "package": "xfce4-dict",
+      "relative_path": "panel-plugin/xfce4-dict-plugin.desktop.in",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-dict/xfce4-dict_0.8.8.orig.tar.bz2"
+    },
+    "reference/upstream/xfce4-verve-plugin-2.0.3/panel-plugin/xfce4-verve-plugin.desktop.in": {
+      "path": "reference/upstream/xfce4-verve-plugin-2.0.3/panel-plugin/xfce4-verve-plugin.desktop.in",
+      "sha256": "6ebb2f45b5338e60a1c6909fd10b3c04138ff0ca05f98031eac37d8ef01197d2",
+      "anchors": [
+        {
+          "line": 8,
+          "text": "X-XFCE-Module=verve"
+        }
+      ],
+      "package": "xfce4-verve-plugin",
+      "relative_path": "panel-plugin/xfce4-verve-plugin.desktop.in",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/x/xfce4-verve-plugin/xfce4-verve-plugin_2.0.3.orig.tar.bz2"
+    }
+  },
+  "behaviors": [
+    {
+      "id": "WP01",
+      "area": "M01 · Platform and protocol discovery",
+      "behavior": "X11 display identity",
+      "status": "existing",
+      "priority": "P0",
+      "contract_kind": "hextk-extension",
+      "comment": "The X11 probe queries the XWAYLAND extension. Guest results stay separate from native desktop support.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xorg-server-21.1.22/hw/xfree86/common/xf86Init.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xwayland-24.1.10/hw/xwayland/xwayland.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-platform/main.rs",
+          "anchor": 1
+        }
+      ],
+      "test_refs": [
+        {
+          "file": "hexface-platform/test_platform.py",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-platform/test_platform.py",
+          "anchor": 1
+        }
+      ],
+      "depends_on": [],
+      "trigger": "X11 display identity",
+      "expected": "Open the requested X display and distinguish the optional guest by the server extension.",
+      "edge_cases": "A DISPLAY variable alone cannot qualify a session.",
+      "acceptance": "Probe Xvfb and a private XWayland server. Reject the opposite classification on each.",
+      "rust_plan": "The X11 probe queries the XWAYLAND extension. Guest results stay separate from native desktop support.",
+      "verification": "scoped-passed",
+      "validation": {
+        "scope": "Probe Xvfb and a private XWayland server. Reject the opposite classification on each.",
+        "commands": [
+          "python3 -B hexface-platform/test_platform.py target/debug",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- python3 -B hexface-platform/test_platform.py target/debug --wayland"
+        ]
+      }
+    },
+    {
+      "id": "WP02",
+      "area": "M01 · Platform and protocol discovery",
+      "behavior": "Wayland protocol inventory",
+      "status": "existing",
+      "priority": "P0",
+      "contract_kind": "hextk-extension",
+      "comment": "The Rust probe reports live globals, advertised versions and source definitions for 205 interfaces.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/wayland-1.24.0/protocol/wayland.xml",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/wayland-protocols-1.47/stable/xdg-shell/xdg-shell.xml",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/wlroots-0.19.2/protocol/wlr-layer-shell-unstable-v1.xml",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/wayland-protocols-1.47/stable/viewporter/viewporter.xml",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-platform/main.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-platform/protocols.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-platform/catalog.py",
+          "anchor": 0
+        }
+      ],
+      "test_refs": [
+        {
+          "file": "hexface-platform/test_platform.py",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-platform/main.rs",
+          "anchor": 2
+        }
+      ],
+      "depends_on": [],
+      "trigger": "Wayland protocol inventory",
+      "expected": "Compare the live registry with core, stable, staging, unstable and wlroots XML.",
+      "edge_cases": "Unknown extensions remain visible. Prefer stable definitions for promoted wire names.",
+      "acceptance": "Rebuild the pinned catalog offline and inspect the live registry on two outputs.",
+      "rust_plan": "The Rust probe reports live globals, advertised versions and source definitions for 205 interfaces.",
+      "verification": "scoped-passed",
+      "validation": {
+        "scope": "Rebuild the pinned catalog offline and inspect the live registry on two outputs.",
+        "commands": [
+          "cargo test --offline --locked -p hexface --bin hexface-platform --test hex_desktop_wayland_platform",
+          "python3 -B hexface-platform/catalog.py",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- python3 -B hexface-platform/test_platform.py target/debug --wayland"
+        ]
+      }
+    },
+    {
+      "id": "WP03",
+      "area": "M01 · Platform and protocol discovery",
+      "behavior": "Managed Wayland admission",
+      "status": "existing",
+      "priority": "P0",
+      "contract_kind": "hextk-extension",
+      "comment": "Login and diagnostics share minimum protocol versions. Missing seats, popups or data devices block admission.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/wayland-1.24.0/protocol/wayland.xml",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/wayland-1.24.0/protocol/wayland.xml",
+          "anchor": 2
+        },
+        {
+          "file": "reference/upstream/wlroots-0.19.2/protocol/wlr-layer-shell-unstable-v1.xml",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/sway-1.11/sway/server.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-platform/protocols.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-desktop/wayland_session.rs",
+          "anchor": 1
+        }
+      ],
+      "test_refs": [
+        {
+          "file": "hexface-platform/test_platform.py",
+          "anchor": 1
+        },
+        {
+          "file": "apps/hexface/tests/fixtures/wayland_login.py",
+          "anchor": 0
+        }
+      ],
+      "depends_on": [
+        "WP02"
+      ],
+      "trigger": "Managed Wayland admission",
+      "expected": "Require usable seat and data bindings, layer-shell v4 and ARGB shared memory.",
+      "edge_cases": "Reject incomplete globals even when an X display is available.",
+      "acceptance": "Reject a minimal registry, then start and stop a private managed login.",
+      "rust_plan": "Login and diagnostics share minimum protocol versions. Missing seats, popups or data devices block admission.",
+      "verification": "scoped-passed",
+      "validation": {
+        "scope": "Reject a minimal registry, then start and stop a private managed login.",
+        "commands": [
+          "cargo test --offline --locked -p hexface --bin hexface-platform --test hex_desktop_wayland_platform",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- python3 -B hexface-platform/test_platform.py target/debug --wayland",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- python3 -B apps/hexface/tests/fixtures/wayland_login.py target/debug/hextk-desktop-session --xwayland"
+        ]
+      }
+    },
+    {
+      "id": "WP04",
+      "area": "M02 · Additional plugin discovery",
+      "behavior": "Panel plugin inventory",
+      "status": "existing",
+      "priority": "P1",
+      "contract_kind": "hextk-extension",
+      "comment": "Match installed panel descriptors against 23 pinned identities. Missing, invalid and mismatched entries stay distinct.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-clipman-plugin-1.6.6/panel-plugin/xfce4-clipman-plugin.desktop.in",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfce4-pulseaudio-plugin-0.5.1/panel-plugin/pulseaudio.desktop.in.in",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfce4-whiskermenu-plugin-2.10.1/panel-plugin/whiskermenu.desktop.in",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-platform/plugins.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-platform/plugins.rs",
+          "anchor": 1
+        }
+      ],
+      "test_refs": [
+        {
+          "file": "hexface-platform/test_platform.py",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-platform/plugins.rs",
+          "anchor": 2
+        }
+      ],
+      "depends_on": [],
+      "trigger": "Panel plugin inventory",
+      "expected": "Inspect panel metadata without executing programs, loading modules or claiming plugin compatibility.",
+      "edge_cases": "Reject duplicate fields and ignore symlinks and special files.",
+      "acceptance": "Check real descriptors and a private directory containing missing, mismatched and malformed entries.",
+      "rust_plan": "Match installed panel descriptors against 23 pinned identities. Missing, invalid and mismatched entries stay distinct.",
+      "verification": "scoped-passed",
+      "validation": {
+        "scope": "Check real descriptors and a private directory containing missing, mismatched and malformed entries.",
+        "commands": [
+          "cargo test --offline --locked -p hexface --bin hexface-platform --test hex_desktop_wayland_platform",
+          "python3 -B hexface-platform/test_platform.py target/debug",
+          "target/debug/hexface-platform plugins"
+        ]
+      }
+    },
+    {
+      "id": "WP05",
+      "area": "M03 · X11 login and native adapters",
+      "behavior": "Preserved X11 login",
+      "status": "existing",
+      "priority": "P1",
+      "contract_kind": "hextk-extension",
+      "comment": "X11 remains selectable independently of Wayland. Saved backend choices survive installation upgrades.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xorg-server-21.1.22/hw/xfree86/common/xf86Init.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hex-desktop/wayland_platform.rs",
+          "anchor": 0
+        }
+      ],
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/hex_desktop_wayland_platform.rs",
+          "anchor": 0
+        },
+        {
+          "file": "tools/run_hexface_demo.py",
+          "anchor": 0
+        }
+      ],
+      "depends_on": [
+        "WP01"
+      ],
+      "trigger": "Preserved X11 login",
+      "expected": "Preserve the existing session, window manager and explicit platform preference.",
+      "edge_cases": "Reject incompatible live selection changes.",
+      "acceptance": "Exercise saved settings and start a window manager and session on a private X display.",
+      "rust_plan": "X11 remains selectable independently of Wayland. Saved backend choices survive installation upgrades.",
+      "verification": "scoped-passed",
+      "validation": {
+        "scope": "Exercise saved settings and start a window manager and session on a private X display.",
+        "commands": [
+          "cargo test --offline --locked -p hexface --bin hexface-platform --test hex_desktop_wayland_platform",
+          "python3 -B tools/run_hexface_demo.py --headless --verano ocaso --duration 6"
+        ]
+      }
+    },
+    {
+      "id": "WP06",
+      "area": "M03 · X11 login and native adapters",
+      "behavior": "DP01 · Wayland client adapters",
+      "status": "partial",
+      "priority": "P0",
+      "contract_kind": "hextk-extension",
+      "comment": "Wayland supports windows, popups, file transfers and notification overlays. Extend text input and dialogs.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/wayland-protocols-1.47/stable/xdg-shell/xdg-shell.xml",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/wayland-protocols-1.47/unstable/text-input/text-input-unstable-v3.xml",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/wayland-protocols-1.47/staging/xdg-dialog/xdg-dialog-v1.xml",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hex-desktop/wayland_interaction.rs",
+          "anchor": 0
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [
+        "WP03"
+      ],
+      "trigger": "Use wayland client adapters in the Wayland session.",
+      "expected": "Open a popup, edit composed text and cancel a modal dialog without losing focus.",
+      "edge_cases": "Keep the X11 path usable and report unavailable capabilities on unsupported compositors.",
+      "acceptance": "Open a popup, edit composed text and cancel a modal dialog without losing focus.",
+      "rust_plan": "Wayland supports windows, popups, file transfers and notification overlays. Extend text input and dialogs.",
+      "verification": "not-run"
+    },
+    {
+      "id": "WP07",
+      "area": "M04 · Compositor and window management",
+      "behavior": "DP02 · Native compositor and presentation",
+      "status": "gap",
+      "priority": "P0",
+      "contract_kind": "hextk-extension",
+      "comment": "Keep X11 on Xorg. Replace Sway with a Rust compositor that manages outputs, input and presentation.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/sway-1.11/sway/server.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/wlroots-0.19.2/types/wlr_compositor.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/wayland-protocols-1.47/stable/presentation-time/presentation-time.xml",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "WP03"
+      ],
+      "trigger": "Use native compositor and presentation in the Wayland session.",
+      "expected": "Start without Sway, DISPLAY or XWayland. Map two clients and remove an output during a frame.",
+      "edge_cases": "Keep the X11 path usable and report unavailable capabilities on unsupported compositors.",
+      "acceptance": "Start without Sway, DISPLAY or XWayland. Map two clients and remove an output during a frame.",
+      "rust_plan": "Keep X11 on Xorg. Replace Sway with a Rust compositor that manages outputs, input and presentation.",
+      "verification": "not-run"
+    },
+    {
+      "id": "WP08",
+      "area": "M04 · Compositor and window management",
+      "behavior": "DP03 · Floating windows and workspaces",
+      "status": "gap",
+      "priority": "P0",
+      "contract_kind": "hextk-extension",
+      "comment": "Reuse floating placement, decorations, focus, stacking and workspace rules on Wayland.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/wayland-protocols-1.47/stable/xdg-shell/xdg-shell.xml",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/wayland-protocols-1.47/staging/ext-workspace/ext-workspace-v1.xml",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/sway-1.11/sway/tree/container.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "WP07"
+      ],
+      "trigger": "Use floating windows and workspaces in the Wayland session.",
+      "expected": "Place and focus two floating windows. Move one between workspaces and restore its geometry.",
+      "edge_cases": "Keep the X11 path usable and report unavailable capabilities on unsupported compositors.",
+      "acceptance": "Place and focus two floating windows. Move one between workspaces and restore its geometry.",
+      "rust_plan": "Reuse floating placement, decorations, focus, stacking and workspace rules on Wayland.",
+      "verification": "not-run"
+    },
+    {
+      "id": "WP09",
+      "area": "M04 · Compositor and window management",
+      "behavior": "DP04 · Window snapping and restore",
+      "status": "gap",
+      "priority": "P1",
+      "contract_kind": "hextk-extension",
+      "comment": "Bring edge previews, keyboard layouts, resistance and restore to the Wayland compositor.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/sway-1.11/sway/input/seatop_move_floating.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "WP08"
+      ],
+      "trigger": "Use window snapping and restore in the Wayland session.",
+      "expected": "Snap by drag and keyboard on mixed-scale outputs. Cancel the preview and restore the original bounds.",
+      "edge_cases": "Keep the X11 path usable and report unavailable capabilities on unsupported compositors.",
+      "acceptance": "Snap by drag and keyboard on mixed-scale outputs. Cancel the preview and restore the original bounds.",
+      "rust_plan": "Bring edge previews, keyboard layouts, resistance and restore to the Wayland compositor.",
+      "verification": "not-run"
+    },
+    {
+      "id": "WP10",
+      "area": "M05 · Scaling and color",
+      "behavior": "DP05 · Fractional scale and rotation",
+      "status": "partial",
+      "priority": "P1",
+      "contract_kind": "hextk-extension",
+      "comment": "Desktop icons and alerts support fractional scales. Extend scaling to panels, frames, cursors and drag images.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/wayland-protocols-1.47/staging/fractional-scale/fractional-scale-v1.xml",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/wayland-protocols-1.47/stable/viewporter/viewporter.xml",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hex-desktop/wayland.rs",
+          "anchor": 0
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [
+        "WP06"
+      ],
+      "trigger": "Use fractional scale and rotation in the Wayland session.",
+      "expected": "Move a surface from 100% to 150% and rotate the display. Check edges, pointer mapping and drag previews.",
+      "edge_cases": "Keep the X11 path usable and report unavailable capabilities on unsupported compositors.",
+      "acceptance": "Move a surface from 100% to 150% and rotate the display. Check edges, pointer mapping and drag previews.",
+      "rust_plan": "Desktop icons and alerts support fractional scales. Extend scaling to panels, frames, cursors and drag images.",
+      "verification": "not-run"
+    },
+    {
+      "id": "WP11",
+      "area": "M05 · Scaling and color",
+      "behavior": "DP06 · Output color management",
+      "status": "partial",
+      "priority": "P1",
+      "contract_kind": "hextk-extension",
+      "comment": "Alerts blend icons before the final output transform. Add Wayland profile selection and calibration per output.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/wayland-protocols-1.47/staging/color-management/color-management-v1.xml",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hex-desktop/wayland.rs",
+          "anchor": 1
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [
+        "WP06"
+      ],
+      "trigger": "Use output color management in the Wayland session.",
+      "expected": "Move translucent content between profiles. Verify a single output transform and fallback on profile removal.",
+      "edge_cases": "Keep the X11 path usable and report unavailable capabilities on unsupported compositors.",
+      "acceptance": "Move translucent content between profiles. Verify a single output transform and fallback on profile removal.",
+      "rust_plan": "Alerts blend icons before the final output transform. Add Wayland profile selection and calibration per output.",
+      "verification": "not-run"
+    },
+    {
+      "id": "WP12",
+      "area": "M06 · Desktop services and session",
+      "behavior": "DP07 · Native panel and bundled plugins",
+      "status": "partial",
+      "priority": "P1",
+      "contract_kind": "hextk-extension",
+      "comment": "Wayland has a power indicator and popup. Finish the full panel, task list, workspaces, tray, autohide and reservations.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/wlroots-0.19.2/protocol/wlr-layer-shell-unstable-v1.xml",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/wlroots-0.19.2/protocol/wlr-foreign-toplevel-management-unstable-v1.xml",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/ui/wayland.rs",
+          "anchor": 0
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [
+        "WP03"
+      ],
+      "trigger": "Use native panel and bundled plugins in the Wayland session.",
+      "expected": "Check task activation, workspaces, autohide and reserved edges while hotplugging an output.",
+      "edge_cases": "Keep the X11 path usable and report unavailable capabilities on unsupported compositors.",
+      "acceptance": "Check task activation, workspaces, autohide and reserved edges while hotplugging an output.",
+      "rust_plan": "Wayland has a power indicator and popup. Finish the full panel, task list, workspaces, tray, autohide and reservations.",
+      "verification": "not-run"
+    },
+    {
+      "id": "WP13",
+      "area": "M06 · Desktop services and session",
+      "behavior": "DP08 · Display and input settings",
+      "status": "partial",
+      "priority": "P1",
+      "contract_kind": "hextk-extension",
+      "comment": "Sway has brightness keys and Wayland power settings. Finish general display and input policy.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/wayland-1.24.0/protocol/wayland.xml",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/wlroots-0.19.2/protocol/wlr-output-management-unstable-v1.xml",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/ui/wayland.rs",
+          "anchor": 1
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [
+        "WP03"
+      ],
+      "trigger": "Use display and input settings in the Wayland session.",
+      "expected": "Roll back a failed display change. Check keyboard, pointer and brightness settings with devices removed.",
+      "edge_cases": "Keep the X11 path usable and report unavailable capabilities on unsupported compositors.",
+      "acceptance": "Roll back a failed display change. Check keyboard, pointer and brightness settings with devices removed.",
+      "rust_plan": "Sway has brightness keys and Wayland power settings. Finish general display and input policy.",
+      "verification": "not-run"
+    },
+    {
+      "id": "WP14",
+      "area": "M06 · Desktop services and session",
+      "behavior": "DP09 · Desktop and file interaction",
+      "status": "partial",
+      "priority": "P1",
+      "contract_kind": "hextk-extension",
+      "comment": "Finish layout import, icon positions, spanning, media, thumbnails and accessibility on Wayland.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/wlroots-0.19.2/protocol/wlr-layer-shell-unstable-v1.xml",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/wayland-1.24.0/protocol/wayland.xml",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hex-desktop/wayland_interaction.rs",
+          "anchor": 1
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [
+        "WP03"
+      ],
+      "trigger": "Use desktop and file interaction in the Wayland session.",
+      "expected": "Restore per-output icon positions and spanning wallpaper. Test a file drop and a removed device.",
+      "edge_cases": "Keep the X11 path usable and report unavailable capabilities on unsupported compositors.",
+      "acceptance": "Restore per-output icon positions and spanning wallpaper. Test a file drop and a removed device.",
+      "rust_plan": "Finish layout import, icon positions, spanning, media, thumbnails and accessibility on Wayland.",
+      "verification": "not-run"
+    },
+    {
+      "id": "WP15",
+      "area": "M06 · Desktop services and session",
+      "behavior": "DP10 · Managed Wayland login and restore",
+      "status": "partial",
+      "priority": "P0",
+      "contract_kind": "hextk-extension",
+      "comment": "Managed Wayland logins authorize sleep and support locking. Native session restore and logout remain open.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/sway-1.11/sway/server.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/wayland-protocols-1.47/staging/ext-session-lock/ext-session-lock-v1.xml",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hex-desktop/wayland_session.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-desktop/wayland_session.rs",
+          "anchor": 2
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [
+        "WP03"
+      ],
+      "trigger": "Use managed wayland login and restore in the Wayland session.",
+      "expected": "Save and restore native applications and log out cleanly without starting X11 roles.",
+      "edge_cases": "Keep the X11 path usable and report unavailable capabilities on unsupported compositors.",
+      "acceptance": "Save and restore native applications and log out cleanly without starting X11 roles.",
+      "rust_plan": "Managed Wayland logins authorize sleep and support locking. Native session restore and logout remain open.",
+      "verification": "not-run"
+    },
+    {
+      "id": "WP16",
+      "area": "M07 · Optional XWayland",
+      "behavior": "Optional guest detection",
+      "status": "existing",
+      "priority": "P1",
+      "contract_kind": "hextk-extension",
+      "comment": "An independent XWayland server can host an X client. The native session stays active without the guest.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xwayland-24.1.10/hw/xwayland/xwayland.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/sway-1.11/sway/server.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-platform/main.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hex-desktop/wayland_session.rs",
+          "anchor": 0
+        }
+      ],
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/fixtures/wayland_login.py",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-platform/test_platform.py",
+          "anchor": 1
+        }
+      ],
+      "depends_on": [
+        "WP01",
+        "WP03"
+      ],
+      "trigger": "Optional guest detection",
+      "expected": "Keep guest detection separate from native client and compositor coverage.",
+      "edge_cases": "Reject mismatched display types.",
+      "acceptance": "Map an X client on a private guest, then close it without ending the Wayland login.",
+      "rust_plan": "An independent XWayland server can host an X client. The native session stays active without the guest.",
+      "verification": "scoped-passed",
+      "validation": {
+        "scope": "Map an X client on a private guest, then close it without ending the Wayland login.",
+        "commands": [
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- python3 -B hexface-platform/test_platform.py target/debug --wayland",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- python3 -B apps/hexface/tests/fixtures/wayland_login.py target/debug/hextk-desktop-session --xwayland"
+        ]
+      }
+    },
+    {
+      "id": "WP17",
+      "area": "M07 · Optional XWayland",
+      "behavior": "XW01 · Integrated XWayland bridge",
+      "status": "gap",
+      "priority": "P1",
+      "contract_kind": "hextk-extension",
+      "comment": "Add optional guest startup, managed X windows, scale conversion, clipboard and drag transfers.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/wayland-protocols-1.47/staging/xwayland-shell/xwayland-shell-v1.xml",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/sway-1.11/sway/server.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/xwayland-24.1.10/hw/xwayland/xwayland.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "WP07",
+        "WP08",
+        "WP16"
+      ],
+      "trigger": "XW01 · Integrated XWayland bridge",
+      "expected": "Allow X clients to participate in a native Hexface session only when enabled.",
+      "edge_cases": "Guest failure must leave native windows usable.",
+      "acceptance": "Restart the guest while native clients run. Exercise clipboard and drag transfers in both directions.",
+      "rust_plan": "Add optional guest startup, managed X windows, scale conversion, clipboard and drag transfers.",
+      "verification": "not-run"
+    },
+    {
+      "id": "WP18",
+      "area": "M08 · System monitoring plugins",
+      "behavior": "Battery monitor",
+      "status": "gap",
+      "priority": "P1",
+      "contract_kind": "upstream-parity",
+      "comment": "Show charge, time remaining and power source.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-battery-plugin-1.1.5/panel-plugin/battery.desktop.in",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "WP04"
+      ],
+      "trigger": "Add battery to the panel or restore a saved instance.",
+      "expected": "Show charge, time remaining and power source. Update on battery changes and handle machines without a battery.",
+      "edge_cases": "Preserve settings when a dependency is missing. Stop background work when the panel removes the instance.",
+      "acceptance": "Disconnect a simulated battery during discharge and verify the warning clears.",
+      "rust_plan": "Port xfce4-battery-plugin 1.1.5 (battery) to the Hexface panel using HexTk. Show charge, time remaining and power source. Update on battery changes and handle machines without a battery.",
+      "verification": "not-run"
+    },
+    {
+      "id": "WP19",
+      "area": "M08 · System monitoring plugins",
+      "behavior": "CPU frequency",
+      "status": "gap",
+      "priority": "P1",
+      "contract_kind": "upstream-parity",
+      "comment": "Track each core’s frequency and governor.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-cpufreq-plugin-1.2.8/panel-plugin/cpufreq.desktop.in",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "WP04"
+      ],
+      "trigger": "Add cpufreq to the panel or restore a saved instance.",
+      "expected": "Track each core’s frequency and governor. Retire offline cores and preserve the saved display mode.",
+      "edge_cases": "Preserve settings when a dependency is missing. Stop background work when the panel removes the instance.",
+      "acceptance": "Change the frequency source and take a core offline.",
+      "rust_plan": "Port xfce4-cpufreq-plugin 1.2.8 (cpufreq) to the Hexface panel using HexTk. Track each core’s frequency and governor. Retire offline cores and preserve the saved display mode.",
+      "verification": "not-run"
+    },
+    {
+      "id": "WP20",
+      "area": "M08 · System monitoring plugins",
+      "behavior": "CPU graph",
+      "status": "gap",
+      "priority": "P1",
+      "contract_kind": "upstream-parity",
+      "comment": "Draw a bounded per-core or aggregate load history and keep sampling independent of panel redraws.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-cpugraph-plugin-1.2.10/panel-plugin/cpugraph.desktop.in",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "WP04"
+      ],
+      "trigger": "Add cpugraph to the panel or restore a saved instance.",
+      "expected": "Draw a bounded per-core or aggregate load history and keep sampling independent of panel redraws.",
+      "edge_cases": "Preserve settings when a dependency is missing. Stop background work when the panel removes the instance.",
+      "acceptance": "Switch graph mode while resizing the panel and check history continuity.",
+      "rust_plan": "Port xfce4-cpugraph-plugin 1.2.10 (cpugraph) to the Hexface panel using HexTk. Draw a bounded per-core or aggregate load history and keep sampling independent of panel redraws.",
+      "verification": "not-run"
+    },
+    {
+      "id": "WP21",
+      "area": "M08 · System monitoring plugins",
+      "behavior": "Disk performance",
+      "status": "gap",
+      "priority": "P1",
+      "contract_kind": "upstream-parity",
+      "comment": "Track read and write rates for the chosen device.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-diskperf-plugin-2.7.0/panel-plugin/diskperf.desktop.in",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "WP04"
+      ],
+      "trigger": "Add diskperf to the panel or restore a saved instance.",
+      "expected": "Track read and write rates for the chosen device. Reset samples when counters roll over or a device changes.",
+      "edge_cases": "Preserve settings when a dependency is missing. Stop background work when the panel removes the instance.",
+      "acceptance": "Replace the device and verify the first reading never spikes.",
+      "rust_plan": "Port xfce4-diskperf-plugin 2.7.0 (diskperf) to the Hexface panel using HexTk. Track read and write rates for the chosen device. Reset samples when counters roll over or a device changes.",
+      "verification": "not-run"
+    },
+    {
+      "id": "WP22",
+      "area": "M08 · System monitoring plugins",
+      "behavior": "Free space monitor",
+      "status": "gap",
+      "priority": "P1",
+      "contract_kind": "upstream-parity",
+      "comment": "Show available space and apply warning thresholds.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-fsguard-plugin-1.1.3/panel-plugin/fsguard.desktop.in",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "WP04"
+      ],
+      "trigger": "Add fsguard to the panel or restore a saved instance.",
+      "expected": "Show available space and apply warning thresholds. Distinguish an absent mount from a full disk.",
+      "edge_cases": "Preserve settings when a dependency is missing. Stop background work when the panel removes the instance.",
+      "acceptance": "Cross both thresholds, unmount and restore the same volume.",
+      "rust_plan": "Port xfce4-fsguard-plugin 1.1.3 (fsguard) to the Hexface panel using HexTk. Show available space and apply warning thresholds. Distinguish an absent mount from a full disk.",
+      "verification": "not-run"
+    },
+    {
+      "id": "WP23",
+      "area": "M08 · System monitoring plugins",
+      "behavior": "Network load",
+      "status": "gap",
+      "priority": "P1",
+      "contract_kind": "upstream-parity",
+      "comment": "Display separate receive and send rates for the selected interface.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-netload-plugin-1.5.0/panel-plugin/netload.desktop.in",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "WP04"
+      ],
+      "trigger": "Add netload to the panel or restore a saved instance.",
+      "expected": "Display separate receive and send rates for the selected interface. Clear stale rates on disconnect.",
+      "edge_cases": "Preserve settings when a dependency is missing. Stop background work when the panel removes the instance.",
+      "acceptance": "Switch interfaces while traffic is flowing and verify units and rate reset.",
+      "rust_plan": "Port xfce4-netload-plugin 1.5.0 (netload) to the Hexface panel using HexTk. Display separate receive and send rates for the selected interface. Clear stale rates on disconnect.",
+      "verification": "not-run"
+    },
+    {
+      "id": "WP24",
+      "area": "M08 · System monitoring plugins",
+      "behavior": "System load",
+      "status": "gap",
+      "priority": "P1",
+      "contract_kind": "upstream-parity",
+      "comment": "Display CPU, memory, swap and uptime with independent visibility and refresh settings.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-systemload-plugin-1.3.2/panel-plugin/systemload.desktop.in",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "WP04"
+      ],
+      "trigger": "Add systemload to the panel or restore a saved instance.",
+      "expected": "Display CPU, memory, swap and uptime with independent visibility and refresh settings.",
+      "edge_cases": "Preserve settings when a dependency is missing. Stop background work when the panel removes the instance.",
+      "acceptance": "Disable swap and toggle each meter at runtime.",
+      "rust_plan": "Port xfce4-systemload-plugin 1.3.2 (systemload) to the Hexface panel using HexTk. Display CPU, memory, swap and uptime with independent visibility and refresh settings.",
+      "verification": "not-run"
+    },
+    {
+      "id": "WP25",
+      "area": "M08 · System monitoring plugins",
+      "behavior": "Wireless status",
+      "status": "gap",
+      "priority": "P1",
+      "contract_kind": "upstream-parity",
+      "comment": "Show wireless link quality for the chosen adapter.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-wavelan-plugin-0.6.3/panel-plugin/wavelan.desktop.in",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "WP04"
+      ],
+      "trigger": "Add wavelan to the panel or restore a saved instance.",
+      "expected": "Show wireless link quality for the chosen adapter. Report unavailable and disconnected states separately.",
+      "edge_cases": "Preserve settings when a dependency is missing. Stop background work when the panel removes the instance.",
+      "acceptance": "Switch adapter and remove the active one during a sample.",
+      "rust_plan": "Port xfce4-wavelan-plugin 0.6.3 (wavelan) to the Hexface panel using HexTk. Show wireless link quality for the chosen adapter. Report unavailable and disconnected states separately.",
+      "verification": "not-run"
+    },
+    {
+      "id": "WP26",
+      "area": "M08 · System monitoring plugins",
+      "behavior": "Hardware sensors",
+      "status": "gap",
+      "priority": "P1",
+      "contract_kind": "upstream-parity",
+      "comment": "Display chosen temperature, voltage and fan readings with units, thresholds and unavailable states.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-sensors-plugin-1.4.4/panel-plugin/xfce4-sensors-plugin.desktop.in",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "WP04"
+      ],
+      "trigger": "Add xfce4-sensors-plugin to the panel or restore a saved instance.",
+      "expected": "Display chosen temperature, voltage and fan readings with units, thresholds and unavailable states.",
+      "edge_cases": "Preserve settings when a dependency is missing. Stop background work when the panel removes the instance.",
+      "acceptance": "Remove a simulated sensor and verify the remaining labels retain their readings.",
+      "rust_plan": "Port xfce4-sensors-plugin 1.4.4 (xfce4-sensors-plugin) to the Hexface panel using HexTk. Display chosen temperature, voltage and fan readings with units, thresholds and unavailable states.",
+      "verification": "not-run"
+    },
+    {
+      "id": "WP27",
+      "area": "M09 · Desktop and productivity plugins",
+      "behavior": "Whisker Menu",
+      "status": "gap",
+      "priority": "P1",
+      "contract_kind": "upstream-parity",
+      "comment": "Search applications and manage favorites, history and categories.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-whiskermenu-plugin-2.10.1/panel-plugin/whiskermenu.desktop.in",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "WP04"
+      ],
+      "trigger": "Add whiskermenu to the panel or restore a saved instance.",
+      "expected": "Search applications and manage favorites, history and categories. Preserve keyboard focus across refreshes.",
+      "edge_cases": "Preserve settings when a dependency is missing. Stop background work when the panel removes the instance.",
+      "acceptance": "Reorder favorites, restart and launch a match from the keyboard.",
+      "rust_plan": "Port xfce4-whiskermenu-plugin 2.10.1 (whiskermenu) to the Hexface panel using HexTk. Search applications and manage favorites, history and categories. Preserve keyboard focus across refreshes.",
+      "verification": "not-run"
+    },
+    {
+      "id": "WP28",
+      "area": "M09 · Desktop and productivity plugins",
+      "behavior": "Places",
+      "status": "gap",
+      "priority": "P1",
+      "contract_kind": "upstream-parity",
+      "comment": "List bookmarks, recent documents and removable drives.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-places-plugin-1.8.3/panel-plugin/places.desktop.in",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "WP04"
+      ],
+      "trigger": "Add places to the panel or restore a saved instance.",
+      "expected": "List bookmarks, recent documents and removable drives. Update entries when a mount changes.",
+      "edge_cases": "Preserve settings when a dependency is missing. Stop background work when the panel removes the instance.",
+      "acceptance": "Navigate to a bookmark and remove a device while the menu is open.",
+      "rust_plan": "Port xfce4-places-plugin 1.8.3 (places) to the Hexface panel using HexTk. List bookmarks, recent documents and removable drives. Update entries when a mount changes.",
+      "verification": "not-run"
+    },
+    {
+      "id": "WP29",
+      "area": "M09 · Desktop and productivity plugins",
+      "behavior": "Clipboard manager",
+      "status": "gap",
+      "priority": "P1",
+      "contract_kind": "upstream-parity",
+      "comment": "Keep bounded clipboard history with selection rules and explicit clearing.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-clipman-plugin-1.6.6/panel-plugin/xfce4-clipman-plugin.desktop.in",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "WP04"
+      ],
+      "trigger": "Add xfce4-clipman-plugin to the panel or restore a saved instance.",
+      "expected": "Keep bounded clipboard history with selection rules and explicit clearing. Honor compositor access restrictions.",
+      "edge_cases": "Preserve settings when a dependency is missing. Stop background work when the panel removes the instance.",
+      "acceptance": "Change owners, clear history and test a compositor that denies background access.",
+      "rust_plan": "Port xfce4-clipman-plugin 1.6.6 (clipman) to the Hexface panel using HexTk. Keep bounded clipboard history with selection rules and explicit clearing. Honor compositor access restrictions.",
+      "verification": "not-run"
+    },
+    {
+      "id": "WP30",
+      "area": "M09 · Desktop and productivity plugins",
+      "behavior": "Audio controls",
+      "status": "gap",
+      "priority": "P1",
+      "contract_kind": "upstream-parity",
+      "comment": "Adjust volume, mute and active devices.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-pulseaudio-plugin-0.5.1/panel-plugin/pulseaudio.desktop.in.in",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "WP04"
+      ],
+      "trigger": "Add pulseaudio to the panel or restore a saved instance.",
+      "expected": "Adjust volume, mute and active devices. Update playback controls when the active player changes.",
+      "edge_cases": "Preserve settings when a dependency is missing. Stop background work when the panel removes the instance.",
+      "acceptance": "Switch sinks during playback and verify muted state follows the selected device.",
+      "rust_plan": "Port xfce4-pulseaudio-plugin 0.5.1 (pulseaudio-plugin) to the Hexface panel using HexTk. Adjust volume, mute and active devices. Update playback controls when the active player changes.",
+      "verification": "not-run"
+    },
+    {
+      "id": "WP31",
+      "area": "M09 · Desktop and productivity plugins",
+      "behavior": "Screen capture",
+      "status": "gap",
+      "priority": "P1",
+      "contract_kind": "upstream-parity",
+      "comment": "Offer full-screen, region and active-window capture using the selected backend’s permitted capture interface.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-screenshooter-1.11.1/panel-plugin/screenshooter.desktop.in",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "WP04"
+      ],
+      "trigger": "Add screenshooter to the panel or restore a saved instance.",
+      "expected": "Offer full-screen, region and active-window capture using the selected backend’s permitted capture interface.",
+      "edge_cases": "Preserve settings when a dependency is missing. Stop background work when the panel removes the instance.",
+      "acceptance": "Cancel area selection and a permission request. Neither path should write a file.",
+      "rust_plan": "Port xfce4-screenshooter 1.11.1 (screenshooterplugin) to the Hexface panel using HexTk. Offer full-screen, region and active-window capture using the selected backend’s permitted capture interface.",
+      "verification": "not-run"
+    },
+    {
+      "id": "WP32",
+      "area": "M09 · Desktop and productivity plugins",
+      "behavior": "Keyboard layouts",
+      "status": "gap",
+      "priority": "P1",
+      "contract_kind": "upstream-parity",
+      "comment": "Show and select keyboard groups.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-xkb-plugin-0.8.5/panel-plugin/xkb.desktop.in",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "WP04"
+      ],
+      "trigger": "Add xkb to the panel or restore a saved instance.",
+      "expected": "Show and select keyboard groups. Follow external changes without applying X11 settings to native clients.",
+      "edge_cases": "Preserve settings when a dependency is missing. Stop background work when the panel removes the instance.",
+      "acceptance": "Switch groups twice and reconnect the active keyboard.",
+      "rust_plan": "Port xfce4-xkb-plugin 0.8.5 (xkb) to the Hexface panel using HexTk. Show and select keyboard groups. Follow external changes without applying X11 settings to native clients.",
+      "verification": "not-run"
+    },
+    {
+      "id": "WP33",
+      "area": "M09 · Desktop and productivity plugins",
+      "behavior": "Notes",
+      "status": "gap",
+      "priority": "P1",
+      "contract_kind": "upstream-parity",
+      "comment": "Create, restore and show grouped notes.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-notes-plugin-1.11.1/src/xfce4-notes-plugin.desktop.in",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "WP04"
+      ],
+      "trigger": "Add xfce4-notes-plugin to the panel or restore a saved instance.",
+      "expected": "Create, restore and show grouped notes. Persist text and visibility across sessions.",
+      "edge_cases": "Preserve settings when a dependency is missing. Stop background work when the panel removes the instance.",
+      "acceptance": "Close and reopen two groups with distinct content and visibility.",
+      "rust_plan": "Port xfce4-notes-plugin 1.11.1 (notes) to the Hexface panel using HexTk. Create, restore and show grouped notes. Persist text and visibility across sessions.",
+      "verification": "not-run"
+    },
+    {
+      "id": "WP34",
+      "area": "M09 · Desktop and productivity plugins",
+      "behavior": "Timer",
+      "status": "gap",
+      "priority": "P1",
+      "contract_kind": "upstream-parity",
+      "comment": "Support countdowns and alarms with start, pause, reset and expiry notifications.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-timer-plugin-1.7.3/panel-plugin/xfce4-timer-plugin.desktop.in",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "WP04"
+      ],
+      "trigger": "Add xfce4-timer-plugin to the panel or restore a saved instance.",
+      "expected": "Support countdowns and alarms with start, pause, reset and expiry notifications.",
+      "edge_cases": "Preserve settings when a dependency is missing. Stop background work when the panel removes the instance.",
+      "acceptance": "Pause, change wall time and resume. Verify a single notification at expiry.",
+      "rust_plan": "Port xfce4-timer-plugin 1.7.3 (xfcetimer) to the Hexface panel using HexTk. Support countdowns and alarms with start, pause, reset and expiry notifications.",
+      "verification": "not-run"
+    },
+    {
+      "id": "WP35",
+      "area": "M10 · Commands and online services",
+      "behavior": "Generic monitor",
+      "status": "gap",
+      "priority": "P1",
+      "contract_kind": "upstream-parity",
+      "comment": "Display output from a user-configured monitor with bounded reads, timeouts and refresh control.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-genmon-plugin-4.3.0/panel-plugin/genmon.desktop.in",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "WP04"
+      ],
+      "trigger": "Add genmon to the panel or restore a saved instance.",
+      "expected": "Display output from a user-configured monitor with bounded reads, timeouts and refresh control.",
+      "edge_cases": "Preserve settings when a dependency is missing. Stop background work when the panel removes the instance.",
+      "acceptance": "Use a slow fixture command. Stop the plugin and verify its worker exits.",
+      "rust_plan": "Port xfce4-genmon-plugin 4.3.0 (genmon) to the Hexface panel using HexTk. Display output from a user-configured monitor with bounded reads, timeouts and refresh control.",
+      "verification": "not-run"
+    },
+    {
+      "id": "WP36",
+      "area": "M10 · Commands and online services",
+      "behavior": "Mail watcher",
+      "status": "gap",
+      "priority": "P1",
+      "contract_kind": "upstream-parity",
+      "comment": "Aggregate unread counts by account and show connection failures without blocking the panel.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-mailwatch-plugin-1.3.1/panel-plugin/mailwatch.desktop.in",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "WP04"
+      ],
+      "trigger": "Add mailwatch to the panel or restore a saved instance.",
+      "expected": "Aggregate unread counts by account and show connection failures without blocking the panel.",
+      "edge_cases": "Preserve settings when a dependency is missing. Stop background work when the panel removes the instance.",
+      "acceptance": "Use two local mail fixtures and disconnect one during refresh.",
+      "rust_plan": "Port xfce4-mailwatch-plugin 1.3.1 (mailwatch) to the Hexface panel using HexTk. Aggregate unread counts by account and show connection failures without blocking the panel.",
+      "verification": "not-run"
+    },
+    {
+      "id": "WP37",
+      "area": "M10 · Commands and online services",
+      "behavior": "Smart bookmark",
+      "status": "gap",
+      "priority": "P1",
+      "contract_kind": "upstream-parity",
+      "comment": "Build a search URL from the selected provider and an escaped query.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-smartbookmark-plugin-0.5.2/src/smartbookmark.desktop.in",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "WP04"
+      ],
+      "trigger": "Add smartbookmark to the panel or restore a saved instance.",
+      "expected": "Build a search URL from the selected provider and an escaped query. Open it through the configured browser.",
+      "edge_cases": "Preserve settings when a dependency is missing. Stop background work when the panel removes the instance.",
+      "acceptance": "Submit a Unicode query containing spaces and an ampersand to a mock browser.",
+      "rust_plan": "Port xfce4-smartbookmark-plugin 0.5.2 (smartbookmark) to the Hexface panel using HexTk. Build a search URL from the selected provider and an escaped query. Open it through the configured browser.",
+      "verification": "not-run"
+    },
+    {
+      "id": "WP38",
+      "area": "M10 · Commands and online services",
+      "behavior": "Weather",
+      "status": "gap",
+      "priority": "P1",
+      "contract_kind": "upstream-parity",
+      "comment": "Show forecasts with saved units and location.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-weather-plugin-0.12.0/panel-plugin/weather.desktop.in",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "WP04"
+      ],
+      "trigger": "Add weather to the panel or restore a saved instance.",
+      "expected": "Show forecasts with saved units and location. Retain a timestamped last reading when offline.",
+      "edge_cases": "Preserve settings when a dependency is missing. Stop background work when the panel removes the instance.",
+      "acceptance": "Use a recorded forecast and a failed refresh. Check units and stale status.",
+      "rust_plan": "Port xfce4-weather-plugin 0.12.0 (weather) to the Hexface panel using HexTk. Show forecasts with saved units and location. Retain a timestamped last reading when offline.",
+      "verification": "not-run"
+    },
+    {
+      "id": "WP39",
+      "area": "M10 · Commands and online services",
+      "behavior": "Dictionary",
+      "status": "gap",
+      "priority": "P1",
+      "contract_kind": "upstream-parity",
+      "comment": "Look up selected or entered text using the saved dictionary provider.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-dict-0.8.8/panel-plugin/xfce4-dict-plugin.desktop.in",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "WP04"
+      ],
+      "trigger": "Add xfce4-dict-plugin to the panel or restore a saved instance.",
+      "expected": "Look up selected or entered text using the saved dictionary provider. Handle missing results and cancellation.",
+      "edge_cases": "Preserve settings when a dependency is missing. Stop background work when the panel removes the instance.",
+      "acceptance": "Cancel one request, then look up a second term and discard stale replies.",
+      "rust_plan": "Port xfce4-dict 0.8.8 (xfce4dict) to the Hexface panel using HexTk. Look up selected or entered text using the saved dictionary provider. Handle missing results and cancellation.",
+      "verification": "not-run"
+    },
+    {
+      "id": "WP40",
+      "area": "M10 · Commands and online services",
+      "behavior": "Verve command entry",
+      "status": "gap",
+      "priority": "P1",
+      "contract_kind": "upstream-parity",
+      "comment": "Complete and recall commands in the panel.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-verve-plugin-2.0.3/panel-plugin/xfce4-verve-plugin.desktop.in",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "WP04"
+      ],
+      "trigger": "Add xfce4-verve-plugin to the panel or restore a saved instance.",
+      "expected": "Complete and recall commands in the panel. Launch only after confirmation and preserve argument boundaries.",
+      "edge_cases": "Preserve settings when a dependency is missing. Stop background work when the panel removes the instance.",
+      "acceptance": "Recall a quoted path containing spaces and cancel before launch.",
+      "rust_plan": "Port xfce4-verve-plugin 2.0.3 (verve) to the Hexface panel using HexTk. Complete and recall commands in the panel. Launch only after confirmation and preserve argument boundaries.",
+      "verification": "not-run"
+    }
+  ],
+  "related_reports": [
+    {
+      "path": "reports/xfce-rust-behavior-matrix.html",
+      "label": "XFCE overview ↗"
+    }
+  ],
+  "presentation": {
+    "title": "Hexface platform and plugins",
+    "browser_title": "Hexface · U08 milestones",
+    "summary_heading": "Implementation by milestone",
+    "section_label": "Milestone",
+    "search_placeholder": "Try WP04, DP02, clipboard, XWayland…",
+    "subtitle": "Follow the move to native Wayland, keep X11 available and track each additional plugin independently.",
+    "scoring_note": "Only implemented behavior earns credit. Source downloads, tests and an external compositor do not complete a Rust port.",
+    "focus_cards": [
+      {
+        "area": "M01 · Platform and protocol discovery",
+        "description": "Check the actual display server and compare the advertised protocol versions."
+      },
+      {
+        "area": "M04 · Compositor and window management",
+        "description": "Replace the Sway development session with a native Rust compositor."
+      },
+      {
+        "area": "M09 · Desktop and productivity plugins",
+        "description": "Track nine desktop plugins, including Whisker Menu, Clipman and audio controls."
+      }
+    ]
+  },
+  "guidance": {
+    "Implementation order": [
+      "Complete the client adapters in M03. Start the compositor with a private output and an input seat in M04.",
+      "Use the compositor for M05 and M06. M07 is an optional guest path. Port the M08–M10 plugins independently."
+    ],
+    "Source scope": [
+      "Ubuntu Resolute source indexes pin six platform packages and 23 additional installed XFCE panel plugin packages. Bundled plugins and components covered by U02–U07 are excluded from the extra plugin count.",
+      "Sway and wlroots provide behavior references. The native compositor will own outputs, input, surfaces, focus, workspaces, presentation and final color conversion. HexTk clients own their UI, logical layout and rendering.",
+      "Each plugin goal requires a native implementation with settings, teardown and error handling. Descriptor discovery does not load GTK modules."
+    ],
+    "Release checks": [
+      "Validate Xorg and native Wayland separately. Exercise native login without DISPLAY, Sway, Swaybar or XWayland before promoting it. Check optional XWayland clients independently.",
+      "Verify real output hotplug, fractional scaling, input mapping, color calibration and lock coverage across suspend. Private fixtures do not qualify physical hardware."
+    ]
+  },
+  "implementation_scoring": {
+    "status_percent": {
+      "existing": 100,
+      "partial": 50,
+      "gap": 0,
+      "retained": 0,
+      "source-needed": 0
+    },
+    "weighting": "equal-per-contract",
+    "testing_counts": false,
+    "basis": "Existing paths earn 100%, partial paths 50% and planned work 0%.",
+    "denominator": "All 40 goals count equally.",
+    "scope": "U08 contributes one linked score to the main matrix. Guest checks never increase native Wayland coverage."
+  },
+  "validation_summary": {
+    "date": "2026-12-13",
+    "scope": "The source catalog, admission logic, installed descriptors and private display fixtures are separate from release qualification.",
+    "testing_counts": false,
+    "implementation_credit_from_validation": 0,
+    "checks": [
+      "cargo test --offline --locked -p hexface --bin hexface-platform --test hex_desktop_wayland_platform",
+      "python3 -B hexface-platform/catalog.py",
+      "python3 -B hexface-platform/test_platform.py target/debug",
+      "target/debug/hexface-platform plugins",
+      "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- python3 -B hexface-platform/test_platform.py target/debug --wayland",
+      "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- python3 -B apps/hexface/tests/fixtures/wayland_login.py target/debug/hextk-desktop-session --xwayland",
+      "python3 -B tools/run_hexface_demo.py --headless --verano ocaso --duration 6"
+    ]
+  }
+}

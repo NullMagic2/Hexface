@@ -22,7 +22,7 @@ MAX_TOTAL_BYTES = 128 * 1024 * 1024
 
 def main():
     packages = {}
-    for name in ["xfce-rust-behavior-matrix", "hexface-session-milestones"]:
+    for name in ["xfce-rust-behavior-matrix", "hexface-session-milestones", "hexface-platform-milestones"]:
         data = json.loads((ROOT / "reports" / f"{name}.json").read_text())
         for package in data["baseline"]:
             previous = packages.setdefault(package["id"], package)
@@ -32,12 +32,15 @@ def main():
         archive = ROOT / package["archive"]
         if not archive.is_file():
             url = package["url"]
-            if not url.startswith("https://archive.xfce.org/"):
+            if not url.startswith(("https://archive.xfce.org/", "https://archive.ubuntu.com/ubuntu/pool/")):
                 raise ValueError("Reference URL must be an official HTTPS archive")
             archive.parent.mkdir(parents=True, exist_ok=True)
             with urllib.request.urlopen(url, timeout=60) as response:
                 redirect = urlparse(response.url)
-                if redirect.scheme != "https" or not (redirect.hostname or "").endswith(".xfce.org"):
+                if redirect.scheme != "https" or not (
+                    (redirect.hostname or "").endswith(".xfce.org")
+                    or redirect.hostname == "archive.ubuntu.com"
+                ):
                     raise ValueError("Unexpected archive redirect")
                 raw = response.read(MAX_ARCHIVE_BYTES + 1)
             if len(raw) > MAX_ARCHIVE_BYTES:

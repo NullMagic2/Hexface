@@ -2235,11 +2235,11 @@
     },
     "hex-desktop/wayland_session.rs": {
       "path": "hex-desktop/wayland_session.rs",
-      "sha256": "47937643bd24018d40e13a54834d91ca6724222815404057189b708ff4a5beb5",
+      "sha256": "1cf7c4a7622d8c80bc25ddfa5086db1dbad832531696eab2c87bb81e11285df3",
       "anchors": [
         {
           "text": "let _notifications = if installation",
-          "line": 297
+          "line": 296
         }
       ]
     },

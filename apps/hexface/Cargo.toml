@@ -70,3 +70,7 @@ path = "../../hex-power_management/ui/saver.rs"
 [[bin]]
 name = "hexface-thunar"
 path = "../../hexface-Thunar/main.rs"
+
+[[bin]]
+name = "hexface-platform"
+path = "../../hexface-platform/main.rs"

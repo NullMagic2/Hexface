@@ -8,11 +8,16 @@ use hexface_thunar::{
 #[derive(Default)]
 pub(super) struct Extra {
     pub batch: Option<Batch>,
+    pub candidates: Vec<Target>,
+    pub scan: Option<Task<Vec<Target>>>,
+    pub selected: std::collections::BTreeSet<usize>,
+    pub first: usize,
+    pub problem: Option<String>,
     pub failure: Option<String>,
     pub providers: Providers,
     pub actions: Vec<ActionDef>,
     pub outputs: Vec<String>,
-    pub options: String,
+
     pub full: bool,
     pub watch: Option<Instant>,
     pub empty: bool,
@@ -155,28 +160,59 @@ impl Extra {
                     info("Resolve conflicts or edit names")
                 },
             ]);
-            rows.push(vec![info(&format!("Rule · {}", batch.rule))]);
-        }
-        for (i, row) in batch.rows.iter().enumerate() {
-            let name = if self.failure.is_some() {
-                &row.current.path
-            } else {
-                &row.original
-            };
-            let label = format!(
-                "{} → {}  {}",
-                caption(name),
-                caption(&row.proposed),
-                row.conflict.as_deref().unwrap_or("")
-            );
-            rows.push(vec![info(&label)]);
-            if self.failure.is_none() {
-                rows.push(vec![
-                    op("Earlier", Op::Order(i, false)),
-                    op("Later", Op::Order(i, true)),
-                    op("Edit name", Op::Edit(Form::Name(i))),
-                ])
+            rows.push(vec![
+                info(&format!("Rule · {}", batch.rule)),
+                op("Add selected", Op::AddFiles),
+            ]);
+            if let Some(problem) = &self.problem {
+                rows.push(vec![info(problem)])
             }
+            if !self.candidates.is_empty() {
+                rows.push(vec![
+                    op("‹", Op::BrowseBatch(false)),
+                    info("Drag more files into the table"),
+                    op("›", Op::BrowseBatch(true)),
+                ]);
+                let shelf = self
+                    .candidates
+                    .iter()
+                    .enumerate()
+                    .skip(self.first)
+                    .take(3)
+                    .map(|(i, t)| {
+                        let mut cell = op(&caption(&t.path), Op::Candidate(i));
+                        cell.active = self.selected.contains(&i);
+                        cell
+                    })
+                    .collect();
+                rows.push(shelf);
+            }
+        }
+        rows.push(vec![
+            info("Original · drag to move"),
+            info("New name · click to edit"),
+            info("Status"),
+            info("Order"),
+        ]);
+        for (i, row) in batch.rows.iter().enumerate() {
+            if self.failure.is_some() {
+                rows.push(vec![
+                    info(&caption(&row.current.path)),
+                    info(&caption(&row.proposed)),
+                    info(row.conflict.as_deref().unwrap_or("Pending")),
+                ]);
+                continue;
+            }
+            let mut status = info(row.conflict.as_deref().unwrap_or("Ready"));
+            status.name = format!("rename-status-{i}");
+            status.active = row.conflict.is_some();
+            rows.push(vec![
+                op(&caption(&row.original), Op::Row(i)),
+                op(&caption(&row.proposed), Op::Edit(Form::Name(i))),
+                status,
+                op("↑", Op::Order(i, false)),
+                op("↓", Op::Order(i, true)),
+            ]);
         }
     }
     pub fn rules(&self, rows: &mut Vec<Vec<Control>>) {
@@ -185,47 +221,6 @@ impl Extra {
         }
         for (i, (name, _)) in self.providers.rules.iter().enumerate() {
             rows.push(vec![op(name, Op::Rule(RULES.len() + i))])
-        }
-    }
-    pub fn context(&self, rows: &mut Vec<Vec<Control>>) {
-        rows.push(vec![
-            op("Properties", Op::Info),
-            op("Bulk rename", Op::Bulk),
-            op("Copy into…", Op::Edit(Form::Copy)),
-        ]);
-        for (i, a) in self.actions.iter().enumerate() {
-            rows.push(vec![op(&a.name, Op::Action(i))])
-        }
-        for (i, name) in self.outputs.iter().enumerate() {
-            rows.push(vec![op(
-                &format!("Set wallpaper on {name} · workspace 1"),
-                Op::Wallpaper(i),
-            )])
-        }
-        if self.actions.is_empty() {
-            rows.push(vec![info("No matching application or Send To handler")])
-        }
-        for issue in &self.providers.issues {
-            rows.push(vec![info(issue)])
-        }
-    }
-    pub fn preferences(&self, rows: &mut Vec<Vec<Control>>) {
-        rows.push(vec![info(&self.options)]);
-        rows.push(vec![
-            op("Toggle compact toolbar", Op::Compact),
-            op("Toggle previews", Op::Previews),
-            op("Reload shortcut", Op::Edit(Form::Shortcut)),
-        ]);
-        rows.push(vec![info(
-            "F6 focuses controls · Tab moves · Enter activates · Escape returns",
-        )]);
-        for item in self
-            .providers
-            .preferences
-            .iter()
-            .chain(&self.providers.issues)
-        {
-            rows.push(vec![info(item)])
         }
     }
 }
@@ -269,17 +264,29 @@ impl View {
                     .ok_or_else(|| err("Unknown row"))?
                     .proposed,
             ),
-            Form::Shortcut => self.settings.shortcut.clone(),
+            Form::Shortcut(i) => self.settings.keys.0[i].clone(),
             _ => return Err(err("Unknown editor")),
         };
         self.edit_extra(form, text);
         Ok(())
     }
     pub(super) fn accept_extra(&mut self, form: Form, text: String) -> io::Result<()> {
-        if form == Form::Shortcut {
-            return self
-                .settings
-                .write("/shortcuts/reload", &text.to_ascii_uppercase());
+        if let Form::Shortcut(i) = form {
+            self.files.show(Sheet::Preferences);
+            self.files.tab = 4;
+            self.settings.swap = None;
+            let key = text.trim().to_ascii_uppercase();
+            if !hexface_thunar::chrome::Keys::valid(&key) {
+                self.settings.notice = "Reserved or unsupported shortcut".into();
+                return Ok(());
+            }
+            let mut keys = self.settings.keys.clone();
+            if let Some(j) = keys.assign(i, &key) {
+                self.settings.swap = Some((i, j, keys));
+            } else if let Err(e) = self.settings.save_keys(keys) {
+                self.settings.notice = e.to_string()
+            }
+            return Ok(());
         }
         let b = self
             .files
@@ -300,12 +307,51 @@ impl View {
         b.preview(RULES[0]);
         let f = &mut self.files;
         f.extra.providers = providers(&self.prefs);
+        f.extra.candidates.clear();
+        f.extra.first = 0;
+        f.extra.selected.clear();
+        f.extra.problem = None;
+        if let Some(parent) = b.rows[0].original.parent() {
+            let skip: std::collections::BTreeSet<_> =
+                b.rows.iter().map(|r| r.original.clone()).collect();
+            let folder = parent.to_owned();
+            f.extra.scan = Some(Task::once(move |stop| {
+                let mut candidates = vec![];
+                for entry in fs::read_dir(folder)?.flatten() {
+                    if stop.load(std::sync::atomic::Ordering::Relaxed) {
+                        break;
+                    }
+                    let path = entry.path();
+                    if !skip.contains(&path)
+                        && !entry.file_name().to_string_lossy().starts_with('.')
+                        && let Ok(target) = Target::new(&path)
+                    {
+                        candidates.push(target)
+                    }
+                }
+                candidates.sort_by(|a, b| a.path.cmp(&b.path));
+                Ok(candidates)
+            })?);
+        }
         f.extra.batch = Some(b);
         f.extra.failure = None;
         f.show(Sheet::Batch);
         Ok(())
     }
     pub(in super::super) fn context_at(&mut self, i: usize) {
+        let Some([x, y, w, h]) = self.controls.get(i).map(|c| c.bounds) else {
+            return;
+        };
+        self.context_point(i, [x + w / 2, y + h / 2])
+    }
+    pub(in super::super) fn context_point(&mut self, i: usize, mut anchor: [u32; 2]) {
+        if self.files.showing() || self.editor.is_some() {
+            return;
+        }
+        if self.settings.rtl {
+            anchor[0] = self.size[0].saturating_sub(anchor[0]);
+        }
+        self.context_anchor = Some(anchor);
         if self.chrome_context(i) {
             return;
         }
@@ -322,14 +368,80 @@ impl View {
                 p.pick(n, false, false)
             }
             self.handle(Cmd::File(Op::Context), 0)
+        } else if let Some(Cmd::Blank(side)) = self.controls.get(i).map(|c| c.cmd.clone()) {
+            self.focus_book(side);
+            self.work.pane_mut().selection = Default::default();
+            self.handle(Cmd::Menu(Menu::Background), 0);
         }
+    }
+    pub(in super::super) fn drop_rename(&mut self, source: Op, index: usize) {
+        let e = &mut self.files.extra;
+        match source {
+            Op::Row(i) => {
+                if let Some(b) = e.batch.as_mut() {
+                    b.reorder(i, index)
+                }
+            }
+            Op::Candidate(i) => {
+                e.selected.insert(i);
+                self.handle(Cmd::File(Op::AddFiles), 0);
+            }
+            _ => (),
+        }
+        self.dirty = true;
     }
     pub(super) fn extended(&mut self, op: Op) -> io::Result<()> {
         match op {
             Op::Bulk if self.files.extra.failure.is_some() && self.files.extra.batch.is_some() => {
                 self.files.show(Sheet::Batch)
             }
-            Op::Bulk => return self.bulk(self.capture(false)?.0),
+            Op::Bulk => {
+                let mut child = Self::new(
+                    Tab::single(self.work.pane().duplicate()?),
+                    self.home.clone(),
+                    self.prefs.clone(),
+                );
+                child.bulk(self.capture(false)?.0)?;
+                child.files.batch_window = true;
+                self.files.sheet = None;
+                self.additional.push_back(child);
+            }
+            Op::Row(_) => (),
+            Op::BrowseBatch(next) => {
+                let e = &mut self.files.extra;
+                if next && e.first + 3 < e.candidates.len() {
+                    e.first += 3
+                } else if !next {
+                    e.first = e.first.saturating_sub(3)
+                }
+            }
+            Op::Candidate(i) => {
+                let set = &mut self.files.extra.selected;
+                if !set.remove(&i) {
+                    set.insert(i);
+                }
+            }
+            Op::AddFiles => {
+                let e = &mut self.files.extra;
+                let items = e
+                    .selected
+                    .iter()
+                    .filter_map(|i| e.candidates.get(*i).cloned())
+                    .collect();
+                if let Some(b) = &mut e.batch {
+                    match b.append(items) {
+                        Ok(()) => {
+                            for &i in e.selected.iter().rev() {
+                                e.candidates.remove(i);
+                            }
+                            e.selected.clear();
+                            e.first = 0;
+                            e.problem = None;
+                        }
+                        Err(err) => e.problem = Some(err.to_string()),
+                    }
+                }
+            }
             Op::Rules => self.files.show(Sheet::Rules),
             Op::Rule(i) => {
                 let e = &mut self.files.extra;
@@ -366,11 +478,26 @@ impl View {
             }
             Op::Preferences => {
                 self.files.extra.providers = providers(&self.prefs);
-                self.files.extra.options = format!(
-                    "Compact toolbar {} · Previews {} · Reload {}",
-                    self.settings.compact, self.settings.previews, self.settings.shortcut
-                );
+                self.settings.check_policy();
                 self.files.show(Sheet::Preferences)
+            }
+            Op::Swap(confirm) => {
+                if let Some((_, _, keys)) = self.settings.swap.take()
+                    && confirm
+                {
+                    if let Err(e) = self.settings.save_keys(keys) {
+                        self.settings.notice = e.to_string()
+                    }
+                }
+            }
+            Op::Side(mode) => {
+                if let Err(e) = self.settings.write("/side-pane", &mode.to_string()) {
+                    self.settings.notice = e.to_string()
+                } else {
+                    self.side = mode;
+                    self.side_top = 0;
+                    self.follow = None;
+                }
             }
             Op::Previews | Op::Compact => {
                 let (key, enabled) = if op == Op::Previews {
@@ -383,11 +510,17 @@ impl View {
                 self.files.sheet = None
             }
             Op::Context => {
+                if self.work.pane().selection.names.is_empty() {
+                    self.open_menu(Menu::Background);
+                    return Ok(());
+                }
                 let items = self.capture(false)?.0;
                 self.files.items = items.clone();
                 let dir = self.prefs.clone();
                 let outputs = self.outputs.clone();
-                self.files.start(Task::once(move |_| {
+                self.files.extra.actions.clear();
+                self.files.extra.outputs.clear();
+                self.files.context = Some(Task::once(move |_| {
                     let (providers, actions) = actions(&dir, &items);
                     let wallpaper = items.len() == 1
                         && extensions::extra_properties(&items[0])
@@ -398,7 +531,8 @@ impl View {
                         actions,
                         if wallpaper { outputs } else { vec![] },
                     ))
-                })?)
+                })?);
+                self.open_menu(Menu::Selection(false));
             }
             Op::Action(i) => {
                 self.files
@@ -503,14 +637,7 @@ impl View {
             }
             "rename" => {
                 self.files.items = items()?;
-                self.edit_extra(
-                    Form::Rename,
-                    r.paths[0]
-                        .file_stem()
-                        .unwrap_or_default()
-                        .to_string_lossy()
-                        .into(),
-                )
+                self.rename_editor()?;
             }
             "file" | "folder" => self.file_form(if r.action == "folder" {
                 Form::Folder

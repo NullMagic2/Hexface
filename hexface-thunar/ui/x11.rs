@@ -196,7 +196,15 @@ fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View
                     reset.set(false);
                     if ev.event.get_button() == Some(3) {
                         if let Some(v) = pressed.upgrade() {
-                            v.borrow_mut().context_at(i)
+                            let mut view = v.borrow_mut();
+                            if let Some(pt) = ev.event.get_coords()
+                                && let Some(c) = view.controls.get(i)
+                            {
+                                let [x, y, _, _] = c.bounds;
+                                view.context_point(i, [x + pt.x as u32, y + pt.y as u32])
+                            } else {
+                                view.context_at(i)
+                            }
                         }
                         return true;
                     }
@@ -372,7 +380,11 @@ fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View
             )?;
             b.set_image(Some(&image))?;
             b.set_always_show_image(true)?;
-            b.set_image_position(crate::ButtonImagePosition::Top)?;
+            b.set_image_position(if c.name.starts_with("comparison-") {
+                crate::ButtonImagePosition::Left
+            } else {
+                crate::ButtonImagePosition::Top
+            })?;
         } else if let Some(folder) = c.icon {
             let image = crate::Image::new_from_icon_name(
                 Some(if folder { "folder" } else { "text-x-generic" }),
@@ -471,6 +483,22 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
             false
         })?;
     let model = Rc::new(RefCell::new(view));
+    let on_delete = Rc::downgrade(&model);
+    let app_delete = Rc::downgrade(app);
+    window
+        .widget()
+        .connect_specific_event(WidgetEventKind::Delete, move |_| {
+            if let (Some(model), Some(app)) = (on_delete.upgrade(), app_delete.upgrade()) {
+                let mut v = model.borrow_mut();
+                if v.files.progress_window() {
+                    return files::transfers::busy();
+                }
+                if let Some(child) = v.progress_child(true) {
+                    return open(&app, child).is_err();
+                }
+            }
+            false
+        })?;
     let mut slots = vec![];
     sync(app, &fixed, &mut slots, &model)?;
     let weak = Rc::downgrade(&model);

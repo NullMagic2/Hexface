@@ -1,12 +1,16 @@
 //! Window-scoped file commands shared by the widget and native surface hosts.
 use super::scene::{button, row};
 use super::*;
+#[path = "dialogs.rs"]
+mod dialogs;
 #[path = "extra.rs"]
 mod extra;
 #[path = "network.rs"]
 mod network;
 #[path = "storage.rs"]
 pub(super) mod storage;
+#[path = "transfers.rs"]
+pub(super) mod transfers;
 use hexface_thunar::extensions::{self, ActionDef, Providers};
 use hexface_thunar::{
     exchange::{Destination, DropAction, Files as Offer},
@@ -31,7 +35,8 @@ pub(super) enum Form {
     Media(hexface_thunar::media::Kind),
     Rule,
     Name(usize),
-    Shortcut,
+    Shortcut(usize),
+    Command,
     File,
     Folder,
     Template,
@@ -49,7 +54,8 @@ impl Form {
             Self::Media(k) => k.label(),
             Self::Rule => "Rename rule",
             Self::Name(_) => "New name",
-            Self::Shortcut => "Reload key",
+            Self::Shortcut(_) => "Assign shortcut",
+            Self::Command => "Open once with command",
             Self::File => "New file",
             Self::Folder => "New folder",
             Self::Template => "Template copy",
@@ -69,9 +75,15 @@ pub(super) enum Op {
     Bulk,
     Rules,
     Rule(usize),
+    Row(usize),
+    Candidate(usize),
+    AddFiles,
+    BrowseBatch(bool),
     Order(usize, bool),
     Commit(bool),
     Preferences,
+    Swap(bool),
+    Side(u8),
     Compact,
     Previews,
     Context,
@@ -95,15 +107,14 @@ pub(super) enum Op {
     Recursive,
     Launch(usize),
     Remember,
+    DefaultApp(usize),
+    Page(usize),
+    Permission(u32),
     Run,
     Display,
     Editor,
     Jobs,
-    Pause,
-    Cancel,
-    Clear,
-    Resolve(Choice),
-    Repeat,
+    Transfer(u64, transfers::Action),
     Undo,
     Redo,
     More(bool),
@@ -115,7 +126,6 @@ enum Sheet {
     Batch,
     Preferences,
     Rules,
-    Context,
     Bin(Bin, Vec<Trashed>, Vec<String>),
     Confirm(String, Job),
     Drop(Vec<Target>, Destination),
@@ -149,12 +159,15 @@ pub(super) struct Files {
     sheet: Option<Sheet>,
     waiting: VecDeque<Sheet>,
     task: Option<Task<Reply>>,
+    context: Option<Task<Reply>>,
     items: Vec<Target>,
     access: Access,
     remember: bool,
-    queue: Queue,
-    repeat: bool,
-    log: Vec<String>,
+    tab: usize,
+    command: Option<Chooser>,
+    queue: transfers::Lane,
+    board: transfers::Board,
+    batch_window: bool,
     scroll: usize,
     page: usize,
     progress: String,
@@ -189,6 +202,12 @@ impl Files {
     pub fn indicator(&self) -> bool {
         self.extra.full
     }
+    pub fn in_preferences(&self) -> bool {
+        matches!(self.sheet, Some(Sheet::Preferences))
+    }
+    pub fn renaming(&self) -> bool {
+        matches!(self.sheet, Some(Sheet::Batch | Sheet::Rules))
+    }
     pub fn busy(&self) -> bool {
         self.network.writing || self.queue.active()
     }
@@ -197,6 +216,7 @@ impl Files {
     }
     fn show(&mut self, sheet: Sheet) {
         self.scroll = 0;
+        self.tab = 0;
         self.sheet = Some(sheet)
     }
     fn next(&mut self) {
@@ -262,7 +282,14 @@ impl Files {
             String::new()
         }
     }
-    pub fn panel(&mut self, w: u32, h: u32) -> Option<Vec<Control>> {
+    pub fn panel(
+        &mut self,
+        w: u32,
+        h: u32,
+        settings: &preferences::Settings,
+        options: hexface_thunar::view::Options,
+        side: u8,
+    ) -> Option<Vec<Control>> {
         let dialog = self.sheet.as_ref()?;
         let mut rows: Vec<Vec<Control>> = vec![];
         let title = match dialog {
@@ -273,24 +300,12 @@ impl Files {
                 "Bulk rename"
             }
             Sheet::Preferences => {
-                self.extra.preferences(&mut rows);
+                self.preferences(&mut rows, settings, options, side);
                 "Preferences"
             }
             Sheet::Rules => {
                 self.extra.rules(&mut rows);
                 "Rename rules"
-            }
-            Sheet::Context => {
-                self.extra.context(&mut rows);
-                for (i, v) in self.storage.volumes.iter().enumerate() {
-                    if v.removable && v.filesystem && !v.readonly {
-                        rows.push(vec![op(
-                            &format!("Send to {}", v.label),
-                            Op::Storage(storage::Action::Send(i)),
-                        )])
-                    }
-                }
-                "Selection actions"
             }
             Sheet::Drop(items, dest) => {
                 rows.push(vec![info(&format!(
@@ -414,62 +429,12 @@ impl Files {
                 "Details"
             }
             Sheet::Info(data) => {
-                rows.push(vec![info(&format!(
-                    "{} items · {} bytes · {} unreadable",
-                    data.count, data.bytes, data.skipped
-                ))]);
-                for line in &data.lines {
-                    rows.push(vec![info(line)])
-                }
-                let a = self.access;
-                rows.push(vec![info(&format!(
-                    "Mode {:03o} · mixed {:03o} · mask {:03o} · group {}",
-                    (data.mode & !a.mask) | a.bits,
-                    data.mixed & !a.mask,
-                    a.mask,
-                    a.group.map_or("unchanged".into(), |g| g.to_string())
-                ))]);
-                rows.push(vec![
-                    op("Edit mode", Op::Edit(Form::Mode)),
-                    op("Set group", Op::Edit(Form::Group)),
-                ]);
-                rows.push(vec![
-                    op(
-                        if a.recursive {
-                            "✓ Include contents"
-                        } else {
-                            "Include contents"
-                        },
-                        Op::Recursive,
-                    ),
-                    op("Apply changes", Op::Apply),
-                ]);
-                "Properties and permissions"
+                self.properties_rows(data, &mut rows);
+                "Properties"
             }
             Sheet::Apps(choice) => {
-                rows.push(vec![info(&format!(
-                    "{} · {} selected",
-                    choice.mime,
-                    choice.items.len()
-                ))]);
-                if choice.handlers.is_empty() {
-                    rows.push(vec![info("No compatible application registered")])
-                }
-                rows.push(vec![op(
-                    if self.remember {
-                        "✓ Save as default"
-                    } else {
-                        "Open once · click to save as default"
-                    },
-                    Op::Remember,
-                )]);
-                for (i, app) in choice.handlers.iter().enumerate() {
-                    rows.push(vec![op(
-                        &format!("{}  ·  {}", app.name, app.id),
-                        Op::Launch(i),
-                    )])
-                }
-                "Open with"
+                self.application_rows(choice, &mut rows);
+                "Open With"
             }
             Sheet::Run(prompt) => {
                 rows.push(vec![info(&display(prompt.item.path.as_os_str()))]);
@@ -496,55 +461,8 @@ impl Files {
                 "Confirm execution"
             }
             Sheet::Jobs => {
-                let state = self.queue.progress();
-                if let Some(conflict) = state.conflict {
-                    rows.push(vec![info(&format!(
-                        "Already exists · {}",
-                        display(conflict.path.as_os_str())
-                    ))]);
-                    rows.push(vec![
-                        op("Skip", Op::Resolve(Choice::Skip)),
-                        op("Keep both", Op::Resolve(Choice::Rename)),
-                    ]);
-                    if conflict.replace {
-                        rows.push(vec![op(
-                            "Replace permanently (cannot undo)",
-                            Op::Resolve(Choice::Replace),
-                        )])
-                    }
-                    rows.push(vec![
-                        op(
-                            if self.repeat {
-                                "✓ Apply to all"
-                            } else {
-                                "Apply to all"
-                            },
-                            Op::Repeat,
-                        ),
-                        op("Cancel job", Op::Cancel),
-                    ]);
-                } else if self.busy() {
-                    rows.push(vec![info(&self.progress)]);
-                    rows.push(vec![info(&display(state.current.as_os_str()))]);
-                    rows.push(vec![
-                        op(
-                            if self.queue.paused() {
-                                "Resume"
-                            } else {
-                                "Pause"
-                            },
-                            Op::Pause,
-                        ),
-                        op("Cancel job", Op::Cancel),
-                        op("Clear queue", Op::Clear),
-                    ]);
-                } else if self.log.is_empty() {
-                    rows.push(vec![info("No jobs in this window")])
-                }
-                for line in &self.log {
-                    rows.push(vec![info(line)])
-                }
-                "File jobs"
+                self.board.rows(&mut rows);
+                "Transfers"
             }
         };
         let mut out = vec![];
@@ -558,12 +476,16 @@ impl Files {
         }
         bar.push(op(
             if matches!(dialog, Sheet::Jobs) {
-                "Hide"
+                "Close"
             } else {
                 "Cancel"
             },
             Op::Dismiss,
         ));
+        if matches!(dialog, Sheet::Jobs) && transfers::busy() {
+            bar.pop();
+            bar.push(info("Transfers in progress"));
+        }
         row(&mut out, [0, 0, w, 38], bar);
         for (i, line) in rows
             .into_iter()
@@ -620,14 +542,7 @@ impl View {
                     .map_or(&p.path, |work| &work.pane().path);
                 text = dest.to_str().map(String::from).unwrap_or(uri(dest)?);
             } else if form == Form::Rename {
-                text = if target.path.symlink_metadata()?.is_dir() {
-                    target.path.file_name()
-                } else {
-                    target.path.file_stem()
-                }
-                .and_then(OsStr::to_str)
-                .ok_or_else(|| err("Enter a new name for this item"))?
-                .into();
+                return self.rename_editor();
             } else if form == Form::Link {
                 text = format!("Link to {}", caption(&target.path))
             }
@@ -657,6 +572,18 @@ impl View {
                 .ok_or_else(|| err("Selection changed"))
         };
         let job = match form {
+            Form::Command => {
+                let argv = hexface_core::shortcuts::command_argv(&text)?;
+                let app = self
+                    .files
+                    .command
+                    .take()
+                    .ok_or_else(|| err("No selection"))?;
+                self.files.start(Task::once(move |_| {
+                    Ok(Reply::Message(format!("Opened {} items", app.once(&argv)?)))
+                })?);
+                return Ok(());
+            }
             Form::Network(input) => {
                 if let Err(e) = self.network_input(input, text) {
                     self.files.return_to_network(Some(e.to_string()))
@@ -664,7 +591,7 @@ impl View {
                 return Ok(());
             }
             Form::Media(k) => return self.save_command(k, text),
-            Form::Name(_) | Form::Rule | Form::Shortcut => return self.accept_extra(form, text),
+            Form::Name(_) | Form::Rule | Form::Shortcut(_) => return self.accept_extra(form, text),
             Form::File | Form::Folder => Job::Create {
                 path: jobs::child(&p.path, text.as_ref())?,
                 folder: form == Form::Folder,
@@ -672,17 +599,10 @@ impl View {
             Form::Template => Job::Template(source()?, jobs::child(&p.path, text.as_ref())?),
             Form::Rename => {
                 let src = source()?;
-                let mut name = OsString::from(&text);
-                if text.is_empty() {
-                    return Err(err("Name cannot be empty"));
-                }
-                if !src.path.symlink_metadata()?.is_dir() {
-                    if let Some(ext) = src.path.extension() {
-                        name.push(".");
-                        name.push(ext)
-                    }
-                }
-                let dest = jobs::child(src.path.parent().ok_or_else(|| err("No parent"))?, &name)?;
+                let dest = jobs::child(
+                    src.path.parent().ok_or_else(|| err("No parent"))?,
+                    text.as_ref(),
+                )?;
                 Job::Rename(src, dest)
             }
             Form::Link => Job::Link(source()?, jobs::child(&p.path, text.as_ref())?),
@@ -716,7 +636,8 @@ impl View {
                     self.files.access.mask = mask;
                     self.files.access.bits = bits;
                 }
-                return self.inspect();
+                self.inspect()?;
+                return Ok(());
             }
         };
         self.files.submit(job)
@@ -726,10 +647,10 @@ impl View {
         let dir = self.prefs.clone();
         self.files.start(Task::once(move |stop| {
             let mut data = activation::properties(&items, stop)?;
-            data.lines
+            data.provider
                 .extend(Providers::discover(&dir.join("providers")).properties);
             if items.len() == 1 {
-                data.lines
+                data.provider
                     .extend(extensions::extra_properties(&items[0]).unwrap_or_default())
             }
             Ok(Reply::Info(data))
@@ -746,18 +667,24 @@ impl View {
                 return Ok(());
             }
             Op::Storage(a) => return self.storage_action(a),
-            Op::Bulk
+            Op::Row(_)
+            | Op::Candidate(_)
+            | Op::AddFiles
+            | Op::BrowseBatch(_)
+            | Op::Bulk
             | Op::Rules
             | Op::Rule(_)
             | Op::Order(..)
             | Op::Commit(_)
+            | Op::Swap(_)
+            | Op::Side(_)
             | Op::Preferences
             | Op::Compact
             | Op::Previews
             | Op::Context
             | Op::Action(_)
             | Op::Wallpaper(_) => return self.extended(action),
-            Op::Edit(form @ (Form::Rule | Form::Name(_) | Form::Shortcut)) => {
+            Op::Edit(form @ (Form::Rule | Form::Name(_) | Form::Shortcut(_))) => {
                 return self.extra_form(form);
             }
             Op::Copy(cut) => {
@@ -852,6 +779,13 @@ impl View {
                 }
             }
             Op::Menu => files.show(Sheet::Menu),
+            Op::Dismiss if matches!(files.sheet, Some(Sheet::Rules)) => files.show(Sheet::Batch),
+            Op::Dismiss if files.renaming() && files.batch_window => self.work.tabs.clear(),
+            Op::Dismiss if files.board.window => {
+                if !transfers::busy() {
+                    self.work.tabs.clear()
+                }
+            }
             Op::Dismiss => {
                 files.network.confirmation = None;
                 if std::mem::take(&mut files.network.writing) {
@@ -865,6 +799,8 @@ impl View {
                 files.storage.pending = None;
                 files.storage.offer = None;
                 files.task = None;
+                files.command = None;
+                files.access = Access::default();
                 files.sheet = None;
                 files.waiting.clear();
                 files.remember = false;
@@ -878,7 +814,6 @@ impl View {
                 }
             }
             Op::Next => files.next(),
-            Op::Edit(form) => return self.file_form(form),
             Op::Open(ask) => {
                 let (items, errors) = self.capture(true)?;
                 self.files.pending = errors;
@@ -891,6 +826,18 @@ impl View {
                 self.files.access = Access::default();
                 return self.inspect();
             }
+            Op::Permission(bit) => {
+                if let Some(Sheet::Info(data)) = &files.sheet {
+                    let a = &mut files.access;
+                    let on = if a.mask & bit == 0 {
+                        data.mixed & bit == 0 && data.mode & bit != 0
+                    } else {
+                        a.bits & bit != 0
+                    };
+                    a.mask |= bit;
+                    if on { a.bits &= !bit } else { a.bits |= bit }
+                }
+            }
             Op::Recursive => files.access.recursive = !files.access.recursive,
             Op::Apply => {
                 if files.access.group.is_none() && files.access.mask == 0 {
@@ -898,6 +845,25 @@ impl View {
                 }
                 files.submit(Job::Permissions(files.items.clone(), files.access))?
             }
+            Op::Page(tab) => {
+                files.tab = tab;
+                files.scroll = 0;
+            }
+            Op::DefaultApp(i) => {
+                if let Some(Sheet::Apps(choice)) = files.sheet.as_mut() {
+                    choice.set_default(i)?;
+                    for (j, handler) in choice.handlers.iter_mut().enumerate() {
+                        handler.default = i == j;
+                    }
+                }
+            }
+            Op::Edit(Form::Command) => {
+                if let Some(Sheet::Apps(choice)) = files.sheet.take() {
+                    files.command = Some(choice);
+                    self.edit_extra(Form::Command, String::new());
+                }
+            }
+            Op::Edit(form) => return self.file_form(form),
             Op::Remember => files.remember = !files.remember,
             Op::Launch(i) => {
                 let Some(Sheet::Apps(choice)) = files.sheet.take() else {
@@ -946,16 +912,11 @@ impl View {
                     ))
                 })?);
             }
-            Op::Jobs => files.show(Sheet::Jobs),
-            Op::Pause => files.queue.pause(!files.queue.paused()),
-            Op::Cancel => files.queue.cancel(),
-            Op::Clear => files.queue.cancel_queued(),
-            Op::Repeat => files.repeat = !files.repeat,
-            Op::Resolve(choice) => {
-                files.queue.decide(choice, files.repeat);
-                files.repeat = false;
-                files.sheet = None
+            Op::Jobs => {
+                files.sheet = None;
+                files.board.request = true;
             }
+            Op::Transfer(id, action) => files.transfer_action(id, action),
             Op::Undo => files.submit(Job::Undo)?,
             Op::Redo => files.submit(Job::Redo)?,
         }
@@ -963,6 +924,34 @@ impl View {
     }
     pub(super) fn poll_files(&mut self) -> io::Result<()> {
         let f = &mut self.files;
+        if let Some(result) = f
+            .extra
+            .scan
+            .as_ref()
+            .and_then(|scan| scan.rx.try_recv().ok())
+        {
+            f.extra.scan = None;
+            match result {
+                Ok(items) => f.extra.candidates = items,
+                Err(e) => f.extra.problem = Some(e.to_string()),
+            }
+            self.dirty = true;
+        }
+        if !matches!(
+            self.menu.as_ref().map(|v| &v.menu),
+            Some(Menu::Selection(_))
+        ) {
+            f.context = None;
+        }
+        if let Some(reply) = f.context.as_ref().and_then(|t| t.rx.try_recv().ok()) {
+            f.context = None;
+            if let Ok(Reply::Context(providers, actions, outputs)) = reply {
+                f.extra.providers = providers;
+                f.extra.actions = actions;
+                f.extra.outputs = outputs;
+                self.dirty = true;
+            }
+        }
         if let Some(done) = f.task.as_ref().and_then(|task| match task.rx.try_recv() {
             Ok(v) => Some(v),
             Err(std::sync::mpsc::TryRecvError::Empty) => None,
@@ -990,12 +979,7 @@ impl View {
                     f.return_to_network(Some(notice))
                 }
                 Reply::Storage(result) => return self.storage_reply(result),
-                Reply::Context(providers, actions, outputs) => {
-                    f.extra.providers = providers;
-                    f.extra.actions = actions;
-                    f.extra.outputs = outputs;
-                    f.show(Sheet::Context)
-                }
+                Reply::Context(..) => (),
                 Reply::Bin(bin, rows, mut errors) => {
                     if std::mem::take(&mut f.extra.empty) && !rows.is_empty() {
                         f.bin = Some(bin);
@@ -1022,7 +1006,13 @@ impl View {
                     }
                     f.next();
                 }
-                Reply::Info(data) => f.show(Sheet::Info(data)),
+                Reply::Info(data) => {
+                    let edited = f.access.mask != 0 || f.access.group.is_some();
+                    f.show(Sheet::Info(data));
+                    if edited {
+                        f.tab = 1;
+                    }
+                }
                 Reply::Message(s) => {
                     self.work.pane_mut().message = s;
                     f.next()
@@ -1035,7 +1025,7 @@ impl View {
         }
         if let Some(done) = f.queue.poll()? {
             self.dirty = true;
-            f.repeat = false;
+
             let summary = done.message();
             if let Some(batch) = done.recovery {
                 f.extra.batch = Some(batch);
@@ -1056,9 +1046,6 @@ impl View {
                     f.pending.extend(done.failures.iter().cloned())
                 }
             }
-            f.log.insert(0, summary.clone());
-            f.log.splice(1..1, done.failures);
-            f.log.truncate(100);
             let p = self.work.pane_mut();
             if !p.pending() && p.query.is_none() {
                 if let Some(path) = done.completed.last().filter(|item| {
@@ -1083,9 +1070,6 @@ impl View {
         if conflict != f.conflict {
             self.dirty = true;
             f.conflict = conflict;
-            if f.conflict.is_some() && self.editor.is_none() && f.sheet.is_none() {
-                f.show(Sheet::Jobs)
-            }
         }
         let label = format!(
             "{} · {} items · {} bytes · {} queued",

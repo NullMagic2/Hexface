@@ -186,8 +186,9 @@ def check_x11(window, path, env):
 
 def check_chrome(window, path, env):
     """Click the actual controls. Exercise real keyboard and transfer ownership."""
+    dialog=0
     def entries(s):
-        return {w["name"]: w for w in s["dialogs"][0]["widgets"]}
+        return {w["name"]: w for w in s["dialogs"][dialog]["widgets"]}
 
     def until(condition):
         return entries(wait_for(window, path, lambda s: condition(entries(s))))
@@ -216,6 +217,125 @@ def check_chrome(window, path, env):
     state = wait_for(window, path, lambda s: "Photos" in title(entries(s), "thunar-7"))
     xid=str(state["dialogs"][0]["id"])
     run("windowfocus", xid)
+    def switch(title_prefix):
+        nonlocal dialog, xid
+        state=wait_for(window,path,lambda s:any(v["title"].startswith(title_prefix) for v in s["dialogs"]))
+        dialog=next(i for i,d in enumerate(state["dialogs"]) if d["title"].startswith(title_prefix))
+        xid=str(state["dialogs"][dialog]["id"])
+        run("windowfocus",xid)
+
+    if "--preferences" in sys.argv:
+        def preferences():
+            click("file")
+            click("file-Preferences")
+            until(lambda c:"Locked" in title(c,"file-Previews"))
+        preferences()
+        click("file-Previews")
+        click("file-Page(2)")
+        click("pref-click")
+        until(lambda c:"double" in title(c,"pref-click"))
+        click("file-Page(4)")
+        click("file-Edit(Shortcut(0))")
+        run("type","F9")
+        run("key","Return")
+        click("file-Swap(false)")
+        until(lambda c:"F5" in title(c,"file-Edit(Shortcut(0))"))
+        click("file-Edit(Shortcut(0))")
+        run("type","F9")
+        run("key","Return")
+        click("file-Swap(true)")
+        until(lambda c:"F9" in title(c,"file-Edit(Shortcut(0))") and "F5" in title(c,"file-Edit(Shortcut(3))"))
+        click("file-Dismiss")
+        run("key","F5")
+        until(lambda c:"section-places" not in c)
+        preferences()
+        click("file-Page(2)")
+        until(lambda c:"double" in title(c,"pref-click"))
+        print("Preferences lock, shortcut collision, swap and click mode passed",flush=True)
+        return
+    if "--queue" in sys.argv:
+        folder = path.parent / "Local #1"
+        dest=folder/"Photos/item00.png"
+        dest.write_text("original")
+        click("thunar-8")
+        run("key","ctrl+c")
+        click("thunar-7")
+        until(lambda c:"beach.jpg" in title(c,"thunar-7"))
+        run("key","ctrl+v")
+        switch("Transfers")
+        c=until(lambda c:any(k.startswith("comparison-") for k in c))
+        assert len([k for k in c if k.startswith("comparison-")])==2
+        switch("Photos")
+        run("key","ctrl+w")
+        wait_for(window,path,lambda s:len(s["dialogs"])==1)
+        switch("Transfers")
+        def action(text):
+            c=until(lambda c:any(k.startswith("file-Transfer") and text in title(c,k) for k in c))
+            click(next(k for k in c if k.startswith("file-Transfer") and text in title(c,k)))
+        action("Pause")
+        action("Resume")
+        action("Apply to all")
+        action("Rename")
+        wait_for(window,path,lambda s:len(list((folder/"Photos").glob("*.png")))==2)
+        assert dest.read_text()=="original"
+        assert sorted(f.read_bytes() for f in (folder/"Photos").glob("*.png"))==sorted([b"original",(folder/"item00.png").read_bytes()])
+        print("Transfer decision survived browser close, pause, resume and keep both passed",flush=True)
+        return
+
+    if "--dialogs" in sys.argv:
+        folder=path.parent/"Local #1"
+        click("thunar-8",3)
+        anchor=has("menu-border")["bounds"]
+        assert anchor[0]>150 and anchor[1]>30
+        click("selection-more")
+        has("file-Edit(Copy)")
+        run("key","Left")
+        click("file-Info")
+        has("file-Apply")
+        click("file-Page(1)")
+        mode=(folder/"item00.png").stat().st_mode
+        click("file-Permission(64)")
+        click("file-Page(2)")
+        click("file-Dismiss")
+        assert (folder/"item00.png").stat().st_mode==mode
+        run("key","F2")
+        until(lambda c:".png" in title(c,"editor") and "⟧" in title(c,"editor"))
+        run("key","ctrl+a")
+        run("type","item01")
+        until(lambda c:"already" in title(c,"validation"))
+        run("key","Return")
+        has("editor")
+        run("key","Escape")
+        assert (folder/"item00.png").exists()
+        run("key","ctrl+shift+o")
+        click("file-Remember")
+        click("file-Edit(Command)")
+        run("key","Escape")
+        click("file-Dismiss")
+        assert not (path.parent/"config/mimeapps.list").exists()
+        print("Anchored menus, permission cancellation, extension editing and chooser cancellation passed",flush=True)
+        run("key","shift+Down")
+        until(lambda c:"2 selected" in title(c,"status"))
+        run("key","F2")
+        switch("Bulk rename")
+        drag("file-Row(0)",center("file-Row(1)"))
+        until(lambda c:"item01" in title(c,"file-Row(0)"))
+        click("file-Candidate(1)")
+        drag("file-Candidate(2)",center("file-Row(0)"))
+        has("file-Row(3)")
+        click("file-Edit(Name(0))")
+        run("type","item00.png")
+        run("key","Return")
+        click("file-Edit(Name(1))")
+        run("type","item00.png")
+        run("key","Return")
+        until(lambda c:"Duplicate" in title(c,"rename-status-1") and "file-Commit(false)" not in c)
+        click("file-Dismiss")
+        wait_for(window,path,lambda s:len(s["dialogs"])==1)
+        assert (folder/"item00.png").exists() and not (folder/"File-001.png").exists()
+        print("Bulk drag, second batch, duplicate detection and cancellation passed",flush=True)
+        return
+
     if "--views" in sys.argv:
         folder = path.parent / "Local #1"
         x,y = center("resize-0-Name")
@@ -444,10 +564,12 @@ def check_chrome(window, path, env):
     until(lambda c:"Local #1" in title(c,"editor"))
     run("key", "ctrl+c")
     run("key", "BackSpace")
+    until(lambda c:"Local #1" not in title(c,"editor"))
     run("key", "ctrl+v")
     until(lambda c:"Local #1" in title(c,"editor"))
     run("key", "End")
-    run("type", "--delay", "20", "/Pho")
+    run("type", "--delay", "55", "/Pho")
+    until(lambda c:"Local #1/Pho" in title(c,"editor"))
     run("key", "Tab")
     until(lambda c: "Photos/" in title(c,"editor"))
     run("key", "Return")
@@ -521,6 +643,18 @@ def check_wayland(window, path, root):
         tmp.replace(root / "command.json")
 
     wait_for(window, path, lambda s: "Photos" in s["rows"][0])
+    if "--preferences" in sys.argv:
+        for _ in range(2):
+            click("file")
+            click("file-Preferences")
+            wait_for(window,path,lambda s:"file-Previews" in s["controls"])
+            click("file-Previews")
+            click("file-Page(2)")
+            click("pref-click")
+            click("file-Dismiss")
+        assert json.loads((path.parent/"config/hexface/thunar/interaction.json").read_text())["click"]=="single"
+        print("Wayland locked preference and click mode passed",flush=True)
+        return
     click("section-places")
     wait_for(window,path,lambda s:"place-trash" not in s["controls"])
     click("section-places")
@@ -685,11 +819,23 @@ def run(home, children):
                        env=env, stdout=sp.PIPE, text=True)
         children.append(bus)
         env["DBUS_SESSION_BUS_ADDRESS"] = bus.stdout.readline().strip()
+    if "--preferences" in sys.argv:
+        system=home/"system/xfce4/xfconf/xfce-perchannel-xml"
+        system.mkdir(parents=True)
+        (system/"hexface-thunar.xml").write_text('<channel name="hexface-thunar" version="1.0"><property name="previews" type="bool" value="true" unlocked="no-such-user-73"/></channel>')
+        env["XDG_CONFIG_DIRS"]=str(home/"system")
+        daemon=sp.Popen([binary.with_name("hexconfd")],env=env)
+        children.append(daemon)
+        for _ in range(50):
+            if "org.xfce.Xfconf" in sp.check_output(["dbus-send","--session","--print-reply","--dest=org.freedesktop.DBus","/","org.freedesktop.DBus.ListNames"],env=env,text=True):
+                break
+            time.sleep(.05)
+        assert daemon.poll() is None
     window = sp.Popen(args, env=env)
     children.append(window)
     if wayland:
         check_wayland(window, status, root)
-    elif any(opt in sys.argv for opt in ("--chrome","--sidebar","--views")):
+    elif any(opt in sys.argv for opt in ("--chrome","--sidebar","--views","--dialogs","--queue","--preferences")):
         check_chrome(window, status, env)
     else:
         check_x11(window, status, env)

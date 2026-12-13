@@ -99,3 +99,48 @@ pub fn free_space(path: &Path) -> io::Result<u64> {
         .filter(|_| data.status.success())
         .ok_or_else(|| io::Error::other("Free space unavailable"))
 }
+
+/// One serialized shortcut map prevents partially applied swaps.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Keys(pub [String; 5]);
+pub const COMMANDS: [&str; 5] = ["Reload", "Rename", "Split view", "Sidebar", "Preview"];
+impl Default for Keys {
+    fn default() -> Self {
+        Self(["F5", "F2", "F3", "F9", "F12"].map(str::to_owned))
+    }
+}
+impl Keys {
+    pub fn valid(key: &str) -> bool {
+        matches!(
+            key,
+            "F2" | "F3" | "F4" | "F5" | "F7" | "F8" | "F9" | "F11" | "F12"
+        )
+    }
+    pub fn load(value: &str, legacy: &str) -> Self {
+        if let Ok(keys) =
+            <[String; 5]>::try_from(value.split(',').map(str::to_string).collect::<Vec<_>>())
+            && keys
+                .iter()
+                .enumerate()
+                .all(|(i, k)| Self::valid(k) && !keys[..i].contains(k))
+        {
+            return Self(keys);
+        }
+        let mut keys = Self::default();
+        if Self::valid(legacy) {
+            keys.assign(0, legacy);
+        }
+        keys
+    }
+    pub fn assign(&mut self, i: usize, key: &str) -> Option<usize> {
+        if i >= 5 || !Self::valid(key) {
+            return None;
+        }
+        let collision = self.0.iter().position(|k| k == key).filter(|j| *j != i);
+        if let Some(j) = collision {
+            self.0.swap(i, j)
+        }
+        self.0[i] = key.to_owned();
+        collision
+    }
+}

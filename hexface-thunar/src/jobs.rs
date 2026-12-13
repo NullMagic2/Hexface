@@ -48,7 +48,7 @@ pub struct Stamp {
     pub ino: u64,
     pub size: u64,
     pub mode: u32,
-    modified: (i64, i64),
+    pub modified: (i64, i64),
     changed: (i64, i64),
 }
 impl Stamp {
@@ -137,8 +137,11 @@ pub enum Choice {
 }
 #[derive(Debug, Clone)]
 pub struct Conflict {
+    pub serial: u64,
     pub path: PathBuf,
     pub replace: bool,
+    pub source: Target,
+    pub destination: Target,
 }
 #[derive(Debug, Clone, Default)]
 pub struct Progress {
@@ -195,14 +198,28 @@ impl Control {
             }
         }
     }
-    fn ask(&self, path: &Path, replace: bool, all: &mut Option<Choice>) -> io::Result<Choice> {
+    fn ask(
+        &self,
+        source: &Target,
+        path: &Path,
+        stamp: &Stamp,
+        replace: bool,
+        all: &mut Option<Choice>,
+    ) -> io::Result<Choice> {
         if let Some(choice) = *all {
             if choice != Choice::Replace || replace {
                 return Ok(choice);
             }
         }
+        static CONFLICT: AtomicU64 = AtomicU64::new(1);
         self.lock().conflict = Some(Conflict {
+            serial: CONFLICT.fetch_add(1, Ordering::Relaxed),
             path: path.into(),
+            source: source.clone(),
+            destination: Target {
+                path: path.into(),
+                stamp: stamp.clone(),
+            },
             replace,
         });
         loop {
@@ -740,7 +757,7 @@ fn transfer_one(
             let allowed = (meta.is_file() || meta.is_symlink())
                 && !src.path.symlink_metadata()?.is_dir()
                 && (stamp.dev, stamp.ino) != (src.stamp.dev, src.stamp.ino);
-            let choice = c.ask(&dest, allowed, all)?;
+            let choice = c.ask(src, &dest, &stamp, allowed, all)?;
             stamp.matches(&dest)?;
             match choice {
                 Choice::Skip => {
@@ -1059,9 +1076,66 @@ fn execute(job: Job, journal: &mut Journal, c: &Control, out: &mut Outcome) -> i
     Ok(())
 }
 
+struct Ticket {
+    id: u64,
+    job: Job,
+    paused: bool,
+}
+#[derive(Clone, Debug)]
+pub struct JobRow {
+    pub id: u64,
+    pub title: String,
+    pub paused: bool,
+    pub running: bool,
+    pub progress: Progress,
+    pub rate: u64,
+}
+impl Job {
+    fn title(&self) -> String {
+        let (label, count) = match self {
+            Self::Create { folder, .. } => (
+                if *folder {
+                    "Create folder"
+                } else {
+                    "Create file"
+                },
+                1,
+            ),
+            Self::Template(..) => ("Create from template", 1),
+            Self::Rename(..) => ("Rename", 1),
+            Self::Link(..) => ("Create link", 1),
+            Self::Transfer { items, moving, .. } => {
+                (if *moving { "Move" } else { "Copy" }, items.len())
+            }
+            Self::Permissions(items, _) => ("Change permissions", items.len()),
+            Self::Paste(files, ..) => (if files.cut { "Move" } else { "Copy" }, files.paths.len()),
+            Self::Drop(items, _, action) => (
+                match action {
+                    DropAction::Link => "Create links",
+                    DropAction::Move => "Move",
+                    _ => "Copy",
+                },
+                items.len(),
+            ),
+            Self::Batch(b, _) => ("Bulk rename", b.rows.len()),
+            Self::Trash(items, _) => ("Trash", items.len()),
+            Self::Restore(..) => ("Restore", 1),
+            Self::Delete(items) => ("Delete", items.len()),
+            Self::Empty(items) => ("Empty Trash", items.len()),
+            Self::Undo => ("Undo", 0),
+            Self::Redo => ("Redo", 0),
+        };
+        if count == 0 {
+            label.into()
+        } else {
+            format!("{label} · {count} selected")
+        }
+    }
+}
 #[derive(Default)]
 pub struct Queue {
-    pending: VecDeque<Job>,
+    pending: VecDeque<Ticket>,
+    current: Option<(u64, String, std::time::Instant)>,
     running: Option<(Arc<Control>, mpsc::Receiver<(Journal, Outcome)>)>,
     journal: Journal,
 }
@@ -1070,11 +1144,56 @@ impl Queue {
         if self.pending.len() >= 64 {
             return Err(error("File queue is full"));
         }
-        self.pending.push_back(job);
+        static IDS: AtomicU64 = AtomicU64::new(1);
+        self.pending.push_back(Ticket {
+            id: IDS.fetch_add(1, Ordering::Relaxed),
+            job,
+            paused: false,
+        });
         Ok(())
     }
     pub fn active(&self) -> bool {
         self.running.is_some() || !self.pending.is_empty()
+    }
+    pub fn rows(&self) -> Vec<JobRow> {
+        let mut rows = vec![];
+        if let Some((id, title, start)) = &self.current {
+            let progress = self.progress();
+            rows.push(JobRow {
+                id: *id,
+                title: title.clone(),
+                running: true,
+                paused: self.paused(),
+                rate: (progress.bytes as f64 / start.elapsed().as_secs_f64().max(0.1)) as u64,
+                progress,
+            });
+        }
+        rows.extend(self.pending.iter().map(|t| JobRow {
+            id: t.id,
+            title: t.job.title(),
+            paused: t.paused,
+            running: false,
+            rate: 0,
+            progress: Progress::default(),
+        }));
+        rows
+    }
+    pub fn current_id(&self) -> Option<u64> {
+        self.current.as_ref().map(|r| r.0)
+    }
+    pub fn pause_job(&mut self, id: u64) {
+        if self.current_id() == Some(id) {
+            self.pause(!self.paused())
+        } else if let Some(job) = self.pending.iter_mut().find(|t| t.id == id) {
+            job.paused = !job.paused
+        }
+    }
+    pub fn cancel_job(&mut self, id: u64) {
+        if self.current_id() == Some(id) {
+            self.cancel()
+        } else {
+            self.pending.retain(|t| t.id != id)
+        }
     }
     pub fn queued(&self) -> usize {
         self.pending.len()
@@ -1122,16 +1241,21 @@ impl Queue {
                 Ok((history, out)) => {
                     self.journal = history;
                     self.running = None;
+                    self.current = None;
                     return Ok(Some(out));
                 }
                 Err(mpsc::TryRecvError::Disconnected) => {
                     self.running = None;
+                    self.current = None;
                     return Err(error("File worker stopped"));
                 }
                 Err(_) => return Ok(None),
             }
         }
-        if let Some(job) = self.pending.pop_front() {
+        if let Some(index) = self.pending.iter().position(|t| !t.paused)
+            && let Some(Ticket { id, job, .. }) = self.pending.remove(index)
+        {
+            let title = job.title();
             let (tx, rx) = mpsc::channel();
             let ctrl = Arc::new(Control::default());
             let handle = ctrl.clone();
@@ -1146,6 +1270,7 @@ impl Queue {
                     out.cancelled = handle.state.load(Ordering::Acquire) == 2;
                     let _ = tx.send((journal, out));
                 })?;
+            self.current = Some((id, title, std::time::Instant::now()));
             self.running = Some((ctrl, rx));
         }
         Ok(None)

@@ -149,14 +149,23 @@ change real files. Use a temporary folder when experimenting.
 
 | Action | How to use it |
 | --- | --- |
-| Open | Ctrl+O opens selected items. Ctrl+Shift+O offers compatible applications. Open once leaves associations alone. Explicitly choose to save a default to change it for that file type. |
+| Open | Ctrl+O opens selected items. Ctrl+Shift+O groups recommended and other applications. Command runs a program once with each path as a separate argument. Set default changes the association for that type. |
 | Preview | In Icons view, supported images load as they become visible. Oversized or unsupported files retain their icons. |
 | Properties | Alt+Enter shows metadata and counts folder contents. Closing the panel stops the count. Enter a numeric group ID or three octal permission digits, using a dash to preserve a class. Check recursion before applying. |
 | Create | Ctrl+Shift+N creates a folder. File also offers empty files, symbolic links and new files from a selected template. |
-| Rename | F2 edits the name. For files, enter the part before the final extension. |
+| Rename | F2 selects the stem. Edit the extension if needed. The dialog checks names as you type. Escape discards edits. |
 | Transfer | Choose Copy into or Move into. The destination starts at the opposite pane when split. Resolve conflicts separately or apply a choice to the current job. |
-| Jobs | Ctrl+J shows progress and pause, resume and cancel controls. Hiding the panel keeps jobs running. Closing the window cancels unfinished work. |
+| Jobs | Ctrl+J opens the shared Transfers window. Expand a job for details, pause, resume or cancel it. Closing a browser leaves pending decisions in Transfers. |
 | History | Ctrl+Z undoes and Ctrl+Y redoes reversible changes in this window. A changed path can block replay. |
+
+Right-click a file, a selection, empty space or a device for actions at that
+location. Shift+F10 opens the menu for keyboard focus. Properties separates
+metadata, permissions and provider details. Only Apply changes writes edits.
+
+Transfers compares incoming and existing files by name, date and size.
+Supported images include previews. Keep both generates a free name.
+Apply to all lasts for the current job. Each destination is checked again
+before replacement. Closing the entire process ends the queue.
 
 HexTk looks up file types and applications. The system `/usr/bin/gio` launches
 desktop entries, checks trust metadata and saves requested associations.
@@ -210,9 +219,10 @@ tabs. The session manager can also request a save on logout. The snapshot at
 128 panes. Unavailable locations fall back to a reachable parent. Running
 file jobs are excluded.
 
-File → Preferences controls toolbar density, previews and the reload key
-through the shared `hexface-thunar` settings channel. Choose F4, F5 or F7
-through F12 for reload. F6 focuses the controls. Move with Tab, Shift+Tab
+File → Preferences groups display, side pane, behavior, advanced options and
+shortcuts. Edit Reload, Rename, Split view, Sidebar or Preview with F2–F5,
+F7–F9, F11 or F12. Confirm a shortcut swap or keep both previous bindings.
+Locked preferences show their policy state. F6 focuses the controls. Move with Tab, Shift+Tab
 or the arrows, press Enter to activate and Escape to leave. The main controls
 include Portuguese and Arabic translations. Right-to-left locales mirror
 the layout and pointer targets.
@@ -221,7 +231,10 @@ the layout and pointer targets.
 
 Select items in one directory and choose File → Bulk rename. You can also
 run `hexface-thunar --bulk-rename first.txt second.txt`. Reorder the list
-before editing individual names. Changing the order recalculates the rule.
+by dragging the original names. Click the proposed name to edit it. Changing
+the order recalculates the rule. To add another batch from the same folder,
+select candidates above the table and drag one onto a row or use Add selected.
+Duplicate names and occupied targets appear next to the affected rows.
 
 | Rule | Effect |
 | --- | --- |
@@ -285,6 +298,9 @@ cargo test --offline --locked -p hexface-thunar
 python3 -B hexface-thunar/test_browser.py target/debug
 python3 -B hexface-thunar/test_browser.py target/debug --chrome
 python3 -B hexface-thunar/test_browser.py target/debug --views
+python3 -B hexface-thunar/test_browser.py target/debug --dialogs
+python3 -B hexface-thunar/test_browser.py target/debug --queue
+python3 -B hexface-thunar/test_browser.py target/debug --preferences
 python3 -B hexface-thunar/test_browser.py target/debug --sidebar
 /usr/bin/python3 -B hexface-thunar/test_services.py target/debug
 /usr/bin/python3 -B hexface-thunar/test_storage.py target/debug

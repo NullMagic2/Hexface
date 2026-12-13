@@ -40,6 +40,29 @@ impl Key {
             && m.len() == self.size
             && m.modified().ok() == Some(self.modified)
     }
+    pub fn for_target(item: &crate::jobs::Target, edge: u32) -> Option<Self> {
+        item.check().ok()?;
+        let path = &item.path;
+        let meta = path.symlink_metadata().ok()?;
+        if !meta.is_file() {
+            return None;
+        }
+        let key = Self::for_row(
+            path.parent()?,
+            &Entry {
+                identity: Some((item.stamp.dev, item.stamp.ino)),
+                name: path.file_name()?.into(),
+                directory: false,
+                link: false,
+                size: Some(meta.len()),
+                modified: meta.modified().ok(),
+                hidden: false,
+            },
+            edge,
+        )?;
+        item.check().ok()?;
+        Some(key)
+    }
     pub fn current(&self) -> bool {
         self.path.symlink_metadata().is_ok_and(|m| self.matches(&m))
     }

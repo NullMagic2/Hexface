@@ -190,9 +190,33 @@ impl Batch {
         self.validate();
         Ok(())
     }
+    /// Append the entire drop or leave the existing plan untouched.
+    pub fn append(&mut self, items: Vec<Target>) -> io::Result<()> {
+        if items.is_empty() {
+            return Err(bad("Select files to add"));
+        }
+        for item in &items {
+            item.check()?;
+        }
+        let mut combined = Self::new(
+            self.rows
+                .iter()
+                .map(|r| r.current.clone())
+                .chain(items)
+                .collect(),
+        )?;
+        combined.preview(&self.rule);
+        for (new, old) in combined.rows.iter_mut().zip(&self.rows) {
+            *new = old.clone()
+        }
+        combined.validate();
+        *self = combined;
+        Ok(())
+    }
     pub fn reorder(&mut self, i: usize, j: usize) {
         if i < self.rows.len() && j < self.rows.len() {
-            self.rows.swap(i, j);
+            let row = self.rows.remove(i);
+            self.rows.insert(j, row);
             if !self.rule.is_empty() {
                 self.preview(&self.rule.clone())
             }

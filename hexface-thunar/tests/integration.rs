@@ -300,3 +300,32 @@ fn independent_notebooks_round_trip() {
     assert_eq!(saved.focus, 1);
     assert!(other.pane().hidden && !saved.work.pane().hidden);
 }
+
+#[test]
+fn shortcut_swap_and_persisted_map() {
+    use hexface_thunar::chrome::Keys;
+    let mut keys = Keys::default();
+    assert_eq!(keys.assign(0, "F9"), Some(3));
+    assert_eq!(keys.0[3], "F5");
+    assert_eq!(Keys::load(&keys.0.join(","), "F4"), keys);
+    assert_eq!(Keys::load("F4,F4,F4,F4,F4", "F9"), keys);
+    assert!(!Keys::valid("F6") && !Keys::valid("F10"));
+}
+#[test]
+fn additional_batch_is_atomic() {
+    let t = Temp::new();
+    let a = t.file("a.txt");
+    let b = t.file("b.txt");
+    let c = t.file("c.txt");
+    let mut batch = Batch::new(vec![a.clone()]).unwrap();
+    batch.preview("number 1 2 Item-");
+    batch.edit(0, "manual.txt").unwrap();
+    assert!(batch.append(vec![b.clone(), a.clone()]).is_err());
+    assert_eq!(batch.rows.len(), 1);
+    batch.append(vec![b, c]).unwrap();
+    assert!(batch.rows[0].proposed.ends_with("manual.txt"));
+    assert!(batch.rows[2].proposed.ends_with("Item-03.txt"));
+    batch.reorder(0, 2);
+    assert_eq!(batch.rows[2].original, a.path);
+    assert!(a.path.exists());
+}

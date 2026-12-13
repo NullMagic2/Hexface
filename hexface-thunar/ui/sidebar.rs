@@ -16,6 +16,7 @@ pub(super) enum Command {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum Popup {
     Section(&'static str),
+    Device(Box<Volume>),
     Place(PathBuf, Option<usize>, String),
 }
 pub(super) struct Sidebar {
@@ -331,8 +332,7 @@ impl View {
             Cmd::Sidebar(Command::Section(id)) => Cmd::Menu(Menu::Sidebar(Popup::Section(id))),
             Cmd::Sidebar(Command::Tree(p)) => Cmd::Menu(Menu::Crumb(p.clone())),
             Cmd::Sidebar(Command::Device(v, _)) => {
-                let i = self.files.storage.volumes.iter().position(|n| v.same(n))?;
-                device(v, Drive::Menu(i))
+                Cmd::Menu(Menu::Sidebar(Popup::Device(v.clone())))
             }
             Cmd::Open(p) if c.name.starts_with("place-") => {
                 let i: usize = c.name.strip_prefix("place-")?.parse().ok()?;
@@ -352,6 +352,45 @@ impl View {
     }
     pub(super) fn sidebar_menu(&self, popup: &Popup) -> Vec<Control> {
         match popup {
+            Popup::Device(v) => {
+                let Some(i) = self.files.storage.volumes.iter().position(|n| n == &**v) else {
+                    return vec![];
+                };
+                let mut items = vec![];
+                if v.filesystem {
+                    items.push(button(
+                        "device-open",
+                        if v.roots.is_empty() {
+                            "Mount and open"
+                        } else {
+                            "Open folder"
+                        },
+                        device(v, Drive::Open(i)),
+                        false,
+                    ));
+                }
+                if v.eject || (v.removable && v.stop) || !v.roots.is_empty() {
+                    items.push(button(
+                        "device-remove",
+                        if v.eject {
+                            "Eject"
+                        } else if v.removable && v.stop {
+                            "Power off"
+                        } else {
+                            "Unmount"
+                        },
+                        device(v, Drive::Eject(i)),
+                        false,
+                    ));
+                }
+                items.push(button(
+                    "device-options",
+                    "Device actions…",
+                    device(v, Drive::Menu(i)),
+                    false,
+                ));
+                items
+            }
             Popup::Section(id) => self
                 .section_rows(id)
                 .into_iter()

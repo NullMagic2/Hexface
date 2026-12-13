@@ -110,14 +110,14 @@
     },
     "hexface-thunar/test_browser.py": {
       "path": "hexface-thunar/test_browser.py",
-      "sha256": "706793088c682e94e1b63ccd7dcd52c7f3c01baa54b433cf0ec3d31bb392d248",
+      "sha256": "acb385f45c56538e0734a32ab5150c29aa856f3bfaaf09fdd551d938e3f931cd",
       "anchors": [
         {
           "line": 29,
           "text": "def check_x11(window, path, env):"
         },
         {
-          "line": 505,
+          "line": 627,
           "text": "def check_wayland(window, path, root):"
         },
         {
@@ -125,56 +125,92 @@
           "text": "def check_chrome(window, path, env):"
         },
         {
-          "line": 301,
+          "line": 421,
           "text": "if \"--sidebar\" in sys.argv:"
         },
         {
-          "line": 304,
+          "line": 424,
           "text": "click(\"section-devices\")"
         },
         {
-          "line": 321,
+          "line": 441,
           "text": "drag(\"place-2\", center(\"place-3\"))"
         },
         {
-          "line": 367,
+          "line": 487,
           "text": "def hover(expand):"
         },
         {
-          "line": 344,
+          "line": 464,
           "text": "click(\"trash-item-0-0\",3)"
         },
         {
-          "line": 232,
+          "line": 352,
           "text": "drag(\"scroll-0-v-thumb\",(x,y+140))"
         },
         {
-          "line": 223,
+          "line": 343,
           "text": "drag(\"resize-0-Name\", (x+32,y))"
         },
         {
-          "line": 251,
+          "line": 371,
           "text": "click(\"Compact\")"
         },
         {
-          "line": 240,
+          "line": 360,
           "text": "drag(\"preview-divider\",(x-25,y))"
         },
         {
-          "line": 273,
+          "line": 393,
           "text": "click(\"click-mode\")"
         },
         {
-          "line": 281,
+          "line": 401,
           "text": "until(lambda c:\"rubber-0\" in c and \"selected\" in title(c,\"status\"))"
         },
         {
-          "line": 289,
+          "line": 409,
           "text": "click(\"search-close\")"
         },
         {
-          "line": 265,
+          "line": 385,
           "text": "until(lambda c:\"Link\" in title(c,\"drag-badge\"))"
+        },
+        {
+          "line": 290,
+          "text": "click(\"selection-more\")"
+        },
+        {
+          "line": 311,
+          "text": "click(\"file-Remember\")"
+        },
+        {
+          "line": 297,
+          "text": "click(\"file-Permission(64)\")"
+        },
+        {
+          "line": 305,
+          "text": "until(lambda c:\"already\" in title(c,\"validation\"))"
+        },
+        {
+          "line": 265,
+          "text": "switch(\"Transfers\")"
+        },
+        {
+          "line": 277,
+          "text": "action(\"Apply to all\")"
+        },
+        {
+          "line": 246,
+          "text": "click(\"file-Swap(true)\")"
+        },
+        {
+          "line": 656,
+          "text": "print(\"Wayland locked preference and click mode passed\",flush=True)"
+        },
+        {
+          "line": 324,
+          "text": "drag(\"file-Candidate(2)\",center(\"file-Row(0)\"))"
         }
       ]
     },
@@ -1026,18 +1062,18 @@
     },
     "hexface-thunar/ui/x11.rs": {
       "path": "hexface-thunar/ui/x11.rs",
-      "sha256": "d51805ca1b7956556120f33039a32f2857522f507924368463b06b38124ba017",
+      "sha256": "913980d1ac6a01bf7db9485b4dd749087fadf6629f314c4f8f705875691d8e65",
       "anchors": [
         {
-          "line": 432,
+          "line": 444,
           "text": "pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {"
         },
         {
-          "line": 562,
+          "line": 590,
           "text": "if let Some(child) = view.child() {"
         },
         {
-          "line": 506,
+          "line": 534,
           "text": ".get_clipboard(SelectionTarget::new(\"CLIPBOARD\").ok()?)"
         },
         {
@@ -1045,7 +1081,7 @@
           "text": "fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View>>) -> Result<()> {"
         },
         {
-          "line": 360,
+          "line": 368,
           "text": "let image = crate::Image::new_from_scaled_pixels("
         },
         {
@@ -1053,11 +1089,11 @@
           "text": "fn request("
         },
         {
-          "line": 450,
+          "line": 462,
           "text": ".wait_future(window.set_startup_id(Some(&view.token)), NATIVE_TIMEOUT)??;"
         },
         {
-          "line": 423,
+          "line": 435,
           "text": "settings_access::name(&widget, &c.label)?;"
         },
         {
@@ -1068,34 +1104,34 @@
     },
     "hexface-thunar/ui/mod.rs": {
       "path": "hexface-thunar/ui/mod.rs",
-      "sha256": "f3117582f8891db6556ceb6972567f84ac6fd392caaacd63cac495024fd3cec9",
+      "sha256": "d6c4f77164e055a8e404e3e4934f13cef06dd13442b0d35619772379ca93f779",
       "anchors": [
         {
           "line": 55,
           "text": "pub fn command(args: impl Iterator<Item = OsString>) -> Result<()> {"
         },
         {
-          "line": 320,
+          "line": 329,
           "text": "fn child(&mut self) -> Option<Self> {"
         },
         {
-          "line": 551,
+          "line": 579,
           "text": "Focus(i) => self.focus_book(i),"
         },
         {
-          "line": 638,
+          "line": 666,
           "text": "Complete => {"
         },
         {
-          "line": 582,
+          "line": 610,
           "text": "CrumbBack => {"
         },
         {
-          "line": 328,
+          "line": 340,
           "text": "fn refresh_places(&mut self) {"
         },
         {
-          "line": 765,
+          "line": 799,
           "text": "Reorder => l.columns.swap(i, (i + 1) % count),"
         },
         {
@@ -1103,7 +1139,7 @@
           "text": "fn show_trash() -> Result<()> {"
         },
         {
-          "line": 615,
+          "line": 643,
           "text": "Edit::Search => p.query.clone().unwrap_or_default(),"
         },
         {
@@ -1111,29 +1147,29 @@
           "text": "pub fn desktop_entry(args: &[String]) -> Option<Result<()>> {"
         },
         {
-          "line": 654,
+          "line": 688,
           "text": "Edit::Location => {"
         },
         {
-          "line": 661,
+          "line": 695,
           "text": "if let Err(e) = local_path(&p.path, ed.text.as_ref())"
         },
         {
-          "line": 311,
+          "line": 314,
           "text": "fn window_title(&self) -> String {"
         }
       ]
     },
     "hexface-thunar/ui/wayland.rs": {
       "path": "hexface-thunar/ui/wayland.rs",
-      "sha256": "99d43476e12ce2e9faa4a075fd903078422e2fec0dcf8c135cb6d55991681dcb",
+      "sha256": "0e7b7946c1d70182782230db84158488de8d58a3f37052a0e13c30000826e782",
       "anchors": [
         {
-          "line": 358,
+          "line": 367,
           "text": "pub(super) fn run(view: View, duration: Option<u64>, status: Option<PathBuf>) -> Result<()> {"
         },
         {
-          "line": 369,
+          "line": 378,
           "text": "for mut v in create.drain(..) {"
         },
         {
@@ -1145,7 +1181,7 @@
           "text": "fn paint(&mut self, client: &mut Client, id: u32) -> Result<()> {"
         },
         {
-          "line": 321,
+          "line": 323,
           "text": "crate::hex_desktop::wayland_scene::blit("
         },
         {
@@ -1157,7 +1193,7 @@
           "text": "fn publish_remaining(&mut self, client: &mut Client, o: exchange::Files) -> io::Result<()> {"
         },
         {
-          "line": 373,
+          "line": 382,
           "text": "let _ = client.activate_toplevel(id, &std::mem::take(&mut v.token));"
         }
       ]
@@ -1300,26 +1336,26 @@
     },
     "hexface-thunar/ui/scene.rs": {
       "path": "hexface-thunar/ui/scene.rs",
-      "sha256": "6abeae2583af7761c9e2d0c50115ba82f734e0fd7d33aeeb60e623fa131a34bc",
+      "sha256": "b257936bc32195e85657bfb3aeaedacab1d16d1a23a41642ba59bab97555d887",
       "anchors": [
         {
-          "line": 432,
+          "line": 444,
           "text": "let split = self.other.is_some();"
         },
         {
-          "line": 207,
+          "line": 219,
           "text": "let paths = crumbs(&p.path);"
         },
         {
-          "line": 572,
+          "line": 584,
           "text": "let (capacity, port) = viewport::grid("
         },
         {
-          "line": 580,
+          "line": 592,
           "text": "self.ports[i] = port;"
         },
         {
-          "line": 431,
+          "line": 443,
           "text": "self.sidebar_layout(&mut out, [0, top, sidebar, height]);"
         },
         {
@@ -1331,31 +1367,31 @@
           "text": "|| self.name == \"status\""
         },
         {
-          "line": 101,
+          "line": 113,
           "text": "Edit::Location => \"Path\","
         },
         {
-          "line": 84,
+          "line": 96,
           "text": "let mut tabs = vec!["
         },
         {
-          "line": 426,
+          "line": 438,
           "text": "let sidebar = if self.side == 0 {"
         },
         {
-          "line": 104,
+          "line": 116,
           "text": "Edit::Rename(_) => \"Rename\","
         },
         {
-          "line": 143,
+          "line": 155,
           "text": "let tool_width = (w.saturating_sub(128) / count.max(1)).min(if self.settings.compact {"
         },
         {
-          "line": 444,
+          "line": 456,
           "text": "vec![button(\"preview-divider\", \"\", Cmd::PreviewResize, false)],"
         },
         {
-          "line": 384,
+          "line": 396,
           "text": "\"search-stop\","
         }
       ]
@@ -1408,7 +1444,7 @@
     },
     "hexface-thunar/src/view.rs": {
       "path": "hexface-thunar/src/view.rs",
-      "sha256": "99679127600b785a0b966803b7802ee3a4803cb7b3f5d5e6f0c6aded30ae9579",
+      "sha256": "62cc34b1b7c74790efd1af6a4de6b775211e7bf6b68ca03b087b80ced169bbec",
       "anchors": [
         {
           "line": 94,
@@ -1462,7 +1498,7 @@
     },
     "hexface-thunar/tests/files.rs": {
       "path": "hexface-thunar/tests/files.rs",
-      "sha256": "51feace8e98512c75229f10dc299413847661d4a8d214e9cd52df67cfb0d6dd2",
+      "sha256": "b5bda3677e3d49da40baa52b99208e3ef13b1d5886ddf7b570a79931f06eebf8",
       "anchors": [
         {
           "line": 434,
@@ -1551,126 +1587,138 @@
         {
           "line": 710,
           "text": "fn cancel_empty_before_dispatch() {"
+        },
+        {
+          "line": 740,
+          "text": "fn individual_queue_controls_keep_stable_ids() {"
         }
       ]
     },
     "hexface-thunar/src/activation.rs": {
       "path": "hexface-thunar/src/activation.rs",
-      "sha256": "e7a3d24d2898035c732a78dddf5e9298c167ad6ed2421c12ae29aadaef2a9dcd",
+      "sha256": "2f344cc03292d358364b5e2ecdce1663b10cef9897817cdf399b4af3aa6b3b6d",
       "anchors": [
         {
-          "line": 158,
+          "line": 198,
           "text": "pub fn activate(items: Vec<Target>, ask: bool, stop: &AtomicBool) -> io::Result<Plan> {"
         },
         {
-          "line": 61,
+          "line": 63,
           "text": "pub fn chooser(mime: String, items: Vec<Target>) -> Chooser {"
         },
         {
-          "line": 105,
+          "line": 145,
           "text": "pub fn choose(&self, index: usize, remember: bool) -> io::Result<usize> {"
         },
         {
-          "line": 123,
+          "line": 163,
           "text": "fn trusted(path: &Path) -> bool {"
         },
         {
-          "line": 137,
+          "line": 177,
           "text": "pub fn run(&self) -> io::Result<()> {"
         },
         {
-          "line": 248,
+          "line": 291,
           "text": "pub fn properties(items: &[Target], stop: &AtomicBool) -> io::Result<Properties> {"
+        },
+        {
+          "line": 117,
+          "text": "pub fn set_default(&self, index: usize) -> io::Result<()> {"
+        },
+        {
+          "line": 126,
+          "text": "pub fn once(&self, argv: &[String]) -> io::Result<usize> {"
         }
       ]
     },
     "hexface-thunar/ui/files.rs": {
       "path": "hexface-thunar/ui/files.rs",
-      "sha256": "0f1ef0a92c45505649371bd3b9f703a392e7ac188aeb4faa5f6bd3d76d2df173",
+      "sha256": "97827aabcad06badfb0fbbdf6517f547e44e2d7eedbbabc5786066e9b60135d2",
       "anchors": [
         {
-          "line": 1011,
+          "line": 995,
           "text": "Reply::Plan(plan) => {"
         },
         {
-          "line": 917,
+          "line": 883,
           "text": "Op::Run | Op::Display | Op::Editor => {"
         },
         {
-          "line": 724,
+          "line": 645,
           "text": "fn inspect(&mut self) -> io::Result<()> {"
         },
         {
-          "line": 895,
+          "line": 842,
           "text": "Op::Apply => {"
         },
         {
-          "line": 650,
+          "line": 565,
           "text": "pub(super) fn file_accept(&mut self, form: Form, text: String) -> io::Result<()> {"
         },
         {
-          "line": 964,
+          "line": 925,
           "text": "pub(super) fn poll_files(&mut self) -> io::Result<()> {"
         },
         {
-          "line": 772,
+          "line": 699,
           "text": "Op::Paste(selected) => {"
         },
         {
-          "line": 231,
+          "line": 251,
           "text": "pub fn drop_files("
         },
         {
-          "line": 800,
+          "line": 727,
           "text": "Op::Restore(i) => {"
         },
         {
-          "line": 849,
+          "line": 776,
           "text": "Op::Confirm => {"
         },
         {
-          "line": 1040,
+          "line": 1030,
           "text": "if let Some(batch) = done.recovery {"
         },
         {
-          "line": 289,
-          "text": "Op::Storage(storage::Action::Send(i)),"
+          "line": 669,
+          "text": "Op::Storage(a) => return self.storage_action(a),"
         },
         {
-          "line": 265,
-          "text": "pub fn panel(&mut self, w: u32, h: u32) -> Option<Vec<Control>> {"
+          "line": 285,
+          "text": "pub fn panel("
         },
         {
-          "line": 468,
-          "text": "&format!(\"{}  ·  {}\", app.name, app.id),"
+          "line": 436,
+          "text": "self.application_rows(choice, &mut rows);"
         },
         {
-          "line": 355,
+          "line": 370,
           "text": "op(\"Properties\", Op::Info),"
         },
         {
-          "line": 253,
+          "line": 273,
           "text": "\"Conflict\""
         }
       ]
     },
     "hexface-thunar/src/preview.rs": {
       "path": "hexface-thunar/src/preview.rs",
-      "sha256": "1e83d7546d5b0291d5cd8c9abe25108148cd26604a5e7702c6a0f839d59845ee",
+      "sha256": "db6de4fec0b1430acbd7860977b5755f762a728f3674f947a7018b30dd369893",
       "anchors": [
         {
-          "line": 70,
+          "line": 93,
           "text": "pub fn decode(&self) -> Option<Arc<ImagePixels>> {"
         },
         {
-          "line": 43,
+          "line": 66,
           "text": "pub fn current(&self) -> bool {"
         }
       ]
     },
     "hexface-thunar/ui/previews.rs": {
       "path": "hexface-thunar/ui/previews.rs",
-      "sha256": "72dc9f906729917382ec3892da08268b041a528b4fc58cb8aeb1a56adda1de95",
+      "sha256": "19c4024eec478a02eef29e50c772e16c0ebc1f11a0d532616bd2db640b1f7206",
       "anchors": [
         {
           "line": 34,
@@ -1680,95 +1728,103 @@
     },
     "hexface-thunar/src/jobs.rs": {
       "path": "hexface-thunar/src/jobs.rs",
-      "sha256": "1203c80db798bd24d87b1f581e91a815a8761c9cf8c6ea8e020c8af43de74711",
+      "sha256": "dd8a3129d2c4f8bc696b4a779f087a22da294ce2d45aa8c3232a52c181ff5963",
       "anchors": [
         {
-          "line": 650,
+          "line": 667,
           "text": "fn permissions(target: &Target, access: Access, c: &Control, out: &mut Outcome) -> io::Result<()> {"
         },
         {
-          "line": 583,
+          "line": 600,
           "text": "fn create(dest: &Path, recipe: &Recipe, c: &Control) -> io::Result<()> {"
         },
         {
-          "line": 234,
+          "line": 251,
           "text": "fn rename(a: &Path, b: &Path, exchange: bool) -> io::Result<()> {"
         },
         {
-          "line": 1008,
+          "line": 1025,
           "text": "Job::Rename(src, dest) => {"
         },
         {
-          "line": 588,
+          "line": 605,
           "text": "Recipe::Link(src) => symlink(src, dest),"
         },
         {
-          "line": 326,
+          "line": 343,
           "text": "fn copy_tree(source: &Path, dest: &Path, tree: &Tree, c: &Control) -> io::Result<()> {"
         },
         {
-          "line": 464,
+          "line": 481,
           "text": "fn transfer("
         },
         {
-          "line": 414,
+          "line": 431,
           "text": "fn remove_verified(p: &Path, expected: &Tree, c: &Control) -> io::Result<()> {"
         },
         {
-          "line": 198,
-          "text": "fn ask(&self, path: &Path, replace: bool, all: &mut Option<Choice>) -> io::Result<Choice> {"
+          "line": 201,
+          "text": "fn ask("
         },
         {
-          "line": 451,
+          "line": 468,
           "text": "fn publish(staged: &Path, dest: &Path, replace: Option<&Stamp>) -> io::Result<()> {"
         },
         {
-          "line": 717,
+          "line": 734,
           "text": "fn transfer_one("
         },
         {
-          "line": 1119,
+          "line": 1238,
           "text": "pub fn poll(&mut self) -> io::Result<Option<Outcome>> {"
         },
         {
-          "line": 1095,
+          "line": 1214,
           "text": "pub fn pause(&self, paused: bool) {"
         },
         {
-          "line": 598,
+          "line": 615,
           "text": "fn replay(&mut self, undo: bool, c: &Control, out: &mut Outcome) {"
         },
         {
-          "line": 538,
+          "line": 555,
           "text": "fn apply(&self, c: &Control) -> io::Result<(PathBuf, Step)> {"
         },
         {
-          "line": 795,
+          "line": 812,
           "text": "Job::Paste(offer, dest, guards) => {"
         },
         {
-          "line": 898,
+          "line": 915,
           "text": "Job::Trash(items, bin) => {"
         },
         {
-          "line": 910,
+          "line": 927,
           "text": "Job::Restore(row, parents) => {"
         },
         {
-          "line": 945,
+          "line": 962,
           "text": "Job::Empty(rows) => {"
         },
         {
-          "line": 781,
+          "line": 798,
           "text": "fn erase(t: &Target, c: &Control) -> io::Result<()> {"
         },
         {
-          "line": 876,
+          "line": 893,
           "text": "Job::Batch(mut batch, back) => {"
         },
         {
-          "line": 1069,
+          "line": 1143,
           "text": "pub fn submit(&mut self, job: Job) -> io::Result<()> {"
+        },
+        {
+          "line": 1184,
+          "text": "pub fn pause_job(&mut self, id: u64) {"
+        },
+        {
+          "line": 761,
+          "text": "stamp.matches(&dest)?;"
         }
       ]
     },
@@ -1796,26 +1852,26 @@
     },
     "hexface-thunar/ui/drag.rs": {
       "path": "hexface-thunar/ui/drag.rs",
-      "sha256": "691e5794da69aa851ed0c9809fb272e58f59ce6a7298c77feaafc73e241e9eca",
+      "sha256": "434c93cdd30517b2b697a2a0db3aff4fedd3ef4dfde75f1b53c962fd0c043b49",
       "anchors": [
         {
-          "line": 258,
+          "line": 264,
           "text": "pub(super) fn decorate_files(&self, out: &mut Vec<Control>) {"
         },
         {
-          "line": 160,
+          "line": 166,
           "text": "pub(super) fn motion(&mut self, point: [f64; 2]) {"
         },
         {
-          "line": 203,
+          "line": 209,
           "text": "pub(super) fn spring(&mut self) {"
         },
         {
-          "line": 240,
+          "line": 246,
           "text": "pub(super) fn release_drag(&mut self, mods: u32) -> bool {"
         },
         {
-          "line": 61,
+          "line": 67,
           "text": "Cmd::Open(path) if c.name.starts_with(\"crumb-\") => {"
         }
       ]
@@ -1840,7 +1896,7 @@
     },
     "hexface-thunar/tests/integration.rs": {
       "path": "hexface-thunar/tests/integration.rs",
-      "sha256": "0dd77ac7b2379d0eb02af8b7886558d0e341571920ee3df1da174df956d48e7c",
+      "sha256": "80f03eaa5914f1666c073a3b51738591de23d00be20917e8a459a5a57291c204",
       "anchors": [
         {
           "line": 52,
@@ -1885,6 +1941,14 @@
         {
           "line": 279,
           "text": "fn independent_notebooks_round_trip() {"
+        },
+        {
+          "line": 305,
+          "text": "fn shortcut_swap_and_persisted_map() {"
+        },
+        {
+          "line": 315,
+          "text": "fn additional_batch_is_atomic() {"
         }
       ]
     },
@@ -1978,91 +2042,107 @@
     },
     "hexface-thunar/ui/extra.rs": {
       "path": "hexface-thunar/ui/extra.rs",
-      "sha256": "1a58bb95a5b3e230281d37d52c3ea8f215d427674145b7cee8cecac1f8150549",
+      "sha256": "643bafb8a1c7b49a6a549e4721302861377ee123b4ccbe647d8a3623e05441cd",
       "anchors": [
         {
-          "line": 450,
+          "line": 584,
           "text": "pub(in super::super) fn remote("
         },
         {
-          "line": 367,
+          "line": 479,
           "text": "Op::Preferences => {"
         },
         {
-          "line": 140,
+          "line": 145,
           "text": "pub fn plan(&self, rows: &mut Vec<Vec<Control>>) {"
         },
         {
-          "line": 356,
+          "line": 468,
           "text": "Op::Commit(back) => {"
         },
         {
-          "line": 232,
+          "line": 227,
           "text": "const RULES: [&str; 8] = ["
         },
         {
-          "line": 30,
+          "line": 35,
           "text": "fn providers(dir: &Path) -> Providers {"
         },
         {
-          "line": 308,
+          "line": 341,
           "text": "pub(in super::super) fn context_at(&mut self, i: usize) {"
         },
         {
-          "line": 39,
+          "line": 44,
           "text": "fn actions(dir: &Path, items: &[Target]) -> (Providers, Vec<ActionDef>) {"
         },
         {
-          "line": 412,
+          "line": 546,
           "text": "Op::Wallpaper(i) => {"
         },
         {
-          "line": 190,
-          "text": "pub fn context(&self, rows: &mut Vec<Vec<Control>>) {"
+          "line": 512,
+          "text": "Op::Context => {"
+        },
+        {
+          "line": 347,
+          "text": "pub(in super::super) fn context_point(&mut self, i: usize, mut anchor: [u32; 2]) {"
+        },
+        {
+          "line": 377,
+          "text": "pub(in super::super) fn drop_rename(&mut self, source: Op, index: usize) {"
         }
       ]
     },
     "hexface-thunar/ui/preferences.rs": {
       "path": "hexface-thunar/ui/preferences.rs",
-      "sha256": "1b5de090760b8a94eb2cefd38aa6bac23421ff47a6a4acfc4d79f9a61440d88f",
+      "sha256": "2dddf67c41c27ea137f5a6b188c7a666198c64c5ceedb3739db5405f9d01a316",
       "anchors": [
         {
-          "line": 34,
+          "line": 75,
           "text": "pub fn write(&mut self, key: &str, value: &str) -> io::Result<()> {"
         },
         {
-          "line": 61,
+          "line": 98,
           "text": "pub(super) fn poll_settings(&mut self) {"
         },
         {
-          "line": 136,
+          "line": 197,
           "text": "pub(super) fn traverse(&mut self, key: &str, shift: bool) -> bool {"
         },
         {
-          "line": 90,
+          "line": 151,
           "text": "pub(super) fn finish_layout(&mut self, mut controls: Vec<Control>, width: u32) {"
+        },
+        {
+          "line": 44,
+          "text": "pub fn check_policy(&mut self) {"
         }
       ]
     },
     "hexface-thunar/src/bulk.rs": {
       "path": "hexface-thunar/src/bulk.rs",
-      "sha256": "74b36e2331c822c2aa0b471742788d2ddb2db4edbc25bda9fedb9fe9f401bfe3",
+      "sha256": "b0fafbe3e56fc7b66b46c793bc90d0ba64a3ba97620b0e55d7717fb318766913",
       "anchors": [
         {
           "line": 150,
           "text": "pub fn preview(&mut self, rule: &str) {"
         },
         {
-          "line": 193,
+          "line": 216,
           "text": "pub fn reorder(&mut self, i: usize, j: usize) {"
         },
         {
-          "line": 236,
+          "line": 260,
           "text": "pub(crate) fn execute("
         },
         {
           "line": 33,
           "text": "pub fn transform(rule: &str, path: &Path, index: usize) -> io::Result<String> {"
+        },
+        {
+          "line": 194,
+          "text": "pub fn append(&mut self, items: Vec<Target>) -> io::Result<()> {"
         }
       ]
     },
@@ -2594,33 +2674,33 @@
     },
     "hexface-thunar/ui/chrome.rs": {
       "path": "hexface-thunar/ui/chrome.rs",
-      "sha256": "2bb9f045385fd94fab3f6b4ed983b7a4953dceafc8e19803826e1ae6a82d5ea2",
+      "sha256": "d9041ecfd40f941c9027b2e676e54450b2e04ef2b54a1a437bc9beef6a73461d",
       "anchors": [
         {
-          "line": 501,
+          "line": 527,
           "text": "pub(super) fn menu_key(&mut self, key: &str, mods: u32) -> bool {"
         },
         {
-          "line": 565,
+          "line": 597,
           "text": "pub(super) fn paint_menu(&self, out: &mut Vec<Control>, w: u32, h: u32) {"
         },
         {
-          "line": 179,
+          "line": 181,
           "text": "pub(super) fn edit_chrome(&mut self, cmd: Cmd) -> io::Result<()> {"
         },
         {
-          "line": 139,
+          "line": 141,
           "text": "pub(super) fn status_text(&self) -> String {"
         },
         {
-          "line": 216,
+          "line": 218,
           "text": "pub(super) fn chrome_context(&mut self, i: usize) -> bool {"
         }
       ]
     },
     "hexface-thunar/src/chrome.rs": {
       "path": "hexface-thunar/src/chrome.rs",
-      "sha256": "e3db16b0c5b62420cce2b71a825415e14403042daf730e3d08699a73ddac7e60",
+      "sha256": "f907c3a8d033f01af5432496834f9b2feddf99e58306b14564231edd5977645c",
       "anchors": [
         {
           "line": 41,
@@ -2629,6 +2709,10 @@
         {
           "line": 89,
           "text": "pub fn free_space(path: &Path) -> io::Result<u64> {"
+        },
+        {
+          "line": 135,
+          "text": "pub fn assign(&mut self, i: usize, key: &str) -> Option<usize> {"
         }
       ]
     },
@@ -2648,49 +2732,53 @@
     },
     "hexface-thunar/ui/notebook.rs": {
       "path": "hexface-thunar/ui/notebook.rs",
-      "sha256": "7aaae84cf489195c5eeb762ba6e746437f0376cbdce18b270ab4e0b6356c9606",
+      "sha256": "795dfb6b11192e8337ec28ef80a476f11dc13491ff2b8a629b2b78e7fa70271b",
       "anchors": [
         {
-          "line": 67,
+          "line": 71,
           "text": "pub(super) fn tab_action("
         },
         {
-          "line": 140,
+          "line": 144,
           "text": "pub(super) fn release_gesture(&mut self, g: Gesture) -> bool {"
         },
         {
-          "line": 127,
+          "line": 131,
           "text": "pub(super) fn resize_split(&mut self, x: f64) {"
         },
         {
-          "line": 45,
+          "line": 49,
           "text": "pub(super) fn focus_book(&mut self, side: usize) {"
         },
         {
-          "line": 154,
+          "line": 180,
           "text": "if let Err(e) = move_bookmark(&self.prefs, &marks, &path, &to) {"
         }
       ]
     },
     "hexface-thunar/ui/sidebar.rs": {
       "path": "hexface-thunar/ui/sidebar.rs",
-      "sha256": "96ea95717a95fc6ef9bba8abe521084d221b9daac80a34138d22b71f03d8690c",
+      "sha256": "43e3329b18a52f56717372fff35bcbecdc10f841482d8e2b76dc12ffbaac836f",
       "anchors": [
         {
-          "line": 149,
+          "line": 150,
           "text": "Drive::Open(index)"
         },
         {
-          "line": 68,
+          "line": 69,
           "text": "fn section_rows(&self, group: &str) -> Vec<Line> {"
         },
         {
-          "line": 410,
+          "line": 449,
           "text": "pub(super) fn sidebar_action(&mut self, c: Command) -> io::Result<()> {"
         },
         {
-          "line": 457,
+          "line": 496,
           "text": "pub(super) fn sidebar_key(&mut self, key: &str) -> bool {"
+        },
+        {
+          "line": 355,
+          "text": "Popup::Device(v) => {"
         }
       ]
     },
@@ -2732,38 +2820,38 @@
     },
     "hexface-thunar/ui/interaction.rs": {
       "path": "hexface-thunar/ui/interaction.rs",
-      "sha256": "c37485e7f8fe5c629539565a00cbf355fc46a36e532f8baed24cc8f80410ecab",
+      "sha256": "c823bd43e463e28f7d3e573bd7760965cd6ba7b7d6781b9eb06f3d0171e333a0",
       "anchors": [
         {
-          "line": 90,
+          "line": 98,
           "text": "pub(super) fn scroll_by(&mut self, side: usize, horiz: bool, delta: isize, page: bool) {"
         },
         {
-          "line": 242,
+          "line": 250,
           "text": "fn update_capture(&mut self, capture: &mut Capture, point: Point) {"
         },
         {
-          "line": 357,
+          "line": 365,
           "text": "pub(super) fn end_pointer(&mut self) -> bool {"
         },
         {
-          "line": 141,
+          "line": 149,
           "text": "pub(super) fn click_file(&mut self, i: usize, mods: u32) -> io::Result<()> {"
         },
         {
-          "line": 112,
+          "line": 120,
           "text": "pub(super) fn move_cursor(&mut self, key: &str, ctrl: bool, shift: bool) {"
         },
         {
-          "line": 318,
+          "line": 326,
           "text": "fn update_band(&mut self, b: &Band, point: Point) {"
         },
         {
-          "line": 431,
+          "line": 439,
           "text": "pub(super) fn input_tick(&mut self) {"
         },
         {
-          "line": 398,
+          "line": 406,
           "text": "pub(super) fn cancel_pointer(&mut self) -> bool {"
         }
       ]
@@ -2779,6 +2867,62 @@
         {
           "line": 56,
           "text": "pub fn movement(self, key: &str, focus: usize, last: usize) -> usize {"
+        }
+      ]
+    },
+    "hexface-thunar/ui/dialogs.rs": {
+      "path": "hexface-thunar/ui/dialogs.rs",
+      "sha256": "7efdf444bf984b8696f529a7a776f6bfee9f908dfbf374b986cdc09ee92a0245",
+      "anchors": [
+        {
+          "line": 288,
+          "text": "Op::Storage(storage::Action::Send(i)),"
+        },
+        {
+          "line": 269,
+          "text": "pub(in super::super) fn selection_menu(&self, more: bool) -> Vec<Control> {"
+        },
+        {
+          "line": 17,
+          "text": "pub(super) fn application_rows(&self, c: &Chooser, rows: &mut Vec<Vec<Control>>) {"
+        },
+        {
+          "line": 55,
+          "text": "pub(super) fn properties_rows(&self, d: &Properties, rows: &mut Vec<Vec<Control>>) {"
+        },
+        {
+          "line": 141,
+          "text": "pub(super) fn rename_editor(&mut self) -> io::Result<()> {"
+        },
+        {
+          "line": 204,
+          "text": "pub(in super::super) fn name_dialog(&self, w: u32, h: u32) -> Option<Vec<Control>> {"
+        },
+        {
+          "line": 164,
+          "text": "pub(in super::super) fn name_error(&self, form: Form, text: &str) -> Option<String> {"
+        },
+        {
+          "line": 335,
+          "text": "pub(super) fn preferences("
+        }
+      ]
+    },
+    "hexface-thunar/ui/transfers.rs": {
+      "path": "hexface-thunar/ui/transfers.rs",
+      "sha256": "63dbdb6cf5bb2db934fcc07174e195ee14e5b714254387be2569ab5bd5a5a3b0",
+      "anchors": [
+        {
+          "line": 255,
+          "text": "pub(in super::super) fn progress_child(&mut self, closing: bool) -> Option<Self> {"
+        },
+        {
+          "line": 280,
+          "text": "pub(in super::super) fn poll_progress(&mut self) {"
+        },
+        {
+          "line": 126,
+          "text": "fn comparison(&mut self, rows: &mut Vec<Vec<Control>>, id: u64, c: &Conflict) {"
         }
       ]
     }
@@ -5893,6 +6037,10 @@
         {
           "file": "hexface-thunar/ui/files.rs",
           "anchor": 11
+        },
+        {
+          "file": "hexface-thunar/ui/dialogs.rs",
+          "anchor": 0
         }
       ],
       "acceptance": "Replace a device during mount and verify the job stops.",
@@ -7350,25 +7498,48 @@
       "trigger": "Open a file action",
       "expected": "Open anchored menus for files, background, multiple selections and device targets with relevant actions only.",
       "edge_cases": "Check menu placement and shortcut availability.",
-      "status": "partial",
+      "status": "existing",
       "priority": "P0",
-      "rust_plan": "The action sheet handles targets. Add anchored menus, submenus, accelerators and action sensitivity.",
+      "rust_plan": "Menus follow the pointer or keyboard focus. Actions reflect the selection, folder background or device.",
       "rust_refs": [
         {
+          "file": "hexface-thunar/ui/dialogs.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-thunar/ui/chrome.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-thunar/ui/sidebar.rs",
+          "anchor": 4
+        },
+        {
           "file": "hexface-thunar/ui/extra.rs",
-          "anchor": 9
+          "anchor": 10
         }
       ],
       "acceptance": "Right-click a folder, mixed selection and blank space. Check menu placement and shortcut availability.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-thunar/test_browser.py",
+          "anchor": 16
+        }
+      ],
       "depends_on": [
         "TH20",
         "TH47",
         "TH61"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "The action sheet handles targets. Add anchored menus, submenus, accelerators and action sensitivity."
+      "verification": "scoped-passed",
+      "comment": "Menus follow the pointer or keyboard focus. Actions reflect the selection, folder background or device.",
+      "validation": {
+        "scope": "Private X11 sessions, isolated Rust fixtures and private Wayland for locked preferences",
+        "commands": [
+          "python3 -B hexface-thunar/test_browser.py target/debug --dialogs"
+        ]
+      }
     },
     {
       "id": "TH82",
@@ -7383,24 +7554,48 @@
       "trigger": "Open a file action",
       "expected": "Group recommended and other applications, allow explicit commands and persist the default only on request.",
       "edge_cases": "Choose a temporary handler, cancel a default change and handle an unavailable application.",
-      "status": "partial",
+      "status": "existing",
       "priority": "P1",
-      "rust_plan": "Handlers can launch. Add the grouped chooser, default toggle, command entry and association management.",
+      "rust_plan": "Choose a recommended app, another handler or a one-time command. Saving a default requires an explicit choice.",
       "rust_refs": [
         {
-          "file": "hexface-thunar/ui/files.rs",
-          "anchor": 13
+          "file": "hexface-thunar/ui/dialogs.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-thunar/src/activation.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hexface-thunar/src/activation.rs",
+          "anchor": 7
         }
       ],
       "acceptance": "Choose a temporary handler, cancel a default change and handle an unavailable application.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-thunar/test_browser.py",
+          "anchor": 17
+        },
+        {
+          "file": "hexface-thunar/tests/files.rs",
+          "anchor": 1
+        }
+      ],
       "depends_on": [
         "TH20",
         "TH81"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Handlers can launch. Add the grouped chooser, default toggle, command entry and association management."
+      "verification": "scoped-passed",
+      "comment": "Choose a recommended app, another handler or a one-time command. Saving a default requires an explicit choice.",
+      "validation": {
+        "scope": "Private X11 sessions, isolated Rust fixtures and private Wayland for locked preferences",
+        "commands": [
+          "python3 -B hexface-thunar/test_browser.py target/debug --dialogs",
+          "cargo test --offline --locked -p hexface-thunar --test files"
+        ]
+      }
     },
     {
       "id": "TH83",
@@ -7415,24 +7610,48 @@
       "trigger": "Open a file action",
       "expected": "Show General, Permissions and provider pages for one or many files with asynchronous size totals.",
       "edge_cases": "Cancel edits safely.",
-      "status": "partial",
+      "status": "existing",
       "priority": "P1",
-      "rust_plan": "Metadata and permission actions exist. Build a tabbed dialog with mixed values and cancellable folder totals.",
+      "rust_plan": "General, Permissions and Providers share a cancellable folder count. Mixed rights stay unchanged unless edited.",
       "rust_refs": [
         {
+          "file": "hexface-thunar/ui/dialogs.rs",
+          "anchor": 3
+        },
+        {
           "file": "hexface-thunar/ui/files.rs",
-          "anchor": 14
+          "anchor": 2
+        },
+        {
+          "file": "hexface-thunar/src/activation.rs",
+          "anchor": 5
         }
       ],
       "acceptance": "Inspect a mixed writable and read-only selection and a directory changing during the count. Cancel edits safely.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-thunar/test_browser.py",
+          "anchor": 18
+        },
+        {
+          "file": "hexface-thunar/tests/files.rs",
+          "anchor": 5
+        }
+      ],
       "depends_on": [
         "TH23",
         "TH24"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Metadata and permission actions exist. Build a tabbed dialog with mixed values and cancellable folder totals."
+      "verification": "scoped-passed",
+      "comment": "General, Permissions and Providers share a cancellable folder count. Mixed rights stay unchanged unless edited.",
+      "validation": {
+        "scope": "Private X11 sessions, isolated Rust fixtures and private Wayland for locked preferences",
+        "commands": [
+          "python3 -B hexface-thunar/test_browser.py target/debug --dialogs",
+          "cargo test --offline --locked -p hexface-thunar --test files"
+        ]
+      }
     },
     {
       "id": "TH84",
@@ -7447,25 +7666,49 @@
       "trigger": "Open a file action",
       "expected": "Select the filename stem by default, expose the extension and show live validation in a focused dialog.",
       "edge_cases": "Escape must leave the original entry intact.",
-      "status": "partial",
+      "status": "existing",
       "priority": "P1",
-      "rust_plan": "Create and rename work. Add dedicated dialogs with stem selection and inline validation.",
+      "rust_plan": "Create and rename dialogs validate names as you type. Rename selects the stem and allows extension edits.",
       "rust_refs": [
         {
-          "file": "hexface-thunar/ui/scene.rs",
-          "anchor": 10
+          "file": "hexface-thunar/ui/dialogs.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hexface-thunar/ui/dialogs.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hexface-thunar/ui/dialogs.rs",
+          "anchor": 6
         }
       ],
       "acceptance": "Rename a dotfile, a multi-extension name and a duplicate. Escape must leave the original entry intact.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-thunar/test_browser.py",
+          "anchor": 19
+        },
+        {
+          "file": "hexface-thunar/tests/files.rs",
+          "anchor": 7
+        }
+      ],
       "depends_on": [
         "TH25",
         "TH26",
         "TH65"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Create and rename work. Add dedicated dialogs with stem selection and inline validation."
+      "verification": "scoped-passed",
+      "comment": "Create and rename dialogs validate names as you type. Rename selects the stem and allows extension edits.",
+      "validation": {
+        "scope": "Private X11 sessions, isolated Rust fixtures and private Wayland for locked preferences",
+        "commands": [
+          "python3 -B hexface-thunar/test_browser.py target/debug --dialogs",
+          "cargo test --offline --locked -p hexface-thunar --test files"
+        ]
+      }
     },
     {
       "id": "TH85",
@@ -7480,23 +7723,47 @@
       "trigger": "Manage jobs or preferences",
       "expected": "Present per-job progress, pause, cancellation, throughput and errors in one expandable window.",
       "edge_cases": "Closing the browser must preserve pending decisions.",
-      "status": "partial",
+      "status": "existing",
       "priority": "P1",
-      "rust_plan": "Job state exists. Give each operation a progress row and independent controls in a shared window.",
+      "rust_plan": "One Transfers window shows progress, speed and errors. Each job can pause or cancel and survives browser close.",
       "rust_refs": [
         {
+          "file": "hexface-thunar/ui/transfers.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-thunar/ui/transfers.rs",
+          "anchor": 1
+        },
+        {
           "file": "hexface-thunar/src/jobs.rs",
-          "anchor": 21
+          "anchor": 22
         }
       ],
       "acceptance": "Queue two copies, pause one and cancel the other. Closing the browser must preserve pending decisions.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-thunar/test_browser.py",
+          "anchor": 20
+        },
+        {
+          "file": "hexface-thunar/tests/files.rs",
+          "anchor": 22
+        }
+      ],
       "depends_on": [
         "TH29"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Job state exists. Give each operation a progress row and independent controls in a shared window."
+      "verification": "scoped-passed",
+      "comment": "One Transfers window shows progress, speed and errors. Each job can pause or cancel and survives browser close.",
+      "validation": {
+        "scope": "Private X11 sessions, isolated Rust fixtures and private Wayland for locked preferences",
+        "commands": [
+          "python3 -B hexface-thunar/test_browser.py target/debug --queue",
+          "cargo test --offline --locked -p hexface-thunar --test files"
+        ]
+      }
     },
     {
       "id": "TH86",
@@ -7511,24 +7778,48 @@
       "trigger": "Manage jobs or preferences",
       "expected": "Compare source and destination metadata and offer rename, replace, skip and apply-to-all decisions.",
       "edge_cases": "Recheck the target before applying an earlier choice.",
-      "status": "partial",
+      "status": "existing",
       "priority": "P1",
-      "rust_plan": "Conflict choices exist. Show both items together with size, dates, preview and explicit decision scope.",
+      "rust_plan": "Compare sizes, dates and previews. Skip, keep both or replace. Apply to all stays within the current job.",
       "rust_refs": [
         {
-          "file": "hexface-thunar/ui/files.rs",
-          "anchor": 15
+          "file": "hexface-thunar/ui/transfers.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-thunar/src/jobs.rs",
+          "anchor": 8
+        },
+        {
+          "file": "hexface-thunar/src/jobs.rs",
+          "anchor": 23
         }
       ],
       "acceptance": "Repeat a conflict on a changed destination. Recheck the target before applying an earlier choice.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-thunar/test_browser.py",
+          "anchor": 21
+        },
+        {
+          "file": "hexface-thunar/tests/files.rs",
+          "anchor": 10
+        }
+      ],
       "depends_on": [
         "TH28",
         "TH85"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Conflict choices exist. Show both items together with size, dates, preview and explicit decision scope."
+      "verification": "scoped-passed",
+      "comment": "Compare sizes, dates and previews. Skip, keep both or replace. Apply to all stays within the current job.",
+      "validation": {
+        "scope": "Private X11 sessions, isolated Rust fixtures and private Wayland for locked preferences",
+        "commands": [
+          "python3 -B hexface-thunar/test_browser.py target/debug --queue",
+          "cargo test --offline --locked -p hexface-thunar --test files"
+        ]
+      }
     },
     {
       "id": "TH87",
@@ -7543,24 +7834,53 @@
       "trigger": "Manage jobs or preferences",
       "expected": "Organize display, side pane, behavior and advanced preferences and expose shortcut editing with conflict resolution.",
       "edge_cases": "Change click policy, assign a colliding accelerator and reopen a locked preference on both backends.",
-      "status": "partial",
+      "status": "existing",
       "priority": "P1",
-      "rust_plan": "Some settings persist. Add tabbed preferences, shortcut conflict handling and policy-aware controls.",
+      "rust_plan": "Settings group display, sidebar, behavior and advanced choices. Swap conflicting shortcuts and respect policy locks.",
       "rust_refs": [
         {
+          "file": "hexface-thunar/ui/dialogs.rs",
+          "anchor": 7
+        },
+        {
           "file": "hexface-thunar/ui/preferences.rs",
-          "anchor": 0
+          "anchor": 4
+        },
+        {
+          "file": "hexface-thunar/src/chrome.rs",
+          "anchor": 2
         }
       ],
       "acceptance": "Change click policy, assign a colliding accelerator and reopen a locked preference on both backends.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-thunar/test_browser.py",
+          "anchor": 22
+        },
+        {
+          "file": "hexface-thunar/tests/integration.rs",
+          "anchor": 11
+        },
+        {
+          "file": "hexface-thunar/test_browser.py",
+          "anchor": 23
+        }
+      ],
       "depends_on": [
         "TH41",
         "TH63"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Some settings persist. Add tabbed preferences, shortcut conflict handling and policy-aware controls."
+      "verification": "scoped-passed",
+      "comment": "Settings group display, sidebar, behavior and advanced choices. Swap conflicting shortcuts and respect policy locks.",
+      "validation": {
+        "scope": "Private X11 sessions, isolated Rust fixtures and private Wayland for locked preferences",
+        "commands": [
+          "python3 -B hexface-thunar/test_browser.py target/debug --preferences",
+          "cargo test --offline --locked -p hexface-thunar --test integration",
+          "python3 -B hexface-thunar/test_browser.py target/debug --wayland --preferences"
+        ]
+      }
     },
     {
       "id": "TH88",
@@ -7575,25 +7895,49 @@
       "trigger": "Manage jobs or preferences",
       "expected": "Support a dedicated preview table, rule chooser, drag reordering and row-specific errors before committing.",
       "edge_cases": "Drop a second batch, resolve duplicate targets and cancel before applying any change.",
-      "status": "partial",
+      "status": "existing",
       "priority": "P1",
-      "rust_plan": "Bulk rename works. Add editable rows, drag reordering and an integrated rule and conflict preview.",
+      "rust_plan": "Drag to reorder or add files from the same folder. Edit names or rules and resolve row errors before applying.",
       "rust_refs": [
         {
           "file": "hexface-thunar/ui/extra.rs",
           "anchor": 2
+        },
+        {
+          "file": "hexface-thunar/ui/extra.rs",
+          "anchor": 11
+        },
+        {
+          "file": "hexface-thunar/src/bulk.rs",
+          "anchor": 4
         }
       ],
       "acceptance": "Drop a second batch, resolve duplicate targets and cancel before applying any change.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-thunar/test_browser.py",
+          "anchor": 24
+        },
+        {
+          "file": "hexface-thunar/tests/integration.rs",
+          "anchor": 12
+        }
+      ],
       "depends_on": [
         "TH43",
         "TH44",
         "TH45"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Bulk rename works. Add editable rows, drag reordering and an integrated rule and conflict preview."
+      "verification": "scoped-passed",
+      "comment": "Drag to reorder or add files from the same folder. Edit names or rules and resolve row errors before applying.",
+      "validation": {
+        "scope": "Private X11 sessions, isolated Rust fixtures and private Wayland for locked preferences",
+        "commands": [
+          "python3 -B hexface-thunar/test_browser.py target/debug --dialogs",
+          "cargo test --offline --locked -p hexface-thunar --test integration"
+        ]
+      }
     },
     {
       "id": "TH89",
@@ -7775,31 +8119,23 @@
   "presentation": {
     "title": "hexface-thunar milestones",
     "browser_title": "hexface-thunar · U07 milestones",
-    "subtitle": "Port Thunar 4.20.7 and thunar-volman 4.20.0 to Rust with the installed HexTk SDK. Continue with contextual menus and dialogs in M16.",
+    "subtitle": "Port Thunar 4.20.7 and thunar-volman 4.20.0 to Rust with the installed HexTk SDK. Finish desktop and display integration in M18.",
     "summary_heading": "Implementation by milestone",
     "section_label": "Milestone",
     "search_placeholder": "Try TH07, tabs, Trash, permissions, mount…",
     "scoring_note": "The first 60 goals track file and device behavior. The next 32 cover the window and desktop experience. Testing earns no implementation credit.",
     "focus_cards": [
       {
-        "area": "M16 · Context menus and file dialogs",
-        "description": "Offer actions for the current selection, an application chooser and file properties."
-      },
-      {
-        "area": "M17 · Jobs, preferences and extensions",
-        "description": "Manage transfers, conflicts, preferences and bulk renaming in dedicated windows."
-      },
-      {
         "area": "M18 · Desktop and display integration",
-        "description": "Use one file manager for desktop and command launches. Align X11 and Wayland behavior at fractional scale."
+        "description": "Bring remote folders into the browser, finish display scaling and restore saved window positions."
       }
     ]
   },
   "guidance": {
     "Implementation order": [
       "Keep M01–M10 as the functional baseline for file operations and media policy.",
-      "M11–M15 cover navigation, scrolling, previews, selection and search. Continue with dialogs and integration in M16–M18.",
-      "M16 and M17 cover actions, dialogs and jobs. M18 covers launch behavior, network views, scaling and restore."
+      "M11–M15 cover navigation, scrolling, previews, selection and search.",
+      "M16 and M17 cover actions, dialogs and jobs. Finish network views, display scaling and session restore in M18."
     ],
     "Boundaries": [
       "Compare visible behavior with the downloaded Thunar 4.20.7 source. Implement the interface in Rust using the system HexTk SDK on X11 and Wayland.",

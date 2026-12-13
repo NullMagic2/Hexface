@@ -14,6 +14,8 @@ pub(super) const MENUS: [(&str, &str); 6] = [
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum Menu {
     Main(usize),
+    Selection(bool),
+    Background,
     Sidebar(sidebar::Popup),
     Trash(usize, Option<trash::Identity>),
     Tools,
@@ -239,6 +241,9 @@ impl View {
         true
     }
     pub(super) fn open_menu(&mut self, menu: Menu) {
+        if matches!(menu, Menu::Main(_)) {
+            self.context_anchor = None
+        }
         let parent = match &self.menu {
             Some(MenuState {
                 menu: Menu::Main(i),
@@ -255,6 +260,19 @@ impl View {
     fn menu_items(&self, m: &Menu) -> Vec<Control> {
         let p = self.work.pane();
         let mut items = match m {
+            Menu::Background => vec![
+                op("New folder    Ctrl+Shift+N", Op::Edit(Form::Folder)),
+                op("New file…", Op::Edit(Form::File)),
+                op("Paste    Ctrl+V", Op::Paste(false)),
+                item(
+                    "background-reload",
+                    "Reload    F5",
+                    Cmd::Nav(Action::Refresh),
+                ),
+                item("background-view", "View   ›", Cmd::Menu(Menu::Views)),
+                op("Preferences", Op::Preferences),
+            ],
+            Menu::Selection(more) => self.files.selection_menu(*more),
             Menu::Sidebar(popup) => self.sidebar_menu(popup),
             Menu::Trash(side, entry) => self.trash_menu(*side, entry),
             Menu::Main(0) => vec![
@@ -479,6 +497,14 @@ impl View {
             }
         };
         for c in &mut items {
+            for (i, old) in ["F5", "F2", "F3", "F9", "F12"].into_iter().enumerate() {
+                if let Some(prefix) = c.label.strip_suffix(old)
+                    && prefix.ends_with("    ")
+                {
+                    c.label = format!("{prefix}{}", self.settings.keys.0[i]);
+                    break;
+                }
+            }
             if !self.enabled(&c.cmd) {
                 c.cmd = Cmd::None
             }
@@ -509,7 +535,7 @@ impl View {
             }
         }
         if self.menu.is_none() {
-            if key == "F10" {
+            if key == "F10" && mods & 1 == 0 {
                 self.handle(Cmd::Menu(Menu::Main(0)), 0);
                 return true;
             }
@@ -526,6 +552,12 @@ impl View {
         let command = items[selected].cmd.clone();
         let cmd = match key {
             "Escape" | "F10" => Cmd::DismissMenu,
+            "Left" if matches!(state.menu, Menu::Selection(true)) => {
+                Cmd::Menu(Menu::Selection(false))
+            }
+            "Left" if matches!(state.menu, Menu::Views) && self.context_anchor.is_some() => {
+                Cmd::Menu(Menu::Background)
+            }
             "Left" if state.parent.is_some() => Cmd::Menu(Menu::Main(state.parent.unwrap())),
             "Right" if matches!(command, Cmd::Menu(_)) => command,
             "Left" | "Right" => {
@@ -584,17 +616,23 @@ impl View {
         let max = (h.saturating_sub(32) / rh).saturating_sub(1).max(1) as usize;
         let cols = if !tools && items.len() > max { cols } else { 1 };
         let width = (cols * 256).min(w);
-        let x = start.min(w - width);
+        let [ax, ay] = self.context_anchor.unwrap_or([start, 30]);
+        let x = ax.min(w - width);
+        let top = if self.context_anchor.is_some() {
+            ay.min(h.saturating_sub(count * rh + 2)).max(1)
+        } else {
+            30
+        };
         // Close on an outside click. Keep only the menubar live beneath a menu.
         for c in out.iter_mut().filter(|c| c.bounds[1] > 0) {
             c.cmd = Cmd::DismissMenu;
         }
         let base = out.len();
         let mut border = item("menu-border", "", Cmd::DismissMenu);
-        border.bounds = [x.saturating_sub(1), 29, width + 2, 1];
+        border.bounds = [x.saturating_sub(1), top - 1, width + 2, 1];
         out.push(border);
 
-        let mut y = 30;
+        let mut y = top;
         if tools {
             for (i, entry) in items.iter_mut().enumerate() {
                 entry.active = i == state.cursor;
@@ -615,12 +653,12 @@ impl View {
                 entry.active = i == state.cursor;
                 entry.bounds = [
                     x + ((i - skip) / max) as u32 * (width / cols),
-                    30 + ((i - skip) % max) as u32 * rh,
+                    top + ((i - skip) % max) as u32 * rh,
                     width / cols,
                     rh,
                 ];
                 out.push(entry);
-                y = y.max(30 + (((i - skip) % max + 1) as u32) * rh);
+                y = y.max(top + (((i - skip) % max + 1) as u32) * rh);
             }
         }
         row(
@@ -628,7 +666,7 @@ impl View {
             [x, y, width, rh],
             vec![item("file-Dismiss", "Close    Esc", Cmd::DismissMenu)],
         );
-        out[base].bounds[3] = y + rh - 28;
+        out[base].bounds[3] = y + rh + 2 - top;
         for c in &mut out[base..] {
             c.popup = true
         }

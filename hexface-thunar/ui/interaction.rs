@@ -68,6 +68,14 @@ impl View {
         (0..=usize::from(self.other.is_some())).find(|&i| inside(self.ports[i].bounds, point))
     }
     pub(super) fn configure_view(&mut self, c: Cmd) -> io::Result<()> {
+        let property = match c {
+            Cmd::Preview => "/preview-pane",
+            Cmd::Hover => "/hover-select",
+            _ => "/click-mode",
+        };
+        if self.settings.locked(property) {
+            return Err(io::Error::other("Preference locked"));
+        }
         let mut next = self.input.options;
         match c {
             Cmd::Preview => next.preview = !next.preview,

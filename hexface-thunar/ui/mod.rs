@@ -227,6 +227,7 @@ struct View {
     drag_point: [f64; 2],
     chrome: chrome::ChromeState,
     menu: Option<MenuState>,
+    context_anchor: Option<[u32; 2]>,
     prefs: PathBuf,
     home: PathBuf,
     places: Vec<PlaceRow>,
@@ -278,6 +279,7 @@ impl View {
             drag_point: [0.; 2],
             chrome: chrome::ChromeState::new(&prefs),
             menu: None,
+            context_anchor: None,
             sidebar: sidebar::Sidebar::new(&prefs),
             submitted: None,
             prefs,
@@ -305,10 +307,17 @@ impl View {
             previews: Default::default(),
             drag: None,
         };
+        v.settings.check_policy();
         v.refresh_places();
         v
     }
     fn window_title(&self) -> String {
+        if self.files.renaming() {
+            return "Bulk rename — Hexface Thunar".into();
+        }
+        if self.files.progress_window() {
+            return "Transfers — Hexface Thunar".into();
+        }
         let pane = self.work.pane();
         let name = if pane.in_trash() {
             "Trash".to_owned()
@@ -318,6 +327,9 @@ impl View {
         format!("{name} — Hexface Thunar")
     }
     fn child(&mut self) -> Option<Self> {
+        if let Some(v) = self.progress_child(self.work.tabs.is_empty()) {
+            return Some(v);
+        }
         if let Some(child) = self.additional.pop_front() {
             return Some(child);
         }
@@ -352,6 +364,10 @@ impl View {
     }
     fn poll(&mut self) {
         if self.work.tabs.is_empty() {
+            return;
+        }
+        if self.files.progress_window() {
+            self.poll_progress();
             return;
         }
         if let Err(e) = self.host_poll() {
@@ -466,9 +482,16 @@ impl View {
         ) {
             self.menu = None;
         }
+        if !matches!(c, Cmd::Menu(_) | Cmd::File(Op::Context)) {
+            self.context_anchor = None
+        }
         self.submitted = None;
         self.work.pane_mut().message.clear();
         if let Err(e) = self.dispatch(c, mods) {
+            if self.files.in_preferences() {
+                self.settings.notice = e.to_string();
+                return;
+            }
             if !self.work.tabs.is_empty() {
                 let _ = self.operation(Op::Dismiss);
                 self.work.pane_mut().message = e.to_string()
@@ -479,6 +502,11 @@ impl View {
         use Cmd::*;
         let active = self.focus_side;
         let step = self.capacity[active];
+        if matches!(c, Cancel)
+            && let Some(Edit::File(form)) = self.editor.as_ref().map(|e| e.kind)
+        {
+            self.files.cancel_form(form);
+        }
         if matches!(c, Cancel)
             && self
                 .editor
@@ -650,7 +678,13 @@ impl View {
                 if let Some(ed) = self.editor.take() {
                     let p = self.work.pane_mut();
                     match ed.kind {
-                        Edit::File(form) => return self.file_accept(form, ed.text),
+                        Edit::File(form) => {
+                            if self.name_error(form, &ed.text).is_some() {
+                                self.editor = Some(ed);
+                                return Ok(());
+                            }
+                            return self.file_accept(form, ed.text);
+                        }
                         Edit::Location => {
                             if matches!(ed.text.as_str(), "trash:///" | "trash://") {
                                 return p.route(Route::Trash);
@@ -877,9 +911,24 @@ impl View {
         }
         let n = self.work.tabs.len();
 
+        // X11 keymaps can supply Mod1 with an unmodified function key.
+        // The window manager handles its own global bindings first.
+        if !ctrl
+            && !shift
+            && let Some(i) = self.settings.keys.0.iter().position(|k| k == key)
+        {
+            let c = match i {
+                0 => Cmd::Nav(Action::Refresh),
+                1 if self.work.pane().selection.names.len() > 1 => Cmd::File(Op::Bulk),
+                1 => Cmd::File(Op::Edit(Form::Rename)),
+                2 => Cmd::Split,
+                3 => Cmd::Sidebar(sidebar::Command::Show(0)),
+                _ => Cmd::Preview,
+            };
+            self.handle(c, 0);
+            return;
+        }
         let c = match key {
-            "F12" if self.settings.shortcut != "F12" => Cmd::Preview,
-            "F9" => Cmd::Sidebar(sidebar::Command::Show(0)),
             "e" | "E" if ctrl => Cmd::Sidebar(sidebar::Command::Show(2)),
             "b" | "B" if ctrl && !shift => Cmd::Sidebar(sidebar::Command::Show(1)),
             "x" | "X" if ctrl => Cmd::File(Op::Copy(true)),
@@ -891,10 +940,19 @@ impl View {
             "o" | "O" if ctrl => Cmd::File(Op::Open(shift)),
             "j" | "J" if ctrl => Cmd::File(Op::Jobs),
             "n" | "N" if ctrl && shift => Cmd::File(Op::Edit(Form::Folder)),
-            "Menu" | "F10" if shift || key == "Menu" => Cmd::File(Op::Context),
+            "Menu" | "F10" if shift || key == "Menu" => {
+                if let Some(n) = self.work.pane().focus()
+                    && let Some(i) = self
+                        .controls
+                        .iter()
+                        .position(|c| matches!(c.cmd,Cmd::Pick(s,j) if s==self.focus_side&&n==j))
+                {
+                    self.context_at(i);
+                    return;
+                }
+                Cmd::File(Op::Context)
+            }
             "b" | "B" if ctrl && shift => Cmd::File(Op::Bulk),
-            "F2" if self.work.pane().selection.names.len() > 1 => Cmd::File(Op::Bulk),
-            "F2" => Cmd::File(Op::Edit(Form::Rename)),
             "Return" | "KP_Enter" if mods & 8 != 0 => Cmd::File(Op::Info),
             "Return" | "KP_Enter"
                 if !ctrl
@@ -931,8 +989,6 @@ impl View {
             "Page_Down" if ctrl => Cmd::Tab((self.work.active + 1) % n),
             "Home" if mods & 8 != 0 => Cmd::Open(self.home.clone()),
             "Up" if mods & 8 != 0 => Cmd::Nav(Action::Up),
-            "F3" => Cmd::Split,
-            k if k == self.settings.shortcut => Cmd::Nav(Action::Refresh),
             "Left" | "Right"
                 if mods & 8 == 0
                     && self.work.pane().layout.mode != Mode::Details

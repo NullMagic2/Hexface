@@ -74,7 +74,19 @@ impl View {
     pub(super) fn layout(&mut self, w: u32, h: u32) {
         let resized = self.size != [w, h];
         self.size = [w, h];
-        if let Some(panel) = self.files.panel(w, h) {
+        if let Some(panel) = self.name_dialog(w, h) {
+            self.finish_layout(panel, w);
+            return;
+        }
+        if let Some(mut panel) =
+            self.files
+                .panel(w, h, &self.settings, self.input.options, self.side)
+        {
+            if self.files.progress_window() {
+                let mut previews = std::mem::take(&mut self.previews);
+                previews.attach(&mut panel, self, self.scale);
+                self.previews = previews;
+            }
             self.finish_layout(panel, w);
             return;
         }

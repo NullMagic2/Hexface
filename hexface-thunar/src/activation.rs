@@ -13,6 +13,8 @@ pub struct Handler {
     pub id: String,
     pub name: String,
     pub desktop: Target,
+    pub recommended: bool,
+    pub default: bool,
 }
 #[derive(Clone, Debug)]
 pub struct Chooser {
@@ -65,6 +67,14 @@ pub fn chooser(mime: String, items: Vec<Target>) -> Chooser {
     ids.extend(registry.recommended_for_type(&mime));
     ids.extend(registry.fallback_for_type(&mime));
     let apps = registry.applications();
+    let default = registry.default_for_type(&mime);
+    let recommended: HashSet<_> = ids.iter().cloned().collect();
+    let mut others: Vec<_> = apps
+        .iter()
+        .filter(|app| app.opens_files && !recommended.contains(&app.id))
+        .collect();
+    others.sort_by_key(|a| a.name.to_lowercase());
+    ids.extend(others.into_iter().map(|a| a.id.clone()));
     let mut seen = HashSet::new();
     let handlers = ids
         .into_iter()
@@ -75,6 +85,8 @@ pub fn chooser(mime: String, items: Vec<Target>) -> Chooser {
             let app = apps.iter().find(|a| a.id == id && a.opens_files)?;
             let desktop = Target::new(&desktop_path(&dirs, &id)?).ok()?;
             Some(Handler {
+                recommended: recommended.contains(&id),
+                default: default.as_ref() == Some(&id),
                 id,
                 name: app.name.clone(),
                 desktop,
@@ -102,6 +114,34 @@ fn gio(args: &[&OsStr]) -> io::Result<()> {
     }
 }
 impl Chooser {
+    pub fn set_default(&self, index: usize) -> io::Result<()> {
+        let h = self
+            .handlers
+            .get(index)
+            .ok_or_else(|| io::Error::other("Application unavailable"))?;
+        h.desktop.check()?;
+        gio(&[OsStr::new("mime"), self.mime.as_ref(), h.id.as_ref()])
+    }
+    /// Treat the user's command as argv. Each path is a separate literal argument.
+    pub fn once(&self, argv: &[String]) -> io::Result<usize> {
+        let (program, args) = argv
+            .split_first()
+            .ok_or_else(|| io::Error::other("Enter a program"))?;
+        for item in &self.items {
+            item.check()?;
+        }
+        let mut child = Command::new(program)
+            .args(args)
+            .args(self.items.iter().map(|i| &i.path))
+            .stdin(Stdio::null())
+            .spawn()?;
+        std::thread::Builder::new()
+            .name("thunar-open".into())
+            .spawn(move || {
+                let _ = child.wait();
+            })?;
+        Ok(self.items.len())
+    }
     pub fn choose(&self, index: usize, remember: bool) -> io::Result<usize> {
         let handler = self
             .handlers
@@ -115,7 +155,7 @@ impl Chooser {
         }
         gio(&args)?;
         if remember {
-            gio(&[OsStr::new("mime"), self.mime.as_ref(), handler.id.as_ref()])?;
+            self.set_default(index)?;
         }
         Ok(self.items.len())
     }
@@ -243,6 +283,9 @@ pub struct Properties {
     pub skipped: usize,
     pub mode: u32,
     pub mixed: u32,
+    pub provider: Vec<String>,
+    pub owner: Option<u32>,
+    pub group: Option<u32>,
     pub lines: Vec<String>,
 }
 pub fn properties(items: &[Target], stop: &AtomicBool) -> io::Result<Properties> {
@@ -255,7 +298,16 @@ pub fn properties(items: &[Target], stop: &AtomicBool) -> io::Result<Properties>
         let path = &item.path;
         let m = path.symlink_metadata()?;
         if i == 0 {
+            data.owner = Some(m.uid());
+            data.group = Some(m.gid());
             data.mode = m.mode() & 0o777
+        } else {
+            if data.owner != Some(m.uid()) {
+                data.owner = None
+            }
+            if data.group != Some(m.gid()) {
+                data.group = None
+            }
         }
         data.mixed |= (data.mode ^ m.mode()) & 0o777;
         if items.len() == 1 {

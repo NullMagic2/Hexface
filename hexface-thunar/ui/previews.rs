@@ -34,6 +34,17 @@ impl Previews {
     pub fn attach(&mut self, controls: &mut [Control], view: &View, scale: u32) {
         let mut keys = BTreeSet::new();
         for control in controls {
+            if let Some(item) = view.files.picture(&control.name) {
+                if let Some(key) = Key::for_target(item, (26 * scale + 60) / 120) {
+                    if let Some(Some(image)) = self.cache.get(&key)
+                        && key.current()
+                    {
+                        control.preview = Some((26, image.clone()));
+                    }
+                    keys.insert(key);
+                }
+                continue;
+            }
             if control.name == "preview-pane" {
                 let p = view.work.pane();
                 if p.selection.names.len() != 1 || p.pending() {

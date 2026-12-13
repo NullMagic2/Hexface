@@ -79,7 +79,7 @@ impl Surface {
                         let [a, b, w, h] = c.bounds.map(f64::from);
                         x >= a && y >= b && x < a + w && y < b + h
                     }) {
-                        v.context_at(i)
+                        v.context_point(i, [x as u32, y as u32])
                     }
                 }
             }
@@ -290,7 +290,9 @@ impl Surface {
                 if c.name == "menu-border" || c.label.is_empty() && c.icon.is_none() {
                     continue;
                 }
-                let bounds = if let Some((edge, _)) = &c.preview {
+                let bounds = if c.name.starts_with("comparison-") && c.preview.is_some() {
+                    rect(x + 30, y, width.saturating_sub(30).max(1), height)
+                } else if let Some((edge, _)) = &c.preview {
                     rect(
                         x,
                         y + *edge + 5,
@@ -334,7 +336,14 @@ impl Surface {
                         &t,
                         &mut frame,
                         pixels,
-                        [(x + w.saturating_sub(*edge) / 2) as f64, (y + 3) as f64],
+                        [
+                            if c.name.starts_with("comparison-") {
+                                x as f64
+                            } else {
+                                (x + w.saturating_sub(*edge) / 2) as f64
+                            },
+                            (y + 3) as f64,
+                        ],
                     )?;
                 }
             }
@@ -415,7 +424,14 @@ pub(super) fn run(view: View, duration: Option<u64>, status: Option<PathBuf>) ->
                     }
                 }
                 Event::Closed(s) => {
-                    if windows.remove(&s).is_some() {
+                    if let Some(mut win) = windows.remove(&s) {
+                        if win.view.files.progress_window() && files::transfers::busy() {
+                            win.view.dirty = true;
+                            create.push(win.view);
+                        } else if let Some(child) = win.view.progress_child(true) {
+                            create.push(child)
+                        }
+
                         client.retire_surface(s)?;
                         changed = true;
                     }

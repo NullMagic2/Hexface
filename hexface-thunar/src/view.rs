@@ -52,7 +52,7 @@ impl Field {
     }
 }
 // Civil date from days since the Unix epoch, using March-based years.
-pub(crate) fn utc(s: u64) -> String {
+pub fn utc(s: u64) -> String {
     let z = s / 86400 + 719468;
     let day = z % 146097;
     let y = (day - day / 1460 + day / 36524 - day / 146096) / 365;

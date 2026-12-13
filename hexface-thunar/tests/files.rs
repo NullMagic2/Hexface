@@ -735,3 +735,48 @@ fn refuse_redirected_restore() {
     assert!(row.item.path.exists());
     assert!(!d.0.join("other/sub").exists());
 }
+
+#[test]
+fn individual_queue_controls_keep_stable_ids() {
+    let f = Fixture::new();
+    let mut q = Queue::default();
+    for name in ["one", "two", "three"] {
+        q.submit(Job::Create {
+            path: f.0.join(name),
+            folder: false,
+        })
+        .unwrap();
+    }
+    let ids: Vec<_> = q.rows().iter().map(|r| r.id).collect();
+    q.pause_job(ids[0]);
+    q.cancel_job(ids[1]);
+    assert!(q.rows()[0].paused);
+    assert_eq!(finish(&mut q).completed, [f.0.join("three")]);
+    assert!(!f.0.join("one").exists() && !f.0.join("two").exists());
+    q.pause_job(ids[0]);
+    assert_eq!(finish(&mut q).completed, [f.0.join("one")]);
+    assert!(!q.active());
+}
+
+#[test]
+fn explicit_application_arguments_are_literal() {
+    let root = Fixture::new();
+    let input = root.0.join("note & ' title.txt");
+    let output = root.0.join("opened");
+    let c = Chooser {
+        mime: "text/plain".into(),
+        items: vec![file(&input)],
+        handlers: vec![],
+    };
+    assert!(c.once(&["/no/such/application".into()]).is_err());
+    c.once(&[
+        "/usr/bin/python3".into(),
+        "-c".into(),
+        "import pathlib,sys; pathlib.Path(sys.argv[1]).write_text(sys.argv[2])".into(),
+        output.to_str().unwrap().into(),
+    ])
+    .unwrap();
+    wait(|| fs::read_to_string(&output).is_ok_and(|s| s == input.to_str().unwrap()));
+    fs::write(&input, b"replacement data").unwrap();
+    assert!(c.once(&["/usr/bin/true".into()]).is_err());
+}

@@ -12,6 +12,10 @@ pub(super) enum TabAction {
 }
 #[derive(Clone)]
 pub(super) enum Gesture {
+    Rename {
+        source: Op,
+        start: [f64; 2],
+    },
     Divider,
     Mark {
         start: [f64; 2],
@@ -139,6 +143,28 @@ impl View {
     }
     pub(super) fn release_gesture(&mut self, g: Gesture) -> bool {
         match g {
+            Gesture::Rename { source, start } => {
+                let [x, y] = self.drag_point;
+                if (x - start[0]).hypot(y - start[1]) < 5. {
+                    return false;
+                }
+                let target = self.controls.iter().find_map(|c| {
+                    let [a, b, w, h] = c.bounds.map(f64::from);
+                    if x < a || x >= a + w || y < b || y >= b + h {
+                        return None;
+                    }
+                    match c.cmd {
+                        Cmd::File(Op::Row(i) | Op::Edit(Form::Name(i)) | Op::Order(i, _)) => {
+                            Some(i)
+                        }
+                        _ => c.name.strip_prefix("rename-status-")?.parse().ok(),
+                    }
+                });
+                if let Some(index) = target {
+                    self.drop_rename(source, index);
+                }
+                true
+            }
             Gesture::Mark { start, path, marks } => {
                 let [x, y] = self.drag_point;
                 if (x - start[0]).hypot(y - start[1]) < 6.0 {

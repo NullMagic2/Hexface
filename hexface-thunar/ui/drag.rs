@@ -41,6 +41,12 @@ impl View {
                 return;
             }
             match &c.cmd {
+                Cmd::File(source @ (Op::Row(_) | Op::Candidate(_))) => {
+                    self.gesture = Some(Gesture::Rename {
+                        source: *source,
+                        start: point,
+                    })
+                }
                 Cmd::Divider => self.gesture = Some(Gesture::Divider),
                 Cmd::Notebook(side, index, TabAction::Select) => {
                     self.gesture = Some(Gesture::Tab {

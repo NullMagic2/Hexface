@@ -6,7 +6,12 @@ pub(super) struct Settings {
     edit: Option<EditResult>,
     pub compact: bool,
     pub previews: bool,
-    pub shortcut: String,
+    pub keys: hexface_thunar::chrome::Keys,
+    pub locks: Vec<String>,
+    pub checking: Option<Task<Vec<String>>>,
+    pub notice: String,
+    pub swap: Option<(usize, usize, hexface_thunar::chrome::Keys)>,
+    side: Option<String>,
     pub rtl: bool,
     locale: String,
 }
@@ -21,7 +26,12 @@ impl Default for Settings {
             edit: None,
             compact: false,
             previews: true,
-            shortcut: "F5".into(),
+            keys: Default::default(),
+            locks: vec![],
+            checking: None,
+            notice: String::new(),
+            swap: None,
+            side: None,
             rtl: matches!(
                 locale.split(['_', '.', '-']).next(),
                 Some("ar" | "he" | "fa" | "ur")
@@ -31,7 +41,41 @@ impl Default for Settings {
     }
 }
 impl Settings {
+    pub fn check_policy(&mut self) {
+        self.swap = None;
+        self.notice.clear();
+        self.checking = Task::once(|_| {
+            let mut c = crate::xfconf::XfconfChannel::connect_session("hexface-thunar")
+                .map_err(|e| io::Error::other(e.to_string()))?;
+            Ok([
+                "/previews",
+                "/compact-toolbar",
+                "/shortcuts/reload",
+                "/shortcuts/bindings",
+                "/side-pane",
+                "/click-mode",
+                "/hover-select",
+                "/preview-pane",
+            ]
+            .into_iter()
+            .filter(|path| c.is_locked(path).unwrap_or(true))
+            .map(str::to_owned)
+            .collect())
+        })
+        .ok()
+    }
+    pub fn locked(&self, key: &str) -> bool {
+        self.locks
+            .iter()
+            .any(|k| k == key || key == "/shortcuts/bindings" && k == "/shortcuts/reload")
+    }
+    pub fn save_keys(&mut self, keys: hexface_thunar::chrome::Keys) -> io::Result<()> {
+        self.write("/shortcuts/bindings", &keys.0.join(","))
+    }
     pub fn write(&mut self, key: &str, value: &str) -> io::Result<()> {
+        if self.locked(key) {
+            return Err(io::Error::other("Preference is locked"));
+        }
         if self.edit.is_some() {
             return Err(io::Error::other("Wait for the previous setting to finish"));
         }
@@ -41,16 +85,9 @@ impl Settings {
             .ok_or_else(|| io::Error::other("Settings service unavailable"))?;
         self.edit = Some(
             match key {
-                "/shortcuts/reload"
-                    if matches!(
-                        value,
-                        "F4" | "F5" | "F7" | "F8" | "F9" | "F10" | "F11" | "F12"
-                    ) =>
-                {
-                    channel.set(key, value.to_owned())
-                }
+                "/shortcuts/bindings" | "/side-pane" => channel.set(key, value.to_owned()),
                 "/compact-toolbar" | "/previews" => channel.set(key, value == "true"),
-                _ => return Err(io::Error::other("Choose F4, F5 or F7 through F12")),
+                _ => return Err(io::Error::other("Unknown preference")),
             }
             .map_err(|e| io::Error::other(e.to_string()))?,
         );
@@ -60,6 +97,14 @@ impl Settings {
 impl View {
     pub(super) fn poll_settings(&mut self) {
         let s = &mut self.settings;
+        if let Some(reply) = s.checking.as_ref().and_then(|t| t.rx.try_recv().ok()) {
+            s.checking = None;
+            match reply {
+                Ok(locks) => s.locks = locks,
+                Err(e) => s.notice = e.to_string(),
+            }
+            self.dirty = true;
+        }
         if let Some(result) = s.edit.as_ref().and_then(|e| match e.try_recv() {
             Ok(v) => Some(v.map_err(|e| e.to_string())),
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
@@ -68,8 +113,8 @@ impl View {
             _ => None,
         }) {
             s.edit = None;
-            self.work.pane_mut().message =
-                result.err().unwrap_or_else(|| "Preferences saved".into());
+            s.notice = result.err().unwrap_or_else(|| "Preferences saved".into());
+            self.work.pane_mut().message = s.notice.clone();
             self.dirty = true
         }
         if let Some(c) = &s.channel
@@ -78,11 +123,27 @@ impl View {
             let values = (
                 c.get_or("/compact-toolbar", false).unwrap_or(false),
                 c.get_or("/previews", true).unwrap_or(true),
-                c.get_or("/shortcuts/reload", "F5".to_owned())
-                    .unwrap_or_else(|_| "F5".into()),
+                hexface_thunar::chrome::Keys::load(
+                    &c.get_or("/shortcuts/bindings", String::new())
+                        .unwrap_or_default(),
+                    &c.get_or("/shortcuts/reload", "F5".to_owned())
+                        .unwrap_or_default(),
+                ),
             );
-            if values != (s.compact, s.previews, s.shortcut.clone()) {
-                (s.compact, s.previews, s.shortcut) = values;
+            let side = c.get_or("/side-pane", String::new()).unwrap_or_default();
+            if Some(&side) != s.side.as_ref() {
+                if let Ok(mode @ 0..=2) = side.parse::<u8>()
+                    && (s.side.is_some() || self.side == 1)
+                {
+                    self.side = mode;
+                    self.side_top = 0;
+                    self.follow = None;
+                    self.dirty = true;
+                }
+                s.side = Some(side);
+            }
+            if values != (s.compact, s.previews, s.keys.clone()) {
+                (s.compact, s.previews, s.keys) = values;
                 self.dirty = true;
             }
         }

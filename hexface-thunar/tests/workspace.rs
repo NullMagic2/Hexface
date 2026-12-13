@@ -404,3 +404,80 @@ fn trash_history_and_snapshot_are_independent_of_ordinary_folder() {
     ready(page);
     assert!(page.trash().is_some());
 }
+
+#[test]
+fn large_folder_restores_the_first_visible_child() {
+    let f = Fixture::new();
+    let child = f.0.join("child");
+    fs::create_dir(&child).unwrap();
+    for i in 0..10_000 {
+        fs::write(f.0.join(format!("item{i:05}")), []).unwrap();
+    }
+    let mut p = pane(&f);
+    p.top = 5000;
+    let first = p.rows()[p.order[p.top]].name.clone();
+    p.route(Route::Open(child)).unwrap();
+    ready(&mut p);
+    fs::write(f.0.join("a"), []).unwrap();
+    p.route(Route::Go(Action::Back)).unwrap();
+    ready(&mut p);
+    assert_eq!(p.top, 5001);
+    assert_eq!(p.rows()[p.order[p.top]].name, first);
+    fs::write(f.0.join("b"), []).unwrap();
+    p.route(Route::Go(Action::Refresh)).unwrap();
+    ready(&mut p);
+    assert_eq!(p.rows()[p.order[p.top]].name, first);
+    p.top = 0;
+    fs::create_dir(f.0.join("aaa")).unwrap();
+    p.route(Route::Go(Action::Refresh)).unwrap();
+    ready(&mut p);
+    assert_eq!(p.top, 0);
+}
+
+#[test]
+fn replacing_and_stopping_a_search_restores_the_view() {
+    let f = Fixture::new();
+    for i in 0..80 {
+        fs::write(f.0.join(format!("match{i}")), []).unwrap();
+    }
+    let mut p = pane(&f);
+    p.pick(40, false, false);
+    p.pick(43, true, false);
+    p.top = 38;
+    p.left = 52;
+    let before = p.selection.names.clone();
+    p.find("discard".into()).unwrap();
+    p.find("match".into()).unwrap();
+    p.cancel_search();
+    assert!(!p.searching());
+    p.stop_search();
+    ready(&mut p);
+    assert_eq!(p.selection.names, before);
+    assert_eq!((p.top, p.left, p.focus()), (38, 52, Some(43)));
+    assert_eq!(p.order.len(), 80);
+}
+
+#[test]
+fn scrolling_and_keyboard_follow_grid_orientation() {
+    use hexface_thunar::viewport::*;
+    let v = Viewport::new([0, 0, 560, 400], Mode::Icons, 4, 3, 10_000, 0);
+    assert_eq!(v.step(0, 1), 4);
+    assert_eq!(v.align(0, Some(9999)), 9988);
+    assert_eq!(v.movement("Down", 6, 9999), 10);
+    let c = Viewport::new(v.bounds, Mode::Compact, 4, 10, 101, 0);
+    assert_eq!(c.movement("Right", 6, 100), 16);
+    assert_eq!(c.step(40, -1), 30);
+    let rail = Rail::new(58, 340, v.page(), v.max, 0);
+    assert_eq!(rail.drag(340.), v.max);
+    assert_eq!(rail.drag(-5.), 0);
+    assert_eq!(wrapped("déjà long", 4), "déjà\n lo…");
+    let f = Fixture::new();
+    let opts = Options {
+        click: Click::Double,
+        hover: true,
+        preview: true,
+        width: 310,
+    };
+    opts.save(&f.0).unwrap();
+    assert_eq!(Options::load(&f.0), opts);
+}

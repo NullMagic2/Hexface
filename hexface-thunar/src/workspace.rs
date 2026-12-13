@@ -21,7 +21,19 @@ struct Snapshot {
     layout: Layout,
     order: Vec<usize>,
 }
+// A bounded collection of first-visible identities, owned by this notebook pane.
+#[derive(Clone)]
+struct Position {
+    path: PathBuf,
+    mode: view::Mode,
+    first: Option<(OsString, Option<(u64, u64)>)>,
+    top: usize,
+    left: u32,
+}
 pub struct Pane {
+    pub left: u32,
+    positions: Vec<Position>,
+    before_search: Option<(Selection, usize, u32, Layout)>,
     pub reveal_names: Vec<OsString>,
     pub path: PathBuf,
     pub hidden: bool,
@@ -54,6 +66,9 @@ impl Pane {
             selection: Selection::default(),
             order: vec![],
             top: 0,
+            left: 0,
+            positions: vec![],
+            before_search: None,
             trash_cursor: None,
             message: String::new(),
             query: None,
@@ -95,6 +110,9 @@ impl Pane {
                 .unwrap_or_default(),
             trash_cursor: self.trash_cursor.clone(),
             top: if self.query.is_some() { 0 } else { self.top },
+            left: self.left,
+            positions: self.positions.clone(),
+            before_search: None,
             message: String::new(),
             query: None,
             results: vec![],
@@ -227,6 +245,67 @@ impl Pane {
         self.loading = Some((route, task));
         Ok(())
     }
+    fn remember(&mut self) {
+        if self.browser.is_none() || self.trash().is_some() || self.query.is_some() {
+            return;
+        }
+        let mode = self.layout.mode;
+        self.positions
+            .retain(|v| v.path != self.path || v.mode != mode);
+        if self.positions.len() >= 128 {
+            self.positions.remove(0);
+        }
+        let first = self.order.get(self.top).map(|&j| {
+            let e = &self.rows()[j];
+            (e.name.clone(), e.identity)
+        });
+        self.positions.push(Position {
+            path: self.path.clone(),
+            mode,
+            first,
+            top: self.top,
+            left: self.left,
+        });
+    }
+    fn restore_position(&mut self) {
+        let pos = self
+            .positions
+            .iter()
+            .find(|v| v.path == self.path && v.mode == self.layout.mode);
+        self.left = pos.map_or(0, |v| v.left);
+        self.top = pos.map_or(0, |v| {
+            if v.top == 0 {
+                return 0;
+            }
+            let index = v.first.as_ref().and_then(|(name, id)| {
+                self.order
+                    .iter()
+                    .position(|&j| self.rows()[j].name == *name)
+                    .or_else(|| {
+                        id.and_then(|id| {
+                            self.order
+                                .iter()
+                                .position(|&j| self.rows()[j].identity == Some(id))
+                        })
+                    })
+            });
+            index
+                .unwrap_or(v.top)
+                .min(self.order.len().saturating_sub(1))
+        });
+    }
+    pub fn change_mode(&mut self, mode: view::Mode) {
+        if self.layout.mode != mode {
+            self.remember();
+            self.layout.mode = mode;
+            if self.query.is_none() {
+                self.restore_position()
+            } else {
+                self.top = 0;
+                self.left = 0;
+            }
+        }
+    }
     fn commit(&mut self, r: Route, mut s: Snapshot) -> bool {
         let same = self.path == s.browser.folder.path
             && self.browser.is_some()
@@ -248,6 +327,7 @@ impl Pane {
                 return false;
             }
             if !same {
+                self.remember();
                 self.top = 0;
             }
             if !same
@@ -277,6 +357,7 @@ impl Pane {
         {
             return false;
         }
+        self.remember();
         if same
             && matches!(
                 r,
@@ -320,15 +401,17 @@ impl Pane {
                 self.message = "Some requested items are unavailable".into()
             }
         }
-        self.reveal_focus = self.selection.focus.is_some() && !matches!(r, Route::Watch);
+        self.reveal_focus = self.selection.focus.is_some()
+            && !matches!(
+                r,
+                Route::Watch | Route::Go(Action::Refresh | Action::Back | Action::Forward)
+            );
         self.path = s.browser.folder.path.clone();
         self.hidden = s.browser.hidden;
         self.browser = Some(s.browser);
         self.layout = s.layout;
         self.order = s.order;
-        if self.top >= self.order.len() {
-            self.top = 0
-        }
+        self.restore_position();
         true
     }
     pub fn poll(&mut self) -> io::Result<bool> {
@@ -429,6 +512,13 @@ impl Pane {
         }
         self.loading = None;
         self.searching = Some(search(self.path.clone(), text.clone(), self.hidden)?);
+        self.before_search = Some((
+            std::mem::take(&mut self.selection),
+            self.top,
+            self.left,
+            self.layout.clone(),
+        ));
+        self.left = 0;
         self.query = Some(text);
         self.top = 0;
         self.selection = Selection::default();
@@ -436,12 +526,24 @@ impl Pane {
         self.message.clear();
         Ok(())
     }
+    pub fn cancel_search(&mut self) {
+        if self.searching.take().is_some() {
+            self.message = format!("Search stopped · {} results", self.order.len());
+        }
+    }
     pub fn stop_search(&mut self) {
         if self.query.take().is_some() {
+            self.message.clear();
             self.top = 0;
             self.searching = None;
             self.results.clear();
-            self.selection = Selection::default();
+            if let Some((selection, top, left, layout)) = self.before_search.take() {
+                self.selection = selection;
+                self.top = top;
+                self.left = left;
+                self.layout = layout;
+                self.reveal_focus = false;
+            }
             self.order = self.layout.order(self.rows());
         }
     }
@@ -461,7 +563,11 @@ impl Pane {
         }
         self.order = self.layout.order(self.rows());
         self.reveal_focus = true;
-        self.layout.save(&self.prefs, &self.path)
+        if self.query.is_some() {
+            Ok(())
+        } else {
+            self.layout.save(&self.prefs, &self.path)
+        }
     }
     pub fn status(&self) -> String {
         if !self.message.is_empty() {

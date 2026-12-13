@@ -514,7 +514,7 @@ impl View {
         self.dirty = true;
         true
     }
-    pub(super) fn scroll(&mut self, point: [f64; 2], down: bool) {
+    pub(super) fn scroll(&mut self, point: [f64; 2], down: bool, horizontal: bool) {
         let [x, y, w, h] = self.sidebar.bounds.map(f64::from);
         if self.menu.is_some() || self.files.showing() || self.editor.is_some() {
             return;
@@ -522,7 +522,12 @@ impl View {
         if point[0] >= x && point[0] < x + w && point[1] >= y && point[1] < y + h {
             self.handle(Cmd::SidePage(down), 0)
         } else {
-            self.handle(Cmd::Page(down), 0)
+            let side = self.side_at(point).unwrap_or(self.focus_side);
+            if self.book(side).is_some_and(|b| b.pane().in_trash()) {
+                self.handle(Cmd::Page(down), 0)
+            } else {
+                self.scroll_by(side, horizontal, if down { 1 } else { -1 }, false);
+            }
         }
     }
 }

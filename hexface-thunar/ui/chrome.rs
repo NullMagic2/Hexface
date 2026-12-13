@@ -326,6 +326,25 @@ impl View {
                 item("view-first", "Folders first", Cmd::First),
                 item("view-multi", "Multiple selection", Cmd::Multi),
                 item("view-columns", "Configure columns…", Cmd::Columns),
+                item(
+                    "view-preview",
+                    if self.input.options.preview {
+                        "✓ Preview pane"
+                    } else {
+                        "Preview pane"
+                    },
+                    Cmd::Preview,
+                ),
+                item("click-mode", self.input.options.caption(), Cmd::ClickMode),
+                item(
+                    "hover-select",
+                    if self.input.options.hover {
+                        "✓ Select on hover"
+                    } else {
+                        "Select on hover"
+                    },
+                    Cmd::Hover,
+                ),
             ],
             Menu::Main(3) => vec![
                 item("go-back", "Back    Alt+←", Cmd::Nav(Action::Back)),

@@ -7,6 +7,7 @@ pub(super) struct Control {
     pub bounds: [u32; 4],
     pub cmd: Cmd,
     pub active: bool,
+    pub cursor: bool,
     pub icon: Option<bool>,
     pub inline_icon: Option<&'static str>,
     pub toolbar: bool,
@@ -30,6 +31,7 @@ pub(super) fn button(name: &str, label: &str, cmd: Cmd, active: bool) -> Control
         bounds: [0; 4],
         cmd,
         active,
+        cursor: false,
         icon: None,
         inline_icon: None,
         toolbar: false,
@@ -68,119 +70,9 @@ fn strip(out: &mut Vec<Control>, [x, y, w, h]: [u32; 4], items: Vec<Control>) {
     }
 }
 
-fn grid(
-    out: &mut Vec<Control>,
-    pane: &mut Pane,
-    side: usize,
-    active: bool,
-    [x, y, w, h]: [u32; 4],
-) -> usize {
-    if pane.trash().is_some() {
-        return trash::grid(out, pane, side, active, [x, y, w, h]);
-    }
-    let l = &pane.layout;
-    let mut y = y;
-    let mut h = h;
-    let mut columns = vec![];
-    let details = l.mode == Mode::Details;
-    if details {
-        let sum = l.columns.iter().map(|c| c.1).sum::<u32>();
-        let mut offset = 0;
-        for &(f, width) in &l.columns {
-            let left = x + w * offset / sum;
-            offset += width;
-            let width = (x + w * offset / sum - left).max(1);
-            let suffix = if f != l.sort {
-                ""
-            } else if l.descending {
-                " ↓"
-            } else {
-                " ↑"
-            };
-            columns.push((f, left, width));
-            let cmd = if active {
-                Cmd::Sort(f)
-            } else {
-                Cmd::Focus(side)
-            };
-            row(
-                out,
-                [left, y, width, 29],
-                vec![button(
-                    &format!("sort-{side}-{f:?}"),
-                    &format!("{}{suffix}", f.label()),
-                    cmd,
-                    false,
-                )],
-            )
-        }
-        y += 29;
-        h = h.saturating_sub(29)
-    }
-    let (cols, rows) = l.grid(w, h);
-    let cap = cols * rows;
-    if pane.reveal_focus {
-        if let Some(focus) = pane.focus() {
-            pane.top = focus / cap * cap
-        }
-        pane.reveal_focus = false;
-    }
-    pane.top = pane.top / cap * cap;
-    let cell_h = (h / rows as u32).clamp(1, if l.mode == Mode::Icons { 150 } else { 60 });
-    for (i, &entry) in pane.order.iter().skip(pane.top).take(cap).enumerate() {
-        let e = &pane.rows()[entry];
-        let selected = pane.selection.names.contains(&e.name);
-        let name = if active {
-            format!("thunar-{}", i + 7)
-        } else {
-            format!("other-{i}")
-        };
-        let cmd = Cmd::Pick(side, pane.top + i);
-        let (c, r) = if l.mode == Mode::Compact {
-            (i / rows, i % rows)
-        } else {
-            (i % cols, i / cols)
-        };
-        let top = y + cell_h * r as u32;
-        if details {
-            for &(f, left, width) in &columns {
-                let id = if f == Field::Name {
-                    name.clone()
-                } else {
-                    format!("{name}-{f:?}")
-                };
-                let mut cell = button(&id, &f.value(e), cmd.clone(), selected);
-                if f == Field::Name && width >= 80 {
-                    cell.inline_icon = Some(if e.directory {
-                        "folder"
-                    } else {
-                        "text-x-generic"
-                    });
-                }
-                row(out, [left, top, width, cell_h], vec![cell]);
-            }
-        } else {
-            let label = if l.mode == Mode::Icons {
-                display(&e.name)
-            } else {
-                format!(
-                    "{}  {}",
-                    if e.directory { "▸" } else { "·" },
-                    display(&e.name)
-                )
-            };
-            let mut b = button(&name, &label, cmd, selected);
-            if l.mode == Mode::Icons && cell_h >= 58 {
-                b.icon = Some(e.directory)
-            }
-            let width = (w / cols as u32).max(1);
-            row(out, [x + c as u32 * width, top, width, cell_h], vec![b])
-        }
-    }
-    cap
-}
 impl View {
     pub(super) fn layout(&mut self, w: u32, h: u32) {
+        let resized = self.size != [w, h];
         self.size = [w, h];
         if let Some(panel) = self.files.panel(w, h) {
             self.finish_layout(panel, w);
@@ -469,7 +361,43 @@ impl View {
                 ),
             ]);
         }
-        let top = y + header;
+        let mut top = y + header;
+        if let Some(query) = &p.query {
+            let width = w.min(240) / 2;
+            let label = format!("Search   {query}");
+            row(
+                &mut out,
+                [0, top, w - 2 * width, 32],
+                vec![button("query", &label, Cmd::Start(Edit::Search), false)],
+            );
+            let status = if p.searching() {
+                format!("Stop · {}", p.order.len())
+            } else if p.order.len() == 1 {
+                "1 result".into()
+            } else {
+                format!("{} results", p.order.len())
+            };
+            row(
+                &mut out,
+                [w - 2 * width, top, width, 32],
+                vec![button(
+                    "search-stop",
+                    &status,
+                    if p.searching() {
+                        Cmd::CancelSearch
+                    } else {
+                        Cmd::None
+                    },
+                    false,
+                )],
+            );
+            row(
+                &mut out,
+                [w - width, top, width, 32],
+                vec![button("search-close", "Back", Cmd::Stop, false)],
+            );
+            top += 32;
+        }
         let footer = 34;
         let height = h.saturating_sub(top + footer + 32);
         if self.column.is_none() && self.managed.is_none() {
@@ -479,7 +407,17 @@ impl View {
                     "Details" | "Icons" | "Compact" | "zoom-out" | "zoom-in" | "columns"
                 )
             });
-            tools.extend(paging);
+            if p.in_trash() {
+                tools.extend(paging)
+            } else {
+                tools.push(paging[0].clone());
+                tools.push(button(
+                    "preview",
+                    "Preview",
+                    Cmd::Preview,
+                    self.input.options.preview,
+                ));
+            }
         }
         if p.trash().is_some() && self.managed.is_none() {
             tools.retain(|c| matches!(c.cmd, Cmd::Page(_)));
@@ -492,7 +430,25 @@ impl View {
         };
         self.sidebar_layout(&mut out, [0, top, sidebar, height]);
         let split = self.other.is_some();
-        let usable = w.saturating_sub(sidebar);
+        let mut usable = w.saturating_sub(sidebar);
+        if self.input.options.preview && usable > if split { 410 } else { 240 } {
+            let pw = self
+                .input
+                .options
+                .width
+                .min(usable - if split { 272 } else { 124 });
+            usable = usable.saturating_sub(pw + 7);
+            row(
+                &mut out,
+                [w - pw - 7, top, 7, height],
+                vec![button("preview-divider", "", Cmd::PreviewResize, false)],
+            );
+            row(
+                &mut out,
+                [w - pw, top, pw, height],
+                vec![button("preview-pane", "Select an image", Cmd::None, false)],
+            );
+        }
         let divider = if split { usable.min(8) } else { 0 };
         let available = usable - divider;
         self.split_bounds = [sidebar, available];
@@ -606,7 +562,14 @@ impl View {
                     vec![button("detach", "↗", Cmd::Detach, false)],
                 )
             }
-            let capacity = grid(
+            if resized {
+                let capacity = self.capacity[i];
+                let p = self.book_mut(i).unwrap().pane_mut();
+                p.reveal_focus |= p
+                    .focus()
+                    .is_some_and(|n| (p.top..p.top + capacity).contains(&n));
+            }
+            let (capacity, port) = viewport::grid(
                 &mut out,
                 self.book_mut(i).unwrap().pane_mut(),
                 i,
@@ -614,6 +577,7 @@ impl View {
                 [x, top + 32, width, height.saturating_sub(32)],
             );
             self.capacity[i] = capacity;
+            self.ports[i] = port;
         }
         row(
             &mut out,
@@ -647,12 +611,16 @@ impl View {
 
         out.retain(|c| c.bounds[0] < w && c.bounds[1] < h && c.bounds[2] > 0 && c.bounds[3] > 0);
         self.decorate_files(&mut out);
-        if self.settings.previews {
+        self.decorate_input(&mut out);
+        if self.settings.previews || self.input.options.preview || self.previews.busy() {
             let mut previews = std::mem::take(&mut self.previews);
             previews.attach(&mut out, self, self.scale);
             self.previews = previews;
         }
         self.paint_menu(&mut out, w, h);
         self.finish_layout(out, w);
+        if std::mem::take(&mut self.input.retarget) && self.is_dragging() {
+            self.motion(self.drag_point);
+        }
     }
 }

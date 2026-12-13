@@ -62,7 +62,7 @@ impl Surface {
                 v.motion(p);
             }
             Input::Leave { seat, .. } | Input::Removed(seat) => {
-                if v.drag.take().is_some() | v.gesture.take().is_some() {
+                if v.cancel_pointer() | v.drag.take().is_some() | v.gesture.take().is_some() {
                     v.dirty = true
                 }
                 self.pointer.remove(&seat);
@@ -100,7 +100,7 @@ impl Surface {
                     self.receipt = receipt;
                     if let Some(i) = target {
                         if let Some(p) = self.pointer.get(&seat) {
-                            v.begin_drag(i, *p)
+                            v.begin_drag(i, *p, self.mods)
                         }
                         self.press.insert(
                             seat,
@@ -119,13 +119,11 @@ impl Surface {
                 }
             }
             Input::Axis {
-                seat,
-                axis: 0,
-                value,
-                ..
+                seat, axis, value, ..
             } if value != 0 => v.scroll(
                 self.pointer.get(&seat).copied().unwrap_or_default(),
                 value > 0,
+                axis == 1 || self.mods & 1 != 0,
             ),
             Input::Key {
                 seat,
@@ -136,6 +134,10 @@ impl Surface {
                 ..
             } => {
                 self.mods = modifiers;
+                v.input.mods = modifiers;
+                if v.is_dragging() {
+                    v.dirty = true;
+                }
                 if pressed {
                     self.receipt = receipt;
                 }
@@ -264,7 +266,13 @@ impl Surface {
             for c in self.view.controls.iter().filter(|c| c.popup == popup) {
                 let [x, y, width, height] = c.bounds;
                 let b = rect(x, y, width, height);
-                let bg = if c.name == "menu-border" {
+                let bg = if matches!(c.cmd, Cmd::Scroll(_, _, 0, _)) {
+                    rgb(146, 168, 190)
+                } else if matches!(c.cmd, Cmd::PreviewResize | Cmd::Resize(..)) {
+                    rgb(202, 214, 224)
+                } else if c.name.starts_with("rubber-") {
+                    rgb(56, 138, 229)
+                } else if c.name == "menu-border" {
                     rgb(166, 182, 201)
                 } else if c.popup {
                     rgb(247, 249, 252)
@@ -276,7 +284,10 @@ impl Surface {
                     rgb(255, 255, 255)
                 };
                 fill(&t, &mut frame, b, bg)?;
-                if c.name == "menu-border" {
+                if c.cursor {
+                    fill(&t, &mut frame, rect(x, y, 2, height), rgb(72, 131, 186))?;
+                }
+                if c.name == "menu-border" || c.label.is_empty() && c.icon.is_none() {
                     continue;
                 }
                 let bounds = if let Some((edge, _)) = &c.preview {
@@ -301,7 +312,9 @@ impl Surface {
                     marker: c.icon.filter(|_| c.preview.is_none()),
                 });
             }
-            self.painter.paint(&t, &mut frame, &items, true)?;
+            for chunk in items.chunks(1024) {
+                self.painter.paint(&t, &mut frame, chunk, true)?;
+            }
             for c in self.view.controls.iter().filter(|c| c.popup == popup) {
                 if let Some((edge, pixels)) = &c.tool {
                     let [x, y, w, h] = c.bounds;

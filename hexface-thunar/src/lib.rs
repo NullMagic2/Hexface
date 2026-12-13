@@ -11,6 +11,7 @@ pub mod chrome;
 pub mod navigation;
 pub mod protocol;
 pub mod view;
+pub mod viewport;
 pub mod workspace;
 use hextk::file_chooser::FileLocation;
 use std::{

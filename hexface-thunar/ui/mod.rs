@@ -24,8 +24,11 @@ mod preferences;
 use files::Clipboard;
 use files::{Files, Form, Op};
 use hexface_thunar::exchange;
+mod interaction;
 mod previews;
 mod scene;
+mod viewport;
+use hexface_thunar::viewport::{Rail, Viewport};
 mod sidebar;
 mod trash;
 mod wayland;
@@ -152,6 +155,14 @@ enum Cmd {
     File(Op),
     Nav(Action),
     Page(bool),
+    Scroll(usize, bool, i8, Rail),
+    Blank(usize),
+    Resize(usize, Field),
+    Preview,
+    PreviewResize,
+    ClickMode,
+    Hover,
+    CancelSearch,
     Tab(usize),
     New,
     Close,
@@ -241,11 +252,15 @@ struct View {
     size: [u32; 2],
     scale: u32,
     previews: previews::Previews,
+    ports: [Viewport; 2],
+    input: interaction::Input,
     drag: Option<drag::Drag>,
 }
 impl View {
     fn new(tab: Tab, home: PathBuf, prefs: PathBuf) -> Self {
         let mut v = Self {
+            input: interaction::Input::new(&prefs),
+            ports: [Viewport::default(); 2],
             registration: host::Registration::new(),
             additional: Default::default(),
             initial_size: [1060, 610],
@@ -357,6 +372,7 @@ impl View {
             self.work.pane_mut().message = e.to_string();
             self.dirty = true
         }
+        self.input_tick();
         self.spring();
         self.dirty |= self.previews.poll();
         for (index, p) in std::iter::once(self.work.pane_mut())
@@ -533,6 +549,18 @@ impl View {
             Tab(i) if i < self.work.tabs.len() => self.work.active = i,
             Split => self.split()?,
             Focus(i) => self.focus_book(i),
+            Preview | ClickMode | Hover => self.configure_view(c)?,
+            CancelSearch => self.work.pane_mut().cancel_search(),
+            Scroll(side, horiz, dir, _) => self.scroll_by(side, horiz, dir as isize, true),
+            Blank(side) => {
+                self.focus_book(side);
+                if mods & 5 == 0 {
+                    self.work.pane_mut().selection = Default::default()
+                }
+            }
+            Page(next) if self.work.pane().trash().is_none() => {
+                self.scroll_by(active, false, if next { 1 } else { -1 }, true)
+            }
             Page(next) => {
                 let p = self.work.pane_mut();
                 if next {
@@ -549,12 +577,7 @@ impl View {
             Open(path) => self.work.pane_mut().route(Route::Open(path))?,
             Pick(p, i) if self.book(p).is_some() => {
                 self.focus_book(p);
-                let pane = self.work.pane_mut();
-                if mods & 5 != 0 || self.multi {
-                    pane.pick(i, mods & 1 != 0, mods & 4 != 0 || self.multi)
-                } else {
-                    pane.activate(i, false)?
-                }
+                self.click_file(i, mods)?;
             }
             CrumbBack => {
                 self.crumb_offset = (self.crumb_offset + 1)
@@ -721,7 +744,7 @@ impl View {
                 let p = self.work.pane_mut();
                 let l = &mut p.layout;
                 match c {
-                    View(mode) => l.mode = mode,
+                    View(mode) => p.change_mode(mode),
                     Zoom(up) => {
                         l.zoom = if up {
                             (l.zoom + 25).min(175)
@@ -764,10 +787,17 @@ impl View {
         if self.work.tabs.is_empty() {
             return;
         }
+        if key == "Escape" && self.cancel_pointer() {
+            return;
+        }
         if (self.drag.is_some() || self.gesture.is_some()) && key == "Escape" {
+            self.input.cancelled = true;
             self.gesture = None;
             self.drag = None;
             self.dirty = true;
+            return;
+        }
+        if self.is_dragging() {
             return;
         }
         let ctrl = mods & 4 != 0;
@@ -848,6 +878,7 @@ impl View {
         let n = self.work.tabs.len();
 
         let c = match key {
+            "F12" if self.settings.shortcut != "F12" => Cmd::Preview,
             "F9" => Cmd::Sidebar(sidebar::Command::Show(0)),
             "e" | "E" if ctrl => Cmd::Sidebar(sidebar::Command::Show(2)),
             "b" | "B" if ctrl && !shift => Cmd::Sidebar(sidebar::Command::Show(1)),
@@ -873,6 +904,12 @@ impl View {
                             !self.work.pane().rows()[self.work.pane().order[i]].directory
                         })) =>
             {
+                let p = self.work.pane_mut();
+                if let Some(i) = p.focus()
+                    && !p.selection.names.contains(&p.rows()[p.order[i]].name)
+                {
+                    p.pick(i, false, false);
+                }
                 Cmd::File(Op::Open(false))
             }
             "t" | "T" if ctrl => Cmd::New,
@@ -896,29 +933,27 @@ impl View {
             "Up" if mods & 8 != 0 => Cmd::Nav(Action::Up),
             "F3" => Cmd::Split,
             k if k == self.settings.shortcut => Cmd::Nav(Action::Refresh),
+            "Left" | "Right"
+                if mods & 8 == 0
+                    && self.work.pane().layout.mode != Mode::Details
+                    && !self.work.pane().in_trash() =>
+            {
+                self.move_cursor(key, ctrl, shift);
+                return;
+            }
             "Left" => Cmd::Nav(Action::Back),
             "Right" => Cmd::Nav(Action::Forward),
             "BackSpace" => Cmd::Nav(Action::Up),
+            "Page_Up" | "Page_Down" if !self.work.pane().in_trash() => {
+                self.move_cursor(key, ctrl, shift);
+                return;
+            }
             "Page_Up" => Cmd::Page(false),
             "Page_Down" => Cmd::Page(true),
+            "Escape" if self.work.pane().searching() => Cmd::CancelSearch,
             "Escape" => Cmd::Stop,
             "Down" | "Up" | "Home" | "End" => {
-                let p = self.work.pane_mut();
-                let last = p.order.len().saturating_sub(1);
-                let i = match key {
-                    "Home" => 0,
-                    "End" => last,
-                    _ => p.focus().map_or(p.top, |i| {
-                        if key == "Down" {
-                            (i + 1).min(last)
-                        } else {
-                            i.saturating_sub(1)
-                        }
-                    }),
-                };
-                p.pick(i, shift, ctrl);
-                p.reveal_focus = true;
-                self.dirty = true;
+                self.move_cursor(key, ctrl, shift);
                 return;
             }
             "Return" | "KP_Enter" | "space" => {

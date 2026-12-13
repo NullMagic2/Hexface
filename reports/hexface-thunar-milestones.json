@@ -42,38 +42,38 @@
   "evidence": {
     "hexface-thunar/src/lib.rs": {
       "path": "hexface-thunar/src/lib.rs",
-      "sha256": "20542c08f511e4afdf3afd6d560be76a88239730cd17382d06005fdd263051a6",
+      "sha256": "1edff1d4fa3dd9eaa5d805a9e12c1a1027edbb3920d7741a431411471519da9d",
       "anchors": [
         {
-          "line": 28,
+          "line": 29,
           "text": "pub fn local_path(cwd: &Path, arg: &OsStr) -> io::Result<PathBuf> {"
         },
         {
-          "line": 93,
+          "line": 94,
           "text": "pub fn read(path: &Path, show_hidden: bool) -> io::Result<Self> {"
         },
         {
-          "line": 112,
+          "line": 113,
           "text": "let hidden = bytes.starts_with(b\".\") || bytes.ends_with(b\"~\");"
         },
         {
-          "line": 138,
+          "line": 139,
           "text": "rows.sort_by_cached_key(|e| {"
         },
         {
-          "line": 293,
+          "line": 294,
           "text": "pub fn navigate(&mut self, action: Action) -> io::Result<()> {"
         },
         {
-          "line": 315,
+          "line": 316,
           "text": "Action::Refresh | Action::Hidden => Some(current.clone()),"
         },
         {
-          "line": 235,
+          "line": 236,
           "text": "fn visit(&mut self, path: &Path, reveal: bool, stop: &AtomicBool) -> io::Result<()> {"
         },
         {
-          "line": 269,
+          "line": 270,
           "text": "fn open_trash(&mut self, stop: &AtomicBool) -> io::Result<()> {"
         }
       ]
@@ -110,39 +110,71 @@
     },
     "hexface-thunar/test_browser.py": {
       "path": "hexface-thunar/test_browser.py",
-      "sha256": "33472aacfba2c874dd74b8ec83adc27827ccc267f22d551d7cdda1a910b45b15",
+      "sha256": "706793088c682e94e1b63ccd7dcd52c7f3c01baa54b433cf0ec3d31bb392d248",
       "anchors": [
         {
           "line": 29,
           "text": "def check_x11(window, path, env):"
         },
         {
-          "line": 413,
+          "line": 505,
           "text": "def check_wayland(window, path, root):"
         },
         {
-          "line": 178,
+          "line": 187,
           "text": "def check_chrome(window, path, env):"
         },
         {
-          "line": 210,
+          "line": 301,
           "text": "if \"--sidebar\" in sys.argv:"
         },
         {
-          "line": 213,
+          "line": 304,
           "text": "click(\"section-devices\")"
         },
         {
-          "line": 230,
+          "line": 321,
           "text": "drag(\"place-2\", center(\"place-3\"))"
         },
         {
-          "line": 276,
+          "line": 367,
           "text": "def hover(expand):"
         },
         {
-          "line": 253,
+          "line": 344,
           "text": "click(\"trash-item-0-0\",3)"
+        },
+        {
+          "line": 232,
+          "text": "drag(\"scroll-0-v-thumb\",(x,y+140))"
+        },
+        {
+          "line": 223,
+          "text": "drag(\"resize-0-Name\", (x+32,y))"
+        },
+        {
+          "line": 251,
+          "text": "click(\"Compact\")"
+        },
+        {
+          "line": 240,
+          "text": "drag(\"preview-divider\",(x-25,y))"
+        },
+        {
+          "line": 273,
+          "text": "click(\"click-mode\")"
+        },
+        {
+          "line": 281,
+          "text": "until(lambda c:\"rubber-0\" in c and \"selected\" in title(c,\"status\"))"
+        },
+        {
+          "line": 289,
+          "text": "click(\"search-close\")"
+        },
+        {
+          "line": 265,
+          "text": "until(lambda c:\"Link\" in title(c,\"drag-badge\"))"
         }
       ]
     },
@@ -994,18 +1026,18 @@
     },
     "hexface-thunar/ui/x11.rs": {
       "path": "hexface-thunar/ui/x11.rs",
-      "sha256": "ce1bff29bbb9482214c19fd12b7c6a4e60e10507977c1823cb15226cf82ed93d",
+      "sha256": "d51805ca1b7956556120f33039a32f2857522f507924368463b06b38124ba017",
       "anchors": [
         {
-          "line": 372,
+          "line": 432,
           "text": "pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {"
         },
         {
-          "line": 456,
+          "line": 562,
           "text": "if let Some(child) = view.child() {"
         },
         {
-          "line": 421,
+          "line": 506,
           "text": ".get_clipboard(SelectionTarget::new(\"CLIPBOARD\").ok()?)"
         },
         {
@@ -1013,7 +1045,7 @@
           "text": "fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View>>) -> Result<()> {"
         },
         {
-          "line": 307,
+          "line": 360,
           "text": "let image = crate::Image::new_from_scaled_pixels("
         },
         {
@@ -1021,164 +1053,172 @@
           "text": "fn request("
         },
         {
-          "line": 390,
+          "line": 450,
           "text": ".wait_future(window.set_startup_id(Some(&view.token)), NATIVE_TIMEOUT)??;"
         },
         {
-          "line": 363,
+          "line": 423,
           "text": "settings_access::name(&widget, &c.label)?;"
         },
         {
-          "line": 142,
+          "line": 147,
           "text": ".union(GdkEventMask::BUTTON1_MOTION)"
         }
       ]
     },
     "hexface-thunar/ui/mod.rs": {
       "path": "hexface-thunar/ui/mod.rs",
-      "sha256": "ab6b99663305f20a74d8f4c4b60b3b58d9843176d1edb220de1d058913134748",
+      "sha256": "f3117582f8891db6556ceb6972567f84ac6fd392caaacd63cac495024fd3cec9",
       "anchors": [
         {
-          "line": 52,
+          "line": 55,
           "text": "pub fn command(args: impl Iterator<Item = OsString>) -> Result<()> {"
         },
         {
-          "line": 305,
+          "line": 320,
           "text": "fn child(&mut self) -> Option<Self> {"
         },
         {
-          "line": 535,
+          "line": 551,
           "text": "Focus(i) => self.focus_book(i),"
         },
         {
-          "line": 615,
+          "line": 638,
           "text": "Complete => {"
         },
         {
-          "line": 559,
+          "line": 582,
           "text": "CrumbBack => {"
         },
         {
-          "line": 313,
+          "line": 328,
           "text": "fn refresh_places(&mut self) {"
         },
         {
-          "line": 742,
+          "line": 765,
           "text": "Reorder => l.columns.swap(i, (i + 1) % count),"
         },
         {
-          "line": 89,
+          "line": 92,
           "text": "fn show_trash() -> Result<()> {"
         },
         {
-          "line": 592,
+          "line": 615,
           "text": "Edit::Search => p.query.clone().unwrap_or_default(),"
         },
         {
-          "line": 37,
+          "line": 40,
           "text": "pub fn desktop_entry(args: &[String]) -> Option<Result<()>> {"
         },
         {
-          "line": 631,
+          "line": 654,
           "text": "Edit::Location => {"
         },
         {
-          "line": 638,
+          "line": 661,
           "text": "if let Err(e) = local_path(&p.path, ed.text.as_ref())"
         },
         {
-          "line": 296,
+          "line": 311,
           "text": "fn window_title(&self) -> String {"
         }
       ]
     },
     "hexface-thunar/ui/wayland.rs": {
       "path": "hexface-thunar/ui/wayland.rs",
-      "sha256": "897cf4a99bf3590dc653548b765e6f2481336d240c8fa6172e4768d88182e9a7",
+      "sha256": "99d43476e12ce2e9faa4a075fd903078422e2fec0dcf8c135cb6d55991681dcb",
       "anchors": [
         {
-          "line": 345,
+          "line": 358,
           "text": "pub(super) fn run(view: View, duration: Option<u64>, status: Option<PathBuf>) -> Result<()> {"
         },
         {
-          "line": 356,
+          "line": 369,
           "text": "for mut v in create.drain(..) {"
         },
         {
-          "line": 144,
+          "line": 146,
           "text": "self.paste = client.selection_offer(seat).and_then(|offer| {"
         },
         {
-          "line": 253,
+          "line": 255,
           "text": "fn paint(&mut self, client: &mut Client, id: u32) -> Result<()> {"
         },
         {
-          "line": 308,
+          "line": 321,
           "text": "crate::hex_desktop::wayland_scene::blit("
         },
         {
-          "line": 159,
+          "line": 161,
           "text": "fn clipboard(&mut self, client: &mut Client) -> io::Result<()> {"
         },
         {
-          "line": 240,
+          "line": 242,
           "text": "fn publish_remaining(&mut self, client: &mut Client, o: exchange::Files) -> io::Result<()> {"
         },
         {
-          "line": 360,
+          "line": 373,
           "text": "let _ = client.activate_toplevel(id, &std::mem::take(&mut v.token));"
         }
       ]
     },
     "hexface-thunar/src/workspace.rs": {
       "path": "hexface-thunar/src/workspace.rs",
-      "sha256": "a2d97d71cf21813740aa294350065aa2e0043637411f37a629834d50b9c7df7e",
+      "sha256": "dbe119e6b04ff6fc8891e947ef87acf6542ac2f18f6e68e0c30ed515db40c755",
       "anchors": [
         {
-          "line": 587,
+          "line": 693,
           "text": "pub fn take(&mut self) -> Tab {"
         },
         {
-          "line": 581,
+          "line": 687,
           "text": "pub fn reorder(&mut self, to: usize) {"
         },
         {
-          "line": 541,
+          "line": 647,
           "text": "pub fn split(&mut self) -> io::Result<()> {"
         },
         {
-          "line": 466,
+          "line": 572,
           "text": "pub fn status(&self) -> String {"
         },
         {
-          "line": 425,
+          "line": 508,
           "text": "pub fn find(&mut self, text: String) -> io::Result<()> {"
         },
         {
-          "line": 410,
+          "line": 493,
           "text": "pub fn activate(&mut self, index: usize, show_parent: bool) -> io::Result<()> {"
         },
         {
-          "line": 230,
+          "line": 309,
           "text": "fn commit(&mut self, r: Route, mut s: Snapshot) -> bool {"
         },
         {
-          "line": 334,
+          "line": 417,
           "text": "pub fn poll(&mut self) -> io::Result<bool> {"
         },
         {
-          "line": 392,
+          "line": 475,
           "text": "pub fn pick(&mut self, index: usize, shift: bool, toggle: bool) {"
         },
         {
-          "line": 120,
+          "line": 138,
           "text": "pub fn can_navigate(&self, action: Action) -> bool {"
+        },
+        {
+          "line": 270,
+          "text": "fn restore_position(&mut self) {"
+        },
+        {
+          "line": 534,
+          "text": "pub fn stop_search(&mut self) {"
         }
       ]
     },
     "hexface-thunar/tests/workspace.rs": {
       "path": "hexface-thunar/tests/workspace.rs",
-      "sha256": "17102ab9715b367fb22beae707b1511cc05aa3820d4f82112b04b9eb8e754467",
+      "sha256": "eef17165e0fc68538d83d69ccfc6cf9d09f11629046a1a4de4ca65383da75f26",
       "anchors": [
         {
           "line": 48,
@@ -1243,60 +1283,80 @@
         {
           "line": 360,
           "text": "fn trash_history_and_snapshot_are_independent_of_ordinary_folder() {"
+        },
+        {
+          "line": 409,
+          "text": "fn large_folder_restores_the_first_visible_child() {"
+        },
+        {
+          "line": 461,
+          "text": "fn scrolling_and_keyboard_follow_grid_orientation() {"
+        },
+        {
+          "line": 438,
+          "text": "fn replacing_and_stopping_a_search_restores_the_view() {"
         }
       ]
     },
     "hexface-thunar/ui/scene.rs": {
       "path": "hexface-thunar/ui/scene.rs",
-      "sha256": "7d2eff3957b8b6dc695f85df76e0bd9698e061b13f0a070ffedb183143ea7326",
+      "sha256": "6abeae2583af7761c9e2d0c50115ba82f734e0fd7d33aeeb60e623fa131a34bc",
       "anchors": [
         {
-          "line": 494,
+          "line": 432,
           "text": "let split = self.other.is_some();"
         },
         {
-          "line": 315,
+          "line": 207,
           "text": "let paths = crumbs(&p.path);"
         },
         {
-          "line": 71,
-          "text": "fn grid("
+          "line": 572,
+          "text": "let (capacity, port) = viewport::grid("
         },
         {
-          "line": 84,
-          "text": "let mut columns = vec![];"
+          "line": 580,
+          "text": "self.ports[i] = port;"
         },
         {
-          "line": 493,
+          "line": 431,
           "text": "self.sidebar_layout(&mut out, [0, top, sidebar, height]);"
         },
         {
-          "line": 57,
+          "line": 59,
           "text": "fn strip(out: &mut Vec<Control>, [x, y, w, h]: [u32; 4], items: Vec<Control>) {"
         },
         {
-          "line": 23,
+          "line": 24,
           "text": "|| self.name == \"status\""
         },
         {
-          "line": 209,
+          "line": 101,
           "text": "Edit::Location => \"Path\","
         },
         {
-          "line": 192,
+          "line": 84,
           "text": "let mut tabs = vec!["
         },
         {
-          "line": 488,
+          "line": 426,
           "text": "let sidebar = if self.side == 0 {"
         },
         {
-          "line": 212,
+          "line": 104,
           "text": "Edit::Rename(_) => \"Rename\","
         },
         {
-          "line": 251,
+          "line": 143,
           "text": "let tool_width = (w.saturating_sub(128) / count.max(1)).min(if self.settings.compact {"
+        },
+        {
+          "line": 444,
+          "text": "vec![button(\"preview-divider\", \"\", Cmd::PreviewResize, false)],"
+        },
+        {
+          "line": 384,
+          "text": "\"search-stop\","
         }
       ]
     },
@@ -1348,7 +1408,7 @@
     },
     "hexface-thunar/src/view.rs": {
       "path": "hexface-thunar/src/view.rs",
-      "sha256": "7a6e5889f1b11d9f5c633b0efb7abf8372981ea8c0e20ba392aee6a461853b39",
+      "sha256": "99679127600b785a0b966803b7802ee3a4803cb7b3f5d5e6f0c6aded30ae9579",
       "anchors": [
         {
           "line": 94,
@@ -1359,40 +1419,44 @@
           "text": "pub fn value(self, e: &Entry) -> String {"
         },
         {
-          "line": 260,
+          "line": 261,
           "text": "fn natural(locale: &Locale, name: &OsStr) -> Vec<Part> {"
         },
         {
-          "line": 163,
+          "line": 164,
           "text": "pub fn order(&self, rows: &[Entry]) -> Vec<usize> {"
         },
         {
-          "line": 154,
+          "line": 155,
           "text": "pub fn save(&self, dir: &Path, path: &Path) -> io::Result<()> {"
         },
         {
-          "line": 122,
+          "line": 123,
           "text": "pub fn load(dir: &Path, path: &Path) -> Self {"
         },
         {
-          "line": 289,
+          "line": 290,
           "text": "pub fn pick("
         },
         {
-          "line": 330,
+          "line": 331,
           "text": "pub fn invert(&mut self, rows: &[Entry]) {"
         },
         {
-          "line": 380,
+          "line": 381,
           "text": "fn matches_pattern(pattern: &str, s: &str) -> bool {"
         },
         {
-          "line": 337,
+          "line": 338,
           "text": "pub fn reconcile(&mut self, old: &[Entry], new: &[Entry]) {"
         },
         {
-          "line": 108,
+          "line": 109,
           "text": "pub fn change_sort(&mut self, f: Field) {"
+        },
+        {
+          "line": 412,
+          "text": "pub struct Options {"
         }
       ]
     },
@@ -1592,20 +1656,24 @@
     },
     "hexface-thunar/src/preview.rs": {
       "path": "hexface-thunar/src/preview.rs",
-      "sha256": "7a987beacf056698afa02805dbc3a5c403bd26e9cecd201a98ebde8260b029e6",
+      "sha256": "1e83d7546d5b0291d5cd8c9abe25108148cd26604a5e7702c6a0f839d59845ee",
       "anchors": [
         {
           "line": 70,
           "text": "pub fn decode(&self) -> Option<Arc<ImagePixels>> {"
+        },
+        {
+          "line": 43,
+          "text": "pub fn current(&self) -> bool {"
         }
       ]
     },
     "hexface-thunar/ui/previews.rs": {
       "path": "hexface-thunar/ui/previews.rs",
-      "sha256": "194901314915911f5e21f4961957188b70871882c634873400c3354848b8b424",
+      "sha256": "72dc9f906729917382ec3892da08268b041a528b4fc58cb8aeb1a56adda1de95",
       "anchors": [
         {
-          "line": 30,
+          "line": 34,
           "text": "pub fn attach(&mut self, controls: &mut [Control], view: &View, scale: u32) {"
         }
       ]
@@ -1728,26 +1796,26 @@
     },
     "hexface-thunar/ui/drag.rs": {
       "path": "hexface-thunar/ui/drag.rs",
-      "sha256": "ad8751aafe676723cbf791a71b4e109857e9d10ea3949f45025dfa5e96e4bfd6",
+      "sha256": "691e5794da69aa851ed0c9809fb272e58f59ce6a7298c77feaafc73e241e9eca",
       "anchors": [
         {
-          "line": 244,
-          "text": "pub(super) fn decorate_files(&self, out: &mut [Control]) {"
+          "line": 258,
+          "text": "pub(super) fn decorate_files(&self, out: &mut Vec<Control>) {"
         },
         {
-          "line": 155,
+          "line": 160,
           "text": "pub(super) fn motion(&mut self, point: [f64; 2]) {"
         },
         {
-          "line": 195,
+          "line": 203,
           "text": "pub(super) fn spring(&mut self) {"
         },
         {
-          "line": 229,
+          "line": 240,
           "text": "pub(super) fn release_drag(&mut self, mods: u32) -> bool {"
         },
         {
-          "line": 58,
+          "line": 61,
           "text": "Cmd::Open(path) if c.name.starts_with(\"crumb-\") => {"
         }
       ]
@@ -2526,14 +2594,14 @@
     },
     "hexface-thunar/ui/chrome.rs": {
       "path": "hexface-thunar/ui/chrome.rs",
-      "sha256": "3f3151fa3a2885b186f99a5a540aa87a6f272f7c47991624bc689b2e5d9e898e",
+      "sha256": "2bb9f045385fd94fab3f6b4ed983b7a4953dceafc8e19803826e1ae6a82d5ea2",
       "anchors": [
         {
-          "line": 482,
+          "line": 501,
           "text": "pub(super) fn menu_key(&mut self, key: &str, mods: u32) -> bool {"
         },
         {
-          "line": 546,
+          "line": 565,
           "text": "pub(super) fn paint_menu(&self, out: &mut Vec<Control>, w: u32, h: u32) {"
         },
         {
@@ -2606,7 +2674,7 @@
     },
     "hexface-thunar/ui/sidebar.rs": {
       "path": "hexface-thunar/ui/sidebar.rs",
-      "sha256": "1fd48c60e8d9aca885bc170643cbec6a938bd1dd5afba67f946e0dec1550647e",
+      "sha256": "96ea95717a95fc6ef9bba8abe521084d221b9daac80a34138d22b71f03d8690c",
       "anchors": [
         {
           "line": 149,
@@ -2637,6 +2705,80 @@
         {
           "line": 189,
           "text": "pub(super) fn trash_action(&mut self, c: Command) -> io::Result<()> {"
+        }
+      ]
+    },
+    "hexface-thunar/ui/viewport.rs": {
+      "path": "hexface-thunar/ui/viewport.rs",
+      "sha256": "8350dc720653716c608b55245928103550b5d96925c3f00822ff27c9d1ac1a07",
+      "anchors": [
+        {
+          "line": 46,
+          "text": "pub(super) fn grid("
+        },
+        {
+          "line": 162,
+          "text": "let mut columns = vec![];"
+        },
+        {
+          "line": 82,
+          "text": "let mut widths = vec![];"
+        },
+        {
+          "line": 202,
+          "text": "\"Location\".into(),"
+        }
+      ]
+    },
+    "hexface-thunar/ui/interaction.rs": {
+      "path": "hexface-thunar/ui/interaction.rs",
+      "sha256": "c37485e7f8fe5c629539565a00cbf355fc46a36e532f8baed24cc8f80410ecab",
+      "anchors": [
+        {
+          "line": 90,
+          "text": "pub(super) fn scroll_by(&mut self, side: usize, horiz: bool, delta: isize, page: bool) {"
+        },
+        {
+          "line": 242,
+          "text": "fn update_capture(&mut self, capture: &mut Capture, point: Point) {"
+        },
+        {
+          "line": 357,
+          "text": "pub(super) fn end_pointer(&mut self) -> bool {"
+        },
+        {
+          "line": 141,
+          "text": "pub(super) fn click_file(&mut self, i: usize, mods: u32) -> io::Result<()> {"
+        },
+        {
+          "line": 112,
+          "text": "pub(super) fn move_cursor(&mut self, key: &str, ctrl: bool, shift: bool) {"
+        },
+        {
+          "line": 318,
+          "text": "fn update_band(&mut self, b: &Band, point: Point) {"
+        },
+        {
+          "line": 431,
+          "text": "pub(super) fn input_tick(&mut self) {"
+        },
+        {
+          "line": 398,
+          "text": "pub(super) fn cancel_pointer(&mut self) -> bool {"
+        }
+      ]
+    },
+    "hexface-thunar/src/viewport.rs": {
+      "path": "hexface-thunar/src/viewport.rs",
+      "sha256": "327292c53d5158b8518974205e43985d82e8b65086a0780f00c2d884f56f03df",
+      "anchors": [
+        {
+          "line": 106,
+          "text": "pub fn wrapped(name: &str, width: usize) -> String {"
+        },
+        {
+          "line": 56,
+          "text": "pub fn movement(self, key: &str, focus: usize, last: usize) -> usize {"
         }
       ]
     }
@@ -6782,18 +6924,47 @@
       "trigger": "Browse a folder",
       "expected": "Scroll a large folder by wheel, keyboard and scrollbar with stable offsets and bounded visible rows.",
       "edge_cases": "Scroll through 10,000 entries, navigate away and return to the same visible item after a refresh.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P0",
-      "rust_plan": "Replace the Prev and Next pages with a virtualized viewport that remembers each folder’s scroll position.",
-      "rust_refs": [],
+      "rust_plan": "Scroll by wheel, keys or scrollbar. Each pane remembers the first visible child for each folder and view.",
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/ui/viewport.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-thunar/src/workspace.rs",
+          "anchor": 10
+        },
+        {
+          "file": "hexface-thunar/ui/interaction.rs",
+          "anchor": 0
+        }
+      ],
       "acceptance": "Scroll through 10,000 entries, navigate away and return to the same visible item after a refresh.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-thunar/test_browser.py",
+          "anchor": 8
+        },
+        {
+          "file": "hexface-thunar/tests/workspace.rs",
+          "anchor": 16
+        }
+      ],
       "depends_on": [
         "TH06"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Replace the Prev and Next pages with a virtualized viewport that remembers each folder’s scroll position."
+      "verification": "scoped-passed",
+      "comment": "Scroll by wheel, keys or scrollbar. Each pane remembers the first visible child for each folder and view.",
+      "validation": {
+        "scope": "Private X11 file views and interaction checks, plus Rust tests where listed",
+        "commands": [
+          "python3 -B hexface-thunar/test_browser.py target/debug --views",
+          "cargo test --offline --locked -p hexface-thunar --test workspace"
+        ]
+      }
     },
     {
       "id": "TH74",
@@ -6808,28 +6979,43 @@
       "trigger": "Browse a folder",
       "expected": "Drag column boundaries and reorder headers directly while preserving sort and row alignment.",
       "edge_cases": "Keep the selected row visible at fractional scale.",
-      "status": "partial",
+      "status": "existing",
       "priority": "P0",
-      "rust_plan": "Sorting and stored widths exist. Add native header gestures, horizontal scrolling and typed row rendering.",
+      "rust_plan": "Drag header edges to resize or move headers to reorder. Sort and scroll columns with aligned values.",
       "rust_refs": [
         {
-          "file": "hexface-thunar/src/view.rs",
-          "anchor": 10
+          "file": "hexface-thunar/ui/viewport.rs",
+          "anchor": 1
         },
         {
-          "file": "hexface-thunar/ui/scene.rs",
+          "file": "hexface-thunar/ui/interaction.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-thunar/ui/interaction.rs",
           "anchor": 2
         }
       ],
       "acceptance": "Resize Name, move Size and sort dates. Keep the selected row visible at fractional scale.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-thunar/test_browser.py",
+          "anchor": 9
+        }
+      ],
       "depends_on": [
         "TH14",
         "TH73"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Sorting and stored widths exist. Add native header gestures, horizontal scrolling and typed row rendering."
+      "verification": "scoped-passed",
+      "comment": "Drag header edges to resize or move headers to reorder. Sort and scroll columns with aligned values.",
+      "validation": {
+        "scope": "Private X11 file views and interaction checks, plus Rust tests where listed",
+        "commands": [
+          "python3 -B hexface-thunar/test_browser.py target/debug --views"
+        ]
+      }
     },
     {
       "id": "TH75",
@@ -6844,24 +7030,48 @@
       "trigger": "Browse a folder",
       "expected": "Reflow icons with wrapped labels and arrange compact items in columns with a horizontal viewport.",
       "edge_cases": "Switch views at three zoom levels and verify selection, long filenames and arrow-key movement.",
-      "status": "partial",
+      "status": "existing",
       "priority": "P0",
-      "rust_plan": "Grid and compact modes exist. Add wrapped captions, natural column widths and per-view scrolling.",
+      "rust_plan": "Icons wrap filenames. Compact view measures columns and scrolls horizontally. Arrow keys follow each layout.",
       "rust_refs": [
         {
-          "file": "hexface-thunar/ui/scene.rs",
+          "file": "hexface-thunar/ui/viewport.rs",
           "anchor": 2
+        },
+        {
+          "file": "hexface-thunar/src/viewport.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-thunar/src/viewport.rs",
+          "anchor": 1
         }
       ],
       "acceptance": "Switch views at three zoom levels and verify selection, long filenames and arrow-key movement.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-thunar/test_browser.py",
+          "anchor": 10
+        },
+        {
+          "file": "hexface-thunar/tests/workspace.rs",
+          "anchor": 17
+        }
+      ],
       "depends_on": [
         "TH13",
         "TH73"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Grid and compact modes exist. Add wrapped captions, natural column widths and per-view scrolling."
+      "verification": "scoped-passed",
+      "comment": "Icons wrap filenames. Compact view measures columns and scrolls horizontally. Arrow keys follow each layout.",
+      "validation": {
+        "scope": "Private X11 file views and interaction checks, plus Rust tests where listed",
+        "commands": [
+          "python3 -B hexface-thunar/test_browser.py target/debug --views",
+          "cargo test --offline --locked -p hexface-thunar --test workspace"
+        ]
+      }
     },
     {
       "id": "TH76",
@@ -6876,24 +7086,48 @@
       "trigger": "Browse a folder",
       "expected": "Show a configurable image preview pane and refresh thumbnails when their file or scale changes.",
       "edge_cases": "No stale image may appear.",
-      "status": "partial",
+      "status": "existing",
       "priority": "P1",
-      "rust_plan": "Visible thumbnails load. Add a resizable preview pane with loading, error and empty states.",
+      "rust_plan": "Resize the preview pane. Images load in the background and refresh when file identity, metadata or scale changes.",
       "rust_refs": [
         {
           "file": "hexface-thunar/ui/previews.rs",
           "anchor": 0
+        },
+        {
+          "file": "hexface-thunar/src/preview.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-thunar/ui/scene.rs",
+          "anchor": 12
         }
       ],
       "acceptance": "Select a large image, switch to a corrupt file and remove it before decoding completes. No stale image may appear.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-thunar/test_browser.py",
+          "anchor": 11
+        },
+        {
+          "file": "hexface-thunar/tests/files.rs",
+          "anchor": 3
+        }
+      ],
       "depends_on": [
         "TH22",
         "TH75"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Visible thumbnails load. Add a resizable preview pane with loading, error and empty states."
+      "verification": "scoped-passed",
+      "comment": "Resize the preview pane. Images load in the background and refresh when file identity, metadata or scale changes.",
+      "validation": {
+        "scope": "Private X11 file views and interaction checks, plus Rust tests where listed",
+        "commands": [
+          "python3 -B hexface-thunar/test_browser.py target/debug --views",
+          "cargo test --offline --locked -p hexface-thunar --test files"
+        ]
+      }
     },
     {
       "id": "TH77",
@@ -6908,24 +7142,43 @@
       "trigger": "Interact with files",
       "expected": "Separate selection from activation and respect single-click preferences, modifiers and keyboard activation.",
       "edge_cases": "Compare the two click modes on files and folders.",
-      "status": "partial",
+      "status": "existing",
       "priority": "P0",
-      "rust_plan": "Modifier selection works. Add configurable activation, hover selection and separate cursor focus.",
+      "rust_plan": "Choose single or double click and optional hover selection. Ctrl, Shift and Enter work with keyboard focus.",
       "rust_refs": [
         {
-          "file": "hexface-thunar/src/workspace.rs",
-          "anchor": 8
+          "file": "hexface-thunar/ui/interaction.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hexface-thunar/ui/interaction.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hexface-thunar/src/view.rs",
+          "anchor": 11
         }
       ],
       "acceptance": "Select without opening, extend a range and press Enter. Compare the two click modes on files and folders.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-thunar/test_browser.py",
+          "anchor": 12
+        }
+      ],
       "depends_on": [
         "TH16",
         "TH73"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Modifier selection works. Add configurable activation, hover selection and separate cursor focus."
+      "verification": "scoped-passed",
+      "comment": "Choose single or double click and optional hover selection. Ctrl, Shift and Enter work with keyboard focus.",
+      "validation": {
+        "scope": "Private X11 file views and interaction checks, plus Rust tests where listed",
+        "commands": [
+          "python3 -B hexface-thunar/test_browser.py target/debug --views"
+        ]
+      }
     },
     {
       "id": "TH78",
@@ -6940,18 +7193,42 @@
       "trigger": "Interact with files",
       "expected": "Drag a selection rectangle across visible cells and scroll near the viewport edge.",
       "edge_cases": "Restore the original selection on cancel.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P1",
-      "rust_plan": "Implement rectangle hit testing, additive selection, edge scrolling and cancellation.",
-      "rust_refs": [],
+      "rust_plan": "Drag from empty space to select, extend or scroll at an edge. Escape restores the original selection.",
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/ui/interaction.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hexface-thunar/ui/interaction.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hexface-thunar/ui/interaction.rs",
+          "anchor": 7
+        }
+      ],
       "acceptance": "Extend an existing range, reverse the drag and cancel with Escape. Restore the original selection on cancel.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-thunar/test_browser.py",
+          "anchor": 13
+        }
+      ],
       "depends_on": [
         "TH77"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Implement rectangle hit testing, additive selection, edge scrolling and cancellation."
+      "verification": "scoped-passed",
+      "comment": "Drag from empty space to select, extend or scroll at an edge. Escape restores the original selection.",
+      "validation": {
+        "scope": "Private X11 file views and interaction checks, plus Rust tests where listed",
+        "commands": [
+          "python3 -B hexface-thunar/test_browser.py target/debug --views"
+        ]
+      }
     },
     {
       "id": "TH79",
@@ -6966,24 +7243,48 @@
       "trigger": "Interact with files",
       "expected": "Show an editable search field, progress, stop control, result locations and a way back to the original view.",
       "edge_cases": "Start two queries quickly, cancel the second and restore the pre-search selection and scroll position.",
-      "status": "partial",
+      "status": "existing",
       "priority": "P1",
-      "rust_plan": "Recursive search exists. Add a search bar, activity feedback, location columns and return navigation.",
+      "rust_plan": "Edit queries, follow the result count and see parent folders. Stop keeps results. Back restores the previous view.",
       "rust_refs": [
         {
-          "file": "hexface-thunar/ui/mod.rs",
-          "anchor": 8
+          "file": "hexface-thunar/src/workspace.rs",
+          "anchor": 11
+        },
+        {
+          "file": "hexface-thunar/ui/scene.rs",
+          "anchor": 13
+        },
+        {
+          "file": "hexface-thunar/ui/viewport.rs",
+          "anchor": 3
         }
       ],
       "acceptance": "Start two queries quickly, cancel the second and restore the pre-search selection and scroll position.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-thunar/test_browser.py",
+          "anchor": 14
+        },
+        {
+          "file": "hexface-thunar/tests/workspace.rs",
+          "anchor": 18
+        }
+      ],
       "depends_on": [
         "TH17",
         "TH65"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Recursive search exists. Add a search bar, activity feedback, location columns and return navigation."
+      "verification": "scoped-passed",
+      "comment": "Edit queries, follow the result count and see parent folders. Stop keeps results. Back restores the previous view.",
+      "validation": {
+        "scope": "Private X11 file views and interaction checks, plus Rust tests where listed",
+        "commands": [
+          "python3 -B hexface-thunar/test_browser.py target/debug --views",
+          "cargo test --offline --locked -p hexface-thunar --test workspace"
+        ]
+      }
     },
     {
       "id": "TH80",
@@ -6998,28 +7299,43 @@
       "trigger": "Interact with files",
       "expected": "Show drag imagery, allowed actions, insertion targets, spring-loaded folders and edge scrolling across panes.",
       "edge_cases": "Leave files unchanged.",
-      "status": "partial",
+      "status": "existing",
       "priority": "P1",
-      "rust_plan": "Drag transfer exists. Add target-specific feedback, viewport autoscroll and cross-pane cancellation.",
+      "rust_plan": "Drag across panes and sidebar targets. See the action, hover to open, scroll near edges or cancel with Escape.",
       "rust_refs": [
         {
           "file": "hexface-thunar/ui/drag.rs",
-          "anchor": 1
+          "anchor": 0
         },
         {
-          "file": "hexface-thunar/desktop/transfers.rs",
-          "anchor": 0
+          "file": "hexface-thunar/ui/drag.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-thunar/ui/interaction.rs",
+          "anchor": 6
         }
       ],
       "acceptance": "Move between panes and the sidebar, change modifiers and cancel before drop. Leave files unchanged.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-thunar/test_browser.py",
+          "anchor": 15
+        }
+      ],
       "depends_on": [
         "TH33",
         "TH73"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Drag transfer exists. Add target-specific feedback, viewport autoscroll and cross-pane cancellation."
+      "verification": "scoped-passed",
+      "comment": "Drag across panes and sidebar targets. See the action, hover to open, scroll near edges or cancel with Escape.",
+      "validation": {
+        "scope": "Private X11 file views and interaction checks, plus Rust tests where listed",
+        "commands": [
+          "python3 -B hexface-thunar/test_browser.py target/debug --views"
+        ]
+      }
     },
     {
       "id": "TH81",
@@ -7459,19 +7775,19 @@
   "presentation": {
     "title": "hexface-thunar milestones",
     "browser_title": "hexface-thunar · U07 milestones",
-    "subtitle": "Port Thunar 4.20.7 and thunar-volman 4.20.0 to Rust with the installed HexTk SDK. Continue with scrolling and file views in M14.",
+    "subtitle": "Port Thunar 4.20.7 and thunar-volman 4.20.0 to Rust with the installed HexTk SDK. Continue with contextual menus and dialogs in M16.",
     "summary_heading": "Implementation by milestone",
     "section_label": "Milestone",
     "search_placeholder": "Try TH07, tabs, Trash, permissions, mount…",
     "scoring_note": "The first 60 goals track file and device behavior. The next 32 cover the window and desktop experience. Testing earns no implementation credit.",
     "focus_cards": [
       {
-        "area": "M14 · Scrolling and file views",
-        "description": "Replace pages with continuous scrolling. Keep selection and scroll position across view changes."
+        "area": "M16 · Context menus and file dialogs",
+        "description": "Offer actions for the current selection, an application chooser and file properties."
       },
       {
-        "area": "M15 · Selection, search and direct manipulation",
-        "description": "Refine selection and keyboard navigation across the file views."
+        "area": "M17 · Jobs, preferences and extensions",
+        "description": "Manage transfers, conflicts, preferences and bulk renaming in dedicated windows."
       },
       {
         "area": "M18 · Desktop and display integration",
@@ -7482,7 +7798,7 @@
   "guidance": {
     "Implementation order": [
       "Keep M01–M10 as the functional baseline for file operations and media policy.",
-      "M11–M13 cover menus, paths, tabs, Places, devices and Trash. Continue with scrolling and selection in M14 and M15.",
+      "M11–M15 cover navigation, scrolling, previews, selection and search. Continue with dialogs and integration in M16–M18.",
       "M16 and M17 cover actions, dialogs and jobs. M18 covers launch behavior, network views, scaling and restore."
     ],
     "Boundaries": [

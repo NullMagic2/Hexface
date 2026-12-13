@@ -93,7 +93,7 @@ impl Default for Layout {
 impl Layout {
     pub fn grid(&self, width: u32, height: u32) -> (usize, usize) {
         let (w, h) = match self.mode {
-            Mode::Icons => (124, 82),
+            Mode::Icons => (124, 106),
             Mode::Compact => (175, 33),
             Mode::Details => (0, 36),
         };
@@ -102,7 +102,8 @@ impl Layout {
         } else {
             (width / (w * self.zoom / 100)).clamp(1, 10)
         };
-        let rows = (height / (h * self.zoom / 100)).clamp(1, 10);
+        let rows = (height / (h * self.zoom / 100))
+            .clamp(1, if self.mode == Mode::Icons { 32 } else { 48 });
         (cols as usize, rows as usize)
     }
     pub fn change_sort(&mut self, f: Field) {
@@ -283,7 +284,7 @@ fn natural(locale: &Locale, name: &OsStr) -> Vec<Part> {
 pub struct Selection {
     pub names: HashSet<OsString>,
     pub focus: Option<OsString>,
-    anchor: Option<OsString>,
+    pub anchor: Option<OsString>,
 }
 impl Selection {
     pub fn pick(
@@ -397,4 +398,53 @@ pub(crate) fn matches_pattern(pattern: &str, s: &str) -> bool {
         }
     }
     p[j..].iter().all(|c| *c == '*')
+}
+
+/// Preserve the original folder-open/file-select policy until the user chooses
+/// one activation policy for both kinds of item.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Click {
+    Browse,
+    Double,
+    Single,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Options {
+    pub click: Click,
+    pub hover: bool,
+    pub preview: bool,
+    pub width: u32,
+}
+impl Options {
+    pub fn load(dir: &Path) -> Self {
+        let v = read_json(&dir.join("interaction.json"));
+        Self {
+            click: match v["click"].as_str() {
+                Some("single") => Click::Single,
+                Some("double") => Click::Double,
+                _ => Click::Browse,
+            },
+            hover: v["hover"].as_bool().unwrap_or(false),
+            preview: v["preview"].as_bool().unwrap_or(false),
+            width: v["width"].as_u64().unwrap_or(236).clamp(110, 560) as u32,
+        }
+    }
+    pub fn save(self, dir: &Path) -> io::Result<()> {
+        let click = match self.click {
+            Click::Single => "single",
+            Click::Double => "double",
+            Click::Browse => "browse",
+        };
+        write_json(
+            &dir.join("interaction.json"),
+            &json!({"click":click,"hover":self.hover,"preview":self.preview,"width":self.width}),
+        )
+    }
+    pub fn caption(self) -> &'static str {
+        match self.click {
+            Click::Single => "Open with one click",
+            Click::Double => "Open with double-click",
+            Click::Browse => "Single-click folders only",
+        }
+    }
 }

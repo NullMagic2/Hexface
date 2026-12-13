@@ -31,7 +31,7 @@ impl Key {
             identity: e.identity?,
             size: e.size?,
             modified: e.modified?,
-            edge: edge.clamp(1, 256),
+            edge: edge.clamp(1, 1024),
         })
     }
     fn matches(&self, m: &fs::Metadata) -> bool {
@@ -70,7 +70,7 @@ impl Key {
     pub fn decode(&self) -> Option<Arc<ImagePixels>> {
         let image = self.original()?;
         let (w, h) = (image.dimensions().width(), image.dimensions().height());
-        let n = self.edge.clamp(1, 256);
+        let n = self.edge.clamp(1, 1024);
         let width = (u64::from(w) * u64::from(n) / u64::from(w.max(h))).max(1) as u32;
         let height = (u64::from(h) * u64::from(n) / u64::from(w.max(h))).max(1) as u32;
         let mut surface =

@@ -15,10 +15,20 @@ python3 tools/build_hexface.py
 Pass paths or local file URIs, or omit them for the current directory. Files
 in the same folder appear together in a tab. Invalid arguments produce warnings
 when other locations are valid. Use `--` before a name beginning with a dash.
-Select a folder to enter it or a file
-to see its name and size. Back, Forward and Up restore selection where possible.
-Previous and Next move through pages sized to the window. Hidden toggles
-dotfiles and backup names. Reload reads a fresh snapshot immediately.
+By default, click a folder to enter it or double-click a file to open it.
+Use View to change the click policy or enable selection on hover. Ctrl toggles
+items, Shift extends a range and Enter opens the selection.
+
+Scroll with the wheel, scrollbar, Page Up or Page Down. Back and Forward
+remember the first visible file per view. Drag a column edge to resize it
+or drag the header to move it. Compact view scrolls horizontally. Preview
+opens a resizable image pane. Hidden toggles dotfiles and backup names.
+
+Drag from empty space or the gutter beside the first column to select a range.
+Drag selected files to another pane or a sidebar destination. Ctrl copies,
+Shift moves and Ctrl+Shift links. Escape cancels the drag. Ctrl+F starts
+a search. Stop keeps the results collected so far. Back
+returns to the original selection and scroll position.
 
 ## Package boundaries
 
@@ -274,6 +284,7 @@ for X11 worker queue errors. No physical drive is mounted or powered off.
 cargo test --offline --locked -p hexface-thunar
 python3 -B hexface-thunar/test_browser.py target/debug
 python3 -B hexface-thunar/test_browser.py target/debug --chrome
+python3 -B hexface-thunar/test_browser.py target/debug --views
 python3 -B hexface-thunar/test_browser.py target/debug --sidebar
 /usr/bin/python3 -B hexface-thunar/test_services.py target/debug
 /usr/bin/python3 -B hexface-thunar/test_storage.py target/debug

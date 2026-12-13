@@ -122,6 +122,11 @@ fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View
                  button:disabled { color: #8d9bad; }
                  button.tabs { background-color: #fafbfc; }
                  button.chosen { background-color: #dce9fa; color: #173f77; }
+                 button.cursor { border: 1px solid #4883ba; }
+                 button.rail { padding: 0; font-size: 1px; }
+                 button.grip { background-color: #cad6e0; }
+                 button.thumb { background-color: #92a8be; padding: 0; border-radius: 4px; }
+                 button.band { background-color: #388ae5; padding: 0; }
                  button:hover { background-color: #d6e6fa; }",
                     650,
                 )?));
@@ -149,6 +154,8 @@ fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View
                     let forward = match event.event.get_scroll_direction() {
                         Some(GdkScrollDirection::Up) => Some(false),
                         Some(GdkScrollDirection::Down) => Some(true),
+                        Some(GdkScrollDirection::Left) => Some(false),
+                        Some(GdkScrollDirection::Right) => Some(true),
                         Some(_) => None,
                         None => event
                             .event
@@ -159,9 +166,25 @@ fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View
                         let mut v = v.borrow_mut();
                         if let Some(c) = v.controls.get(i) {
                             let [x, y, _, _] = c.bounds;
-                            v.scroll([x.into(), y.into()], dir);
+                            let horizontal = event.event.get_state().unwrap_or(0) & 1 != 0
+                                || matches!(
+                                    event.event.get_scroll_direction(),
+                                    Some(GdkScrollDirection::Left | GdkScrollDirection::Right)
+                                );
+                            v.scroll([x.into(), y.into()], dir, horizontal);
                             return true;
                         }
+                    }
+                    false
+                })?;
+            let leave = state.clone();
+            button
+                .widget()
+                .connect_specific_event(WidgetEventKind::Leave, move |_| {
+                    if let Some(v) = leave.upgrade()
+                        && let Ok(mut view) = v.try_borrow_mut()
+                    {
+                        view.leave_item();
                     }
                     false
                 })?;
@@ -183,7 +206,14 @@ fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View
                             if let Some(c) = v.controls.get(i) {
                                 let [x, y, _, _] = c.bounds;
                                 *identity.borrow_mut() = Some(c.cmd.clone());
-                                v.begin_drag(i, [f64::from(x) + pt.x, f64::from(y) + pt.y]);
+                                v.input.offset = ev.event.get_root_coords().map(|root| {
+                                    [root.x - f64::from(x) - pt.x, root.y - f64::from(y) - pt.y]
+                                });
+                                v.begin_drag(
+                                    i,
+                                    [f64::from(x) + pt.x, f64::from(y) + pt.y],
+                                    ev.event.get_state().unwrap_or(0),
+                                );
                             }
                         }
                     }
@@ -197,10 +227,18 @@ fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View
                     if let Some(v) = source.upgrade() {
                         let mut v = v.borrow_mut();
                         if let Some(pt) = ev.event.get_coords() {
-                            if let Some(c) = v.controls.get(i) {
+                            v.input.mods = ev.event.get_state().unwrap_or(0);
+                            if let Some(([x, y], root)) =
+                                v.input.offset.zip(ev.event.get_root_coords())
+                            {
+                                v.motion([root.x - x, root.y - y]);
+                            } else if let Some(c) = v.controls.get(i) {
                                 let [x, y, _, _] = c.bounds;
                                 v.motion([f64::from(x) + pt.x, f64::from(y) + pt.y]);
                             }
+                        }
+                        if kind == WidgetEventKind::ButtonRelease {
+                            v.input.offset = None;
                         }
                         if kind == WidgetEventKind::ButtonRelease
                             && v.release_drag(ev.event.get_state().unwrap_or(0))
@@ -237,6 +275,7 @@ fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View
                 && old.name == c.name
                 && old.label == c.label
                 && old.active == c.active
+                && old.cursor == c.cursor
                 && old.tip == c.tip
                 && old.cmd == c.cmd
                 && old.popup == c.popup
@@ -286,6 +325,20 @@ fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View
             ("menu-border", c.name == "menu-border"),
             ("tabs", y == 0),
             ("chosen", c.active),
+            ("cursor", c.cursor),
+            (
+                "rail",
+                matches!(
+                    c.cmd,
+                    Cmd::Scroll(..) | Cmd::Blank(_) | Cmd::Resize(..) | Cmd::PreviewResize
+                ) || c.name.starts_with("rubber-"),
+            ),
+            (
+                "grip",
+                matches!(c.cmd, Cmd::Resize(..) | Cmd::PreviewResize),
+            ),
+            ("thumb", matches!(c.cmd, Cmd::Scroll(_, _, 0, _))),
+            ("band", c.name.starts_with("rubber-")),
         ] {
             if on {
                 style.add_class(class)?
@@ -326,7 +379,7 @@ fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View
                 crate::icon_set::IconSize::DIALOG,
                 Rc::new(app.runtime.window_environment().icon_theme()),
             )?;
-            image.set_pixel_size((h as i32 - 32).clamp(18, 64))?;
+            image.set_pixel_size((h as i32 - 44).clamp(18, 84))?;
             b.set_image(Some(&image))?;
             b.set_always_show_image(true)?;
             b.set_image_position(crate::ButtonImagePosition::Top)?;
@@ -352,11 +405,18 @@ fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View
             label.insert(0, ' ');
         }
         b.set_label(label)?;
-        b.set_xalign(if c.icon.is_none() && !c.toolbar && y > 0 {
-            0.0
-        } else {
-            0.5
-        })?;
+        b.set_xalign(
+            if c.icon.is_none()
+                && !c.name.ends_with("-caption")
+                && c.name != "preview-pane"
+                && !c.toolbar
+                && y > 0
+            {
+                0.0
+            } else {
+                0.5
+            },
+        )?;
         if let Some(tip) = &c.tip {
             settings_access::name(&widget, tip)?
         } else {
@@ -395,6 +455,21 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
     window.set_child(Some(&OwnedWidget::new(fixed.clone())))?;
     view.chrome.theme = app.runtime.window_environment().icon_theme();
     view.layout(width, height);
+    // A Fixed child's minimum size can exceed the native client area.
+    // Feeding that allocation back into the grid grows it on each refresh.
+    let client = Rc::new(Cell::new([width, height]));
+    let dims = client.clone();
+    window
+        .widget()
+        .connect_specific_event(WidgetEventKind::Configure, move |ev| {
+            if let crate::gdk_event::GdkEventPayload::Configure(rect) = ev.event.payload()
+                && rect.width > 0
+                && rect.height > 0
+            {
+                dims.set([rect.width as u32, rect.height as u32]);
+            }
+            false
+        })?;
     let model = Rc::new(RefCell::new(view));
     let mut slots = vec![];
     sync(app, &fixed, &mut slots, &model)?;
@@ -413,6 +488,16 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
                 return false;
             };
             let mods = ev.event.get_state().unwrap_or(0);
+            if view.borrow().is_dragging() {
+                let mut v = view.borrow_mut();
+                v.input.mods = mods
+                    | match key.as_ref() {
+                        "Control_L" | "Control_R" => 4,
+                        "Shift_L" | "Shift_R" => 1,
+                        _ => 0,
+                    };
+                v.dirty = true;
+            }
             if mods & 4 != 0 && key.eq_ignore_ascii_case("v") && view.borrow().editor.is_some() {
                 if let Some(text) = w
                     .upgrade()
@@ -430,6 +515,27 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
             }
             true
         })?;
+    {
+        let kind = WidgetEventKind::KeyRelease;
+        let model = Rc::downgrade(&model);
+        window.widget().connect_specific_event(kind, move |event| {
+            if let Some(view) = model.upgrade()
+                && let Some(key) = event.event.get_keyval().and_then(crate::keyval_name)
+            {
+                let mut v = view.borrow_mut();
+                if v.is_dragging() {
+                    let mask = match key.as_ref() {
+                        "Control_L" | "Control_R" => 4,
+                        "Shift_L" | "Shift_R" => 1,
+                        _ => 0,
+                    };
+                    v.input.mods &= !mask;
+                    v.dirty = true;
+                }
+            }
+            false
+        })?;
+    }
     window.widget().show_all()?;
     if let Some(err) = window.take_native_error() {
         window.widget().destroy();
@@ -510,8 +616,7 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
                 window.widget().destroy();
                 return false;
             }
-            let a = window.widget().allocation();
-            let size = [a.width.max(1) as u32, a.height.max(1) as u32];
+            let size = client.get();
             if let Some(native) = window.widget().get_window() {
                 let s = native.get_scale_factor();
                 let scale = (s.numerator() * 120 / s.denominator()) as u32;

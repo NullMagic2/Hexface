@@ -24,10 +24,13 @@ impl View {
         }
         Some(self.marks.get(self.places.get(i)?.bookmark?)?.path.clone())
     }
-    pub(super) fn begin_drag(&mut self, i: usize, point: [f64; 2]) {
+    pub(super) fn begin_drag(&mut self, i: usize, point: [f64; 2], mods: u32) {
         self.drag = None;
         self.gesture = None;
         self.drag_point = point;
+        if self.begin_pointer(i, point, mods) {
+            return;
+        }
         if let Some(c) = self.controls.get(i) {
             if let Some(path) = self.bookmark_path(c) {
                 self.gesture = Some(Gesture::Mark {
@@ -129,7 +132,9 @@ impl View {
                     Some((self.focus_side, p.clone(), true, true))
                 }
                 Cmd::Open(p) => Some((self.focus_side, p.clone(), true, false)),
-                Cmd::Focus(side) if self.book(*side)?.pane().trash().is_none() => {
+                Cmd::Blank(side) | Cmd::Focus(side)
+                    if self.book(*side)?.pane().trash().is_none() =>
+                {
                     Some((*side, self.book(*side)?.pane().path.clone(), false, false))
                 }
                 _ => None,
@@ -154,6 +159,9 @@ impl View {
     }
     pub(super) fn motion(&mut self, point: [f64; 2]) {
         self.drag_point = point;
+        if self.pointer_motion(point) {
+            return;
+        }
         match self.gesture {
             Some(Gesture::Divider) => {
                 self.resize_split(point[0]);
@@ -226,7 +234,13 @@ impl View {
             }
         }
     }
+    pub(super) fn is_dragging(&self) -> bool {
+        self.drag.as_ref().is_some_and(|d| d.moved)
+    }
     pub(super) fn release_drag(&mut self, mods: u32) -> bool {
+        if self.end_pointer() {
+            return true;
+        }
         if let Some(g) = self.gesture.take() {
             return self.release_gesture(g);
         }
@@ -241,11 +255,52 @@ impl View {
         }
         true
     }
-    pub(super) fn decorate_files(&self, out: &mut [Control]) {
+    pub(super) fn decorate_files(&self, out: &mut Vec<Control>) {
         let over = self.drag.as_ref().and_then(|d| d.over.as_ref());
         let cut = self.files.owned.as_ref().filter(|v| v.0.cut);
-        if cut.is_none() && over.is_none() {
+        if cut.is_none() && !self.is_dragging() {
             return;
+        }
+        if let Some(d) = self.drag.as_ref().filter(|d| d.moved) {
+            let action = if over.is_none() {
+                "Cannot drop"
+            } else {
+                use hexface_thunar::exchange::DropAction::*;
+                match negotiate(self.input.mods) {
+                    Move => "Move",
+                    Copy => "Copy",
+                    Link => "Link",
+                    Ask => "Copy / Move / Link",
+                }
+            };
+            let mut badge = scene::button(
+                "drag-badge",
+                &format!("{} · {action}", d.items.len()),
+                Cmd::None,
+                true,
+            );
+            let [w, h] = self.size;
+            let (width, height) = (w.min(230), h.min(32));
+            let [px, py] = self.drag_point.map(|v| v.max(0.) as u32);
+            let x = px.saturating_add(16).min(w - width);
+            let y = if py + height + 18 < h {
+                py + 18
+            } else {
+                py.saturating_sub(height + 8).min(h - height)
+            };
+            badge.bounds = [
+                if self.settings.rtl { w - width - x } else { x },
+                y,
+                width,
+                height,
+            ];
+            badge.inline_icon = Some(if d.items.first().is_some_and(|t| t.path.is_dir()) {
+                "folder"
+            } else {
+                "text-x-generic"
+            });
+            badge.popup = true;
+            out.push(badge);
         }
         for c in out {
             match &c.cmd {
@@ -262,6 +317,7 @@ impl View {
                         }
                         if over.is_some_and(|(side, d)| s == side && d.path == path) {
                             c.active = true;
+                            c.cursor = true;
                         }
                     }
                 }
@@ -282,12 +338,30 @@ impl View {
                 {
                     c.active = true
                 }
-                _ if c.name == "status" => {
-                    if let Some((_, d)) = over {
-                        c.label = format!(
-                            "Drop into {} · Ctrl copy · Shift move · Ctrl+Shift link",
-                            display(d.path.as_os_str())
-                        )
+                _ if c.name == "status" && self.is_dragging() => {
+                    if let Some(d) = &self.drag {
+                        let name = d
+                            .items
+                            .first()
+                            .and_then(|t| t.path.file_name())
+                            .map(display)
+                            .unwrap_or_default();
+                        let count = d.items.len();
+                        c.inline_icon = Some(if d.items.first().is_some_and(|t| t.path.is_dir()) {
+                            "folder"
+                        } else {
+                            "text-x-generic"
+                        });
+                        c.label = if let Some((_, dest)) = over {
+                            format!(
+                                "{} ({count})  →  {}    ·    {:?}    ·    Esc cancels",
+                                name,
+                                display(dest.path.as_os_str()),
+                                negotiate(self.input.mods)
+                            )
+                        } else {
+                            format!("{name} ({count})   ·   Cannot drop here    ·    Esc cancels")
+                        };
                     }
                 }
                 _ => (),

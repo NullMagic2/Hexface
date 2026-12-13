@@ -329,59 +329,59 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "0c207aee7757a5fa8f9423a9dcc5187637e040e98effff808042723005dae985",
+      "sha256": "50cdd619f4fc779eb8b711d6ddac7783ae5cf630c933a0d5947ea031be6356cd",
       "anchors": [
         {
           "text": "role = \"applications\";",
-          "line": 202
+          "line": 204
         },
         {
           "text": "app.report(app.poll_finders());",
-          "line": 640
+          "line": 659
         },
         {
           "text": "fn error_dialog(self: &Rc<Self>, message: &str) {",
-          "line": 795
+          "line": 814
         },
         {
           "text": "window.set_startup_id(Some(startup_id))",
-          "line": 843
+          "line": 862
         },
         {
           "text": "settings_access::prepare(&window, root)?;",
-          "line": 851
+          "line": 870
         },
         {
           "text": "let window = Window::with_environment(&self.runtime.window_environment())?;",
-          "line": 834
+          "line": 853
         },
         {
           "text": "settings_access::fit(&window, &self.display)?;",
-          "line": 836
+          "line": 855
         },
         {
           "text": ".wait_future(window.set_startup_id(Some(startup_id)), NATIVE_TIMEOUT)??;",
-          "line": 843
+          "line": 862
         },
         {
           "text": "match host.tick(&app) {",
-          "line": 689
+          "line": 708
         },
         {
           "text": "fn error_for(self: &Rc<Self>, message: &str, parent: Option<&Window>) {",
-          "line": 799
+          "line": 818
         },
         {
           "text": ".finder-selected { background-color: @active; color: #102440; border-color: @focus; }",
-          "line": 107
+          "line": 109
         },
         {
           "text": "tooltip { background-color: @menu; color: #17202e; font-size: 14px; border: 1px solid #c9d1dc; padding: 6px 8px; }",
-          "line": 122
+          "line": 124
         },
         {
           "text": "(\"Run Program…\", \"run-program\"),",
-          "line": 896
+          "line": 915
         }
       ]
     },

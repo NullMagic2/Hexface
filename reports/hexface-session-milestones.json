@@ -568,23 +568,23 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "0c207aee7757a5fa8f9423a9dcc5187637e040e98effff808042723005dae985",
+      "sha256": "50cdd619f4fc779eb8b711d6ddac7783ae5cf630c933a0d5947ea031be6356cd",
       "anchors": [
         {
           "text": "app.session_application.connect_query_end(move |_| {",
-          "line": 588
+          "line": 607
         },
         {
           "text": "hex_toolkit::wm_session::request_save(app.display.get_name())",
-          "line": 591
+          "line": 610
         },
         {
           "text": "--session-backend",
-          "line": 222
+          "line": 225
         },
         {
           "text": "HEXFACE_SESSION_MANAGED",
-          "line": 395
+          "line": 414
         }
       ]
     },
@@ -4643,7 +4643,7 @@
     },
     "hex-desktop/wayland_session.rs": {
       "path": "hex-desktop/wayland_session.rs",
-      "sha256": "3f744d60b1a1ee1391da419394cc3bdbfc6f3e1a2b18e3f1e379a390a1cd7908",
+      "sha256": "9f5120876baa4c8d39f855bbe38569e0609dd5f792d5b2cbd978ce6d99f46bb6",
       "anchors": [
         {
           "text": "pub fn capabilities(",

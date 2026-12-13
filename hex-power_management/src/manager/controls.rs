@@ -183,6 +183,33 @@ pub struct Controls {
     pub(super) active: bool,
 }
 impl Controls {
+    pub(super) fn resume(&mut self, bus: Option<&mut Bus>) {
+        self.lights.wake(bus);
+        if let Err(e) = self.display.mode(Mode::On) {
+            eprintln!("Wake display: {e}")
+        }
+        if let Display::X(x) = &mut self.display {
+            let _ = x.reset_idle();
+        }
+        self.invalidate();
+        self.current = false;
+        self.mode = Mode::On;
+        self.idle = 0;
+    }
+    pub(super) fn still_idle(&mut self) -> io::Result<bool> {
+        let deadline = self.plan.inactivity;
+        if deadline == 0 || self.idle < deadline {
+            return Ok(false);
+        }
+        match &mut self.display {
+            Display::Missing => Ok(false),
+            Display::X(x) => x.idle_at_least(deadline),
+            Display::Wayland(w) => {
+                let sample = w.poll(&self.plan.times, false)?;
+                Ok(!sample.reset && sample.idle >= deadline)
+            }
+        }
+    }
     pub fn reprobe(&mut self) {
         self.probe = None
     }
@@ -347,7 +374,12 @@ impl Manager {
         c.plan = plan;
         c.idle = frame.idle;
         if sleep {
-            if let Err(e) = self.input_action(action, false) {
+            let op = match action {
+                2 => Op::Hibernate,
+                5 => Op::HybridSleep,
+                _ => Op::Suspend,
+            };
+            if let Err(e) = policy::dispatch(self, op, Cause::Idle) {
                 eprintln!("Inactivity action: {e}")
             }
         }

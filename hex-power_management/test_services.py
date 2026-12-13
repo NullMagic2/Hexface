@@ -204,7 +204,7 @@ class Fixtures:
     def authority(self,path,method,args):
         if method!="Inhibit":
             return V("(s)",(self.permission,))
-        assert args[3]=="block"
+        assert args[3]==("delay" if args[0]=="sleep" else "block")
         reader,writer=os.pipe2(os.O_NONBLOCK)
         self.leases.append((args[0],reader))
         fds=Gio.UnixFDList.new()
@@ -263,12 +263,42 @@ class Fixtures:
         self.profiles_changed()
         return V("()",())
 
+    def locker(self):
+        self.lock_mode="confirmed"
+        self.locks=0
+        self.locker_bus=connect(self.buses.session)
+        self.connections.append(self.locker_bus)
+        name="org.xfce.ScreenSaver"
+        path="/org/xfce/ScreenSaver"
+        def lock(*_):
+            self.locks+=1
+            if self.lock_mode=="delay":
+                time.sleep(1.1)
+            if self.lock_mode=="deny":
+                raise ValueError("rejected")
+            if self.lock_mode=="replace":
+                call(self.locker_bus,DB,"ReleaseName","s",name)
+                claim(self.session,name)
+            return V("()",())
+        register(self.locker_bus,path,name,[("Lock",[],[]),("GetActive",[],["b"])],
+                 lambda p,m,a: lock() if m=="Lock" else V("(b)",(True,)))
+        register(self.locker_bus,path,"org.hexface.ScreenSaver.Status",[("GetStatus",[],["a{sv}"])],
+                 lambda *_:V("(a{sv})",({"Locked":V("b",self.lock_mode=="confirmed"),
+                   "LockState":V("s",self.lock_mode)},)))
+        claim(self.locker_bus,name)
+
+    def prepare(self,value):
+        self.login.emit_signal(None,PATHS[LOGIN],INTERFACES[LOGIN],"PrepareForSleep",V("(b)",(value,)))
+
     def session_call(self,path,method,args):
         if method.startswith("Can"):
             if self.revoke:
                 self.permission="no"
             return V("(b)",(self.allow,))
         self.actions.append(method)
+        if method in ("Suspend","HybridSleep","Hibernate") and getattr(self,"auto_resume",True):
+            self.prepare(True)
+            self.prepare(False)
         return V("()",())
 
     def notification(self,path,method,args):
@@ -554,6 +584,7 @@ def exercise(buses):
     f=Fixtures(buses)
     conf=buses.launch("hexconfd")
     wait(lambda:owner(bus,XFCONF))
+    f.locker()
     daemon=ownership(buses,bus)
     signals={name:[] for name in ("OnBatteryChanged","HasInhibitChanged","LowBatteryChanged")}
     def collect(c,s,p,i,m,args):

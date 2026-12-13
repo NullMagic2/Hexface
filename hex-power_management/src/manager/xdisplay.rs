@@ -213,6 +213,16 @@ impl XDisplay {
             failed: false,
         })
     }
+    pub(super) fn reset_idle(&mut self) -> io::Result<()> {
+        checked(&mut self.wire, 115, 0, vec![])
+    }
+    pub(super) fn idle_at_least(&mut self, threshold: u32) -> io::Result<bool> {
+        let Some(s) = &self.sync else {
+            return Ok(false);
+        };
+        let r = query(&mut self.wire, s.op, 5, words(&[s.counter]))?;
+        Ok(r.u32(8)? != 0 || r.u32(12)? >= threshold)
+    }
     pub(super) fn saver_idle(&mut self) -> io::Result<Option<u32>> {
         let Some(s) = &self.sync else { return Ok(None) };
         let r = query(&mut self.wire, s.op, 5, words(&[s.counter]))?;

@@ -138,52 +138,112 @@ pub fn capability(session: &mut Bus, system: Option<&mut Bus>, op: Op) -> (bool,
     let Some(auth) = system.and_then(|bus| authority(bus, op).ok()) else {
         return (false, false);
     };
+    if matches!(op, Op::Suspend | Op::Hibernate | Op::HybridSleep)
+        && auth.backend != Backend::Logind
+    {
+        return (false, false);
+    }
     let allowed = auth.capability.permits()
         && require(session, SESSION.service)
             .and_then(|id| permits(session, &id, op))
             .unwrap_or(false);
     (auth.capability != Cap::Unavailable, allowed)
 }
-pub fn dispatch(
-    session: &mut Bus,
-    system: &mut Bus,
-    op: Op,
-    guard: impl FnOnce(&mut Bus) -> io::Result<()>,
-) -> io::Result<()> {
-    let id = require(session, SESSION.service)?;
-    let first = authority(system, op)?;
-    if !first.capability.permits() || !permits(session, &id, op)? {
+pub fn dispatch(manager: &mut Manager, op: Op, cause: Cause) -> io::Result<()> {
+    let sleeping = matches!(op, Op::Suspend | Op::Hibernate | Op::HybridSleep);
+    if sleeping && manager.sleep.busy() {
+        return Err(other("sleep in progress"));
+    }
+    let id = require(&mut manager.session, SESSION.service)?;
+    let first = authority(
+        manager
+            .system
+            .as_mut()
+            .ok_or_else(|| other("no system bus"))?,
+        op,
+    )?;
+    if !first.capability.permits() || !permits(&mut manager.session, &id, op)? {
         return Err(io::Error::new(
             io::ErrorKind::PermissionDenied,
             "power action denied",
         ));
     }
-    guard(system)?;
-    let current = authority(system, op)?;
+    if sleeping && first.backend != Backend::Logind {
+        return Err(other("sleep observation unavailable"));
+    }
+    if sleeping || !matches!(cause, Cause::Request) {
+        manager.validate_cause(op, cause)?
+    }
+    let idle = matches!(cause, Cause::Idle);
+    if sleeping {
+        manager.check_queue(idle)?
+    }
+    let lock = manager.policy.lock;
+    let confirmed = if sleeping && (lock.power || lock.screensaver) {
+        Some(sleep::confirm_lock(&mut manager.session)?)
+    } else {
+        None
+    };
+    let current = authority(
+        manager
+            .system
+            .as_mut()
+            .ok_or_else(|| other("no system bus"))?,
+        op,
+    )?;
     if first.backend != current.backend
         || first.owner != current.owner
         || !current.capability.permits()
+        || !permits(&mut manager.session, &id, op)?
     {
         return Err(io::Error::new(
             io::ErrorKind::PermissionDenied,
             "power authority changed",
         ));
     }
-    check(session, SESSION.service, &id)?;
-    let args = if matches!(op, Op::Restart | Op::Shutdown) {
-        vec![B::Bool(true)]
+    if sleeping {
+        manager.validate_cause(op, cause)?;
+        if let Some(owner) = confirmed {
+            sleep::verify_lock(&mut manager.session, &owner)?
+        }
+        check(&mut manager.session, SESSION.service, &id)?;
+        check(
+            manager
+                .system
+                .as_mut()
+                .ok_or_else(|| other("system disconnected"))?,
+            input::LOGIN,
+            &first.owner,
+        )?;
+        manager.check_queue(idle)?;
+        if idle && !manager.controls.still_idle()? {
+            return Err(other("activity before sleep"));
+        }
     } else {
+        check(&mut manager.session, SESSION.service, &id)?;
+    }
+    let args = if sleeping {
         vec![]
+    } else {
+        vec![B::Bool(true)]
     };
     let result = call(
-        session,
+        &mut manager.session,
         &id,
         SESSION.path,
         SESSION.interface,
         method(op),
         args,
-    )?;
-    if !result.is_empty() {
+    );
+    if sleeping {
+        // Even when a reply is lost, competing calls queued during the
+        // blocking request must never become a second transition.
+        if result.is_ok() {
+            manager.sleep.accepted(first.owner);
+        }
+        manager.check_queue(false)?;
+    }
+    if !result?.is_empty() {
         return Err(invalid("unexpected action reply"));
     }
     Ok(())

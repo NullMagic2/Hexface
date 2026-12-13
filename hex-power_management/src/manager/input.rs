@@ -95,7 +95,7 @@ impl Lease {
 }
 // HexTk desktop_bus does not transfer Unix file descriptors. Use sd-bus
 // only for the 'h' result, on the same system bus and pinned unique owner.
-fn inhibit(owner: &str, what: &str) -> io::Result<OwnedFd> {
+pub(super) fn inhibit(owner: &str, what: &str) -> io::Result<OwnedFd> {
     use std::{
         ffi::{CString, c_char, c_void},
         os::fd::BorrowedFd,
@@ -122,6 +122,7 @@ fn inhibit(owner: &str, what: &str) -> io::Result<OwnedFd> {
         fn sd_bus_message_unref(msg: Ptr) -> Ptr;
         fn sd_bus_unref(bus: Ptr) -> Ptr;
     }
+    let delay = what == "sleep";
     let owner = CString::new(owner).map_err(other)?;
     let what = CString::new(what).map_err(other)?;
     let mut bus = null_mut();
@@ -146,8 +147,13 @@ fn inhibit(owner: &str, what: &str) -> io::Result<OwnedFd> {
                 c"ssss".as_ptr(),
                 what.as_ptr(),
                 c"Hexface".as_ptr(),
-                c"Desktop input policy".as_ptr(),
-                c"block".as_ptr(),
+                if delay {
+                    c"Confirm session lock"
+                } else {
+                    c"Desktop input policy"
+                }
+                .as_ptr(),
+                if delay { c"delay" } else { c"block" }.as_ptr(),
             );
         }
         if rc >= 0 {
@@ -262,6 +268,6 @@ impl Manager {
             6 if lid => Op::Shutdown,
             _ => return Ok(()),
         };
-        policy::dispatch(&mut self.session, bus, op, validate)
+        policy::dispatch(self, op, if lid { Cause::Lid } else { Cause::Button })
     }
 }

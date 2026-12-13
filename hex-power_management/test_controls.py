@@ -175,7 +175,7 @@ def lid_and_outputs(buses,bus,f):
             peer.sendall(packet(3,4,string("eDP-1"))+packet(4,4,string("HDMI-A-1")))
             wait(lambda:all(o["Name"] for o in controls(bus)["Outputs"]))
             assert not controls(bus)["IdleSupported"]
-            wait(lambda:"handle-lid-switch" in f.leases[-1][0])
+            wait(lambda:any("handle-lid-switch" in key for key,_ in f.leases))
             lid(True)
             assert not f.actions
             peer.sendall(packet(2,1,integer(21)))
@@ -200,6 +200,7 @@ def lid_and_outputs(buses,bus,f):
 def exercise(buses):
     bus=connect(buses.session)
     f=Fixtures(buses)
+    f.locker()
     buses.launch("hexconfd")
     wait(lambda:owner(bus,XFCONF))
     try:

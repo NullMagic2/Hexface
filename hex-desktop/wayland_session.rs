@@ -313,6 +313,19 @@ fn supervise(
     } else {
         None
     };
+    let mut power = installation
+        .base()
+        .executable()
+        .parent()
+        .and_then(Path::parent)
+        .and_then(|prefix| {
+            let address = std::env::var("DBUS_SESSION_BUS_ADDRESS").ok()?;
+            hex_power_management::manager::deployment::Supervisor::open(prefix, &address)
+                .unwrap_or_else(|e| {
+                    eprintln!("Managed Wayland power services unavailable: {e}");
+                    None
+                })
+        });
     let began = Instant::now();
     let report = runtime.0.join("desktop.json");
     let mut generation = 0;
@@ -349,6 +362,19 @@ fn supervise(
         let mut ready = false;
         let mut last = None;
         loop {
+            if let Some(roles) = &mut power {
+                roles.poll(|command| {
+                    command
+                        .env("WAYLAND_DISPLAY", &display.socket)
+                        .env("XDG_SESSION_TYPE", "wayland")
+                        .env("XDG_CURRENT_DESKTOP", "Hexface")
+                        .env("XDG_CONFIG_HOME", installation.base().config_root())
+                        .env("XDG_DATA_HOME", installation.base().data_root())
+                        .env_remove("DISPLAY")
+                        .env_remove("XAUTHORITY")
+                        .env_remove("WAYLAND_SOCKET");
+                });
+            }
             let compositor_exit = match &mut display.compositor {
                 Some(compositor) => compositor.0.try_wait()?,
                 None => None,

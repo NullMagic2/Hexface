@@ -3,6 +3,7 @@
 mod alerts;
 mod bus;
 mod controls;
+pub mod deployment;
 mod hardware;
 mod input;
 mod light;
@@ -10,6 +11,8 @@ mod policy;
 pub mod preferences;
 pub mod saver;
 mod service;
+pub mod sleep;
+use sleep::Cause;
 mod wayland;
 mod xdisplay;
 
@@ -59,6 +62,8 @@ enum Exit {
 }
 struct Manager {
     session: Bus,
+    sleep: sleep::Sleep,
+    deferred: std::collections::VecDeque<BusMessage>,
     address: String,
     system: Option<Bus>,
     exit: Option<Exit>,
@@ -91,6 +96,13 @@ fn system_bus() -> io::Result<Bus> {
         "type='signal',sender='{UPOWER}',interface='{UPOWER}'"
     ))
     .map_err(other)?;
+    bus.add_match(&format!(
+        "type='signal',sender='{}',path='{}',interface='{}',member='PrepareForSleep'",
+        input::LOGIN,
+        sleep::PATH,
+        sleep::INTERFACE
+    ))
+    .map_err(other)?;
     Ok(bus)
 }
 
@@ -118,6 +130,8 @@ impl Manager {
         let saver_present = owner(&mut session, SCREENSAVER.endpoints[0].service)?.is_some();
         Ok(Self {
             session,
+            sleep: sleep::Sleep::default(),
+            deferred: Default::default(),
             saver_present,
             address,
             system: None,
@@ -203,6 +217,7 @@ impl Manager {
         let Some(bus) = self.system.as_mut() else {
             return;
         };
+        let mut events = Vec::new();
         for _ in 0..64 {
             let msg = match bus.receive(Duration::ZERO) {
                 Ok(Some(msg)) => msg,
@@ -210,6 +225,8 @@ impl Manager {
                 Err(_) => {
                     self.controls.invalidate();
                     self.system = None;
+                    self.sleep.lost();
+                    events.clear();
                     self.profiles = ProfileSelection::default();
                     self.devices_due = Instant::now();
                     break;
@@ -218,12 +235,27 @@ impl Manager {
             if msg.kind != Kind::Signal {
                 continue;
             }
+            if msg.interface.as_deref() == Some(sleep::INTERFACE)
+                && msg.path.as_deref() == Some(sleep::PATH)
+                && msg.member.as_deref() == Some("PrepareForSleep")
+            {
+                if let (Some(id), [B::Bool(value)]) = (msg.sender.as_deref(), msg.body.as_slice()) {
+                    if check(bus, input::LOGIN, id).is_ok() {
+                        events.push((id.to_owned(), *value))
+                    }
+                }
+                continue;
+            }
             if msg.interface.as_deref() == Some(PROPERTIES)
                 && matches!(msg.body.first(),Some(B::String(s)) if s=="org.freedesktop.login1.Session")
             {
                 self.controls.reprobe();
             }
             if let Some((name, _, _)) = ownership(&msg) {
+                if name == input::LOGIN {
+                    self.sleep.lost();
+                    events.clear();
+                }
                 if name == input::LOGIN || name == UPOWER {
                     self.controls.invalidate()
                 }
@@ -236,6 +268,9 @@ impl Manager {
                 continue;
             }
             self.devices_due = Instant::now();
+        }
+        for (id, value) in events {
+            self.prepare(&id, value)
         }
     }
     fn refresh(&mut self) -> io::Result<()> {
@@ -292,22 +327,10 @@ impl Manager {
         Ok(())
     }
     fn critical(&mut self, op: Op, automatic: bool) {
+        let result = policy::dispatch(self, op, Cause::Critical(automatic));
         let Some(system) = self.system.as_mut() else {
             return;
         };
-        let result = policy::dispatch(&mut self.session, system, op, |bus| {
-            let p = Profile::read(&self.address)
-                .and_then(|p| Policy::read(&p))
-                .map_err(other)?;
-            if automatic && p.action != Some(op) {
-                return Err(invalid("critical policy changed"));
-            }
-            let next = Inventory::read(bus)?;
-            if next.owner != self.inventory.owner || next.level(p.threshold) != Level::Critical {
-                return Err(invalid("critical condition cleared"));
-            }
-            Ok(())
-        });
         self.devices_due = Instant::now();
         if let Err(e) = result {
             eprintln!("Critical request cancelled: {e}");
@@ -333,15 +356,20 @@ impl Manager {
             if self.devices_due <= Instant::now() {
                 self.refresh()?
             }
-            self.controls_tick();
+            if !self.sleep.entered {
+                self.controls_tick();
+            }
+            self.sleep_tick();
             if let Some(op) = self.alerts.due() {
                 self.critical(op, true)
             }
-            let Some(msg) = self
-                .session
-                .receive(Duration::from_millis(75))
-                .map_err(other)?
-            else {
+            let Some(msg) = (if let Some(msg) = self.deferred.pop_front() {
+                Some(msg)
+            } else {
+                self.session
+                    .receive(Duration::from_millis(75))
+                    .map_err(other)?
+            }) else {
                 continue;
             };
             match msg.kind {

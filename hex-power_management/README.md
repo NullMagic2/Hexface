@@ -27,7 +27,7 @@ On X11 the service uses HexTk’s authenticated connection, XSync idle alarms, R
 gdbus call --session --dest org.xfce.PowerManager --object-path /org/xfce/PowerManager --method org.hexface.Power.Status.GetControls
 ```
 
-Input handling requires an active session and honors the logind delegation settings. A successful logind inhibitor is required when logind is present. The daemon uses the system libsystemd library to receive the inhibitor file descriptor. Lid actions require a fresh close event and a known output layout. Undocking while closed reevaluates the action. The lock option requests the existing screen locker and checks activation. The sleep and resume integration in M08 still needs to enforce lock confirmation.
+Input handling requires an active session and honors the logind delegation settings. A successful logind inhibitor is required when logind is present. The daemon uses the system libsystemd library to receive the inhibitor file descriptor. Lid actions require a fresh close event and a known output layout. Undocking while closed reevaluates the action. The lock option requests the existing screen locker and checks activation. Sleep uses the stricter confirmation described below.
 
 ## Settings and panel
 
@@ -59,6 +59,28 @@ The X11 worker verifies both input grabs and covers one X root, including its Ra
 
 Type to wake the prompt and press Enter to submit. Escape and a minute of inactivity clear the input. Tab moves between controls. F2 toggles the built-in keyboard when enabled. F6 requires a permitted display-manager greeter. F8 requires a permitted logout, expiry of the configured delay and a second confirmation. Only the logout commands `xfce4-session-logout --logout` and `hexface-session-logout --logout` map to a session request. The worker never runs custom shell commands.
 
+## Sleep and recovery
+
+The power manager checks the active source, session permission, logind owner and settings before requesting suspend, hibernate or hybrid sleep. Activity or a new inhibitor cancels an idle request. If either sleep-lock preference is enabled, the manager requires a successful Lock call and confirmed native coverage from the same provider. A visual saver, a delegated request or missing PAM configuration cannot satisfy that check. The session manager can independently require locking.
+
+The session manager makes the system call. A session without an authorized session backend can still display status but cannot dispatch these operations. The Wayland desktop launcher starts the selected providers and still needs a compatible session authority for sleep. A logind delay inhibitor gives the locker time on externally initiated transitions. It cannot veto an external request.
+
+Read `SleepPending` and `ResumeCount` from `GetPolicy`. An authenticated logind sleep and wake pair triggers a device refresh, brightness restoration, idle rearming and renewed input leases. Resume never dismisses the locker.
+
+## Managed deployment
+
+Use an existing, trusted, per-user Hexface installation prefix in a disposable session. Both service binaries must be in the same build directory. These commands change the provider selection for the next managed login.
+
+```sh
+target/debug/hex-power-manager --stage "$PREFIX"
+target/debug/hex-power-manager --rollback "$PREFIX"
+target/debug/hex-power-manager --remove "$PREFIX"
+```
+
+Choose one operation at a time. Staging copies both images into a private generation under `.hexface-power`, verifies their SHA-256 digests with `/usr/bin/sha256sum` and publishes their selection together. An incomplete generation falls back to the previous selection. Rollback selects the prior pair. Removal returns control to the original session startup entries. Images remain on disk for rollback. No operation changes PAM, Xfconf profiles or system autostart files.
+
+The X11 and Wayland launchers supervise each selected role independently, leave pre-existing service owners alone and retry exited children with a delay. The demo does not select providers. Use `--supervise "$PREFIX"` only for a separate test session with its own D-Bus services.
+
 ## Source references
 
 Run these commands from the Hexface repository root.
@@ -71,6 +93,7 @@ cargo test --offline --locked -p hex-power_management
 /usr/bin/python3 hex-power_management/test_controls.py target/debug
 /usr/bin/python3 hex-power_management/test_saver.py target/debug
 /usr/bin/python3 -B hex-power_management/test_preferences.py target/debug
+/usr/bin/python3 -B hex-power_management/test_sleep.py target/debug
 python3 tools/xfce_behavior_matrix.py --data reports/hex-power_management-milestones.json --output reports/hex-power_management-milestones.html --check
 ```
 

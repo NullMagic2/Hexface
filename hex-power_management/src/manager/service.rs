@@ -212,6 +212,8 @@ impl Manager {
             ),
             ("Notifications", B::Bool(p.notify)),
             ("Presentation", B::Bool(p.presentation)),
+            ("SleepPending", B::Bool(self.sleep.busy())),
+            ("ResumeCount", B::U64(self.sleep.resumes())),
             ("PowerLock", B::Bool(p.lock.power)),
             ("SaverLock", B::Bool(p.lock.screensaver)),
             (
@@ -261,11 +263,7 @@ impl Manager {
                         policy::capability(&mut self.session, self.system.as_mut(), op).1,
                     ))
                 } else {
-                    let bus = self
-                        .system
-                        .as_mut()
-                        .ok_or_else(|| io::Error::other("no system connection"))?;
-                    policy::dispatch(&mut self.session, bus, op, |_| Ok(()))?;
+                    policy::dispatch(self, op, Cause::Request)?;
                 }
             }
             (2, "Inhibit", [B::String(app), B::String(_)]) => {

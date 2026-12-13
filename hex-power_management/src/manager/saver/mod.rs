@@ -2,6 +2,7 @@
 use super::*;
 mod client;
 pub mod lock;
+mod login;
 mod surface;
 mod themes;
 pub mod visual;
@@ -52,6 +53,7 @@ fn introspect() -> String {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Prefs {
+    sleep_lock: bool,
     lock: bool,
     grace: Option<Duration>,
     enabled: bool,
@@ -67,6 +69,7 @@ struct Prefs {
 impl Default for Prefs {
     fn default() -> Self {
         Self {
+            sleep_lock: true,
             lock: true,
             grace: Some(Duration::ZERO),
             enabled: true,
@@ -127,6 +130,10 @@ impl Prefs {
         };
         let mode = num("/saver/mode", 0)?;
         Ok(Self {
+            sleep_lock: {
+                let lock = p.sleep_lock().map_err(other)?;
+                lock.power || lock.screensaver
+            },
             lock: boolean("/lock/enabled")?,
             grace: boolean("/lock/saver-activation/enabled")?.then_some(Duration::from_secs(
                 num("/lock/saver-activation/delay", 0)?.min(480) as u64 * 60,
@@ -216,6 +223,8 @@ impl Cookies {
 }
 
 struct Saver {
+    login: login::Login,
+    coordinator: bool,
     bus: Bus,
     address: String,
     prefs: Prefs,
@@ -253,6 +262,8 @@ impl Saver {
         Ok(Self {
             bus,
             address,
+            login: Default::default(),
+            coordinator: false,
             prefs: Prefs::default(),
             valid: false,
             config_due: now,
@@ -534,6 +545,7 @@ impl Saver {
         if now >= self.config_due {
             self.configure()
         }
+        self.login_tick();
         if self.native.is_some() {
             self.power_hold(!self.cookies.inhibit.is_empty());
             if let Err(e) = self.poll_worker() {
@@ -598,6 +610,9 @@ impl Saver {
                 "LockGrace",
                 B::U32(self.prefs.grace.map_or(u32::MAX, |d| d.as_secs() as u32)),
             ),
+            ("SleepDelay", B::Bool(self.login.delaying())),
+            ("SleepLockFailed", B::Bool(self.login.failure)),
+            ("SessionLockRequests", B::U32(self.login.requested)),
             ("Locked", B::Bool(self.confirmed())),
             ("LockState", text(self.lock_state())),
             ("Delegated", B::Bool(self.delegated.is_some())),

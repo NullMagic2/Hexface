@@ -19,7 +19,9 @@ In a dedicated test session with its own power services, `target/debug/hex-power
 
 The power service uses Linux backlight devices with direct write access or logind session authorization. Keyboard lights use UPower. The daemon restores a dimmed brightness only if the same device still has the value it wrote. A change of power source, activity, presentation mode or an inhibitor cancels the previous idle policy.
 
-On X11 the service uses HexTk’s authenticated connection, XSync idle alarms, RandR outputs and checked key grabs. It saves the server’s screensaver and DPMS settings and restores them on normal exit. On Wayland it uses `ext_idle_notifier_v1` and `zwlr_output_power_manager_v1` when offered. The output protocol has two modes, so blank, standby and suspend all request off. The compositor and logind retain global keys on Wayland.
+On X11 the service uses HexTk’s authenticated connection, XSync idle alarms, RandR outputs and checked key grabs. It saves the server’s screensaver and DPMS settings and restores them on normal exit. On Wayland it uses `ext_idle_notifier_v1` and `zwlr_output_power_manager_v1` when offered. The output protocol has two modes, so blank, standby and suspend all request off. A dedicated Hexface Sway login delegates display and keyboard brightness, power, sleep, hibernate and battery shortcuts to the selected power service. On a shared compositor, the existing bindings stay in control. The manager requests logind key leases only for shortcuts it registered and releases them on session or compositor loss.
+
+Before changing the firmware brightness switch, the manager saves the boot, device and switch identities in the private runtime directory. On restart it restores the original value only if the same device still has the expected override. An unsuccessful restoration leaves a record for retry.
 
 `org.hexface.Power.Status.GetControls` reports display support, brightness bounds, keyboard availability and the requested mode. Wayland output entries distinguish pending, confirmed, unknown and failed modes. Use `StepBrightness` on the same interface for panel or compositor shortcuts. It takes one of `up`, `down`, `keyboard-up`, `keyboard-down` or `keyboard-cycle` and returns the resulting hardware level.
 
@@ -78,7 +80,9 @@ Type to wake the prompt and press Enter to submit each answer. Escape and a minu
 
 The power manager checks the active source, session permission, logind owner and settings before requesting suspend, hibernate or hybrid sleep. Activity or a new inhibitor cancels an idle request. If either sleep-lock preference is enabled, the manager requires a successful Lock call and confirmed native coverage from the same provider. A visual saver, a delegated request or missing PAM configuration cannot satisfy that check. The session manager can independently require locking.
 
-The session manager makes the system call. A session without an authorized session backend can still display status but cannot dispatch these operations. The Wayland desktop launcher starts the selected providers and still needs a compatible session authority for sleep. A logind delay inhibitor gives the locker time on externally initiated transitions. It cannot veto an external request.
+The session manager makes the system call. A session without an authorized session backend can still display status but cannot dispatch these operations. A managed Wayland login with the power services selected provides `org.hexface.Wayland.Sleep`. It accepts sleep requests from the current power manager, checks the active login, logind permission and inhibitors, and verifies any required native lock. It refuses interactive permission challenges. An ambiguous reply never triggers a retry.
+
+The screensaver listens to the current logind session even while the manager is stopped. It publishes a locked hint after native confirmation and ignores logind unlock signals. For external sleep, the saver takes priority over the manager for one delay inhibitor. It releases the delay after confirmation, failure or a three-second deadline. The delay cannot veto an external request. Check the saver’s `SleepDelay`, `SleepLockFailed` and `SessionLockRequests` status fields to diagnose the handoff.
 
 Read `SleepPending` and `ResumeCount` from `GetPolicy`. An authenticated logind sleep and wake pair triggers a device refresh, brightness restoration, idle rearming and renewed input leases. Resume never dismisses the locker.
 
@@ -109,6 +113,7 @@ cargo test --offline --locked -p hex-power_management
 /usr/bin/python3 hex-power_management/test_saver.py target/debug
 /usr/bin/python3 -B hex-power_management/test_preferences.py target/debug
 /usr/bin/python3 -B hex-power_management/test_sleep.py target/debug
+/usr/bin/python3 -B hex-power_management/test_coordination.py target/debug
 python3 tools/xfce_behavior_matrix.py --data reports/hex-power_management-milestones.json --output reports/hex-power_management-milestones.html --check
 ```
 
@@ -132,8 +137,9 @@ The restoration tool verifies the archives before extracting the original source
 See the [milestones](../reports/hex-power_management-milestones.html) and [source inventory](../reports/hex-power_management-source-baseline.json) for scope, checksums and per-file provenance.
 
 
-Run the settings and panel check inside the private compositor fixture. It uses virtual input, two headless displays and simulated power hardware.
+The private compositor checks use virtual input, two headless displays and simulated hardware. The coordination check runs a second managed login with a recording logind service and temporary backlights. Run as an ordinary user so it can exercise denied firmware writes.
 
 ```sh
 python3 -B tools/run_wayland_fixture.py --sway "$SWAY" --library-dir "$SWAY_LIB" --grim "$GRIM" -- /usr/bin/python3 -B hex-power_management/test_wayland_ui.py target/debug
+python3 -B tools/run_wayland_fixture.py --sway "$SWAY" --library-dir "$SWAY_LIB" --grim "$GRIM" -- /usr/bin/python3 -B hex-power_management/test_coordination.py target/debug --wayland
 ```

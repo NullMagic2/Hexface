@@ -167,6 +167,8 @@ impl Plan {
 #[derive(Default)]
 pub struct Controls {
     pub display: Display,
+    shortcuts: shortcuts::Shortcuts,
+    key_retry: Option<Instant>,
     pub login: Option<String>,
     pub lights: Lights,
     pub lid: Lid,
@@ -257,6 +259,7 @@ impl Controls {
         self.lights.wake(bus);
         self.lights.firmware(false);
         self.grabbed_lights = false;
+        self.shortcuts = Default::default();
         self.display = Display::Missing;
         self.invalidate();
     }
@@ -320,7 +323,11 @@ impl Manager {
         for (i, key) in wanted[..3].iter_mut().enumerate() {
             *key &= c.login.is_none() || !p.logind[i]
         }
-        let frame = match c
+        let wayland = matches!(c.display, Display::Wayland(_));
+        if wayland && (c.login.is_none() || c.key_retry.is_some_and(|t| t > now)) {
+            wanted[..3].fill(false)
+        }
+        let mut frame = match c
             .display
             .poll(&plan.times, wanted, source.then_some(p.dpms), refresh)
         {
@@ -334,6 +341,9 @@ impl Manager {
                 return;
             }
         };
+        if wayland {
+            c.shortcuts.poll(wanted, &mut frame);
+        }
         let owned = frame.grabbed[4] && frame.grabbed[5];
         if owned != c.grabbed_lights || probing {
             c.lights.firmware(owned);
@@ -346,6 +356,11 @@ impl Manager {
             && frame.external.is_some()
             && (c.login.is_none() || !p.logind[3]);
         let permits = c.lease.update(c.login.as_deref(), request);
+        if wayland && request[..3] != permits[..3] {
+            wanted[..3].fill(false);
+            c.shortcuts.poll(wanted, &mut Frame::default());
+            c.key_retry = Some(now + RETRY);
+        }
         let old = c.buttons;
         c.buttons = permits;
         c.buttons[3] = frame.grabbed[3];
@@ -384,6 +399,17 @@ impl Manager {
             }
         }
         for key in frame.keys {
+            if wayland
+                && self.controls.login.as_deref().is_some_and(|id| {
+                    !self
+                        .system
+                        .as_mut()
+                        .is_some_and(|bus| check(bus, LOGIN, id).is_ok() && session_active(bus, id))
+                })
+            {
+                self.controls.invalidate();
+                break;
+            }
             if let Some(action) = key.light() {
                 if let Err(e) = self.step(action, true) {
                     eprintln!("Light key: {e}")

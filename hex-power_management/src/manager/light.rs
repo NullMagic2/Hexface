@@ -1,4 +1,5 @@
 //! Linux backlights and the independent UPower keyboard light.
+mod recovery;
 use super::*;
 use policy::DisplayPolicy;
 use std::{
@@ -206,7 +207,8 @@ pub struct Lights {
     root: PathBuf,
     panel: Option<Panel>,
     firmware: bool,
-    restore_switch: bool,
+    journal: Option<recovery::Journal>,
+    preserve: bool,
     pub keyboard: bool,
     popup: Option<(String, u32)>,
 }
@@ -218,7 +220,8 @@ impl Default for Lights {
                 .unwrap_or_else(|| "/sys".into()),
             panel: None,
             firmware: false,
-            restore_switch: false,
+            journal: None,
+            preserve: false,
             keyboard: false,
             popup: None,
         }
@@ -236,7 +239,10 @@ impl Lights {
         };
         if !same {
             self.wake(bus.as_deref_mut());
+            self.firmware(false);
             self.panel = panel;
+            self.preserve = false;
+            self.firmware(false);
         }
         self.keyboard = bus.is_some_and(|bus| {
             require(bus, UPOWER)
@@ -255,20 +261,25 @@ impl Lights {
     }
     pub fn firmware(&mut self, own: bool) {
         let path = self.root.join(SWITCH);
-        if !own {
-            if self.restore_switch && switch(&path) == Some(false) && write(&path, 1).is_ok() {
-                self.restore_switch = false
+        if let Some(panel) = self
+            .panel
+            .as_ref()
+            .filter(|p| p.current().is_ok() && !self.preserve)
+        {
+            if path.exists() && self.journal.is_none() {
+                self.journal = recovery::Journal::open().ok()
             }
-            self.firmware = false;
-        } else {
-            self.firmware = match switch(&path) {
-                Some(true) => {
-                    let disabled = write(&path, 0).is_ok() && switch(&path) == Some(false);
-                    self.restore_switch |= disabled;
-                    !disabled
+            if let Some(j) = self.journal.as_mut() {
+                if let Err(e) = j.update(panel, &path, own) {
+                    eprintln!("Firmware brightness recovery: {e}");
                 }
-                _ => false,
-            };
+                self.preserve = j.changed;
+            }
+        }
+        self.firmware =
+            own && (switch(&path) == Some(true) || (path.exists() && self.journal.is_none()));
+        if !own {
+            self.journal = None;
         }
     }
     pub fn absolute(

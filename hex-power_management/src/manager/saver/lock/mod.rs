@@ -504,6 +504,52 @@ impl Worker {
 mod tests {
     use super::*;
     #[test]
+    #[ignore = "private recording login1 and synthetic worker receipts only"]
+    fn private_login_receipts() -> io::Result<()> {
+        let root = std::env::var("HEXFACE_PRIVATE_LOGIN").unwrap();
+        for kind in ["SESSION", "SYSTEM"] {
+            assert_eq!(
+                std::env::var(format!("DBUS_{kind}_BUS_ADDRESS")).unwrap(),
+                format!("unix:path={root}/{}.sock", kind.to_ascii_lowercase())
+            );
+        }
+        let mut saver = super::super::Saver::open()?;
+        let (channel, peer) = UnixStream::pair()?;
+        channel.set_nonblocking(true)?;
+        let child = Command::new("/usr/bin/cat")
+            .stdin(Stdio::inherit())
+            .stdout(Stdio::from(OwnedFd::from(peer)))
+            .spawn()?;
+        saver.native = Some(Worker {
+            channel,
+            child,
+            status: None,
+            confirmed: false,
+            unlocked: false,
+        });
+        let deadline = Instant::now() + Duration::from_secs(18);
+        while saver.native.is_some() {
+            if Instant::now() >= deadline {
+                return Err(other("fixture timed out"));
+            }
+            saver.tick()?;
+            if let Some(msg) = saver
+                .bus
+                .receive(Duration::from_millis(20))
+                .map_err(other)?
+            {
+                match msg.kind {
+                    Kind::MethodCall => saver.handle(&msg)?,
+                    Kind::Signal => saver.signal(&msg),
+                    _ => (),
+                }
+            }
+        }
+        saver.login_tick();
+        assert!(!saver.failed);
+        Ok(())
+    }
+    #[test]
     fn worker_receipts() -> io::Result<()> {
         for (receipt, success) in [(b"U", true), (b"P", false)] {
             let (channel, mut peer) = UnixStream::pair()?;

@@ -113,8 +113,8 @@ scale#power-brightness slider { min-height: 20px; min-width: 20px; background-co
 .finder-completion { background-color: #ffffff; color: #202020; }
 .finder-completion:selected { background-color: @active; color: #102440; }
 button:hover { background-color: @hover; }
-.hextk-desktop .desktop-place { color: #ffffff; background-color: rgba(16,27,59,0.38); border: 1px solid transparent; border-radius: 6px; font-size: 13px; padding: 4px; }
-.hextk-desktop .desktop-place:hover, .hextk-desktop .desktop-place:focus { background-color: rgba(27,46,93,0.68); border-color: #d3e9ff; }
+.hextk-desktop .desktop-place { color: #ffffff; background-color: transparent; font-weight: bold; text-shadow: 0px 1px 2px rgba(15,18,45,0.90); border: 1px solid transparent; border-radius: 6px; font-size: 13px; padding: 4px; }
+.hextk-desktop .desktop-place:hover, .hextk-desktop .desktop-place:focus { background-color: transparent; border-color: #d3e9ff; }
 .hextk-panel button { background-color: transparent; border: 0px solid transparent; padding: 6px 8px; min-height: 28px; }
 .hextk-panel .hex-start { font-size: 19px; font-weight: bold; color: #122035; }
 .hextk-panel .hex-control { padding: 5px; min-height: 0; min-width: 0; }

@@ -329,7 +329,7 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "3b54b4dea38c7ca70133e5343dcedc46b8932ace0b788a8ebc9aa3fc77c695be",
+      "sha256": "110b1516e0d90c81696899c00ab2e9bc665a692d0a96e987a29bd5696860f05a",
       "anchors": [
         {
           "text": "role = \"applications\";",

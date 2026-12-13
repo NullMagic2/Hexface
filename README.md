@@ -116,7 +116,7 @@ These views cover session preferences, saved sessions, application autostart, an
 | --- | --- |
 | `hex-appfinder/` | Application finder, compact Run mode and session bus service |
 | [`hex-power_management/`](hex-power_management/README.md) | Opt-in power and screensaver services, brightness control, display sleep and presentation mode. The [U06 milestones](reports/hex-power_management-milestones.html) track the service ports. |
-| [`hexface-Thunar/`](hexface-Thunar/README.md) | Read-only local file browsing on X11 and Wayland. Follow the [U07 milestones](reports/hexface-Thunar-milestones.html) for file operations and removable devices. |
+| [`hexface-Thunar/`](hexface-Thunar/README.md) | Browse, preview, open and manage local files on X11 and Wayland. See the [U07 milestones](reports/hexface-Thunar-milestones.html). |
 | [`hexface-core/`](hexface-core/README.md) | Shared Rust library, Xfconf XML service and headless settings reader |
 | [`hexface-notifications/`](hexface-notifications/README.md) | X11 and Wayland alerts, notification history, settings and panel indicator |
 | `hex-desktop/` | Desktop-only process, command service, X11 ownership and native Wayland background/output adapters |

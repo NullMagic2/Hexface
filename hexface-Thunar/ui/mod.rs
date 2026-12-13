@@ -6,7 +6,15 @@ use hexface_thunar::{
     view::{Field, Mode},
     workspace::*,
 };
-use std::{ffi::OsString, fs, io, path::Path, time::Instant};
+use std::{
+    ffi::{OsStr, OsString},
+    fs, io,
+    path::Path,
+    time::Instant,
+};
+mod files;
+use files::{Files, Form, Op};
+mod previews;
 mod scene;
 mod wayland;
 mod x11;
@@ -26,7 +34,7 @@ pub fn command(mut args: impl Iterator<Item = OsString>) -> Result<()> {
                 }
                 Some("--help" | "-h") => {
                     println!(
-                        "hexface-thunar [--show-hidden] [--list] [--display DISPLAY] [--] [PATH|file:///URI]\nBrowse one local folder or reveal a file. This preview is read-only."
+                        "hexface-thunar [--show-hidden] [--list] [--display DISPLAY] [--] [PATH|file:///URI]\nBrowse one local folder or reveal a file. Choose File for open, properties and file operations."
                     );
                     return Ok(());
                 }
@@ -106,6 +114,7 @@ pub(super) fn run(
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Edit {
+    File(Form),
     Location,
     Search,
     Pattern,
@@ -113,6 +122,7 @@ enum Edit {
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Cmd {
+    File(Op),
     Nav(Action),
     Page(bool),
     Tab(usize),
@@ -163,6 +173,7 @@ struct Editor {
     caret: usize,
 }
 struct View {
+    files: Files,
     work: Workspace,
     prefs: PathBuf,
     home: PathBuf,
@@ -185,10 +196,13 @@ struct View {
     spawn: Option<Tab>,
     controls: Vec<Control>,
     size: [u32; 2],
+    scale: u32,
+    previews: previews::Previews,
 }
 impl View {
     fn new(tab: Tab, home: PathBuf, prefs: PathBuf) -> Self {
         let mut v = Self {
+            files: Files::default(),
             work: Workspace::new(tab),
             prefs,
             home,
@@ -211,6 +225,8 @@ impl View {
             spawn: None,
             controls: vec![],
             size: [0; 2],
+            scale: 120,
+            previews: Default::default(),
         };
         v.refresh_places();
         v
@@ -239,6 +255,11 @@ impl View {
         if self.work.tabs.is_empty() {
             return;
         }
+        if let Err(e) = self.poll_files() {
+            self.work.pane_mut().message = e.to_string();
+            self.dirty = true
+        }
+        self.dirty |= self.previews.poll();
         for p in &mut self.work.tab_mut().panes {
             match p.poll() {
                 Ok(changed) => self.dirty |= changed,
@@ -306,6 +327,7 @@ impl View {
         self.work.pane_mut().message.clear();
         if let Err(e) = self.dispatch(c, mods) {
             if !self.work.tabs.is_empty() {
+                let _ = self.operation(Op::Dismiss);
                 self.work.pane_mut().message = e.to_string()
             }
         }
@@ -321,6 +343,7 @@ impl View {
             self.column = Option::None;
         }
         match c {
+            File(op) => self.operation(op)?,
             New => self.work.add()?,
             Close => {
                 self.work.take();
@@ -392,6 +415,7 @@ impl View {
             Start(kind) => {
                 let p = self.work.pane();
                 let text = match kind {
+                    Edit::File(form) => return self.operation(Op::Edit(form)),
                     Edit::Location => p.path.to_str().map(String::from).unwrap_or(uri(&p.path)?),
                     Edit::Search => p.query.clone().unwrap_or_default(),
                     Edit::Pattern => "*".into(),
@@ -446,6 +470,7 @@ impl View {
                 if let Some(ed) = self.editor.take() {
                     let p = self.work.pane_mut();
                     match ed.kind {
+                        Edit::File(form) => return self.file_accept(form, ed.text),
                         Edit::Location => {
                             let path = local_path(&p.path, ed.text.as_ref())?;
                             p.route(Route::Open(path))?
@@ -625,9 +650,35 @@ impl View {
             }
             return;
         }
+        if self.files.showing() {
+            match key {
+                "Escape" => self.handle(Cmd::File(Op::Dismiss), 0),
+                "Page_Down" => self.handle(Cmd::File(Op::More(true)), 0),
+                "Page_Up" => self.handle(Cmd::File(Op::More(false)), 0),
+                _ => (),
+            }
+            return;
+        }
         let n = self.work.tabs.len();
         let t = self.work.tab();
         let c = match key {
+            "z" | "Z" if ctrl => Cmd::File(if shift { Op::Redo } else { Op::Undo }),
+            "y" | "Y" if ctrl => Cmd::File(Op::Redo),
+            "o" | "O" if ctrl => Cmd::File(Op::Open(shift)),
+            "j" | "J" if ctrl => Cmd::File(Op::Jobs),
+            "n" | "N" if ctrl && shift => Cmd::File(Op::Edit(Form::Folder)),
+            "F2" => Cmd::File(Op::Edit(Form::Rename)),
+            "Return" | "KP_Enter" if mods & 8 != 0 => Cmd::File(Op::Info),
+            "Return" | "KP_Enter"
+                if !ctrl
+                    && self.work.pane().query.is_none()
+                    && (self.work.pane().selection.names.len() > 1
+                        || self.work.pane().focus().is_some_and(|i| {
+                            !self.work.pane().rows()[self.work.pane().order[i]].directory
+                        })) =>
+            {
+                Cmd::File(Op::Open(false))
+            }
             "t" | "T" if ctrl => Cmd::New,
             "w" | "W" if ctrl => Cmd::Close,
             "n" | "N" if ctrl => Cmd::Window,

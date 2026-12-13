@@ -1,0 +1,89 @@
+//! Visible-only thumbnails. Requests carry raw paths, revision and physical size.
+use super::*;
+use hextk::{
+    color::{ProfiledColor, RgbProfile},
+    geometry::PixelDimensions,
+    image::{ImagePixels, decode_image_bytes},
+    png::PngDecodeOptions,
+    surface::{CpuSurface, RgbaPixel},
+};
+use std::{io::Read, os::unix::fs::OpenOptionsExt};
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Key {
+    pub path: PathBuf,
+    pub identity: (u64, u64),
+    pub size: u64,
+    pub modified: SystemTime,
+    pub edge: u32,
+}
+impl Key {
+    pub fn for_row(dir: &Path, e: &Entry, edge: u32) -> Option<Self> {
+        if e.directory || e.link || e.size? > hextk::png::MAX_PNG_BYTES as u64 {
+            return None;
+        }
+        let path = dir.join(&e.name);
+        match path.extension()?.to_str()?.to_ascii_lowercase().as_str() {
+            "jpg" | "jpeg" | "png" | "gif" | "xpm" | "svg" => (),
+            _ => return None,
+        }
+        Some(Self {
+            path,
+            identity: e.identity?,
+            size: e.size?,
+            modified: e.modified?,
+            edge: edge.clamp(1, 256),
+        })
+    }
+    fn matches(&self, m: &fs::Metadata) -> bool {
+        m.is_file()
+            && (m.dev(), m.ino()) == self.identity
+            && m.len() == self.size
+            && m.modified().ok() == Some(self.modified)
+    }
+    pub fn current(&self) -> bool {
+        self.path.symlink_metadata().is_ok_and(|m| self.matches(&m))
+    }
+    pub fn decode(&self) -> Option<Arc<ImagePixels>> {
+        let f = fs::File::options()
+            .read(true)
+            .custom_flags(0x20000 | 0x800)
+            .open(&self.path)
+            .ok()?;
+        if !self.matches(&f.metadata().ok()?) {
+            return None;
+        }
+        let mut bytes = vec![];
+        f.take(self.size + 1).read_to_end(&mut bytes).ok()?;
+        if bytes.len() as u64 != self.size {
+            return None;
+        }
+        let opts = PngDecodeOptions {
+            unmarked_profile: Some(RgbProfile::Srgb),
+            ..Default::default()
+        };
+        let image = decode_image_bytes(&bytes, opts).ok()?.first_frame();
+        let (w, h) = (image.dimensions().width(), image.dimensions().height());
+        let n = self.edge.clamp(1, 256);
+        let width = (u64::from(w) * u64::from(n) / u64::from(w.max(h))).max(1) as u32;
+        let height = (u64::from(h) * u64::from(n) / u64::from(w.max(h))).max(1) as u32;
+        let mut surface =
+            CpuSurface::new(PixelDimensions::new(n, n).ok()?, RgbaPixel::TRANSPARENT).ok()?;
+        for y in 0..height {
+            for x in 0..width {
+                let pixel = image.surface().pixel(
+                    (x as u64 * w as u64 / width as u64) as u32,
+                    (y as u64 * h as u64 / height as u64) as u32,
+                )?;
+                let color = ProfiledColor::from_pixel(pixel, image.profile())
+                    .convert(RgbProfile::Srgb)
+                    .color
+                    .to_pixel();
+                surface
+                    .set_pixel(x + (n - width) / 2, y + (n - height) / 2, color)
+                    .ok()?;
+            }
+        }
+        self.current()
+            .then(|| Arc::new(ImagePixels::new(surface, RgbProfile::Srgb)))
+    }
+}

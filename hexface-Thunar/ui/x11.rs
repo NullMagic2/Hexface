@@ -60,6 +60,13 @@ fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View
                 && old.label == c.label
                 && old.active == c.active
                 && old.icon == c.icon
+                && match (&old.preview, &c.preview) {
+                    (None, None) => true,
+                    (Some((a, left)), Some((b, right))) => {
+                        a == b && std::sync::Arc::ptr_eq(left, right)
+                    }
+                    _ => false,
+                }
         }) {
             continue;
         }
@@ -85,7 +92,15 @@ fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View
             label.push('…')
         }
         widget.set_tooltip_text(Some(&c.label))?;
-        if let Some(folder) = c.icon {
+        if let Some((edge, pixels)) = &c.preview {
+            let image = crate::Image::new_from_scaled_pixels(
+                pixels.clone(),
+                crate::geometry::PixelDimensions::new(*edge, *edge)?,
+            )?;
+            b.set_image(Some(&image))?;
+            b.set_always_show_image(true)?;
+            b.set_image_position(crate::ButtonImagePosition::Top)?;
+        } else if let Some(folder) = c.icon {
             let image = crate::Image::new_from_icon_name(
                 Some(if folder { "folder" } else { "text-x-generic" }),
                 crate::icon_set::IconSize::DIALOG,
@@ -187,6 +202,14 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
             view.poll();
             let a = window.widget().allocation();
             let size = [a.width.max(1) as u32, a.height.max(1) as u32];
+            if let Some(native) = window.widget().get_window() {
+                let s = native.get_scale_factor();
+                let scale = (s.numerator() * 120 / s.denominator()) as u32;
+                if view.scale != scale {
+                    view.scale = scale;
+                    view.dirty = true
+                }
+            }
             if view.dirty || view.size != size {
                 view.layout(size[0], size[1]);
                 drop(view);

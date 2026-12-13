@@ -105,6 +105,7 @@ impl Surface {
             return Ok(());
         };
         let [w, h] = t.geometry.logical;
+        self.view.scale = t.geometry.scale_120;
         self.view.layout(w, h);
         self.press.clear();
         let mut frame = wayland_color::render(&t, rgb(249, 250, 253), None, ImageStyle::None)?;
@@ -125,15 +126,36 @@ impl Surface {
                 rgb(255, 255, 255)
             };
             fill(&t, &mut frame, b, bg)?;
+            let bounds = if let Some((edge, _)) = &c.preview {
+                rect(
+                    x,
+                    y + *edge + 5,
+                    width,
+                    height.saturating_sub(*edge + 5).max(1),
+                )
+            } else {
+                b
+            };
             items.push(PaintItem {
-                bounds: b,
+                bounds,
                 label: c.label.clone(),
                 enabled: true,
                 selected: c.active,
-                marker: c.icon,
+                marker: c.icon.filter(|_| c.preview.is_none()),
             });
         }
         self.painter.paint(&t, &mut frame, &items, true)?;
+        for c in &self.view.controls {
+            if let Some((edge, pixels)) = &c.preview {
+                let [x, y, w, _] = c.bounds;
+                crate::hex_desktop::wayland_scene::blit(
+                    &t,
+                    &mut frame,
+                    pixels,
+                    [(x + w.saturating_sub(*edge) / 2) as f64, (y + 3) as f64],
+                )?;
+            }
+        }
         client.present(&t, frame.pixels())?;
         Ok(())
     }
@@ -147,7 +169,7 @@ impl Surface {
             .take(v.capacity[v.work.tab().active])
             .map(|&i| display(&p.rows()[i].name))
             .collect::<Vec<_>>();
-        serde_json::json!({"backend":"wayland","path":display(p.path.as_os_str()),"rows":rows,"status":p.status(),"hidden":p.hidden,"selected":p.focus(),"tabs":v.work.tabs.len(),"panes":v.work.tab().panes.len(),"active":v.work.tab().active,"mode":format!("{:?}",p.layout.mode),"controls":v.controls.iter().map(|c|(c.name.clone(),c.bounds)).collect::<BTreeMap<_,_>>()})
+        serde_json::json!({"backend":"wayland","previews":v.controls.iter().filter(|c|c.preview.is_some()).count(),"path":display(p.path.as_os_str()),"rows":rows,"status":p.status(),"hidden":p.hidden,"selected":p.focus(),"tabs":v.work.tabs.len(),"panes":v.work.tab().panes.len(),"active":v.work.tab().active,"mode":format!("{:?}",p.layout.mode),"controls":v.controls.iter().map(|c|(c.name.clone(),c.bounds)).collect::<BTreeMap<_,_>>()})
     }
 }
 pub(super) fn run(view: View, duration: Option<u64>, status: Option<PathBuf>) -> Result<()> {

@@ -264,7 +264,7 @@ pub(crate) fn fill(ticket: &Configure, frame: &mut WorkingFrame, b: Rect, color:
     Ok(())
 }
 
-fn blit(
+pub(crate) fn blit(
     ticket: &Configure,
     frame: &mut WorkingFrame,
     image: &ImagePixels,

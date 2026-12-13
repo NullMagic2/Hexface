@@ -1,8 +1,8 @@
 # hexface-Thunar
 
-Browse local folders in a native HexTk window on X11 or Wayland. This early
-read-only preview runs independently of the installed file manager. It leaves
-desktop defaults, volume handling and D-Bus ownership alone.
+Browse, preview and manage local files in a native HexTk window on X11 or
+Wayland. Hexface runs alongside your installed file manager and leaves volume
+handling and D-Bus ownership with the existing desktop.
 
 From the Hexface root with the system development package installed, run
 
@@ -43,9 +43,35 @@ and can be refreshed by submitting the query again.
 The JSON listing uses escaped URIs to preserve raw names. Display text alone
 may be ambiguous. The browser follows directory links to their physical paths,
 keeps up to 100 history entries and limits each snapshot to 100,000 visible
-entries. File launching, file edits, remote browsing and volume automation
-are planned for later milestones. See the
+entries. Clipboard transfers, drag and drop, Trash, remote browsing and volume
+automation are planned for later milestones. See the
 [U07 milestone report](../reports/hexface-Thunar-milestones.html).
+
+## File actions
+
+The File menu acts on the selection in the active pane. These actions can
+change real files. Use a temporary folder when experimenting.
+
+| Action | How to use it |
+| --- | --- |
+| Open | Ctrl+O opens selected items. Ctrl+Shift+O offers compatible applications. Open once leaves associations alone. Explicitly choose to save a default to change it for that file type. |
+| Preview | In Icons view, supported images load as they become visible. Oversized or unsupported files retain their icons. |
+| Properties | Alt+Enter shows metadata and counts folder contents. Closing the panel stops the count. Enter a numeric group ID or three octal permission digits, using a dash to preserve a class. Check recursion before applying. |
+| Create | Ctrl+Shift+N creates a folder. File also offers empty files, symbolic links and new files from a selected template. |
+| Rename | F2 edits the name. For files, enter the part before the final extension. |
+| Transfer | Choose Copy into or Move into. The destination starts at the opposite pane when split. Resolve conflicts separately or apply a choice to the current job. |
+| Jobs | Ctrl+J shows progress and pause, resume and cancel controls. Hiding the panel keeps jobs running. Closing the window cancels unfinished work. |
+| History | Ctrl+Z undoes and Ctrl+Y redoes reversible changes in this window. A changed path can block replay. |
+
+HexTk looks up file types and applications. The system `/usr/bin/gio` launches
+desktop entries, checks trust metadata and saves requested associations.
+Opening a program or launcher prompts before running it, even when trusted.
+
+**Replace permanently overwrites the old file.** Replacements and permission
+changes cannot be undone. Cancellation preserves already completed items.
+Cross-filesystem moves verify copied data before removing the source.
+Copies preserve basic Unix permissions and timestamps for regular files and
+folders. Do not rely on them to retain ACLs, extended attributes or ownership.
 
 ## Development
 
@@ -60,6 +86,13 @@ The latter needs Xvfb, xdotool and dbus-daemon.
 ```sh
 cargo test --offline --locked -p hexface-thunar
 python3 -B hexface-Thunar/test_browser.py target/debug
+```
+
+To test cross-filesystem moves, undo and cancellation, supply a writable second
+filesystem distinct from the temporary directory.
+
+```sh
+THUNAR_TEST_SECOND_FS=/dev/shm cargo test --offline --locked -p hexface-thunar --test files cross_volume_move -- --ignored --exact
 ```
 
 For Wayland, use the private Sway fixture. Set SWAY and SWAY_LIB to the

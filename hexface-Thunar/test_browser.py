@@ -92,6 +92,25 @@ def check_x11(window, path, env):
     wait_for(window, path, lambda s: widget(s, "extra-2"))
     control("sidebar")
     wait_for(window, path, lambda s: any(w["name"].startswith("extra-") and w["access"]["accessible_name"] == "−" for w in s["dialogs"][0]["widgets"]))
+    folder = path.parent / "Local #1"
+    control("file")
+    control("file-Edit(File)")
+    xdo("type", "--delay", "55", "draft.txt")
+    xdo("key", "Return")
+    wait_for(window, path, lambda s: (folder / "draft.txt").is_file() and "draft.txt" in label(s, 9))
+    control("file")
+    control("file-Info")
+    wait_for(window, path, lambda s: widget(s, "file-Apply"))
+    control("file-Dismiss")
+    xdo("key", "F2")
+    wait_for(window, path, lambda s: widget(s, "editor"))
+    xdo("type", "--delay", "55", "revised")
+    xdo("key", "Return")
+    wait_for(window, path, lambda s: (folder / "revised.txt").exists())
+    xdo("key", "ctrl+z")
+    wait_for(window, path, lambda s: (folder / "draft.txt").exists())
+    xdo("key", "ctrl+y")
+    wait_for(window, path, lambda s: (folder / "revised.txt").exists())
     control("detach")
     wait_for(window, path, lambda s: len(s["dialogs"]) == 2)
 
@@ -143,13 +162,23 @@ def check_wayland(window, path, root):
     key(108)
     wait_for(window, path, lambda s: s["selected"] == 0)
     click("Icons")
-    wait_for(window, path, lambda s: s["mode"] == "Icons")
+    wait_for(window, path, lambda s: s["mode"] == "Icons" and s["previews"] == 1)
     sp.check_call([os.environ["HEXTK_SWAYMSG"], "move container to output HEADLESS-2"])
     wait_for(window, path, lambda s: s["scale"] == 180 and s["mode"] == "Icons" and s["selected"] == 0)
     sp.check_call([os.environ["HEXTK_SWAYMSG"], "focus output HEADLESS-2"])
     sp.check_call([os.environ["HEXTK_SWAYMSG"], "move container to output HEADLESS-1"])
     wait_for(window, path, lambda s: s["scale"] == 120)
     sp.check_call([os.environ["HEXTK_SWAYMSG"], "focus output HEADLESS-1"])
+    click("file")
+    click("file-Edit(Folder)")
+    key(2)
+    time.sleep(.18)
+    key(28)
+    folder = path.parent / "Local #1"
+    wait_for(window, path, lambda s: (folder / "1").is_dir() and s["rows"][0] == "1" and s["selected"] == 0)
+    click("file")
+    click("file-Undo")
+    wait_for(window, path, lambda s: not (folder / "1").exists() and s["rows"][0] == "Photos")
     click("root")
     wait_for(window, path, lambda s: s["path"] == "/")
     click("detach")
@@ -164,6 +193,15 @@ def run(home, children):
     (folder / ".hidden").touch()
     for i in range(12):
         (folder / f"item{i:02}").touch()
+    # A real one-pixel RGBA PNG plus the malformed JPEG in Photos.
+    import struct
+    import zlib
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+    (folder / "item00").rename(folder / "item00.png")
+    (folder / "item00.png").write_bytes(
+        b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">2I5B", 1, 1, 8, 6, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(b"\0\xff\x33\x22\xff")) + chunk(b"IEND", b""))
     status = home / "status"
     args = [binary, "--duration", "55", "--status-file", status, folder.as_uri()]
     env = dict(os.environ, HOME=str(home), XDG_CONFIG_HOME=str(home / "config"),

@@ -8,8 +8,9 @@ pub(super) struct Control {
     pub cmd: Cmd,
     pub active: bool,
     pub icon: Option<bool>,
+    pub preview: Option<(u32, std::sync::Arc<crate::image::ImagePixels>)>,
 }
-fn button(name: &str, label: &str, cmd: Cmd, active: bool) -> Control {
+pub(super) fn button(name: &str, label: &str, cmd: Cmd, active: bool) -> Control {
     Control {
         name: name.into(),
         label: label.into(),
@@ -17,9 +18,10 @@ fn button(name: &str, label: &str, cmd: Cmd, active: bool) -> Control {
         cmd,
         active,
         icon: None,
+        preview: None,
     }
 }
-fn row(out: &mut Vec<Control>, [x, y, w, h]: [u32; 4], items: Vec<Control>) {
+pub(super) fn row(out: &mut Vec<Control>, [x, y, w, h]: [u32; 4], items: Vec<Control>) {
     let count = items.len() as u32;
     for (i, mut item) in items.into_iter().enumerate() {
         let i = i as u32;
@@ -139,10 +141,21 @@ fn grid(
 impl View {
     pub(super) fn layout(&mut self, w: u32, h: u32) {
         self.size = [w, h];
+        if let Some(panel) = self.files.panel(w, h) {
+            self.controls = panel;
+            self.dirty = false;
+            return;
+        }
         let mut out = Vec::new();
         let small = w < 800;
         let p = self.work.pane();
         let mut tabs = vec![
+            button(
+                "file",
+                self.files.title(),
+                Cmd::File(Op::Menu),
+                self.files.busy(),
+            ),
             button("tab-new", "+ Tab", Cmd::New, false),
             button("tab-close", "Close", Cmd::Close, false),
             button("window", "Window", Cmd::Window, false),
@@ -229,6 +242,7 @@ impl View {
         row(&mut out, [0, 31, w, 31], nav);
         if let Some(ed) = &self.editor {
             let label = match ed.kind {
+                Edit::File(form) => form.label(),
                 Edit::Location => "Path",
                 Edit::Search => "Search",
                 Edit::Pattern => "Pattern",
@@ -489,7 +503,7 @@ impl View {
                 "status",
                 &format!(
                     "{}   ·   {}%   ·   {}",
-                    p.status(),
+                    self.files.status() + &p.status(),
                     p.layout.zoom,
                     display(p.path.as_os_str())
                 ),
@@ -498,6 +512,7 @@ impl View {
             )],
         );
         out.retain(|c| c.bounds[0] < w && c.bounds[1] < h && c.bounds[2] > 0 && c.bounds[3] > 0);
+        self.previews.attach(&mut out, self.work.tab(), self.scale);
         self.controls = out;
         self.dirty = false;
     }

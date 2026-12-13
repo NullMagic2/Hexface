@@ -10,6 +10,7 @@ use std::{
 };
 #[derive(Clone, Debug)]
 pub enum Route {
+    Trash,
     Open(PathBuf),
     Reveal(PathBuf),
     Go(Action),
@@ -28,6 +29,7 @@ pub struct Pane {
     pub selection: Selection,
     pub order: Vec<usize>,
     pub top: usize,
+    pub trash_cursor: Option<PathBuf>,
     pub message: String,
     pub query: Option<String>,
     pub reveal_focus: bool,
@@ -52,6 +54,7 @@ impl Pane {
             selection: Selection::default(),
             order: vec![],
             top: 0,
+            trash_cursor: None,
             message: String::new(),
             query: None,
             results: vec![],
@@ -64,7 +67,11 @@ impl Pane {
     pub fn duplicate(&self) -> io::Result<Self> {
         if let Some((r, _)) = &self.loading {
             if !matches!(r, Route::Watch) {
-                return Self::new(self.path.clone(), self.hidden, self.prefs.clone());
+                let mut copy = Self::new(self.path.clone(), self.hidden, self.prefs.clone())?;
+                if matches!(r, Route::Trash) {
+                    copy.route(Route::Trash)?
+                }
+                return Ok(copy);
             }
         }
         Ok(Self {
@@ -86,6 +93,7 @@ impl Pane {
                 .as_ref()
                 .map(|b| self.layout.order(&b.folder.entries))
                 .unwrap_or_default(),
+            trash_cursor: self.trash_cursor.clone(),
             top: if self.query.is_some() { 0 } else { self.top },
             message: String::new(),
             query: None,
@@ -103,7 +111,18 @@ impl Pane {
                 .map_or(&[], |b| b.folder.entries.as_slice())
         }
     }
+    pub fn in_trash(&self) -> bool {
+        self.trash().is_some() || matches!(self.loading, Some((Route::Trash, _)))
+    }
+    pub fn trash(&self) -> Option<&TrashListing> {
+        self.browser.as_ref()?.trash.as_deref()
+    }
     pub fn can_navigate(&self, action: Action) -> bool {
+        if self.trash().is_some()
+            && !matches!(action, Action::Back | Action::Forward | Action::Refresh)
+        {
+            return false;
+        }
         if self.pending() {
             return false;
         }
@@ -132,6 +151,14 @@ impl Pane {
         let prior_path = self.path.clone();
         let task = Task::once(move |stop| {
             let browser = match request {
+                Route::Trash => {
+                    let mut browser = match previous.take() {
+                        Some(browser) => browser,
+                        None => Browser::open_until(&prior_path, hidden, false, stop)?,
+                    };
+                    browser.open_trash(stop)?;
+                    browser
+                }
                 Route::Open(ref path) | Route::Reveal(ref path) => {
                     if let Some(mut b) = previous.take() {
                         b.visit(path, matches!(request, Route::Reveal(_)), stop)?;
@@ -201,7 +228,46 @@ impl Pane {
         Ok(())
     }
     fn commit(&mut self, r: Route, mut s: Snapshot) -> bool {
-        let same = self.path == s.browser.folder.path && self.browser.is_some();
+        let same = self.path == s.browser.folder.path
+            && self.browser.is_some()
+            && self.trash().is_some() == s.browser.trash.is_some();
+        if let Some(list) = s.browser.trash.as_deref() {
+            if same
+                && matches!(r, Route::Watch)
+                && self.trash().is_some_and(|old| {
+                    old.errors == list.errors
+                        && old.items.len() == list.items.len()
+                        && old.items.iter().zip(&list.items).all(|(a, b)| {
+                            a.item.path == b.item.path
+                                && a.item.stamp == b.item.stamp
+                                && a.original == b.original
+                                && a.deleted == b.deleted
+                        })
+                })
+            {
+                return false;
+            }
+            if !same {
+                self.top = 0;
+            }
+            if !same
+                || !list
+                    .items
+                    .iter()
+                    .any(|item| Some(&item.item.path) == self.trash_cursor.as_ref())
+            {
+                self.trash_cursor = None
+            }
+            if self.top >= list.items.len() {
+                self.top = 0;
+            }
+            self.path = s.browser.folder.path.clone();
+            self.browser = Some(s.browser);
+            self.order.clear();
+            self.selection = Selection::default();
+            return true;
+        }
+        self.trash_cursor = None;
         if same
             && matches!(r, Route::Watch)
             && self
@@ -403,6 +469,17 @@ impl Pane {
         }
         if self.pending() {
             return "Reading folder…".into();
+        }
+        if let Some(list) = self.trash() {
+            return format!(
+                "Trash · {} items{}",
+                list.items.len(),
+                if list.errors.is_empty() {
+                    String::new()
+                } else {
+                    format!(" · {} unreadable", list.errors.len())
+                }
+            );
         }
         let mut status = format!("{} items", self.order.len());
         if let Some(q) = &self.query {

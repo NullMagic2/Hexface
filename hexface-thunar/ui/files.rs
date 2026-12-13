@@ -397,6 +397,12 @@ impl Files {
                 rows.push(vec![info("Waiting for the server…")]);
                 "Network operation"
             }
+            Sheet::Loading if self.storage.progress.is_some() => {
+                rows.push(vec![info(
+                    self.storage.progress.as_deref().unwrap_or_default(),
+                )]);
+                "Device operation"
+            }
             Sheet::Loading => {
                 rows.push(vec![info("Working…")]);
                 "Reading selection"
@@ -786,11 +792,20 @@ impl View {
                 let bin = Bin::current(&self.work.pane().path)?;
                 self.files.submit(Job::Trash(items, bin))?
             }
-            Op::Bin => files.browse(Bin::current(&self.work.pane().path)?)?,
+            Op::Bin if files.extra.empty => files.browse(Bin::current(&self.work.pane().path)?)?,
+            Op::Bin => {
+                files.sheet = None;
+                self.work.pane_mut().route(Route::Trash)?
+            }
             Op::Restore(i) => {
-                if let Some(Sheet::Bin(bin, rows, _)) = &files.sheet {
-                    let row = rows.get(i).ok_or_else(|| err("Trash changed"))?.clone();
+                let row = if let Some(Sheet::Bin(bin, rows, _)) = &files.sheet {
                     files.bin = Some(bin.clone());
+                    rows.get(i)
+                } else {
+                    self.work.pane().trash().and_then(|list| list.items.get(i))
+                };
+                {
+                    let row = row.ok_or_else(|| err("Trash changed"))?.clone();
                     let missing = !row.original.parent().is_some_and(Path::is_dir);
                     let job = Job::Restore(row, missing);
                     if missing {
@@ -804,8 +819,16 @@ impl View {
                 }
             }
             Op::Empty => {
-                if let Some(Sheet::Bin(bin, rows, _)) = &files.sheet {
+                let selection = if let Some(Sheet::Bin(bin, rows, _)) = &files.sheet {
                     files.bin = Some(bin.clone());
+                    Some((bin, rows))
+                } else {
+                    self.work
+                        .pane()
+                        .trash()
+                        .map(|list| (&list.bin, &list.items))
+                };
+                if let Some((bin, rows)) = selection {
                     files.show(Sheet::Confirm(
                         format!(
                             "Cannot undo. Permanently empty listed items in {}",
@@ -838,6 +861,7 @@ impl View {
                     ));
                     return Ok(());
                 }
+                files.storage.progress = None;
                 files.storage.pending = None;
                 files.storage.offer = None;
                 files.task = None;
@@ -946,6 +970,7 @@ impl View {
         }) {
             f.task = None;
             f.network.writing = false;
+            f.storage.progress = None;
             f.storage.pending = None;
             f.sheet = None;
             self.dirty = true;
@@ -1037,7 +1062,9 @@ impl View {
             let p = self.work.pane_mut();
             if !p.pending() && p.query.is_none() {
                 if let Some(path) = done.completed.last().filter(|item| {
-                    item.parent() == Some(&p.path) && item.symlink_metadata().is_ok()
+                    p.trash().is_none()
+                        && item.parent() == Some(&p.path)
+                        && item.symlink_metadata().is_ok()
                 }) {
                     p.route(Route::Reveal(path.clone()))?;
                 } else {

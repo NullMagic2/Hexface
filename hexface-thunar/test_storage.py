@@ -364,6 +364,8 @@ def check(binary, root, children):
         click(volume)
         challenge = wait(lambda: disk.challenge)
         assert disk.authorization == [quiet, (True, {})]
+        wait(lambda:any(w["access"]["accessible_name"] == "Mounting TestDisk…"
+                        for w in json.loads(state.read_text())["dialogs"][0]["widgets"]))
         wait(lambda: "file-Dismiss" in controls())
         assert not disk.mounted and not find("inside.txt")
         challenge.return_dbus_error(SERVICE+".Error.NotAuthorizedDismissed", "Cancelled")
@@ -419,6 +421,26 @@ def check(binary, root, children):
         click(wait(lambda: find("Unmount all volumes and power off")))
         wait(lambda: "PowerOff" in disk.requests and volume not in controls())
         print("Drive stop passed", flush=True)
+        disk.insert()
+        wait(lambda: disk.mounted and find("TestDisk"))
+        # Unplug after a drag but before confirmation. The directory which
+        # stood in for the mount remains writable and must not receive data.
+        def center(name):
+            x, y, width, height = controls()[name]["bounds"]
+            return ["mousemove","--window",xid,str(x+width//2),str(y+height//2)]
+        sp.check_call(["xdotool", *center(find("other.txt")), "mousedown", "1", "sleep", ".15",
+                       *center(volume), "sleep", ".2", "mouseup", "1"])
+        wait(lambda: "file-Drop(Copy)" in controls())
+        disk.remove()
+        wait(lambda: find("other.txt") and "file-Drop(Copy)" not in controls())
+        assert not (folder/"other.txt").exists()
+        print("Device removal cancelled a pending drop", flush=True)
+        disk.insert()
+        wait(lambda: disk.mounted and find("TestDisk"))
+        click("eject-" + volume.split("-")[1])
+        wait(lambda:"Eject" in disk.requests and volume not in controls())
+        assert disk.requests[-2:] == ["Unmount","Eject"]
+        print("Inline eject of the selected drive passed",flush=True)
         server, url = start_dav()
         sp.check_call(["xdotool", "windowfocus", xid, "key", "ctrl+l"])
         time.sleep(.25)

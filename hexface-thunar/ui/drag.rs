@@ -8,6 +8,7 @@ pub(super) struct Drag {
     start: [f64; 2],
     items: Vec<Target>,
     over: Option<(usize, Destination)>,
+    tree: bool,
     timer: Hover,
     moved: bool,
 }
@@ -16,11 +17,26 @@ impl View {
         let p = self.book(side)?.pane();
         Some((p, p.rows().get(*p.order.get(i)?)?))
     }
+    pub(super) fn bookmark_path(&self, c: &Control) -> Option<PathBuf> {
+        let i: usize = c.name.strip_prefix("place-")?.parse().ok()?;
+        if self.side != 1 || !matches!(c.cmd, Cmd::Open(_)) {
+            return None;
+        }
+        Some(self.marks.get(self.places.get(i)?.bookmark?)?.path.clone())
+    }
     pub(super) fn begin_drag(&mut self, i: usize, point: [f64; 2]) {
         self.drag = None;
         self.gesture = None;
         self.drag_point = point;
         if let Some(c) = self.controls.get(i) {
+            if let Some(path) = self.bookmark_path(c) {
+                self.gesture = Some(Gesture::Mark {
+                    start: point,
+                    path,
+                    marks: self.marks.clone(),
+                });
+                return;
+            }
             match &c.cmd {
                 Cmd::Divider => self.gesture = Some(Gesture::Divider),
                 Cmd::Notebook(side, index, TabAction::Select) => {
@@ -45,6 +61,7 @@ impl View {
                             start: point,
                             items: vec![target],
                             over: None,
+                            tree: false,
                             timer: Hover::default(),
                             moved: false,
                         });
@@ -77,11 +94,12 @@ impl View {
             start: point,
             items,
             over: None,
+            tree: false,
             timer: Hover::default(),
             moved: false,
         });
     }
-    fn hit(&self, point: [f64; 2]) -> Option<(usize, PathBuf, bool)> {
+    fn hit(&self, point: [f64; 2]) -> Option<(usize, PathBuf, bool, bool)> {
         let [px, py] = point;
         for c in &self.controls {
             let [x, y, w, h] = c.bounds.map(f64::from);
@@ -99,23 +117,36 @@ impl View {
                             pane.path.clone()
                         },
                         e.directory,
+                        false,
                     ))
                 }
-                Cmd::Open(p) | Cmd::Branch(p) => Some((self.focus_side, p.clone(), true)),
-                Cmd::Focus(side) => Some((*side, self.book(*side)?.pane().path.clone(), false)),
+                Cmd::Sidebar(sidebar::Command::Device(v, files::storage::Action::Open(_)))
+                    if !v.readonly && v.matches(&self.files.storage.volumes) =>
+                {
+                    Some((self.focus_side, v.mounted().ok()?.to_owned(), false, false))
+                }
+                Cmd::Sidebar(sidebar::Command::Tree(p)) | Cmd::Branch(p) => {
+                    Some((self.focus_side, p.clone(), true, true))
+                }
+                Cmd::Open(p) => Some((self.focus_side, p.clone(), true, false)),
+                Cmd::Focus(side) if self.book(*side)?.pane().trash().is_none() => {
+                    Some((*side, self.book(*side)?.pane().path.clone(), false, false))
+                }
                 _ => None,
             };
         }
         // Empty space below the last visible row is part of its pane.
         for c in &self.controls {
-            if let Cmd::Focus(side) = c.cmd {
+            if let Cmd::Focus(side) = c.cmd
+                && self.book(side)?.pane().trash().is_none()
+            {
                 let [x, y, w, _] = c.bounds.map(f64::from);
                 if px >= x
                     && px < x + w
                     && py > y
                     && py < f64::from(self.size[1].saturating_sub(32))
                 {
-                    return Some((side, self.book(side)?.pane().path.clone(), false));
+                    return Some((side, self.book(side)?.pane().path.clone(), false, false));
                 }
             }
         }
@@ -147,7 +178,8 @@ impl View {
         }
         let hit = self.hit(point);
         let Some(d) = self.drag.as_mut() else { return };
-        let next = hit.and_then(|(side, path, spring)| {
+        d.tree = hit.as_ref().is_some_and(|row| row.3);
+        let next = hit.and_then(|(side, path, spring, _)| {
             let dest = Destination::new(&path).ok()?;
             dest.check(&d.items).ok()?;
             Some((side, dest, spring))
@@ -163,6 +195,20 @@ impl View {
     pub(super) fn spring(&mut self) {
         let Some(d) = &mut self.drag else { return };
         if let Some(path) = d.timer.ready(Instant::now()) {
+            if d.tree {
+                if self.side == 2
+                    && self.tree.rows().iter().any(|r| r.0 == path)
+                    && d.over
+                        .as_ref()
+                        .is_some_and(|(_, dest)| dest.check(&d.items).is_ok())
+                {
+                    if let Err(e) = self.tree.expand(path) {
+                        self.work.pane_mut().message = e.to_string();
+                    }
+                    self.dirty = true;
+                }
+                return;
+            }
             if let Some((side, dest)) = &d.over {
                 let book = if *side == self.focus_side {
                     Some(&mut self.work)
@@ -219,7 +265,16 @@ impl View {
                         }
                     }
                 }
-                Cmd::Open(p) if over.is_some_and(|(_, d)| d.path == *p) => c.active = true,
+                Cmd::Sidebar(sidebar::Command::Device(v, _))
+                    if over.is_some_and(|(_, d)| v.roots.contains(&d.path)) =>
+                {
+                    c.active = true
+                }
+                Cmd::Open(p) | Cmd::Sidebar(sidebar::Command::Tree(p))
+                    if over.is_some_and(|(_, d)| d.path == *p) =>
+                {
+                    c.active = true
+                }
                 Cmd::Focus(s)
                     if over.is_some_and(|(side, d)| {
                         s == side && self.book(*s).is_some_and(|w| d.path == w.pane().path)

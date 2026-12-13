@@ -129,6 +129,42 @@ fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View
             let mods = Rc::new(Cell::new(0));
             let flag = mods.clone();
             let pressed = state.clone();
+            let down = Rc::new(RefCell::new(None));
+            let identity = down.clone();
+            let scroll = state.clone();
+            use crate::gdk_event::{GdkEventMask, GdkScrollDirection};
+            button.widget().set_events(
+                button
+                    .widget()
+                    .get_events()
+                    .union(GdkEventMask::POINTER_MOTION)
+                    .union(GdkEventMask::BUTTON_MOTION)
+                    .union(GdkEventMask::BUTTON1_MOTION)
+                    .union(GdkEventMask::SCROLL)
+                    .union(GdkEventMask::SMOOTH_SCROLL),
+            )?;
+            button
+                .widget()
+                .connect_specific_event(WidgetEventKind::Scroll, move |event| {
+                    let forward = match event.event.get_scroll_direction() {
+                        Some(GdkScrollDirection::Up) => Some(false),
+                        Some(GdkScrollDirection::Down) => Some(true),
+                        Some(_) => None,
+                        None => event
+                            .event
+                            .get_scroll_deltas()
+                            .and_then(|d| (d.y != 0.).then_some(d.y > 0.)),
+                    };
+                    if let (Some(v), Some(dir)) = (scroll.upgrade(), forward) {
+                        let mut v = v.borrow_mut();
+                        if let Some(c) = v.controls.get(i) {
+                            let [x, y, _, _] = c.bounds;
+                            v.scroll([x.into(), y.into()], dir);
+                            return true;
+                        }
+                    }
+                    false
+                })?;
             let suppress = Rc::new(Cell::new(false));
             let reset = suppress.clone();
             button
@@ -146,6 +182,7 @@ fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View
                             let mut v = v.borrow_mut();
                             if let Some(c) = v.controls.get(i) {
                                 let [x, y, _, _] = c.bounds;
+                                *identity.borrow_mut() = Some(c.cmd.clone());
                                 v.begin_drag(i, [f64::from(x) + pt.x, f64::from(y) + pt.y]);
                             }
                         }
@@ -181,7 +218,9 @@ fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View
                 if let Some(state) = state.upgrade() {
                     let mut v = state.borrow_mut();
                     if let Some(c) = v.controls.get(i).cloned() {
-                        v.handle(c.cmd, mods.replace(0));
+                        if down.borrow_mut().take().is_none_or(|cmd| cmd == c.cmd) {
+                            v.handle(c.cmd, mods.replace(0));
+                        }
                     }
                 }
             })?;
@@ -236,7 +275,13 @@ fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View
         let style = widget.get_style_context()?;
         for (class, on) in [
             ("toolbar", c.tinted()),
-            ("navigation", c.toolbar && c.tip.is_some()),
+            (
+                "navigation",
+                c.toolbar
+                    && c.tip.is_some()
+                    && !c.name.starts_with("section-")
+                    && !c.name.contains("tab-"),
+            ),
             ("popup", c.popup),
             ("menu-border", c.name == "menu-border"),
             ("tabs", y == 0),
@@ -335,7 +380,8 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
         widget.get_style_context()?.add_provider(background.clone());
     }
     window.widget().set_name(Some("hexface-thunar-browser"))?;
-    window.set_title(Some("Hexface Thunar"))?;
+    let mut title = view.window_title();
+    window.set_title(Some(&title))?;
     let [width, height] = view.initial_size;
     window.set_default_size(width as i32, height as i32)?;
     if !view.token.is_empty() {
@@ -475,6 +521,10 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
                 }
             }
             if view.dirty || view.size != size {
+                let next = view.window_title();
+                if next != title && window.set_title(Some(&next)).is_ok() {
+                    title = next;
+                }
                 view.layout(size[0], size[1]);
                 drop(view);
                 if let Err(e) = sync(&app, &fixed, &mut slots, &model) {

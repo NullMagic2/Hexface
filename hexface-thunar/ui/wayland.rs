@@ -118,7 +118,15 @@ impl Surface {
                     }
                 }
             }
-            Input::Axis { axis: 0, value, .. } if value != 0 => v.handle(Cmd::Page(value > 0), 0),
+            Input::Axis {
+                seat,
+                axis: 0,
+                value,
+                ..
+            } if value != 0 => v.scroll(
+                self.pointer.get(&seat).copied().unwrap_or_default(),
+                value > 0,
+            ),
             Input::Key {
                 seat,
                 modifiers,
@@ -331,7 +339,7 @@ impl Surface {
             .take(v.capacity[v.focus_side])
             .map(|&i| display(&p.rows()[i].name))
             .collect::<Vec<_>>();
-        serde_json::json!({"backend":"wayland","keyboard_focus":v.keyboard.and_then(|i| v.controls.get(i)).map(|c| &c.name),"previews":v.controls.iter().filter(|c|c.preview.is_some()).count(),"path":display(p.path.as_os_str()),"rows":rows,"status":p.status(),"hidden":p.hidden,"selected":p.focus(),"tabs":v.work.tabs.len(),"panes":1+usize::from(v.other.is_some()),"active":v.focus_side,"divider":v.split_ratio,"mode":format!("{:?}",p.layout.mode),"controls":v.controls.iter().map(|c|(c.name.clone(),c.bounds)).collect::<BTreeMap<_,_>>()})
+        serde_json::json!({"backend":"wayland","keyboard_focus":v.keyboard.and_then(|i| v.controls.get(i)).map(|c| &c.name),"previews":v.controls.iter().filter(|c|c.preview.is_some()).count(),"path":if p.trash().is_some(){"trash:///".into()}else{display(p.path.as_os_str())},"rows":rows,"status":p.status(),"hidden":p.hidden,"selected":p.focus(),"tabs":v.work.tabs.len(),"panes":1+usize::from(v.other.is_some()),"active":v.focus_side,"divider":v.split_ratio,"mode":format!("{:?}",p.layout.mode),"controls":v.controls.iter().map(|c|(c.name.clone(),c.bounds)).collect::<BTreeMap<_,_>>()})
     }
 }
 pub(super) fn run(view: View, duration: Option<u64>, status: Option<PathBuf>) -> Result<()> {
@@ -347,7 +355,7 @@ pub(super) fn run(view: View, duration: Option<u64>, status: Option<PathBuf>) ->
         let mut changed = false;
         for mut v in create.drain(..) {
             let id =
-                client.create_toplevel("Hexface Thunar", "org.hexface.Thunar", v.initial_size)?;
+                client.create_toplevel(&v.window_title(), "org.hexface.Thunar", v.initial_size)?;
             if !v.token.is_empty() {
                 let _ = client.activate_toplevel(id, &std::mem::take(&mut v.token));
             }

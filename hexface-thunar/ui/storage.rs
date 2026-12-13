@@ -203,6 +203,7 @@ pub struct Storage {
     policy: Policy,
     profile: String,
     pub(super) pending: Option<Volume>,
+    pub(super) progress: Option<String>,
     pub(super) remote: Option<remote::Folder>,
     failed: Option<String>,
     pub(super) offer: Option<(Volume, Suggestion)>,
@@ -211,6 +212,7 @@ pub struct Storage {
 pub enum Action {
     List,
     Open(usize),
+    Eject(usize),
     Menu(usize),
     Send(usize),
     Remove(Operation),
@@ -244,6 +246,9 @@ fn control(label: &str, a: Action) -> Control {
     op(label, Op::Storage(a))
 }
 impl Storage {
+    pub(in super::super) fn last_server(&self) -> Option<&str> {
+        self.remote.as_ref().map(|f| f.address.as_str())
+    }
     fn select(&self, i: usize) -> io::Result<Volume> {
         self.volumes
             .get(i)
@@ -467,6 +472,18 @@ impl View {
         let state = &mut f.storage;
         match a {
             List => f.show(Sheet::Storage(Page::Devices)),
+            Eject(i) => {
+                let v = state.select(i)?;
+                let op = if v.eject {
+                    Operation::Eject
+                } else if v.removable && v.stop {
+                    Operation::Stop
+                } else {
+                    Operation::Unmount
+                };
+                state.selected = Some(v);
+                return self.storage_action(Remove(op));
+            }
             Menu(i) => {
                 state.selected = Some(state.select(i)?);
                 f.show(Sheet::Storage(Page::Device))
@@ -510,6 +527,7 @@ impl View {
                 } else {
                     None
                 };
+                self.files.storage.progress = Some(format!("Mounting {}…", v.label));
                 self.files.storage.pending = Some(v.clone());
                 self.files.start(Task::once(move |stop| {
                     let mut p = System::default();
@@ -531,6 +549,7 @@ impl View {
                 if busy {
                     return Err(err("Finish or cancel file jobs before removing devices"));
                 }
+                f.storage.progress = Some(format!("Removing {}…", v.label));
                 f.start(Task::once(move |stop| {
                     volumes::remove(&mut System::default(), &v, op, busy, stop)?;
                     let verb = match op {
@@ -695,6 +714,14 @@ impl View {
                 .cloned()
                 .collect();
             if !retired.is_empty() {
+                // A vanished mount may expose a writable directory underneath
+                // the same path. Never retarget a pending drag or drop there.
+                self.drag = None;
+                if matches!(&f.sheet,Some(Sheet::Drop(_,dest)) if retired.iter().any(|root|dest.path.starts_with(root)))
+                {
+                    f.sheet = None;
+                    self.work.pane_mut().message = "Device removed. Drop cancelled.".into();
+                }
                 for pane in self
                     .work
                     .tabs
@@ -714,6 +741,7 @@ impl View {
             if state.pending.as_ref().is_some_and(gone)
                 || state.offer.as_ref().is_some_and(|(v, _)| !v.matches(&rows))
             {
+                state.progress = None;
                 state.pending = None;
                 state.offer = None;
                 f.task = None;

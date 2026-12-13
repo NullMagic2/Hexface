@@ -130,7 +130,7 @@ pub fn snapshot(w: &Workspace, size: [u32; 2], sidebar: usize) -> io::Result<Val
     for t in &w.tabs {
         let mut panes = vec![];
         for p in &t.panes {
-            panes.push(json!({"uri":uri(&p.path)?,"hidden":p.hidden}))
+            panes.push(json!({"uri":uri(&p.path)?,"hidden":p.hidden,"trash":p.in_trash()}))
         }
         tabs.push(json!({"active":t.active,"panes":panes}))
     }
@@ -237,11 +237,11 @@ pub fn restore(dir: &Path) -> io::Result<Vec<Saved>> {
                     .ok_or_else(bad)?;
                 let path = local_path(Path::new("/"), raw.as_ref())?;
                 // Pane::new dispatches a reader. Never stat a saved mount on this thread.
-                panes.push(Pane::new(
-                    path,
-                    p["hidden"].as_bool().unwrap_or(false),
-                    dir.into(),
-                )?);
+                let mut pane = Pane::new(path, p["hidden"].as_bool().unwrap_or(false), dir.into())?;
+                if p["trash"] == true {
+                    pane.route(workspace::Route::Trash)?
+                }
+                panes.push(pane);
             }
             tabs.push(Tab {
                 active: (t["active"].as_u64().unwrap_or(0) as usize).min(panes.len() - 1),

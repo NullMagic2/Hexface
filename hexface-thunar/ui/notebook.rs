@@ -13,6 +13,11 @@ pub(super) enum TabAction {
 #[derive(Clone)]
 pub(super) enum Gesture {
     Divider,
+    Mark {
+        start: [f64; 2],
+        path: PathBuf,
+        marks: Vec<Bookmark>,
+    },
     Tab {
         start: [f64; 2],
         side: usize,
@@ -134,6 +139,26 @@ impl View {
     }
     pub(super) fn release_gesture(&mut self, g: Gesture) -> bool {
         match g {
+            Gesture::Mark { start, path, marks } => {
+                let [x, y] = self.drag_point;
+                if (x - start[0]).hypot(y - start[1]) < 6.0 {
+                    return false;
+                }
+                if let Some(to) = self.controls.iter().find_map(|c| {
+                    let [a, b, w, h] = c.bounds.map(f64::from);
+                    if x < a || y < b || x >= a + w || y >= b + h {
+                        return None;
+                    }
+                    self.bookmark_path(c)
+                }) {
+                    if let Err(e) = move_bookmark(&self.prefs, &marks, &path, &to) {
+                        self.work.pane_mut().message = e.to_string()
+                    }
+                    self.refresh_places();
+                }
+                self.dirty = true;
+                true
+            }
             Gesture::Divider => true,
             Gesture::Text { .. } => true,
             Gesture::Tab { start, side, index } => {

@@ -26,6 +26,8 @@ use files::{Files, Form, Op};
 use hexface_thunar::exchange;
 mod previews;
 mod scene;
+mod sidebar;
+mod trash;
 mod wayland;
 mod x11;
 use scene::Control;
@@ -131,6 +133,8 @@ enum Edit {
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Cmd {
+    Trash(trash::Command),
+    Sidebar(sidebar::Command),
     Menu(Menu),
     DismissMenu,
     Tool(usize, i8),
@@ -217,6 +221,8 @@ struct View {
     places: Vec<PlaceRow>,
     marks: Vec<Bookmark>,
     place_check: Instant,
+    sidebar: sidebar::Sidebar,
+    submitted: Option<Editor>,
     side: u8,
     side_top: usize,
     side_len: usize,
@@ -257,6 +263,8 @@ impl View {
             drag_point: [0.; 2],
             chrome: chrome::ChromeState::new(&prefs),
             menu: None,
+            sidebar: sidebar::Sidebar::new(&prefs),
+            submitted: None,
             prefs,
             home,
             places: vec![],
@@ -285,6 +293,15 @@ impl View {
         v.refresh_places();
         v
     }
+    fn window_title(&self) -> String {
+        let pane = self.work.pane();
+        let name = if pane.in_trash() {
+            "Trash".to_owned()
+        } else {
+            caption(&pane.path)
+        };
+        format!("{name} — Hexface Thunar")
+    }
     fn child(&mut self) -> Option<Self> {
         if let Some(child) = self.additional.pop_front() {
             return Some(child);
@@ -309,10 +326,13 @@ impl View {
                 || !managed.iter().any(|v| v.roots.contains(&r.path))
         });
         if next != self.places {
+            self.managed = self
+                .managed
+                .and_then(|i| self.marks.get(i))
+                .and_then(|m| marks.iter().position(|b| b.path == m.path));
             self.places = next;
             self.marks = marks;
             self.dirty = true;
-            self.managed = None;
         }
     }
     fn poll(&mut self) {
@@ -339,21 +359,27 @@ impl View {
         }
         self.spring();
         self.dirty |= self.previews.poll();
-        for p in std::iter::once(self.work.pane_mut())
+        for (index, p) in std::iter::once(self.work.pane_mut())
             .chain(self.other.iter_mut().map(Workspace::pane_mut))
+            .enumerate()
         {
             match p.poll() {
-                Ok(changed) => self.dirty |= changed,
+                Ok(changed) => {
+                    if index == 0 && !p.pending() {
+                        self.submitted = None
+                    }
+                    self.dirty |= changed
+                }
                 Err(e) => {
+                    if index == 0 && self.submitted.is_some() {
+                        self.editor = self.submitted.take();
+                    }
                     p.message = e.to_string();
                     self.dirty = true
                 }
             }
         }
-        if self.place_check.elapsed() > Duration::from_secs(2)
-            && self.editor.is_none()
-            && self.managed.is_none()
-        {
+        if self.place_check.elapsed() > Duration::from_secs(2) && self.editor.is_none() {
             self.refresh_places()
         }
         let path = &self.work.pane().path;
@@ -368,10 +394,24 @@ impl View {
             self.follow = Some(self.work.pane().path.clone());
             self.dirty = true;
         }
-        match self.tree.poll() {
+        match if self.side == 2 {
+            self.tree.poll()
+        } else {
+            Ok(false)
+        } {
             Ok(true) => {
                 self.dirty = true;
-                self.tree_focus = true
+                if let Some(cursor) = &mut self.sidebar.cursor {
+                    let entries = self.tree.rows();
+                    while !entries.iter().any(|row| row.0 == *cursor)
+                        && cursor
+                            .parent()
+                            .is_some_and(|parent| self.tree.children.contains_key(parent))
+                    {
+                        cursor.pop();
+                        self.tree_focus = true;
+                    }
+                }
             }
             Err(e) => {
                 self.work.pane_mut().message = e.to_string();
@@ -403,12 +443,14 @@ impl View {
         }
         self.dirty = true;
         self.keyboard = None;
+        self.sidebar.cursor = None;
         if !matches!(
             c,
             Cmd::Menu(_) | Cmd::Tool(..) | Cmd::FieldToggle(_) | Cmd::ResetTools
         ) {
             self.menu = None;
         }
+        self.submitted = None;
         self.work.pane_mut().message.clear();
         if let Err(e) = self.dispatch(c, mods) {
             if !self.work.tabs.is_empty() {
@@ -441,6 +483,9 @@ impl View {
             self.column = Option::None;
         }
         match c {
+            _ if self.trash_blocks(&c) => (),
+            Trash(cmd) => self.trash_action(cmd)?,
+            Sidebar(cmd) => self.sidebar_action(cmd)?,
             File(op) => self.operation(op)?,
             Menu(m) => self.open_menu(m),
             Tool(..) | ResetTools | FieldToggle(_) => self.edit_chrome(c)?,
@@ -491,7 +536,7 @@ impl View {
             Page(next) => {
                 let p = self.work.pane_mut();
                 if next {
-                    if p.top + step < p.order.len() {
+                    if p.top + step < p.trash().map_or(p.order.len(), |list| list.items.len()) {
                         p.top += step
                     }
                 } else {
@@ -517,6 +562,7 @@ impl View {
             }
             CrumbNext => self.crumb_offset = self.crumb_offset.saturating_sub(1),
             Side => {
+                self.sidebar.cursor = Option::None;
                 self.side = (self.side + 1) % 3;
                 self.follow = Option::None;
                 self.side_top = 0;
@@ -524,9 +570,9 @@ impl View {
             }
             SidePage(next) => {
                 self.side_top = if next {
-                    self.side_top + self.side_len
+                    self.side_top.saturating_add(1)
                 } else {
-                    self.side_top.saturating_sub(self.side_len)
+                    self.side_top.saturating_sub(1)
                 };
                 self.tree_focus = false
             }
@@ -541,6 +587,7 @@ impl View {
                 let p = self.work.pane();
                 let text = match kind {
                     Edit::File(form) => return self.operation(Op::Edit(form)),
+                    Edit::Location if p.trash().is_some() => "trash:///".into(),
                     Edit::Location => p.path.to_str().map(String::from).unwrap_or(uri(&p.path)?),
                     Edit::Search => p.query.clone().unwrap_or_default(),
                     Edit::Pattern => "*".into(),
@@ -582,11 +629,19 @@ impl View {
                     match ed.kind {
                         Edit::File(form) => return self.file_accept(form, ed.text),
                         Edit::Location => {
+                            if matches!(ed.text.as_str(), "trash:///" | "trash://") {
+                                return p.route(Route::Trash);
+                            }
                             if ed.text.contains("://") && !ed.text.starts_with("file:") {
                                 return self.network(ed.text, Option::None, false);
                             }
-                            let path = local_path(&p.path, ed.text.as_ref())?;
-                            p.route(Route::Open(path))?
+                            if let Err(e) = local_path(&p.path, ed.text.as_ref())
+                                .and_then(|path| p.route(Route::Open(path)))
+                            {
+                                self.editor = Some(ed);
+                                return Err(e);
+                            }
+                            self.submitted = Some(ed);
                         }
                         Edit::Pattern => p.select_pattern(Some(&ed.text)),
                         Edit::Search => p.find(ed.text)?,
@@ -620,7 +675,7 @@ impl View {
                     .iter()
                     .position(|r| r.bookmark.is_some() && r.path == self.work.pane().path)
                 {
-                    self.side_top = i / self.side_len * self.side_len
+                    self.side_top = (i + 2).saturating_sub(self.side_len)
                 }
             }
             Manage(i) => {
@@ -733,6 +788,8 @@ impl View {
                 "Return" | "KP_Enter" => self.handle(Cmd::Accept, 0),
                 "Tab" if edit.kind == Edit::Location => self.handle(Cmd::Complete, 0),
                 "a" | "A" if ctrl => {
+                    edit.pending = None;
+                    edit.choices.clear();
                     edit.anchor = Some(0);
                     edit.caret = edit.text.len();
                     self.dirty = true
@@ -758,6 +815,19 @@ impl View {
             }
             return;
         }
+        if !self.files.showing() && !ctrl {
+            if (key == "Menu" || shift && key == "F10")
+                && let Some(i) = self.keyboard
+            {
+                self.context_at(i);
+                return;
+            }
+            if mods & 8 == 0
+                && (self.sidebar_key(key) || self.keyboard.is_none() && self.trash_key(key, shift))
+            {
+                return;
+            }
+        }
         // Preserve tab switching and split-pane focus even when a toolbar
         // button already has keyboard focus.
         let pane_tab = key == "Tab" && !self.files.showing() && (ctrl || self.other.is_some());
@@ -778,6 +848,9 @@ impl View {
         let n = self.work.tabs.len();
 
         let c = match key {
+            "F9" => Cmd::Sidebar(sidebar::Command::Show(0)),
+            "e" | "E" if ctrl => Cmd::Sidebar(sidebar::Command::Show(2)),
+            "b" | "B" if ctrl && !shift => Cmd::Sidebar(sidebar::Command::Show(1)),
             "x" | "X" if ctrl => Cmd::File(Op::Copy(true)),
             "c" | "C" if ctrl => Cmd::File(Op::Copy(false)),
             "v" | "V" if ctrl => Cmd::File(Op::Paste(shift)),

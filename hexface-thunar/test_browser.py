@@ -21,7 +21,7 @@ def wait_for(window, path, condition):
             pass
         time.sleep(.05)
     if "dialogs" in state:
-        print([(w["name"],w["access"]["accessible_name"]) for w in state["dialogs"][0]["widgets"] if w["name"]=="status" or w["name"].startswith(("thunar-","file-"))],flush=True)
+        print([(w["name"],w["access"]["accessible_name"]) for w in state["dialogs"][0]["widgets"] if w["name"]=="status" or w["name"].startswith(("thunar-","file-","extra-","place-","section-"))],flush=True)
     print(state.get("status"),flush=True)
     raise AssertionError((window.poll(), str(state)[:1200]))
 
@@ -207,6 +207,97 @@ def check_chrome(window, path, env):
     state = wait_for(window, path, lambda s: "Photos" in title(entries(s), "thunar-7"))
     xid=str(state["dialogs"][0]["id"])
     run("windowfocus", xid)
+    if "--sidebar" in sys.argv:
+        folder = path.parent / "Local #1"
+        saved = path.parent / "config/hexface/thunar"
+        click("section-devices")
+        until(lambda c: "place-1" not in c)
+        click("section-places", 3)
+        click("visibility-place-0")
+        until(lambda c: "place-0" not in c)
+        prefs = json.loads((saved / "sidebar.json").read_text())
+        assert "devices" in prefs["collapsed"] and len(prefs["hidden"]) == 1
+        click("section-places", 3)
+        click("visibility-place-0")
+        has("place-0")
+        click("section-devices")
+        run("key", "ctrl+d")
+        has("extra-2")
+        click("thunar-7")
+        until(lambda c: "beach.jpg" in title(c, "thunar-7"))
+        run("key", "ctrl+d")
+        has("extra-3")
+        drag("place-2", center("place-3"))
+        until(lambda c: "Photos" in title(c,"place-2") and "Local #1" in title(c,"place-3"))
+        assert json.loads((saved / "bookmarks.json").read_text())[0][0].endswith("/Photos")
+        click("place-2", 3)
+        has("place-remove")
+        run("key", "Escape")
+        print("Section visibility, hidden items, direct bookmark drag and context actions passed",flush=True)
+        click("thunar-7")
+        run("key", "Delete")
+        original = folder / "Photos/beach.jpg"
+        wait_for(window, path, lambda s: not original.exists())
+        click("place-3")
+        until(lambda c: "Photos" in title(c, "thunar-7"))
+        original.parent.rmdir()
+        click("place-trash")
+        wait_for(window,path,lambda s:s["dialogs"][0]["title"]=="Trash — Hexface Thunar")
+        until(lambda c: str(original) in title(c,"trash-item-0-1") and "-" in title(c,"trash-item-0-2"))
+        run("key", "Left")
+        until(lambda c: "item00" in title(c, "thunar-7"))
+        run("key", "Right")
+        has("trash-location")
+        run("key", "ctrl+shift+n")
+        until(lambda c: "editor" not in c and "trash-item-0-0" in c)
+        click("trash-item-0-0",3)
+        click("restore-selected")
+        has("file-Confirm")
+        assert not original.parent.exists()
+        click("file-Confirm")
+        until(lambda c: original.is_file() and "trash-empty" in c)
+        click("file-Dismiss")
+        until(lambda c: "Photos" in title(c, "thunar-7"))
+        print("Trash columns, history, write protection and missing-parent recovery passed",flush=True)
+        (folder / "Photos/branch/leaf").mkdir(parents=True)
+        run("key", "ctrl+e")
+        def tree(c, name):
+            return next((k for k in c if k.startswith("place-") and title(c,k).strip().endswith(name)),None)
+        def branch(c,name):
+            ident = tree(c,name)
+            return title(c,ident.replace("place-", "extra-")) if ident else ""
+        until(lambda c: branch(c,"Local #1")=="−")
+        run("key","Right")
+        run("key","Right")
+        until(lambda c: tree(c,"branch"))
+        run("key","Left")
+        until(lambda c: branch(c,"Photos")=="+")
+        run("key","Escape")
+        def hover(expand):
+            # Wait for the pointer notification, independent of X11 redraw latency.
+            target = tree(until(lambda c: tree(c, "Photos")), "Photos")
+            run("mousemove", "--window", xid, *center("thunar-8"), "sleep", ".12",
+                "mousedown", "1", "sleep", ".12",
+                "mousemove", "--window", xid, *center(target))
+            until(lambda c: str(folder / "Photos") in title(c, "status"))
+            if expand:
+                until(lambda c: branch(c, "Photos") == "−")
+            run("key", "Escape", "mouseup", "1")
+        hover(False)
+        time.sleep(.9)
+        until(lambda c: branch(c, "Photos") == "+")
+        hover(True)
+        until(lambda c: branch(c,"Photos")=="−" and "Photos" in title(c,"thunar-7"))
+        assert not (folder/"Photos/item00.png").exists()
+        print("Scrolling tree keyboard expansion and cancelled and timed drag hover passed",flush=True)
+        run("key", "ctrl+b")
+        has("place-trash")
+        run("key", "F9")
+        until(lambda c: "section-places" not in c)
+        run("key", "F9")
+        has("place-trash")
+        print("Sidebar keyboard shortcuts passed",flush=True)
+        return
     assert not has("thunar-0")["sensitive"]
     for mnemonic, child in [("f", "new-tab"), ("e", "select-all"), ("v", "views"),
                             ("g", "go-home"), ("b", "add-mark"), ("h", "about")]:
@@ -271,6 +362,8 @@ def check_chrome(window, path, env):
     until(lambda c:"beach.jpg" in title(c,"thunar-7"))
     run("key", "ctrl+l")
     run("type", "--delay", "20", "invalid")
+    run("key", "Return")
+    until(lambda c:"invalid" in title(c,"editor") and "beach.jpg" in title(c,"thunar-7"))
     run("key", "Escape")
     until(lambda c:"beach.jpg" in title(c,"thunar-7"))
     print("Path clipboard, completion and cancellation passed", flush=True)
@@ -284,6 +377,16 @@ def check_chrome(window, path, env):
     until(lambda c:c["divider"]["bounds"][0]>x+60)
     click("tab-new")
     has("tab-1")
+    run("windowsize",xid,"640","510")
+    def fitted(c):
+        return all(c[name]["bounds"][0]+c[name]["bounds"][2] <= 640
+                   for name in ("pane-0","pane-1","tab-1","divider",current,"tab-new"))
+    until(fitted)
+    click("pane-0")
+    has("inactive-tab-1")
+    click("pane-1")
+    run("windowsize",xid,"1060","610")
+    until(lambda c: "overflow" not in c)
     click("pane-0")
     has("inactive-tab-1")
     click("pane-1")
@@ -296,6 +399,7 @@ def check_chrome(window, path, env):
         has("tab-"+str(i))
     click("thunar-7")
     until(lambda c:"beach.jpg" in title(c,"thunar-7"))
+    wait_for(window,path,lambda s:s["dialogs"][0]["title"]=="Photos — Hexface Thunar")
     drag("tab-4",center("tab-1"))
     until(lambda c:"Photos" in title(c,"tab-1"))
     click("tab-close-3")
@@ -325,6 +429,13 @@ def check_wayland(window, path, root):
         tmp.replace(root / "command.json")
 
     wait_for(window, path, lambda s: "Photos" in s["rows"][0])
+    click("section-places")
+    wait_for(window,path,lambda s:"place-trash" not in s["controls"])
+    click("section-places")
+    click("place-trash")
+    wait_for(window,path,lambda s:s["path"]=="trash:///" and "trash-empty" in s["controls"])
+    key(105)
+    wait_for(window,path,lambda s:"Photos" in s["rows"][0])
     key(15)  # Tab enters the toolbar
     first = wait_for(window, path, lambda s: s["keyboard_focus"])["keyboard_focus"]
     key(106)
@@ -486,7 +597,7 @@ def run(home, children):
     children.append(window)
     if wayland:
         check_wayland(window, status, root)
-    elif "--chrome" in sys.argv:
+    elif "--chrome" in sys.argv or "--sidebar" in sys.argv:
         check_chrome(window, status, env)
     else:
         check_x11(window, status, env)

@@ -161,11 +161,19 @@ pub enum Action {
 }
 #[derive(Debug, Clone)]
 struct Place {
+    trash: Option<jobs::trash::Bin>,
     path: PathBuf,
     selected: Option<OsString>,
 }
 #[derive(Debug, Clone)]
+pub struct TrashListing {
+    pub bin: jobs::trash::Bin,
+    pub items: Vec<jobs::trash::Trashed>,
+    pub errors: Vec<String>,
+}
+#[derive(Debug, Clone)]
 pub struct Browser {
+    trash: Option<Arc<TrashListing>>,
     folder: Arc<Folder>,
     selected: Option<usize>,
     hidden: bool,
@@ -197,6 +205,7 @@ impl Browser {
             return Err(io::Error::other("Item disappeared"));
         }
         Ok(Self {
+            trash: None,
             folder: Arc::new(folder),
             hidden,
             selected,
@@ -225,8 +234,9 @@ impl Browser {
     /// Direct navigation participates in history, including URI reveals and bookmarks.
     fn visit(&mut self, path: &Path, reveal: bool, stop: &AtomicBool) -> io::Result<()> {
         let next = Self::open_until(path, self.hidden, reveal, stop)?;
-        if self.folder.path != next.folder.path {
+        if self.trash.is_some() || self.folder.path != next.folder.path {
             self.back.push_back(Place {
+                trash: self.trash.as_ref().map(|list| list.bin.clone()),
                 path: self.folder.path.clone(),
                 selected: self.selected.map(|i| self.folder.entries[i].name.clone()),
             });
@@ -238,13 +248,59 @@ impl Browser {
         self.selected = next.selected;
         self.hidden = next.hidden;
         self.folder = next.folder;
+        self.trash = None;
+        Ok(())
+    }
+    // Trash has its own history identity. The anchor selects the filesystem,
+    // never a destination for ordinary file commands while Trash is open.
+    fn read_trash(
+        anchor: &Path,
+        bin: jobs::trash::Bin,
+        stop: &AtomicBool,
+    ) -> io::Result<(Folder, Option<Arc<TrashListing>>)> {
+        let (items, errors) = bin.list(stop)?;
+        let folder = Folder {
+            path: anchor.to_owned(),
+            entries: vec![],
+            skipped: errors.len(),
+        };
+        Ok((folder, Some(Arc::new(TrashListing { bin, items, errors }))))
+    }
+    fn open_trash(&mut self, stop: &AtomicBool) -> io::Result<()> {
+        let (folder, trash) = Self::read_trash(
+            &self.folder.path,
+            jobs::trash::Bin::current(&self.folder.path)?,
+            stop,
+        )?;
+        if self.trash.is_none() {
+            self.back.push_back(Place {
+                trash: None,
+                path: self.folder.path.clone(),
+                selected: self
+                    .selected
+                    .and_then(|i| self.folder.entries.get(i).map(|e| e.name.clone())),
+            });
+            if self.back.len() > HISTORY_LIMIT {
+                self.back.pop_front();
+            }
+            self.forward.clear();
+        }
+        self.folder = Arc::new(folder);
+        self.trash = trash;
+        self.selected = None;
         Ok(())
     }
     pub fn navigate(&mut self, action: Action) -> io::Result<()> {
         self.navigate_until(action, &AtomicBool::new(false))
     }
     fn navigate_until(&mut self, action: Action, stop: &AtomicBool) -> io::Result<()> {
+        if self.trash.is_some()
+            && !matches!(action, Action::Refresh | Action::Back | Action::Forward)
+        {
+            return Ok(());
+        }
         let current = Place {
+            trash: self.trash.as_ref().map(|list| list.bin.clone()),
             path: self.folder.path.clone(),
             selected: self.selected.map(|i| self.folder.entries[i].name.clone()),
         };
@@ -252,6 +308,7 @@ impl Browser {
             Action::Back => self.back.back().cloned(),
             Action::Forward => self.forward.back().cloned(),
             Action::Up => current.path.parent().map(|p| Place {
+                trash: None,
                 path: p.to_owned(),
                 selected: current.path.file_name().map(OsStr::to_owned),
             }),
@@ -267,6 +324,7 @@ impl Browser {
                     return Ok(());
                 }
                 Some(Place {
+                    trash: None,
                     path: current.path.join(&entry.name),
                     selected: None,
                 })
@@ -275,7 +333,12 @@ impl Browser {
         let Some(target) = next else { return Ok(()) };
         let hidden = self.hidden ^ (action == Action::Hidden);
         // Read before committing. A failed traversal preserves the current list and both stacks.
-        let folder = Folder::read_until(&target.path, hidden, stop)?;
+        let (folder, trash) = if let Some(bin) = target.trash {
+            Self::read_trash(&target.path, bin, stop)?
+        } else {
+            (Folder::read_until(&target.path, hidden, stop)?, None)
+        };
+        self.trash = trash;
         match action {
             Action::Back => {
                 self.back.pop_back();
@@ -291,6 +354,7 @@ impl Browser {
                     _ => current.selected,
                 };
                 self.back.push_back(Place {
+                    trash: None,
                     path: current.path,
                     selected,
                 });

@@ -14,6 +14,8 @@ pub(super) const MENUS: [(&str, &str); 6] = [
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum Menu {
     Main(usize),
+    Sidebar(sidebar::Popup),
+    Trash(usize, Option<trash::Identity>),
     Tools,
     Fields,
     Tab(usize, usize),
@@ -219,7 +221,12 @@ impl View {
         let Some(c) = self.controls.get(i) else {
             return false;
         };
+        if let Some(cmd) = self.side_context(c) {
+            self.handle(cmd, 0);
+            return true;
+        }
         let m = match &c.cmd {
+            Cmd::Trash(cmd) => Menu::Trash(cmd.side, cmd.item.clone()),
             Cmd::Notebook(side, id, _) => Menu::Tab(*side, *id),
             Cmd::Open(p) if c.name.starts_with("crumb-") || c.name == "root" => {
                 Menu::Crumb(p.clone())
@@ -248,6 +255,8 @@ impl View {
     fn menu_items(&self, m: &Menu) -> Vec<Control> {
         let p = self.work.pane();
         let mut items = match m {
+            Menu::Sidebar(popup) => self.sidebar_menu(popup),
+            Menu::Trash(side, entry) => self.trash_menu(*side, entry),
             Menu::Main(0) => vec![
                 item("new-window", "New window    Ctrl+N", Cmd::Window),
                 item("new-tab", "New tab    Ctrl+T", Cmd::New),
@@ -296,7 +305,21 @@ impl View {
                 item("view-tools", "Edit toolbar…    ›", Cmd::Menu(Menu::Tools)),
                 item("view-status", "Status bar    ›", Cmd::Menu(Menu::Fields)),
                 item("view-split", "Split view    F3", Cmd::Split),
-                item("view-sidebar", "Cycle sidebar", Cmd::Side),
+                item(
+                    "view-sidebar",
+                    "Toggle sidebar    F9",
+                    Cmd::Sidebar(sidebar::Command::Show(0)),
+                ),
+                item(
+                    "view-places",
+                    "Shortcuts    Ctrl+B",
+                    Cmd::Sidebar(sidebar::Command::Show(1)),
+                ),
+                item(
+                    "view-tree",
+                    "Tree    Ctrl+E",
+                    Cmd::Sidebar(sidebar::Command::Show(2)),
+                ),
                 item("view-hidden", "Show hidden files", Cmd::Nav(Action::Hidden)),
                 item("view-zoom-in", "Zoom in", Cmd::Zoom(true)),
                 item("view-zoom-out", "Zoom out", Cmd::Zoom(false)),
@@ -444,6 +467,9 @@ impl View {
         items
     }
     pub(super) fn enabled(&self, c: &Cmd) -> bool {
+        if self.trash_blocks(c) {
+            return false;
+        }
         let p = self.work.pane();
         match c {
             Cmd::Nav(a) => p.can_navigate(*a),
@@ -473,6 +499,10 @@ impl View {
         let state = self.menu.as_ref().unwrap();
         let items = self.menu_items(&state.menu);
         let n = items.len();
+        if n == 0 {
+            self.handle(Cmd::DismissMenu, 0);
+            return true;
+        }
         let selected = state.cursor.min(n - 1);
         let command = items[selected].cmd.clone();
         let cmd = match key {

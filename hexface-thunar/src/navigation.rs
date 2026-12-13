@@ -142,6 +142,20 @@ pub struct Tree {
     pub expanded: BTreeSet<PathBuf>,
     pub children: BTreeMap<PathBuf, Vec<PathBuf>>,
     pending: BTreeMap<PathBuf, Task<Vec<PathBuf>>>,
+    checked: Option<std::time::Instant>,
+    refresh: Option<Task<BTreeMap<PathBuf, Vec<PathBuf>>>>,
+}
+fn child_folders(base: &Path, stop: &AtomicBool) -> io::Result<Vec<PathBuf>> {
+    let mut children = vec![];
+    for item in fs::read_dir(base)? {
+        check_running(stop)?;
+        let Ok(item) = item else { continue };
+        if item.file_type().is_ok_and(|t| t.is_dir()) {
+            children.push(item.path())
+        }
+    }
+    children.sort();
+    Ok(children)
 }
 impl Tree {
     pub fn expand(&mut self, p: PathBuf) -> io::Result<()> {
@@ -149,23 +163,14 @@ impl Tree {
             return Ok(());
         }
         let base = p.clone();
-        let task = Task::once(move |stop| {
-            let mut children = vec![];
-            for item in fs::read_dir(&base)? {
-                check_running(stop)?;
-                let Ok(item) = item else { continue };
-                if item.file_type().is_ok_and(|t| t.is_dir()) {
-                    children.push(item.path())
-                }
-            }
-            children.sort();
-            Ok(children)
-        })?;
+        let task = Task::once(move |stop| child_folders(&base, stop))?;
+        self.refresh = None;
         self.expanded.insert(p.clone());
         self.pending.insert(p, task);
         Ok(())
     }
     pub fn collapse(&mut self, p: &Path) {
+        self.refresh = None;
         self.expanded.retain(|q| !q.starts_with(p));
         self.children.retain(|q, _| !q.starts_with(p));
         self.pending.retain(|q, _| !q.starts_with(p));
@@ -179,6 +184,54 @@ impl Tree {
     pub fn poll(&mut self) -> io::Result<bool> {
         let mut dirty = false;
         let mut failure = None;
+        if let Some(result) = self
+            .refresh
+            .as_ref()
+            .and_then(|task| task.rx.try_recv().ok())
+        {
+            self.refresh = None;
+            let mut gone = vec![];
+            for (path, new) in result? {
+                if !self.expanded.contains(&path) {
+                    continue;
+                }
+                if let Some(old) = self.children.get(&path) {
+                    if *old == new {
+                        continue;
+                    }
+                    gone.extend(
+                        old.iter()
+                            .filter(|child| new.binary_search(child).is_err())
+                            .cloned(),
+                    );
+                }
+                self.children.insert(path, new);
+                dirty = true;
+            }
+            for path in gone {
+                self.collapse(&path)
+            }
+        }
+        if !self.expanded.is_empty()
+            && self.pending.is_empty()
+            && self.refresh.is_none()
+            && self
+                .checked
+                .is_none_or(|t| t.elapsed() > std::time::Duration::from_millis(1500))
+        {
+            let paths = self.expanded.clone();
+            self.checked = Some(std::time::Instant::now());
+            self.refresh = Some(Task::once(move |stop| {
+                let mut result = BTreeMap::new();
+                for path in paths {
+                    check_running(stop)?;
+                    if let Ok(children) = child_folders(&path, stop) {
+                        result.insert(path, children);
+                    }
+                }
+                Ok(result)
+            })?);
+        }
         self.pending.retain(|p, task| match task.rx.try_recv() {
             Ok(Ok(v)) => {
                 self.children.insert(p.clone(), v);
@@ -293,15 +346,33 @@ pub fn places(home: &Path, bookmarks: &[Bookmark], mounts: &str) -> Vec<PlaceRow
                 && !p.starts_with("/boot")
                 && !p.starts_with("/snap")
         });
+        let network = matches!(
+            tail.split_whitespace().next(),
+            Some(
+                "cifs"
+                    | "nfs"
+                    | "nfs4"
+                    | "smb3"
+                    | "fuse.sshfs"
+                    | "fuse.gvfsd-fuse"
+                    | "davfs"
+                    | "fuse.davfs"
+            )
+        );
         if (device
+            || network
             || ["/media", "/run/media", "/mnt"]
                 .iter()
                 .any(|d| p.starts_with(d)))
-            && p.is_dir()
+            && (network || p.is_dir())
             && !rows.iter().any(|r| r.path == p)
         {
             rows.push(PlaceRow {
-                label: format!("Drive · {}", caption(&p)),
+                label: format!(
+                    "{} · {}",
+                    if network { "Network" } else { "Drive" },
+                    caption(&p)
+                ),
                 path: p,
                 online: true,
                 bookmark: None,
@@ -309,4 +380,63 @@ pub fn places(home: &Path, bookmarks: &[Bookmark], mounts: &str) -> Vec<PlaceRow
         }
     }
     rows
+}
+
+/// Section IDs are independent of translated labels and device enumeration.
+#[derive(Clone, Default, Debug, PartialEq, Eq)]
+pub struct SidebarPrefs {
+    pub collapsed: BTreeSet<String>,
+    pub hidden: BTreeSet<String>,
+}
+impl SidebarPrefs {
+    pub fn load(dir: &Path) -> Self {
+        let data = read_json(&dir.join("sidebar.json"));
+        let strings = |key: &str| {
+            data[key]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|v| v.as_str().map(str::to_owned))
+                .collect()
+        };
+        Self {
+            collapsed: strings("collapsed"),
+            hidden: strings("hidden"),
+        }
+    }
+    pub fn toggle(dir: &Path, section: bool, id: &str) -> io::Result<Self> {
+        let mut state = Self::load(dir);
+        let set = if section {
+            &mut state.collapsed
+        } else {
+            &mut state.hidden
+        };
+        if !set.remove(id) {
+            set.insert(id.into());
+        }
+        write_json(
+            &dir.join("sidebar.json"),
+            &json!({"collapsed":state.collapsed,"hidden":state.hidden}),
+        )?;
+        Ok(state)
+    }
+}
+pub fn move_bookmark(dir: &Path, expected: &[Bookmark], from: &Path, to: &Path) -> io::Result<()> {
+    let mut latest = bookmarks(dir);
+    if expected != latest {
+        return Err(io::Error::other("Bookmarks changed during drag"));
+    }
+    let index = |p: &Path| {
+        expected
+            .iter()
+            .position(|v| v.path == p)
+            .ok_or_else(|| io::Error::other("Bookmark no longer available"))
+    };
+    let (i, j) = (index(from)?, index(to)?);
+    if i != j {
+        let item = latest.remove(i);
+        latest.insert(j, item);
+        save_bookmarks(dir, &latest)?
+    }
+    Ok(())
 }

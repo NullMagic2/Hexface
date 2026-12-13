@@ -302,3 +302,105 @@ fn configurable_toolbar_status_and_real_history_state() {
     ready(&mut p);
     assert!(p.can_navigate(Action::Forward));
 }
+
+#[test]
+fn sidebar_visibility_is_stable_and_bookmark_drag_preserves_intervening_rows() {
+    let f = Fixture::new();
+    let original = ["one", "two", "three"].map(|name| Bookmark {
+        path: f.0.join(name),
+        label: name.into(),
+    });
+    save_bookmarks(&f.0, &original).unwrap();
+    SidebarPrefs::toggle(&f.0, true, "devices").unwrap();
+    let hidden = format!("mark:{}", uri(&original[0].path).unwrap());
+    SidebarPrefs::toggle(&f.0, false, &hidden).unwrap();
+    move_bookmark(&f.0, &original, &original[0].path, &original[2].path).unwrap();
+    let after = bookmarks(&f.0);
+    assert_eq!(
+        after.iter().map(|r| r.label.as_str()).collect::<Vec<_>>(),
+        ["two", "three", "one"]
+    );
+    assert!(move_bookmark(&f.0, &original, &original[1].path, &original[2].path).is_err());
+    assert_eq!(bookmarks(&f.0), after);
+    let prefs = SidebarPrefs::load(&f.0);
+    assert!(prefs.collapsed.contains("devices") && prefs.hidden.contains(&hidden));
+    let rows = places(
+        &f.0,
+        &after,
+        r"50 1 0:1 / /elsewhere/team\040files rw - nfs4 server:/share rw",
+    );
+    assert!(rows.iter().any(|r| r.label == "Network · team files"));
+}
+
+#[test]
+fn removed_tree_branch_discards_all_descendants() {
+    let f = Fixture::new();
+    let branch = f.0.join("parent");
+    let leaf = branch.join("nested/deep");
+    fs::create_dir_all(&leaf).unwrap();
+    let mut tree = Tree::default();
+    tree.follow(&leaf).unwrap();
+    wait(|| {
+        tree.poll().unwrap();
+        tree.rows().iter().any(|(path, _)| path == &leaf)
+    });
+    fs::remove_dir_all(&branch).unwrap();
+    wait(|| {
+        tree.poll().unwrap();
+        !tree
+            .rows()
+            .iter()
+            .any(|(path, _)| path.starts_with(&branch))
+    });
+    assert!(!tree.expanded.contains(&leaf));
+    assert!(!tree.children.contains_key(&branch));
+}
+
+#[test]
+fn trash_history_and_snapshot_are_independent_of_ordinary_folder() {
+    // Run the worker against an isolated XDG data folder without changing the
+    // process environment of parallel tests.
+    const KEY: &str = "HEXFACE_TRASH_HISTORY_FIXTURE";
+    if std::env::var_os(KEY).is_none() {
+        let f = Fixture::new();
+        let status = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "trash_history_and_snapshot_are_independent_of_ordinary_folder",
+            ])
+            .env(KEY, "1")
+            .env("XDG_DATA_HOME", &f.0)
+            .status()
+            .unwrap();
+        assert!(status.success());
+        return;
+    }
+    use hexface_thunar::integration::{restore, save, snapshot};
+    let f = Fixture::new();
+    fs::create_dir(f.0.join("child")).unwrap();
+    let mut p = pane(&f);
+    p.pick(0, false, false);
+    p.route(Route::Trash).unwrap();
+    ready(&mut p);
+    assert!(p.trash().is_some() && p.order.is_empty() && p.selection.names.is_empty());
+    assert!(!p.can_navigate(Action::Up));
+    assert!(p.duplicate().unwrap().trash().is_some());
+    p.route(Route::Go(Action::Back)).unwrap();
+    ready(&mut p);
+    assert_eq!(p.focus(), Some(0));
+    p.route(Route::Go(Action::Forward)).unwrap();
+    ready(&mut p);
+    assert!(p.trash().is_some());
+    let book = Workspace::new(Tab::single(p));
+    save(&f.0, &[(0, snapshot(&book, [800, 550], 1).unwrap())].into()).unwrap();
+    let mut saved = restore(&f.0).unwrap();
+    let page = saved[0].work.pane_mut();
+    ready(page);
+    assert!(page.trash().is_some());
+    page.route(Route::Open(f.0.clone())).unwrap();
+    ready(page);
+    assert!(page.trash().is_none());
+    page.route(Route::Go(Action::Back)).unwrap();
+    ready(page);
+    assert!(page.trash().is_some());
+}

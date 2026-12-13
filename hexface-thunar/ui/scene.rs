@@ -75,6 +75,9 @@ fn grid(
     active: bool,
     [x, y, w, h]: [u32; 4],
 ) -> usize {
+    if pane.trash().is_some() {
+        return trash::grid(out, pane, side, active, [x, y, w, h]);
+    }
     let l = &pane.layout;
     let mut y = y;
     let mut h = h;
@@ -357,6 +360,14 @@ impl View {
                     ))
                 }
             }
+            if p.trash().is_some() {
+                segments = vec![button(
+                    "trash-location",
+                    "Trash",
+                    Cmd::Nav(Action::Refresh),
+                    true,
+                )];
+            }
             let fixed = segments
                 .iter()
                 .filter(|b| matches!(b.name.as_str(), "root" | "overflow" | "crumb-next"))
@@ -470,147 +481,16 @@ impl View {
             });
             tools.extend(paging);
         }
+        if p.trash().is_some() && self.managed.is_none() {
+            tools.retain(|c| matches!(c.cmd, Cmd::Page(_)));
+        }
         strip(&mut out, [0, top + height, w, footer], tools);
         let sidebar = if self.side == 0 {
             0
         } else {
             (w / 5).clamp(95, 215).min(w / 3)
         };
-        if sidebar > 0 {
-            let tree = self.side == 2;
-            let entries = if tree { self.tree.rows() } else { vec![] };
-            let len = if tree {
-                entries.len()
-            } else {
-                self.places.len()
-                    + self
-                        .files
-                        .storage
-                        .volumes
-                        .iter()
-                        .filter(|v| v.filesystem || v.eject)
-                        .count()
-            };
-            let cap = (height.saturating_sub(32) / 32).clamp(1, 22) as usize;
-            self.side_len = cap;
-            if self.tree_focus && tree {
-                if let Some(i) = entries.iter().position(|r| r.0 == p.path) {
-                    self.side_top = i / cap * cap;
-                }
-                self.tree_focus = false;
-            }
-            if self.side_top >= len {
-                self.side_top = len.saturating_sub(1) / cap * cap
-            }
-            for i in self.side_top..(self.side_top + cap).min(len) {
-                if !tree && i >= self.places.len() {
-                    use files::storage::Action as Drive;
-                    if let Some((index, v)) = self
-                        .files
-                        .storage
-                        .volumes
-                        .iter()
-                        .enumerate()
-                        .filter(|(_, v)| v.filesystem || v.eject)
-                        .nth(i - self.places.len())
-                    {
-                        let y = top + (i - self.side_top) as u32 * 32;
-                        let width = sidebar.saturating_sub(35);
-                        let label = if v.roots.is_empty() {
-                            format!("+ {}", v.label)
-                        } else {
-                            v.label.clone()
-                        };
-                        let action = if v.filesystem {
-                            Drive::Open(index)
-                        } else {
-                            Drive::Menu(index)
-                        };
-                        row(
-                            &mut out,
-                            [0, y, width, 32],
-                            vec![button(
-                                &format!("volume-{index}"),
-                                &label,
-                                Cmd::File(Op::Storage(action)),
-                                v.roots.iter().any(|r| p.path.starts_with(r)),
-                            )],
-                        );
-                        row(
-                            &mut out,
-                            [width, y, 35, 32],
-                            vec![button(
-                                &format!("device-{index}"),
-                                "…",
-                                Cmd::File(Op::Storage(Drive::Menu(index))),
-                                false,
-                            )],
-                        )
-                    }
-                    continue;
-                }
-                let (path, label, extra) = if tree {
-                    let (path, d) = &entries[i];
-                    (
-                        path,
-                        format!("{}{}", "  ".repeat((*d).min(4)), caption(path)),
-                        Some((
-                            if self.tree.expanded.contains(path) {
-                                "−"
-                            } else {
-                                "+"
-                            },
-                            Cmd::Branch(path.clone()),
-                        )),
-                    )
-                } else {
-                    let r = &self.places[i];
-                    (
-                        &r.path,
-                        if r.online {
-                            r.label.clone()
-                        } else {
-                            format!("Offline · {}", r.label)
-                        },
-                        r.bookmark.map(|m| ("…", Cmd::Manage(m))),
-                    )
-                };
-                let y = top + (i - self.side_top) as u32 * 32;
-                let mut width = sidebar;
-                if let Some((label, c)) = extra {
-                    width = width.saturating_sub(38);
-                    row(
-                        &mut out,
-                        [width, y, 38, 32],
-                        vec![button(&format!("extra-{i}"), label, c, false)],
-                    )
-                }
-                let mut place = button(
-                    &format!("place-{i}"),
-                    &label,
-                    Cmd::Open(path.clone()),
-                    path == &p.path,
-                );
-                place.inline_icon = Some(match label.as_str() {
-                    "Home" => "user-home",
-                    "File system" => "computer",
-                    "Desktop" => "user-desktop",
-                    _ if label.starts_with("Drive") => "drive-harddisk",
-                    _ => "folder",
-                });
-                row(&mut out, [0, y, width, 32], vec![place])
-            }
-            if len > cap {
-                row(
-                    &mut out,
-                    [0, top + cap as u32 * 32, sidebar, 30],
-                    vec![
-                        button("side-prev", "↑", Cmd::SidePage(false), false),
-                        button("side-next", "↓", Cmd::SidePage(true), false),
-                    ],
-                )
-            }
-        }
+        self.sidebar_layout(&mut out, [0, top, sidebar, height]);
         let split = self.other.is_some();
         let usable = w.saturating_sub(sidebar);
         let divider = if split { usable.min(8) } else { 0 };
@@ -687,11 +567,19 @@ impl View {
                 let selected = book.active == j;
                 let mut b = button(
                     &format!("{prefix}-{j}"),
-                    &caption(&t.pane().path),
+                    &if t.pane().trash().is_some() {
+                        "Trash".into()
+                    } else {
+                        caption(&t.pane().path)
+                    },
                     Cmd::Notebook(i, j, TabAction::Select),
                     active && selected,
                 );
-                b.tip = Some(display(t.pane().path.as_os_str()));
+                b.tip = Some(if t.pane().trash().is_some() {
+                    "trash:///".into()
+                } else {
+                    display(t.pane().path.as_os_str())
+                });
                 b.toolbar = !selected;
                 row(&mut out, [tx, top, tw - close, 32], vec![b]);
                 row(

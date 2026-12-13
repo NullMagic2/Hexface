@@ -4,7 +4,7 @@
   "hextk_version": "0.5.0",
   "hextk_git_head": "01a02d4ae0ebed9f44dfbe9918bf593cb1c1e4d1",
   "desktop_name": "hex-power_management",
-  "scope": "M01–M09 cover power and locking services, X11 controls and native Wayland settings, previews and a power indicator. The full Wayland panel remains under DP07. M10 and M11 cover 12 open goals.",
+  "scope": "M01–M09 and M11 cover power services, X11 and Wayland settings, locking and bundled visuals. M10 has six open goals for keys and session coordination. DP07 tracks the full Wayland panel.",
   "baseline": [
     {
       "id": "xfce4-power-manager",
@@ -1271,42 +1271,42 @@
     },
     "hex-power_management/src/manager/saver/mod.rs": {
       "path": "hex-power_management/src/manager/saver/mod.rs",
-      "sha256": "986c059ddd8efb915d9a00bd3f8efe0b00f481e6366a6b5928c1fc173f86d7dc",
+      "sha256": "1b420a6cad5d217c70a1027ae376c4d7549256c097a8ff4146b71b5dbcd7d2f1",
       "anchors": [
         {
-          "line": 601,
+          "line": 606,
           "text": "fn execute(&mut self, caller: &str, member: &str, args: &[B]) -> io::Result<Vec<B>> {"
         },
         {
-          "line": 381,
+          "line": 386,
           "text": "fn lock(&mut self) -> io::Result<()> {"
         },
         {
-          "line": 158,
+          "line": 162,
           "text": "impl Cookies {"
         },
         {
-          "line": 719,
+          "line": 735,
           "text": "fn signal(&mut self, msg: &BusMessage) {"
         },
         {
-          "line": 488,
+          "line": 493,
           "text": "fn idle(&mut self, sample: Sample) -> io::Result<()> {"
         },
         {
-          "line": 303,
+          "line": 308,
           "text": "fn power_hold(&mut self, wanted: bool) {"
         },
         {
-          "line": 81,
+          "line": 84,
           "text": "impl Prefs {"
         },
         {
-          "line": 473,
+          "line": 478,
           "text": "fn visuals(&mut self, cycle: bool) -> io::Result<()> {"
         },
         {
-          "line": 431,
+          "line": 436,
           "text": "fn lock_state(&self) -> &'static str {"
         }
       ]
@@ -1323,14 +1323,14 @@
     },
     "hex-power_management/test_saver.py": {
       "path": "hex-power_management/test_saver.py",
-      "sha256": "494e01eba75c7cbee27dac4af4bd779db2165542ea04f41fe4c235242129bb98",
+      "sha256": "76f2fadee414a678ea1d0b3cf8e5229da0851cb0d77584201b29f61209c56cb6",
       "anchors": [
         {
           "line": 43,
           "text": "def contracts(buses,bus):"
         },
         {
-          "line": 145,
+          "line": 197,
           "text": "def delegation(buses,bus):"
         },
         {
@@ -1338,11 +1338,11 @@
           "text": "def cookies_and_presentation(buses,bus):"
         },
         {
-          "line": 195,
+          "line": 247,
           "text": "def countdown(buses,bus,wayland):"
         },
         {
-          "line": 174,
+          "line": 226,
           "text": "def rotation(bus,daemon,expected):"
         },
         {
@@ -1352,12 +1352,20 @@
         {
           "line": 94,
           "text": "def pixels(buses,wayland):"
+        },
+        {
+          "line": 161,
+          "text": "def bundled(buses,bus,wayland):"
+        },
+        {
+          "line": 145,
+          "text": "def sample_pictures(folder):"
         }
       ]
     },
     "hex-power_management/src/manager/saver/surface.rs": {
       "path": "hex-power_management/src/manager/saver/surface.rs",
-      "sha256": "ea60252ec126646730cd15f97b9ad414de0d6d10b1ff308a46f34b3561056d11",
+      "sha256": "f834b35cb87464a8d77d80432d67b8bc5d71a5a99496ff9accd6289743945e09",
       "anchors": [
         {
           "line": 225,
@@ -1369,7 +1377,7 @@
         },
         {
           "line": 351,
-          "text": "pub(super) fn squares(id: u32) -> io::Result<()> {"
+          "text": "pub(super) fn play(id: u32, name: &str) -> io::Result<()> {"
         },
         {
           "line": 343,
@@ -1379,67 +1387,83 @@
     },
     "hex-power_management/src/manager/saver/themes.rs": {
       "path": "hex-power_management/src/manager/saver/themes.rs",
-      "sha256": "0216884092dbec2628e15ed3c9638d7bd363cab3f9dc4312dfcda1985a1cca62",
+      "sha256": "a7fba4164597ec591e9383c88dc974aa4926454f162715f252dcaa916ca913f9",
       "anchors": [
         {
           "line": 118,
           "text": "fn resolve(name: &str, extra: &str, wayland: bool) -> Option<Theme> {"
         },
         {
-          "line": 217,
+          "line": 225,
           "text": "pub fn sync("
         },
         {
-          "line": 295,
+          "line": 303,
           "text": "fn missing_and_untrusted_theme_fall_back() {"
         },
         {
           "line": 141,
-          "text": "fn launch(target: Target, theme: &Theme) -> io::Result<Self> {"
+          "text": "fn launch(target: Target, theme: &Theme, options: &visual::Options) -> io::Result<Self> {"
         },
         {
-          "line": 188,
+          "line": 196,
           "text": "impl Drop for Job {"
         },
         {
-          "line": 348,
+          "line": 360,
           "text": "pub fn preview(name: &str) -> io::Result<()> {"
         },
         {
-          "line": 326,
+          "line": 334,
           "text": "pub fn catalog() -> Vec<String> {"
         }
       ]
     },
     "hex-power_management/src/manager/saver/lock/mod.rs": {
       "path": "hex-power_management/src/manager/saver/lock/mod.rs",
-      "sha256": "68ee4350d0bc9cc2a7a1cd361f807b20509b92effbdba2cf6cffbda1ea5dc952",
+      "sha256": "4fef4650ed1ece88a2aa02aa009e76535e76550e8df1b1b6c8fa08d0bb110916",
       "anchors": [
         {
-          "line": 308,
+          "line": 446,
           "text": "impl Worker {"
         },
         {
-          "line": 360,
+          "line": 507,
           "text": "fn worker_receipts() -> io::Result<()> {"
         },
         {
-          "line": 388,
+          "line": 536,
           "text": "fn prompt_feedback_and_timeout() -> io::Result<()> {"
         },
         {
-          "line": 156,
+          "line": 207,
           "text": "fn tick(&mut self, dirty: &mut bool) -> bool {"
         },
         {
-          "line": 422,
+          "line": 570,
           "text": "fn cancel_deny_retry() -> io::Result<()> {"
+        },
+        {
+          "line": 594,
+          "text": "fn sequential_prompts_and_cancellation() -> io::Result<()> {"
+        },
+        {
+          "line": 274,
+          "text": "fn clock("
+        },
+        {
+          "line": 467,
+          "text": "pub fn show_status(&self, summary: &str) {"
+        },
+        {
+          "line": 649,
+          "text": "fn local_clock_and_private_status() -> io::Result<()> {"
         }
       ]
     },
     "hex-power_management/src/manager/saver/lock/x.rs": {
       "path": "hex-power_management/src/manager/saver/lock/x.rs",
-      "sha256": "7399143354e551e6409e3d3bb43156f531297b3e785a1c2478885d33fc05c46f",
+      "sha256": "f5fb3032d492ed9b505160a49cd22d30c04b7cbd416352e8ef52a33d44202bd9",
       "anchors": [
         {
           "line": 74,
@@ -1454,7 +1478,7 @@
           "text": "pub fn recover(&mut self) -> io::Result<()> {"
         },
         {
-          "line": 268,
+          "line": 269,
           "text": "fn private_x11_lock() -> io::Result<()> {"
         },
         {
@@ -1465,26 +1489,26 @@
     },
     "hex-power_management/src/manager/saver/lock/wayland.rs": {
       "path": "hex-power_management/src/manager/saver/lock/wayland.rs",
-      "sha256": "6471aacf93eed4a94fdad9d11bcdebf84de2604460930eef25279f825c917645",
+      "sha256": "8999ea3f6347ca7d3c03ed66eacefa4d2b0e12df6646be9c3121f849a5a735e0",
       "anchors": [
         {
           "line": 72,
           "text": "fn connect(socket: UnixStream) -> io::Result<Self> {"
         },
         {
-          "line": 350,
+          "line": 355,
           "text": "pub fn ready(&self) -> bool {"
         },
         {
-          "line": 359,
+          "line": 364,
           "text": "pub fn draw(&mut self, p: &mut Prompt) -> io::Result<()> {"
         },
         {
-          "line": 486,
+          "line": 491,
           "text": "fn refusal_pending_and_disconnect() -> io::Result<()> {"
         },
         {
-          "line": 426,
+          "line": 431,
           "text": "fn private_wayland_lock() -> io::Result<()> {"
         },
         {
@@ -1499,128 +1523,152 @@
     },
     "hex-power_management/src/manager/saver/lock/prompt.rs": {
       "path": "hex-power_management/src/manager/saver/lock/prompt.rs",
-      "sha256": "cedf1901c3ee80c730d7fd254e3a6ae4cabb06d7deddf7ed4f169a2b89554589",
+      "sha256": "2150c28b3fd7f4782b4a599e5f0b8126164ecbe5b2cc87784f9d6385cc91bf2f",
       "anchors": [
         {
-          "line": 51,
+          "line": 61,
           "text": "pub fn render(&mut self, width: u32, height: u32, scale: u32) -> io::Result<Canvas> {"
         },
         {
-          "line": 109,
-          "text": "for (row, line) in KEYS.iter().enumerate() {"
+          "line": 149,
+          "text": "for &(row, col, syms) in &self.keys {"
         }
       ]
     },
     "hex-power_management/src/manager/saver/lock/auth.rs": {
       "path": "hex-power_management/src/manager/saver/lock/auth.rs",
-      "sha256": "f61392e3570a964afd186b038e3fe553abd32b6238e12c946d7c1732f1ea2cb9",
+      "sha256": "dd9ba0c34cb1347b6e8d621d131121b802e23f02aa60ea8f251b7a2ca9dddb3d",
       "anchors": [
         {
-          "line": 210,
-          "text": "fn verify(dir: &CStr, password: &CStr) -> io::Result<bool> {"
+          "line": 246,
+          "text": "fn verify(dir: &CStr, answers: &mut Answers<'_>) -> io::Result<bool> {"
         },
         {
-          "line": 279,
+          "line": 309,
           "text": "impl Attempt {"
         },
         {
-          "line": 336,
+          "line": 407,
           "text": "fn private_pam_account_and_authentication() {"
         },
         {
-          "line": 363,
+          "line": 441,
           "text": "fn helper_requires_both_reply_and_exit() {"
         },
         {
-          "line": 160,
+          "line": 195,
           "text": "unsafe extern \"C\" fn converse("
+        },
+        {
+          "line": 355,
+          "text": "pub fn result(&mut self) -> Option<bool> {"
+        },
+        {
+          "line": 463,
+          "text": "fn separate_conversation_answers() {"
         }
       ]
     },
     "hex-power_management/src/manager/saver/lock/keyboard.rs": {
       "path": "hex-power_management/src/manager/saver/lock/keyboard.rs",
-      "sha256": "6c2dff90791fad8bce6888e4e2f4f951edc774cac167228a76ca35619fbb04dc",
+      "sha256": "92c60a67bb8e0a2c4776b4611993231a479752f4353eecedce9a2088902006af",
       "anchors": [
         {
           "line": 129,
           "text": "pub fn modifiers(&mut self, down: u32, latched: u32, locked: u32, group: u32) -> Event {"
+        },
+        {
+          "line": 266,
+          "text": "fn keys(&self, down: u32, latched: u32, locked: u32, group: u32) -> Keys {"
+        },
+        {
+          "line": 234,
+          "text": "pub fn feed(&mut self, mut sym: u32) -> Option<char> {"
+        },
+        {
+          "line": 294,
+          "text": "fn regional_keys_and_composition() -> io::Result<()> {"
         }
       ]
     },
     "hex-power_management/src/manager/saver/lock/policy.rs": {
       "path": "hex-power_management/src/manager/saver/lock/policy.rs",
-      "sha256": "c444ada94a194604a8f1f7a9dcc8c60d8e05e0bba9835da80ae1e97df8c14ae7",
+      "sha256": "732c7d5cd38e8e11e32710b0cf75cca918bfcd4ed7690042cdaf9df2ded042e3",
       "anchors": [
         {
-          "line": 31,
+          "line": 32,
           "text": "fn read(elapsed: Duration) -> io::Result<Options> {"
         },
         {
-          "line": 72,
+          "line": 74,
           "text": "pub(super) fn perform(logout: bool, elapsed: Duration) -> io::Result<()> {"
         },
         {
-          "line": 118,
+          "line": 130,
           "text": "fn accessibility_changes() {"
+        },
+        {
+          "line": 100,
+          "text": "fn apply(p: &mut Prompt, o: Options) -> bool {"
         }
       ]
     },
     "hex-power_management/ui/settings.rs": {
       "path": "hex-power_management/ui/settings.rs",
-      "sha256": "b8f529a12871245cc2c392d92430043b0947df02fde16c6dc4b1a3d118928a18",
+      "sha256": "dc3390717cf71f8fcb2234c1f10176b5c2755793566275a0c995d76abb263cda",
       "anchors": [
         {
-          "line": 218,
+          "line": 231,
           "text": "fn power(self: &Rc<Self>, root: &WidgetBox, data: &Snapshot) -> Result<()> {"
         },
         {
-          "line": 390,
+          "line": 406,
           "text": "fn tick(self: &Rc<Self>) -> Result<()> {"
         },
         {
-          "line": 253,
+          "line": 266,
           "text": "fn screensaver(self: &Rc<Self>, root: &WidgetBox, data: &Snapshot) -> Result<()> {"
         },
         {
-          "line": 316,
+          "line": 329,
           "text": "fn start_preview(&self, image: &Image, name: &str) -> Result<()> {"
         },
         {
-          "line": 476,
+          "line": 492,
           "text": "pub(super) fn open(app: &Rc<App>, saver: bool, device: Option<String>) -> Result<()> {"
         },
         {
-          "line": 528,
+          "line": 544,
           "text": "pub(super) fn power_fields("
         },
         {
-          "line": 691,
+          "line": 707,
           "text": "pub(super) fn saver_fields("
         }
       ]
     },
     "hex-power_management/src/manager/preferences.rs": {
       "path": "hex-power_management/src/manager/preferences.rs",
-      "sha256": "f855759d0cc47bfec293f2f7fa7ff8aa0fb911ad5d8859793a1b4e6af7ac1caf",
+      "sha256": "449888305466803f81cd569392add67d6b37310568eb87ce35e6709c7cf7e757",
       "anchors": [
         {
           "line": 185,
           "text": "pub fn sleep_choices(&self) -> Vec<(u32, &'static str)> {"
         },
         {
-          "line": 476,
+          "line": 500,
           "text": "fn capability_filter() {"
         },
         {
-          "line": 243,
+          "line": 248,
           "text": "fn plan(&self, key: &str, value: Option<V>) -> io::Result<BTreeMap<String, Option<V>>> {"
         },
         {
-          "line": 298,
+          "line": 310,
           "text": "pub fn change(&self, address: &str, key: &str, value: Option<V>) -> io::Result<()> {"
         },
         {
-          "line": 486,
+          "line": 510,
           "text": "fn timer_dependencies_and_locks() {"
         },
         {
@@ -1628,26 +1676,38 @@
           "text": "pub fn label(&self, style: u32, vertical: bool) -> String {"
         },
         {
-          "line": 508,
+          "line": 532,
           "text": "fn horizontal_and_vertical_labels() {"
         },
         {
-          "line": 415,
+          "line": 427,
           "text": "if let Action::Profile(ref before, battery, ref name) = action {"
         }
       ]
     },
     "hex-power_management/test_preferences.py": {
       "path": "hex-power_management/test_preferences.py",
-      "sha256": "388ba84221d06d4b5ad45a870ded9114620589839a7db0c1ed97c8e406e47827",
+      "sha256": "79e32ba9b4ac69e691b3dad7ffe92b1440c4faab7f2399379b1e4b11fe6c27ae",
       "anchors": [
         {
           "line": 38,
           "text": "def preferences(b,bus,f):"
         },
         {
-          "line": 89,
+          "line": 109,
           "text": "def panel(b,bus,f,level):"
+        },
+        {
+          "line": 79,
+          "text": "click(b,path,\"apply-count\")"
+        },
+        {
+          "line": 101,
+          "text": "for name in (\"hexface-floaters\",\"hexface-slideshow\"):"
+        },
+        {
+          "line": 104,
+          "text": "if name==\"hexface-slideshow\":"
         }
       ]
     },
@@ -1868,14 +1928,14 @@
     },
     "hex-power_management/ui/wayland.rs": {
       "path": "hex-power_management/ui/wayland.rs",
-      "sha256": "3400e2184dfb5893ebecdc3e4087d9da06b8e2922d87543d1217d3208b512687",
+      "sha256": "eb1fa709d142ba7ab683a829bb8883e74a3bdc4f642e6dc9f8f2c6ebc392ad16",
       "anchors": [
         {
-          "line": 330,
+          "line": 348,
           "text": "fn settings(&self, [w, h]: [u32; 2], saver: bool) -> Result<View> {"
         },
         {
-          "line": 319,
+          "line": 337,
           "text": "fn check_device(&mut self) {"
         },
         {
@@ -1883,34 +1943,34 @@
           "text": "fn receive(&self) -> Option<(Option<String>, String)> {"
         },
         {
-          "line": 555,
+          "line": 591,
           "text": "if self.page == \"Themes\" {"
         },
         {
-          "line": 386,
-          "text": "if let Some(time) = self.preview {"
+          "line": 1202,
+          "text": "if let (Some([x, y, w, h]), Some(visual)) = (view.preview_area, &mut self.state.preview) {"
         },
         {
-          "line": 626,
+          "line": 666,
           "text": "fn badge(&self, [w, h]: [u32; 2]) -> View {"
         },
         {
-          "line": 808,
+          "line": 848,
           "text": "fn output(&mut self, c: &mut Display) -> Result<()> {"
         },
         {
-          "line": 676,
+          "line": 716,
           "text": "fn menu(&self, [w, h]: [u32; 2]) -> View {"
         },
         {
-          "line": 947,
+          "line": 998,
           "text": "fn input(&mut self, c: &mut Display, e: Input) -> Result<()> {"
         }
       ]
     },
     "hex-power_management/test_wayland_ui.py": {
       "path": "hex-power_management/test_wayland_ui.py",
-      "sha256": "fa3b015f38370e7d5430b6186fd831a40edcf304852108f88c4acd0aa7e3fe00",
+      "sha256": "2b4c16ddb9706304190f366dd647591132f9d52811795546fe8f4d0843bc8764",
       "anchors": [
         {
           "line": 77,
@@ -1921,7 +1981,7 @@
           "text": "f.devices[f.other]=battery(75)"
         },
         {
-          "line": 121,
+          "line": 144,
           "text": "click(\"more-/lock/sleep-activation\")"
         },
         {
@@ -1929,12 +1989,50 @@
           "text": "assert frame()!=first"
         },
         {
-          "line": 159,
+          "line": 182,
           "text": "wait(lambda:read(path).get(\"controls\")=={})"
         },
         {
-          "line": 140,
+          "line": 163,
           "text": "click(\"profile-power-saver\",(0,0))"
+        },
+        {
+          "line": 118,
+          "text": "count=\"/screensavers/floaters/count\""
+        },
+        {
+          "line": 135,
+          "text": "click(\"preview-hexface-floaters\")"
+        }
+      ]
+    },
+    "hex-power_management/src/manager/saver/visual.rs": {
+      "path": "hex-power_management/src/manager/saver/visual.rs",
+      "sha256": "1fe6151b44722fff7f50a548a7f7c196998213949639ff03b85f600141865de0",
+      "anchors": [
+        {
+          "line": 36,
+          "text": "pub fn valid(key: &str, value: &V) -> bool {"
+        },
+        {
+          "line": 408,
+          "text": "fn independent_options_and_bounds() {"
+        },
+        {
+          "line": 326,
+          "text": "pub fn frame(&self, w: u32, h: u32) -> io::Result<Vec<u32>> {"
+        },
+        {
+          "line": 175,
+          "text": "fn new(path: PathBuf, slides: bool, shuffle: bool) -> io::Result<Self> {"
+        },
+        {
+          "line": 305,
+          "text": "pub fn advance(&mut self) -> u64 {"
+        },
+        {
+          "line": 371,
+          "text": "fn blit(pixels: &mut [u32], stride: u32, image: &ImagePixels, [x, y, w, h]: [u32; 4], fill: bool) {"
         }
       ]
     }
@@ -5038,7 +5136,7 @@
       ],
       "contract_kind": "hextk-extension",
       "verification": "scoped-passed",
-      "comment": "Pop Squares animates inside the settings window. External engines have no embedded preview and are never launched here.",
+      "comment": "All three bundled themes animate inside Wayland settings. External engines have no embedded preview.",
       "source_refs": [
         {
           "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/xfce4-screensaver-preferences.c",
@@ -5414,17 +5512,17 @@
       "trigger": "The configured PAM service sends multiple prompts, information or an error during one authentication attempt.",
       "expected": "Present each prompt in order, respect echo policy and return a separate response for each question.",
       "edge_cases": "Keep the session locked on timeout, cancellation, unsupported messages and worker failure. Discard stale answers.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P0",
-      "rust_plan": "Exchange typed messages with the authentication worker. Clear sensitive buffers between prompts and require final PAM success.",
+      "rust_plan": "The worker exchanges bounded messages with the prompt and checks the account before confirming success. Each question gets a fresh response.",
       "acceptance": "Use synthetic prompts for a password and second factor. Cancel at each step, retry and verify no secret is logged or reused.",
       "depends_on": [
         "PM35",
         "PM36"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Support successive PAM prompts, including a second factor, while keeping the screen locked until success.",
+      "verification": "scoped-passed",
+      "comment": "PAM questions appear in sequence. Each answer follows its echo policy. Cancellation and failed checks keep the lock active.",
       "source_refs": [
         {
           "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-auth-pam.c",
@@ -5435,9 +5533,39 @@
         {
           "file": "hex-power_management/src/manager/saver/lock/auth.rs",
           "anchor": 4
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/lock/auth.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/lock/mod.rs",
+          "anchor": 3
         }
       ],
-      "test_refs": []
+      "test_refs": [
+        {
+          "file": "hex-power_management/src/manager/saver/lock/auth.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/lock/mod.rs",
+          "anchor": 5
+        }
+      ],
+      "validation": {
+        "scope": "Private Xvfb and Sway sessions with temporary settings, synthetic PAM conversations and image fixtures. No live user credentials or system PAM changes.",
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "python3 -B hex-power_management/test_lock.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\"",
+          "/usr/bin/python3 -B hex-power_management/test_preferences.py target/debug",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B hex-power_management/test_wayland_ui.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B hex-power_management/test_saver.py target/debug --wayland",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- cargo test --offline --locked -p hex-power_management --lib private_compositor -- --ignored"
+        ]
+      }
     },
     {
       "id": "PM62",
@@ -5446,16 +5574,16 @@
       "trigger": "Open the on-screen keyboard and switch keyboard layouts or modifiers at the lock prompt.",
       "expected": "Display key labels and enter characters matching the active keyboard layout.",
       "edge_cases": "Handle dead keys, AltGr, Caps Lock and a missing keymap. Preserve masking and clear composition on cancellation.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P1",
-      "rust_plan": "Replace fixed key labels with symbols from the active keymap. Route on-screen and physical keys through the same composition path.",
+      "rust_plan": "Read labels from the active keymap and use the same composition state for physical and virtual keys. Clear composition on layout changes and cancellation.",
       "acceptance": "Compare synthetic input under US and Brazilian Portuguese layouts, switch mid-prompt and verify accented characters and Shift.",
       "depends_on": [
         "PM36"
       ],
       "contract_kind": "hextk-extension",
-      "verification": "not-run",
-      "comment": "Make the on-screen keyboard follow the active layout and modifiers, including non-US characters.",
+      "verification": "scoped-passed",
+      "comment": "The on-screen keyboard follows the current XKB layout, Shift, AltGr and Caps Lock. Both input paths share dead keys.",
       "source_refs": [
         {
           "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-lock-plug.c",
@@ -5470,9 +5598,35 @@
         {
           "file": "hex-power_management/src/manager/saver/lock/keyboard.rs",
           "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/lock/keyboard.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/lock/keyboard.rs",
+          "anchor": 2
         }
       ],
-      "test_refs": []
+      "test_refs": [
+        {
+          "file": "hex-power_management/src/manager/saver/lock/keyboard.rs",
+          "anchor": 3
+        }
+      ],
+      "validation": {
+        "scope": "Private Xvfb and Sway sessions with temporary settings, synthetic PAM conversations and image fixtures. No live user credentials or system PAM changes.",
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "python3 -B hex-power_management/test_lock.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\"",
+          "/usr/bin/python3 -B hex-power_management/test_preferences.py target/debug",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B hex-power_management/test_wayland_ui.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B hex-power_management/test_saver.py target/debug --wayland",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- cargo test --offline --locked -p hex-power_management --lib private_compositor -- --ignored"
+        ]
+      }
     },
     {
       "id": "PM63",
@@ -5481,17 +5635,17 @@
       "trigger": "Show the lock prompt, cross a minute boundary or receive a permitted status update.",
       "expected": "Display local date and time with an optional policy-controlled status line.",
       "edge_cases": "Suppress private content when disabled. Handle long translated strings, timezone changes and small displays.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P2",
-      "rust_plan": "Format the clock using session locale and time settings. Render bounded status text separately from authentication messages.",
+      "rust_plan": "Use the session locale and time zone. Show a bounded summary on a separate line only when policy allows it. Exclude message bodies.",
       "acceptance": "Exercise two locales, a date rollover, hidden status and a long message at 150% scale. Check the entry stays visible.",
       "depends_on": [
         "PM34",
         "PM36"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Show the local date and time and respect privacy settings for lock-screen status text.",
+      "verification": "scoped-passed",
+      "comment": "Local date and time stay visible. Optional status summaries expire after 20 seconds and are hidden by default.",
       "source_refs": [
         {
           "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-lock-plug.c",
@@ -5506,9 +5660,43 @@
         {
           "file": "hex-power_management/src/manager/saver/lock/prompt.rs",
           "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/lock/mod.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/lock/mod.rs",
+          "anchor": 7
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/lock/policy.rs",
+          "anchor": 3
         }
       ],
-      "test_refs": []
+      "test_refs": [
+        {
+          "file": "hex-power_management/src/manager/saver/lock/mod.rs",
+          "anchor": 8
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/lock/policy.rs",
+          "anchor": 2
+        }
+      ],
+      "validation": {
+        "scope": "Private Xvfb and Sway sessions with temporary settings, synthetic PAM conversations and image fixtures. No live user credentials or system PAM changes.",
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "python3 -B hex-power_management/test_lock.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\"",
+          "/usr/bin/python3 -B hex-power_management/test_preferences.py target/debug",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B hex-power_management/test_wayland_ui.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B hex-power_management/test_saver.py target/debug --wayland",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- cargo test --offline --locked -p hex-power_management --lib private_compositor -- --ignored"
+        ]
+      }
     },
     {
       "id": "PM64",
@@ -5517,9 +5705,9 @@
       "trigger": "Select a configurable screensaver and open its options.",
       "expected": "Edit, preview, save and reset supported options independently for each theme on X11 and Wayland.",
       "edge_cases": "Preserve unknown options, reject invalid values and disable editing for unavailable or locked themes.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P1",
-      "rust_plan": "Describe options as typed settings and pass validated values to the preview and saver. Keep configuration separate from executable commands.",
+      "rust_plan": "Validate paths, numeric bounds and switches before saving to Xfconf. Honor administrator locks and reset individual keys without touching other options.",
       "acceptance": "Change settings for two themes, cancel an edit, reopen, reset one theme and compare its preview with the running saver.",
       "depends_on": [
         "PM29",
@@ -5527,8 +5715,8 @@
         "PM52"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Add a theme options editor. Keep preview and playback settings consistent across sessions.",
+      "verification": "scoped-passed",
+      "comment": "Floaters and Slideshow have separate settings on both backends. Preview and playback use the same saved values.",
       "source_refs": [
         {
           "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/xfce4-screensaver-preferences.c",
@@ -5543,9 +5731,51 @@
         {
           "file": "hex-power_management/ui/settings.rs",
           "anchor": 3
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/visual.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/ui/settings.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hex-power_management/src/manager/preferences.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hex-power_management/ui/wayland.rs",
+          "anchor": 4
         }
       ],
-      "test_refs": []
+      "test_refs": [
+        {
+          "file": "hex-power_management/src/manager/saver/visual.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hex-power_management/test_wayland_ui.py",
+          "anchor": 6
+        },
+        {
+          "file": "hex-power_management/test_preferences.py",
+          "anchor": 2
+        }
+      ],
+      "validation": {
+        "scope": "Private Xvfb and Sway sessions with temporary settings, synthetic PAM conversations and image fixtures. No live user credentials or system PAM changes.",
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "python3 -B hex-power_management/test_lock.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\"",
+          "/usr/bin/python3 -B hex-power_management/test_preferences.py target/debug",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B hex-power_management/test_wayland_ui.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B hex-power_management/test_saver.py target/debug --wayland",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- cargo test --offline --locked -p hex-power_management --lib private_compositor -- --ignored"
+        ]
+      }
     },
     {
       "id": "PM65",
@@ -5554,9 +5784,9 @@
       "trigger": "Choose Floaters in the theme list or reach it during a cycle.",
       "expected": "Animate the selected image with configurable motion and object count in preview and playback.",
       "edge_cases": "Bound object count and memory, handle missing images and stop drawing when the surface closes.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P2",
-      "rust_plan": "Register a built-in Rust renderer for Floaters. Use timed frames and share scaling and lifecycle handling across both display backends.",
+      "rust_plan": "Use a shared timed renderer for preview and playback. Load the image off the display thread and release the job when its surface closes.",
       "acceptance": "Run preview and playback without an external saver binary. Change count, resize and switch themes on both backends.",
       "depends_on": [
         "PM29",
@@ -5564,8 +5794,8 @@
         "PM64"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Bundle Floaters as a native theme with configurable motion and object count.",
+      "verification": "scoped-passed",
+      "comment": "Floaters animates up to 32 copies of an image at the chosen speed. A missing image falls back to colored hexagons.",
       "source_refs": [
         {
           "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/savers/floaters.c",
@@ -5576,9 +5806,43 @@
         {
           "file": "hex-power_management/src/manager/saver/themes.rs",
           "anchor": 6
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/visual.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/surface.rs",
+          "anchor": 2
         }
       ],
-      "test_refs": []
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_saver.py",
+          "anchor": 7
+        },
+        {
+          "file": "hex-power_management/test_wayland_ui.py",
+          "anchor": 7
+        },
+        {
+          "file": "hex-power_management/test_preferences.py",
+          "anchor": 3
+        }
+      ],
+      "validation": {
+        "scope": "Private Xvfb and Sway sessions with temporary settings, synthetic PAM conversations and image fixtures. No live user credentials or system PAM changes.",
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "python3 -B hex-power_management/test_lock.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\"",
+          "/usr/bin/python3 -B hex-power_management/test_preferences.py target/debug",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B hex-power_management/test_wayland_ui.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B hex-power_management/test_saver.py target/debug --wayland",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- cargo test --offline --locked -p hex-power_management --lib private_compositor -- --ignored"
+        ]
+      }
     },
     {
       "id": "PM66",
@@ -5587,9 +5851,9 @@
       "trigger": "Choose a picture folder and start Personal Slideshow.",
       "expected": "Cycle through supported images with the selected order, interval and scaling in preview and playback.",
       "edge_cases": "Skip unreadable or oversized images. Handle empty or removed folders safely and cancel stale loads on theme change.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P2",
-      "rust_plan": "Add a built-in Rust slideshow with bounded background decoding and aspect-aware rendering on X11 and Wayland.",
+      "rust_plan": "Load images on a bounded worker, skip unusable files and cancel stale loads. Apply the saved interval and fit or crop to the output.",
       "acceptance": "Mix portrait, landscape and corrupt files. Remove the folder mid-cycle and switch themes during decode. Verify safe fallback and cleanup.",
       "depends_on": [
         "PM29",
@@ -5597,8 +5861,8 @@
         "PM64"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Bundle Personal Slideshow with folder, timing and scaling options. Skip damaged images safely.",
+      "verification": "scoped-passed",
+      "comment": "Personal Slideshow cycles PNG and JPEG images in order or shuffled. Empty and missing folders leave a blank surface.",
       "source_refs": [
         {
           "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/savers/gste-slideshow.c",
@@ -5613,9 +5877,47 @@
         {
           "file": "hex-power_management/src/manager/saver/themes.rs",
           "anchor": 6
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/visual.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/visual.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/visual.rs",
+          "anchor": 5
         }
       ],
-      "test_refs": []
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_saver.py",
+          "anchor": 7
+        },
+        {
+          "file": "hex-power_management/test_saver.py",
+          "anchor": 8
+        },
+        {
+          "file": "hex-power_management/test_preferences.py",
+          "anchor": 4
+        }
+      ],
+      "validation": {
+        "scope": "Private Xvfb and Sway sessions with temporary settings, synthetic PAM conversations and image fixtures. No live user credentials or system PAM changes.",
+        "commands": [
+          "python3 -B tools/build_hexface.py",
+          "cargo test --offline --locked -p hex-power_management",
+          "python3 -B hex-power_management/test_lock.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\"",
+          "/usr/bin/python3 -B hex-power_management/test_preferences.py target/debug",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B hex-power_management/test_wayland_ui.py target/debug",
+          "/usr/bin/python3 -B hex-power_management/test_saver.py target/debug",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B hex-power_management/test_saver.py target/debug --wayland",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- cargo test --offline --locked -p hex-power_management --lib private_compositor -- --ignored"
+        ]
+      }
     }
   ],
   "implementation_scoring": {
@@ -5645,11 +5947,11 @@
   "presentation": {
     "title": "hex-power_management milestone report",
     "browser_title": "hex-power_management · U06 milestones",
-    "subtitle": "Start M10 with PM55 for Wayland brightness keys. Filter by Gap to see the 12 open goals across M10 and M11.",
+    "subtitle": "Start M10 with PM55 for Wayland brightness keys. Filter by Gap to see all six remaining goals.",
     "summary_heading": "Implementation by milestone",
     "section_label": "Milestone",
     "search_placeholder": "Try PM49, Wayland, logind, PAM, Floaters…",
-    "scoring_note": "54 of 66 goals implemented. M01–M09 are complete within their recorded scope. Tests earn no credit.",
+    "scoring_note": "60 of 66 goals implemented. M01–M09 and M11 are complete within their recorded scope. Tests earn no credit.",
     "focus_cards": [
       {
         "area": "M09 · Native Wayland settings and panel",
@@ -5661,7 +5963,7 @@
       },
       {
         "area": "M11 · Lock prompts and bundled screensavers",
-        "description": "Handle multi-step authentication and keyboard layouts. Add theme options, Floaters and Personal Slideshow."
+        "description": "Review multi-step prompts, layout-aware input, privacy controls and the two new bundled themes."
       }
     ]
   },
@@ -5669,7 +5971,7 @@
     "Implementation order": [
       "M09 provides the Wayland power slot. DP07 still owns the general panel, task list, workspace controls, tray and work area reservations.",
       "Coordinate PM55–PM56 with the Wayland compositor and PM58 with DP10. PM57 and PM59 can start independently. PM60 builds on PM59.",
-      "Work on PM61–PM63 independently of the panel. Implement PM64 after PM52, then build Floaters and Personal Slideshow in either order."
+      "M11 shares preview and playback settings. Qualify the local authentication stack in a disposable session before deployment."
     ],
     "Shared settings and services": [
       "The library reads 42 power and 19 saver settings defined by the original headers. Compare lock preferences without changing either channel.",
@@ -5686,10 +5988,10 @@
   },
   "validation_summary": {
     "date": "2026-12-13",
-    "scope": "PM01–PM54 have scoped checks. M09 used private Sway and Xvfb, simulated devices and virtual input. PM55–PM66 remain open. Physical sleep, real credentials and hardware need qualification.",
+    "scope": "PM01–PM54 and PM61–PM66 have scoped checks. PM55–PM60 remain open. Checks used private displays, synthetic prompts and simulated power devices. Real credentials, sleep and hardware still need qualification.",
     "testing_counts": false,
     "implementation_credit_from_validation": 0,
-    "passed_scenarios": 54,
+    "passed_scenarios": 60,
     "failed_scenarios": 0,
     "suites": {},
     "checks": [
@@ -5707,7 +6009,10 @@
       "Interrupted idle deadlines with activity, inhibitors and an AC disconnect. Blocked unconfirmed locks and duplicate sleep.",
       "Simulated logind wake with new outputs and verified independent roles, incomplete upgrade fallback and provider rollback.",
       "Checked AC and battery preferences, lock policy, device links, removal, UPower restart and animated preview pixels without DISPLAY.",
-      "Verified one managed power slot, fractional output moves, popup dismissal, unplug, brightness, profiles, presentation, inhibitors and device activation."
+      "Verified one managed power slot, fractional output moves, popup dismissal, unplug, brightness, profiles, presentation, inhibitors and device activation.",
+      "Checked successive prompts, cancellation, US and Brazilian layouts, date rollover and status privacy with synthetic input.",
+      "Verified theme settings, reset and animated pixels on X11 and Wayland. Damaged images and folder removal left the saver running.",
+      "The X11 panel check passed with drawing warnings during teardown."
     ]
   }
 }

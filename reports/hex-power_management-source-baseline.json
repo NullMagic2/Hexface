@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "review_date": "2026-12-12",
+  "review_date": "2026-12-13",
   "component": "hex-power_management",
   "overview_id": "U06",
   "baseline": [
@@ -121,11 +121,11 @@
   },
   "implementation_credit_from_source_acquisition_or_testing": 0,
   "current_implementation": {
-    "implemented": 48,
+    "implemented": 66,
     "partial": 0,
     "gap": 0,
-    "implementation_percent": 100.0,
-    "source_commit": "a5de13466e2a272f9a692aad7b08c01599b8ce8f"
+    "implementation_percent": 100,
+    "source_commit": "4af6acc1ef014ab4719539a4b1c2cd573330127b"
   },
   "files": [
     {

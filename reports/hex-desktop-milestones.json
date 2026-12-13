@@ -5804,7 +5804,7 @@
     },
     "hex-desktop/wayland_scene.rs": {
       "path": "hex-desktop/wayland_scene.rs",
-      "sha256": "c5c19683a8a9efdab8fc783ca3356598a2e8ceab917f6936d2e5e10a8cc5fc72",
+      "sha256": "764cbbbbf25048d336c7842e276f929c31e9e7bc27fe0d0822aa28537b185432",
       "anchors": [
         {
           "text": "pub struct Painter",
@@ -5978,7 +5978,7 @@
     },
     "hex-desktop/wayland_session.rs": {
       "path": "hex-desktop/wayland_session.rs",
-      "sha256": "3f744d60b1a1ee1391da419394cc3bdbfc6f3e1a2b18e3f1e379a390a1cd7908",
+      "sha256": "47937643bd24018d40e13a54834d91ca6724222815404057189b708ff4a5beb5",
       "anchors": [
         {
           "text": "pub fn login(",
@@ -6016,7 +6016,7 @@
     },
     "apps/hexface/tests/fixtures/wayland_login.py": {
       "path": "apps/hexface/tests/fixtures/wayland_login.py",
-      "sha256": "13b1456857ff5451b05e220333b6b669b9f9d6ea1a123adebee4a49c5dee0db3",
+      "sha256": "46e1864a4b961fe85a9388780277ea279b3168a45f0c4fbace4a267d859362c2",
       "anchors": [
         {
           "text": "def main(",

@@ -56,7 +56,6 @@ const THEME_REFRESH: Duration = Duration::from_secs(2);
 const SERVER_TIME_PROPERTY: &[u8] = b"_HEXFACE_WM_SERVER_TIME";
 const STATE_HINT: u32 = 1 << 1;
 const TITLE_FONT_LOGICAL: f64 = 13.0;
-const TITLE_BASELINE_LOGICAL: f64 = 22.0;
 const TITLE_MARGIN_LOGICAL: f64 = 10.0;
 const POINTS_PER_INCH: f64 = 72.0;
 const FONT_BASELINE_DPI: u32 = 96;
@@ -2341,27 +2340,16 @@ impl DesktopWindowManager {
         let available = (end - text_start - margin).max(0) as u32;
         if available > 0 && !client.title.is_empty() {
             let (description, size) = self.title_font();
-            let baseline = self
-                .font_map
-                .resolve(&description)
-                .map(|face| {
-                    let f = face.font();
-                    let m = f.metrics();
-                    (f64::from(client.extents.top)
-                        + f64::from(i32::from(m.ascent) + i32::from(m.descent)) * size * scale
-                            / f64::from(f.units_per_em()))
-                        / 2.0
-                })
-                .unwrap_or(TITLE_BASELINE_LOGICAL * scale);
             let mut options = crate::text_layout::ItemizedTextLineOptions::new(
-                crate::vector_path::PathPoint::new(0.0, baseline)?,
+                crate::vector_path::PathPoint::new(0.0, 0.0)?,
                 size * scale,
             );
             options.missing_glyphs = crate::text_run::MissingGlyphPolicy::Notdef;
             options.width = Some(f64::from(available));
             options.alignment = match self.preferences.alignment {
-                TitleAlignment::Left => crate::text_layout::TextLineAlignment::Start,
-                TitleAlignment::Center => crate::text_layout::TextLineAlignment::Center,
+                TitleAlignment::Left | TitleAlignment::Center => {
+                    crate::text_layout::TextLineAlignment::Start
+                }
                 TitleAlignment::Right => crate::text_layout::TextLineAlignment::End,
             };
             let shaping = crate::text_run::TextShapingConfig::new(*b"Latn");
@@ -2372,6 +2360,16 @@ impl DesktopWindowManager {
                 options,
                 &shaping,
             )?;
+            // Center on the window itself, shifting only to clear asymmetric controls.
+            let offset = if self.preferences.alignment == TitleAlignment::Center {
+                let ideal = (f64::from(frame.width()) - line.width()) / 2.0 - text_start as f64;
+                let room = (f64::from(available) - line.width()).floor().max(0.0);
+                ideal.round().clamp(0.0, room) as u32
+            } else {
+                0
+            };
+            // HexTk adds the line ascent to the origin. Center the complete line box.
+            let text_y = ((f64::from(client.extents.top) - line.height()) / 2.0).round() as i64;
             let foreground = if active {
                 self.decoration_theme.active_text
             } else {
@@ -2383,7 +2381,7 @@ impl DesktopWindowManager {
                 crate::ProfiledColor::from_pixel(foreground, crate::RgbProfile::Srgb),
             )?;
             let scene = crate::vector_render::VectorScene::prepare(
-                PixelDimensions::new(available, client.extents.top)?,
+                PixelDimensions::new((available - offset).max(1), client.extents.top)?,
                 RgbaPixel::TRANSPARENT,
                 crate::RgbProfile::Srgb,
                 crate::vector_render::VectorCoverage::FourSamples,
@@ -2393,8 +2391,8 @@ impl DesktopWindowManager {
             title.blit(
                 &raster.surface,
                 raster.surface.dimensions().bounds(),
-                text_start,
-                0,
+                text_start + i64::from(offset),
+                text_y,
             )?;
         }
         let stroke = client.scale.snap_edge(1)?.max(1) as u32;

@@ -498,6 +498,80 @@ fn titlebar_buttons_double_middle_click_actions_and_native_menu_operate_live() {
 }
 
 #[test]
+fn title_is_centered_on_the_frame_and_all_three_layered_controls_are_visible() {
+    use hexface::{PixelDimensions, RgbProfile, surface::RgbaPixel};
+    let shade = hexface::png::encode_png_rgba(
+        PixelDimensions::new(3, 3).unwrap(),
+        &[RgbaPixel::new(0, 0, 0, 32); 9],
+        RgbProfile::Srgb,
+        Default::default(),
+    )
+    .unwrap();
+    for (n, d) in [(1, 1), (5, 4), (2, 1)] {
+        let mut f = Fixture::new();
+        let theme = f.directory.join("data/themes/Layered/xfwm4");
+        std::fs::create_dir_all(&theme).unwrap();
+        for part in ["hide", "maximize", "close"] {
+            std::fs::write(theme.join(format!("{part}-active.xpm")), r##"/* XPM */
+static char *a[]={"3 3 2 1",". c #C0C0FF s active_mid_2","# c #000000 s active_text_color","...",".#.","..."};
+"##).unwrap();
+            std::fs::write(theme.join(format!("{part}-active.png")), shade.bytes()).unwrap();
+        }
+        f.set("theme", V::String("Layered".into()));
+        f.set("button_layout", V::String("|HMC".into()));
+        let scale = ScaleFactor::new(n, d).unwrap();
+        for o in f.x.discover_outputs(&Default::default()).unwrap().outputs {
+            f.x.set_output_scale(o.id, scale).unwrap();
+        }
+        f.start(60);
+        let w = f.window(100, 180, false);
+        f.x.configure_window(
+            w,
+            X11WindowGeometry {
+                x: 100,
+                y: 180,
+                width: 800,
+                height: 160,
+            },
+        )
+        .unwrap();
+        f.map(w);
+        f.until("active title", |f| f.focus() == Some(w.id()));
+        let width = f.frame_bounds(w).width() as usize;
+        let height = f.words(w, b"_NET_FRAME_EXTENTS")[2] as usize;
+        let button = scale.snap_edge(32).unwrap() as usize;
+        let frame = f.frame(w);
+        let pixel = f.capture(frame.id());
+        for index in 0..3 {
+            // The white symbolic glyph should be dimmed by the PNG.
+            let rgb = pixel(width - index * button - button / 2, height / 2);
+            assert!(
+                rgb.iter().all(|c| (210..=235).contains(c)),
+                "button {index} at {n}/{d}: {rgb:?}"
+            );
+        }
+        let rows: Vec<_> = (0..height)
+            .filter(|&y| (0..width - 3 * button).any(|x| pixel(x, y).iter().all(|c| *c > 165)))
+            .collect();
+        let columns: Vec<_> = (0..width - 3 * button)
+            .filter(|&x| rows.iter().any(|&y| pixel(x, y).iter().all(|c| *c > 165)))
+            .collect();
+        let left = *columns.first().expect("missing title");
+        let right = width - 1 - columns.last().unwrap();
+        assert!(
+            left.abs_diff(right) <= 5,
+            "off-center at {n}/{d}: {left} left, {right} right"
+        );
+        let top = *rows.first().expect("missing title");
+        let bottom = height - 1 - rows.last().unwrap();
+        assert!(
+            top > 0 && bottom > 0 && top.abs_diff(bottom) <= height / 4,
+            "unbalanced title padding at {n}/{d}: {top} above, {bottom} below"
+        );
+    }
+}
+
+#[test]
 fn live_theme_assets_inactive_frames_and_borderless_maximize_render_across_densities() {
     for (n, d) in [(1, 1), (5, 4), (2, 1)] {
         let mut f = Fixture::new();

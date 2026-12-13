@@ -338,6 +338,9 @@ impl Fixture {
         }
     }
     pub fn pixel(&self, window: u32, x: usize, y: usize) -> [u8; 3] {
+        self.capture(window)(x, y)
+    }
+    pub fn capture(&self, window: u32) -> impl Fn(usize, usize) -> [u8; 3] + use<> {
         let p = self.directory.join("capture.xwd");
         self.server.tool_ok(
             "xwd",
@@ -350,13 +353,15 @@ impl Fixture {
             ],
         );
         let b = std::fs::read(p).unwrap();
-        let word = |i: usize| u32::from_be_bytes(b[i * 4..i * 4 + 4].try_into().unwrap());
-        let offset = word(0) as usize + word(19) as usize * 12 + y * word(12) as usize + x * 4;
-        let pixel = u32::from_le_bytes(b[offset..offset + 4].try_into().unwrap());
-        [14, 15, 16].map(|i| {
-            let m = word(i);
-            ((pixel & m) >> m.trailing_zeros()) as u8
-        })
+        move |x, y| {
+            let word = |i: usize| u32::from_be_bytes(b[i * 4..i * 4 + 4].try_into().unwrap());
+            let offset = word(0) as usize + word(19) as usize * 12 + y * word(12) as usize + x * 4;
+            let pixel = u32::from_le_bytes(b[offset..offset + 4].try_into().unwrap());
+            [14, 15, 16].map(|i| {
+                let m = word(i);
+                ((pixel & m) >> m.trailing_zeros()) as u8
+            })
+        }
     }
 }
 impl Drop for Fixture {

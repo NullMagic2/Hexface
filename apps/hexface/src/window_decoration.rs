@@ -96,26 +96,42 @@ impl DecorationTheme {
         for part in PARTS {
             for state in ["active", "inactive", "pressed", "prelight"] {
                 let key = format!("{part}-{state}");
-                let asset = ["png", "xpm"]
-                    .into_iter()
-                    .map(|e| path.join(format!("{key}.{e}")))
-                    .find(|p| p.exists());
-                if let Some(asset) = asset {
-                    let bytes = read(&asset, &mut total)?;
+                // Xfwm themes can supply a glyph in the XPM and only shading
+                // in the PNG. Combine them at native resolution before scaling.
+                let mut composed: Option<CpuSurface> = None;
+                for extension in ["xpm", "png"] {
+                    let asset = path.join(format!("{key}.{extension}"));
+                    if !asset.exists() {
+                        continue;
+                    }
+                    let mut bytes = read(&asset, &mut total)?;
                     key.hash(&mut hash);
+                    extension.hash(&mut hash);
                     bytes.hash(&mut hash);
                     let options = crate::png::PngDecodeOptions {
                         max_bytes: MAX_ASSET_BYTES as usize,
                         max_decoded_bytes: MAX_ASSET_BYTES as usize,
                         ..crate::png::PngDecodeOptions::pixbuf()
                     };
-                    let image = crate::image::load_image_file_pixels(&asset, options)
-                        .map_err(|e| io::Error::other(e.to_string()))?;
+                    if extension == "xpm" {
+                        resolve_frame_colors(&mut bytes);
+                    }
+                    let image = crate::image::decode_image_bytes(&bytes, options)
+                        .map_err(|e| io::Error::other(e.to_string()))?
+                        .first_frame();
                     let dimensions = image.dimensions();
                     if dimensions.width() > MAX_PART_EDGE || dimensions.height() > MAX_PART_EDGE {
                         return Err(io::Error::other("WM theme part dimensions exceeded"));
                     }
-                    this.assets.insert(key, image.surface().clone());
+                    if let Some(base) = &mut composed {
+                        base.blit(image.surface(), dimensions.bounds(), 0, 0)
+                            .map_err(io::Error::other)?;
+                    } else {
+                        composed = Some(image.surface().clone());
+                    }
+                }
+                if let Some(surface) = composed {
+                    this.assets.insert(key, surface);
                 }
             }
         }
@@ -188,6 +204,38 @@ impl DecorationTheme {
             }
         }
         self.overlay(target, part, active, toggled, destination)
+    }
+}
+
+// The Default Xfwm theme uses symbolic palette entries. Its literal colors
+// are placeholders. Leave the base transparent for the WM's attention color.
+fn resolve_frame_colors(bytes: &mut [u8]) {
+    for entry in bytes.split_mut(|b| *b == b'"') {
+        let Ok(line) = std::str::from_utf8(entry) else {
+            continue;
+        };
+        let Some((prefix, fields)) = line.split_once(" c #") else {
+            continue;
+        };
+        let Some((hex, name)) = fields.split_once(" s ") else {
+            continue;
+        };
+        if hex.len() != 6 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+            continue;
+        }
+        let replacement = match name.trim() {
+            "active_mid_2" | "inactive_color_2" => b"None   ",
+            "active_text_color" => b"#FFFFFF",
+            "inactive_text_color" => b"#EBEFF5",
+            "active_color_2" => b"#41628A",
+            "inactive_mid_2" => b"#676D77",
+            "active_hilight_2" => b"#7091B8",
+            "active_shadow_2" => b"#1C344F",
+            "inactive_shadow_2" => b"#3B4049",
+            _ => continue,
+        };
+        let start = prefix.len() + 3;
+        entry[start..start + replacement.len()].copy_from_slice(replacement);
     }
 }
 

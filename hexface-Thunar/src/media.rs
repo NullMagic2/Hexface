@@ -1,4 +1,4 @@
-//! Removable media policy is opt-in. A match creates an offer, never a launch.
+//! Eligible drives mount silently. Browsing and software offers are opt-in. A match creates an offer, never a launch.
 use super::*;
 use crate::{
     jobs::Target,
@@ -86,7 +86,7 @@ pub fn classify(fields: &str) -> Vec<Kind> {
     }
     result
 }
-#[derive(Debug, Default, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Policy {
     pub mount: bool,
     pub browse: bool,
@@ -94,7 +94,15 @@ pub struct Policy {
     pub commands: BTreeMap<Kind, String>,
 }
 pub const FLAGS: [&str; 3] = ["mount", "browse", "autorun"];
+impl Default for Policy {
+    fn default() -> Self {
+        Self::read(Self::default_flag, |_| String::new())
+    }
+}
 impl Policy {
+    pub fn default_flag(field: &str) -> bool {
+        field == "mount"
+    }
     pub fn read(
         mut boolean: impl FnMut(&str) -> bool,
         mut string: impl FnMut(&str) -> String,
@@ -115,7 +123,7 @@ impl Policy {
     pub fn enabled(&self, v: &Volume) -> bool {
         v.removable
             && (v.filesystem
-                && (self.mount
+                && ((self.mount && !v.manual_mount_only)
                     || self.browse
                     || self.autorun
                     || [Kind::Camera, Kind::Video]
@@ -125,6 +133,7 @@ impl Policy {
     }
     pub fn needs_mount(&self, v: &Volume) -> bool {
         self.mount
+            && !v.manual_mount_only
             && v.filesystem
             && v.roots.is_empty()
             && v.removable
@@ -139,7 +148,7 @@ pub enum Suggestion {
     Handler(Kind, String),
 }
 pub fn choose(v: &Volume, p: &Policy) -> io::Result<Suggestion> {
-    if !v.removable {
+    if !v.removable || (!p.browse && !p.autorun && p.commands.is_empty()) {
         return Ok(Suggestion::None);
     }
     let mut kinds = v.kinds.clone();

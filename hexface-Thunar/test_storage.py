@@ -225,6 +225,8 @@ class Disk:
         self.folder = folder
         self.present = False
         self.mounted = False
+        self.challenge = None
+        self.authorization = []
         self.reject = True
         self.serial = 0
         self.requests = []
@@ -280,9 +282,16 @@ class Disk:
             call.return_value(V("(a{oa{sa{sv}}})", (objects,)))
             return
         self.requests.append(method)
+        interactive = bool(call.get_message().get_flags() &
+                           Gio.DBusMessageFlags.ALLOW_INTERACTIVE_AUTHORIZATION)
+        self.authorization.append((interactive, params.unpack()[0]))
         if method == "Mount":
             if self.reject:
-                call.return_dbus_error(SERVICE+".Error.NotAuthorizedDismissed", "Cancelled")
+                if interactive:
+                    # Keep the call pending until the simulated user responds.
+                    self.challenge = call
+                else:
+                    call.return_dbus_error(SERVICE+".Error.NotAuthorizedCanObtain", "Authorization required")
                 return
             self.mounted = True
             call.return_value(V("(s)", (str(self.folder),)))
@@ -337,6 +346,8 @@ def check(binary, root, children):
     try:
         click("file")
         click(wait(lambda: find("Media settings")))
+        wait(lambda: find("On · Mount automatically"))
+        assert find("Off · Offer to run software")
         click(wait(lambda: find("Off · Open mounted folders")))
         def locked():
             return any("locked" in (w["access"]["accessible_name"] or "").lower()
@@ -346,11 +357,21 @@ def check(binary, root, children):
         print("Locked Xfconf policy passed", flush=True)
         disk.insert()
         volume = wait(lambda: find("+ TestDisk"))
-        assert not disk.requests
+        wait(lambda: disk.authorization)
+        quiet = (False, {"auth.no_user_interaction": True})
+        assert disk.authorization == [quiet] and not disk.mounted
+        assert find("send.txt") and not find("inside.txt")
         click(volume)
-        wait(lambda: "file-Dismiss" in controls() and disk.requests == ["Mount"])
+        challenge = wait(lambda: disk.challenge)
+        assert disk.authorization == [quiet, (True, {})]
+        wait(lambda: "file-Dismiss" in controls())
+        assert not disk.mounted and not find("inside.txt")
+        challenge.return_dbus_error(SERVICE+".Error.NotAuthorizedDismissed", "Cancelled")
+        disk.challenge = None
+        wait(lambda: any(w["access"]["accessible_name"] == "Mount cancelled during authorization."
+                         for w in json.loads(state.read_text())["dialogs"][0]["widgets"]))
         click("file-Dismiss")
-        assert find("send.txt")
+        assert find("send.txt") and not disk.mounted
         disk.reject = False
         click(volume)
         wait(lambda: find("inside.txt"))
@@ -358,8 +379,9 @@ def check(binary, root, children):
         click(menu)
         click(wait(lambda: find("Unmount")))
         wait(lambda: find("+ TestDisk"))
-        assert disk.requests == ["Mount", "Mount", "Unmount"]
-        print("Duplicate signals, mount denial, retry and unmount passed", flush=True)
+        assert disk.requests == ["Mount", "Mount", "Mount", "Unmount"]
+        assert disk.authorization == [quiet] + [(True, {})] * 3
+        print("Silent mount, interactive authorization, cancellation, retry and unmount passed", flush=True)
         sp.check_call([binary, source])
         wait(lambda: find("send.txt"))
         click(find("send.txt"))
@@ -389,8 +411,10 @@ def check(binary, root, children):
                 disk.remove()
                 wait(lambda: find("send.txt") and not find("Allow once"))
         print("Saved device setting, software refusal and unplug during consent passed", flush=True)
+        software.unlink()
         disk.insert()
-        wait(lambda: find("+ TestDisk"))
+        wait(lambda: disk.mounted and find("TestDisk"))
+        assert find("send.txt") and not find("inside.txt")
         click(menu)
         click(wait(lambda: find("Unmount all volumes and power off")))
         wait(lambda: "PowerOff" in disk.requests and volume not in controls())
@@ -418,9 +442,6 @@ def check(binary, root, children):
         sp.check_call([binary, "--quit"])
         assert app.wait(timeout=12) == 0
         # A daemon doing mount-only work must remain windowless.
-        software.unlink()
-        sp.check_call(["xfconf-query", "-c", "hexface-thunar", "-p", "/media/default/mount",
-                       "-n", "-t", "bool", "-s", "true"])
         background = root / "background"
         daemon = sp.Popen([binary, "--daemon", "--status-file", background])
         children.append(daemon)
@@ -430,9 +451,18 @@ def check(binary, root, children):
         wait(lambda: disk.mounted)
         time.sleep(.6)
         assert disk.requests[before:] == ["Mount"] and not background.exists()
+        assert disk.authorization[-1] == quiet
+        disk.remove()
+        sp.check_call(["xfconf-query", "-c", "hexface-thunar", "-p", "/media/default/mount",
+                       "-n", "-t", "bool", "-s", "false"])
+        time.sleep(.6)
+        disk.insert()
+        time.sleep(2.5)
+        assert not disk.mounted and disk.requests[before:] == ["Mount"]
+        assert not background.exists()
         sp.check_call([binary, "--quit"])
         assert daemon.wait(timeout=12) == 0
-        print("Mount-only daemon stayed windowless", flush=True)
+        print("Default automatic mount stayed windowless and saved opt-out prevented remount", flush=True)
     except Exception:
         print("Calls", disk.requests, "controls", [(n, w["access"]["accessible_name"])
               for n,w in controls().items()], flush=True)
@@ -452,8 +482,12 @@ if __name__=="__main__":
                      DBUS_SYSTEM_BUS_ADDRESS="unix:path=/nonexistent-test-bus",THUNAR_PRIVATE_TEST="1")
             for key in ["WAYLAND_DISPLAY","DBUS_SESSION_BUS_ADDRESS","XDG_ACTIVATION_TOKEN","DESKTOP_STARTUP_ID"]:
                 env.pop(key,None)
-            sp.run(["dbus-run-session","--","/usr/bin/python3","-B",__file__,
-                    str(Path(sys.argv[1]).resolve()/"hexface-thunar"),tmp],env=env,check=True)
+            run = sp.run(["dbus-run-session","--","/usr/bin/python3","-B",__file__,
+                          str(Path(sys.argv[1]).resolve()/"hexface-thunar"),tmp],
+                         env=env, stderr=sp.PIPE)
+            sys.stderr.buffer.write(run.stderr)
+            run.check_returncode()
+            assert b"Worker(Backpressure)" not in run.stderr, "X11 dialog sync exhausted the worker queue"
     else:
         children=[]
         try:

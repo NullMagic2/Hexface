@@ -196,8 +196,8 @@ fn one_handler_per_insertion() {
 fn mount_and_browse() {
     let mut f = Fixture::new();
     let mut p = Policy::default();
-    assert!(!p.enabled(&f.volume()));
-    p.mount = true;
+    assert!(p.enabled(&f.volume()));
+    assert!(p.mount && !p.browse && !p.autorun && p.commands.is_empty());
     assert!(p.needs_mount(&f.volume()));
     let v = f.mounted();
     assert!(matches!(media::choose(&v, &p).unwrap(), Suggestion::None));
@@ -324,4 +324,76 @@ fn cancelled_network_write() {
             .kind(),
         io::ErrorKind::Interrupted
     );
+}
+
+#[test]
+fn provider_restart_is_not_hotplug() {
+    let mut v = Fixture::new().volume();
+    let mut inventory = Inventory::default();
+    v.owner = ":1.10".into();
+    inventory.reconcile(1, vec![v.clone()]);
+    v.owner = ":1.12".into();
+    inventory.reconcile(2, vec![v.clone()]);
+    assert!(inventory.next_event().is_none());
+    inventory.reconcile(3, vec![]);
+    inventory.reconcile(4, vec![v.clone()]);
+    assert_eq!(inventory.next_event(), Some(v));
+}
+
+#[test]
+fn automatic_mount_eligibility() {
+    let mut v = Fixture::new().volume();
+    let defaults = Policy::default();
+    assert!(defaults.needs_mount(&v));
+    let disabled = Policy::read(|_| false, |_| String::new());
+    assert!(!disabled.enabled(&v));
+    v.manual_mount_only = true;
+    assert!(!defaults.enabled(&v) && !defaults.needs_mount(&v));
+    let mut partition = v.clone();
+    partition.manual_mount_only = false;
+    partition.id = "z".into();
+    let mut inventory = Inventory::default();
+    inventory.reconcile(1, vec![]);
+    inventory.reconcile(2, vec![v.clone(), partition.clone()]);
+    assert_eq!(inventory.next_event(), Some(partition));
+    assert!(inventory.next_event().is_none());
+    v.manual_mount_only = false;
+    v.removable = false;
+    assert!(!defaults.needs_mount(&v));
+    v.removable = true;
+    v.kinds.push(Kind::Blank);
+    assert!(!defaults.needs_mount(&v));
+}
+
+// Observe only. Never mount, unmount or modify the specified drives.
+#[test]
+#[ignore = "requires mounted USB filesystem nodes and the real system bus"]
+fn mounted_usb_inventory() {
+    let devices = std::env::var("THUNAR_TEST_MOUNTED_USB").expect("specify mounted device nodes");
+    assert!(!devices.trim().is_empty());
+    let mut provider = volumes::system::System::default();
+    let rows = provider.list().expect("read UDisks inventory");
+    let mut inventory = Inventory::default();
+    inventory.reconcile(1, rows.clone());
+    inventory.reconcile(2, provider.list().unwrap());
+    assert!(inventory.next_event().is_none());
+    for node in devices.split_whitespace() {
+        let disk = rows
+            .iter()
+            .find(|v| v.node == std::path::Path::new(node))
+            .expect("missing USB volume");
+        assert!(disk.filesystem && disk.removable);
+        let mount = disk.mounted().unwrap();
+        assert!(mount.is_dir());
+        assert!(disk.matches(&inventory.rows));
+        assert!(!Policy::default().needs_mount(disk));
+        assert!(matches!(
+            media::choose(disk, &Policy::default()).unwrap(),
+            Suggestion::None
+        ));
+        println!(
+            "{node} mounted, stable, manual_only={}",
+            disk.manual_mount_only
+        );
+    }
 }

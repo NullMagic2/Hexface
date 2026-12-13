@@ -2,8 +2,8 @@
 
 Browse, preview and manage local files in a native HexTk window on X11 or
 Wayland. Connect to network folders and choose what happens when you plug in
-a drive. Automatic media actions and file manager service ownership are off
-by default.
+a drive. By default, eligible removable drives mount without opening a
+window. File manager service ownership remains opt-in.
 
 From the Hexface root with the system development package installed, run
 
@@ -95,9 +95,15 @@ the device serial when available and otherwise the hardware location.
 The primary instance handles new insertions. Use `--daemon` to keep watching
 when all windows close.
 
-Mounting and browsing are separate switches. Enable only mounting to keep
-the browser closed, or enable only browsing to wait for another service to
-mount the folder. Software on a medium always needs explicit approval.
+Mount automatically is on by default. Open mounted folders and Offer to run
+software start off. Saved global and per-device settings take precedence.
+The first device snapshot is a baseline, so starting Thunar leaves existing
+drives alone. Automatic mounting skips system volumes and drives UDisks
+marks for manual mounting. If authorization is required, select the drive
+in Places to ask the desktop agent. Background requests never prompt.
+
+Enable only browsing to wait for another service to mount the folder.
+Software on a medium always needs explicit approval.
 The browser checks executable regular files named `.autorun`, `autorun`
 or `autorun.sh` when you enable software offers.
 
@@ -242,7 +248,9 @@ uses Python GI, gdbus, dbus-monitor and xfconf-query on a private bus.
 The storage check uses a simulated UDisks2 service and the system DAV
 backend with a private in-memory WebDAV share on loopback. It verifies
 binary transfers, stale versions, denied writes, conflicts and disconnects.
-No physical drive is mounted or powered off.
+The simulated drive verifies silent mounting and interactive authorization
+requests, cancellation, retry and the saved opt-out. The test also checks
+for X11 worker queue errors. No physical drive is mounted or powered off.
 
 ```sh
 cargo test --offline --locked -p hexface-thunar
@@ -256,6 +264,14 @@ filesystem distinct from the temporary directory.
 
 ```sh
 THUNAR_TEST_SECOND_FS=/dev/shm cargo test --offline --locked -p hexface-thunar --test files cross_volume_move -- --ignored --exact
+```
+
+For a read-only inventory check, supply one or more already mounted USB
+filesystem nodes on a machine running UDisks2. Replace the example node
+with a device from your machine. The test requests no drive changes.
+
+```sh
+THUNAR_TEST_MOUNTED_USB='/dev/sdb1' cargo test --offline --locked -p hexface-thunar --test storage mounted_usb_inventory -- --ignored --exact
 ```
 
 For Wayland, use the private Sway fixture. Set SWAY and SWAY_LIB to the

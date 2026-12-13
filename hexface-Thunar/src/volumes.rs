@@ -18,6 +18,8 @@ pub struct Volume {
     pub kinds: Vec<Kind>,
     pub filesystem: bool,
     pub removable: bool,
+    /// UDisks marks system volumes and some removable media as manual only.
+    pub manual_mount_only: bool,
     pub readonly: bool,
     pub eject: bool,
     pub stop: bool,
@@ -88,10 +90,26 @@ impl Inventory {
             }
             false
         });
+        // A new UDisks owner may publish its snapshot before the monitor
+        // sees an outage. Its existing disks are not fresh insertions.
+        let owner = |items: &[Volume]| {
+            items
+                .iter()
+                .find(|v| v.owner != "udev")
+                .map(|v| v.owner.clone())
+        };
+        let restarted =
+            matches!((owner(&self.rows), owner(&next)), (Some(old), Some(new)) if old != new);
         if self.sequence != 0 {
             let mut dispatched = BTreeSet::new();
-            for n in &next {
+            // Prefer an eligible partition when a drive also has manual-only volumes.
+            for n in next
+                .iter()
+                .filter(|v| !v.manual_mount_only)
+                .chain(next.iter().filter(|v| v.manual_mount_only))
+            {
                 if n.removable
+                    && (!restarted || n.owner == "udev")
                     && !self
                         .rows
                         .iter()

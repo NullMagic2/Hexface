@@ -727,7 +727,7 @@ fn run_host(
                 app.report((|| -> Result<()> {
                     app.runtime
                         .context()
-                        .wait_future(app.display.sync(), NATIVE_TIMEOUT)??;
+                        .wait_future(app.sync_dialog_display(), NATIVE_TIMEOUT)??;
                     if self::matches_status_role(role) {
                         app.write_profile_status()?;
                     }
@@ -809,6 +809,22 @@ fn run_host(
 }
 
 impl App {
+    // A frame can fill all X11 slots before the periodic dialog sync. Wait
+    // within the same timeout and retry only a refused submission. Capacity
+    // notifications do not reserve a slot, so another producer may win it.
+    async fn sync_dialog_display(&self) -> Result<()> {
+        use hex_toolkit::{gdk_desktop::GdkNativeDesktopError, x11_worker::X11WorkerError};
+        loop {
+            match self.display.sync().await {
+                Ok(_) => return Ok(()),
+                Err(GdkNativeDesktopError::Worker(X11WorkerError::Backpressure)) => {
+                    self.display.worker().wait_for_capacity()?.await?;
+                }
+                Err(error) => return Err(error.into()),
+            }
+        }
+    }
+
     fn refresh_color_policy(&self) -> Result<()> {
         let token = self.color.snapshot().token();
         if self.color_token.replace(token) != token {

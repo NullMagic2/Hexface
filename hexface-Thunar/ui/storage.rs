@@ -1,6 +1,6 @@
 //! The inventory is shared. Prompts and file selections stay with their owning window.
 use super::*;
-use crate::xfconf::{Channel, XfconfChannel};
+use crate::xfconf::{Channel, Setting, XfconfChannel};
 use hexface_thunar::{
     media::{self, FLAGS, HANDLERS, Kind, Policy, Suggestion},
     remote,
@@ -24,6 +24,7 @@ struct Hub {
     busy: BTreeSet<u64>,
     policies: Option<Channel>,
     primary: bool,
+    disks_ready: bool,
     probing: Option<(Volume, Task<(Volume, Suggestion)>)>,
     ready: Option<(Volume, Suggestion)>,
     waiting: Vec<Volume>,
@@ -40,7 +41,11 @@ fn policy(c: &Channel, v: Option<&Volume>) -> Policy {
         format!("/media/default/{field}")
     };
     Policy::read(
-        |field| c.get_or(&key(field), false).unwrap_or(false),
+        |field| match c.get(&key(field)) {
+            Ok(None) => Policy::default_flag(field),
+            Ok(Some(value)) => bool::decode(&value).unwrap_or(false),
+            Err(_) => false,
+        },
         |field| c.get_or(&key(field), String::new()).unwrap_or_default(),
     )
 }
@@ -66,6 +71,12 @@ impl Hub {
                     }
                     self.problem = error;
                     self.inventory.reconcile(seq, rows);
+                    if self.problem.is_none() && !self.disks_ready {
+                        // A first successful snapshot, including after an outage, is a
+                        // baseline. Never automount drives just because UDisks restarted.
+                        self.inventory.added.retain(|v| v.owner == "udev");
+                    }
+                    self.disks_ready = self.problem.is_none();
                     self.waiting.retain(|v| {
                         if let Some(n) = self.inventory.rows.iter().find(|n| v.same(n)) {
                             if !n.roots.is_empty() {
@@ -122,7 +133,7 @@ impl Hub {
             }
             let expected = v.clone();
             let probe = Task::once(move |stop| {
-                let mut provider = System::default();
+                let mut provider = System::automatic();
                 let v = if p.needs_mount(&v) {
                     volumes::mount(&mut provider, &v, stop)?
                 } else {

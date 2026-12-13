@@ -156,6 +156,8 @@ pub fn decode(owner: &str, body: &[B]) -> io::Result<Vec<Volume>> {
             kinds,
             filesystem,
             removable,
+            manual_mount_only: matches!(b.get("HintSystem"), Some(B::Bool(true)))
+                || matches!(b.get("HintAuto"), Some(B::Bool(false))),
             readonly: matches!(b.get("ReadOnly"), Some(B::Bool(true))),
             eject: flag("Ejectable"),
             stop: flag("CanPowerOff") && removable,
@@ -259,8 +261,15 @@ fn peripherals(volumes: &mut Vec<Volume>) {
 #[derive(Default)]
 pub struct System {
     bus: Option<Bus>,
+    background: bool,
 }
 impl System {
+    pub fn automatic() -> Self {
+        Self {
+            background: true,
+            ..Self::default()
+        }
+    }
     fn bus(&mut self) -> io::Result<&mut Bus> {
         if self.bus.is_none() {
             self.bus = Some(Bus::connect_system().map_err(bad)?)
@@ -299,6 +308,7 @@ impl Provider for System {
         Ok(devices)
     }
     fn call(&mut self, v: &Volume, op: Operation, cancel: &AtomicBool) -> io::Result<()> {
+        let background = self.background;
         check_running(cancel)?;
         let bus = self.bus()?;
         if bus.get_name_owner(SERVICE).map_err(bad)? != v.owner {
@@ -310,18 +320,30 @@ impl Provider for System {
             Operation::Eject => (&v.drive, DRIVE, "Eject"),
             Operation::Stop => (&v.drive, DRIVE, "PowerOff"),
         };
+        let mut options = vec![];
+        if background {
+            if op != Operation::Mount || !v.removable || v.manual_mount_only {
+                return Err(bad("Device requires a manual operation"));
+            }
+            options.push(B::DictEntry(
+                Box::new(B::String("auth.no_user_interaction".into())),
+                Box::new(B::Variant(Box::new(B::Bool(true)))),
+            ));
+        }
         let mut msg = BusMessage::new(
             K::MethodCall,
             vec![B::Array {
                 element_signature: "{sv}".into(),
-                values: vec![],
+                values: options,
             }],
         );
         msg.destination = Some(v.owner.clone());
         msg.path = Some(object.clone());
         msg.interface = Some(interface.into());
         msg.member = Some(method.into());
-        msg.flags = 4; // D-Bus ALLOW_INTERACTIVE_AUTHORIZATION, handled by the desktop's agent.
+        if !background {
+            msg.flags = 4; // ALLOW_INTERACTIVE_AUTHORIZATION via the desktop agent.
+        }
         let serial = bus.send(msg).map_err(bad)?;
         let start = Instant::now();
         while start.elapsed() < Duration::from_secs(60) {
@@ -336,7 +358,17 @@ impl Provider for System {
             }
             if reply.kind == K::Error {
                 let reason = reply.error_name.unwrap_or_default();
-                return Err(bad(if reason.contains("Busy") {
+                return Err(bad(if reason.ends_with(".NotAuthorizedDismissed") {
+                    format!("{method} cancelled during authorization.")
+                } else if reason.ends_with(".NotAuthorizedCanObtain")
+                    || (background && reason.ends_with(".NotAuthorized"))
+                {
+                    format!(
+                        "{method} needs authorization. Select the drive in Places to try again."
+                    )
+                } else if reason.ends_with(".NotAuthorized") {
+                    format!("{method} denied by the system authorization policy.")
+                } else if reason.contains("Busy") {
                     format!("{method} failed. Device busy. Close files and retry.")
                 } else {
                     format!("{method} failed · {reason}")

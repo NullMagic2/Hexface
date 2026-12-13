@@ -10,3 +10,4 @@ exclude = ["upstream/"]
 
 [dependencies]
 hextk = { package = "hex-toolkit", version = "=0.5.0" }
+serde_json = "1.0"

@@ -1,0 +1,275 @@
+use hexface_thunar::{Action, navigation::*, uri, view::*, workspace::*};
+use std::{
+    fs,
+    os::unix::fs::symlink,
+    path::{Path, PathBuf},
+    sync::atomic::{AtomicUsize, Ordering},
+    time::{Duration, Instant},
+};
+
+struct Fixture(PathBuf);
+impl Fixture {
+    fn new() -> Self {
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
+        let p = std::env::temp_dir().join(format!(
+            "hexface-thunar-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        fs::create_dir(&p).unwrap();
+        Self(p.canonicalize().unwrap())
+    }
+}
+impl Drop for Fixture {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+fn wait(mut condition: impl FnMut() -> bool) {
+    let start = Instant::now();
+    while !condition() {
+        assert!(start.elapsed() < Duration::from_secs(6));
+        std::thread::sleep(Duration::from_millis(10))
+    }
+}
+fn ready(p: &mut Pane) {
+    wait(|| {
+        p.poll().unwrap();
+        !p.pending() && !p.searching()
+    })
+}
+fn pane(f: &Fixture) -> Pane {
+    let mut p = Pane::new(f.0.clone(), false, f.0.join(".settings")).unwrap();
+    ready(&mut p);
+    p
+}
+#[test]
+fn detach_loading_tab() {
+    let f = Fixture::new();
+    let sub = f.0.join("sub");
+    fs::create_dir(&sub).unwrap();
+    let mut w = Workspace::new(Tab::single(pane(&f)));
+    w.add().unwrap();
+    w.pane_mut().activate(0, false).unwrap();
+    w.reorder(0);
+    let mut child = Workspace::new(w.take());
+    ready(child.pane_mut());
+    assert_eq!(child.pane().path, sub);
+    assert_eq!(w.pane().path, f.0);
+    child.pane_mut().route(Route::Go(Action::Back)).unwrap();
+    ready(child.pane_mut());
+    assert_eq!(child.pane().focus(), Some(0));
+    assert_eq!(w.pane().focus(), None);
+    child.pane_mut().activate(0, false).unwrap();
+    drop(child.take());
+    assert!(child.tabs.is_empty());
+}
+#[test]
+fn split_focus_and_collapse() {
+    let f = Fixture::new();
+    let sub = f.0.join("sub");
+    fs::create_dir(&sub).unwrap();
+    let mut t = Tab::single(pane(&f));
+    t.split().unwrap();
+    t.pane_mut().activate(0, false).unwrap();
+    ready(t.pane_mut());
+    assert_eq!(t.pane().path, sub);
+    t.active = 0;
+    assert_eq!(t.pane().path, f.0);
+    t.split().unwrap();
+    assert_eq!(t.pane().path, sub);
+    assert_eq!(t.panes.len(), 1);
+}
+#[test]
+fn complete_literal_and_uri() {
+    let stop = std::sync::atomic::AtomicBool::new(false);
+    let complete = |cwd: &Path, text: &str| hexface_thunar::navigation::complete(cwd, text, &stop);
+    let f = Fixture::new();
+    let sub = f.0.join("My Photos");
+    fs::create_dir(&sub).unwrap();
+    assert_eq!(
+        complete(&f.0, "My ").unwrap(),
+        [format!("{}/", sub.display())]
+    );
+    assert_eq!(
+        complete(&f.0, &format!("{}/My%20", uri(&f.0).unwrap())).unwrap(),
+        [format!("{}/", uri(&sub).unwrap())]
+    );
+    assert!(complete(&f.0, "smb://host/share").is_err());
+    stop.store(true, Ordering::Release);
+    assert_eq!(
+        complete(&f.0, "My").unwrap_err().kind(),
+        std::io::ErrorKind::Interrupted
+    );
+}
+#[test]
+fn root_and_deep_crumbs() {
+    let f = Fixture::new();
+    let path = f.0.join("a/b/c/with spaces/d");
+    let c = crumbs(&path);
+    assert_eq!(c.first().unwrap(), Path::new("/"));
+    assert_eq!(c.last(), Some(&path));
+    assert_eq!(caption(&c[c.len() - 2]), "with spaces");
+}
+#[test]
+fn persistent_places_and_offline_mount() {
+    let f = Fixture::new();
+    let disk = f.0.join("USB drive");
+    fs::create_dir(&disk).unwrap();
+    let mut marks = vec![
+        Bookmark {
+            path: disk.clone(),
+            label: "Disk".into(),
+        },
+        Bookmark {
+            path: f.0.clone(),
+            label: "Root".into(),
+        },
+    ];
+    let mounts = format!(
+        "10 1 8:1 / {} rw - ext4 /dev/test rw",
+        disk.display().to_string().replace(' ', "\\040")
+    );
+    assert!(places(&f.0, &[], &mounts).iter().any(|r| r.path == disk));
+    marks.swap(0, 1);
+    marks[1].label = "Photos".into();
+    save_bookmarks(&f.0, &marks).unwrap();
+    fs::remove_dir(&disk).unwrap();
+    assert_eq!(bookmarks(&f.0), marks);
+    assert!(
+        places(&f.0, &marks, "")
+            .iter()
+            .any(|r| !r.online && r.label == "Photos")
+    );
+    marks.remove(1);
+    save_bookmarks(&f.0, &marks).unwrap();
+    assert_eq!(bookmarks(&f.0), marks);
+}
+#[test]
+fn tree_collapse_drops_pending_branch() {
+    let f = Fixture::new();
+    let p = f.0.join("branch");
+    fs::create_dir(&p).unwrap();
+    symlink(&f.0, p.join("cycle")).unwrap();
+    let mut t = Tree::default();
+    t.follow(&p).unwrap();
+    t.collapse(&p);
+    t.poll().unwrap();
+    assert!(!t.children.contains_key(&p));
+    t.expand(p.clone()).unwrap();
+    wait(|| {
+        t.poll().unwrap();
+        t.rows().iter().any(|r| r.0 == p) && t.children.contains_key(&p)
+    });
+    assert!(t.children[&p].is_empty());
+}
+#[test]
+fn reflow_keeps_focus() {
+    let f = Fixture::new();
+    fs::write(f.0.join("item"), []).unwrap();
+    let mut p = pane(&f);
+    p.pick(0, false, false);
+    for mode in [Mode::Icons, Mode::Compact, Mode::Details] {
+        p.layout.mode = mode;
+        p.layout.zoom = 125;
+        p.save_view().unwrap();
+        let big = p.layout.grid(1000, 500);
+        let small = p.layout.grid(500, 250);
+        assert!(big.0 * big.1 > small.0 * small.1);
+        assert_eq!(p.focus(), Some(0));
+    }
+}
+#[test]
+fn columns_and_missing_attributes() {
+    let f = Fixture::new();
+    symlink("absent", f.0.join("link")).unwrap();
+    let mut p = pane(&f);
+    let e = &p.rows()[0];
+    assert_eq!(Field::Modified.value(e), "—");
+    assert_eq!(Field::Size.value(e), "—");
+    p.layout.columns.swap(0, 1);
+    p.layout.columns[0].1 = 156;
+    p.layout.toggle(Field::Kind);
+    p.save_view().unwrap();
+    assert_eq!(pane(&f).layout, p.layout);
+}
+#[test]
+fn natural_sort_roundtrip() {
+    let f = Fixture::new();
+    for name in ["file2", "file10", "file1"] {
+        fs::write(f.0.join(name), []).unwrap();
+    }
+    fs::create_dir(f.0.join("dir")).unwrap();
+    let mut p = pane(&f);
+    assert_eq!(p.rows()[p.order[2]].name, "file2");
+    p.layout.change_sort(Field::Name);
+    p.layout.zoom = 150;
+    p.save_view().unwrap();
+    let q = pane(&f);
+    assert_eq!(q.layout, p.layout);
+    assert_eq!(q.rows()[q.order[0]].name, "dir");
+    assert_eq!(q.rows()[q.order[1]].name, "file10");
+}
+#[test]
+fn range_pattern_and_invert() {
+    let f = Fixture::new();
+    for n in ["a.jpg", "b.png", "c.jpg", "d.txt"] {
+        fs::write(f.0.join(n), [1, 2]).unwrap()
+    }
+    let mut p = pane(&f);
+    p.pick(0, false, false);
+    p.pick(2, true, false);
+    assert_eq!(p.selection.names.len(), 3);
+    p.select_pattern(Some("?.jpg"));
+    assert!(p.status().contains("4 bytes"));
+    p.select_pattern(None);
+    assert!(p.selection.names.contains(std::ffi::OsStr::new("b.png")));
+    fs::remove_file(f.0.join("a.jpg")).unwrap();
+    p.route(Route::Go(Action::Refresh)).unwrap();
+    ready(&mut p);
+    assert!(p.focus().is_some());
+    assert_eq!(p.selection.names.len(), 2);
+}
+#[test]
+fn replace_recursive_query_and_reveal() {
+    let f = Fixture::new();
+    let sub = f.0.join("sub");
+    fs::create_dir(&sub).unwrap();
+    symlink(&f.0, sub.join("cycle")).unwrap();
+    for name in ["discard.jpg", "Match.txt"] {
+        fs::write(sub.join(name), []).unwrap()
+    }
+    let mut p = pane(&f);
+    p.find("discard".into()).unwrap();
+    p.find("match".into()).unwrap();
+    ready(&mut p);
+    assert_eq!(p.rows().len(), 1);
+    assert_eq!(p.rows()[0].name, "sub/Match.txt");
+    p.activate(0, false).unwrap();
+    ready(&mut p);
+    assert_eq!(p.path, sub);
+    assert_eq!(p.selection.focus.unwrap(), "Match.txt");
+}
+#[test]
+fn live_rename_and_parent_removal() {
+    let f = Fixture::new();
+    let sub = f.0.join("sub");
+    fs::create_dir(&sub).unwrap();
+    fs::write(sub.join("a"), []).unwrap();
+    let mut p = pane(&f);
+    p.activate(0, false).unwrap();
+    ready(&mut p);
+    p.pick(0, false, false);
+    fs::rename(sub.join("a"), sub.join("b")).unwrap();
+    wait(|| {
+        p.poll().unwrap();
+        p.selection.focus.as_deref() == Some(std::ffi::OsStr::new("b"))
+    });
+    fs::remove_dir_all(&sub).unwrap();
+    wait(|| {
+        p.poll().unwrap();
+        p.path == f.0
+    });
+    assert!(p.rows().is_empty())
+}

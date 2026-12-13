@@ -1,0 +1,480 @@
+//! Every pane owns its in-flight requests. Moving a tab transfers the receivers with it.
+use super::*;
+use crate::{
+    navigation::{Task, search},
+    view::{Layout, Selection},
+};
+use std::{
+    sync::mpsc::TryRecvError,
+    time::{Duration, Instant},
+};
+#[derive(Clone, Debug)]
+pub enum Route {
+    Open(PathBuf),
+    Reveal(PathBuf),
+    Go(Action),
+    Watch,
+}
+struct Snapshot {
+    browser: Browser,
+    layout: Layout,
+    order: Vec<usize>,
+}
+pub struct Pane {
+    pub path: PathBuf,
+    pub hidden: bool,
+    pub layout: Layout,
+    pub selection: Selection,
+    pub order: Vec<usize>,
+    pub top: usize,
+    pub message: String,
+    pub query: Option<String>,
+    pub reveal_focus: bool,
+    prefs: PathBuf,
+    browser: Option<Browser>,
+    loading: Option<(Route, Task<Snapshot>)>,
+    checked: Instant,
+    results: Vec<Entry>,
+    searching: Option<Task<Vec<Entry>>>,
+}
+impl Pane {
+    pub fn new(path: PathBuf, hidden: bool, prefs: PathBuf) -> io::Result<Self> {
+        let mut p = Self {
+            path: path.clone(),
+            hidden,
+            prefs,
+            browser: None,
+            loading: None,
+            checked: Instant::now(),
+            layout: Layout::default(),
+            selection: Selection::default(),
+            order: vec![],
+            top: 0,
+            message: String::new(),
+            query: None,
+            results: vec![],
+            searching: None,
+            reveal_focus: false,
+        };
+        p.route(Route::Open(path))?;
+        Ok(p)
+    }
+    pub fn duplicate(&self) -> io::Result<Self> {
+        if let Some((r, _)) = &self.loading {
+            if !matches!(r, Route::Watch) {
+                return Self::new(self.path.clone(), self.hidden, self.prefs.clone());
+            }
+        }
+        Ok(Self {
+            path: self.path.clone(),
+            hidden: self.hidden,
+            prefs: self.prefs.clone(),
+            browser: self.browser.clone(),
+            loading: None,
+            checked: Instant::now(),
+            layout: self.layout.clone(),
+            selection: if self.query.is_none() {
+                self.selection.clone()
+            } else {
+                Selection::default()
+            },
+            order: self
+                .browser
+                .as_ref()
+                .map(|b| self.layout.order(&b.folder.entries))
+                .unwrap_or_default(),
+            top: if self.query.is_some() { 0 } else { self.top },
+            message: String::new(),
+            query: None,
+            results: vec![],
+            searching: None,
+            reveal_focus: false,
+        })
+    }
+    pub fn rows(&self) -> &[Entry] {
+        if self.query.is_some() {
+            &self.results
+        } else {
+            self.browser
+                .as_ref()
+                .map_or(&[], |b| b.folder.entries.as_slice())
+        }
+    }
+    pub fn pending(&self) -> bool {
+        self.loading
+            .as_ref()
+            .is_some_and(|(r, _)| !matches!(r, Route::Watch))
+    }
+    pub fn searching(&self) -> bool {
+        self.searching.is_some()
+    }
+    pub fn route(&mut self, route: Route) -> io::Result<()> {
+        let old = self.browser.as_ref().map(|b| b.folder.clone());
+        let mut previous = self.browser.clone();
+        let hidden = self.hidden;
+        let config = self.prefs.clone();
+        let request = route.clone();
+        let current_layout = self.layout.clone();
+        let prior_path = self.path.clone();
+        let task = Task::once(move |stop| {
+            let browser = match request {
+                Route::Open(ref path) | Route::Reveal(ref path) => {
+                    if let Some(mut b) = previous.take() {
+                        b.visit(path, matches!(request, Route::Reveal(_)), stop)?;
+                        b
+                    } else {
+                        Browser::open_until(path, hidden, false, stop)?
+                    }
+                }
+                Route::Go(_) | Route::Watch => {
+                    let mut b = previous.ok_or_else(|| io::Error::other("No open folder"))?;
+                    let action = if let Route::Go(a) = request {
+                        a
+                    } else {
+                        Action::Refresh
+                    };
+                    if let Err(e) = b.navigate_until(action, stop) {
+                        if !matches!(request, Route::Watch)
+                            || !matches!(
+                                e.kind(),
+                                io::ErrorKind::NotFound | io::ErrorKind::NotADirectory
+                            )
+                        {
+                            return Err(e);
+                        }
+                        let ancestor = prior_path
+                            .ancestors()
+                            .skip(1)
+                            .find(|d| d.is_dir())
+                            .ok_or(e)?;
+                        b.visit(ancestor, false, stop)?;
+                    }
+                    b
+                }
+            };
+            check_running(stop)?;
+            let layout = if browser.folder.path == prior_path
+                && matches!(request, Route::Go(_) | Route::Watch)
+            {
+                current_layout
+            } else {
+                Layout::load(&config, &browser.folder.path)
+            };
+            let order = if matches!(request, Route::Watch) && old.as_ref() == Some(&browser.folder)
+            {
+                Vec::new()
+            } else {
+                layout.order(&browser.folder.entries)
+            };
+            Ok(Snapshot {
+                browser,
+                layout,
+                order,
+            })
+        })?;
+        if !matches!(route, Route::Watch) {
+            self.message.clear();
+            self.stop_search();
+        }
+        self.loading = Some((route, task));
+        Ok(())
+    }
+    fn commit(&mut self, r: Route, mut s: Snapshot) -> bool {
+        let same = self.path == s.browser.folder.path && self.browser.is_some();
+        if same
+            && matches!(r, Route::Watch)
+            && self
+                .browser
+                .as_ref()
+                .is_some_and(|b| b.folder == s.browser.folder)
+        {
+            return false;
+        }
+        if same
+            && matches!(
+                r,
+                Route::Watch | Route::Go(Action::Refresh | Action::Hidden)
+            )
+        {
+            if let Some(old) = &self.browser {
+                self.selection
+                    .reconcile(&old.folder.entries, &s.browser.folder.entries);
+            }
+            let focus = s
+                .browser
+                .folder
+                .entries
+                .iter()
+                .position(|e| Some(&e.name) == self.selection.focus.as_ref());
+            s.browser.selected = focus;
+        } else {
+            self.top = 0;
+            self.selection = Selection::default();
+            if let Some(i) = s
+                .browser
+                .selected
+                .and_then(|i| s.order.iter().position(|&j| j == i))
+            {
+                self.selection
+                    .pick(&s.browser.folder.entries, &s.order, i, false, false);
+            }
+        }
+        self.reveal_focus = self.selection.focus.is_some() && !matches!(r, Route::Watch);
+        self.path = s.browser.folder.path.clone();
+        self.hidden = s.browser.hidden;
+        self.browser = Some(s.browser);
+        self.layout = s.layout;
+        self.order = s.order;
+        if self.top >= self.order.len() {
+            self.top = 0
+        }
+        true
+    }
+    pub fn poll(&mut self) -> io::Result<bool> {
+        let mut changed = false;
+        if let Some((r, t)) = &self.loading {
+            let r = r.clone();
+            let result = match t.rx.try_recv() {
+                Ok(v) => Some(v),
+                Err(TryRecvError::Empty) => None,
+                Err(_) => Some(Err(io::Error::other("Folder reader stopped"))),
+            };
+            if let Some(v) = result {
+                self.loading = None;
+                self.checked = Instant::now();
+                changed = self.commit(r, v?);
+            }
+        }
+        if let Some(t) = &self.searching {
+            let mut done = false;
+            for _ in 0..8 {
+                match t.rx.try_recv() {
+                    Ok(Ok(chunk)) => {
+                        self.results.extend(chunk);
+                        changed = true
+                    }
+                    Ok(Err(e)) => {
+                        self.message = e.to_string();
+                        done = true;
+                        break;
+                    }
+                    Err(TryRecvError::Empty) => break,
+                    Err(_) => {
+                        done = true;
+                        break;
+                    }
+                }
+            }
+            if done {
+                self.searching = None;
+                changed = true;
+            }
+            if changed {
+                self.order = self.layout.order(&self.results);
+            }
+        }
+        if self.loading.is_none()
+            && self.browser.is_some()
+            && self.checked.elapsed() > Duration::from_millis(1200)
+        {
+            if self.query.is_none() {
+                self.route(Route::Watch)?;
+            } else if self.path.is_dir() {
+                self.checked = Instant::now();
+            } else {
+                self.stop_search();
+                self.route(Route::Watch)?;
+            }
+        }
+        Ok(changed)
+    }
+    pub fn pick(&mut self, index: usize, shift: bool, toggle: bool) {
+        if self.query.is_some() {
+            self.selection
+                .pick(&self.results, &self.order, index, shift, toggle)
+        } else if let Some(b) = &mut self.browser {
+            self.selection
+                .pick(&b.folder.entries, &self.order, index, shift, toggle);
+            if let Some(&j) = self.order.get(index) {
+                b.select(j)
+            }
+        }
+    }
+    pub fn focus(&self) -> Option<usize> {
+        let name = self.selection.focus.as_ref()?;
+        self.order
+            .iter()
+            .position(|&i| &self.rows()[i].name == name)
+    }
+    pub fn activate(&mut self, index: usize, show_parent: bool) -> io::Result<()> {
+        let Some(&i) = self.order.get(index) else {
+            return Ok(());
+        };
+        let e = &self.rows()[i];
+        let p = self.path.join(&e.name);
+        if show_parent || self.query.is_some() {
+            self.route(Route::Reveal(p))
+        } else if e.directory {
+            self.route(Route::Go(Action::Enter(i)))
+        } else {
+            self.pick(index, false, false);
+            Ok(())
+        }
+    }
+    pub fn find(&mut self, text: String) -> io::Result<()> {
+        self.stop_search();
+        if text.is_empty() {
+            return Ok(());
+        }
+        self.loading = None;
+        self.searching = Some(search(self.path.clone(), text.clone(), self.hidden)?);
+        self.query = Some(text);
+        self.top = 0;
+        self.selection = Selection::default();
+        self.order.clear();
+        self.message.clear();
+        Ok(())
+    }
+    pub fn stop_search(&mut self) {
+        if self.query.take().is_some() {
+            self.top = 0;
+            self.searching = None;
+            self.results.clear();
+            self.selection = Selection::default();
+            self.order = self.layout.order(self.rows());
+        }
+    }
+    pub fn select_pattern(&mut self, pattern: Option<&str>) {
+        let mut s = std::mem::take(&mut self.selection);
+        if let Some(p) = pattern {
+            s.pattern(self.rows(), p)
+        } else {
+            s.invert(self.rows())
+        }
+        self.selection = s;
+        self.reveal_focus = true;
+    }
+    pub fn save_view(&mut self) -> io::Result<()> {
+        if !self.pending() {
+            self.loading = None;
+        }
+        self.order = self.layout.order(self.rows());
+        self.reveal_focus = true;
+        self.layout.save(&self.prefs, &self.path)
+    }
+    pub fn status(&self) -> String {
+        if !self.message.is_empty() {
+            return self.message.clone();
+        }
+        if self.pending() {
+            return "Reading folder…".into();
+        }
+        let mut status = format!("{} items", self.order.len());
+        if let Some(q) = &self.query {
+            status = format!(
+                "{} “{}” · {status}",
+                if self.searching() {
+                    "Searching"
+                } else {
+                    "Results for"
+                },
+                q
+            )
+        }
+        if !self.selection.names.is_empty() {
+            let bytes = self
+                .rows()
+                .iter()
+                .filter(|e| self.selection.names.contains(&e.name))
+                .filter_map(|e| e.size)
+                .map(u128::from)
+                .sum::<u128>();
+            status += &format!(
+                "  ·  {} selected  ·  {} bytes",
+                self.selection.names.len(),
+                bytes
+            );
+            if self.selection.names.len() == 1 {
+                if let Some(n) = self.selection.names.iter().next() {
+                    status += &format!("  ·  {}", display(n));
+                }
+            }
+        }
+        if let Some(b) = &self.browser {
+            if b.folder.skipped != 0 {
+                status += &format!(" · {} unreadable", b.folder.skipped)
+            }
+        }
+        status
+    }
+}
+
+pub struct Tab {
+    pub panes: Vec<Pane>,
+    pub active: usize,
+}
+impl Tab {
+    pub fn single(pane: Pane) -> Self {
+        Self {
+            panes: vec![pane],
+            active: 0,
+        }
+    }
+    pub fn pane(&self) -> &Pane {
+        &self.panes[self.active]
+    }
+    pub fn pane_mut(&mut self) -> &mut Pane {
+        &mut self.panes[self.active]
+    }
+    pub fn split(&mut self) -> io::Result<()> {
+        if self.panes.len() == 1 {
+            self.panes.push(self.pane().duplicate()?);
+            self.active = 1
+        } else {
+            self.panes.remove(self.active);
+            self.active = 0
+        }
+        Ok(())
+    }
+}
+pub struct Workspace {
+    pub tabs: Vec<Tab>,
+    pub active: usize,
+}
+impl Workspace {
+    pub fn new(tab: Tab) -> Self {
+        Self {
+            tabs: vec![tab],
+            active: 0,
+        }
+    }
+    pub fn tab(&self) -> &Tab {
+        &self.tabs[self.active]
+    }
+    pub fn tab_mut(&mut self) -> &mut Tab {
+        &mut self.tabs[self.active]
+    }
+    pub fn pane(&self) -> &Pane {
+        self.tab().pane()
+    }
+    pub fn pane_mut(&mut self) -> &mut Pane {
+        self.tab_mut().pane_mut()
+    }
+    pub fn add(&mut self) -> io::Result<()> {
+        let tab = Tab::single(self.pane().duplicate()?);
+        self.active += 1;
+        self.tabs.insert(self.active, tab);
+        Ok(())
+    }
+    pub fn reorder(&mut self, to: usize) {
+        if to < self.tabs.len() {
+            self.tabs.swap(self.active, to);
+            self.active = to
+        }
+    }
+    pub fn take(&mut self) -> Tab {
+        let t = self.tabs.remove(self.active);
+        self.active = self.active.min(self.tabs.len().saturating_sub(1));
+        t
+    }
+}

@@ -162,6 +162,7 @@ name = "hexface-thunar"
 version = "0.5.0"
 dependencies = [
  "hex-toolkit",
+ "serde_json",
 ]
 
 [[package]]

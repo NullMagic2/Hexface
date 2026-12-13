@@ -1,13 +1,16 @@
 //! Both native windows use the same page, navigation worker and path semantics.
 use super::*;
 use hexface_thunar::{Action, Browser, display, local_path, uri};
-use std::{
-    ffi::OsString,
-    path::Path,
-    sync::mpsc::{self, Receiver, SyncSender},
+use hexface_thunar::{
+    navigation::*,
+    view::{Field, Mode},
+    workspace::*,
 };
+use std::{ffi::OsString, fs, io, path::Path, time::Instant};
+mod scene;
 mod wayland;
-
+mod x11;
+use scene::Control;
 pub fn command(mut args: impl Iterator<Item = OsString>) -> Result<()> {
     let mut location = None;
     let mut options = true;
@@ -77,287 +80,6 @@ pub fn command(mut args: impl Iterator<Item = OsString>) -> Result<()> {
     ]);
     run_host(host.into_iter(), None)
 }
-const TOOLBAR: [&str; 7] = [
-    "Back", "Forward", "Up", "Reload", "Hidden", "Previous", "Next",
-];
-const ROWS: usize = 10;
-#[derive(Clone, Copy)]
-enum Request {
-    Go(Action),
-    Page(bool),
-    Move(bool),
-    Activate,
-}
-struct Page {
-    path: String,
-    rows: Vec<String>,
-    controls: [bool; 7],
-    selected: Option<usize>,
-    hidden: bool,
-    status: String,
-}
-impl Page {
-    fn read(b: &Browser, top: usize) -> Self {
-        let f = b.folder();
-        let n = f.entries.len();
-        let rows = f
-            .entries
-            .iter()
-            .skip(top)
-            .take(ROWS)
-            .map(|e| {
-                let kind = match (e.directory, e.link) {
-                    (true, true) => "Folder link",
-                    (true, false) => "Folder",
-                    (_, true) => "Link",
-                    _ => "File",
-                };
-                format!("{kind}    {}", display(&e.name))
-            })
-            .collect::<Vec<_>>();
-        let mut status = if n == 0 {
-            "Empty folder".to_owned()
-        } else {
-            format!("Items {}–{} of {n}", top + 1, top + rows.len())
-        };
-        if f.skipped != 0 {
-            status.push_str(&format!("   ·   {} unreadable", f.skipped))
-        }
-        if let Some(i) = b.selected() {
-            let e = &f.entries[i];
-            status.push_str(&format!("   ·   {}", display(&e.name)));
-            if let Some(bytes) = e.size {
-                status.push_str(&format!("   ·   {bytes} bytes"))
-            }
-        }
-        Self {
-            path: display(f.path.as_os_str()),
-            rows,
-            controls: [
-                b.can_back(),
-                b.can_forward(),
-                f.path.parent().is_some(),
-                true,
-                true,
-                top > 0,
-                top + ROWS < n,
-            ],
-            selected: b
-                .selected()
-                .and_then(|i| i.checked_sub(top))
-                .filter(|&i| i < ROWS),
-            hidden: b.hidden(),
-            status,
-        }
-    }
-    fn label(&self, i: usize) -> String {
-        if i == 4 && self.hidden {
-            return "Hide hidden".into();
-        }
-        if i < TOOLBAR.len() {
-            return TOOLBAR[i].into();
-        }
-        self.rows
-            .get(i - TOOLBAR.len())
-            .cloned()
-            .unwrap_or_default()
-    }
-    fn enabled(&self, i: usize) -> bool {
-        self.controls
-            .get(i)
-            .copied()
-            .unwrap_or(i < TOOLBAR.len() + self.rows.len())
-    }
-    fn selected(&self, i: usize) -> bool {
-        self.selected.is_some_and(|row| row + TOOLBAR.len() == i)
-    }
-}
-struct View {
-    send: SyncSender<Request>,
-    receive: Receiver<std::io::Result<Page>>,
-    page: Page,
-    busy: bool,
-}
-impl View {
-    fn start(path: PathBuf, hidden: bool) -> Result<Self> {
-        let (send, rx) = mpsc::sync_channel(1);
-        let (tx, receive) = mpsc::sync_channel(1);
-        let label = display(path.as_os_str());
-        std::thread::Builder::new()
-            .name("thunar-navigation".into())
-            .spawn(move || {
-                let mut browser = match Browser::open(&path, hidden) {
-                    Ok(b) => b,
-                    Err(e) => {
-                        let _ = tx.send(Err(e));
-                        return;
-                    }
-                };
-                let mut top = browser.selected().unwrap_or(0) / ROWS * ROWS;
-                let mut error = None;
-                loop {
-                    let mut page = Page::read(&browser, top);
-                    if let Some(message) = error.take() {
-                        page.status = message
-                    }
-                    if tx.send(Ok(page)).is_err() {
-                        break;
-                    }
-                    let Ok(request) = rx.recv() else { break };
-                    let n = browser.folder().entries.len();
-                    let action = match request {
-                        Request::Page(next) => {
-                            top = if next && top + ROWS < n {
-                                top + ROWS
-                            } else if !next {
-                                top.saturating_sub(ROWS)
-                            } else {
-                                top
-                            };
-                            continue;
-                        }
-                        Request::Move(down) if n > 0 => {
-                            let i = browser
-                                .selected()
-                                .filter(|i| (top..top + ROWS).contains(i))
-                                .map_or(top, |i| {
-                                    if down {
-                                        (i + 1).min(n - 1)
-                                    } else {
-                                        i.saturating_sub(1)
-                                    }
-                                });
-                            browser.select(i);
-                            top = i / ROWS * ROWS;
-                            continue;
-                        }
-                        Request::Move(_) => continue,
-                        Request::Activate => {
-                            match browser.selected().filter(|i| (top..top + ROWS).contains(i)) {
-                                Some(i) => Action::Enter(i),
-                                None => continue,
-                            }
-                        }
-                        Request::Go(Action::Enter(i)) => Action::Enter(top + i),
-                        Request::Go(a) => a,
-                    };
-                    if let Err(e) = browser.navigate(action) {
-                        error = Some(e.to_string());
-                        continue;
-                    }
-                    top = browser.selected().unwrap_or(0) / ROWS * ROWS;
-                }
-            })?;
-        Ok(Self {
-            send,
-            receive,
-            page: Page {
-                path: label,
-                rows: vec![],
-                controls: [false; 7],
-                selected: None,
-                hidden,
-                status: "Reading folder…".into(),
-            },
-            busy: true,
-        })
-    }
-    fn request(&mut self, r: Request) {
-        if !self.busy && self.send.try_send(r).is_ok() {
-            self.busy = true;
-        }
-    }
-    fn click(&mut self, i: usize) {
-        if !self.page.enabled(i) {
-            return;
-        }
-        self.request(match i {
-            0 => Request::Go(Action::Back),
-            1 => Request::Go(Action::Forward),
-            2 => Request::Go(Action::Up),
-            3 => Request::Go(Action::Refresh),
-            4 => Request::Go(Action::Hidden),
-            5 => Request::Page(false),
-            6 => Request::Page(true),
-            i => Request::Go(Action::Enter(i - TOOLBAR.len())),
-        })
-    }
-    fn update(&mut self) -> bool {
-        if !self.busy {
-            return false;
-        }
-        match self.receive.try_recv() {
-            Ok(Ok(page)) => self.page = page,
-            Ok(Err(e)) => self.page.status = e.to_string(),
-            Err(mpsc::TryRecvError::Empty) => return false,
-            Err(_) => self.page.status = "Directory reader stopped".into(),
-        }
-        self.busy = false;
-        true
-    }
-}
-pub(super) fn open(app: &Rc<App>, path: PathBuf, hidden: bool) -> Result<()> {
-    let root = column();
-    let location = Label::new("");
-    let status = Label::new("");
-    for l in [&location, &status] {
-        l.set_xalign(0.)?;
-        l.set_line_wrap(true)?;
-    }
-    let toolbar = WidgetBox::new(BoxOrientation::Horizontal, 4);
-    add(&root, OwnedWidget::new(toolbar.clone()), false)?;
-    add(&root, OwnedWidget::new(location.clone()), false)?;
-    let model = Rc::new(RefCell::new(View::start(path, hidden)?));
-    let mut buttons = vec![];
-    for i in 0..TOOLBAR.len() + ROWS {
-        let b = Button::new("");
-        let tool = i < TOOLBAR.len();
-        b.widget().set_name(Some(&format!("thunar-{i}")))?;
-        if !tool {
-            b.set_xalign(0.)?;
-        }
-        let m = Rc::clone(&model);
-        b.connect_clicked(move |_| m.borrow_mut().click(i))?;
-        add(
-            if tool { &toolbar } else { &root },
-            OwnedWidget::new(b.clone()),
-            tool,
-        )?;
-        buttons.push(b)
-    }
-    add(&root, OwnedWidget::new(status.clone()), false)?;
-    let render = move |page: &Page| -> Result<()> {
-        location.set_text(&page.path)?;
-        status.set_text(&page.status)?;
-        for (i, b) in buttons.iter().enumerate() {
-            let s = page.label(i);
-            b.set_label(if page.selected(i) {
-                format!("›  {s}")
-            } else {
-                s.clone()
-            })?;
-            settings_access::name(&b.widget(), &s)?;
-            b.widget().set_sensitive(page.enabled(i))?;
-        }
-        Ok(())
-    };
-    render(&model.borrow().page)?;
-    let window = app.dialog("Hexface Thunar", &root)?;
-    app.session_application
-        .main_loop()
-        .timeout_add(50, move || {
-            if closed_window(&window) {
-                return false;
-            }
-            if model.borrow_mut().update() {
-                if let Err(e) = render(&model.borrow().page) {
-                    eprintln!("Thunar display: {e}");
-                }
-            }
-            true
-        })?;
-    Ok(())
-}
 pub(super) fn run(
     location: String,
     hidden: bool,
@@ -365,10 +87,600 @@ pub(super) fn run(
     duration: Option<u64>,
     status: Option<PathBuf>,
 ) -> Result<()> {
-    let path = local_path(Path::new("/"), OsString::from(location).as_os_str())?;
+    let path = local_path(Path::new("/"), location.as_ref())?;
+    let home = std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("/"));
+    let prefs = std::env::var_os("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .unwrap_or_else(|| home.join(".config"))
+        .join("hexface/thunar");
+    let t = Tab::single(Pane::new(path, hidden, prefs.clone())?);
+    let view = View::new(t, home, prefs);
     if let Some(app) = app {
-        open(app, path, hidden)
+        x11::open(app, view)
     } else {
-        wayland::run(View::start(path, hidden)?, duration, status)
+        wayland::run(view, duration, status)
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Edit {
+    Location,
+    Search,
+    Pattern,
+    Rename(usize),
+}
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Cmd {
+    Nav(Action),
+    Page(bool),
+    Tab(usize),
+    New,
+    Close,
+    ShiftTab(bool),
+    Detach,
+    Window,
+    Split,
+    Focus(usize),
+    Side,
+    SidePage(bool),
+    Start(Edit),
+    Accept,
+    Cancel,
+    Complete,
+    Insert(String),
+    Open(PathBuf),
+    Branch(PathBuf),
+    Crumbs,
+    Bookmark,
+    Manage(usize),
+    Remove(usize),
+    MoveMark(usize, bool),
+    View(Mode),
+    Zoom(bool),
+    Columns,
+    Field(Field),
+    Width(bool),
+    Reorder,
+    Toggle,
+    First,
+    Sort(Field),
+    Pick(usize, usize),
+    Multi,
+    Invert,
+    All,
+    Stop,
+    None,
+}
+struct Editor {
+    kind: Edit,
+    text: String,
+    replace: bool,
+    choices: Vec<String>,
+    pending: Option<Task<Vec<String>>>,
+    cursor: usize,
+    caret: usize,
+}
+struct View {
+    work: Workspace,
+    prefs: PathBuf,
+    home: PathBuf,
+    places: Vec<PlaceRow>,
+    marks: Vec<Bookmark>,
+    place_check: Instant,
+    side: u8,
+    side_top: usize,
+    side_len: usize,
+    tree: Tree,
+    follow: Option<PathBuf>,
+    tree_focus: bool,
+    managed: Option<usize>,
+    editor: Option<Editor>,
+    column: Option<Field>,
+    multi: bool,
+    crumb_offset: usize,
+    capacity: [usize; 2],
+    dirty: bool,
+    spawn: Option<Tab>,
+    controls: Vec<Control>,
+    size: [u32; 2],
+}
+impl View {
+    fn new(tab: Tab, home: PathBuf, prefs: PathBuf) -> Self {
+        let mut v = Self {
+            work: Workspace::new(tab),
+            prefs,
+            home,
+            places: vec![],
+            marks: vec![],
+            place_check: Instant::now(),
+            side: 1,
+            side_top: 0,
+            side_len: 1,
+            tree: Tree::default(),
+            follow: None,
+            tree_focus: false,
+            managed: None,
+            editor: None,
+            column: None,
+            multi: false,
+            crumb_offset: 0,
+            capacity: [10; 2],
+            dirty: true,
+            spawn: None,
+            controls: vec![],
+            size: [0; 2],
+        };
+        v.refresh_places();
+        v
+    }
+    fn child(&mut self) -> Option<Self> {
+        self.spawn
+            .take()
+            .map(|tab| Self::new(tab, self.home.clone(), self.prefs.clone()))
+    }
+    fn refresh_places(&mut self) {
+        self.place_check = Instant::now();
+        let marks = bookmarks(&self.prefs);
+        let next = places(
+            &self.home,
+            &marks,
+            &fs::read_to_string("/proc/self/mountinfo").unwrap_or_default(),
+        );
+        if next != self.places {
+            self.places = next;
+            self.marks = marks;
+            self.dirty = true;
+            self.managed = None;
+        }
+    }
+    fn poll(&mut self) {
+        if self.work.tabs.is_empty() {
+            return;
+        }
+        for p in &mut self.work.tab_mut().panes {
+            match p.poll() {
+                Ok(changed) => self.dirty |= changed,
+                Err(e) => {
+                    p.message = e.to_string();
+                    self.dirty = true
+                }
+            }
+        }
+        if self.place_check.elapsed() > Duration::from_secs(2)
+            && self.editor.is_none()
+            && self.managed.is_none()
+        {
+            self.refresh_places()
+        }
+        let path = &self.work.pane().path;
+        if self.follow.as_ref() != Some(path) {
+            self.crumb_offset = 0;
+            if self.side == 2 {
+                if let Err(e) = self.tree.follow(path) {
+                    self.work.pane_mut().message = e.to_string();
+                }
+                self.tree_focus = true;
+            }
+            self.follow = Some(self.work.pane().path.clone());
+            self.dirty = true;
+        }
+        match self.tree.poll() {
+            Ok(true) => {
+                self.dirty = true;
+                self.tree_focus = true
+            }
+            Err(e) => {
+                self.work.pane_mut().message = e.to_string();
+                self.dirty = true
+            }
+            _ => (),
+        }
+        if let Some(ed) = &mut self.editor {
+            if let Some(done) = ed.pending.as_ref().and_then(|t| t.rx.try_recv().ok()) {
+                ed.pending = None;
+                match done {
+                    Ok(opts) => {
+                        ed.choices = opts;
+                        ed.cursor = 0;
+                        if let Some(s) = ed.choices.first() {
+                            ed.text = s.clone();
+                            ed.caret = ed.text.len();
+                            ed.replace = false
+                        } else {
+                            self.work.pane_mut().message = "No matching location".into()
+                        }
+                    }
+                    Err(e) => self.work.pane_mut().message = e.to_string(),
+                }
+                self.dirty = true;
+            }
+        }
+    }
+    fn handle(&mut self, c: Cmd, mods: u32) {
+        if self.work.tabs.is_empty() {
+            return;
+        }
+        self.dirty = true;
+        self.work.pane_mut().message.clear();
+        if let Err(e) = self.dispatch(c, mods) {
+            if !self.work.tabs.is_empty() {
+                self.work.pane_mut().message = e.to_string()
+            }
+        }
+    }
+    fn dispatch(&mut self, c: Cmd, mods: u32) -> io::Result<()> {
+        use Cmd::*;
+        let active = self.work.tab().active;
+        let step = self.capacity[active];
+        if !matches!(c, Accept | Complete | Insert(_) | Start(_) | Cmd::None) {
+            self.editor = Option::None;
+        }
+        if !matches!(c, Field(_) | Width(_) | Reorder | Toggle | Columns) {
+            self.column = Option::None;
+        }
+        match c {
+            New => self.work.add()?,
+            Close => {
+                self.work.take();
+            }
+            Window => {
+                self.spawn = Some(hexface_thunar::workspace::Tab::single(
+                    self.work.pane().duplicate()?,
+                ))
+            }
+            Detach => {
+                if self.work.tabs.len() > 1 {
+                    self.spawn = Some(self.work.take())
+                }
+            }
+            ShiftTab(right) => {
+                let n = self.work.active;
+                self.work
+                    .reorder(if right { n + 1 } else { n.saturating_sub(1) })
+            }
+            Tab(i) if i < self.work.tabs.len() => self.work.active = i,
+            Split => self.work.tab_mut().split()?,
+            Focus(i) if i < self.work.tab().panes.len() => self.work.tab_mut().active = i,
+            Page(next) => {
+                let p = self.work.pane_mut();
+                if next {
+                    if p.top + step < p.order.len() {
+                        p.top += step
+                    }
+                } else {
+                    p.top = p.top.saturating_sub(step)
+                }
+            }
+            Nav(a) => self.work.pane_mut().route(Route::Go(a))?,
+            Open(path) => self.work.pane_mut().route(Route::Open(path))?,
+            Pick(p, i) if p < self.work.tab().panes.len() => {
+                self.work.tab_mut().active = p;
+                let pane = self.work.pane_mut();
+                if mods & 5 != 0 || self.multi {
+                    pane.pick(i, mods & 1 != 0, mods & 4 != 0 || self.multi)
+                } else {
+                    pane.activate(i, false)?
+                }
+            }
+            Crumbs => {
+                let n = crumbs(&self.work.pane().path).len();
+                self.crumb_offset = (self.crumb_offset + 1) % n;
+            }
+            Side => {
+                self.side = (self.side + 1) % 3;
+                self.follow = Option::None;
+                self.side_top = 0;
+                self.managed = Option::None
+            }
+            SidePage(next) => {
+                self.side_top = if next {
+                    self.side_top + self.side_len
+                } else {
+                    self.side_top.saturating_sub(self.side_len)
+                };
+                self.tree_focus = false
+            }
+            Branch(p) => {
+                if self.tree.expanded.contains(&p) {
+                    self.tree.collapse(&p)
+                } else {
+                    self.tree.expand(p)?
+                }
+            }
+            Start(kind) => {
+                let p = self.work.pane();
+                let text = match kind {
+                    Edit::Location => p.path.to_str().map(String::from).unwrap_or(uri(&p.path)?),
+                    Edit::Search => p.query.clone().unwrap_or_default(),
+                    Edit::Pattern => "*".into(),
+                    Edit::Rename(i) => self
+                        .marks
+                        .get(i)
+                        .map(|b| b.label.clone())
+                        .unwrap_or_default(),
+                };
+                self.editor = Some(Editor {
+                    kind,
+                    caret: text.len(),
+                    text,
+                    replace: true,
+                    pending: Option::None,
+                    choices: vec![],
+                    cursor: 0,
+                })
+            }
+            Insert(s) => {
+                if let Some(e) = &mut self.editor {
+                    if e.replace {
+                        e.text.clear();
+                        e.caret = 0;
+                        e.replace = false
+                    }
+                    e.pending = Option::None;
+                    e.choices.clear();
+                    let added: String = s
+                        .chars()
+                        .filter(|c| !c.is_control())
+                        .take(4096usize.saturating_sub(e.text.chars().count()))
+                        .collect();
+                    e.text.insert_str(e.caret, &added);
+                    e.caret += added.len();
+                }
+            }
+            Complete => {
+                if let Some(ed) = &mut self.editor {
+                    if !ed.choices.is_empty() {
+                        ed.cursor = (ed.cursor + 1) % ed.choices.len();
+                        ed.text = ed.choices[ed.cursor].clone();
+                        ed.caret = ed.text.len()
+                    } else {
+                        let path = self.work.pane().path.clone();
+                        let text = ed.text.clone();
+                        ed.pending = Some(Task::once(move |stop| complete(&path, &text, stop))?)
+                    }
+                }
+            }
+            Accept => {
+                if let Some(ed) = self.editor.take() {
+                    let p = self.work.pane_mut();
+                    match ed.kind {
+                        Edit::Location => {
+                            let path = local_path(&p.path, ed.text.as_ref())?;
+                            p.route(Route::Open(path))?
+                        }
+                        Edit::Pattern => p.select_pattern(Some(&ed.text)),
+                        Edit::Search => p.find(ed.text)?,
+                        Edit::Rename(i) => {
+                            let mut m = self.marks.clone();
+                            if let Some(b) = m.get_mut(i) {
+                                if !ed.text.trim().is_empty() {
+                                    b.label = ed.text;
+                                    save_bookmarks(&self.prefs, &m)?;
+                                    self.refresh_places()
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Bookmark => {
+                let path = self.work.pane().path.clone();
+                if !self.marks.iter().any(|b| b.path == path) {
+                    let mut marks = self.marks.clone();
+                    marks.push(hexface_thunar::navigation::Bookmark {
+                        label: caption(&path),
+                        path,
+                    });
+                    save_bookmarks(&self.prefs, &marks)?;
+                    self.refresh_places()
+                }
+                self.side = 1;
+                if let Some(i) = self
+                    .places
+                    .iter()
+                    .position(|r| r.bookmark.is_some() && r.path == self.work.pane().path)
+                {
+                    self.side_top = i / self.side_len * self.side_len
+                }
+            }
+            Manage(i) => {
+                self.managed = if self.managed == Some(i) {
+                    Option::None
+                } else {
+                    Some(i)
+                }
+            }
+            Remove(i) | MoveMark(i, _) if i < self.marks.len() => {
+                let mut m = self.marks.clone();
+                match c {
+                    Remove(_) => {
+                        m.remove(i);
+                    }
+                    MoveMark(_, down) => {
+                        let j = if down {
+                            (i + 1).min(m.len() - 1)
+                        } else {
+                            i.saturating_sub(1)
+                        };
+                        m.swap(i, j)
+                    }
+                    _ => (),
+                }
+                save_bookmarks(&self.prefs, &m)?;
+                self.managed = Option::None;
+                self.refresh_places();
+            }
+            Multi => self.multi = !self.multi,
+            All => self.work.pane_mut().select_pattern(Some("*")),
+            Invert => self.work.pane_mut().select_pattern(Option::None),
+            Stop => self.work.pane_mut().stop_search(),
+            Columns => {
+                self.column = if self.column.is_some() {
+                    Option::None
+                } else {
+                    Some(hexface_thunar::view::Field::Name)
+                }
+            }
+            Field(f) => self.column = Some(f),
+            View(_) | Zoom(_) | Sort(_) | First | Toggle | Reorder | Width(_) => {
+                let p = self.work.pane_mut();
+                let l = &mut p.layout;
+                match c {
+                    View(mode) => l.mode = mode,
+                    Zoom(up) => {
+                        l.zoom = if up {
+                            (l.zoom + 25).min(175)
+                        } else {
+                            (l.zoom - 25).max(75)
+                        }
+                    }
+                    Sort(f) => l.change_sort(f),
+                    First => l.folders_first = !l.folders_first,
+                    _ => {
+                        if let Some(f) = self.column {
+                            let pos = l.columns.iter().position(|(k, _)| *k == f);
+                            if matches!(c, Toggle) {
+                                l.toggle(f)
+                            } else if let Some(i) = pos {
+                                let count = l.columns.len();
+                                match c {
+                                    Reorder => l.columns.swap(i, (i + 1) % count),
+                                    Width(up) => {
+                                        let w = &mut l.columns[i].1;
+                                        *w = if up {
+                                            (*w + 32).min(640)
+                                        } else {
+                                            (*w - 32).max(64)
+                                        }
+                                    }
+                                    _ => (),
+                                }
+                            }
+                        }
+                    }
+                }
+                p.save_view()?;
+            }
+            _ => (),
+        }
+        Ok(())
+    }
+    fn key(&mut self, key: &str, mods: u32) {
+        if self.work.tabs.is_empty() {
+            return;
+        }
+        let ctrl = mods & 4 != 0;
+        let shift = mods & 1 != 0;
+        if let Some(edit) = &mut self.editor {
+            match key {
+                "Escape" => self.handle(Cmd::Cancel, 0),
+                "Return" | "KP_Enter" => self.handle(Cmd::Accept, 0),
+                "Tab" if edit.kind == Edit::Location => self.handle(Cmd::Complete, 0),
+                "a" | "A" if ctrl => {
+                    edit.replace = true;
+                    self.dirty = true
+                }
+                "Left" | "Right" | "Home" | "End" | "BackSpace" | "Delete" => {
+                    let left = edit.text[..edit.caret]
+                        .char_indices()
+                        .next_back()
+                        .map_or(0, |x| x.0);
+                    let right = edit.caret
+                        + edit.text[edit.caret..]
+                            .chars()
+                            .next()
+                            .map_or(0, char::len_utf8);
+                    match key {
+                        "Left" => edit.caret = left,
+                        "Right" => edit.caret = right,
+                        "Home" => edit.caret = 0,
+                        "End" => edit.caret = edit.text.len(),
+                        _ if edit.replace => {
+                            edit.text.clear();
+                            edit.caret = 0;
+                        }
+                        "BackSpace" => {
+                            edit.text.drain(left..edit.caret);
+                            edit.caret = left;
+                        }
+                        _ => {
+                            edit.text.drain(edit.caret..right);
+                        }
+                    }
+                    edit.replace = false;
+                    edit.choices.clear();
+                    edit.pending = None;
+                    self.dirty = true
+                }
+                _ if !ctrl => {
+                    if let Some(ch) = crate::keyval_to_unicode(crate::keyval_from_name(key))
+                        .or_else(|| key.chars().next().filter(|_| key.chars().count() == 1))
+                    {
+                        self.handle(Cmd::Insert(ch.to_string()), 0)
+                    }
+                }
+                _ => (),
+            }
+            return;
+        }
+        let n = self.work.tabs.len();
+        let t = self.work.tab();
+        let c = match key {
+            "t" | "T" if ctrl => Cmd::New,
+            "w" | "W" if ctrl => Cmd::Close,
+            "n" | "N" if ctrl => Cmd::Window,
+            "l" | "L" if ctrl => Cmd::Start(Edit::Location),
+            "f" | "F" if ctrl => Cmd::Start(Edit::Search),
+            "h" | "H" if ctrl => Cmd::Nav(Action::Hidden),
+            "a" | "A" if ctrl => Cmd::All,
+            "i" | "I" if ctrl => Cmd::Invert,
+            "s" | "S" if ctrl => Cmd::Start(Edit::Pattern),
+            "d" | "D" if ctrl => Cmd::Bookmark,
+            "Tab" if ctrl => Cmd::Tab((self.work.active + 1) % n),
+            "Tab" if t.panes.len() > 1 => Cmd::Focus(1 - t.active),
+            "F3" => Cmd::Split,
+            "F5" => Cmd::Nav(Action::Refresh),
+            "Left" => Cmd::Nav(Action::Back),
+            "Right" => Cmd::Nav(Action::Forward),
+            "BackSpace" => Cmd::Nav(Action::Up),
+            "Page_Up" => Cmd::Page(false),
+            "Page_Down" => Cmd::Page(true),
+            "Escape" => Cmd::Stop,
+            "Down" | "Up" | "Home" | "End" => {
+                let p = self.work.pane_mut();
+                let last = p.order.len().saturating_sub(1);
+                let i = match key {
+                    "Home" => 0,
+                    "End" => last,
+                    _ => p.focus().map_or(p.top, |i| {
+                        if key == "Down" {
+                            (i + 1).min(last)
+                        } else {
+                            i.saturating_sub(1)
+                        }
+                    }),
+                };
+                p.pick(i, shift, ctrl);
+                p.reveal_focus = true;
+                self.dirty = true;
+                return;
+            }
+            "Return" | "KP_Enter" | "space" => {
+                let p = self.work.pane_mut();
+                if let Some(i) = p.focus() {
+                    if key == "space" {
+                        p.pick(i, false, true)
+                    } else if let Err(e) = p.activate(i, ctrl) {
+                        p.message = e.to_string()
+                    }
+                }
+                self.dirty = true;
+                return;
+            }
+            _ => return,
+        };
+        self.handle(c, mods)
     }
 }

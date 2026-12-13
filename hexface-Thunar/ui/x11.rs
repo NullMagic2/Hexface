@@ -1,0 +1,200 @@
+//! Retain native buttons between updates so focus and accessibility names survive refreshes.
+use super::*;
+use crate::{Fixed, FixedChildId, selection_data::SelectionTarget, widget::WidgetEventKind};
+struct Slot {
+    button: Button,
+    id: FixedChildId,
+    previous: Option<Control>,
+}
+fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View>>) -> Result<()> {
+    let controls = model.borrow().controls.clone();
+    while slots.len() > controls.len() {
+        if let Some(slot) = slots.pop() {
+            fixed.remove(slot.id)?;
+        }
+    }
+    for (i, c) in controls.into_iter().enumerate() {
+        let [x, y, w, h] = c.bounds;
+        if i == slots.len() {
+            let button = Button::new("");
+            button.set_relief(crate::ButtonRelief::None)?;
+            button
+                .widget()
+                .get_style_context()?
+                .add_provider(std::sync::Arc::new(crate::css::CssStylesheet::parse(
+                    "button { background-color: #ffffff; color: #192d45; border-radius: 0; }
+                 button.toolbar { background-color: #eaf0f7; }
+                 button.tabs { background-color: #f2dfec; }
+                 button.chosen { background-color: #c2daf8; }
+                 button:hover { background-color: #d6e6fa; }",
+                    650,
+                )?));
+            let state = Rc::downgrade(model);
+            let mods = Rc::new(Cell::new(0));
+            let flag = mods.clone();
+            button
+                .widget()
+                .connect_specific_event(WidgetEventKind::ButtonPress, move |ev| {
+                    flag.set(ev.event.get_state().unwrap_or(0));
+                    false
+                })?;
+            button.connect_clicked(move |_| {
+                if let Some(state) = state.upgrade() {
+                    let mut v = state.borrow_mut();
+                    if let Some(c) = v.controls.get(i).cloned() {
+                        v.handle(c.cmd, mods.replace(0));
+                    }
+                }
+            })?;
+            let id = fixed.put(&OwnedWidget::new(button.clone()), x as i32, y as i32)?;
+            slots.push(Slot {
+                button,
+                id,
+                previous: None,
+            });
+        }
+        let slot = &mut slots[i];
+        if slot.previous.as_ref().is_some_and(|old| {
+            old.bounds == c.bounds
+                && old.name == c.name
+                && old.label == c.label
+                && old.active == c.active
+                && old.icon == c.icon
+        }) {
+            continue;
+        }
+        let b = &slot.button;
+        let widget = b.widget();
+        widget.set_name(Some(&c.name))?;
+        let max = (w.saturating_sub(20) / 8).max(1) as usize;
+        let style = widget.get_style_context()?;
+        for (class, on) in [
+            ("toolbar", y < 125 || c.name.starts_with("place-")),
+            ("tabs", y == 0),
+            ("chosen", c.active),
+        ] {
+            if on {
+                style.add_class(class)?
+            } else {
+                style.remove_class(class)
+            }
+        }
+        let mut label = c.label.clone();
+        if label.chars().count() > max {
+            label = label.chars().take(max - 1).collect();
+            label.push('…')
+        }
+        widget.set_tooltip_text(Some(&c.label))?;
+        if let Some(folder) = c.icon {
+            let image = crate::Image::new_from_icon_name(
+                Some(if folder { "folder" } else { "text-x-generic" }),
+                crate::icon_set::IconSize::DIALOG,
+                Rc::new(app.runtime.window_environment().icon_theme()),
+            )?;
+            image.set_pixel_size((h as i32 - 32).clamp(18, 64))?;
+            b.set_image(Some(&image))?;
+            b.set_always_show_image(true)?;
+            b.set_image_position(crate::ButtonImagePosition::Top)?;
+        } else if slot.previous.as_ref().is_some_and(|old| old.icon.is_some()) {
+            b.set_image(None)?
+        }
+        b.set_label(label)?;
+        b.set_xalign(if c.icon.is_none() && y >= 125 {
+            0.0
+        } else {
+            0.5
+        })?;
+        settings_access::name(&widget, &c.label)?;
+        widget.set_size_request(
+            w.saturating_sub(1).max(1) as i32,
+            h.saturating_sub(1).max(1) as i32,
+        )?;
+        fixed.move_child(slot.id, x as i32, y as i32)?;
+        widget.show_all()?;
+        slot.previous = Some(c);
+    }
+    Ok(())
+}
+pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
+    let fixed = Fixed::new();
+    let window = Window::with_environment(&app.runtime.window_environment())?;
+    window.set_title(Some("Hexface Thunar"))?;
+    window.set_default_size(1060, 610)?;
+    window.set_child(Some(&OwnedWidget::new(fixed.clone())))?;
+    view.layout(1060, 610);
+    let model = Rc::new(RefCell::new(view));
+    let mut slots = vec![];
+    sync(app, &fixed, &mut slots, &model)?;
+    let weak = Rc::downgrade(&model);
+    let w = window.downgrade();
+    window
+        .widget()
+        .connect_specific_event(WidgetEventKind::KeyPress, move |ev| {
+            let Some(view) = weak.upgrade() else {
+                return false;
+            };
+            let Some(k) = ev.event.get_keyval() else {
+                return false;
+            };
+            let Some(key) = crate::keyval_name(k) else {
+                return false;
+            };
+            let mods = ev.event.get_state().unwrap_or(0);
+            if mods & 4 != 0 && key.eq_ignore_ascii_case("v") && view.borrow().editor.is_some() {
+                if let Some(text) = w
+                    .upgrade()
+                    .and_then(|w| {
+                        w.widget()
+                            .get_clipboard(SelectionTarget::new("CLIPBOARD").ok()?)
+                            .ok()
+                    })
+                    .and_then(|cb| cb.wait_for_text().ok().flatten())
+                {
+                    view.borrow_mut().handle(Cmd::Insert(text), 0);
+                }
+            } else {
+                view.borrow_mut().key(&key, mods);
+            }
+            true
+        })?;
+    window.widget().show_all()?;
+    if let Some(err) = window.take_native_error() {
+        window.widget().destroy();
+        return Err(err.into());
+    }
+    app.dialogs.borrow_mut().push(window.clone());
+    let weak = Rc::downgrade(app);
+    app.session_application
+        .main_loop()
+        .timeout_add(40, move || {
+            if closed_window(&window) {
+                return false;
+            }
+            let Some(app) = weak.upgrade() else {
+                return false;
+            };
+            let mut view = model.borrow_mut();
+            if let Some(child) = view.child() {
+                if let Err(e) = open(&app, child) {
+                    view.work.pane_mut().message = e.to_string()
+                }
+            }
+            if view.work.tabs.is_empty() {
+                drop(view);
+                window.widget().destroy();
+                return false;
+            }
+            view.poll();
+            let a = window.widget().allocation();
+            let size = [a.width.max(1) as u32, a.height.max(1) as u32];
+            if view.dirty || view.size != size {
+                view.layout(size[0], size[1]);
+                drop(view);
+                if let Err(e) = sync(&app, &fixed, &mut slots, &model) {
+                    eprintln!("Thunar layout failed: {e}")
+                }
+            }
+            true
+        })?;
+    Ok(())
+}

@@ -1,5 +1,15 @@
 //! Local folder snapshots and transactional navigation for hexface-Thunar.
 //! Paths retain their OS encoding. Display labels never become filesystem targets.
+use std::sync::atomic::{AtomicBool, Ordering};
+fn check_running(stop: &AtomicBool) -> io::Result<()> {
+    if stop.load(Ordering::Acquire) {
+        return Err(io::Error::new(io::ErrorKind::Interrupted, "Read cancelled"));
+    }
+    Ok(())
+}
+pub mod navigation;
+pub mod view;
+pub mod workspace;
 use hextk::file_chooser::FileLocation;
 use std::{
     collections::VecDeque,
@@ -8,6 +18,7 @@ use std::{
     path::{Path, PathBuf},
     time::SystemTime,
 };
+use std::{os::unix::fs::MetadataExt, sync::Arc};
 
 const HISTORY_LIMIT: usize = 100;
 const ENTRY_LIMIT: usize = 100_000;
@@ -60,8 +71,9 @@ pub fn display(name: &OsStr) -> String {
         })
         .collect()
 }
-#[derive(Debug)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Entry {
+    pub identity: Option<(u64, u64)>,
     pub name: OsString,
     pub directory: bool,
     pub link: bool,
@@ -69,7 +81,7 @@ pub struct Entry {
     pub modified: Option<SystemTime>,
     pub hidden: bool,
 }
-#[derive(Debug)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Folder {
     pub path: PathBuf,
     pub entries: Vec<Entry>,
@@ -77,10 +89,15 @@ pub struct Folder {
 }
 impl Folder {
     pub fn read(path: &Path, show_hidden: bool) -> io::Result<Self> {
+        Self::read_until(path, show_hidden, &AtomicBool::new(false))
+    }
+    fn read_until(path: &Path, show_hidden: bool, stop: &AtomicBool) -> io::Result<Self> {
+        check_running(stop)?;
         let path = path.canonicalize()?;
         let mut skipped = 0;
         let mut rows = Vec::new();
         for item in fs::read_dir(&path)? {
+            check_running(stop)?;
             let item = match item {
                 Ok(i) => i,
                 Err(_) => {
@@ -97,10 +114,16 @@ impl Folder {
             if rows.len() == ENTRY_LIMIT {
                 return Err(io::Error::other("Folder exceeds 100,000 visible items"));
             }
-            let kind = item.file_type().ok();
-            let link = kind.is_some_and(|t| t.is_symlink());
-            let meta = fs::metadata(item.path()).ok();
+            let own = item.metadata().ok();
+            let identity = own.as_ref().map(|m| (m.dev(), m.ino()));
+            let link = own.as_ref().is_some_and(|m| m.is_symlink());
+            let meta = if link {
+                fs::metadata(item.path()).ok()
+            } else {
+                own
+            };
             let entry = Entry {
+                identity,
                 name,
                 directory: meta.as_ref().is_some_and(fs::Metadata::is_dir),
                 link,
@@ -139,9 +162,9 @@ struct Place {
     path: PathBuf,
     selected: Option<OsString>,
 }
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Browser {
-    folder: Folder,
+    folder: Arc<Folder>,
     selected: Option<usize>,
     hidden: bool,
     back: VecDeque<Place>,
@@ -149,7 +172,10 @@ pub struct Browser {
 }
 impl Browser {
     pub fn open(path: &Path, hidden: bool) -> io::Result<Self> {
-        let (parent, focus) = if path.is_dir() {
+        Self::open_until(path, hidden, false, &AtomicBool::new(false))
+    }
+    fn open_until(path: &Path, hidden: bool, reveal: bool, stop: &AtomicBool) -> io::Result<Self> {
+        let (parent, focus) = if !reveal && path.is_dir() {
             (path, None)
         } else {
             fs::symlink_metadata(path)?;
@@ -163,10 +189,13 @@ impl Browser {
             || focus.is_some_and(|n| {
                 n.as_encoded_bytes().starts_with(b".") || n.as_encoded_bytes().ends_with(b"~")
             });
-        let folder = Folder::read(parent, hidden)?;
+        let folder = Folder::read_until(parent, hidden, stop)?;
         let selected = focus.and_then(|name| folder.entries.iter().position(|e| e.name == name));
+        if reveal && selected.is_none() {
+            return Err(io::Error::other("Item disappeared"));
+        }
         Ok(Self {
-            folder,
+            folder: Arc::new(folder),
             hidden,
             selected,
             back: VecDeque::new(),
@@ -191,7 +220,28 @@ impl Browser {
     pub fn select(&mut self, n: usize) {
         self.selected = (n < self.folder.entries.len()).then_some(n)
     }
+    /// Direct navigation participates in history, including URI reveals and bookmarks.
+    fn visit(&mut self, path: &Path, reveal: bool, stop: &AtomicBool) -> io::Result<()> {
+        let next = Self::open_until(path, self.hidden, reveal, stop)?;
+        if self.folder.path != next.folder.path {
+            self.back.push_back(Place {
+                path: self.folder.path.clone(),
+                selected: self.selected.map(|i| self.folder.entries[i].name.clone()),
+            });
+            if self.back.len() > HISTORY_LIMIT {
+                self.back.pop_front();
+            }
+            self.forward.clear();
+        }
+        self.selected = next.selected;
+        self.hidden = next.hidden;
+        self.folder = next.folder;
+        Ok(())
+    }
     pub fn navigate(&mut self, action: Action) -> io::Result<()> {
+        self.navigate_until(action, &AtomicBool::new(false))
+    }
+    fn navigate_until(&mut self, action: Action, stop: &AtomicBool) -> io::Result<()> {
         let current = Place {
             path: self.folder.path.clone(),
             selected: self.selected.map(|i| self.folder.entries[i].name.clone()),
@@ -223,7 +273,7 @@ impl Browser {
         let Some(target) = next else { return Ok(()) };
         let hidden = self.hidden ^ (action == Action::Hidden);
         // Read before committing. A failed traversal preserves the current list and both stacks.
-        let folder = Folder::read(&target.path, hidden)?;
+        let folder = Folder::read_until(&target.path, hidden, stop)?;
         match action {
             Action::Back => {
                 self.back.pop_back();
@@ -252,7 +302,7 @@ impl Browser {
         self.selected = target
             .selected
             .and_then(|name| folder.entries.iter().position(|e| e.name == name));
-        self.folder = folder;
+        self.folder = Arc::new(folder);
         self.hidden = hidden;
         Ok(())
     }

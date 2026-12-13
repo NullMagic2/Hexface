@@ -25,7 +25,7 @@ def wait_for(window, path, condition):
 
 def check_x11(window, path, env):
     def widget(state, index):
-        return {w["name"]: w for w in state["dialogs"][0]["widgets"]}[f"thunar-{index}"]
+        return {w["name"]: w for w in state["dialogs"][0]["widgets"]}[f"thunar-{index}" if isinstance(index, int) else index]
 
     def click(index, wanted):
         state = wait_for(window, path, lambda s: wanted in widget(s, 7)["access"]["accessible_name"])
@@ -34,6 +34,21 @@ def check_x11(window, path, env):
         sp.check_call(["xdotool", "mousemove", "--window", str(state["dialogs"][0]["id"]),
                        str(x + w // 2), str(y + h // 2), "sleep", "0.1", "click", "1"], env=env)
 
+    def label(state, index):
+        return widget(state, index)["access"]["accessible_name"]
+
+    def control(index):
+        state = wait_for(window, path, lambda s: widget(s, index))
+        x, y, w, h = widget(state, index)["bounds"]
+        xdo("mousemove", "--window", str(state["dialogs"][0]["id"]), str(x+w//2), str(y+h//2),
+            "sleep", "0.10", "click", "1")
+        time.sleep(.35)
+
+    def xdo(*args):
+        sp.check_call(["xdotool", *args], env=env)
+
+    state = wait_for(window, path, lambda s: "Photos" in label(s, 7))
+    xdo("windowfocus", str(state["dialogs"][0]["id"]))
     click(7, "Photos")
     click(0, "beach.jpg")
     click(4, "Photos")
@@ -41,8 +56,59 @@ def check_x11(window, path, env):
     click(6, "Photos")
     wait_for(window, path, lambda s: "item08" in widget(s, 7)["access"]["accessible_name"])
 
+    control(5)
+    control("tab-new")
+    wait_for(window, path, lambda s: widget(s, "tab-1"))
+    control("split")
+    wait_for(window, path, lambda s: widget(s, "pane-1"))
+    control(7)
+    wait_for(window, path, lambda s: "beach.jpg" in label(s, 7) and "Photos" in label(s, "other-0"))
+    control("split")
+    wait_for(window, path, lambda s: "Photos" in label(s, 7))
+    control("location")
+    xdo("type", "--delay", "55", "Pho")
+    wait_for(window, path, lambda s: "Pho" in label(s, "editor"))
+    xdo("key", "Tab")
+    wait_for(window, path, lambda s: "Photos/" in label(s, "editor"))
+    xdo("key", "Escape")
+    time.sleep(.35)
+    control("search")
+    xdo("type", "--delay", "55", "beach")
+    xdo("key", "Return")
+    wait_for(window, path, lambda s: "Photos/beach.jpg" in label(s, 7))
+    control("search")
+    control("Icons")
+    wait_for(window, path, lambda s: "Photos" in label(s, 7) and widget(s, 7)["bounds"][3] > 50)
+    control("Compact")
+    wait_for(window, path, lambda s: "Photos" in label(s, 7) and widget(s, 7)["bounds"][3] < 50)
+    control("Details")
+    control("columns")
+    control("column-Size")
+    control("width-plus")
+    control("reorder")
+    control("done")
+    wait_for(window, path, lambda s: widget(s, "sort-0-Kind")["bounds"][0] < widget(s, "sort-0-Size")["bounds"][0])
+    control("bookmark")
+    wait_for(window, path, lambda s: widget(s, "extra-2"))
+    control("sidebar")
+    wait_for(window, path, lambda s: any(w["name"].startswith("extra-") and w["access"]["accessible_name"] == "−" for w in s["dialogs"][0]["widgets"]))
+    control("detach")
+    wait_for(window, path, lambda s: len(s["dialogs"]) == 2)
+
 
 def check_wayland(window, path, root):
+    def send(op, **args):
+        tmp = root / "next"
+        tmp.write_text(json.dumps(dict(op=op, sequence=time.monotonic_ns(), **args)))
+        tmp.replace(root / "command.json")
+        time.sleep(.12)
+
+    def click(name):
+        state = wait_for(window, path, lambda s: name in s["controls"])
+        x, y, w, h = state["controls"][name]
+        for op in ("move", "press", "release"):
+            send(op, x=x+w//2+2, y=y+h//2+25)
+
     def key(code):
         tmp = root / "next"
         tmp.write_text(json.dumps(dict(op="key", key=code, sequence=time.monotonic_ns())))
@@ -58,6 +124,37 @@ def check_wayland(window, path, root):
     key(106)
     wait_for(window, path, lambda s: "beach.jpg" in s["rows"][0])
 
+    key(105)
+    wait_for(window, path, lambda s: "Photos" in s["rows"][0])
+    click("tab-new")
+    wait_for(window, path, lambda s: s["tabs"] == 2)
+    click("split")
+    wait_for(window, path, lambda s: s["panes"] == 2)
+    click("thunar-7")
+    wait_for(window, path, lambda s: "beach.jpg" in s["rows"][0])
+    click("split")
+    wait_for(window, path, lambda s: "Photos" in s["rows"][0] and s["panes"] == 1)
+    click("search")
+    key(2)
+    time.sleep(.15)
+    key(28)
+    wait_for(window, path, lambda s: "Results" in s["status"] and "item01" in s["rows"])
+    click("search")
+    key(108)
+    wait_for(window, path, lambda s: s["selected"] == 0)
+    click("Icons")
+    wait_for(window, path, lambda s: s["mode"] == "Icons")
+    sp.check_call([os.environ["HEXTK_SWAYMSG"], "move container to output HEADLESS-2"])
+    wait_for(window, path, lambda s: s["scale"] == 180 and s["mode"] == "Icons" and s["selected"] == 0)
+    sp.check_call([os.environ["HEXTK_SWAYMSG"], "focus output HEADLESS-2"])
+    sp.check_call([os.environ["HEXTK_SWAYMSG"], "move container to output HEADLESS-1"])
+    wait_for(window, path, lambda s: s["scale"] == 120)
+    sp.check_call([os.environ["HEXTK_SWAYMSG"], "focus output HEADLESS-1"])
+    click("root")
+    wait_for(window, path, lambda s: s["path"] == "/")
+    click("detach")
+    wait_for(window, path, lambda s: len(s["windows"]) == 2)
+
 
 def run(home, children):
     binary = Path(sys.argv[1]).resolve() / "hexface-thunar"
@@ -68,7 +165,7 @@ def run(home, children):
     for i in range(12):
         (folder / f"item{i:02}").touch()
     status = home / "status"
-    args = [binary, "--duration", "25", "--status-file", status, folder.as_uri()]
+    args = [binary, "--duration", "55", "--status-file", status, folder.as_uri()]
     env = dict(os.environ, HOME=str(home), XDG_CONFIG_HOME=str(home / "config"),
                XDG_CACHE_HOME=str(home / "cache"), XDG_DATA_HOME=str(home / "data"))
     data = json.loads(sp.check_output([binary, "--list", folder.as_uri()], env=env))
@@ -81,6 +178,7 @@ def run(home, children):
                         env=os.environ, stdout=sp.PIPE, text=True)
         children.append(peer)
         assert peer.stdout.readline().strip() == "ready"
+        sp.check_call([env["HEXTK_SWAYMSG"], "focus output HEADLESS-1"])
     else:
         env.pop("WAYLAND_DISPLAY", None)
         env.update(XDG_RUNTIME_DIR=str(home), XDG_SESSION_TYPE="x11",

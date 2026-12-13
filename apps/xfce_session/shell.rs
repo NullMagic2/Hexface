@@ -37,6 +37,111 @@ fn divider(horizontal: bool) -> Result<Image> {
     ))
 }
 
+use hex_toolkit::image::{ImageError, ImageIconProvider, ImageIconRequest, ImagePixels};
+use std::sync::Arc;
+
+// Blend the theme icon 50% with the caption highlight (#0048e0). Keep
+// its alpha so transparent edges still show the wallpaper at each scale.
+struct PressedIcon(Rc<dyn ImageIconProvider>);
+impl ImageIconProvider for PressedIcon {
+    fn load(
+        &self,
+        request: &ImageIconRequest,
+    ) -> std::result::Result<Option<Arc<ImagePixels>>, ImageError> {
+        self.load_for_scale(request, Default::default())
+    }
+    fn load_for_scale(
+        &self,
+        request: &ImageIconRequest,
+        scale: hex_toolkit::scaling::ScaleFactor,
+    ) -> std::result::Result<Option<Arc<ImagePixels>>, ImageError> {
+        let Some(source) = self.0.load_for_scale(request, scale)? else {
+            return Ok(None);
+        };
+        let mut surface = source.surface().clone();
+        let size = source.dimensions();
+        for y in 0..size.height() {
+            for x in 0..size.width() {
+                if let Some(mut color) = surface.pixel(x, y) {
+                    color.red /= 2;
+                    color.green = color.green / 2 + 36;
+                    color.blue = color.blue / 2 + 112;
+                    surface.set_pixel(x, y, color)?;
+                }
+            }
+        }
+        Ok(Some(Arc::new(ImagePixels::new(surface, source.profile()))))
+    }
+}
+
+fn shortcut_feedback(button: &Button, icon: &Image, name: &'static str) -> Result<()> {
+    use hex_toolkit::ButtonAction::{Enter, Leave, Pressed, Released};
+    let normal = icon.icon_provider();
+    let blue = normal
+        .clone()
+        .map(|p| Rc::new(PressedIcon(p)) as Rc<dyn ImageIconProvider>);
+    let weak = button.downgrade();
+    let image = icon.clone();
+    let state = Cell::new(false);
+    let update = Rc::new(move |cancel: bool| {
+        let Some(button) = weak.upgrade() else { return };
+        let active = !cancel && button.interaction().paint_active();
+        if state.replace(active) == active {
+            return;
+        }
+        let apply = || -> Result<()> {
+            let style = button.widget().get_style_context()?;
+            if active {
+                style.add_class("shortcut-pressed")?;
+            } else {
+                style.remove_class("shortcut-pressed");
+            }
+            image.set_icon_provider(if active { blue.clone() } else { normal.clone() })?;
+            image.set_from_icon_name(Some(name), hex_toolkit::icon_set::IconSize::DIALOG)?;
+            button.widget().queue_draw()?;
+            Ok(())
+        };
+        if let Err(e) = apply() {
+            eprintln!("Desktop shortcut feedback: {e}");
+        }
+    });
+    for action in [Pressed, Released, Enter, Leave] {
+        let update = update.clone();
+        button.connect_action_after(action, move |_| update(false))?;
+    }
+    button.widget().connect_specific_event(
+        hex_toolkit::widget::WidgetEventKind::GrabBroken,
+        move |_| {
+            update(true);
+            false
+        },
+    )?;
+    Ok(())
+}
+
+// The installed HexTk label painter omits CSS text shadows. Keep the
+// offset in logical pixels so both glyph layers follow the output scale.
+fn desktop_caption(app: &Rc<App>, title: &str) -> Result<Grid> {
+    let caption = Grid::new();
+    paint_panel_grid(app, &caption)?;
+    for shadow in [true, false] {
+        let label = Label::new(title);
+        let widget = label.widget();
+        let style = widget.get_style_context()?;
+        style.add_class("desktop-caption")?;
+        if shadow {
+            style.add_class("desktop-caption-shadow")?;
+            widget.set_margin_top(1)?;
+            widget.set_margin_left(1)?;
+        } else {
+            widget.set_margin_bottom(1)?;
+            widget.set_margin_right(1)?;
+        }
+        caption.attach_object(OwnedWidget::new(label), GridAttachment::new(0, 0, 1, 1)?)?;
+    }
+    Ok(caption)
+}
+
 fn control(symbol: Symbol, size: u32, name: &str, tip: &str) -> Result<Button> {
     let button = Button::new("");
     button.widget().set_name(Some(name))?;
@@ -344,9 +449,15 @@ impl OutputSurfaces {
                     Rc::new(app.runtime.window_environment().icon_theme()),
                 )?;
                 icon.set_pixel_size(48)?;
-                button.set_image(Some(&icon))?;
-                button.set_always_show_image(true)?;
-                button.set_image_position(hex_toolkit::ButtonImagePosition::Top)?;
+                shortcut_feedback(&button, &icon, icon_name)?;
+                let content = WidgetBox::new(BoxOrientation::Vertical, 3);
+                add(&content, OwnedWidget::new(icon), false)?;
+                add(
+                    &content,
+                    OwnedWidget::new(desktop_caption(app, title)?),
+                    false,
+                )?;
+                button.set_child(Some(&OwnedWidget::new(content)))?;
                 let weak = Rc::downgrade(app);
                 button.connect_clicked(move |_| {
                     if let Some(app) = weak.upgrade() {

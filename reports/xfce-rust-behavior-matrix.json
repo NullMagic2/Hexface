@@ -406,47 +406,47 @@
     },
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "a8f9fccd6a57e5b755d9e34d7f69c75ba053e416035bf7080c0034ce490fa177",
+      "sha256": "0315bbca2c9cb9ac5f9e49438747cf0e6a0be972ddb37169d69d321326496908",
       "anchors": [
         {
           "text": "pub(super) struct OutputSurfaces",
-          "line": 80
+          "line": 185
         },
         {
           "text": "surface.refresh_launchers(self)?",
-          "line": 1128
+          "line": 1239
         },
         {
           "text": "self.extensions.borrow_mut().refresh(self, &bindings)?;",
-          "line": 1096
+          "line": 1207
         },
         {
           "text": "fn refresh_visibility(",
-          "line": 595
+          "line": 706
         },
         {
           "text": "fn paint_panel_grid(",
-          "line": 1451
+          "line": 1562
         },
         {
           "text": "let child = plugins::separator_widget(",
-          "line": 915
+          "line": 1026
         },
         {
           "text": "let binding_changed = self.resource_epoch.bind(binding)?;",
-          "line": 506
+          "line": 617
         },
         {
           "text": "self.refresh_item_preview()?;",
-          "line": 1151
+          "line": 1262
         },
         {
           "text": "self.tray_view.detach_roots()?;",
-          "line": 819
+          "line": 930
         },
         {
           "text": "pub(super) fn dialog_status(",
-          "line": 1233
+          "line": 1344
         }
       ]
     },
@@ -1904,27 +1904,27 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "110b1516e0d90c81696899c00ab2e9bc665a692d0a96e987a29bd5696860f05a",
+      "sha256": "30fa6c5b6a83dcab396e0380ca0f6ecc0bfad4bbc8481c4a421fbc317cc6dafb",
       "anchors": [
         {
           "text": "if app.restart.get()",
-          "line": 794
+          "line": 798
         },
         {
           "text": "if role == \"settings-daemon\"",
-          "line": 374
+          "line": 378
         },
         {
           "text": "fn dialog(",
-          "line": 889
+          "line": 893
         },
         {
           "text": "\"--wm-session\" =>",
-          "line": 274
+          "line": 278
         },
         {
           "text": "connect_query_end",
-          "line": 638
+          "line": 642
         },
         {
           "text": "fn matches_status_role(",
@@ -1932,14 +1932,14 @@
         },
         {
           "text": "fn refresh_color_policy(",
-          "line": 830
+          "line": 834
         },
         {
           "text": "let notifications = notifications::NotificationHost::new(role, activation)?;",
-          "line": 515
+          "line": 519
         },
         {
-          "line": 817,
+          "line": 821,
           "text": "async fn sync_dialog_display(&self) -> Result<()> {"
         }
       ]
@@ -7370,7 +7370,7 @@
     },
     "reports/hexface-session-milestones.json": {
       "path": "reports/hexface-session-milestones.json",
-      "sha256": "5d87b1c528cf4a69795ec3781d17e2727812b9f669fa377e96aab456aeeee76f",
+      "sha256": "e97ac8c547b42caf31865bbde50f29358ad223d20707808aa750349e477f7da2",
       "anchors": [
         {
           "text": "\"id\": \"SM01\"",
@@ -7940,7 +7940,7 @@
     },
     "reports/hex-desktop-milestones.json": {
       "path": "reports/hex-desktop-milestones.json",
-      "sha256": "56b7d041ce70d34b00ed5f363d143bf0f2a798779cf104bcf1c9c6ead34e7f82",
+      "sha256": "8fa8796e920702e76e825d93e4a001a2d8b5230dc2684579c3bc06601d940b49",
       "anchors": [
         {
           "text": "\"scope\":",
@@ -8063,7 +8063,7 @@
     },
     "reports/hex-appfinder-milestones.json": {
       "path": "reports/hex-appfinder-milestones.json",
-      "sha256": "fc4187e46e1dab89707a8f872e63183785c59e6997921a6ee3c983d7f5648425",
+      "sha256": "7e9d1851ed38607a40b589e420fd5b3391498fb5d4be4fa2d16ad37911a9a09b",
       "anchors": [
         {
           "text": "\"desktop_name\": \"hex-appfinder\",",
@@ -8334,7 +8334,7 @@
     },
     "reports/hexface-notifications-milestones.json": {
       "path": "reports/hexface-notifications-milestones.json",
-      "sha256": "f0d28d0439f33c02822788ef92b6058a4a600328dcd7365c728769f7606bb0ce",
+      "sha256": "5ff66a7a2357b3b7c5465f19dca02869f5aec61699c48cbefecb76bbdbdecaad",
       "anchors": [
         {
           "text": "\"desktop_name\": \"hexface-notifications\",",

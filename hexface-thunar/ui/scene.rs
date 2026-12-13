@@ -10,6 +10,9 @@ pub(super) struct Control {
     pub icon: Option<bool>,
     pub inline_icon: Option<&'static str>,
     pub toolbar: bool,
+    pub tip: Option<String>,
+    pub popup: bool,
+    pub tool: Option<(u32, std::sync::Arc<crate::image::ImagePixels>)>,
     pub preview: Option<(u32, std::sync::Arc<crate::image::ImagePixels>)>,
 }
 impl Control {
@@ -30,6 +33,9 @@ pub(super) fn button(name: &str, label: &str, cmd: Cmd, active: bool) -> Control
         icon: None,
         inline_icon: None,
         toolbar: false,
+        tip: None,
+        popup: false,
+        tool: None,
         preview: None,
     }
 }
@@ -180,112 +186,20 @@ impl View {
         let mut out = Vec::new();
         let small = w < 800;
         let p = self.work.pane();
-        let mut tabs = vec![
-            button(
-                "file",
-                self.files.title(),
-                Cmd::File(Op::Menu),
-                self.files.busy(),
-            ),
-            button("tab-new", "+ Tab", Cmd::New, false),
-            button("tab-close", "Close", Cmd::Close, false),
-            button("window", "Window", Cmd::Window, false),
-        ];
-        if self.settings.compact {
-            tabs.retain(|c| c.name != "window")
-        } else if !small {
+        let mut tabs = vec![];
+        for (i, (id, title)) in chrome::MENUS.iter().enumerate() {
             tabs.push(button(
-                "trash-indicator",
-                if self.files.indicator() {
-                    "Trash ●"
-                } else {
-                    "Trash"
-                },
-                Cmd::File(Op::Bin),
-                false,
+                id,
+                if i == 0 { self.files.title() } else { title },
+                Cmd::Menu(Menu::Main(i)),
+                self.menu
+                    .as_ref()
+                    .is_some_and(|state| state.menu == Menu::Main(i)),
             ));
         }
-        if self.work.tabs.len() > 1 {
-            tabs.extend([
-                button("detach", "Detach", Cmd::Detach, false),
-                button("tab-left", "←", Cmd::ShiftTab(false), false),
-                button("tab-right", "→", Cmd::ShiftTab(true), false),
-            ]);
-        }
-        let n = self.work.tabs.len();
-        let count = if small { 2 } else { 5 };
-        let start = (self.work.active + 1).saturating_sub(count);
-        if start > 0 {
-            tabs.push(button("tabs-back", "‹", Cmd::Tab(start - 1), false))
-        }
-        for (i, t) in self.work.tabs.iter().enumerate().skip(start).take(count) {
-            tabs.push(button(
-                &format!("tab-{i}"),
-                &caption(&t.pane().path),
-                Cmd::Tab(i),
-                self.work.active == i,
-            ))
-        }
-        if n > start + count {
-            tabs.push(button("tabs-next", "›", Cmd::Tab(start + count), false))
-        }
+        strip(&mut out, [0, 0, w, 30], tabs);
         let header = 38;
-        let mut nav = vec![];
-        for (i, (label, cmd)) in [
-            ("Back", Cmd::Nav(Action::Back)),
-            ("Forward", Cmd::Nav(Action::Forward)),
-            ("Up", Cmd::Nav(Action::Up)),
-            ("Reload", Cmd::Nav(Action::Refresh)),
-            ("Hidden", Cmd::Nav(Action::Hidden)),
-            ("Prev", Cmd::Page(false)),
-            ("Next", Cmd::Page(true)),
-        ]
-        .into_iter()
-        .enumerate()
-        {
-            nav.push(button(
-                &format!("thunar-{i}"),
-                if small {
-                    ["←", "→", "Up", "↻", "Dot", "Prev", "Next"][i]
-                } else {
-                    label
-                },
-                cmd,
-                i == 4 && p.hidden,
-            ))
-        }
-        let mut paging = nav.split_off(4);
-        tabs.extend([
-            button(
-                "split",
-                "Split",
-                Cmd::Split,
-                self.work.tab().panes.len() > 1,
-            ),
-            button(
-                "sidebar",
-                ["Places", "Tree", "Hide"][self.side as usize],
-                Cmd::Side,
-                false,
-            ),
-            button(
-                "bookmark",
-                if small { "+ ★" } else { "+ Fav" },
-                Cmd::Bookmark,
-                false,
-            ),
-            button(
-                "search",
-                if p.query.is_some() { "Stop" } else { "Find" },
-                if p.query.is_some() {
-                    Cmd::Stop
-                } else {
-                    Cmd::Start(Edit::Search)
-                },
-                p.query.is_some(),
-            ),
-        ]);
-        strip(&mut out, [0, 0, w, header], tabs);
+        let y = 30;
         if let Some(ed) = &self.editor {
             let label = match ed.kind {
                 Edit::File(form) => form.label(),
@@ -294,29 +208,24 @@ impl View {
                 Edit::Pattern => "Pattern",
                 Edit::Rename(_) => "Rename",
             };
-            let space = w.saturating_sub(220);
-            let room = (space / 9).saturating_sub(8) as usize;
-            let before = ed.text[..ed.caret]
-                .chars()
-                .rev()
-                .take(room)
-                .collect::<Vec<_>>()
-                .into_iter()
-                .rev()
-                .collect::<String>();
-            let after = ed.text[ed.caret..]
-                .chars()
-                .take(room.saturating_sub(before.chars().count()))
-                .collect::<String>();
-            let text = format!("{before}│{after}");
+            let start = if w >= 520 { 88 } else { 0 };
+            let right = if w >= 520 { 176 } else { w / 3 };
+            let space = w.saturating_sub(start + right);
+            if start > 0 {
+                row(
+                    &mut out,
+                    [0, y, start, header],
+                    vec![button("editor-title", label, Cmd::None, false)],
+                )
+            }
             row(
                 &mut out,
-                [0, header, space, header],
+                [start, y, space, header],
                 vec![button(
                     "editor",
-                    &format!("{label}   {text}"),
-                    Cmd::None,
-                    ed.replace,
+                    &ed.display(space),
+                    Cmd::EditPoint,
+                    !ed.range().is_empty(),
                 )],
             );
             let mut actions = vec![];
@@ -324,37 +233,155 @@ impl View {
                 actions.push(button("complete", "Tab", Cmd::Complete, false))
             }
             actions.extend([
-                button("go", "OK", Cmd::Accept, false),
+                button("go", "Go", Cmd::Accept, false),
                 button("cancel", "Cancel", Cmd::Cancel, false),
             ]);
-            row(&mut out, [space, header, 220.min(w), header], actions);
+            row(&mut out, [start + space, y, right, header], actions);
         } else {
+            use hexface_thunar::chrome::TOOLS;
+            let config = self.chrome.config.clone();
+            let count = config
+                .order
+                .iter()
+                .filter(|i| !config.hidden.contains(i))
+                .count() as u32;
+            let tool_width = (w.saturating_sub(128) / count.max(1)).min(if self.settings.compact {
+                32
+            } else {
+                38
+            });
+            let mut x = 0;
+            let mut path_space = None;
+            for &id in &config.order {
+                if config.hidden.contains(&id) {
+                    continue;
+                }
+                let (name, tip, glyph) = TOOLS[id];
+                let cmd = match id {
+                    0 => Cmd::Nav(Action::Back),
+                    1 => Cmd::Nav(Action::Forward),
+                    2 => Cmd::Nav(Action::Up),
+                    3 => Cmd::Open(self.home.clone()),
+                    4 => Cmd::Nav(Action::Refresh),
+                    5 => Cmd::Start(Edit::Location),
+                    6 => {
+                        if p.query.is_some() {
+                            Cmd::Stop
+                        } else {
+                            Cmd::Start(Edit::Search)
+                        }
+                    }
+                    7 => Cmd::Split,
+                    8 => Cmd::Bookmark,
+                    _ => Cmd::Side,
+                };
+                let mut b = button(
+                    name,
+                    if id == 6 && p.query.is_some() {
+                        "×"
+                    } else {
+                        glyph
+                    },
+                    if self.enabled(&cmd) { cmd } else { Cmd::None },
+                    id == 7 && self.other.is_some(),
+                );
+                b.toolbar = true;
+                b.tip = Some(
+                    if id == 6 && p.query.is_some() {
+                        "Stop search"
+                    } else {
+                        tip
+                    }
+                    .to_owned(),
+                );
+                if b.cmd != Cmd::None && !(id == 6 && p.query.is_some()) {
+                    b.tool = self
+                        .chrome
+                        .icon(id, tool_width.saturating_sub(8).min(22), self.scale);
+                }
+                b.bounds = [x, y, tool_width, header];
+                out.push(b);
+                x += tool_width;
+                if id == 5 {
+                    let width = w.saturating_sub(count * tool_width);
+                    path_space = Some((x, width));
+                    x += width;
+                }
+            }
+            let (left, width) = path_space.unwrap_or((x, w.saturating_sub(x)));
             let paths = crumbs(&p.path);
-            let mut bar = nav;
-            bar.push(button(
-                "location",
-                "Edit path",
-                Cmd::Start(Edit::Location),
-                false,
-            ));
-            let end = paths.len().saturating_sub(self.crumb_offset).max(1);
-            let first = end
-                .saturating_sub((w.saturating_sub(400) / 128).max(1) as usize)
-                .max(1);
-            bar.push(button("root", "/", Cmd::Open("/".into()), false));
-            if first > 1 || self.crumb_offset > 0 {
-                bar.push(button("overflow", "…", Cmd::Crumbs, false))
+            let slots = (width.saturating_sub(96) / 94).clamp(1, 12) as usize;
+            let last = paths.len() - 1;
+            let mut segments = vec![button("root", "/", Cmd::Open("/".into()), last == 0)];
+            if last > slots {
+                let end = last.saturating_sub(self.crumb_offset).max(1);
+                let first = end.saturating_sub(slots.max(2) - 1).max(1);
+                let mut choices = vec![button(
+                    "overflow",
+                    "‹",
+                    if first > 1 { Cmd::CrumbBack } else { Cmd::None },
+                    false,
+                )];
+                for i in first..end {
+                    choices.push(button(
+                        &format!("crumb-{i}"),
+                        &caption(&paths[i]),
+                        Cmd::Open(paths[i].clone()),
+                        false,
+                    ))
+                }
+                choices.push(button(
+                    "crumb-next",
+                    "›",
+                    if end < last {
+                        Cmd::CrumbNext
+                    } else {
+                        Cmd::None
+                    },
+                    false,
+                ));
+                segments.extend(choices);
+                segments.push(button(
+                    &format!("crumb-{last}"),
+                    &caption(&paths[last]),
+                    Cmd::Open(paths[last].clone()),
+                    true,
+                ));
+            } else {
+                for (i, path) in paths.iter().enumerate().skip(1) {
+                    segments.push(button(
+                        &format!("crumb-{i}"),
+                        &caption(path),
+                        Cmd::Open(path.clone()),
+                        i == last,
+                    ))
+                }
             }
-            for (i, path) in paths.iter().enumerate().take(end).skip(first) {
-                bar.push(button(
-                    &format!("crumb-{i}"),
-                    &caption(path),
-                    Cmd::Open(path.clone()),
-                    path == &p.path,
-                ))
+            let fixed = segments
+                .iter()
+                .filter(|b| matches!(b.name.as_str(), "root" | "overflow" | "crumb-next"))
+                .count() as u32;
+            let nav_w = width.min(156) / 5;
+            let cell =
+                (width.saturating_sub(fixed * nav_w)) / (segments.len() as u32 - fixed).max(1);
+            let mut x = left;
+            for mut segment in segments {
+                let sw = if matches!(segment.name.as_str(), "root" | "overflow" | "crumb-next") {
+                    nav_w
+                } else {
+                    cell
+                };
+                segment.bounds = [x, y, sw, header];
+                segment.toolbar = true;
+                x += sw;
+                out.push(segment);
             }
-            strip(&mut out, [0, header, w, header], bar);
         }
+        let paging = vec![
+            button("thunar-4", "Hidden", Cmd::Nav(Action::Hidden), p.hidden),
+            button("thunar-5", "‹", Cmd::Page(false), false),
+            button("thunar-6", "›", Cmd::Page(true), false),
+        ];
         let l = &p.layout;
         let mut tools = vec![];
         if let Some(f) = self.column {
@@ -431,10 +458,18 @@ impl View {
                 ),
             ]);
         }
-        let top = header * 2;
+        let top = y + header;
         let footer = 34;
         let height = h.saturating_sub(top + footer + 32);
-        tools.append(&mut paging);
+        if self.column.is_none() && self.managed.is_none() {
+            tools.retain(|c| {
+                matches!(
+                    c.name.as_str(),
+                    "Details" | "Icons" | "Compact" | "zoom-out" | "zoom-in" | "columns"
+                )
+            });
+            tools.extend(paging);
+        }
         strip(&mut out, [0, top + height, w, footer], tools);
         let sidebar = if self.side == 0 {
             0
@@ -576,54 +611,160 @@ impl View {
                 )
             }
         }
-        let tab = self.work.tab_mut();
-        let split = tab.panes.len() == 2;
-        let width = w.saturating_sub(sidebar) / tab.panes.len() as u32;
-        for (i, pane) in tab.panes.iter_mut().enumerate() {
-            let active = tab.active == i;
-            let x = sidebar + width * i as u32;
-            let extra = if split { 30 } else { 0 };
-            if split {
+        let split = self.other.is_some();
+        let usable = w.saturating_sub(sidebar);
+        let divider = if split { usable.min(8) } else { 0 };
+        let available = usable - divider;
+        self.split_bounds = [sidebar, available];
+        let min = 124.min(available / 2);
+        let left = if split {
+            ((available as u64 * self.split_ratio as u64 / 1000) as u32).clamp(min, available - min)
+        } else {
+            available
+        };
+        if split {
+            let mut handle = button("divider", "⋮", Cmd::Divider, false);
+            handle.bounds = [sidebar + left, top, divider, height];
+            handle.toolbar = true;
+            out.push(handle);
+        }
+        for i in 0..=usize::from(split) {
+            let active = self.focus_side == i;
+            let x = if i == 0 {
+                sidebar
+            } else {
+                sidebar + left + divider
+            };
+            let width = if i == 0 { left } else { available - left };
+            let Some(book) = self.book(i) else { continue };
+            let n = book.tabs.len();
+            let plus = 28.min(width / 3);
+            let detach = if active && n > 1 && width > 250 {
+                32
+            } else {
+                0
+            };
+            let pane = if split { 30.min(width / 4) } else { 0 };
+            if pane > 0 {
+                let mut b = button(
+                    &format!("pane-{i}"),
+                    if active { "●" } else { "○" },
+                    Cmd::Focus(i),
+                    active,
+                );
+                b.tip = Some(format!("Pane {}", i + 1));
+                row(&mut out, [x, top, pane, 32], vec![b]);
+            }
+            let total = width.saturating_sub(plus + pane + detach);
+            let overflow = (n as u32) * 100 > total && n > 1;
+            let step = if overflow { 22.min(total / 6) } else { 0 };
+            let space = total.saturating_sub(2 * step);
+            let count = n.min((space / 105).max(1) as usize);
+            let first = (book.active + 1).saturating_sub(count);
+            let prefix = if active { "tab" } else { "inactive-tab" };
+            let mut tx = x + pane;
+            if overflow {
+                for (id, offset, dest, arrow) in [
+                    ("back", 0, first.saturating_sub(1), "‹"),
+                    ("next", total - step, (first + count).min(n - 1), "›"),
+                ] {
+                    row(
+                        &mut out,
+                        [tx + offset, top, step, 32],
+                        vec![button(
+                            &format!("{prefix}s-{id}"),
+                            arrow,
+                            Cmd::Notebook(i, dest, TabAction::Select),
+                            false,
+                        )],
+                    );
+                }
+                tx += step;
+            }
+            let tw = (space / count.max(1) as u32).min(210);
+            let close = tw.min(24);
+            for (j, t) in book.tabs.iter().enumerate().skip(first).take(count) {
+                let selected = book.active == j;
+                let mut b = button(
+                    &format!("{prefix}-{j}"),
+                    &caption(&t.pane().path),
+                    Cmd::Notebook(i, j, TabAction::Select),
+                    active && selected,
+                );
+                b.tip = Some(display(t.pane().path.as_os_str()));
+                b.toolbar = !selected;
+                row(&mut out, [tx, top, tw - close, 32], vec![b]);
                 row(
                     &mut out,
-                    [x, top, width, 30],
+                    [tx + tw - close, top, close, 32],
                     vec![button(
-                        &format!("pane-{i}"),
-                        &display(pane.path.as_os_str()),
-                        Cmd::Focus(i),
-                        active,
+                        &format!("{prefix}-close-{j}"),
+                        "×",
+                        Cmd::Notebook(i, j, TabAction::Close),
+                        active && selected,
                     )],
+                );
+                tx += tw;
+            }
+            row(
+                &mut out,
+                [tx, top, plus, 32],
+                vec![button(&format!("{prefix}-new"), "+", Cmd::NewAt(i), false)],
+            );
+            if detach > 0 {
+                row(
+                    &mut out,
+                    [tx + plus, top, detach, 32],
+                    vec![button("detach", "↗", Cmd::Detach, false)],
                 )
             }
-            self.capacity[i] = grid(
+            let capacity = grid(
                 &mut out,
-                pane,
+                self.book_mut(i).unwrap().pane_mut(),
                 i,
                 active,
-                [x, top + extra, width, height.saturating_sub(extra)],
+                [x, top + 32, width, height.saturating_sub(32)],
             );
+            self.capacity[i] = capacity;
         }
-        let p = self.work.pane();
         row(
             &mut out,
-            [0, h.saturating_sub(32), w, 32],
+            [0, h.saturating_sub(30), w, 30],
             vec![button(
                 "status",
-                &format!(
-                    "{}   ·   {}%   ·   {}",
-                    self.files.status() + &p.status(),
-                    p.layout.zoom,
-                    display(p.path.as_os_str())
-                ),
-                Cmd::None,
+                &self.status_text(),
+                Cmd::Menu(Menu::Fields),
                 false,
             )],
         );
+        if let Some(ed) = &self.editor {
+            if !ed.choices.is_empty() {
+                let count = (h.saturating_sub(top + 32) / 30).clamp(1, 5) as usize;
+                let start = ed.cursor / count * count;
+                out.retain(|b| b.bounds[1] < top || b.bounds[1] >= top + count as u32 * 30);
+                for (i, s) in ed.choices.iter().enumerate().skip(start).take(count) {
+                    row(
+                        &mut out,
+                        [0, top + (i - start) as u32 * 30, w, 30],
+                        vec![button(
+                            &format!("choice-{i}"),
+                            s,
+                            Cmd::Completion(i),
+                            ed.cursor == i,
+                        )],
+                    )
+                }
+            }
+        }
+
         out.retain(|c| c.bounds[0] < w && c.bounds[1] < h && c.bounds[2] > 0 && c.bounds[3] > 0);
         self.decorate_files(&mut out);
         if self.settings.previews {
-            self.previews.attach(&mut out, self.work.tab(), self.scale);
+            let mut previews = std::mem::take(&mut self.previews);
+            previews.attach(&mut out, self, self.scale);
+            self.previews = previews;
         }
+        self.paint_menu(&mut out, w, h);
         self.finish_layout(out, w);
     }
 }

@@ -156,6 +156,28 @@ impl View {
                 let mut v = Self::new(work.tabs.remove(0), home.clone(), prefs.clone());
                 v.work.tabs.append(&mut work.tabs);
                 v.work.active = work.active;
+                v.other = saved.right;
+                v.split_ratio = saved.ratio;
+                let mut focus = saved.focus;
+                // Legacy snapshots kept split panes inside individual tabs.
+                for (i, t) in v.work.tabs.iter_mut().enumerate() {
+                    if t.panes.len() == 2 {
+                        let page = Tab::single(t.panes.remove(1));
+                        if let Some(right) = &mut v.other {
+                            if i == v.work.active {
+                                right.active = right.tabs.len()
+                            }
+                            right.tabs.push(page)
+                        } else {
+                            v.other = Some(Workspace::new(page))
+                        }
+                        if i == v.work.active {
+                            focus = t.active
+                        }
+                        t.active = 0;
+                    }
+                }
+                v.focus_book(focus);
                 v.side = saved.sidebar as u8;
                 v.initial_size = saved.size;
                 windows.push_back(v)
@@ -188,7 +210,14 @@ impl View {
     }
     pub(super) fn host_poll(&mut self) -> io::Result<()> {
         let mut incoming = vec![];
-        let snap = integration::snapshot(&self.work, self.size, self.side.into())?;
+        let snap = integration::snapshot_books(
+            self.book(0).unwrap(),
+            self.book(1),
+            self.focus_side,
+            self.split_ratio,
+            self.size,
+            self.side.into(),
+        )?;
         HOST.with_borrow_mut(|h| {
             h.snapshots.insert(self.registration.0, snap);
             if let Some(service) = &mut h.service {

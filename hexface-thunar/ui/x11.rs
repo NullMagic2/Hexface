@@ -23,6 +23,12 @@ fn request(
     Box::pin(async move {
         let bad = |e: crate::clipboard::ClipboardError| io::Error::other(e.to_string());
         let (offer, items) = match cmd {
+            Clipboard::Text(text) => {
+                if !cb.set_text(&text).await.map_err(bad)? {
+                    return Err(io::Error::other("Text clipboard unavailable"));
+                }
+                return Ok(Answer::Clear);
+            }
             Clipboard::Paste(dest) => {
                 let targets = cb.request_targets().await.map_err(bad)?;
                 let mime = [exchange::COPIED, exchange::URIS]
@@ -109,7 +115,11 @@ fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View
                 .get_style_context()?
                 .add_provider(std::sync::Arc::new(crate::css::CssStylesheet::parse(
                     "button { background-color: #ffffff; color: #192d45; border: 0px solid transparent; padding: 3px 8px; border-radius: 0; }
-                 button.toolbar { background-color: #f4f6f9; }
+                 button.toolbar { background-color: #f4f6f9; padding: 1px 2px; }
+                 button.navigation { font-size: 21px; padding: 0; }
+                 button.popup { background-color: #f7f9fc; padding: 1px 10px; }
+                 button.menu-border { background-color: #a6b6c9; padding: 0; }
+                 button:disabled { color: #8d9bad; }
                  button.tabs { background-color: #fafbfc; }
                  button.chosen { background-color: #dce9fa; color: #173f77; }
                  button:hover { background-color: #d6e6fa; }",
@@ -188,6 +198,14 @@ fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View
                 && old.name == c.name
                 && old.label == c.label
                 && old.active == c.active
+                && old.tip == c.tip
+                && old.cmd == c.cmd
+                && old.popup == c.popup
+                && match (&old.tool, &c.tool) {
+                    (None, None) => true,
+                    (Some((_, a)), Some((_, b))) => std::sync::Arc::ptr_eq(a, b),
+                    _ => false,
+                }
                 && old.icon == c.icon
                 && old.inline_icon == c.inline_icon
                 && old.toolbar == c.toolbar
@@ -204,11 +222,23 @@ fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View
         let b = &slot.button;
         let widget = b.widget();
         widget.set_name(Some(&c.name))?;
-        let padding = if c.inline_icon.is_some() { 46 } else { 20 };
+        widget.set_sensitive(
+            !matches!(c.cmd, Cmd::None) || !c.toolbar && model.borrow().menu.is_none(),
+        )?;
+        let padding = if c.inline_icon.is_some() {
+            46
+        } else if w < 48 {
+            4
+        } else {
+            16
+        };
         let max = (w.saturating_sub(padding) / 8).max(1) as usize;
         let style = widget.get_style_context()?;
         for (class, on) in [
             ("toolbar", c.tinted()),
+            ("navigation", c.toolbar && c.tip.is_some()),
+            ("popup", c.popup),
+            ("menu-border", c.name == "menu-border"),
             ("tabs", y == 0),
             ("chosen", c.active),
         ] {
@@ -223,8 +253,21 @@ fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View
             label = label.chars().take(max - 1).collect();
             label.push('…')
         }
-        widget.set_tooltip_text((label != c.label).then_some(c.label.as_str()))?;
-        if let Some((edge, pixels)) = &c.preview {
+        widget.set_tooltip_text(
+            c.tip
+                .as_deref()
+                .or_else(|| (label != c.label).then_some(c.label.as_str())),
+        )?;
+        if let Some((edge, pixels)) = &c.tool {
+            let image = crate::Image::new_from_scaled_pixels(
+                pixels.clone(),
+                crate::geometry::PixelDimensions::new(*edge, *edge)?,
+            )?;
+            b.set_image(Some(&image))?;
+            b.set_always_show_image(true)?;
+            b.set_image_position(crate::ButtonImagePosition::Left)?;
+            label.clear();
+        } else if let Some((edge, pixels)) = &c.preview {
             let image = crate::Image::new_from_scaled_pixels(
                 pixels.clone(),
                 crate::geometry::PixelDimensions::new(*edge, *edge)?,
@@ -253,7 +296,10 @@ fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View
             b.set_always_show_image(true)?;
             b.set_image_position(crate::ButtonImagePosition::Left)?;
         } else if slot.previous.as_ref().is_some_and(|old| {
-            old.icon.is_some() || old.inline_icon.is_some() || old.preview.is_some()
+            old.tool.is_some()
+                || old.icon.is_some()
+                || old.inline_icon.is_some()
+                || old.preview.is_some()
         }) {
             b.set_image(None)?
         }
@@ -266,7 +312,11 @@ fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View
         } else {
             0.5
         })?;
-        settings_access::name(&widget, &c.label)?;
+        if let Some(tip) = &c.tip {
+            settings_access::name(&widget, tip)?
+        } else {
+            settings_access::name(&widget, &c.label)?;
+        }
         widget.set_size_request(w.max(1) as i32, h.max(1) as i32)?;
         fixed.move_child(slot.id, x as i32, y as i32)?;
         widget.show_all()?;
@@ -297,6 +347,7 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
         .filter_map(|i| app.display.get_monitor(i).map(|m| m.snapshot().plug_name))
         .collect();
     window.set_child(Some(&OwnedWidget::new(fixed.clone())))?;
+    view.chrome.theme = app.runtime.window_environment().icon_theme();
     view.layout(width, height);
     let model = Rc::new(RefCell::new(view));
     let mut slots = vec![];

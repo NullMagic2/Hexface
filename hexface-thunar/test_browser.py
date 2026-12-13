@@ -175,6 +175,137 @@ def check_x11(window, path, env):
     wait_for(window, path, lambda s: len(s["dialogs"]) == 2)
 
 
+def check_chrome(window, path, env):
+    """Click the actual controls. Exercise real keyboard and transfer ownership."""
+    def entries(s):
+        return {w["name"]: w for w in s["dialogs"][0]["widgets"]}
+
+    def until(condition):
+        return entries(wait_for(window, path, lambda s: condition(entries(s))))
+
+    def has(name):
+        return until(lambda controls: name in controls)[name]
+
+    def title(controls, name):
+        return controls[name]["access"]["accessible_name"] or ""
+
+    def run(*args):
+        sp.check_call(["xdotool", *map(str, args)], env=env)
+        time.sleep(.22)
+
+    def center(name):
+        x, y, w, h = has(name)["bounds"]
+        return x+w//2, y+h//2
+
+    def click(name, mouse=1):
+        run("mousemove", "--window", xid, *center(name), "sleep", ".08", "click", mouse)
+
+    def drag(name, destination):
+        run("mousemove", "--window", xid, *center(name), "sleep", ".08", "mousedown", "1",
+            "sleep", ".12", "mousemove", "--window", xid, *destination, "sleep", ".15", "mouseup", "1")
+
+    state = wait_for(window, path, lambda s: "Photos" in title(entries(s), "thunar-7"))
+    xid=str(state["dialogs"][0]["id"])
+    run("windowfocus", xid)
+    assert not has("thunar-0")["sensitive"]
+    for mnemonic, child in [("f", "new-tab"), ("e", "select-all"), ("v", "views"),
+                            ("g", "go-home"), ("b", "add-mark"), ("h", "about")]:
+        run("key", "alt+" + mnemonic)
+        has(child)
+        if mnemonic == "v":
+            run("key","Right")
+            has("choose-Icons")
+            run("key","Left")
+            has("views")
+        run("key","Escape")
+        until(lambda c: "menu-border" not in c)
+    print("All menu mnemonics and submenu traversal passed", flush=True)
+    # At 640 logical pixels the fixture path overflows, but the active
+    # folder must stay visible as the user visits either end of the bar.
+    run("windowsize", xid, "640", "510")
+    leaf = len((path.parent / "Local #1").parts) - 1
+    current = f"crumb-{leaf}"
+    parent = f"crumb-{leaf - 1}"
+    has("overflow")
+    until(lambda c: current in c and parent in c)
+    click("overflow")
+    until(lambda c: current in c and f"crumb-{leaf - 2}" in c and parent not in c)
+    click("crumb-next")
+    until(lambda c: current in c and parent in c)
+    click(parent, 3)
+    has("crumb-tab")
+    run("key", "Escape")
+    until(lambda c: "menu-border" not in c and current in c)
+    run("windowsize", xid, "1060", "610")
+    until(lambda c: "overflow" not in c)
+    print("Narrow toolbar and breadcrumb scrolling and menus passed", flush=True)
+
+    click("view")
+    click("view-tools")
+    click("earlier-home")
+    click("tool-search")
+    click("file-Dismiss")
+    until(lambda c:"search" not in c and c["home"]["bounds"][0] < c["thunar-2"]["bounds"][0])
+    click("home", 3)
+    click("restore-tools")
+    click("file-Dismiss")
+    has("search")
+    until(lambda c: "GiB free" in title(c, "status"))
+    click("status")
+    click("status-1")
+    click("file-Dismiss")
+    until(lambda c: "free" not in title(c, "status"))
+    run("key", "ctrl+a")
+    until(lambda c: "13 selected" in title(c,"status"))
+    print("Toolbar, status and selection totals passed", flush=True)
+    run("key", "ctrl+l")
+    run("key", "ctrl+c")
+    run("key", "BackSpace")
+    run("key", "ctrl+v")
+    until(lambda c:"Local #1" in title(c,"editor"))
+    run("key", "End")
+    run("type", "--delay", "20", "/Pho")
+    run("key", "Tab")
+    until(lambda c: "Photos/" in title(c,"editor"))
+    run("key", "Return")
+    until(lambda c:"beach.jpg" in title(c,"thunar-7"))
+    run("key", "ctrl+l")
+    run("type", "--delay", "20", "invalid")
+    run("key", "Escape")
+    until(lambda c:"beach.jpg" in title(c,"thunar-7"))
+    print("Path clipboard, completion and cancellation passed", flush=True)
+    click("thunar-0")
+    until(lambda c:"Photos" in title(c,"thunar-7"))
+    run("key","ctrl+a")
+    until(lambda c:"13 selected" in title(c,"status"))
+    click("split")
+    x,y=center("divider")
+    drag("divider",(x+92,y))
+    until(lambda c:c["divider"]["bounds"][0]>x+60)
+    click("tab-new")
+    has("tab-1")
+    click("pane-0")
+    has("inactive-tab-1")
+    click("pane-1")
+    click("split")
+    until(lambda c:"divider" not in c)
+    until(lambda c: "13 selected" in title(c,"status"))
+    print("Independent notebooks, divider and retained selection passed", flush=True)
+    for i in range(1,5):
+        click("tab-new")
+        has("tab-"+str(i))
+    click("thunar-7")
+    until(lambda c:"beach.jpg" in title(c,"thunar-7"))
+    drag("tab-4",center("tab-1"))
+    until(lambda c:"Photos" in title(c,"tab-1"))
+    click("tab-close-3")
+    until(lambda c:"tab-4" not in c and "Photos" in title(c,"tab-1"))
+    click("tab-1",3)
+    click("tab-detach")
+    wait_for(window, path, lambda s:len(s["dialogs"]) == 2)
+    print("Five tabs, drag reorder, background close and detach passed",flush=True)
+
+
 def check_wayland(window, path, root):
     def send(op, **args):
         tmp = root / "next"
@@ -355,6 +486,8 @@ def run(home, children):
     children.append(window)
     if wayland:
         check_wayland(window, status, root)
+    elif "--chrome" in sys.argv:
+        check_chrome(window, status, env)
     else:
         check_x11(window, status, env)
     print("Thunar native navigation passed on", "Wayland" if wayland else "X11")

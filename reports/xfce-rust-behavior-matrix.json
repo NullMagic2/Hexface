@@ -406,7 +406,7 @@
     },
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "dcd0a089684859dfab16efd2929a4b86771eb908dc0d20d6ef1a6f027b3cbd30",
+      "sha256": "6e8f01920f3a2fdc57545e2d6edb5a879ca64a2f8b06aff78defe211a1140a69",
       "anchors": [
         {
           "text": "pub(super) struct OutputSurfaces",
@@ -414,39 +414,39 @@
         },
         {
           "text": "surface.refresh_launchers(self)?",
-          "line": 1333
+          "line": 1337
         },
         {
           "text": "self.extensions.borrow_mut().refresh(self, &bindings)?;",
-          "line": 1301
+          "line": 1305
         },
         {
           "text": "fn refresh_visibility(",
-          "line": 800
+          "line": 804
         },
         {
           "text": "fn paint_panel_grid(",
-          "line": 1656
+          "line": 1660
         },
         {
           "text": "let child = plugins::separator_widget(",
-          "line": 1120
+          "line": 1124
         },
         {
           "text": "let binding_changed = self.resource_epoch.bind(binding)?;",
-          "line": 711
+          "line": 715
         },
         {
           "text": "self.refresh_item_preview()?;",
-          "line": 1356
+          "line": 1360
         },
         {
           "text": "self.tray_view.detach_roots()?;",
-          "line": 1024
+          "line": 1028
         },
         {
           "text": "pub(super) fn dialog_status(",
-          "line": 1438
+          "line": 1442
         }
       ]
     },
@@ -7370,7 +7370,7 @@
     },
     "reports/hexface-session-milestones.json": {
       "path": "reports/hexface-session-milestones.json",
-      "sha256": "bb2ac8d128c5549218d12b5ea331e4fcbb25af34c6e4bb2d90fbdaea533e7e2a",
+      "sha256": "9d2ea16d193642c4884dbafb4716f41d174d673c37ecac69f020de5b2e1a1655",
       "anchors": [
         {
           "text": "\"id\": \"SM01\"",
@@ -7940,7 +7940,7 @@
     },
     "reports/hex-desktop-milestones.json": {
       "path": "reports/hex-desktop-milestones.json",
-      "sha256": "6e3503a916317d7b3b917ab05d0492dc8ddd0bddac96c94b565576439f65613a",
+      "sha256": "791da2ab37677d935c025e70a76561eb829a24ac8e2c02b2f010df76f638b005",
       "anchors": [
         {
           "text": "\"scope\":",
@@ -9586,14 +9586,14 @@
     },
     "hexface-thunar/src/lib.rs": {
       "path": "hexface-thunar/src/lib.rs",
-      "sha256": "415386cddbec635e41e6def53d3115c28d8812dba3c978f486d2acf923549eb1",
+      "sha256": "1c38206852d0b7bdb5990c8c6910093c59d886b8309ad0c1369030dea9e8a74a",
       "anchors": [
         {
-          "line": 27,
+          "line": 28,
           "text": "pub fn local_path(cwd: &Path, arg: &OsStr) -> io::Result<PathBuf> {"
         },
         {
-          "line": 242,
+          "line": 243,
           "text": "pub fn navigate(&mut self, action: Action) -> io::Result<()> {"
         }
       ]
@@ -9610,14 +9610,14 @@
     },
     "hexface-thunar/test_browser.py": {
       "path": "hexface-thunar/test_browser.py",
-      "sha256": "ea91afacb58f72c551118d0a9de90e70d968e5681c42e87b255e08cb8b0d07c8",
+      "sha256": "1d87eb4f684a85547e51b2573794a1e512e4af50b0427cdf2ae28bf93e3f755e",
       "anchors": [
         {
           "line": 29,
           "text": "def check_x11(window, path, env):"
         },
         {
-          "line": 178,
+          "line": 309,
           "text": "def check_wayland(window, path, root):"
         }
       ]
@@ -9663,44 +9663,44 @@
     },
     "hexface-thunar/ui/x11.rs": {
       "path": "hexface-thunar/ui/x11.rs",
-      "sha256": "75ed58603cb785ce7edeb801346ec2ed9e785e9d3d7ebe6498f59b854ef5659a",
+      "sha256": "5c3be49e10fbcf385f2dc3d99c309f74679b3f8f3c28c662b432ecff2b134f4e",
       "anchors": [
         {
-          "line": 277,
+          "line": 327,
           "text": "pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {"
         }
       ]
     },
     "hexface-thunar/ui/mod.rs": {
       "path": "hexface-thunar/ui/mod.rs",
-      "sha256": "d8efeb7af017041c4276f353fdcbe90b176be69f022aff9fe02a779137ff9dfb",
+      "sha256": "9672e678e34752fb5a8b3160b8b5a4025f745ce5bb02521e4d1b957b6c67d3f9",
       "anchors": [
         {
-          "line": 45,
+          "line": 50,
           "text": "pub fn command(args: impl Iterator<Item = OsString>) -> Result<()> {"
         },
         {
-          "line": 30,
+          "line": 35,
           "text": "pub fn desktop_entry(args: &[String]) -> Option<Result<()>> {"
         }
       ]
     },
     "hexface-thunar/ui/wayland.rs": {
       "path": "hexface-thunar/ui/wayland.rs",
-      "sha256": "d57ee85c3d6cd728cf28479b07c2bd7f89c1f4a149988c5879b84f20f9089970",
+      "sha256": "f7382b2151b0bf585fd084c267ceffb8636ab1123a6512e093ba57b6ec720aa2",
       "anchors": [
         {
-          "line": 297,
+          "line": 337,
           "text": "pub(super) fn run(view: View, duration: Option<u64>, status: Option<PathBuf>) -> Result<()> {"
         }
       ]
     },
     "hexface-thunar/src/workspace.rs": {
       "path": "hexface-thunar/src/workspace.rs",
-      "sha256": "79fdd7f502c60c3aea2ca58e48b453ec06b05ed81615148f33717a2a30ed7c66",
+      "sha256": "8573a1d65d6b6f7caa573aaeab426bdbf82e24f726a189adf9c2f37fa652089a",
       "anchors": [
         {
-          "line": 453,
+          "line": 464,
           "text": "pub fn split(&mut self) -> io::Result<()> {"
         }
       ]
@@ -9727,17 +9727,17 @@
     },
     "hexface-thunar/ui/scene.rs": {
       "path": "hexface-thunar/ui/scene.rs",
-      "sha256": "7ffcd81db7f54d8d801b7dd81f24c55880e555fb2d200e4e486130714ee52a17",
+      "sha256": "78c01c8385ad784646e4ca451ec3452ebd1ee3eb654b5ba39313a9483ee80651",
       "anchors": [
         {
-          "line": 65,
+          "line": 71,
           "text": "fn grid("
         }
       ]
     },
     "hexface-thunar/tests/workspace.rs": {
       "path": "hexface-thunar/tests/workspace.rs",
-      "sha256": "8fd181cab8b27d025429edbbea31c9fe14e21c2e4fe60e2d083f0d72236452ee",
+      "sha256": "d92e19a4748acc7f0aa320001b8c8a5fbc374d50181761ab9363cde03ad25afe",
       "anchors": [
         {
           "line": 48,
@@ -9789,10 +9789,10 @@
     },
     "hexface-thunar/ui/files.rs": {
       "path": "hexface-thunar/ui/files.rs",
-      "sha256": "734fb31b7385a808bac3404029d28569fabf94597d078e29efa5ebaf81cb146e",
+      "sha256": "ee70f5c8602596a11dc7bc10c1cfd1317fa70a5002aac6416aad068a24bc31c8",
       "anchors": [
         {
-          "line": 941,
+          "line": 940,
           "text": "pub(super) fn poll_files(&mut self) -> io::Result<()> {"
         }
       ]
@@ -9839,10 +9839,10 @@
     },
     "hexface-thunar/ui/drag.rs": {
       "path": "hexface-thunar/ui/drag.rs",
-      "sha256": "5f0902940a0b4b0f140d4e553dd72ff21e6653bb9b6db93d38a8ae0c6a6b8573",
+      "sha256": "c8eed332be2a5c6846a654e91f91c9c69fc3f1349679575a99ae1b158be86ee4",
       "anchors": [
         {
-          "line": 126,
+          "line": 183,
           "text": "pub(super) fn release_drag(&mut self, mods: u32) -> bool {"
         }
       ]
@@ -9873,10 +9873,10 @@
     },
     "hexface-thunar/src/integration.rs": {
       "path": "hexface-thunar/src/integration.rs",
-      "sha256": "c898d098d6ab355adcef6b35794dbdbc0be30d0cfd8516e965d311c47df36fe2",
+      "sha256": "7fffc60dd8f5bb93de9881d94e77f195a18de322b6b56386f120ed5bc83675bc",
       "anchors": [
         {
-          "line": 163,
+          "line": 201,
           "text": "pub fn restore(dir: &Path) -> io::Result<Vec<Saved>> {"
         }
       ]
@@ -9913,7 +9913,7 @@
     },
     "hexface-thunar/ui/extra.rs": {
       "path": "hexface-thunar/ui/extra.rs",
-      "sha256": "252cf7a70f37476e005c906e649a8ef49cef7c35b60a4f3e6b11181570c6c7b8",
+      "sha256": "1a58bb95a5b3e230281d37d52c3ea8f215d427674145b7cee8cecac1f8150549",
       "anchors": [
         {
           "line": 39,
@@ -9923,7 +9923,7 @@
     },
     "hexface-thunar/tests/integration.rs": {
       "path": "hexface-thunar/tests/integration.rs",
-      "sha256": "367de822d312987910183f36cb13f06b36fa38f3bf10b431755113fbd3167bb6",
+      "sha256": "0dd77ac7b2379d0eb02af8b7886558d0e341571920ee3df1da174df956d48e7c",
       "anchors": [
         {
           "line": 165,
@@ -9937,7 +9937,7 @@
     },
     "hexface-thunar/test_services.py": {
       "path": "hexface-thunar/test_services.py",
-      "sha256": "b5064fa06681f5fde5433ca9d887a5d18ee7893421a49af55c97efda78eb21b4",
+      "sha256": "94063f7779b27829a997f7ad1caae22075962263ad5503f19ced54e21b9ced41",
       "anchors": [
         {
           "line": 82,
@@ -10003,7 +10003,7 @@
     },
     "hexface-thunar/ui/storage.rs": {
       "path": "hexface-thunar/ui/storage.rs",
-      "sha256": "4b273f488b841747914d9307a9e15f885f3ddfb18969e4719daeb20517eafd3e",
+      "sha256": "94d3fd8c8d4ce6098ffe2229c309aead4c953c6d88658d26bbc28b4dc7e4b9ad",
       "anchors": [
         {
           "line": 665,
@@ -19771,7 +19771,7 @@
       "edge_cases": "Eligible drives mount without opening a window. Manual mounts can request authorization. Software always requires approval.",
       "status": "partial",
       "priority": "P1",
-      "rust_plan": "Use the shared hexface-thunar package. Start M11 with the menu bar and navigation toolbar. Continue through views, dialogs and desktop integration.",
+      "rust_plan": "Use hexface-thunar for desktop and browser actions. Continue with Places, file views, dialogs and desktop integration.",
       "rust_refs": [
         {
           "file": "hexface-thunar/src/lib.rs",
@@ -20038,7 +20038,7 @@
       ],
       "contract_kind": "upstream-parity",
       "verification": "not-run",
-      "comment": "M01–M10 cover file operations. M11–M18 track the remaining Thunar window, interaction and integration work."
+      "comment": "M01–M12 cover file operations, menus, paths and split tabs. M13–M18 track the remaining interface and integration work."
     },
     {
       "id": "U08",

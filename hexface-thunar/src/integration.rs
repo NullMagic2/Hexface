@@ -136,6 +136,41 @@ pub fn snapshot(w: &Workspace, size: [u32; 2], sidebar: usize) -> io::Result<Val
     }
     Ok(json!({"size":size,"sidebar":sidebar,"active":w.active,"tabs":tabs}))
 }
+// Preserve the existing primary-tab shape for older session consumers. The
+// visible right page lives beside the left page. Its background tabs follow
+// the primary tabs, so the shared 128-pane restore limit covers both notebooks.
+pub fn snapshot_books(
+    left: &Workspace,
+    right: Option<&Workspace>,
+    focused: usize,
+    ratio: u32,
+    size: [u32; 2],
+    sidebar: usize,
+) -> io::Result<Value> {
+    let mut result = snapshot(left, size, sidebar)?;
+    if let Some(right) = right {
+        let active = left.active;
+        let mut extra = snapshot(right, size, sidebar)?;
+        let bad = || io::Error::other("Invalid split notebook");
+        let pages = extra["tabs"]
+            .as_array_mut()
+            .filter(|a| right.active < a.len())
+            .ok_or_else(bad)?;
+        let mut visible = pages.remove(right.active);
+        let pane = visible["panes"]
+            .as_array_mut()
+            .and_then(|a| a.pop())
+            .ok_or_else(bad)?;
+        result["tabs"][active]["panes"]
+            .as_array_mut()
+            .ok_or_else(bad)?
+            .push(pane);
+        result["tabs"][active]["active"] = json!(focused);
+        result["notebooks"] = json!({"left":left.tabs.len(),"selected":right.active,"ratio":ratio});
+        result["tabs"].as_array_mut().ok_or_else(bad)?.append(pages);
+    }
+    Ok(result)
+}
 pub fn save(dir: &Path, windows: &BTreeMap<u64, Value>) -> io::Result<()> {
     if windows.is_empty() {
         return Err(io::Error::other("No open windows"));
@@ -157,6 +192,9 @@ pub fn save(dir: &Path, windows: &BTreeMap<u64, Value>) -> io::Result<()> {
 }
 pub struct Saved {
     pub work: Workspace,
+    pub right: Option<Workspace>,
+    pub focus: usize,
+    pub ratio: u32,
     pub size: [u32; 2],
     pub sidebar: usize,
 }
@@ -212,7 +250,39 @@ pub fn restore(dir: &Path) -> io::Result<Vec<Saved>> {
         }
         let size =
             [0usize, 1].map(|i| w["size"][i].as_u64().unwrap_or(640).clamp(260, 16384) as u32);
+        let mut right = None;
+        let mut focus = 0;
+        let mut ratio = 500;
+        if let Some(config) = w.get("notebooks") {
+            let count = config["left"]
+                .as_u64()
+                .filter(|v| *v > 0 && *v <= tabs.len() as u64)
+                .ok_or_else(bad)? as usize;
+            let active = w["active"]
+                .as_u64()
+                .filter(|v| *v < count as u64)
+                .ok_or_else(bad)? as usize;
+            let mut extra = tabs.split_off(count);
+            let selected = config["selected"]
+                .as_u64()
+                .filter(|v| *v <= extra.len() as u64)
+                .ok_or_else(bad)? as usize;
+            if tabs[active].panes.len() != 2 {
+                return Err(bad());
+            }
+            focus = tabs[active].active;
+            tabs[active].active = 0;
+            extra.insert(selected, Tab::single(tabs[active].panes.remove(1)));
+            ratio = config["ratio"].as_u64().unwrap_or(500).clamp(150, 850) as u32;
+            right = Some(Workspace {
+                tabs: extra,
+                active: selected,
+            });
+        }
         windows.push(Saved {
+            right,
+            focus,
+            ratio,
             size,
             sidebar: w["sidebar"].as_u64().unwrap_or(1).min(2) as usize,
             work: Workspace {

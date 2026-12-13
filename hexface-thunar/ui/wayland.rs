@@ -34,7 +34,7 @@ struct Surface {
     view: View,
     painter: Painter,
     pointer: BTreeMap<u32, [f64; 2]>,
-    press: BTreeMap<u32, usize>,
+    press: BTreeMap<u32, (String, Cmd)>,
     paste: Option<crate::wayland::data_device::Transfer>,
     mods: u32,
 }
@@ -62,7 +62,7 @@ impl Surface {
                 v.motion(p);
             }
             Input::Leave { seat, .. } | Input::Removed(seat) => {
-                if v.drag.take().is_some() {
+                if v.drag.take().is_some() | v.gesture.take().is_some() {
                     v.dirty = true
                 }
                 self.pointer.remove(&seat);
@@ -75,7 +75,7 @@ impl Surface {
                 ..
             } => {
                 if let Some(&[x, y]) = self.pointer.get(&seat) {
-                    if let Some(i) = v.controls.iter().position(|c| {
+                    if let Some(i) = v.controls.iter().rposition(|c| {
                         let [a, b, w, h] = c.bounds.map(f64::from);
                         x >= a && y >= b && x < a + w && y < b + h
                     }) {
@@ -91,7 +91,7 @@ impl Surface {
                 ..
             } => {
                 let target = self.pointer.get(&seat).and_then(|&[px, py]| {
-                    v.controls.iter().position(|c| {
+                    v.controls.iter().rposition(|c| {
                         let [x, y, w, h] = c.bounds.map(f64::from);
                         px >= x && py >= y && px < x + w && py < y + h
                     })
@@ -102,14 +102,19 @@ impl Surface {
                         if let Some(p) = self.pointer.get(&seat) {
                             v.begin_drag(i, *p)
                         }
-                        self.press.insert(seat, i);
+                        self.press.insert(
+                            seat,
+                            (v.controls[i].name.clone(), v.controls[i].cmd.clone()),
+                        );
                     }
                 } else if v.release_drag(self.mods) {
                     self.press.remove(&seat);
-                } else if let Some(i) = self.press.remove(&seat) {
-                    if Some(i) == target {
+                } else if let Some((name, cmd)) = self.press.remove(&seat) {
+                    if target
+                        .is_some_and(|i| v.controls[i].name == name && v.controls[i].cmd == cmd)
+                    {
                         self.paste = None;
-                        v.handle(v.controls[i].cmd.clone(), self.mods);
+                        v.handle(cmd, self.mods);
                     }
                 }
             }
@@ -176,6 +181,19 @@ impl Surface {
             .as_ref()
             .ok_or_else(|| io::Error::other("Clipboard requires seat focus"))?;
         let (offer, items) = match cmd {
+            Clipboard::Text(text) => {
+                self.source = Some(client.set_selection(
+                    receipt,
+                    BTreeMap::from([
+                        ("text/plain;charset=utf-8".into(), text.as_bytes().to_vec()),
+                        ("text/plain".into(), text.into_bytes()),
+                    ]),
+                )?);
+                self.view.files.owned = None;
+                self.deferred = None;
+                self.view.dirty = true;
+                return Ok(());
+            }
             Clipboard::Claim(o, g) => (o, g),
             Clipboard::Paste(dest) => {
                 let offer = client
@@ -232,50 +250,72 @@ impl Surface {
         self.view.scale = t.geometry.scale_120;
         self.view.outputs = client.outputs().into_iter().map(|o| o.name).collect();
         self.view.layout(w, h);
-        if self.view.drag.is_none() {
-            self.press.clear();
-        }
         let mut frame = wayland_color::render(&t, rgb(255, 255, 255), None, ImageStyle::None)?;
-        let mut items = Vec::new();
-        for c in &self.view.controls {
-            let [x, y, width, height] = c.bounds;
-            let b = rect(x, y, width, height);
-            let bg = if y == 0 {
-                rgb(250, 251, 252)
-            } else if c.tinted() {
-                rgb(244, 246, 249)
-            } else {
-                rgb(255, 255, 255)
-            };
-            fill(&t, &mut frame, b, bg)?;
-            let bounds = if let Some((edge, _)) = &c.preview {
-                rect(
-                    x,
-                    y + *edge + 5,
-                    width,
-                    height.saturating_sub(*edge + 5).max(1),
-                )
-            } else {
-                b
-            };
-            items.push(PaintItem {
-                bounds,
-                label: c.label.clone(),
-                enabled: true,
-                selected: c.active,
-                marker: c.icon.filter(|_| c.preview.is_none()),
-            });
-        }
-        self.painter.paint(&t, &mut frame, &items, true)?;
-        for c in &self.view.controls {
-            if let Some((edge, pixels)) = &c.preview {
-                let [x, y, w, _] = c.bounds;
-                crate::hex_desktop::wayland_scene::blit(
-                    &t,
-                    &mut frame,
-                    pixels,
-                    [(x + w.saturating_sub(*edge) / 2) as f64, (y + 3) as f64],
-                )?;
+        for popup in [false, true] {
+            let mut items = Vec::new();
+            for c in self.view.controls.iter().filter(|c| c.popup == popup) {
+                let [x, y, width, height] = c.bounds;
+                let b = rect(x, y, width, height);
+                let bg = if c.name == "menu-border" {
+                    rgb(166, 182, 201)
+                } else if c.popup {
+                    rgb(247, 249, 252)
+                } else if y == 0 {
+                    rgb(250, 251, 252)
+                } else if c.tinted() {
+                    rgb(244, 246, 249)
+                } else {
+                    rgb(255, 255, 255)
+                };
+                fill(&t, &mut frame, b, bg)?;
+                if c.name == "menu-border" {
+                    continue;
+                }
+                let bounds = if let Some((edge, _)) = &c.preview {
+                    rect(
+                        x,
+                        y + *edge + 5,
+                        width,
+                        height.saturating_sub(*edge + 5).max(1),
+                    )
+                } else {
+                    b
+                };
+                items.push(PaintItem {
+                    bounds,
+                    label: if c.tool.is_some() {
+                        String::new()
+                    } else {
+                        c.label.clone()
+                    },
+                    enabled: !matches!(c.cmd, Cmd::None),
+                    selected: c.active,
+                    marker: c.icon.filter(|_| c.preview.is_none()),
+                });
+            }
+            self.painter.paint(&t, &mut frame, &items, true)?;
+            for c in self.view.controls.iter().filter(|c| c.popup == popup) {
+                if let Some((edge, pixels)) = &c.tool {
+                    let [x, y, w, h] = c.bounds;
+                    crate::hex_desktop::wayland_scene::blit(
+                        &t,
+                        &mut frame,
+                        pixels,
+                        [
+                            (x + w.saturating_sub(*edge) / 2) as f64,
+                            (y + h.saturating_sub(*edge) / 2) as f64,
+                        ],
+                    )?;
+                }
+                if let Some((edge, pixels)) = &c.preview {
+                    let [x, y, w, _] = c.bounds;
+                    crate::hex_desktop::wayland_scene::blit(
+                        &t,
+                        &mut frame,
+                        pixels,
+                        [(x + w.saturating_sub(*edge) / 2) as f64, (y + 3) as f64],
+                    )?;
+                }
             }
         }
         client.present(&t, frame.pixels())?;
@@ -288,10 +328,10 @@ impl Surface {
             .order
             .iter()
             .skip(p.top)
-            .take(v.capacity[v.work.tab().active])
+            .take(v.capacity[v.focus_side])
             .map(|&i| display(&p.rows()[i].name))
             .collect::<Vec<_>>();
-        serde_json::json!({"backend":"wayland","keyboard_focus":v.keyboard.and_then(|i| v.controls.get(i)).map(|c| &c.name),"previews":v.controls.iter().filter(|c|c.preview.is_some()).count(),"path":display(p.path.as_os_str()),"rows":rows,"status":p.status(),"hidden":p.hidden,"selected":p.focus(),"tabs":v.work.tabs.len(),"panes":v.work.tab().panes.len(),"active":v.work.tab().active,"mode":format!("{:?}",p.layout.mode),"controls":v.controls.iter().map(|c|(c.name.clone(),c.bounds)).collect::<BTreeMap<_,_>>()})
+        serde_json::json!({"backend":"wayland","keyboard_focus":v.keyboard.and_then(|i| v.controls.get(i)).map(|c| &c.name),"previews":v.controls.iter().filter(|c|c.preview.is_some()).count(),"path":display(p.path.as_os_str()),"rows":rows,"status":p.status(),"hidden":p.hidden,"selected":p.focus(),"tabs":v.work.tabs.len(),"panes":1+usize::from(v.other.is_some()),"active":v.focus_side,"divider":v.split_ratio,"mode":format!("{:?}",p.layout.mode),"controls":v.controls.iter().map(|c|(c.name.clone(),c.bounds)).collect::<BTreeMap<_,_>>()})
     }
 }
 pub(super) fn run(view: View, duration: Option<u64>, status: Option<PathBuf>) -> Result<()> {

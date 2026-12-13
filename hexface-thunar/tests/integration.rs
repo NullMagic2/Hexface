@@ -1,7 +1,7 @@
 use hexface_thunar::{
     bulk::{Batch, transform},
     extensions::{self, ActionDef, Providers},
-    integration::{Options, Request, restore, save, snapshot},
+    integration::{Options, Request, restore, save, snapshot, snapshot_books},
     jobs::{Job, Outcome, Queue, Target},
     service::decode,
     workspace::{Pane, Tab, Workspace},
@@ -273,4 +273,30 @@ fn wallpaper_and_launcher_properties() {
     .unwrap();
     let lines = extensions::extra_properties(&Target::new(&p).unwrap()).unwrap();
     assert_eq!(lines.len(), 3);
+}
+
+#[test]
+fn independent_notebooks_round_trip() {
+    let d = Temp::new();
+    let mut left = Workspace::new(Tab::single(
+        Pane::new(d.0.clone(), false, d.0.clone()).unwrap(),
+    ));
+    let mut right = Workspace::new(Tab::single(
+        Pane::new(d.0.clone(), true, d.0.clone()).unwrap(),
+    ));
+    left.add().unwrap();
+    right.add().unwrap();
+    right.add().unwrap();
+    right.active = 1;
+    let data = snapshot_books(&left, Some(&right), 1, 650, [640, 480], 1).unwrap();
+    save(&d.0, &[(1, data)].into()).unwrap();
+    let saved = restore(&d.0).unwrap().remove(0);
+    assert_eq!(saved.work.tabs.len(), 2);
+    assert_eq!(saved.work.active, 1);
+    let other = saved.right.unwrap();
+    assert_eq!(other.tabs.len(), 3);
+    assert_eq!(other.active, 1);
+    assert_eq!(saved.ratio, 650);
+    assert_eq!(saved.focus, 1);
+    assert!(other.pane().hidden && !saved.work.pane().hidden);
 }

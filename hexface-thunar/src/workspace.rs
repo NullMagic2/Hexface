@@ -103,6 +103,17 @@ impl Pane {
                 .map_or(&[], |b| b.folder.entries.as_slice())
         }
     }
+    pub fn can_navigate(&self, action: Action) -> bool {
+        if self.pending() {
+            return false;
+        }
+        self.browser.as_ref().is_some_and(|b| match action {
+            Action::Back => b.can_back(),
+            Action::Forward => b.can_forward(),
+            Action::Up => self.path.parent().is_some(),
+            _ => true,
+        })
+    }
     pub fn pending(&self) -> bool {
         self.loading
             .as_ref()

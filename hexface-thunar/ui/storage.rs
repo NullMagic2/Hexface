@@ -695,7 +695,13 @@ impl View {
                 .cloned()
                 .collect();
             if !retired.is_empty() {
-                for pane in self.work.tabs.iter_mut().flat_map(|t| t.panes.iter_mut()) {
+                for pane in self
+                    .work
+                    .tabs
+                    .iter_mut()
+                    .chain(self.other.iter_mut().flat_map(|w| w.tabs.iter_mut()))
+                    .flat_map(|t| t.panes.iter_mut())
+                {
                     if retired.iter().any(|root| pane.path.starts_with(root)) {
                         *pane = Pane::new(self.home.clone(), pane.hidden, self.prefs.clone())?;
                         pane.message = "The mounted location is no longer available".into()

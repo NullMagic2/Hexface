@@ -7,6 +7,7 @@ fn check_running(stop: &AtomicBool) -> io::Result<()> {
     }
     Ok(())
 }
+pub mod chrome;
 pub mod navigation;
 pub mod protocol;
 pub mod view;

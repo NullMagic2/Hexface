@@ -29,22 +29,25 @@ The host registers the command target in `apps/hexface/Cargo.toml`.
 The desktop shortcuts and `hexface-thunar` share one launch path. Use `--show-trash` to open the recovery view. Existing
 settings, session data and opt-in D-Bus names stay compatible.
 
-M01–M10 record the initial file operations. M11–M18 cover the remaining
-Thunar window and interaction work against the downloaded 4.20.7 source.
+The [porting report](../reports/hexface-thunar-milestones.html) maps file
+operations, desktop integration and the browser interface to Thunar 4.20.7.
 
 ## Navigation and views
 
 | Action | How to use it |
 | --- | --- |
-| Tabs and windows | Ctrl+T opens a tab. Ctrl+Tab cycles tabs. Use the tab arrows to reorder, Detach to move a tab into a new window, Ctrl+N for another window and Ctrl+W to close. |
-| Split view | F3 adds a pane or closes the active pane. Tab or a pane heading changes focus. |
-| Location | Ctrl+L edits a local path, file URI or network address. Tab cycles completions, Enter goes there and Escape cancels. Use the breadcrumb buttons to visit ancestors. The ellipsis reveals earlier segments. |
+| Menus | F10 opens the menu bar. Alt+F, E, V, G, B or H opens File, Edit, View, Go, Bookmarks or Help. Use the arrows to navigate and Escape to return to the pane. |
+| Toolbar and status | Use View → Edit toolbar to hide or reorder tools and restore defaults. View → Status bar controls selection totals, free space, metadata and zoom. |
+| Tabs and windows | Ctrl+T opens a tab. Ctrl+Tab and Ctrl+Shift+Tab cycle tabs. Drag to reorder, or right-click a tab to move it into a new window. Ctrl+N opens a window and Ctrl+W closes the active tab. |
+| Split view | F3 splits the window or closes the active pane. Each side has its own tabs. Use Tab or a pane heading to switch sides and drag the divider to resize them. |
+| Location | Ctrl+L edits a path, file URI or network address. Tab completes, Enter navigates and Escape cancels. Select a breadcrumb to visit an ancestor, right-click for actions or scroll the path using the arrows. |
+| Keyboard focus | F6 enters control navigation. Use Tab or Shift+Tab to move, Enter or Space to activate, and Escape to return to files. |
 | Places | Ctrl+D bookmarks the current folder. Use the menu beside a bookmark to rename, move or remove it. The sidebar button cycles between places, a folder tree and a hidden sidebar. |
 | View settings | Choose Details, Icons or Compact. Click a column heading to sort. Use Columns to change visibility, relative width and order. Name stays visible. Modified times are UTC. |
 | Selection | Ctrl+click toggles an item. Shift extends a range. Multi toggles items without a keyboard. Ctrl+A selects all, Ctrl+I inverts and Ctrl+S accepts a pattern with `*` and `?`. |
 | Search | Ctrl+F starts a recursive filename search. Enter submits, selecting a result reveals it in its parent, and Escape returns to the folder. The search skips linked folders and stays on the starting filesystem. |
 
-Bookmarks and folder view settings live under
+Bookmarks, toolbar choices, status fields and folder view settings live under
 `$XDG_CONFIG_HOME/hexface/thunar` or `~/.config/hexface/thunar`.
 Only those settings change on disk during ordinary browsing. Active panes
 reconcile snapshots about every 1.2 seconds. Search results reflect the scan
@@ -267,6 +270,7 @@ for X11 worker queue errors. No physical drive is mounted or powered off.
 ```sh
 cargo test --offline --locked -p hexface-thunar
 python3 -B hexface-thunar/test_browser.py target/debug
+python3 -B hexface-thunar/test_browser.py target/debug --chrome
 /usr/bin/python3 -B hexface-thunar/test_services.py target/debug
 /usr/bin/python3 -B hexface-thunar/test_storage.py target/debug
 ```

@@ -13,11 +13,46 @@ pub(super) struct Drag {
 }
 impl View {
     fn entry(&self, side: usize, i: usize) -> Option<(&Pane, &hexface_thunar::Entry)> {
-        let p = self.work.tab().panes.get(side)?;
+        let p = self.book(side)?.pane();
         Some((p, p.rows().get(*p.order.get(i)?)?))
     }
     pub(super) fn begin_drag(&mut self, i: usize, point: [f64; 2]) {
         self.drag = None;
+        self.gesture = None;
+        self.drag_point = point;
+        if let Some(c) = self.controls.get(i) {
+            match &c.cmd {
+                Cmd::Divider => self.gesture = Some(Gesture::Divider),
+                Cmd::Notebook(side, index, TabAction::Select) => {
+                    self.gesture = Some(Gesture::Tab {
+                        start: point,
+                        side: *side,
+                        index: *index,
+                    })
+                }
+                Cmd::EditPoint => {
+                    if let Some(ed) = &mut self.editor {
+                        let start = ed.offset(point[0], c.bounds);
+                        ed.caret = start;
+                        ed.anchor = None;
+                        self.gesture = Some(Gesture::Text { start });
+                        self.dirty = true;
+                    }
+                }
+                Cmd::Open(path) if c.name.starts_with("crumb-") => {
+                    if let Ok(target) = Target::new(path) {
+                        self.drag = Some(Drag {
+                            start: point,
+                            items: vec![target],
+                            over: None,
+                            timer: Hover::default(),
+                            moved: false,
+                        });
+                    }
+                }
+                _ => (),
+            }
+        }
         let Some(Cmd::Pick(side, n)) = self.controls.get(i).map(|c| &c.cmd) else {
             return;
         };
@@ -66,10 +101,8 @@ impl View {
                         e.directory,
                     ))
                 }
-                Cmd::Open(p) | Cmd::Branch(p) => Some((self.work.tab().active, p.clone(), true)),
-                Cmd::Focus(side) => {
-                    Some((*side, self.work.tab().panes.get(*side)?.path.clone(), false))
-                }
+                Cmd::Open(p) | Cmd::Branch(p) => Some((self.focus_side, p.clone(), true)),
+                Cmd::Focus(side) => Some((*side, self.book(*side)?.pane().path.clone(), false)),
                 _ => None,
             };
         }
@@ -82,13 +115,32 @@ impl View {
                     && py > y
                     && py < f64::from(self.size[1].saturating_sub(32))
                 {
-                    return Some((side, self.work.tab().panes.get(side)?.path.clone(), false));
+                    return Some((side, self.book(side)?.pane().path.clone(), false));
                 }
             }
         }
         None
     }
     pub(super) fn motion(&mut self, point: [f64; 2]) {
+        self.drag_point = point;
+        match self.gesture {
+            Some(Gesture::Divider) => {
+                self.resize_split(point[0]);
+                return;
+            }
+            Some(Gesture::Text { start }) => {
+                if let (Some(ed), Some(c)) = (
+                    &mut self.editor,
+                    self.controls.iter().find(|c| c.name == "editor"),
+                ) {
+                    ed.anchor = Some(start);
+                    ed.caret = ed.offset(point[0], c.bounds);
+                    self.dirty = true;
+                }
+                return;
+            }
+            _ => (),
+        }
         let Some(d) = self.drag.as_ref() else { return };
         if !d.moved && (d.start[0] - point[0]).hypot(d.start[1] - point[1]) < 6. {
             return;
@@ -112,7 +164,12 @@ impl View {
         let Some(d) = &mut self.drag else { return };
         if let Some(path) = d.timer.ready(Instant::now()) {
             if let Some((side, dest)) = &d.over {
-                if let Some(p) = self.work.tab_mut().panes.get_mut(*side) {
+                let book = if *side == self.focus_side {
+                    Some(&mut self.work)
+                } else {
+                    self.other.as_mut()
+                };
+                if let Some(p) = book.map(Workspace::pane_mut) {
                     if path != p.path && dest.check(&d.items).is_ok() {
                         if let Err(e) = p.route(Route::Open(path)) {
                             p.message = e.to_string()
@@ -124,6 +181,9 @@ impl View {
         }
     }
     pub(super) fn release_drag(&mut self, mods: u32) -> bool {
+        if let Some(g) = self.gesture.take() {
+            return self.release_gesture(g);
+        }
         let Some(d) = self.drag.take().filter(|d| d.moved) else {
             return false;
         };
@@ -162,7 +222,7 @@ impl View {
                 Cmd::Open(p) if over.is_some_and(|(_, d)| d.path == *p) => c.active = true,
                 Cmd::Focus(s)
                     if over.is_some_and(|(side, d)| {
-                        s == side && d.path == self.work.tab().panes[*s].path
+                        s == side && self.book(*s).is_some_and(|w| d.path == w.pane().path)
                     }) =>
                 {
                     c.active = true

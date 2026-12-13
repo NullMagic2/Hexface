@@ -13,6 +13,7 @@ use hexface_thunar::{
     jobs::trash::{Bin, Trashed},
 };
 pub(super) enum Clipboard {
+    Text(String),
     Claim(Offer, Vec<Target>),
     Paste(Destination),
     Update(Offer),
@@ -607,12 +608,10 @@ impl View {
                 return Err(err("Choose exactly one item"));
             }
             if matches!(form, Form::Copy | Form::Move) {
-                let tab = self.work.tab();
-                let dest = if tab.panes.len() == 2 {
-                    &tab.panes[1 - tab.active].path
-                } else {
-                    &p.path
-                };
+                let dest = self
+                    .other
+                    .as_ref()
+                    .map_or(&p.path, |work| &work.pane().path);
                 text = dest.to_str().map(String::from).unwrap_or(uri(dest)?);
             } else if form == Form::Rename {
                 text = if target.path.symlink_metadata()?.is_dir() {
@@ -635,7 +634,7 @@ impl View {
             kind: Edit::File(form),
             caret: text.len(),
             text,
-            replace: true,
+            anchor: Some(0),
             pending: None,
             choices: vec![],
             cursor: 0,

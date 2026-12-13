@@ -12,7 +12,12 @@ use std::{
     path::Path,
     time::Instant,
 };
+mod address;
+mod chrome;
 mod drag;
+mod notebook;
+use chrome::{Menu, MenuState};
+use notebook::{Gesture, TabAction};
 mod files;
 mod host;
 mod preferences;
@@ -126,6 +131,20 @@ enum Edit {
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Cmd {
+    Menu(Menu),
+    DismissMenu,
+    Tool(usize, i8),
+    ResetTools,
+    FieldToggle(usize),
+    Notebook(usize, usize, TabAction),
+    Divider,
+    NewAt(usize),
+    OpenTab(PathBuf, bool),
+    EditPoint,
+    Completion(usize),
+    CrumbBack,
+    CrumbNext,
+    CopyPath(PathBuf),
     File(Op),
     Nav(Action),
     Page(bool),
@@ -146,7 +165,6 @@ enum Cmd {
     Insert(String),
     Open(PathBuf),
     Branch(PathBuf),
-    Crumbs,
     Bookmark,
     Manage(usize),
     Remove(usize),
@@ -170,7 +188,7 @@ enum Cmd {
 struct Editor {
     kind: Edit,
     text: String,
-    replace: bool,
+    anchor: Option<usize>,
     choices: Vec<String>,
     pending: Option<Task<Vec<String>>>,
     cursor: usize,
@@ -186,6 +204,14 @@ struct View {
     outputs: Vec<String>,
     files: Files,
     work: Workspace,
+    other: Option<Workspace>,
+    focus_side: usize,
+    split_ratio: u32,
+    split_bounds: [u32; 2],
+    gesture: Option<Gesture>,
+    drag_point: [f64; 2],
+    chrome: chrome::ChromeState,
+    menu: Option<MenuState>,
     prefs: PathBuf,
     home: PathBuf,
     places: Vec<PlaceRow>,
@@ -223,6 +249,14 @@ impl View {
             outputs: vec![],
             files: Files::default(),
             work: Workspace::new(tab),
+            other: None,
+            focus_side: 0,
+            split_ratio: 500,
+            split_bounds: [0; 2],
+            gesture: None,
+            drag_point: [0.; 2],
+            chrome: chrome::ChromeState::new(&prefs),
+            menu: None,
             prefs,
             home,
             places: vec![],
@@ -293,6 +327,7 @@ impl View {
             return;
         }
         self.poll_settings();
+        self.poll_chrome();
         if let Err(e) = self.poll_storage() {
             self.work.pane_mut().message = e.to_string();
             self.dirty = true
@@ -304,7 +339,9 @@ impl View {
         }
         self.spring();
         self.dirty |= self.previews.poll();
-        for p in &mut self.work.tab_mut().panes {
+        for p in std::iter::once(self.work.pane_mut())
+            .chain(self.other.iter_mut().map(Workspace::pane_mut))
+        {
             match p.poll() {
                 Ok(changed) => self.dirty |= changed,
                 Err(e) => {
@@ -348,11 +385,8 @@ impl View {
                 match done {
                     Ok(opts) => {
                         ed.choices = opts;
-                        ed.cursor = 0;
-                        if let Some(s) = ed.choices.first() {
-                            ed.text = s.clone();
-                            ed.caret = ed.text.len();
-                            ed.replace = false
+                        if !ed.choices.is_empty() {
+                            ed.choose(0)
                         } else {
                             self.work.pane_mut().message = "No matching location".into()
                         }
@@ -369,6 +403,12 @@ impl View {
         }
         self.dirty = true;
         self.keyboard = None;
+        if !matches!(
+            c,
+            Cmd::Menu(_) | Cmd::Tool(..) | Cmd::FieldToggle(_) | Cmd::ResetTools
+        ) {
+            self.menu = None;
+        }
         self.work.pane_mut().message.clear();
         if let Err(e) = self.dispatch(c, mods) {
             if !self.work.tabs.is_empty() {
@@ -379,7 +419,7 @@ impl View {
     }
     fn dispatch(&mut self, c: Cmd, mods: u32) -> io::Result<()> {
         use Cmd::*;
-        let active = self.work.tab().active;
+        let active = self.focus_side;
         let step = self.capacity[active];
         if matches!(c, Cancel)
             && self
@@ -391,7 +431,10 @@ impl View {
             self.files.return_to_network(Option::None);
             return Ok(());
         }
-        if !matches!(c, Accept | Complete | Insert(_) | Start(_) | Cmd::None) {
+        if !matches!(
+            c,
+            Accept | Complete | Insert(_) | Start(_) | EditPoint | Completion(_) | Cmd::None
+        ) {
             self.editor = Option::None;
         }
         if !matches!(c, Field(_) | Width(_) | Reorder | Toggle | Columns) {
@@ -399,28 +442,52 @@ impl View {
         }
         match c {
             File(op) => self.operation(op)?,
+            Menu(m) => self.open_menu(m),
+            Tool(..) | ResetTools | FieldToggle(_) => self.edit_chrome(c)?,
+            Notebook(side, index, action) => self.tab_action(side, index, action)?,
+            NewAt(side) => {
+                self.focus_book(side);
+                self.work.add()?
+            }
+            OpenTab(path, window) => {
+                let t = hexface_thunar::workspace::Tab::single(Pane::new(
+                    path,
+                    self.work.pane().hidden,
+                    self.prefs.clone(),
+                )?);
+                if window {
+                    self.spawn = Some(t)
+                } else {
+                    self.work.active = self.work.tabs.len();
+                    self.work.tabs.push(t)
+                }
+            }
+            CopyPath(path) => {
+                self.files.clipboard = Some(Clipboard::Text(display(path.as_os_str())))
+            }
+            Completion(i) => {
+                if let Some(ed) = &mut self.editor {
+                    ed.choose(i)
+                }
+            }
             New => self.work.add()?,
             Close => {
-                self.work.take();
+                self.tab_action(active, self.work.active, TabAction::Close)?;
             }
             Window => {
                 self.spawn = Some(hexface_thunar::workspace::Tab::single(
                     self.work.pane().duplicate()?,
                 ))
             }
-            Detach => {
-                if self.work.tabs.len() > 1 {
-                    self.spawn = Some(self.work.take())
-                }
-            }
+            Detach => self.tab_action(active, self.work.active, TabAction::Detach)?,
             ShiftTab(right) => {
                 let n = self.work.active;
                 self.work
                     .reorder(if right { n + 1 } else { n.saturating_sub(1) })
             }
             Tab(i) if i < self.work.tabs.len() => self.work.active = i,
-            Split => self.work.tab_mut().split()?,
-            Focus(i) if i < self.work.tab().panes.len() => self.work.tab_mut().active = i,
+            Split => self.split()?,
+            Focus(i) => self.focus_book(i),
             Page(next) => {
                 let p = self.work.pane_mut();
                 if next {
@@ -431,10 +498,12 @@ impl View {
                     p.top = p.top.saturating_sub(step)
                 }
             }
-            Nav(a) => self.work.pane_mut().route(Route::Go(a))?,
+            Nav(a) if self.work.pane().can_navigate(a) => {
+                self.work.pane_mut().route(Route::Go(a))?
+            }
             Open(path) => self.work.pane_mut().route(Route::Open(path))?,
-            Pick(p, i) if p < self.work.tab().panes.len() => {
-                self.work.tab_mut().active = p;
+            Pick(p, i) if self.book(p).is_some() => {
+                self.focus_book(p);
                 let pane = self.work.pane_mut();
                 if mods & 5 != 0 || self.multi {
                     pane.pick(i, mods & 1 != 0, mods & 4 != 0 || self.multi)
@@ -442,10 +511,11 @@ impl View {
                     pane.activate(i, false)?
                 }
             }
-            Crumbs => {
-                let n = crumbs(&self.work.pane().path).len();
-                self.crumb_offset = (self.crumb_offset + 1) % n;
+            CrumbBack => {
+                self.crumb_offset = (self.crumb_offset + 1)
+                    .min(crumbs(&self.work.pane().path).len().saturating_sub(2))
             }
+            CrumbNext => self.crumb_offset = self.crumb_offset.saturating_sub(1),
             Side => {
                 self.side = (self.side + 1) % 3;
                 self.follow = Option::None;
@@ -484,7 +554,7 @@ impl View {
                     kind,
                     caret: text.len(),
                     text,
-                    replace: true,
+                    anchor: Some(0),
                     pending: Option::None,
                     choices: vec![],
                     cursor: 0,
@@ -492,28 +562,13 @@ impl View {
             }
             Insert(s) => {
                 if let Some(e) = &mut self.editor {
-                    if e.replace {
-                        e.text.clear();
-                        e.caret = 0;
-                        e.replace = false
-                    }
-                    e.pending = Option::None;
-                    e.choices.clear();
-                    let added: String = s
-                        .chars()
-                        .filter(|c| !c.is_control())
-                        .take(4096usize.saturating_sub(e.text.chars().count()))
-                        .collect();
-                    e.text.insert_str(e.caret, &added);
-                    e.caret += added.len();
+                    e.change(&s);
                 }
             }
             Complete => {
                 if let Some(ed) = &mut self.editor {
                     if !ed.choices.is_empty() {
-                        ed.cursor = (ed.cursor + 1) % ed.choices.len();
-                        ed.text = ed.choices[ed.cursor].clone();
-                        ed.caret = ed.text.len()
+                        ed.choose((ed.cursor + 1) % ed.choices.len());
                     } else {
                         let path = self.work.pane().path.clone();
                         let text = ed.text.clone();
@@ -654,7 +709,8 @@ impl View {
         if self.work.tabs.is_empty() {
             return;
         }
-        if self.drag.is_some() && key == "Escape" {
+        if (self.drag.is_some() || self.gesture.is_some()) && key == "Escape" {
+            self.gesture = None;
             self.drag = None;
             self.dirty = true;
             return;
@@ -662,46 +718,34 @@ impl View {
         let ctrl = mods & 4 != 0;
         let shift = mods & 1 != 0 || key == "ISO_Left_Tab";
         let key = if key == "ISO_Left_Tab" { "Tab" } else { key };
+        if self.menu.is_some()
+            || (self.editor.is_none()
+                && !self.files.showing()
+                && (mods & 8 != 0 || key == "F10" && !shift))
+        {
+            if self.menu_key(key, mods | u32::from(shift)) {
+                return;
+            }
+        }
         if let Some(edit) = &mut self.editor {
             match key {
                 "Escape" => self.handle(Cmd::Cancel, 0),
                 "Return" | "KP_Enter" => self.handle(Cmd::Accept, 0),
                 "Tab" if edit.kind == Edit::Location => self.handle(Cmd::Complete, 0),
                 "a" | "A" if ctrl => {
-                    edit.replace = true;
+                    edit.anchor = Some(0);
+                    edit.caret = edit.text.len();
+                    self.dirty = true
+                }
+                "c" | "C" | "x" | "X" if ctrl => self.copy_text(key.eq_ignore_ascii_case("x")),
+                "Up" | "Down" if !edit.choices.is_empty() => {
+                    let n = edit.choices.len();
+                    edit.choose((edit.cursor + if key == "Up" { n - 1 } else { 1 }) % n);
                     self.dirty = true
                 }
                 "Left" | "Right" | "Home" | "End" | "BackSpace" | "Delete" => {
-                    let left = edit.text[..edit.caret]
-                        .char_indices()
-                        .next_back()
-                        .map_or(0, |x| x.0);
-                    let right = edit.caret
-                        + edit.text[edit.caret..]
-                            .chars()
-                            .next()
-                            .map_or(0, char::len_utf8);
-                    match key {
-                        "Left" => edit.caret = left,
-                        "Right" => edit.caret = right,
-                        "Home" => edit.caret = 0,
-                        "End" => edit.caret = edit.text.len(),
-                        _ if edit.replace => {
-                            edit.text.clear();
-                            edit.caret = 0;
-                        }
-                        "BackSpace" => {
-                            edit.text.drain(left..edit.caret);
-                            edit.caret = left;
-                        }
-                        _ => {
-                            edit.text.drain(edit.caret..right);
-                        }
-                    }
-                    edit.replace = false;
-                    edit.choices.clear();
-                    edit.pending = None;
-                    self.dirty = true
+                    edit.movement(key, shift, ctrl);
+                    self.dirty = true;
                 }
                 _ if !ctrl => {
                     if let Some(ch) = crate::keyval_to_unicode(crate::keyval_from_name(key))
@@ -716,8 +760,7 @@ impl View {
         }
         // Preserve tab switching and split-pane focus even when a toolbar
         // button already has keyboard focus.
-        let pane_tab =
-            key == "Tab" && !self.files.showing() && (ctrl || self.work.tab().panes.len() > 1);
+        let pane_tab = key == "Tab" && !self.files.showing() && (ctrl || self.other.is_some());
         if pane_tab {
             self.keyboard = None;
         } else if !ctrl && self.traverse(key, shift) {
@@ -733,7 +776,7 @@ impl View {
             return;
         }
         let n = self.work.tabs.len();
-        let t = self.work.tab();
+
         let c = match key {
             "x" | "X" if ctrl => Cmd::File(Op::Copy(true)),
             "c" | "C" if ctrl => Cmd::File(Op::Copy(false)),
@@ -771,7 +814,13 @@ impl View {
             "d" | "D" if ctrl => Cmd::Bookmark,
             "Tab" if ctrl && shift => Cmd::Tab((self.work.active + n - 1) % n),
             "Tab" if ctrl => Cmd::Tab((self.work.active + 1) % n),
-            "Tab" if t.panes.len() > 1 => Cmd::Focus(1 - t.active),
+            "Tab" if self.other.is_some() => Cmd::Focus(1 - self.focus_side),
+            "Page_Up" if ctrl && shift => Cmd::ShiftTab(false),
+            "Page_Down" if ctrl && shift => Cmd::ShiftTab(true),
+            "Page_Up" if ctrl => Cmd::Tab((self.work.active + n - 1) % n),
+            "Page_Down" if ctrl => Cmd::Tab((self.work.active + 1) % n),
+            "Home" if mods & 8 != 0 => Cmd::Open(self.home.clone()),
+            "Up" if mods & 8 != 0 => Cmd::Nav(Action::Up),
             "F3" => Cmd::Split,
             k if k == self.settings.shortcut => Cmd::Nav(Action::Refresh),
             "Left" => Cmd::Nav(Action::Back),

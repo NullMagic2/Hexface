@@ -27,7 +27,7 @@ impl Previews {
         }
         dirty
     }
-    pub fn attach(&mut self, controls: &mut [Control], tab: &Tab, scale: u32) {
+    pub fn attach(&mut self, controls: &mut [Control], view: &View, scale: u32) {
         let mut keys = BTreeSet::new();
         for control in controls {
             let Cmd::Pick(side, index) = control.cmd else {
@@ -36,7 +36,9 @@ impl Previews {
             if control.icon != Some(false) {
                 continue;
             }
-            let pane = &tab.panes[side];
+            let Some(pane) = view.book(side).map(Workspace::pane) else {
+                continue;
+            };
             let item = &pane.rows()[pane.order[index]];
             let edge = (control.bounds[3].saturating_sub(32))
                 .clamp(22, 64)

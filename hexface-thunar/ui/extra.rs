@@ -246,7 +246,7 @@ impl View {
             kind: Edit::File(form),
             caret: text.len(),
             text,
-            replace: true,
+            anchor: Some(0),
             pending: None,
             choices: vec![],
             cursor: 0,
@@ -306,11 +306,14 @@ impl View {
         Ok(())
     }
     pub(in super::super) fn context_at(&mut self, i: usize) {
+        if self.chrome_context(i) {
+            return;
+        }
         if let Some(Cmd::Pick(s, n)) = self.controls.get(i).map(|v| v.cmd.clone()) {
-            if s >= self.work.tab().panes.len() {
+            if self.book(s).is_none() {
                 return;
             }
-            self.work.tab_mut().active = s;
+            self.focus_book(s);
             let p = self.work.pane_mut();
             if p.order
                 .get(n)

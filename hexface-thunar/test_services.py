@@ -142,8 +142,9 @@ def check(binary, root, children):
     sp.check_call(["xdotool","key","Return"])
     wait(lambda: "file-Preferences" in controls())
     click("file-Preferences")
+    normal_width=38
     click("file-Compact")
-    wait(lambda: "window" not in controls() and "file" in controls())
+    wait(lambda: "file" in controls() and controls()["thunar-0"]["bounds"][2] < normal_width)
     assert sp.check_output(["xfconf-query","-c","hexface-thunar","-p","/compact-toolbar"],text=True).strip()=="true"
     print("Keyboard traversal and shared toolbar preference passed",flush=True)
     fdo = "org.freedesktop.FileManager1"
@@ -153,7 +154,7 @@ def check(binary, root, children):
         assert call(fdo,method,str([p.as_uri() for p in paths]),"") == "()"
     wait(lambda: len(dialogs()) == 4)
     assert len(snapshot()[2]["tabs"]) == 2
-    assert "window" not in controls(1)
+    assert controls(1)["thunar-0"]["bounds"][2] < normal_width
     wait(lambda: "file-Apply" in controls(3))
     call(fdo,"ShowItems","['https://example.invalid/']","",reject=True)
     call(fdo, "ShowItems", str([(one / "missing").as_uri()]), "", reject=True)

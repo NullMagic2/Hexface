@@ -273,3 +273,32 @@ fn live_rename_and_parent_removal() {
     });
     assert!(p.rows().is_empty())
 }
+
+#[test]
+fn configurable_toolbar_status_and_real_history_state() {
+    use hexface_thunar::chrome::{Chrome, TOOLS};
+    let d = Fixture::new();
+    fs::write(
+        d.0.join("window.json"),
+        r#"{"order":["bad","home","home"],"hidden":["invalid","search"],"fields":[true,false]}"#,
+    )
+    .unwrap();
+    let mut config = Chrome::load(&d.0);
+    assert_eq!(TOOLS[config.order[0]].0, "home");
+    assert_eq!(config.order.len(), TOOLS.len());
+    assert_eq!(config.hidden.len(), 1);
+    assert!(!config.fields[1]);
+    config.order.swap(0, 1);
+    config.save(&d.0).unwrap();
+    assert_eq!(config, Chrome::load(&d.0));
+    let mut p = Pane::new(PathBuf::from("/"), false, d.0.clone()).unwrap();
+    ready(&mut p);
+    assert!(!p.can_navigate(Action::Up));
+    assert!(!p.can_navigate(Action::Back));
+    p.route(Route::Open(d.0.clone())).unwrap();
+    ready(&mut p);
+    assert!(p.can_navigate(Action::Back) && !p.can_navigate(Action::Forward));
+    p.route(Route::Go(Action::Back)).unwrap();
+    ready(&mut p);
+    assert!(p.can_navigate(Action::Forward));
+}

@@ -45,9 +45,9 @@
     "session_contracts_implemented": 46,
     "session_contracts_total": 46,
     "session_percent": 100,
-    "overview_contracts_implemented": 94,
+    "overview_contracts_implemented": 93,
     "overview_contracts_total": 96,
-    "overview_percent": 97.9,
+    "overview_percent": 97.4,
     "source_discovery_completed": [
       "U01",
       "U02",
@@ -61,8 +61,8 @@
       "U08"
     ],
     "source_discovery_percent": 75,
-    "component_matrix_implementation_percent": 75,
-    "overview_contracts_partial": 0
+    "component_matrix_implementation_percent": 68.75,
+    "overview_contracts_partial": 1
   },
   "limits": [
     "External Wayland compositors support managed native desktop sessions. The full Hexface panel and XSMP session manager require X11.",
@@ -495,10 +495,10 @@
       "report": "reports/hex-power_management-milestones.html",
       "source_manifest": "reports/hex-power_management-source-baseline.json",
       "source_files_verified": 578,
-      "planned_contracts": 48,
-      "milestones": 8,
-      "implementation_percent": 100.0,
-      "scope": "Private X11 and Sway logins verified provider startup. Private buses and simulated devices covered sleep, failed locks, resume and rollback. Real sleep, credentials and physical hardware remain untested.",
+      "planned_contracts": 66,
+      "milestones": 11,
+      "implementation_percent": 72.7,
+      "scope": "PM01–PM48 only. Private X11 and Wayland sessions covered startup, simulated sleep, lock failures, resume and rollback. PM49–PM66 are untested. Physical sleep, real credentials and hardware still need qualification.",
       "commands": [
         "python3 -B tools/build_hexface.py",
         "cargo test --offline --locked -p hex-power_management",

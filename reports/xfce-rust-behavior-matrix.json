@@ -3,7 +3,7 @@
   "review_date": "2026-12-13",
   "hextk_version": "0.5.0",
   "hextk_git_head": "88cb20b4e681acba2504e4c7022d7960468b95c7",
-  "scope": "All six ported components have milestone reports. U07 covers Thunar and removable devices. U08 covers the Wayland platform and additional plugins. Each component counts once in the 96-contract inventory.",
+  "scope": "Six components have source inventories. U01–U05 are complete within their recorded scope. U06 has 18 open goals. U07 and U08 still need source discovery.",
   "baseline": [
     {
       "id": "panel",
@@ -18452,9 +18452,9 @@
       "trigger": "A session changes power source, goes idle or requests sleep.",
       "expected": "Coordinate power, backlight, idle and locking policies across X11 and Wayland.",
       "edge_cases": "Handle missing devices, failed locks, service replacement and resume with a changed monitor layout.",
-      "status": "existing",
+      "status": "partial",
       "priority": "P1",
-      "rust_plan": "The power manager checks the idle policy and lock confirmation before asking the session to sleep. The saver runs independently. Managed installations can roll back both providers together.",
+      "rust_plan": "Keep the existing power and lock services. Add native Wayland settings and panel controls in M09, key and sleep coordination in M10, then lock prompt and theme support in M11.",
       "rust_refs": [
         {
           "file": "hex-power_management/src/lib.rs",
@@ -18529,7 +18529,7 @@
           "anchor": 0
         }
       ],
-      "acceptance": "Verify startup, sleep refusal, resume and rollback. Private sessions used simulated sleep. Physical hardware and real credentials still need qualification.",
+      "acceptance": "Check settings and panel actions without XWayland, single-owner key and sleep dispatch, independent locking, multi-step prompts and both themes. Qualify physical hardware separately.",
       "test_refs": [
         {
           "file": "hex-power_management/test_services.py",
@@ -18578,7 +18578,7 @@
       ],
       "contract_kind": "upstream-parity",
       "verification": "scoped-passed",
-      "comment": "Managed X11 and Wayland logins can start both services. The panel and preferences still use X11.",
+      "comment": "48 of 66 goals implemented. Wayland controls, session coordination, lock prompts and bundled themes remain.",
       "validation": {
         "commands": [
           "python3 -B tools/build_hexface.py",
@@ -18588,7 +18588,7 @@
           "/usr/bin/python3 -B hex-power_management/test_sleep.py target/debug",
           "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" --grim \"$GRIM\" -- /usr/bin/python3 -B apps/hexface/tests/fixtures/wayland_login.py target/debug/hextk-desktop-session --power"
         ],
-        "scope": "Private X11 and Sway logins verified provider startup. Private buses and simulated devices covered sleep, failed locks, resume and rollback. Real sleep, credentials and physical hardware remain untested."
+        "scope": "PM01–PM48 only. Private X11 and Wayland sessions covered startup, simulated sleep, lock failures, resume and rollback. PM49–PM66 are untested. Physical sleep, real credentials and hardware still need qualification."
       }
     },
     {
@@ -18641,7 +18641,7 @@
   ],
   "guidance": {
     "Implementation sequence": [
-      "1. Inventory U07 file manager and volume services. Track native Wayland and additional plugin discovery separately in U08.",
+      "1. Start U06 with PM49 for native Wayland power settings. Inventory U07 file and volume services and track Wayland and plugin source discovery in U08.",
       "2. Implement the Rust Wayland compositor and floating window manager in DP02–DP03. Reuse the existing snapping, scale and color policies in DP04–DP06.",
       "3. Move the panel, plugins and settings to native Wayland in DP07–DP08. Finish desktop consumers and session restore in DP09–DP10. Keep both login choices available.",
       "4. Integrate optional XWayland compatibility in XW01. Qualify X11, native Wayland and XWayland separately before promoting the Wayland login to the default."
@@ -18691,7 +18691,7 @@
       "U03 pins 219 files from xfce4-appfinder 4.20.0. The finder implements AF01–AF48, including the native Wayland scope in AF48.",
       "U04 tracks 273 files from xfce4-notifyd 0.9.7. M01–M08 cover 48 notification goals. The panel and preferences UI still use X11.",
       "U05 combines xfconf 4.20.0, libxfce4util 4.20.1 and libxfce4ui 4.20.2. The typed client in F03 remains reusable.",
-      "U06 combines xfce4-power-manager 4.20.1 and xfce4-screensaver 4.20.2 in hex-power_management. All 48 goals are implemented. Deployment is opt-in and requires a reviewed PAM configuration for native locking."
+      "U06 combines xfce4-power-manager 4.20.1 and xfce4-screensaver 4.20.2. M01–M08 are implemented. M09–M11 cover the remaining 18 goals. Deployment stays opt-in pending PAM and hardware review."
     ]
   },
   "generator": "tools/xfce_behavior_matrix.py",
@@ -18707,7 +18707,7 @@
     "weighting": "equal-per-contract",
     "testing_counts": false,
     "basis": "Coarse source-status implementation estimate, following the existing roadmap convention. Existing paths receive 100, partial paths 50 and missing/delegated/discovery paths 0. Test existence, execution, passing and parity verification do not affect the score.",
-    "denominator": "All 96 overview contracts, including filtered rows. U06 counts as one contract. Its own report scores 48 goals individually.",
+    "denominator": "All 96 overview contracts count equally. U06 earns 50% here as a partial contract. Its own report scores 48 of 66 goals at 72.7%.",
     "scope": "Percentages measure the recorded contract inventory, not engineering effort or certified upstream parity. Overall is weighted by contract count, not an average of matrix percentages."
   },
   "desktop_name": "Hexface",
@@ -18852,9 +18852,9 @@
     }
   ],
   "presentation": {
-    "scoring_note": "94 of 96 contracts are implemented. Six of eight components are complete. Testing and source downloads earn no implementation credit.",
+    "scoring_note": "93 of 96 contracts are implemented. U06 earns half credit as a partial contract. U07 and U08 await source discovery. Tests earn no credit.",
     "summary_heading": "XFCE behavior inventory",
-    "subtitle": "Six components are implemented, including power management and screen locking. Thunar, volume services and the remaining Wayland and plugin sources are next.",
+    "subtitle": "Power management and locking have 18 open goals in U06. Source discovery remains for Thunar, volume services, the Wayland platform and additional plugins.",
     "focus_cards": [
       {
         "area": "Window snapping",
@@ -18970,7 +18970,9 @@
           "P22",
           "NT37",
           "PM41",
-          "PM42"
+          "PM42",
+          "PM53",
+          "PM54"
         ],
         "work": "X11 shows power and notification controls. Bring the panel, tasks, workspaces, autohide and plugins to Wayland."
       },
@@ -18988,7 +18990,12 @@
           "PM37",
           "PM38",
           "PM39",
-          "PM40"
+          "PM40",
+          "PM49",
+          "PM50",
+          "PM51",
+          "PM52",
+          "PM55"
         ],
         "work": "Power and screensaver settings use X11. Add native Wayland settings for power, displays and input."
       },
@@ -19024,7 +19031,11 @@
           "PM45",
           "PM46",
           "PM47",
-          "PM48"
+          "PM48",
+          "PM56",
+          "PM58",
+          "PM59",
+          "PM60"
         ],
         "work": "Managed Wayland logins can start power and lock services. Native session restore, sleep authority and logout remain open."
       }

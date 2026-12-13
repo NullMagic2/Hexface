@@ -4,7 +4,7 @@
   "hextk_version": "0.5.0",
   "hextk_git_head": "01a02d4ae0ebed9f44dfbe9918bf593cb1c1e4d1",
   "desktop_name": "hex-power_management",
-  "scope": "Power, screensaver and lock services support opt-in managed startup, sleep and recovery. Settings and the panel use X11. Native authentication needs a reviewed PAM policy.",
+  "scope": "M01–M08 cover the existing power and lock services, X11 settings and panel. M09–M11 add native Wayland controls, session coordination, richer lock prompts and bundled themes.",
   "baseline": [
     {
       "id": "xfce4-power-manager",
@@ -337,6 +337,14 @@
         {
           "line": 202,
           "text": "xfpm_backlight_reset_cb (XfpmIdle *idle,"
+        },
+        {
+          "line": 361,
+          "text": "g_param_spec_int (BRIGHTNESS_SWITCH_RESTORE_ON_EXIT,"
+        },
+        {
+          "line": 368,
+          "text": "xfpm_backlight_init (XfpmBacklight *backlight)"
         }
       ],
       "package": "xfce4-power-manager",
@@ -498,6 +506,14 @@
         {
           "line": 1725,
           "text": "reinit_dbus (gpointer user_data) {"
+        },
+        {
+          "line": 1489,
+          "text": "} else if (dbus_message_is_signal (message, LOGIND_SESSION_INTERFACE, \"Lock\")) {"
+        },
+        {
+          "line": 1496,
+          "text": "} else if (dbus_message_is_signal (message, LOGIND_INTERFACE, \"PrepareForSleep\")) {"
         }
       ],
       "package": "xfce4-screensaver",
@@ -712,6 +728,18 @@
         {
           "line": 202,
           "text": "do_user_switch (GSLockPlug *plug) {"
+        },
+        {
+          "line": 101,
+          "text": "GtkWidget *auth_prompt_kbd_layout_indicator;"
+        },
+        {
+          "line": 293,
+          "text": "date_time_update (gpointer user_data) {"
+        },
+        {
+          "line": 912,
+          "text": "gs_lock_plug_set_status_message (GSLockPlug *plug,"
         }
       ],
       "package": "xfce4-screensaver",
@@ -771,6 +799,14 @@
         {
           "line": 133,
           "text": "config_set_lock_delay (gint32 timeout) {"
+        },
+        {
+          "line": 603,
+          "text": "preview_set_theme (const char *theme,"
+        },
+        {
+          "line": 824,
+          "text": "configure_button_clicked_cb (GtkToolButton *button,"
         }
       ],
       "package": "xfce4-screensaver",
@@ -796,6 +832,14 @@
         {
           "line": 146,
           "text": "power_manager_button_toggle_presentation_mode (GtkMenuItem *mi,"
+        },
+        {
+          "line": 1070,
+          "text": "power_manager_button_new (XfcePanelPlugin *plugin)"
+        },
+        {
+          "line": 1578,
+          "text": "power_manager_button_show_menu (PowerManagerButton *button)"
         }
       ],
       "package": "xfce4-power-manager",
@@ -1158,6 +1202,10 @@
         {
           "line": 186,
           "text": "pub(super) fn resume(&mut self, bus: Option<&mut Bus>) {"
+        },
+        {
+          "line": 266,
+          "text": "pub(super) fn step(&mut self, action: &str, physical: bool) -> io::Result<i32> {"
         }
       ]
     },
@@ -1352,6 +1400,10 @@
         {
           "line": 344,
           "text": "pub fn preview(name: &str) -> io::Result<()> {"
+        },
+        {
+          "line": 322,
+          "text": "pub fn catalog() -> Vec<String> {"
         }
       ]
     },
@@ -1448,6 +1500,10 @@
         {
           "line": 51,
           "text": "pub fn render(&mut self, width: u32, height: u32, scale: u32) -> io::Result<Canvas> {"
+        },
+        {
+          "line": 109,
+          "text": "for (row, line) in KEYS.iter().enumerate() {"
         }
       ]
     },
@@ -1470,6 +1526,10 @@
         {
           "line": 363,
           "text": "fn helper_requires_both_reply_and_exit() {"
+        },
+        {
+          "line": 160,
+          "text": "unsafe extern \"C\" fn converse("
         }
       ]
     },
@@ -1520,6 +1580,10 @@
         {
           "line": 556,
           "text": "fn start_preview(&self, image: &Image, name: &str) -> Result<()> {"
+        },
+        {
+          "line": 716,
+          "text": "pub(super) fn open(app: &Rc<App>, saver: bool, device: Option<String>) -> Result<()> {"
         }
       ]
     },
@@ -1594,6 +1658,10 @@
         {
           "line": 149,
           "text": "pub fn close(&self) {"
+        },
+        {
+          "line": 155,
+          "text": "fn toggle(self: &Rc<Self>, app: &Rc<App>) -> Result<()> {"
         }
       ]
     },
@@ -1628,6 +1696,10 @@
         {
           "line": 149,
           "text": "fn resume(&mut self) {"
+        },
+        {
+          "line": 84,
+          "text": "pub(super) fn sleep_tick(&mut self) {"
         }
       ]
     },
@@ -1700,6 +1772,10 @@
         {
           "line": 323,
           "text": "hex_power_management::manager::deployment::Supervisor::open(prefix, &address)"
+        },
+        {
+          "line": 273,
+          "text": "fn supervise("
         }
       ]
     },
@@ -1722,6 +1798,49 @@
           "text": "print('Both managed power providers joined the private Wayland login',flush=True)"
         }
       ]
+    },
+    "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-button.c": {
+      "path": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-button.c",
+      "sha256": "2d1c5a60902d206f0f9feedee4b2fa9cbf782f49fa8dea429723d3345d50ab7e",
+      "anchors": [
+        {
+          "line": 247,
+          "text": "if (xfpm_button_xevent_key (button, XF86XK_MonBrightnessUp, BUTTON_MON_BRIGHTNESS_UP))"
+        }
+      ],
+      "package": "xfce4-power-manager",
+      "relative_path": "src/xfpm-button.c",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-power-manager/4.20/xfce4-power-manager-4.20.1.tar.bz2"
+    },
+    "hex-power_management/upstream/xfce4-screensaver-4.20.2/savers/floaters.c": {
+      "path": "hex-power_management/upstream/xfce4-screensaver-4.20.2/savers/floaters.c",
+      "sha256": "fbe38e610db2f8e76c1060a3e8bddab3741903ee21a9d8d2fe28d59722eeccaa",
+      "anchors": [
+        {
+          "line": 256,
+          "text": "screen_saver_floater_do_draw (ScreenSaver *screen_saver,"
+        }
+      ],
+      "package": "xfce4-screensaver",
+      "relative_path": "savers/floaters.c",
+      "url": "https://archive.xfce.org/src/apps/xfce4-screensaver/4.20/xfce4-screensaver-4.20.2.tar.xz"
+    },
+    "hex-power_management/upstream/xfce4-screensaver-4.20.2/savers/gste-slideshow.c": {
+      "path": "hex-power_management/upstream/xfce4-screensaver-4.20.2/savers/gste-slideshow.c",
+      "sha256": "679a3106bfe1a13bfe58b6e745814fe889c13f4c6242558b6aeadb3677cbe615",
+      "anchors": [
+        {
+          "line": 584,
+          "text": "op_load_image (GSTESlideshow *show,"
+        },
+        {
+          "line": 402,
+          "text": "scale_pixbuf (GdkPixbuf *pixbuf,"
+        }
+      ],
+      "package": "xfce4-screensaver",
+      "relative_path": "savers/gste-slideshow.c",
+      "url": "https://archive.xfce.org/src/apps/xfce4-screensaver/4.20/xfce4-screensaver-4.20.2.tar.xz"
     }
   },
   "behaviors": [
@@ -4636,6 +4755,621 @@
         ],
         "scope": "Private X11 and Sway logins verified provider startup. Private buses and simulated devices covered sleep, failed locks, resume and rollback. Real sleep, credentials and physical hardware remain untested."
       }
+    },
+    {
+      "id": "PM49",
+      "area": "M09 · Native Wayland settings and panel",
+      "behavior": "Wayland power preferences",
+      "trigger": "Open hex-power-manager-settings with WAYLAND_DISPLAY set and DISPLAY unset.",
+      "expected": "Edit AC and battery policies, inactivity timers and display power settings in a native window.",
+      "edge_cases": "Keep locked keys read-only. Handle AC-only devices, external updates and changes in output scale.",
+      "status": "gap",
+      "priority": "P1",
+      "rust_plan": "Build the Wayland settings window using the system HexTk SDK. Share the X11 preference model, validation and Xfconf writes.",
+      "acceptance": "At 100% and 150%, change and reset a timeout. Reopen on X11 and confirm the saved value and locked keys.",
+      "depends_on": [
+        "PM37",
+        "PM38"
+      ],
+      "contract_kind": "hextk-extension",
+      "verification": "not-run",
+      "comment": "Start here. Open power settings directly on Wayland and share saved policies with X11.",
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/settings/xfpm-settings.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/ui/settings.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/preferences.rs",
+          "anchor": 3
+        }
+      ],
+      "test_refs": []
+    },
+    {
+      "id": "PM50",
+      "area": "M09 · Native Wayland settings and panel",
+      "behavior": "Wayland device details and direct links",
+      "trigger": "Start settings with --device-id pointing to a UPower device or select it from the device list.",
+      "expected": "Select the requested device and update its charge, state and time estimates live.",
+      "edge_cases": "Handle an unknown path, a missing battery, UPower restart and removal of the selected device.",
+      "status": "gap",
+      "priority": "P1",
+      "rust_plan": "Connect the native device page to the inventory and carry the device path through activation of an existing window.",
+      "acceptance": "Open two device links in succession, unplug the second and restart UPower. Check selection and discard stale readings.",
+      "depends_on": [
+        "PM39",
+        "PM49"
+      ],
+      "contract_kind": "hextk-extension",
+      "verification": "not-run",
+      "comment": "Open a specific battery from the panel and refresh its readings as devices change.",
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/settings/xfpm-settings.c",
+          "anchor": 4
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/ui/settings.rs",
+          "anchor": 4
+        }
+      ],
+      "test_refs": []
+    },
+    {
+      "id": "PM51",
+      "area": "M09 · Native Wayland settings and panel",
+      "behavior": "Wayland screensaver and lock settings",
+      "trigger": "Open screensaver preferences in a Wayland session without XWayland.",
+      "expected": "Configure idle delay, locking, theme selection and cycling with the same persistent settings as X11.",
+      "edge_cases": "Show unavailable themes and locked policies accurately. Changing settings must never unlock a session.",
+      "status": "gap",
+      "priority": "P1",
+      "rust_plan": "Reuse the settings window and saver configuration model. Bind edits and external changes to the correct channels.",
+      "acceptance": "Edit a delay and theme, change a locked key externally and reopen both interfaces. Compare their values.",
+      "depends_on": [
+        "PM40",
+        "PM49"
+      ],
+      "contract_kind": "hextk-extension",
+      "verification": "not-run",
+      "comment": "Edit idle, lock and theme settings on Wayland without starting an X server.",
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/xfce4-screensaver-preferences.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/ui/settings.rs",
+          "anchor": 2
+        }
+      ],
+      "test_refs": []
+    },
+    {
+      "id": "PM52",
+      "area": "M09 · Native Wayland settings and panel",
+      "behavior": "Native Wayland theme preview",
+      "trigger": "Select a theme in Wayland preferences, change the selection or close the window.",
+      "expected": "Render only the current preview at the correct scale without Xvfb or XWayland.",
+      "edge_cases": "Stop stale workers on rapid changes. Handle unsupported themes and failures without affecting the active lock.",
+      "status": "gap",
+      "priority": "P1",
+      "rust_plan": "Give the preview its own render target and lifetime. Feed scaled frames to the settings window independently of the saver.",
+      "acceptance": "Switch themes repeatedly at fractional scale, close during rendering and verify no worker, X client or lock change remains.",
+      "depends_on": [
+        "PM29",
+        "PM51"
+      ],
+      "contract_kind": "hextk-extension",
+      "verification": "not-run",
+      "comment": "Preview themes inside Wayland settings. Stop rendering when the selection changes or the window closes.",
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/xfce4-screensaver-preferences.c",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/ui/settings.rs",
+          "anchor": 3
+        }
+      ],
+      "test_refs": []
+    },
+    {
+      "id": "PM53",
+      "area": "M09 · Native Wayland settings and panel",
+      "behavior": "Wayland panel power indicator",
+      "trigger": "Add the power plugin to a native Wayland panel or move the panel between outputs.",
+      "expected": "Display current power source, battery level and charging state at the panel scale.",
+      "edge_cases": "Handle multiple batteries, a missing provider, changing scale and duplicate tray ownership.",
+      "status": "gap",
+      "priority": "P1",
+      "rust_plan": "Connect the shared indicator model to the DP07 Wayland panel host. Release subscriptions when the plugin leaves the panel.",
+      "acceptance": "Move between 100% and 150% outputs and reconnect UPower. Verify one live indicator per configured instance.",
+      "depends_on": [
+        "PM41",
+        "PM47"
+      ],
+      "contract_kind": "hextk-extension",
+      "verification": "not-run",
+      "comment": "Requires the DP07 panel host. Show live battery and charging state at the current output scale.",
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/panel-plugins/power-manager-plugin/power-manager-button.c",
+          "anchor": 4
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/ui/panel.rs",
+          "anchor": 1
+        }
+      ],
+      "test_refs": []
+    },
+    {
+      "id": "PM54",
+      "area": "M09 · Native Wayland settings and panel",
+      "behavior": "Wayland panel menu and actions",
+      "trigger": "Click or scroll the native power indicator and open its menu.",
+      "expected": "Show devices and inhibitors, adjust brightness and profiles, toggle presentation mode and open device settings.",
+      "edge_cases": "Disable unsupported actions. Dismiss on focus loss, Escape or output removal and reject stale replies.",
+      "status": "gap",
+      "priority": "P1",
+      "rust_plan": "Anchor a native popup to the DP07 panel. Reuse power actions and route device links to PM50.",
+      "acceptance": "Scroll one step, change profile and presentation mode, follow a device link and remove the output with the menu open. Check for duplicate actions.",
+      "depends_on": [
+        "PM42",
+        "PM50",
+        "PM53"
+      ],
+      "contract_kind": "hextk-extension",
+      "verification": "not-run",
+      "comment": "Connect the indicator to brightness, profiles, presentation mode, inhibitors and device settings.",
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/panel-plugins/power-manager-plugin/power-manager-button.c",
+          "anchor": 5
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/ui/panel.rs",
+          "anchor": 5
+        }
+      ],
+      "test_refs": []
+    },
+    {
+      "id": "PM55",
+      "area": "M10 · Power keys and session coordination",
+      "behavior": "Wayland brightness shortcuts",
+      "trigger": "Press a display or keyboard brightness key in a native Wayland session.",
+      "expected": "Route each key step to the selected backlight and give feedback once.",
+      "edge_cases": "Respect compositor ownership, repeat limits and firmware-handled keys. Leave unsupported controls alone.",
+      "status": "gap",
+      "priority": "P1",
+      "rust_plan": "Register the DP08 shortcuts with the compositor and call the existing brightness step service. Drop bindings on ownership loss.",
+      "acceptance": "Send both key families with and without compositor delegation. Check one change per accepted step, including at limits.",
+      "depends_on": [
+        "PM15",
+        "PM17"
+      ],
+      "contract_kind": "hextk-extension",
+      "verification": "not-run",
+      "comment": "Bind display and keyboard brightness keys on Wayland without applying each step twice.",
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-button.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/controls.rs",
+          "anchor": 7
+        }
+      ],
+      "test_refs": []
+    },
+    {
+      "id": "PM56",
+      "area": "M10 · Power keys and session coordination",
+      "behavior": "Wayland power and sleep key ownership",
+      "trigger": "Press power, sleep, hibernate or battery keys while the active session changes.",
+      "expected": "Dispatch the configured policy once through the active owner or leave it with the system.",
+      "edge_cases": "Avoid duplicate actions on repeat, compositor restart and session changes. Preserve logind handling if registration fails.",
+      "status": "gap",
+      "priority": "P0",
+      "rust_plan": "Coordinate compositor bindings with logind key ownership. Forward accepted events to the policy dispatcher only while the session owns them.",
+      "acceptance": "Use a recording backend to exercise all four keys, denied ownership and a compositor restart. Check one owner throughout.",
+      "depends_on": [
+        "PM23",
+        "PM47"
+      ],
+      "contract_kind": "hextk-extension",
+      "verification": "not-run",
+      "comment": "Coordinate key handling with the compositor and logind so one press triggers one policy action.",
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-manager.c",
+          "anchor": 6
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/input.rs",
+          "anchor": 1
+        }
+      ],
+      "test_refs": []
+    },
+    {
+      "id": "PM57",
+      "area": "M10 · Power keys and session coordination",
+      "behavior": "Firmware brightness switch recovery",
+      "trigger": "Restart the power service after it exited unexpectedly with firmware brightness handling changed.",
+      "expected": "Restore the previous switch value for the same device before taking new ownership.",
+      "edge_cases": "Skip stale records, replacement hardware and independent changes. Keep a pending record if restoration fails.",
+      "status": "gap",
+      "priority": "P1",
+      "rust_plan": "Persist the original value, expected override and device identity before writing. Reconcile on startup and clear the record after restoration.",
+      "acceptance": "Interrupt a simulated override and restart twice. Check restoration once, then repeat with a replacement device and a manual change.",
+      "depends_on": [
+        "PM13",
+        "PM15"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run",
+      "comment": "Recover the previous brightness key setting after a crash without overwriting a later user change.",
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-backlight.c",
+          "anchor": 4
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-backlight.c",
+          "anchor": 5
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/light.rs",
+          "anchor": 6
+        }
+      ],
+      "test_refs": []
+    },
+    {
+      "id": "PM58",
+      "area": "M10 · Power keys and session coordination",
+      "behavior": "Native Wayland session sleep authority",
+      "trigger": "Request suspend or hibernate from a managed Wayland login without an X11 session manager.",
+      "expected": "Use the authorized session service for one sleep request after inhibitor, permission and required lock checks.",
+      "edge_cases": "Refuse on missing authority, denied permission, failed lock or loss of the service. Never retry an ambiguous request.",
+      "status": "gap",
+      "priority": "P0",
+      "rust_plan": "Provide the DP10 session action interface in the Wayland supervisor and connect the existing power dispatcher. Keep one authorized path.",
+      "acceptance": "Under a private Wayland login, record one authorized request and zero requests for refusal, lock failure and missing authority.",
+      "depends_on": [
+        "PM44",
+        "PM45",
+        "PM47"
+      ],
+      "contract_kind": "hextk-extension",
+      "verification": "not-run",
+      "comment": "Requires DP10. Give native Wayland logins a session service that can authorize suspend and hibernate.",
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/src/xfpm-power.c",
+          "anchor": 9
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/policy.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hex-desktop/wayland_session.rs",
+          "anchor": 1
+        }
+      ],
+      "test_refs": []
+    },
+    {
+      "id": "PM59",
+      "area": "M10 · Power keys and session coordination",
+      "behavior": "Independent session lock requests",
+      "trigger": "Logind asks the current session to lock while only the screensaver is running.",
+      "expected": "Lock the correct session and report the locked state only after native confirmation.",
+      "edge_cases": "Ignore unrelated sessions and stale owners. Never dismiss the prompt on an unverified unlock signal.",
+      "status": "gap",
+      "priority": "P0",
+      "rust_plan": "Subscribe to the current logind session, track service replacement and route verified lock requests to the existing lock state machine.",
+      "acceptance": "Send current and unrelated session requests on a private bus, replace logind and repeat. Verify confirmation on X11 and Wayland.",
+      "depends_on": [
+        "PM31",
+        "PM32",
+        "PM33",
+        "PM35"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run",
+      "comment": "Let the screensaver handle logind lock requests even when the power manager is stopped.",
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-listener-dbus.c",
+          "anchor": 6
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/saver/mod.rs",
+          "anchor": 3
+        }
+      ],
+      "test_refs": []
+    },
+    {
+      "id": "PM60",
+      "area": "M10 · Power keys and session coordination",
+      "behavior": "Independent sleep and resume protection",
+      "trigger": "Logind announces external sleep while the power manager is absent or restarting.",
+      "expected": "Coordinate one delay inhibitor, request locking when required and retain the lock on wake.",
+      "edge_cases": "Handle duplicate signals, lock failure, deadline expiry and ownership changes. Surface failures without claiming a secure lock.",
+      "status": "gap",
+      "priority": "P0",
+      "rust_plan": "Share sleep coordination between the two services. Let the saver assume responsibility on owner loss and reacquire the inhibitor after resume.",
+      "acceptance": "Simulate sleep with each provider arrangement, interrupt the manager midway and resume. Check inhibitor lifetime, one lock and no automatic unlock.",
+      "depends_on": [
+        "PM44",
+        "PM46",
+        "PM59"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run",
+      "comment": "Keep lock protection active across external sleep and resume when the power manager exits.",
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-listener-dbus.c",
+          "anchor": 7
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/sleep.rs",
+          "anchor": 7
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/mod.rs",
+          "anchor": 3
+        }
+      ],
+      "test_refs": []
+    },
+    {
+      "id": "PM61",
+      "area": "M11 · Lock prompts and bundled screensavers",
+      "behavior": "Multi-step PAM conversations",
+      "trigger": "The configured PAM service sends multiple prompts, information or an error during one authentication attempt.",
+      "expected": "Present each prompt in order, respect echo policy and return a separate response for each question.",
+      "edge_cases": "Keep the session locked on timeout, cancellation, unsupported messages and worker failure. Discard stale answers.",
+      "status": "gap",
+      "priority": "P0",
+      "rust_plan": "Exchange typed messages with the authentication worker. Clear sensitive buffers between prompts and require final PAM success.",
+      "acceptance": "Use synthetic prompts for a password and second factor. Cancel at each step, retry and verify no secret is logged or reused.",
+      "depends_on": [
+        "PM35",
+        "PM36"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run",
+      "comment": "Support successive PAM prompts, including a second factor, while keeping the screen locked until success.",
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-auth-pam.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/saver/lock/auth.rs",
+          "anchor": 4
+        }
+      ],
+      "test_refs": []
+    },
+    {
+      "id": "PM62",
+      "area": "M11 · Lock prompts and bundled screensavers",
+      "behavior": "Layout-aware on-screen keyboard",
+      "trigger": "Open the on-screen keyboard and switch keyboard layouts or modifiers at the lock prompt.",
+      "expected": "Display key labels and enter characters matching the active keyboard layout.",
+      "edge_cases": "Handle dead keys, AltGr, Caps Lock and a missing keymap. Preserve masking and clear composition on cancellation.",
+      "status": "gap",
+      "priority": "P1",
+      "rust_plan": "Replace fixed key labels with symbols from the active keymap. Route on-screen and physical keys through the same composition path.",
+      "acceptance": "Compare synthetic input under US and Brazilian Portuguese layouts, switch mid-prompt and verify accented characters and Shift.",
+      "depends_on": [
+        "PM36"
+      ],
+      "contract_kind": "hextk-extension",
+      "verification": "not-run",
+      "comment": "Make the on-screen keyboard follow the active layout and modifiers, including non-US characters.",
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-lock-plug.c",
+          "anchor": 3
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/saver/lock/prompt.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/lock/keyboard.rs",
+          "anchor": 0
+        }
+      ],
+      "test_refs": []
+    },
+    {
+      "id": "PM63",
+      "area": "M11 · Lock prompts and bundled screensavers",
+      "behavior": "Localized lock clock and status",
+      "trigger": "Show the lock prompt, cross a minute boundary or receive a permitted status update.",
+      "expected": "Display local date and time with an optional policy-controlled status line.",
+      "edge_cases": "Suppress private content when disabled. Handle long translated strings, timezone changes and small displays.",
+      "status": "gap",
+      "priority": "P2",
+      "rust_plan": "Format the clock using session locale and time settings. Render bounded status text separately from authentication messages.",
+      "acceptance": "Exercise two locales, a date rollover, hidden status and a long message at 150% scale. Check the entry stays visible.",
+      "depends_on": [
+        "PM34",
+        "PM36"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run",
+      "comment": "Show the local date and time and respect privacy settings for lock-screen status text.",
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-lock-plug.c",
+          "anchor": 4
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/gs-lock-plug.c",
+          "anchor": 5
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/saver/lock/prompt.rs",
+          "anchor": 0
+        }
+      ],
+      "test_refs": []
+    },
+    {
+      "id": "PM64",
+      "area": "M11 · Lock prompts and bundled screensavers",
+      "behavior": "Per-theme preferences",
+      "trigger": "Select a configurable screensaver and open its options.",
+      "expected": "Edit, preview, save and reset supported options independently for each theme on X11 and Wayland.",
+      "edge_cases": "Preserve unknown options, reject invalid values and disable editing for unavailable or locked themes.",
+      "status": "gap",
+      "priority": "P1",
+      "rust_plan": "Describe options as typed settings and pass validated values to the preview and saver. Keep configuration separate from executable commands.",
+      "acceptance": "Change settings for two themes, cancel an edit, reopen, reset one theme and compare its preview with the running saver.",
+      "depends_on": [
+        "PM29",
+        "PM40",
+        "PM52"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run",
+      "comment": "Add a theme options editor. Keep preview and playback settings consistent across sessions.",
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/src/xfce4-screensaver-preferences.c",
+          "anchor": 3
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/saver/themes.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/ui/settings.rs",
+          "anchor": 3
+        }
+      ],
+      "test_refs": []
+    },
+    {
+      "id": "PM65",
+      "area": "M11 · Lock prompts and bundled screensavers",
+      "behavior": "Bundled Floaters screensaver",
+      "trigger": "Choose Floaters in the theme list or reach it during a cycle.",
+      "expected": "Animate the selected image with configurable motion and object count in preview and playback.",
+      "edge_cases": "Bound object count and memory, handle missing images and stop drawing when the surface closes.",
+      "status": "gap",
+      "priority": "P2",
+      "rust_plan": "Register a built-in Rust renderer for Floaters. Use timed frames and share scaling and lifecycle handling across both display backends.",
+      "acceptance": "Run preview and playback without an external saver binary. Change count, resize and switch themes on both backends.",
+      "depends_on": [
+        "PM29",
+        "PM30",
+        "PM64"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run",
+      "comment": "Bundle Floaters as a native theme with configurable motion and object count.",
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/savers/floaters.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/saver/themes.rs",
+          "anchor": 6
+        }
+      ],
+      "test_refs": []
+    },
+    {
+      "id": "PM66",
+      "area": "M11 · Lock prompts and bundled screensavers",
+      "behavior": "Bundled Personal Slideshow",
+      "trigger": "Choose a picture folder and start Personal Slideshow.",
+      "expected": "Cycle through supported images with the selected order, interval and scaling in preview and playback.",
+      "edge_cases": "Skip unreadable or oversized images. Handle empty or removed folders safely and cancel stale loads on theme change.",
+      "status": "gap",
+      "priority": "P2",
+      "rust_plan": "Add a built-in Rust slideshow with bounded background decoding and aspect-aware rendering on X11 and Wayland.",
+      "acceptance": "Mix portrait, landscape and corrupt files. Remove the folder mid-cycle and switch themes during decode. Verify safe fallback and cleanup.",
+      "depends_on": [
+        "PM29",
+        "PM30",
+        "PM64"
+      ],
+      "contract_kind": "upstream-parity",
+      "verification": "not-run",
+      "comment": "Bundle Personal Slideshow with folder, timing and scaling options. Skip damaged images safely.",
+      "source_refs": [
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/savers/gste-slideshow.c",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/upstream/xfce4-screensaver-4.20.2/savers/gste-slideshow.c",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hex-power_management/src/manager/saver/themes.rs",
+          "anchor": 6
+        }
+      ],
+      "test_refs": []
     }
   ],
   "implementation_scoring": {
@@ -4649,7 +5383,7 @@
     "weighting": "equal-per-contract",
     "testing_counts": false,
     "basis": "Full implementation earns 100%, partial implementation 50% and gaps 0%. Inventory, reuse and tests earn no credit.",
-    "denominator": "All 48 goals count equally, including filtered rows.",
+    "denominator": "All 66 goals count equally, including filtered rows.",
     "scope": "The overview counts U06 as one contract. This report tracks power and locking separately within U06."
   },
   "related_reports": [
@@ -4665,30 +5399,31 @@
   "presentation": {
     "title": "hex-power_management milestone report",
     "browser_title": "hex-power_management · U06 milestones",
-    "subtitle": "Coordinate power, display sleep and screen locking across X11 and Wayland. Preserve existing settings and keep authentication independent of power management.",
+    "subtitle": "Start with PM49 for Wayland preferences. Choose a milestone below or filter by Gap to see all 18 open goals.",
     "summary_heading": "Implementation by milestone",
     "section_label": "Milestone",
-    "search_placeholder": "Try PM01, battery, brightness, lock, resume…",
-    "scoring_note": "48 of 48 goals implemented. M01 through M08 are complete. Testing earns no implementation credit.",
+    "search_placeholder": "Try PM49, Wayland, logind, PAM, Floaters…",
+    "scoring_note": "48 of 66 goals implemented. M01–M08 keep their original scope. M09–M11 add 18 goals. Testing earns no credit.",
     "focus_cards": [
       {
-        "area": "M06 · Locking and authentication",
-        "description": "Review native lock confirmation, the prompt and the system PAM policy."
+        "area": "M09 · Native Wayland settings and panel",
+        "description": "Start with PM49. Add the device page, lock preferences, previews and panel controls."
       },
       {
-        "area": "M07 · Settings and panel integration",
-        "description": "Review power preferences, private previews and live panel controls."
+        "area": "M10 · Power keys and session coordination",
+        "description": "Connect hardware keys and sleep requests to the right session. Keep locking available if the power manager exits."
       },
       {
-        "area": "M08 · Sleep, recovery and deployment",
-        "description": "Review sleep authorization, wake recovery and provider rollback."
+        "area": "M11 · Lock prompts and bundled screensavers",
+        "description": "Handle multi-step authentication and keyboard layouts. Add theme options, Floaters and Personal Slideshow."
       }
     ]
   },
   "guidance": {
-    "Package layout and first deliverable": [
-      "Build hex-power_management as one Rust package with independent power and screen lock processes. Keep the active desktop providers in place during development.",
-      "Use the documented per-user staging and rollback commands in a dedicated managed session. The demo leaves existing providers in place."
+    "Implementation order": [
+      "Start with PM49–PM52 for native settings and previews. PM53–PM54 need the DP07 panel host. Keep the X11 controls available.",
+      "Coordinate PM55–PM56 with the Wayland compositor and PM58 with DP10. PM57 and PM59 can start independently. PM60 builds on PM59.",
+      "Work on PM61–PM63 independently of the panel. Implement PM64 after PM52, then build Floaters and Personal Slideshow in either order."
     ],
     "Shared settings and services": [
       "The library reads 42 power and 19 saver settings defined by the original headers. Compare lock preferences without changing either channel.",
@@ -4699,13 +5434,13 @@
       "Exercise lock failures and service replacement on private X11 and Wayland sessions. Check monitor coverage at fractional scales."
     ],
     "Source evidence and acceptance": [
-      "The inventory verifies 578 files from the two upstream releases. Open Details on a goal for the reference functions and acceptance scenario.",
-      "Keep unsupported hardware and missing compositor capabilities explicit. Physical deployment and authentication review remain separate."
+      "Open Details for upstream source, Rust integration points, dependencies and acceptance criteria. Referenced code on a gap earns no credit.",
+      "Use a dedicated session for deployment. Review the PAM policy and verify real credentials, physical sleep and hardware separately before rollout."
     ]
   },
   "validation_summary": {
     "date": "2026-12-13",
-    "scope": "Private X11 and Sway logins verified provider startup. Private buses and simulated devices covered sleep, failed locks, resume and rollback. Real sleep, credentials and physical hardware remain untested.",
+    "scope": "PM01–PM48 only. Private X11 and Wayland sessions covered startup, simulated sleep, lock failures, resume and rollback. PM49–PM66 are untested. Physical sleep, real credentials and hardware still need qualification.",
     "testing_counts": false,
     "implementation_credit_from_validation": 0,
     "passed_scenarios": 48,

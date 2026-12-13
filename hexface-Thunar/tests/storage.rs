@@ -1,0 +1,283 @@
+use hexface_thunar::{
+    jobs::Target,
+    media::{self, Kind, Policy, Suggestion},
+    remote,
+    volumes::{self, Inventory, Operation, Provider, Volume},
+};
+use std::{
+    fs, io,
+    os::unix::fs::PermissionsExt,
+    path::PathBuf,
+    sync::atomic::{AtomicBool, AtomicUsize, Ordering},
+};
+static ID: AtomicUsize = AtomicUsize::new(0);
+struct Fixture {
+    root: PathBuf,
+    rows: Vec<Volume>,
+    calls: Vec<Operation>,
+    reject: Option<Operation>,
+    swap: bool,
+}
+impl Fixture {
+    fn new() -> Self {
+        let root = std::env::temp_dir().join(format!(
+            "thunar-device-{}-{}",
+            std::process::id(),
+            ID.fetch_add(1, Ordering::Relaxed)
+        ));
+        fs::create_dir(&root).unwrap();
+        fs::create_dir(root.join("volume")).unwrap();
+        Self {
+            root,
+            rows: vec![Volume {
+                id: "v".into(),
+                drive: "drive".into(),
+                insertion: "1".into(),
+                node: "/dev/example".into(),
+                removable: true,
+                filesystem: true,
+                eject: true,
+                stop: true,
+                ..Default::default()
+            }],
+            calls: vec![],
+            reject: None,
+            swap: false,
+        }
+    }
+    fn volume(&self) -> Volume {
+        self.rows[0].clone()
+    }
+    fn mounted(&mut self) -> Volume {
+        self.rows[0].roots.push(self.root.join("volume"));
+        self.volume()
+    }
+}
+impl Drop for Fixture {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.root);
+    }
+}
+impl Provider for Fixture {
+    fn list(&mut self) -> io::Result<Vec<Volume>> {
+        Ok(self.rows.clone())
+    }
+    fn call(&mut self, v: &Volume, op: Operation, _: &AtomicBool) -> io::Result<()> {
+        self.calls.push(op);
+        if self.reject == Some(op) {
+            return Err(io::Error::other("Provider refused"));
+        }
+        let item = self.rows.iter_mut().find(|n| n.same(v)).unwrap();
+        match op {
+            Operation::Mount => {
+                item.roots.push(self.root.join("volume"));
+                if self.swap {
+                    item.insertion = "2".into()
+                }
+            }
+            Operation::Unmount => item.roots.clear(),
+            _ => (),
+        }
+        Ok(())
+    }
+}
+fn active() -> AtomicBool {
+    AtomicBool::new(false)
+}
+#[test]
+fn ordered_snapshots() {
+    let mut f = Fixture::new();
+    let mut inv = Inventory::default();
+    inv.reconcile(1, vec![]);
+    let a = f.volume();
+    assert!(inv.reconcile(3, vec![a.clone(), a.clone()]));
+    assert!(!inv.reconcile(2, vec![]));
+    assert_eq!(inv.rows.len(), 1);
+    let b = f.mounted();
+    assert!(inv.reconcile(4, vec![b.clone()]));
+    assert_eq!(inv.next_event(), Some(b));
+    assert!(inv.next_event().is_none());
+    inv.reconcile(6, vec![]);
+    inv.reconcile(5, vec![a]);
+    assert!(inv.rows.is_empty())
+}
+#[test]
+fn rejected_mount_retry() {
+    let mut f = Fixture::new();
+    let v = f.volume();
+    f.reject = Some(Operation::Mount);
+    assert!(volumes::mount(&mut f, &v, &active()).is_err());
+    f.reject = None;
+    assert!(volumes::mount(&mut f, &v, &AtomicBool::new(true)).is_err());
+    assert_eq!(f.calls.len(), 1);
+    let mounted = volumes::mount(&mut f, &v, &active()).unwrap();
+    assert_eq!(mounted.mounted().unwrap(), f.root.join("volume"));
+    f.rows.clear();
+    assert!(volumes::mount(&mut f, &v, &active()).is_err());
+}
+#[test]
+fn busy_unmount() {
+    let mut f = Fixture::new();
+    let v = f.mounted();
+    assert!(volumes::remove(&mut f, &v, Operation::Unmount, true, &active()).is_err());
+    assert!(f.calls.is_empty());
+    f.reject = Some(Operation::Unmount);
+    assert!(volumes::remove(&mut f, &v, Operation::Unmount, false, &active()).is_err());
+    assert!(v.matches(&f.rows));
+    f.reject = None;
+    volumes::remove(&mut f, &v, Operation::Unmount, false, &active()).unwrap();
+    assert!(f.volume().roots.is_empty())
+}
+#[test]
+fn multi_volume_eject() {
+    use Operation::*;
+    let mut f = Fixture::new();
+    let v = f.mounted();
+    let mut other = v.clone();
+    other.id = "second".into();
+    f.rows.push(other);
+    f.reject = Some(Eject);
+    assert!(volumes::remove(&mut f, &v, Eject, false, &active()).is_err());
+    assert_eq!(f.calls, [Unmount, Unmount, Eject]);
+    let v = f.volume();
+    volumes::remove(&mut f, &v, Stop, false, &active()).unwrap();
+    assert_eq!(f.calls.last(), Some(&Stop))
+}
+#[test]
+fn remote_listing() {
+    let root = "smb://host/share";
+    let f = remote::parse(
+        root,
+        None,
+        "smb://host/share/a%20b\t1\t(regular)\nsmb://host/share/dir\t0\t(directory)\n",
+    )
+    .unwrap();
+    assert!(f.entries[0].1);
+    assert!(remote::parse(root, None, "smb://host/share/dir\t0").is_err());
+    assert!(remote::parse(root, None, "file:///etc\t0\t(directory)\n").is_err());
+    assert!(remote::validate("sftp://name:pass@host/").is_err());
+    assert!(remote::read(root.into(), None, false, &AtomicBool::new(true)).is_err());
+}
+#[test]
+fn swapped_destination() {
+    let mut f = Fixture::new();
+    let v = f.volume();
+    let path = f.root.join("one");
+    fs::write(&path, "one").unwrap();
+    let items = [Target::new(&path).unwrap()];
+    f.swap = true;
+    assert!(volumes::send_to(&mut f, &v, &items, &active()).is_err());
+    let v = f.volume();
+    f.rows[0].readonly = true;
+    assert!(volumes::send_to(&mut f, &v, &items, &active()).is_err());
+    f.rows[0].readonly = false;
+    let (_, d) = volumes::send_to(&mut f, &v, &items, &active()).unwrap();
+    fs::rename(&d.path, f.root.join("old")).unwrap();
+    fs::create_dir(&d.path).unwrap();
+    assert!(d.check(&items).is_err());
+}
+#[test]
+fn one_handler_per_insertion() {
+    let f = Fixture::new();
+    let mut inv = Inventory::default();
+    inv.reconcile(1, vec![]);
+    let v = f.volume();
+    let mut other = v.clone();
+    other.id = "partition2".into();
+    inv.reconcile(2, vec![v.clone(), other]);
+    inv.reconcile(3, vec![v.clone()]);
+    assert_eq!(inv.added.len(), 1);
+    inv.reconcile(4, vec![]);
+    assert!(inv.next_event().is_none());
+    inv.reconcile(5, vec![v.clone()]);
+    assert_eq!(inv.next_event(), Some(v));
+}
+#[test]
+fn mount_and_browse() {
+    let mut f = Fixture::new();
+    let mut p = Policy::default();
+    assert!(!p.enabled(&f.volume()));
+    p.mount = true;
+    assert!(p.needs_mount(&f.volume()));
+    let v = f.mounted();
+    assert!(matches!(media::choose(&v, &p).unwrap(), Suggestion::None));
+    p.mount = false;
+    p.browse = true;
+    assert!(!p.needs_mount(&v));
+    assert!(matches!(media::choose(&v, &p).unwrap(), Suggestion::Browse))
+}
+#[test]
+fn software_requires_consent() {
+    let mut f = Fixture::new();
+    let v = f.mounted();
+    let file = v.roots[0].join("autorun.sh");
+    fs::write(&file, "inert").unwrap();
+    fs::set_permissions(&file, fs::Permissions::from_mode(0o700)).unwrap();
+    let mut p = Policy::default();
+    assert!(matches!(media::choose(&v, &p).unwrap(), Suggestion::None));
+    p.autorun = true;
+    let Suggestion::Run(t) = media::choose(&v, &p).unwrap() else {
+        panic!()
+    };
+    fs::write(file, "replaced").unwrap();
+    assert!(t.check().is_err());
+    f.rows.clear();
+    assert!(!v.matches(&f.rows));
+}
+#[test]
+fn disc_selection() {
+    let mut f = Fixture::new();
+    let mut v = f.mounted();
+    let mut p = Policy::default();
+    for k in [Kind::Audio, Kind::Video, Kind::Blank] {
+        p.commands.insert(k, k.key().into());
+    }
+    v.kinds.push(Kind::Audio);
+    assert!(matches!(
+        media::choose(&v, &p).unwrap(),
+        Suggestion::Handler(Kind::Audio, _)
+    ));
+    fs::create_dir(v.roots[0].join("VIDEO_TS")).unwrap();
+    assert!(matches!(
+        media::choose(&v, &p).unwrap(),
+        Suggestion::Handler(Kind::Video, _)
+    ));
+    v.kinds = vec![Kind::Blank];
+    assert!(matches!(
+        media::choose(&v, &p).unwrap(),
+        Suggestion::Handler(Kind::Blank, _)
+    ))
+}
+#[test]
+fn usb_classification() {
+    for (fields, kind) in [
+        ("E:ID_GPHOTO2=1", Kind::Camera),
+        ("ID_MEDIA_PLAYER=ipod", Kind::Player),
+        ("ID_INPUT_KEYBOARD=1", Kind::Keyboard),
+        ("ID_INPUT_TABLET=1", Kind::Tablet),
+        ("ID_INPUT_MOUSE=1", Kind::Mouse),
+        ("ID_USB_DRIVER=usblp", Kind::Printer),
+    ] {
+        assert_eq!(media::classify(fields), vec![kind]);
+    }
+    let mut v = Fixture::new().volume();
+    v.kinds = media::classify("ID_GPHOTO2=1\nID_MEDIA_PLAYER=portable");
+    let p = Policy::read(|_| false, |_| "/usr/bin/true".into());
+    assert!(matches!(
+        media::choose(&v, &p).unwrap(),
+        Suggestion::Handler(Kind::Camera, _)
+    ))
+}
+#[test]
+fn command_validation() {
+    let mut f = Fixture::new();
+    let v = f.mounted();
+    assert!(media::validate(&["/missing/helper".into()]).is_err());
+    assert!(media::validate(&["/usr/bin/true".into(), "%q".into()]).is_err());
+    let args = media::arguments(&v, &["/usr/bin/true".into(), "%d".into(), "%m".into()]).unwrap();
+    assert_eq!(args[1], v.node);
+    assert_eq!(args[2], v.roots[0]);
+    let mut new = v.clone();
+    new.insertion = "new".into();
+    assert_eq!(v.profile(), new.profile());
+}

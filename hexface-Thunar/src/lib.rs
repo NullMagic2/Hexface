@@ -316,4 +316,7 @@ pub mod preview;
 pub mod bulk;
 pub mod extensions;
 pub mod integration;
+pub mod media;
+pub mod remote;
 pub mod service;
+pub mod volumes;

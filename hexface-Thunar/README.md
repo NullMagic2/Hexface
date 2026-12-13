@@ -1,8 +1,9 @@
 # hexface-Thunar
 
 Browse, preview and manage local files in a native HexTk window on X11 or
-Wayland. Hexface runs alongside your installed file manager and leaves volume
-handling and the standard file manager service names with the desktop by default.
+Wayland. Connect to network folders and choose what happens when you plug in
+a drive. Automatic media actions and file manager service ownership are off
+by default.
 
 From the Hexface root with the system development package installed, run
 
@@ -25,7 +26,7 @@ dotfiles and backup names. Reload reads a fresh snapshot immediately.
 | --- | --- |
 | Tabs and windows | Ctrl+T opens a tab. Ctrl+Tab cycles tabs. Use the tab arrows to reorder, Detach to move a tab into a new window, Ctrl+N for another window and Ctrl+W to close. |
 | Split view | F3 adds a pane or closes the active pane. Tab or a pane heading changes focus. |
-| Location | Ctrl+L edits a local path or file URI. Tab cycles completions, Enter goes there and Escape cancels. Use the breadcrumb buttons to visit ancestors. The ellipsis reveals earlier segments. |
+| Location | Ctrl+L edits a local path, file URI or network address. Tab cycles completions, Enter goes there and Escape cancels. Use the breadcrumb buttons to visit ancestors. The ellipsis reveals earlier segments. |
 | Places | Ctrl+D bookmarks the current folder. Use the menu beside a bookmark to rename, move or remove it. The sidebar button cycles between places, a folder tree and a hidden sidebar. |
 | View settings | Choose Details, Icons or Compact. Click a column heading to sort. Use Columns to change visibility, relative width and order. Name stays visible. Modified times are UTC. |
 | Selection | Ctrl+click toggles an item. Shift extends a range. Multi toggles items without a keyboard. Ctrl+A selects all, Ctrl+I inverts and Ctrl+S accepts a pattern with `*` and `?`. |
@@ -45,9 +46,53 @@ and can be refreshed by submitting the query again.
 The JSON listing uses escaped URIs to preserve raw names. Display text alone
 may be ambiguous. The browser follows directory links to their physical paths,
 keeps up to 100 history entries and limits each snapshot to 100,000 visible
-entries. Desktop integration, remote browsing and volume automation remain
-for later milestones. See the
+entries. See the
 [U07 milestone report](../reports/hexface-Thunar-milestones.html).
+
+## Volumes and network folders
+
+Use the Places sidebar or File → Devices. On smaller displays use Next to
+reach the second menu page. A plus sign marks an unmounted drive. Select it
+to request a mount and open the folder when UDisks2 confirms success. The
+desktop authorization agent handles any permission request. Cancel closes
+the pending action. An operation already sent to UDisks2 may still finish.
+
+Use the menu beside a drive to unmount, eject or power it off when supported.
+Finish file jobs first. Eject and power off unmount the listed volumes on
+that drive in sequence. If a step fails, check which volumes remain mounted
+before retrying. Removed locations return to Home. To copy files, select
+them and choose a writable device under File → Actions or use Copy selection
+here on the device menu.
+
+Enter a network folder such as `smb://server/share/` or `davs://host/folder/`
+with Ctrl+L. Choose Connect with GIO to request access. The read-only browser
+uses installed GIO backends and existing access grants. For interactive sign-in,
+connect the share using your desktop first. Do not embed passwords in addresses.
+The provider also accepts SFTP, FTP, FTPS, DAV and AFP where installed. A
+listing can contain up to 10,000 entries or 4 MiB. Each request times out
+after 20 seconds and can be cancelled.
+
+## Removable media
+
+File → Media settings sets defaults. The menu beside a device lets you
+override individual choices. Hexface saves them in the `hexface-thunar`
+Xfconf channel under `/media/default` or `/media/devices`. Overrides use
+the device serial when available and otherwise the hardware location.
+The primary instance handles new insertions. Use `--daemon` to keep watching
+when all windows close.
+
+Mounting and browsing are separate switches. Enable only mounting to keep
+the browser closed, or enable only browsing to wait for another service to
+mount the folder. Software on a medium always needs explicit approval.
+The browser checks executable regular files named `.autorun`, `autorun`
+or `autorun.sh` when you enable software offers.
+
+Configure a command for a disc, camera, player, printer or supported USB
+input device. Leave it blank to disable that handler. Commands run only
+after approval. Put each placeholder in its own argument. Use `%d` for
+the device node, `%m` for its mounted folder, `%u` for the folder URI and
+`%%` for a literal percent sign. The first configured match wins in the
+order shown in settings.
 
 ## File actions
 
@@ -180,11 +225,14 @@ Restore them with `python3 tools/fetch_references.py` for report validation.
 Run the model tests and isolated desktop checks from the repository root.
 The native tests use Xvfb, xdotool and dbus-daemon. The service fixture also
 uses Python GI, gdbus, dbus-monitor and xfconf-query on a private bus.
+The storage check uses a simulated UDisks2 service and the system DAV
+backend on loopback. No physical drive is mounted or powered off.
 
 ```sh
 cargo test --offline --locked -p hexface-thunar
 python3 -B hexface-Thunar/test_browser.py target/debug
 /usr/bin/python3 -B hexface-Thunar/test_services.py target/debug
+/usr/bin/python3 -B hexface-Thunar/test_storage.py target/debug
 ```
 
 To test cross-filesystem moves, undo and cancellation, supply a writable second

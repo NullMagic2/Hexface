@@ -223,11 +223,18 @@ impl View {
     fn refresh_places(&mut self) {
         self.place_check = Instant::now();
         let marks = bookmarks(&self.prefs);
-        let next = places(
+        let mut next = places(
             &self.home,
             &marks,
             &fs::read_to_string("/proc/self/mountinfo").unwrap_or_default(),
         );
+        // UDisks owns managed devices. Keep independent kernel mounts as ordinary places.
+        let managed = &self.files.storage.volumes;
+        next.retain(|r| {
+            r.bookmark.is_some()
+                || !r.label.starts_with("Drive · ")
+                || !managed.iter().any(|v| v.roots.contains(&r.path))
+        });
         if next != self.places {
             self.places = next;
             self.marks = marks;
@@ -247,6 +254,10 @@ impl View {
             return;
         }
         self.poll_settings();
+        if let Err(e) = self.poll_storage() {
+            self.work.pane_mut().message = e.to_string();
+            self.dirty = true
+        }
         self.dirty |= self.files.poll_indicator(&self.home);
         if let Err(e) = self.poll_files() {
             self.work.pane_mut().message = e.to_string();
@@ -467,6 +478,9 @@ impl View {
                     match ed.kind {
                         Edit::File(form) => return self.file_accept(form, ed.text),
                         Edit::Location => {
+                            if ed.text.contains("://") && !ed.text.starts_with("file:") {
+                                return self.network(ed.text, Option::None, false);
+                            }
                             let path = local_path(&p.path, ed.text.as_ref())?;
                             p.route(Route::Open(path))?
                         }

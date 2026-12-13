@@ -16,7 +16,7 @@ struct Host {
     next: u64,
 }
 thread_local! {static HOST:RefCell<Host>=RefCell::new(Host::default());}
-pub(super) struct Registration(u64);
+pub(super) struct Registration(pub(super) u64);
 impl Registration {
     pub fn new() -> Self {
         HOST.with_borrow_mut(|h| {
@@ -27,6 +27,7 @@ impl Registration {
 }
 impl Drop for Registration {
     fn drop(&mut self) {
+        files::storage::forget(self.0);
         let _ = HOST.try_with(|h| {
             h.borrow_mut().snapshots.remove(&self.0);
         });
@@ -49,6 +50,7 @@ pub fn launch(o: Options) -> Result<()> {
     let Start::Local(service) = service::start(&o, &request, home.clone())? else {
         return Ok(());
     };
+    files::storage::init(service.is_some());
     let mut state = Host {
         service,
         restore: o.restore,
@@ -73,6 +75,15 @@ pub fn launch(o: Options) -> Result<()> {
                 return Ok(());
             };
             state.requests.extend(service.poll(|| Ok(()))?);
+            if state.requests.is_empty()
+                && let Some(path) = files::storage::wake(&home)
+            {
+                state.requests.push_back(Request {
+                    action: "open".into(),
+                    paths: vec![path],
+                    ..Default::default()
+                });
+            }
             std::thread::sleep(Duration::from_millis(30));
         }
         if state.quit || state.requests.front().is_some_and(|r| r.action == "quit") {

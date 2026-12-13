@@ -228,6 +228,13 @@ def check_wayland(window, path, root):
     wait_for(window, path, lambda s: s["scale"] == 120)
     sp.check_call([os.environ["HEXTK_SWAYMSG"], "focus output HEADLESS-1"])
     click("file")
+    menu = wait_for(window, path, lambda s: "file-Dismiss" in s["controls"])
+    if "file-Storage(List)" not in menu["controls"]:
+        click("file-More(true)")
+    click("file-Storage(List)")
+    wait_for(window, path, lambda s: "file-Storage(Defaults)" in s["controls"])
+    click("file-Dismiss")
+    click("file")
     click("file-Edit(Folder)")
     key(2)
     time.sleep(.18)

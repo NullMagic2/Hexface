@@ -240,7 +240,7 @@ const RULES: [&str; 8] = [
     "replace old=>new",
 ];
 impl View {
-    fn edit_extra(&mut self, form: Form, text: String) {
+    pub(super) fn edit_extra(&mut self, form: Form, text: String) {
         self.files.sheet = None;
         self.editor = Some(Editor {
             kind: Edit::File(form),

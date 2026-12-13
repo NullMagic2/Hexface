@@ -3,6 +3,8 @@ use super::scene::{button, row};
 use super::*;
 #[path = "extra.rs"]
 mod extra;
+#[path = "storage.rs"]
+pub(super) mod storage;
 use hexface_thunar::extensions::{self, ActionDef, Providers};
 use hexface_thunar::{
     exchange::{Destination, DropAction, Files as Offer},
@@ -22,6 +24,7 @@ use std::{collections::VecDeque, io::Read};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Form {
+    Media(hexface_thunar::media::Kind),
     Rule,
     Name(usize),
     Shortcut,
@@ -38,6 +41,7 @@ pub(super) enum Form {
 impl Form {
     pub fn label(self) -> &'static str {
         match self {
+            Self::Media(k) => k.label(),
             Self::Rule => "Rename rule",
             Self::Name(_) => "New name",
             Self::Shortcut => "Reload key",
@@ -55,6 +59,7 @@ impl Form {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Op {
+    Storage(storage::Action),
     Bulk,
     Rules,
     Rule(usize),
@@ -99,6 +104,7 @@ pub(super) enum Op {
     Next,
 }
 enum Sheet {
+    Storage(storage::Page),
     Batch,
     Preferences,
     Rules,
@@ -115,6 +121,7 @@ enum Sheet {
     Jobs,
 }
 enum Reply {
+    Storage(storage::ResultPage),
     Context(Providers, Vec<ActionDef>, Vec<String>),
     Bin(Bin, Vec<Trashed>, Vec<String>),
     Plan(Plan),
@@ -124,6 +131,7 @@ enum Reply {
 }
 #[derive(Default)]
 pub(super) struct Files {
+    pub storage: storage::Storage,
     extra: extra::Extra,
     pub clipboard: Option<Clipboard>,
     pub owned: Option<(Offer, Vec<Target>)>,
@@ -249,6 +257,7 @@ impl Files {
         let dialog = self.sheet.as_ref()?;
         let mut rows: Vec<Vec<Control>> = vec![];
         let title = match dialog {
+            Sheet::Storage(page) => self.storage.panel(page, &mut rows),
             Sheet::Batch => {
                 self.extra.plan(&mut rows);
                 "Bulk rename"
@@ -263,6 +272,14 @@ impl Files {
             }
             Sheet::Context => {
                 self.extra.context(&mut rows);
+                for (i, v) in self.storage.volumes.iter().enumerate() {
+                    if v.removable && v.filesystem && !v.readonly {
+                        rows.push(vec![op(
+                            &format!("Send to {}", v.label),
+                            Op::Storage(storage::Action::Send(i)),
+                        )])
+                    }
+                }
                 "Selection actions"
             }
             Sheet::Drop(items, dest) => {
@@ -358,6 +375,10 @@ impl Files {
                         op("Bulk rename", Op::Bulk),
                         op("Actions", Op::Context),
                         op("Preferences", Op::Preferences),
+                    ],
+                    vec![
+                        op("Devices", Op::Storage(storage::Action::List)),
+                        op("Media settings", Op::Storage(storage::Action::Defaults)),
                     ],
                 ]);
                 "File actions"
@@ -618,6 +639,7 @@ impl View {
                 .ok_or_else(|| err("Selection changed"))
         };
         let job = match form {
+            Form::Media(k) => return self.save_command(k, text),
             Form::Name(_) | Form::Rule | Form::Shortcut => return self.accept_extra(form, text),
             Form::File | Form::Folder => Job::Create {
                 path: jobs::child(&p.path, text.as_ref())?,
@@ -693,6 +715,7 @@ impl View {
     pub(super) fn operation(&mut self, action: Op) -> io::Result<()> {
         let files = &mut self.files;
         match action {
+            Op::Storage(a) => return self.storage_action(a),
             Op::Bulk
             | Op::Rules
             | Op::Rule(_)
@@ -783,6 +806,8 @@ impl View {
             }
             Op::Menu => files.show(Sheet::Menu),
             Op::Dismiss => {
+                files.storage.pending = None;
+                files.storage.offer = None;
                 files.task = None;
                 files.sheet = None;
                 files.waiting.clear();
@@ -888,6 +913,7 @@ impl View {
             Err(_) => Some(Err(err("File action interrupted"))),
         }) {
             f.task = None;
+            f.storage.pending = None;
             f.sheet = None;
             self.dirty = true;
             let reply = match done {
@@ -899,6 +925,7 @@ impl View {
                 }
             };
             match reply {
+                Reply::Storage(result) => return self.storage_reply(result),
                 Reply::Context(providers, actions, outputs) => {
                     f.extra.providers = providers;
                     f.extra.actions = actions;

@@ -410,6 +410,13 @@ impl View {
                 entries.len()
             } else {
                 self.places.len()
+                    + self
+                        .files
+                        .storage
+                        .volumes
+                        .iter()
+                        .filter(|v| v.filesystem || v.eject)
+                        .count()
             };
             let cap = (height.saturating_sub(32) / 32).clamp(1, 22) as usize;
             self.side_len = cap;
@@ -423,6 +430,52 @@ impl View {
                 self.side_top = len.saturating_sub(1) / cap * cap
             }
             for i in self.side_top..(self.side_top + cap).min(len) {
+                if !tree && i >= self.places.len() {
+                    use files::storage::Action as Drive;
+                    if let Some((index, v)) = self
+                        .files
+                        .storage
+                        .volumes
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, v)| v.filesystem || v.eject)
+                        .nth(i - self.places.len())
+                    {
+                        let y = top + (i - self.side_top) as u32 * 32;
+                        let width = sidebar.saturating_sub(35);
+                        let label = if v.roots.is_empty() {
+                            format!("+ {}", v.label)
+                        } else {
+                            v.label.clone()
+                        };
+                        let action = if v.filesystem {
+                            Drive::Open(index)
+                        } else {
+                            Drive::Menu(index)
+                        };
+                        row(
+                            &mut out,
+                            [0, y, width, 32],
+                            vec![button(
+                                &format!("volume-{index}"),
+                                &label,
+                                Cmd::File(Op::Storage(action)),
+                                v.roots.iter().any(|r| p.path.starts_with(r)),
+                            )],
+                        );
+                        row(
+                            &mut out,
+                            [width, y, 35, 32],
+                            vec![button(
+                                &format!("device-{index}"),
+                                "…",
+                                Cmd::File(Op::Storage(Drive::Menu(index))),
+                                false,
+                            )],
+                        )
+                    }
+                    continue;
+                }
                 let (path, label, extra) = if tree {
                     let (path, d) = &entries[i];
                     (

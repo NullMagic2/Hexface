@@ -568,7 +568,7 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "8e3e71ba792f1f9aaaad374ee0b8565bd696d43b7dd88d1e89dccc2b5e1748cb",
+      "sha256": "1eec51a88b8a5de703c5ada1078d8c91b32f9d4ffa3b5cce93af9260b101149d",
       "anchors": [
         {
           "text": "app.session_application.connect_query_end(move |_| {",

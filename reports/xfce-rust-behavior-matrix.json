@@ -1643,7 +1643,7 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "8e3e71ba792f1f9aaaad374ee0b8565bd696d43b7dd88d1e89dccc2b5e1748cb",
+      "sha256": "1eec51a88b8a5de703c5ada1078d8c91b32f9d4ffa3b5cce93af9260b101149d",
       "anchors": [
         {
           "text": "if app.restart.get()",
@@ -1655,7 +1655,7 @@
         },
         {
           "text": "fn dialog(",
-          "line": 871
+          "line": 887
         },
         {
           "text": "\"--wm-session\" =>",
@@ -1671,11 +1671,15 @@
         },
         {
           "text": "fn refresh_color_policy(",
-          "line": 812
+          "line": 828
         },
         {
           "text": "let notifications = notifications::NotificationHost::new(role, activation)?;",
           "line": 513
+        },
+        {
+          "line": 815,
+          "text": "async fn sync_dialog_display(&self) -> Result<()> {"
         }
       ]
     },
@@ -7093,7 +7097,7 @@
     },
     "reports/hexface-session-milestones.json": {
       "path": "reports/hexface-session-milestones.json",
-      "sha256": "859334fc6899b4947d564c9f20d5b02d366d77804978a04d7afb920c9b183d72",
+      "sha256": "296ff71bf7e3964ce95ab2d228040440c2eba595726303e1bd5de757439e9b23",
       "anchors": [
         {
           "text": "\"id\": \"SM01\"",
@@ -7782,7 +7786,7 @@
     },
     "reports/hex-appfinder-milestones.json": {
       "path": "reports/hex-appfinder-milestones.json",
-      "sha256": "0d43cad252fae5ff9a73f5b1da6bf73d2170e7b80b0f4bbc577c485ef8c708b1",
+      "sha256": "20b09f75cbdf851bfab8fde5be6db31c5490541700079e7c37cc9e6c249193b3",
       "anchors": [
         {
           "text": "\"desktop_name\": \"hex-appfinder\",",
@@ -8053,7 +8057,7 @@
     },
     "reports/hexface-notifications-milestones.json": {
       "path": "reports/hexface-notifications-milestones.json",
-      "sha256": "5d1cde690f087ce9e3ad2ae0db9aba217ea952577170d7ae03f4975616c2120b",
+      "sha256": "c7ebc114bd43d7dfbb8932a3baeaec79dc3b8b44ebca0a5a649346141d1ca5d9",
       "anchors": [
         {
           "text": "\"desktop_name\": \"hexface-notifications\",",
@@ -9662,21 +9666,25 @@
     },
     "hexface-Thunar/src/volumes.rs": {
       "path": "hexface-Thunar/src/volumes.rs",
-      "sha256": "d50664337510ad930c562595593d2db713357b4312258e771b57a814277fd295",
+      "sha256": "72ae120da6140a7f34a2f1b7ba1a515890ff5949ea158b9139c8c773423c8722",
       "anchors": [
         {
-          "line": 66,
+          "line": 68,
           "text": "pub fn reconcile(&mut self, sequence: u64, rows: Vec<Volume>) -> bool {"
         }
       ]
     },
     "hexface-Thunar/src/udisks.rs": {
       "path": "hexface-Thunar/src/udisks.rs",
-      "sha256": "cea00f399c93dae3c1ab858ca360fbe87c7fd4a38ed0850c4ada3bfb53a48fce",
+      "sha256": "2e97b2c88c20f3d2a76ffd7dc9a03da7f0eac1dbccb67b98a91b986e8ab90183",
       "anchors": [
         {
-          "line": 358,
+          "line": 390,
           "text": "pub fn monitor() -> io::Result<crate::navigation::Task<(u64, Vec<Volume>, Option<String>)>> {"
+        },
+        {
+          "line": 267,
+          "text": "pub fn automatic() -> Self {"
         }
       ]
     },
@@ -9700,27 +9708,31 @@
     },
     "hexface-Thunar/src/media.rs": {
       "path": "hexface-Thunar/src/media.rs",
-      "sha256": "53ddb15b42dc06125e463ebc3de270c9b5b058081b99a57a4a99819bc1c0fee1",
+      "sha256": "5e5769907b734d30e21bce49aaa5db4df96a672c0b40eb349130d8c0ef6f2663",
       "anchors": [
         {
-          "line": 141,
+          "line": 150,
           "text": "pub fn choose(v: &Volume, p: &Policy) -> io::Result<Suggestion> {"
+        },
+        {
+          "line": 103,
+          "text": "pub fn default_flag(field: &str) -> bool {"
         }
       ]
     },
     "hexface-Thunar/ui/storage.rs": {
       "path": "hexface-Thunar/ui/storage.rs",
-      "sha256": "c576c0e50f76b6752e57fc9e19d8ce9c81efd734d63eeb2fe0d32f0105d99e78",
+      "sha256": "4b273f488b841747914d9307a9e15f885f3ddfb18969e4719daeb20517eafd3e",
       "anchors": [
         {
-          "line": 654,
+          "line": 665,
           "text": "pub fn poll_storage(&mut self) -> io::Result<()> {"
         }
       ]
     },
     "hexface-Thunar/tests/storage.rs": {
       "path": "hexface-Thunar/tests/storage.rs",
-      "sha256": "7ab08e54826bcb01921fa998dc459c49d4c54dfd58ad9c8b82852298f473e218",
+      "sha256": "4460902f9ed577e1ab0c18d5422ce00a2b32062e00fa71707135e810e3b2f324",
       "anchors": [
         {
           "line": 132,
@@ -9737,20 +9749,36 @@
         {
           "line": 315,
           "text": "fn cancelled_network_write() {"
+        },
+        {
+          "line": 344,
+          "text": "fn automatic_mount_eligibility() {"
+        },
+        {
+          "line": 371,
+          "text": "fn mounted_usb_inventory() {"
         }
       ]
     },
     "hexface-Thunar/test_storage.py": {
       "path": "hexface-Thunar/test_storage.py",
-      "sha256": "e807f912a8b1324562383971593d8ebc2b54a605664e79e650100324a3c662c2",
+      "sha256": "cbe4656c7532e7bbad7cae44cc7abeef3b8a8cf8b5385822de85c48339af0549",
       "anchors": [
         {
-          "line": 297,
+          "line": 306,
           "text": "def check(binary, root, children):"
         },
         {
           "line": 135,
           "text": "def check_writes(server, source, xid, controls, find, click):"
+        },
+        {
+          "line": 286,
+          "text": "Gio.DBusMessageFlags.ALLOW_INTERACTIVE_AUTHORIZATION)"
+        },
+        {
+          "line": 490,
+          "text": "assert b\"Worker(Backpressure)\" not in run.stderr, \"X11 dialog sync exhausted the worker queue\""
         }
       ]
     },
@@ -19277,7 +19305,7 @@
       ],
       "trigger": "Browse files or connect removable media",
       "expected": "Manage locations, file operations, trash, permissions and removable devices on X11 and Wayland.",
-      "edge_cases": "Automatic media actions are off by default. Running software from a device requires approval.",
+      "edge_cases": "Eligible drives mount without opening a window. Manual mounts can request authorization. Software always requires approval.",
       "status": "existing",
       "priority": "P1",
       "rust_plan": "Manage files locally and on writable GIO shares. Check volume identity before removal and transfers. Configure optional handlers per device.",
@@ -19417,6 +19445,18 @@
         {
           "file": "hexface-Thunar/ui/network.rs",
           "anchor": 1
+        },
+        {
+          "file": "hexface-Thunar/src/media.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-Thunar/src/udisks.rs",
+          "anchor": 1
+        },
+        {
+          "file": "apps/xfce_session/mod.rs",
+          "anchor": 8
         }
       ],
       "acceptance": "Compare local browsing on both backends. Exercise jobs and removable devices against disposable fixtures.",
@@ -19500,6 +19540,22 @@
         {
           "file": "hexface-Thunar/test_storage.py",
           "anchor": 1
+        },
+        {
+          "file": "hexface-Thunar/tests/storage.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hexface-Thunar/tests/storage.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hexface-Thunar/test_storage.py",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-Thunar/test_storage.py",
+          "anchor": 3
         }
       ],
       "depends_on": [
@@ -19507,16 +19563,17 @@
       ],
       "contract_kind": "upstream-parity",
       "verification": "scoped-passed",
-      "comment": "All 60 goals implemented. GIO supports network reads and writes. Physical media and sign-in checks remain.",
+      "comment": "All 60 goals implemented. Network shares support reads and writes. Eligible drives mount silently by default.",
       "validation": {
-        "scope": "M01–M10 with native windows, isolated services, simulated drives and loopback WebDAV reads and writes",
+        "scope": "Two mounted USB drives detected. Mock authorization and X11 retries passed. Physical hotplug and a real password challenge remain unverified.",
         "commands": [
           "cargo test --offline --locked -p hexface-thunar",
           "python3 -B hexface-Thunar/test_browser.py target/debug",
           "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- /usr/bin/python3 -B hexface-Thunar/test_browser.py target/debug --wayland",
           "THUNAR_TEST_SECOND_FS=/dev/shm cargo test --offline --locked -p hexface-thunar --test files cross_volume_move -- --ignored --exact",
           "/usr/bin/python3 -B hexface-Thunar/test_services.py target/debug",
-          "/usr/bin/python3 -B hexface-Thunar/test_storage.py target/debug"
+          "/usr/bin/python3 -B hexface-Thunar/test_storage.py target/debug",
+          "THUNAR_TEST_MOUNTED_USB=\"/dev/sda2 /dev/sdb1\" cargo test --offline --locked -p hexface-thunar --test storage mounted_usb_inventory -- --ignored --exact"
         ]
       }
     },

@@ -329,7 +329,7 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "8e3e71ba792f1f9aaaad374ee0b8565bd696d43b7dd88d1e89dccc2b5e1748cb",
+      "sha256": "1eec51a88b8a5de703c5ada1078d8c91b32f9d4ffa3b5cce93af9260b101149d",
       "anchors": [
         {
           "text": "role = \"applications\";",
@@ -341,27 +341,27 @@
         },
         {
           "text": "fn error_dialog(self: &Rc<Self>, message: &str) {",
-          "line": 843
+          "line": 859
         },
         {
           "text": "window.set_startup_id(Some(startup_id))",
-          "line": 891
+          "line": 907
         },
         {
           "text": "settings_access::prepare(&window, root)?;",
-          "line": 899
+          "line": 915
         },
         {
           "text": "let window = Window::with_environment(&self.runtime.window_environment())?;",
-          "line": 882
+          "line": 898
         },
         {
           "text": "settings_access::fit(&window, &self.display)?;",
-          "line": 884
+          "line": 900
         },
         {
           "text": ".wait_future(window.set_startup_id(Some(startup_id)), NATIVE_TIMEOUT)??;",
-          "line": 891
+          "line": 907
         },
         {
           "text": "match host.tick(&app) {",
@@ -369,7 +369,7 @@
         },
         {
           "text": "fn error_for(self: &Rc<Self>, message: &str, parent: Option<&Window>) {",
-          "line": 847
+          "line": 863
         },
         {
           "text": ".finder-selected { background-color: @active; color: #102440; border-color: @focus; }",
@@ -381,7 +381,7 @@
         },
         {
           "text": "(\"Run Program…\", \"run-program\"),",
-          "line": 944
+          "line": 960
         }
       ]
     },

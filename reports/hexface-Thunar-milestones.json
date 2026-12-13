@@ -18,7 +18,7 @@
     "scope": "The overview counts U06 as one contract. This report tracks power and locking separately within U06."
   },
   "desktop_name": "hexface-Thunar",
-  "scope": "M01–M10 cover local files, desktop services, bulk rename, volumes, network file operations and opt-in media policy.",
+  "scope": "M01–M10 cover local files, desktop services, bulk rename, volumes, network file operations and removable media preferences.",
   "baseline": [
     {
       "id": "thunar",
@@ -1726,7 +1726,7 @@
     },
     "hexface-Thunar/tests/storage.rs": {
       "path": "hexface-Thunar/tests/storage.rs",
-      "sha256": "7ab08e54826bcb01921fa998dc459c49d4c54dfd58ad9c8b82852298f473e218",
+      "sha256": "4460902f9ed577e1ab0c18d5422ce00a2b32062e00fa71707135e810e3b2f324",
       "anchors": [
         {
           "line": 88,
@@ -1783,15 +1783,27 @@
         {
           "line": 315,
           "text": "fn cancelled_network_write() {"
+        },
+        {
+          "line": 371,
+          "text": "fn mounted_usb_inventory() {"
+        },
+        {
+          "line": 330,
+          "text": "fn provider_restart_is_not_hotplug() {"
+        },
+        {
+          "line": 344,
+          "text": "fn automatic_mount_eligibility() {"
         }
       ]
     },
     "hexface-Thunar/test_storage.py": {
       "path": "hexface-Thunar/test_storage.py",
-      "sha256": "e807f912a8b1324562383971593d8ebc2b54a605664e79e650100324a3c662c2",
+      "sha256": "cbe4656c7532e7bbad7cae44cc7abeef3b8a8cf8b5385822de85c48339af0549",
       "anchors": [
         {
-          "line": 297,
+          "line": 306,
           "text": "def check(binary, root, children):"
         },
         {
@@ -1801,49 +1813,57 @@
         {
           "line": 135,
           "text": "def check_writes(server, source, xid, controls, find, click):"
+        },
+        {
+          "line": 286,
+          "text": "Gio.DBusMessageFlags.ALLOW_INTERACTIVE_AUTHORIZATION)"
+        },
+        {
+          "line": 490,
+          "text": "assert b\"Worker(Backpressure)\" not in run.stderr, \"X11 dialog sync exhausted the worker queue\""
         }
       ]
     },
     "hexface-Thunar/src/volumes.rs": {
       "path": "hexface-Thunar/src/volumes.rs",
-      "sha256": "d50664337510ad930c562595593d2db713357b4312258e771b57a814277fd295",
+      "sha256": "72ae120da6140a7f34a2f1b7ba1a515890ff5949ea158b9139c8c773423c8722",
       "anchors": [
         {
-          "line": 66,
+          "line": 68,
           "text": "pub fn reconcile(&mut self, sequence: u64, rows: Vec<Volume>) -> bool {"
         },
         {
-          "line": 144,
+          "line": 162,
           "text": "pub fn mount<P: Provider>(p: &mut P, v: &Volume, cancel: &AtomicBool) -> io::Result<Volume> {"
         },
         {
-          "line": 185,
+          "line": 203,
           "text": "pub fn remove<P: Provider>("
         },
         {
-          "line": 163,
+          "line": 181,
           "text": "pub fn send_to<P: Provider>("
         },
         {
-          "line": 113,
+          "line": 131,
           "text": "pub fn next_event(&mut self) -> Option<Volume> {"
         }
       ]
     },
     "hexface-Thunar/src/udisks.rs": {
       "path": "hexface-Thunar/src/udisks.rs",
-      "sha256": "cea00f399c93dae3c1ab858ca360fbe87c7fd4a38ed0850c4ada3bfb53a48fce",
+      "sha256": "2e97b2c88c20f3d2a76ffd7dc9a03da7f0eac1dbccb67b98a91b986e8ab90183",
       "anchors": [
         {
-          "line": 358,
+          "line": 390,
           "text": "pub fn monitor() -> io::Result<crate::navigation::Task<(u64, Vec<Volume>, Option<String>)>> {"
         },
         {
-          "line": 301,
+          "line": 310,
           "text": "fn call(&mut self, v: &Volume, op: Operation, cancel: &AtomicBool) -> io::Result<()> {"
         },
         {
-          "line": 311,
+          "line": 321,
           "text": "Operation::Stop => (&v.drive, DRIVE, \"PowerOff\"),"
         },
         {
@@ -1851,65 +1871,69 @@
           "text": "pub fn decode(owner: &str, body: &[B]) -> io::Result<Vec<Volume>> {"
         },
         {
-          "line": 188,
+          "line": 190,
           "text": "fn peripherals(volumes: &mut Vec<Volume>) {"
+        },
+        {
+          "line": 267,
+          "text": "pub fn automatic() -> Self {"
         }
       ]
     },
     "hexface-Thunar/ui/storage.rs": {
       "path": "hexface-Thunar/ui/storage.rs",
-      "sha256": "c576c0e50f76b6752e57fc9e19d8ce9c81efd734d63eeb2fe0d32f0105d99e78",
+      "sha256": "4b273f488b841747914d9307a9e15f885f3ddfb18969e4719daeb20517eafd3e",
       "anchors": [
         {
-          "line": 609,
+          "line": 620,
           "text": "ResultPage::Open(v) => self"
         },
         {
-          "line": 654,
+          "line": 665,
           "text": "pub fn poll_storage(&mut self) -> io::Result<()> {"
         },
         {
-          "line": 514,
+          "line": 525,
           "text": "Remove(op) => {"
         },
         {
-          "line": 620,
+          "line": 631,
           "text": "ResultPage::Removed(message) => {"
         },
         {
-          "line": 427,
+          "line": 438,
           "text": "pub fn network("
         },
         {
-          "line": 613,
+          "line": 624,
           "text": "ResultPage::Send(v, dest, items) => {"
         },
         {
-          "line": 48,
+          "line": 53,
           "text": "fn tick(&mut self) {"
         },
         {
-          "line": 157,
+          "line": 168,
           "text": "pub fn wake(home: &Path) -> Option<PathBuf> {"
         },
         {
-          "line": 536,
+          "line": 547,
           "text": "Accept => {"
         },
         {
-          "line": 390,
+          "line": 401,
           "text": "fn launch(v: &Volume, offer: Suggestion, stop: &AtomicBool) -> io::Result<Reply> {"
         },
         {
-          "line": 32,
+          "line": 33,
           "text": "fn policy(c: &Channel, v: Option<&Volume>) -> Policy {"
         },
         {
-          "line": 377,
+          "line": 388,
           "text": "fn save(key: String, value: String, boolean: bool) -> io::Result<Reply> {"
         },
         {
-          "line": 443,
+          "line": 454,
           "text": "pub fn save_command(&mut self, k: Kind, text: String) -> io::Result<()> {"
         }
       ]
@@ -1942,14 +1966,14 @@
     },
     "hexface-Thunar/src/media.rs": {
       "path": "hexface-Thunar/src/media.rs",
-      "sha256": "53ddb15b42dc06125e463ebc3de270c9b5b058081b99a57a4a99819bc1c0fee1",
+      "sha256": "5e5769907b734d30e21bce49aaa5db4df96a672c0b40eb349130d8c0ef6f2663",
       "anchors": [
         {
-          "line": 126,
+          "line": 134,
           "text": "pub fn needs_mount(&self, v: &Volume) -> bool {"
         },
         {
-          "line": 141,
+          "line": 150,
           "text": "pub fn choose(v: &Volume, p: &Policy) -> io::Result<Suggestion> {"
         },
         {
@@ -1961,12 +1985,16 @@
           "text": "pub fn classify(fields: &str) -> Vec<Kind> {"
         },
         {
-          "line": 207,
+          "line": 216,
           "text": "pub fn arguments(v: &Volume, argv: &[String]) -> io::Result<Vec<OsString>> {"
         },
         {
-          "line": 180,
+          "line": 189,
           "text": "pub fn validate(argv: &[String]) -> io::Result<()> {"
+        },
+        {
+          "line": 103,
+          "text": "pub fn default_flag(field: &str) -> bool {"
         }
       ]
     },
@@ -1981,6 +2009,16 @@
         {
           "line": 162,
           "text": "fn change(&mut self, change: Change) -> io::Result<()> {"
+        }
+      ]
+    },
+    "apps/xfce_session/mod.rs": {
+      "path": "apps/xfce_session/mod.rs",
+      "sha256": "1eec51a88b8a5de703c5ada1078d8c91b32f9d4ffa3b5cce93af9260b101149d",
+      "anchors": [
+        {
+          "line": 815,
+          "text": "async fn sync_dialog_display(&self) -> Result<()> {"
         }
       ]
     }
@@ -2340,6 +2378,10 @@
         {
           "file": "hexface-Thunar/ui/x11.rs",
           "anchor": 1
+        },
+        {
+          "file": "apps/xfce_session/mod.rs",
+          "anchor": 0
         }
       ],
       "acceptance": "Detach a loading tab and retrace visits in both windows.",
@@ -2355,6 +2397,10 @@
         {
           "file": "hexface-Thunar/test_browser.py",
           "anchor": 1
+        },
+        {
+          "file": "hexface-Thunar/test_storage.py",
+          "anchor": 4
         }
       ],
       "depends_on": [
@@ -2364,11 +2410,13 @@
       "verification": "scoped-passed",
       "comment": "Tabs keep independent history and selection. Detaching a tab moves its panes and pending requests into the new window.",
       "validation": {
-        "scope": "Read-only local browsing and disposable display fixtures",
+        "scope": "Native X11 and Wayland navigation. X11 service tests passed four consecutive runs without worker queue warnings.",
         "commands": [
           "cargo test --offline --locked -p hexface-thunar",
           "python3 -B hexface-Thunar/test_browser.py target/debug",
-          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- /usr/bin/python3 -B hexface-Thunar/test_browser.py target/debug --wayland"
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- /usr/bin/python3 -B hexface-Thunar/test_browser.py target/debug --wayland",
+          "/usr/bin/python3 -B hexface-Thunar/test_services.py target/debug",
+          "/usr/bin/python3 -B hexface-Thunar/test_storage.py target/debug"
         ]
       }
     },
@@ -4762,6 +4810,14 @@
         {
           "file": "hexface-Thunar/test_browser.py",
           "anchor": 1
+        },
+        {
+          "file": "hexface-Thunar/tests/storage.rs",
+          "anchor": 14
+        },
+        {
+          "file": "hexface-Thunar/tests/storage.rs",
+          "anchor": 15
         }
       ],
       "depends_on": [
@@ -4769,13 +4825,14 @@
       ],
       "contract_kind": "upstream-parity",
       "verification": "scoped-passed",
-      "comment": "UDisks2 signals trigger a fresh snapshot. The sidebar merges managed devices with other mounts and ignores stale updates.",
+      "comment": "Two USB drives were detected on the host. Startup and UDisks restarts leave existing drives alone.",
       "validation": {
-        "scope": "Snapshot replay, private UDisks2 signals and Wayland device controls",
+        "scope": "Live read-only inventory of two mounted USB filesystems, simulated hotplug and service restart",
         "commands": [
           "cargo test --offline --locked -p hexface-thunar",
           "/usr/bin/python3 -B hexface-Thunar/test_storage.py target/debug",
-          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- /usr/bin/python3 -B hexface-Thunar/test_browser.py target/debug --wayland"
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- /usr/bin/python3 -B hexface-Thunar/test_browser.py target/debug --wayland",
+          "THUNAR_TEST_MOUNTED_USB=\"/dev/sda2 /dev/sdb1\" cargo test --offline --locked -p hexface-thunar --test storage mounted_usb_inventory -- --ignored --exact"
         ]
       }
     },
@@ -4807,6 +4864,10 @@
         {
           "file": "hexface-Thunar/ui/storage.rs",
           "anchor": 0
+        },
+        {
+          "file": "hexface-Thunar/src/udisks.rs",
+          "anchor": 5
         }
       ],
       "acceptance": "Cancel authentication, then retry with a mock provider.",
@@ -4818,6 +4879,10 @@
         {
           "file": "hexface-Thunar/test_storage.py",
           "anchor": 0
+        },
+        {
+          "file": "hexface-Thunar/test_storage.py",
+          "anchor": 3
         }
       ],
       "depends_on": [
@@ -4825,9 +4890,9 @@
       ],
       "contract_kind": "upstream-parity",
       "verification": "scoped-passed",
-      "comment": "Mount in the background with desktop authorization. Only the requesting window opens a confirmed location.",
+      "comment": "Background mounts never prompt. Select the drive to request authorization. Cancelling keeps the folder open.",
       "validation": {
-        "scope": "Mock provider cancellation, mount denial and retry",
+        "scope": "Private UDisks service verified flags, delayed authorization, dismissal and retry. Live PolicyKit allowed mounting without a challenge.",
         "commands": [
           "cargo test --offline --locked -p hexface-thunar",
           "/usr/bin/python3 -B hexface-Thunar/test_storage.py target/debug"
@@ -5175,6 +5240,14 @@
         {
           "file": "hexface-Thunar/ui/host.rs",
           "anchor": 2
+        },
+        {
+          "file": "hexface-Thunar/src/media.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hexface-Thunar/ui/storage.rs",
+          "anchor": 10
         }
       ],
       "acceptance": "Compare mount-only, browse and disabled policies.",
@@ -5186,6 +5259,10 @@
         {
           "file": "hexface-Thunar/test_storage.py",
           "anchor": 0
+        },
+        {
+          "file": "hexface-Thunar/tests/storage.rs",
+          "anchor": 16
         }
       ],
       "depends_on": [
@@ -5194,9 +5271,9 @@
       ],
       "contract_kind": "upstream-parity",
       "verification": "scoped-passed",
-      "comment": "Mount and browse switches are independent. Mount-only mode keeps the daemon windowless. Both default to off.",
+      "comment": "Eligible drives mount automatically. Opening a window stays off by default. Saved settings and UDisks restrictions apply.",
       "validation": {
-        "scope": "Disabled, browse and windowless daemon mount policies",
+        "scope": "Default silent mount, opt-out, independent browsing, manual-only partitions and windowless daemon",
         "commands": [
           "cargo test --offline --locked -p hexface-thunar",
           "/usr/bin/python3 -B hexface-Thunar/test_storage.py target/debug"
@@ -5460,7 +5537,7 @@
       },
       {
         "area": "M10 · Removable media policy",
-        "description": "Set defaults in File → Media settings. Override them from the menu beside a device."
+        "description": "Eligible drives mount without opening a window. Change defaults in File → Media settings or override them per device."
       }
     ]
   },
@@ -5473,7 +5550,7 @@
     "Boundaries": [
       "Use the installed HexTk SDK on X11 and native Wayland.",
       "Keep the installed file manager in control until service ownership is explicitly configured.",
-      "Drive operations used a private UDisks2 fixture. Physical hotplug, optical hardware and interactive authorization need field checks."
+      "Two mounted USB drives were checked read-only. PolicyKit granted access without a challenge. Physical hotplug, optical drives and a real password prompt remain unverified."
     ],
     "Evidence": [
       "Each goal links to upstream code. Rust and test references appear separately.",
@@ -5482,17 +5559,18 @@
   },
   "validation_summary": {
     "date": "2026-12-13",
-    "scope": "M01–M10 on two filesystems, private X11 and Sway, isolated services and simulated drives. WebDAV reads and writes passed on X11 with worker queue and GIO metadata warnings.",
+    "scope": "M01–M10 on two filesystems, X11, Sway, private services, WebDAV and two mounted USB drives. X11 queue warnings cleared. The WebDAV fixture logged a GIO metadata warning.",
     "testing_counts": false,
     "implementation_credit_from_validation": 0,
-    "passed_scenarios": 68,
+    "passed_scenarios": 71,
     "failed_scenarios": 0,
     "suites": {
-      "Rust model": 64,
+      "Rust model": 66,
       "Private X11": 1,
       "Private Wayland": 1,
       "Private services": 1,
-      "Private storage and WebDAV": 1
+      "Private storage and WebDAV": 1,
+      "Read-only USB inventory": 1
     },
     "checks": [
       "cargo test --offline --locked -p hexface-thunar",
@@ -5500,7 +5578,8 @@
       "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- /usr/bin/python3 -B hexface-Thunar/test_browser.py target/debug --wayland",
       "THUNAR_TEST_SECOND_FS=/dev/shm cargo test --offline --locked -p hexface-thunar --test files cross_volume_move -- --ignored --exact",
       "/usr/bin/python3 -B hexface-Thunar/test_services.py target/debug",
-      "/usr/bin/python3 -B hexface-Thunar/test_storage.py target/debug"
+      "/usr/bin/python3 -B hexface-Thunar/test_storage.py target/debug",
+      "THUNAR_TEST_MOUNTED_USB=\"/dev/sda2 /dev/sdb1\" cargo test --offline --locked -p hexface-thunar --test storage mounted_usb_inventory -- --ignored --exact"
     ]
   }
 }

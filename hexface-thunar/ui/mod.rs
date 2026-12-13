@@ -24,11 +24,34 @@ mod scene;
 mod wayland;
 mod x11;
 use scene::Control;
+/// A managed desktop installation may have only the session executable.
+/// Send shortcut requests through the same parser as the standalone command.
+/// Leave calls with display, scale or diagnostic options to the session host.
+pub fn desktop_entry(args: &[String]) -> Option<Result<()>> {
+    match args {
+        [flag] if flag == "--show-trash" => Some(show_trash()),
+        [flag, uri] if matches!(flag.as_str(), "--files" | "--files-all") => {
+            let mut args = vec![OsString::from("--standalone")];
+            if flag == "--files-all" {
+                args.push("--show-hidden".into());
+            }
+            args.extend(["--".into(), uri.into()]);
+            Some(command(args.into_iter()))
+        }
+        _ => None,
+    }
+}
+
 pub fn command(args: impl Iterator<Item = OsString>) -> Result<()> {
-    let opts = hexface_thunar::integration::Options::parse(&std::env::current_dir()?, args)?;
+    let args = args.collect::<Vec<_>>();
+    if matches!(args.as_slice(), [flag] if flag == "--show-trash") {
+        return show_trash();
+    }
+    let opts =
+        hexface_thunar::integration::Options::parse(&std::env::current_dir()?, args.into_iter())?;
     if opts.help {
         println!(
-            "hexface-thunar [--window] [--show-hidden] [--bulk-rename] [--file-manager] [--daemon] [--standalone] [--list] [--display DISPLAY] [--] [PATH|URI ...]\nUse --save-session, --restore or --quit for instance control."
+            "hexface-thunar [--window] [--show-hidden] [--show-trash] [--bulk-rename] [--file-manager] [--daemon] [--standalone] [--list] [--display DISPLAY] [--] [PATH|URI ...]\nUse --save-session, --restore or --quit for instance control."
         );
         return Ok(());
     }
@@ -56,7 +79,7 @@ pub fn command(args: impl Iterator<Item = OsString>) -> Result<()> {
 }
 
 /// Open the native trash browser with its restore and empty actions.
-pub fn show_trash() -> Result<()> {
+fn show_trash() -> Result<()> {
     let home = std::env::var_os("HOME")
         .map(PathBuf::from)
         .ok_or("No home directory")?;

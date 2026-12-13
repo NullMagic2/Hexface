@@ -19,7 +19,7 @@ use std::{
 const MAX_TRASH_ENTRIES: usize = 8192;
 const WAIT: Duration = Duration::from_millis(750);
 const SIGNAL_BUDGET: usize = 64;
-const TRASH_INTERFACE: &str = "org.xfce.Trash";
+const TRASH_INTERFACE: &str = hexface_thunar::protocol::TRASH;
 fn bad(s: impl ToString) -> io::Error {
     io::Error::other(s.to_string())
 }
@@ -102,7 +102,7 @@ pub fn query(bus: &mut DesktopBusConnection) -> io::Result<Option<(String, bool)
         .call_timeout(
             &owner,
             file_actions::PATH,
-            "org.xfce.Trash",
+            hexface_thunar::protocol::TRASH,
             "QueryTrash",
             vec![],
             WAIT,

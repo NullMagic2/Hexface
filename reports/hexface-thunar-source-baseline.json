@@ -1,14 +1,14 @@
 {
   "schema_version": 1,
   "review_date": "2026-12-13",
-  "component": "hexface-Thunar",
+  "component": "hexface-thunar",
   "overview_id": "U07",
   "baseline": [
     {
       "id": "thunar",
       "version": "4.20.7",
       "directory": "thunar-4.20.7",
-      "root": "hexface-Thunar/upstream/thunar-4.20.7",
+      "root": "hexface-thunar/upstream/thunar-4.20.7",
       "archive": "reference/downloads/thunar-4.20.7.tar.bz2",
       "archive_sha256": "e0dfbb732c3d7c9174d1c0216dd6177f1d4e9297e623dbced32efd3f3e8682e5",
       "url": "https://archive.xfce.org/src/xfce/thunar/4.20/thunar-4.20.7.tar.bz2"
@@ -17,7 +17,7 @@
       "id": "thunar-volman",
       "version": "4.20.0",
       "directory": "thunar-volman-4.20.0",
-      "root": "hexface-Thunar/upstream/thunar-volman-4.20.0",
+      "root": "hexface-thunar/upstream/thunar-volman-4.20.0",
       "archive": "reference/downloads/thunar-volman-4.20.0.tar.bz2",
       "archive_sha256": "b0dad852959b515b8fbfd1ed552e362340347d26d5246e7f1b973027131eb1da",
       "url": "https://archive.xfce.org/src/xfce/thunar-volman/4.20/thunar-volman-4.20.0.tar.bz2"
@@ -38,16 +38,17 @@
   "total_regular_files": 940,
   "configuration": "System libhextk-dev with offline Cargo source replacement",
   "artifacts": [
-    "reports/hexface-Thunar-milestones.html",
-    "reports/hexface-Thunar-milestones.json"
+    "reports/hexface-thunar-milestones.html",
+    "reports/hexface-thunar-milestones.json"
   ],
   "implementation_credit_from_source_acquisition_or_testing": 0,
   "current_implementation": {
-    "implemented": 60,
-    "partial": 0,
-    "gap": 0,
-    "implementation_percent": 100,
-    "source_commit": "88ff34a6392956de3ef814ea9545fa98ae0eb15c"
+    "implemented": 61,
+    "partial": 27,
+    "gap": 4,
+    "implementation_percent": 81.0,
+    "milestones": "M01–M18",
+    "scope": "92 behavior goals, testing excluded"
   },
   "files": [
     {

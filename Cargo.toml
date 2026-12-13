@@ -3,8 +3,8 @@
 # Created: 2026-12-09
 # Architecture: Application services share the installed SDK across workspace packages.
 [workspace]
-members = ["apps/hexface", "hexface-core", "hex-power_management", "hexface-Thunar"]
-default-members = ["apps/hexface", "hexface-core", "hex-power_management", "hexface-Thunar"]
+members = ["apps/hexface", "hexface-core", "hex-power_management", "hexface-thunar"]
+default-members = ["apps/hexface", "hexface-core", "hex-power_management", "hexface-thunar"]
 resolver = "3"
 
 [profile.dev]

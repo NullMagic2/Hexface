@@ -1228,8 +1228,8 @@
       "relative_path": "libxfce4ui/xfce-clipboard-manager.c",
       "url": "https://archive.xfce.org/src/xfce/libxfce4ui/4.20/libxfce4ui-4.20.2.tar.bz2"
     },
-    "hex-desktop/clipboard.rs": {
-      "path": "hex-desktop/clipboard.rs",
+    "hexface-thunar/desktop/clipboard.rs": {
+      "path": "hexface-thunar/desktop/clipboard.rs",
       "sha256": "c6f36b80a76bccda73b299c6b3fbb1e8f2d24819942abfa01cd8a1e6ef189811",
       "anchors": [
         {
@@ -1934,7 +1934,7 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "e177516e77c0cc0c3fb9d04b687875f14ea491e6e692def147e109eb9cd2458e",
+      "sha256": "3b54b4dea38c7ca70133e5343dcedc46b8932ace0b788a8ebc9aa3fc77c695be",
       "anchors": [
         {
           "line": 685,
@@ -2502,8 +2502,8 @@
         }
       ]
     },
-    "hex-desktop/thumbnails.rs": {
-      "path": "hex-desktop/thumbnails.rs",
+    "hexface-thunar/desktop/thumbnails.rs": {
+      "path": "hexface-thunar/desktop/thumbnails.rs",
       "sha256": "2c2087257454609b045869578a04118ec40fa3274d424c8a357ad6c97b117f54",
       "anchors": [
         {
@@ -2700,8 +2700,8 @@
         }
       ]
     },
-    "hex-desktop/creation.rs": {
-      "path": "hex-desktop/creation.rs",
+    "hexface-thunar/desktop/creation.rs": {
+      "path": "hexface-thunar/desktop/creation.rs",
       "sha256": "307a9190a56303202a1f52352cd00e5c2e253ea3edeba738f1b16e070a48355a",
       "anchors": [
         {
@@ -5911,7 +5911,7 @@
           "anchor": 2
         },
         {
-          "file": "hex-desktop/thumbnails.rs",
+          "file": "hexface-thunar/desktop/thumbnails.rs",
           "anchor": 0
         }
       ],
@@ -6339,7 +6339,7 @@
           "anchor": 3
         },
         {
-          "file": "hex-desktop/creation.rs",
+          "file": "hexface-thunar/desktop/creation.rs",
           "anchor": 0
         }
       ],

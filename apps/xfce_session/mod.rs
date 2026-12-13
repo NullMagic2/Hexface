@@ -35,7 +35,7 @@ mod scaling_settings;
 mod settings_access;
 mod settings_dashboard;
 mod shell;
-#[path = "../../hexface-Thunar/ui/mod.rs"]
+#[path = "../../hexface-thunar/ui/mod.rs"]
 pub mod thunar;
 pub use shell::indicator::launch_notification_settings;
 mod workspaces;

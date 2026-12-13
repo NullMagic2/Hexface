@@ -52,7 +52,7 @@
           {
             "path": "hex-desktop/mod.rs",
             "text": "pub fn command(",
-            "line": 89
+            "line": 93
           },
           {
             "path": "hex-desktop/options.rs",
@@ -77,7 +77,7 @@
           {
             "path": "apps/hexface/Cargo.toml",
             "text": "name = \"hex-desktop\"",
-            "line": 37
+            "line": 39
           }
         ],
         "test_refs": [
@@ -147,27 +147,27 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "pub(super) fn next(",
-            "line": 2876
+            "line": 2878
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "pub(super) fn arrange(",
-            "line": 2695
+            "line": 2697
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "pub(super) fn popup(",
-            "line": 3597
+            "line": 3599
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "pub(super) fn callbacks(",
-            "line": 4438
+            "line": 4463
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "grab_info_libgtk_only()",
-            "line": 4055
+            "line": 4068
           },
           {
             "path": "hex-desktop/policy.rs",
@@ -397,12 +397,12 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "pub(super) fn reconcile_views(",
-            "line": 566
+            "line": 568
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "pub(super) fn close(",
-            "line": 4806
+            "line": 4832
           },
           {
             "path": "hex-desktop/ownership.rs",
@@ -527,17 +527,17 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "pub(super) fn apply_settings(",
-            "line": 411
+            "line": 413
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn cycle_specs(",
-            "line": 2756
+            "line": 2758
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "pub(super) fn next(",
-            "line": 2876
+            "line": 2878
           }
         ],
         "test_refs": [
@@ -687,7 +687,7 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "pub(super) fn retire_views(",
-            "line": 4760
+            "line": 4786
           }
         ],
         "test_refs": [
@@ -782,27 +782,27 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "pub(super) fn update_workspaces(",
-            "line": 396
+            "line": 398
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn backdrop_prefix(",
-            "line": 485
+            "line": 487
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn cycle_specs(",
-            "line": 2756
+            "line": 2758
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "pub(super) fn wallpaper_style(",
-            "line": 3097
+            "line": 3099
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "pub(super) fn next(",
-            "line": 2876
+            "line": 2878
           },
           {
             "path": "hex-desktop/native.rs",
@@ -897,7 +897,7 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "pub(super) fn wallpaper_style(",
-            "line": 3097
+            "line": 3099
           }
         ],
         "test_refs": [
@@ -972,12 +972,12 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn cycle_specs(",
-            "line": 2756
+            "line": 2758
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "pub(super) fn wallpaper_style(",
-            "line": 3097
+            "line": 3099
           },
           {
             "path": "hex-desktop/native.rs",
@@ -1087,22 +1087,22 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn span_prefix(",
-            "line": 476
+            "line": 478
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn backdrop_prefix(",
-            "line": 485
+            "line": 487
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "pub(super) fn observe_backdrop_outputs(",
-            "line": 465
+            "line": 467
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "pub(super) fn wallpaper_style(",
-            "line": 3097
+            "line": 3099
           },
           {
             "path": "hex-desktop/backdrop_resources.rs",
@@ -1357,12 +1357,12 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "pub(super) fn finished_wallpaper(",
-            "line": 3088
+            "line": 3090
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn publish_cycle(",
-            "line": 2934
+            "line": 2936
           },
           {
             "path": "hex-desktop/native.rs",
@@ -1502,12 +1502,12 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn cycle_specs(",
-            "line": 2756
+            "line": 2758
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "pub(super) fn next(",
-            "line": 2876
+            "line": 2878
           }
         ],
         "test_refs": [
@@ -1607,7 +1607,7 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn publish_cycle(",
-            "line": 2934
+            "line": 2936
           }
         ],
         "test_refs": [
@@ -1737,22 +1737,22 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn qualify_cycle(",
-            "line": 2846
+            "line": 2848
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "pub(super) fn next(",
-            "line": 2876
+            "line": 2878
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "pub(super) fn poll_cycles(",
-            "line": 2917
+            "line": 2919
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn publish_cycle(",
-            "line": 2934
+            "line": 2936
           },
           {
             "path": "hex-desktop/settings.rs",
@@ -2005,54 +2005,54 @@
         ],
         "rust_refs": [
           {
-            "path": "hex-desktop/file_model.rs",
+            "path": "hexface-thunar/desktop/file_model.rs",
             "text": "pub struct Source",
             "line": 29
           },
           {
-            "path": "hex-desktop/file_model.rs",
+            "path": "hexface-thunar/desktop/file_model.rs",
             "text": "pub fn resolve(",
             "line": 73
           },
           {
-            "path": "hex-desktop/file_model.rs",
+            "path": "hexface-thunar/desktop/file_model.rs",
             "text": "pub struct Model",
-            "line": 147
+            "line": 155
           },
           {
-            "path": "hex-desktop/file_model.rs",
+            "path": "hexface-thunar/desktop/file_model.rs",
             "text": "pub fn reconcile(",
-            "line": 152
+            "line": 160
           },
           {
-            "path": "hex-desktop/file_model.rs",
+            "path": "hexface-thunar/desktop/file_model.rs",
             "text": "pub fn scan(",
-            "line": 255
+            "line": 263
           },
           {
-            "path": "hex-desktop/file_model.rs",
+            "path": "hexface-thunar/desktop/file_model.rs",
             "text": "pub struct Worker",
-            "line": 518
+            "line": 526
           },
           {
-            "path": "hex-desktop/file_model.rs",
+            "path": "hexface-thunar/desktop/file_model.rs",
             "text": "pub fn pause(",
-            "line": 553
+            "line": 561
           },
           {
-            "path": "hex-desktop/file_model.rs",
+            "path": "hexface-thunar/desktop/file_model.rs",
             "text": "fn run(",
-            "line": 585
+            "line": 593
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn watch_files(",
-            "line": 621
+            "line": 623
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "pub(super) fn poll_files(",
-            "line": 662
+            "line": 664
           },
           {
             "path": "hex-desktop/native.rs",
@@ -2122,42 +2122,42 @@
           {
             "path": "hex-desktop/icon_policy.rs",
             "text": "pub struct Visibility",
-            "line": 27
+            "line": 28
           },
           {
             "path": "hex-desktop/icon_policy.rs",
             "text": "pub fn accepts(",
-            "line": 58
+            "line": 59
           },
           {
             "path": "hex-desktop/icon_policy.rs",
             "text": "pub fn owner<",
-            "line": 96
+            "line": 98
           },
           {
-            "path": "hex-desktop/file_model.rs",
+            "path": "hexface-thunar/desktop/file_model.rs",
             "text": "let inventory = super::devices::discover",
-            "line": 435
+            "line": 443
           },
           {
-            "path": "hex-desktop/file_model.rs",
+            "path": "hexface-thunar/desktop/file_model.rs",
             "text": ".extend(inventory.devices.iter()",
-            "line": 449
+            "line": 457
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn visibility(",
-            "line": 836
+            "line": 838
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn refresh_icons(",
-            "line": 1230
+            "line": 1232
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "pub(super) fn arrange(",
-            "line": 2695
+            "line": 2697
           },
           {
             "path": "hex-desktop/policy.rs",
@@ -2260,29 +2260,29 @@
             "line": 357
           },
           {
-            "path": "hex-desktop/file_model.rs",
+            "path": "hexface-thunar/desktop/file_model.rs",
             "text": "pub struct Cache",
-            "line": 226
+            "line": 234
           },
           {
-            "path": "hex-desktop/file_model.rs",
+            "path": "hexface-thunar/desktop/file_model.rs",
             "text": "let mime_stamp =",
-            "line": 321
+            "line": 329
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn refresh_icons(",
-            "line": 1230
+            "line": 1232
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "theme.rescan_if_needed()?;",
-            "line": 820
+            "line": 822
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "pub(super) fn status(",
-            "line": 4757
+            "line": 4783
           }
         ],
         "test_refs": [
@@ -2355,49 +2355,49 @@
         ],
         "rust_refs": [
           {
-            "path": "hex-desktop/thumbnails.rs",
+            "path": "hexface-thunar/desktop/thumbnails.rs",
             "text": "pub struct Input",
             "line": 85
           },
           {
-            "path": "hex-desktop/thumbnails.rs",
+            "path": "hexface-thunar/desktop/thumbnails.rs",
             "text": "pub struct Client",
             "line": 116
           },
           {
-            "path": "hex-desktop/thumbnails.rs",
+            "path": "hexface-thunar/desktop/thumbnails.rs",
             "text": "pub fn update(",
             "line": 309
           },
           {
-            "path": "hex-desktop/thumbnails.rs",
+            "path": "hexface-thunar/desktop/thumbnails.rs",
             "text": "pub fn apply(",
             "line": 518
           },
           {
-            "path": "hex-desktop/thumbnails.rs",
+            "path": "hexface-thunar/desktop/thumbnails.rs",
             "text": "pub fn cache_paths(",
             "line": 558
           },
           {
-            "path": "hex-desktop/thumbnails.rs",
+            "path": "hexface-thunar/desktop/thumbnails.rs",
             "text": "fn cached(",
             "line": 561
           },
           {
-            "path": "hex-desktop/thumbnails.rs",
+            "path": "hexface-thunar/desktop/thumbnails.rs",
             "text": "pub fn md5(",
             "line": 614
           },
           {
-            "path": "hex-desktop/file_model.rs",
+            "path": "hexface-thunar/desktop/file_model.rs",
             "text": "pub struct Cache",
-            "line": 226
+            "line": 234
           },
           {
-            "path": "hex-desktop/file_model.rs",
+            "path": "hexface-thunar/desktop/file_model.rs",
             "text": "pub fn scan(",
-            "line": 255
+            "line": 263
           }
         ],
         "test_refs": [
@@ -2507,7 +2507,7 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn refresh_icons(",
-            "line": 1230
+            "line": 1232
           }
         ],
         "test_refs": [
@@ -2617,12 +2617,12 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "pub(super) fn arrange(",
-            "line": 2695
+            "line": 2697
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "pub(super) fn poll_files(",
-            "line": 662
+            "line": 664
           }
         ],
         "test_refs": [
@@ -2797,17 +2797,17 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn resolve_layouts(",
-            "line": 930
+            "line": 932
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn open_layout(",
-            "line": 1042
+            "line": 1044
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn layout_responses(",
-            "line": 1148
+            "line": 1150
           }
         ],
         "test_refs": [
@@ -2937,22 +2937,22 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn icon_mode(",
-            "line": 436
+            "line": 438
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn refresh_icons(",
-            "line": 1230
+            "line": 1232
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn input_intents(",
-            "line": 4220
+            "line": 4233
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "Request::WindowIcon(_, expected, output, action)",
-            "line": 4614
+            "line": 4640
           },
           {
             "path": "hex-desktop/icon_viewport.rs",
@@ -3077,12 +3077,12 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "view.scroll.selection(",
-            "line": 1640
+            "line": 1642
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "pub(super) fn close(",
-            "line": 4806
+            "line": 4832
           }
         ],
         "test_refs": [
@@ -3167,32 +3167,32 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn input_intents(",
-            "line": 4220
+            "line": 4233
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn submit_files(",
-            "line": 4107
+            "line": 4120
           },
           {
-            "path": "hex-desktop/file_actions.rs",
+            "path": "hexface-thunar/desktop/file_actions.rs",
             "text": "pub struct Target {",
-            "line": 26
+            "line": 25
           },
           {
-            "path": "hex-desktop/file_actions.rs",
+            "path": "hexface-thunar/desktop/file_actions.rs",
             "text": "fn owner(",
-            "line": 171
+            "line": 170
           },
           {
-            "path": "hex-desktop/file_actions.rs",
+            "path": "hexface-thunar/desktop/file_actions.rs",
             "text": "pub fn execute(",
-            "line": 356
+            "line": 355
           },
           {
-            "path": "hex-desktop/file_actions.rs",
+            "path": "hexface-thunar/desktop/file_actions.rs",
             "text": "pub struct Worker {",
-            "line": 623
+            "line": 622
           }
         ],
         "test_refs": [
@@ -3302,12 +3302,12 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn input_intents(",
-            "line": 4220
+            "line": 4233
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn submit_files(",
-            "line": 4107
+            "line": 4120
           }
         ],
         "test_refs": [
@@ -3407,17 +3407,17 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "pub(super) fn popup(",
-            "line": 3597
+            "line": 3599
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn finish_popup(",
-            "line": 4202
+            "line": 4215
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn popup_files_current(",
-            "line": 4180
+            "line": 4193
           }
         ],
         "test_refs": [
@@ -3492,12 +3492,12 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn commit_drag",
-            "line": 2599
+            "line": 2601
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "if let Some((ticket, before, expected))",
-            "line": 721
+            "line": 723
           }
         ],
         "test_refs": [
@@ -3585,17 +3585,17 @@
             "line": 1615
           },
           {
-            "path": "hex-desktop/drop_io.rs",
+            "path": "hexface-thunar/desktop/drop_io.rs",
             "text": "pub fn transfer",
             "line": 295
           },
           {
-            "path": "hex-desktop/drop_io.rs",
+            "path": "hexface-thunar/desktop/drop_io.rs",
             "text": "pub fn wire",
             "line": 338
           },
           {
-            "path": "hex-desktop/drop_unix.rs",
+            "path": "hexface-thunar/desktop/drop_unix.rs",
             "text": "pub fn writable",
             "line": 24
           }
@@ -3675,42 +3675,42 @@
         ],
         "rust_refs": [
           {
-            "path": "hex-desktop/drop_io.rs",
+            "path": "hexface-thunar/desktop/drop_io.rs",
             "text": "pub struct Stage",
             "line": 42
           },
           {
-            "path": "hex-desktop/drop_io.rs",
+            "path": "hexface-thunar/desktop/drop_io.rs",
             "text": "pub fn prepare",
             "line": 51
           },
           {
-            "path": "hex-desktop/drop_io.rs",
+            "path": "hexface-thunar/desktop/drop_io.rs",
             "text": "pub fn write",
             "line": 134
           },
           {
-            "path": "hex-desktop/drop_io.rs",
+            "path": "hexface-thunar/desktop/drop_io.rs",
             "text": "pub fn publish",
             "line": 163
           },
           {
-            "path": "hex-desktop/drop_io.rs",
+            "path": "hexface-thunar/desktop/drop_io.rs",
             "text": "impl Drop for Stage",
             "line": 195
           },
           {
-            "path": "hex-desktop/drop_io.rs",
+            "path": "hexface-thunar/desktop/drop_io.rs",
             "text": "pub struct Worker",
             "line": 216
           },
           {
-            "path": "hex-desktop/drop_unix.rs",
+            "path": "hexface-thunar/desktop/drop_unix.rs",
             "text": "pub fn close_checked",
             "line": 31
           },
           {
-            "path": "hex-desktop/drop_unix.rs",
+            "path": "hexface-thunar/desktop/drop_unix.rs",
             "text": "pub fn publish",
             "line": 40
           },
@@ -3800,37 +3800,37 @@
         ],
         "rust_refs": [
           {
-            "path": "hex-desktop/launcher.rs",
+            "path": "hexface-thunar/desktop/launcher.rs",
             "text": "pub fn decode_url",
             "line": 83
           },
           {
-            "path": "hex-desktop/launcher.rs",
+            "path": "hexface-thunar/desktop/launcher.rs",
             "text": "pub fn validate_url",
             "line": 45
           },
           {
-            "path": "hex-desktop/launcher.rs",
+            "path": "hexface-thunar/desktop/launcher.rs",
             "text": "pub struct Directory",
             "line": 108
           },
           {
-            "path": "hex-desktop/launcher.rs",
+            "path": "hexface-thunar/desktop/launcher.rs",
             "text": "pub fn document",
             "line": 191
           },
           {
-            "path": "hex-desktop/launcher.rs",
+            "path": "hexface-thunar/desktop/launcher.rs",
             "text": "fn process",
             "line": 284
           },
           {
-            "path": "hex-desktop/launcher.rs",
+            "path": "hexface-thunar/desktop/launcher.rs",
             "text": "pub fn run",
             "line": 353
           },
           {
-            "path": "hex-desktop/launcher.rs",
+            "path": "hexface-thunar/desktop/launcher.rs",
             "text": "pub struct Worker",
             "line": 544
           },
@@ -3852,22 +3852,22 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn launcher_item",
-            "line": 2411
+            "line": 2413
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn start_launcher",
-            "line": 2435
+            "line": 2437
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn poll_launchers",
-            "line": 2474
+            "line": 2476
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn place_launcher",
-            "line": 2544
+            "line": 2546
           }
         ],
         "test_refs": [
@@ -3965,49 +3965,49 @@
         ],
         "rust_refs": [
           {
-            "path": "hex-desktop/file_actions.rs",
+            "path": "hexface-thunar/desktop/file_actions.rs",
             "text": "fn owner_for",
-            "line": 174
+            "line": 173
           },
           {
-            "path": "hex-desktop/file_actions.rs",
+            "path": "hexface-thunar/desktop/file_actions.rs",
             "text": "pub fn execute_operation",
-            "line": 364
+            "line": 363
           },
           {
-            "path": "hex-desktop/file_actions.rs",
+            "path": "hexface-thunar/desktop/file_actions.rs",
             "text": "pub fn submit_operation",
-            "line": 753
+            "line": 752
           },
           {
-            "path": "hex-desktop/file_actions.rs",
+            "path": "hexface-thunar/desktop/file_actions.rs",
             "text": "fn invoke",
-            "line": 243
+            "line": 242
           },
           {
-            "path": "hex-desktop/file_actions.rs",
+            "path": "hexface-thunar/desktop/file_actions.rs",
             "text": "fn preferred",
-            "line": 310
+            "line": 309
           },
           {
-            "path": "hex-desktop/file_actions_policy.rs",
+            "path": "hexface-thunar/desktop/file_actions_policy.rs",
             "text": "pub enum Operation",
             "line": 10
           },
           {
-            "path": "hex-desktop/file_actions_policy.rs",
+            "path": "hexface-thunar/desktop/file_actions_policy.rs",
             "text": "pub fn wire",
-            "line": 82
+            "line": 81
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn dispatch_file_operation",
-            "line": 4125
+            "line": 4138
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn caps",
-            "line": 4087
+            "line": 4100
           }
         ],
         "test_refs": [
@@ -4085,44 +4085,44 @@
         ],
         "rust_refs": [
           {
-            "path": "hex-desktop/file_actions_policy.rs",
+            "path": "hexface-thunar/desktop/file_actions_policy.rs",
             "text": "pub fn classify",
-            "line": 464
+            "line": 463
           },
           {
-            "path": "hex-desktop/file_actions_policy.rs",
+            "path": "hexface-thunar/desktop/file_actions_policy.rs",
             "text": "pub fn desktop_working_directory",
-            "line": 368
+            "line": 367
           },
           {
-            "path": "hex-desktop/file_actions_policy.rs",
+            "path": "hexface-thunar/desktop/file_actions_policy.rs",
             "text": "pub fn wire",
-            "line": 82
+            "line": 81
           },
           {
-            "path": "hex-desktop/file_actions_policy.rs",
+            "path": "hexface-thunar/desktop/file_actions_policy.rs",
             "text": "fn is_a",
-            "line": 414
+            "line": 413
           },
           {
-            "path": "hex-desktop/file_actions.rs",
+            "path": "hexface-thunar/desktop/file_actions.rs",
             "text": "pub fn execute_operation",
-            "line": 364
+            "line": 363
           },
           {
-            "path": "hex-desktop/file_actions.rs",
+            "path": "hexface-thunar/desktop/file_actions.rs",
             "text": "pub struct Target",
-            "line": 26
+            "line": 25
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn submit_files",
-            "line": 4107
+            "line": 4120
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn dispatch_file_operation",
-            "line": 4125
+            "line": 4138
           }
         ],
         "test_refs": [
@@ -4222,37 +4222,37 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "InputAction::SetDefaultApp =>",
-            "line": 3864
+            "line": 3877
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn dispatch_file_operation",
-            "line": 4125
+            "line": 4138
           },
           {
-            "path": "hex-desktop/file_actions.rs",
+            "path": "hexface-thunar/desktop/file_actions.rs",
             "text": "pub fn execute_operation",
-            "line": 364
+            "line": 363
           },
           {
-            "path": "hex-desktop/file_actions.rs",
+            "path": "hexface-thunar/desktop/file_actions.rs",
             "text": "let prefer_legacy_properties",
-            "line": 399
+            "line": 398
           },
           {
-            "path": "hex-desktop/file_actions.rs",
+            "path": "hexface-thunar/desktop/file_actions.rs",
             "text": "let needs_fdo",
-            "line": 402
+            "line": 401
           },
           {
-            "path": "hex-desktop/file_actions_policy.rs",
+            "path": "hexface-thunar/desktop/file_actions_policy.rs",
             "text": "Operation::Properties =>",
-            "line": 217
+            "line": 216
           },
           {
-            "path": "hex-desktop/file_actions_policy.rs",
+            "path": "hexface-thunar/desktop/file_actions_policy.rs",
             "text": "Operation::OpenWith {",
-            "line": 232
+            "line": 231
           }
         ],
         "test_refs": [
@@ -4340,59 +4340,59 @@
         ],
         "rust_refs": [
           {
-            "path": "hex-desktop/creation.rs",
+            "path": "hexface-thunar/desktop/creation.rs",
             "text": "pub struct Source",
             "line": 30
           },
           {
-            "path": "hex-desktop/creation.rs",
+            "path": "hexface-thunar/desktop/creation.rs",
             "text": "pub fn catalog",
             "line": 181
           },
           {
-            "path": "hex-desktop/creation.rs",
+            "path": "hexface-thunar/desktop/creation.rs",
             "text": "pub fn suggested_name",
             "line": 333
           },
           {
-            "path": "hex-desktop/creation.rs",
+            "path": "hexface-thunar/desktop/creation.rs",
             "text": "pub struct Destination",
             "line": 352
           },
           {
-            "path": "hex-desktop/creation.rs",
+            "path": "hexface-thunar/desktop/creation.rs",
             "text": "pub fn create",
             "line": 417
           },
           {
-            "path": "hex-desktop/creation.rs",
+            "path": "hexface-thunar/desktop/creation.rs",
             "text": "pub struct Worker",
             "line": 553
           },
           {
-            "path": "hex-desktop/creation.rs",
+            "path": "hexface-thunar/desktop/creation.rs",
             "text": "pub struct Prompt",
             "line": 648
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn start_creation",
-            "line": 1840
+            "line": 1842
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn template_nodes",
-            "line": 1811
+            "line": 1813
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn poll_creation",
-            "line": 1905
+            "line": 1907
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn record_creation",
-            "line": 1881
+            "line": 1883
           }
         ],
         "test_refs": [
@@ -4465,44 +4465,44 @@
         ],
         "rust_refs": [
           {
-            "path": "hex-desktop/rename.rs",
+            "path": "hexface-thunar/desktop/rename.rs",
             "text": "pub fn eligible",
             "line": 17
           },
           {
-            "path": "hex-desktop/rename.rs",
+            "path": "hexface-thunar/desktop/rename.rs",
             "text": "pub fn current",
             "line": 27
           },
           {
-            "path": "hex-desktop/rename.rs",
+            "path": "hexface-thunar/desktop/rename.rs",
             "text": "pub fn plan",
             "line": 58
           },
           {
-            "path": "hex-desktop/rename.rs",
+            "path": "hexface-thunar/desktop/rename.rs",
             "text": "pub fn carry_positions",
             "line": 87
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn start_rename",
-            "line": 2389
+            "line": 2391
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "super::rename::carry_positions",
-            "line": 781
+            "line": 783
           },
           {
-            "path": "hex-desktop/file_actions_policy.rs",
+            "path": "hexface-thunar/desktop/file_actions_policy.rs",
             "text": "Operation::Rename =>",
-            "line": 248
+            "line": 247
           },
           {
-            "path": "hex-desktop/file_actions_policy.rs",
+            "path": "hexface-thunar/desktop/file_actions_policy.rs",
             "text": "Operation::BulkRename =>",
-            "line": 255
+            "line": 254
           }
         ],
         "test_refs": [
@@ -4570,54 +4570,54 @@
         ],
         "rust_refs": [
           {
-            "path": "hex-desktop/clipboard.rs",
+            "path": "hexface-thunar/desktop/clipboard.rs",
             "text": "pub fn parse",
             "line": 39
           },
           {
-            "path": "hex-desktop/clipboard.rs",
+            "path": "hexface-thunar/desktop/clipboard.rs",
             "text": "pub struct Offer",
             "line": 58
           },
           {
-            "path": "hex-desktop/clipboard.rs",
+            "path": "hexface-thunar/desktop/clipboard.rs",
             "text": "pub async fn owner",
             "line": 114
           },
           {
-            "path": "hex-desktop/clipboard.rs",
+            "path": "hexface-thunar/desktop/clipboard.rs",
             "text": "pub fn offer",
             "line": 219
           },
           {
-            "path": "hex-desktop/clipboard.rs",
+            "path": "hexface-thunar/desktop/clipboard.rs",
             "text": "pub fn paste",
             "line": 265
           },
           {
-            "path": "hex-desktop/clipboard.rs",
+            "path": "hexface-thunar/desktop/clipboard.rs",
             "text": "pub fn consume_cut",
             "line": 287
           },
           {
-            "path": "hex-desktop/clipboard.rs",
+            "path": "hexface-thunar/desktop/clipboard.rs",
             "text": "pub fn tick",
             "line": 336
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn selection_action",
-            "line": 2206
+            "line": 2208
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn poll_clipboard",
-            "line": 2287
+            "line": 2289
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn cancel_paste",
-            "line": 600
+            "line": 602
           }
         ],
         "test_refs": [
@@ -4685,37 +4685,37 @@
         ],
         "rust_refs": [
           {
-            "path": "hex-desktop/transfers.rs",
+            "path": "hexface-thunar/desktop/transfers.rs",
             "text": "pub fn entry_current",
             "line": 27
           },
           {
-            "path": "hex-desktop/transfers.rs",
+            "path": "hexface-thunar/desktop/transfers.rs",
             "text": "pub struct Plan",
             "line": 64
           },
           {
-            "path": "hex-desktop/transfers.rs",
+            "path": "hexface-thunar/desktop/transfers.rs",
             "text": "pub fn wire",
             "line": 118
           },
           {
-            "path": "hex-desktop/transfers.rs",
+            "path": "hexface-thunar/desktop/transfers.rs",
             "text": "pub fn dispatch",
             "line": 180
           },
           {
-            "path": "hex-desktop/transfers.rs",
+            "path": "hexface-thunar/desktop/transfers.rs",
             "text": "pub struct Worker",
             "line": 253
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn poll_clipboard",
-            "line": 2287
+            "line": 2289
           },
           {
-            "path": "hex-desktop/drop_io.rs",
+            "path": "hexface-thunar/desktop/drop_io.rs",
             "text": "pub fn transfer",
             "line": 295
           },
@@ -4800,7 +4800,7 @@
         ],
         "rust_refs": [
           {
-            "path": "hex-desktop/transfers.rs",
+            "path": "hexface-thunar/desktop/transfers.rs",
             "text": "pub fn deletable",
             "line": 241
           },
@@ -4817,22 +4817,22 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn selection_action",
-            "line": 2206
+            "line": 2208
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "if action == InputAction::Delete",
-            "line": 3722
+            "line": 3735
           },
           {
-            "path": "hex-desktop/file_actions.rs",
+            "path": "hexface-thunar/desktop/file_actions.rs",
             "text": "pub fn execute_operation",
-            "line": 364
+            "line": 363
           },
           {
-            "path": "hex-desktop/file_actions_policy.rs",
+            "path": "hexface-thunar/desktop/file_actions_policy.rs",
             "text": "Operation::Trash | Operation::Delete =>",
-            "line": 285
+            "line": 284
           }
         ],
         "test_refs": [
@@ -4880,27 +4880,27 @@
         ],
         "rust_refs": [
           {
-            "path": "hex-desktop/special_places.rs",
+            "path": "hexface-thunar/desktop/special_places.rs",
             "text": "pub fn local_count",
             "line": 33
           },
           {
-            "path": "hex-desktop/special_places.rs",
+            "path": "hexface-thunar/desktop/special_places.rs",
             "text": "pub fn qualify",
             "line": 62
           },
           {
-            "path": "hex-desktop/special_places.rs",
+            "path": "hexface-thunar/desktop/special_places.rs",
             "text": "pub fn query",
             "line": 97
           },
           {
-            "path": "hex-desktop/special_places.rs",
+            "path": "hexface-thunar/desktop/special_places.rs",
             "text": "pub fn items",
             "line": 177
           },
           {
-            "path": "hex-desktop/special_places.rs",
+            "path": "hexface-thunar/desktop/special_places.rs",
             "text": "pub fn scan",
             "line": 248
           },
@@ -4917,17 +4917,17 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn trash_menu",
-            "line": 2048
+            "line": 2050
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn empty_trash",
-            "line": 2097
+            "line": 2099
           },
           {
-            "path": "hex-desktop/file_actions.rs",
+            "path": "hexface-thunar/desktop/file_actions.rs",
             "text": "if *operation == Operation::EmptyTrash",
-            "line": 417
+            "line": 416
           }
         ],
         "test_refs": [
@@ -5035,19 +5035,19 @@
             "line": 172
           },
           {
-            "path": "hex-desktop/file_model.rs",
+            "path": "hexface-thunar/desktop/file_model.rs",
             "text": "pub fn reconcile",
-            "line": 152
+            "line": 160
           },
           {
-            "path": "hex-desktop/file_model.rs",
+            "path": "hexface-thunar/desktop/file_model.rs",
             "text": "let inventory = super::devices::discover",
-            "line": 435
+            "line": 443
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": ".map(|i| i.identity_key().to_owned())",
-            "line": 1398
+            "line": 1400
           }
         ],
         "test_refs": [
@@ -5152,17 +5152,17 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn media_menu",
-            "line": 2010
+            "line": 2012
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn start_media",
-            "line": 2125
+            "line": 2127
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "if let Some(outcome) = self.media_worker.poll()",
-            "line": 4479
+            "line": 4504
           }
         ],
         "test_refs": [
@@ -5240,44 +5240,44 @@
         ],
         "rust_refs": [
           {
-            "path": "hex-desktop/special_places.rs",
+            "path": "hexface-thunar/desktop/special_places.rs",
             "text": "pub fn trash_signal",
             "line": 125
           },
           {
-            "path": "hex-desktop/special_places.rs",
+            "path": "hexface-thunar/desktop/special_places.rs",
             "text": "pub struct Watcher",
             "line": 134
           },
           {
-            "path": "hex-desktop/special_places.rs",
+            "path": "hexface-thunar/desktop/special_places.rs",
             "text": "pub fn query",
             "line": 97
           },
           {
-            "path": "hex-desktop/special_places.rs",
+            "path": "hexface-thunar/desktop/special_places.rs",
             "text": "pub fn qualify",
             "line": 62
           },
           {
-            "path": "hex-desktop/special_places.rs",
+            "path": "hexface-thunar/desktop/special_places.rs",
             "text": "pub fn retain_last_art",
             "line": 235
           },
           {
-            "path": "hex-desktop/file_model.rs",
+            "path": "hexface-thunar/desktop/file_model.rs",
             "text": "trash_watcher",
-            "line": 236
+            "line": 244
           },
           {
-            "path": "hex-desktop/file_model.rs",
+            "path": "hexface-thunar/desktop/file_model.rs",
             "text": "Ok(true) => self.places_at = None",
-            "line": 422
+            "line": 430
           },
           {
-            "path": "hex-desktop/file_actions.rs",
+            "path": "hexface-thunar/desktop/file_actions.rs",
             "text": "if *operation == Operation::EmptyTrash",
-            "line": 417
+            "line": 416
           }
         ],
         "test_refs": [
@@ -5372,22 +5372,22 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn menu_item",
-            "line": 3251
+            "line": 3253
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn applications_populate",
-            "line": 3273
+            "line": 3275
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn app_nodes",
-            "line": 3508
+            "line": 3510
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "Request::Application(_, revision, expected, time)",
-            "line": 4568
+            "line": 4594
           },
           {
             "path": "apps/hexface/src/panel_applications.rs",
@@ -5402,7 +5402,7 @@
           {
             "path": "apps/hexface/Cargo.toml",
             "text": "[features]",
-            "line": 40
+            "line": 42
           }
         ],
         "test_refs": [
@@ -5532,17 +5532,17 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn window_settings",
-            "line": 3316
+            "line": 3318
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn window_nodes",
-            "line": 3327
+            "line": 3329
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn confirm_workspace",
-            "line": 3449
+            "line": 3451
           },
           {
             "path": "hex-desktop/settings.rs",
@@ -5697,7 +5697,7 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "Request::Preferences(_)",
-            "line": 4553
+            "line": 4579
           }
         ],
         "test_refs": [
@@ -6042,20 +6042,20 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "super::accessibility::name",
-            "line": 1544
+            "line": 1546
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "super::accessibility::dialog",
-            "line": 1134
+            "line": 1136
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "super::accessibility::menu",
-            "line": 4003
+            "line": 4016
           },
           {
-            "path": "hex-desktop/creation.rs",
+            "path": "hexface-thunar/desktop/creation.rs",
             "text": "super::accessibility::dialog",
             "line": 725
           },
@@ -6122,37 +6122,37 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "density_epoch:",
-            "line": 226
+            "line": 228
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "let density_only",
-            "line": 645
+            "line": 647
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "connect_scale_changed",
-            "line": 545
+            "line": 547
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "Desktop density changed",
-            "line": 666
+            "line": 668
           },
           {
-            "path": "hex-desktop/file_model.rs",
+            "path": "hexface-thunar/desktop/file_model.rs",
             "text": "pub raster_edge:",
             "line": 38
           },
           {
-            "path": "hex-desktop/file_model.rs",
+            "path": "hexface-thunar/desktop/file_model.rs",
             "text": "pub raster_epoch:",
             "line": 39
           },
           {
-            "path": "hex-desktop/file_model.rs",
+            "path": "hexface-thunar/desktop/file_model.rs",
             "text": "self.raster !=",
-            "line": 264
+            "line": 272
           },
           {
             "path": "hex-desktop/icon_metadata.rs",
@@ -6190,12 +6190,12 @@
             "line": 323
           },
           {
-            "path": "hex-desktop/thumbnails.rs",
+            "path": "hexface-thunar/desktop/thumbnails.rs",
             "text": "pub fn raster_edge",
             "line": 172
           },
           {
-            "path": "hex-desktop/thumbnails.rs",
+            "path": "hexface-thunar/desktop/thumbnails.rs",
             "text": "(\"x-large\", 512)",
             "line": 239
           },
@@ -6402,12 +6402,12 @@
           {
             "path": "hex-desktop/installation.rs",
             "text": "pub fn desktop_command",
-            "line": 376
+            "line": 382
           },
           {
             "path": "hex-desktop/installation.rs",
             "text": "pub fn settings_command",
-            "line": 388
+            "line": 394
           },
           {
             "path": "hex-desktop/managed.rs",
@@ -6437,7 +6437,7 @@
           {
             "path": "hexface-session/installation.rs",
             "text": "pub fn select_desktop_backend",
-            "line": 460
+            "line": 466
           },
           {
             "path": "hexface-session/installation.rs",
@@ -6457,7 +6457,7 @@
           {
             "path": "apps/hexface/src/main.rs",
             "text": "hexface::hex_desktop::managed::dispatch",
-            "line": 44
+            "line": 63
           }
         ],
         "test_refs": [
@@ -6537,17 +6537,17 @@
           {
             "path": "hex-desktop/installation.rs",
             "text": "pub(crate) fn uninstall_files",
-            "line": 311
+            "line": 317
           },
           {
             "path": "hex-desktop/installation.rs",
             "text": "fn ancestors(",
-            "line": 475
+            "line": 481
           },
           {
             "path": "hex-desktop/installation.rs",
             "text": "fn identity(",
-            "line": 453
+            "line": 459
           },
           {
             "path": "hexface-session/installation.rs",
@@ -6557,7 +6557,7 @@
           {
             "path": "hexface-session/installation.rs",
             "text": "pub fn uninstall",
-            "line": 530
+            "line": 536
           },
           {
             "path": "hexface-session/installation.rs",
@@ -6717,12 +6717,12 @@
           {
             "path": "hex-desktop/mod.rs",
             "text": "capabilities::validate_start",
-            "line": 108
+            "line": 112
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "fn capability_manifest",
-            "line": 4681
+            "line": 4707
           },
           {
             "path": "hex-desktop/native.rs",
@@ -6740,14 +6740,14 @@
             "line": 1345
           },
           {
-            "path": "hex-desktop/thumbnails.rs",
+            "path": "hexface-thunar/desktop/thumbnails.rs",
             "text": "pub fn observation",
             "line": 546
           },
           {
-            "path": "hex-desktop/file_model.rs",
+            "path": "hexface-thunar/desktop/file_model.rs",
             "text": "pub thumbnail:",
-            "line": 500
+            "line": 508
           }
         ],
         "test_refs": [
@@ -6842,22 +6842,22 @@
           {
             "path": "hex-desktop/actions.rs",
             "text": "pub(super) fn retire_views",
-            "line": 4760
+            "line": 4786
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "let final_save =",
-            "line": 4789
+            "line": 4815
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "self.retirement = Some",
-            "line": 4765
+            "line": 4791
           },
           {
             "path": "hex-desktop/actions.rs",
             "text": "self.retire_views()",
-            "line": 4834
+            "line": 4860
           },
           {
             "path": "hex-desktop/icon_positions.rs",
@@ -7037,12 +7037,12 @@
           {
             "path": "hex-desktop/mod.rs",
             "text": "wayland::validate",
-            "line": 110
+            "line": 114
           },
           {
             "path": "hex-desktop/mod.rs",
             "text": "wayland::run",
-            "line": 124
+            "line": 128
           },
           {
             "path": "hex-desktop/capabilities.rs",
@@ -7082,7 +7082,7 @@
           {
             "path": "tools/build_hexface.py",
             "text": "def prepare_sdk_cache",
-            "line": 44
+            "line": 45
           }
         ],
         "test_refs": [
@@ -7182,12 +7182,12 @@
           {
             "path": "hex-desktop/mod.rs",
             "text": "wayland::validate",
-            "line": 110
+            "line": 114
           },
           {
             "path": "hex-desktop/mod.rs",
             "text": "wayland::run",
-            "line": 124
+            "line": 128
           },
           {
             "path": "hex-desktop/capabilities.rs",
@@ -7317,12 +7317,12 @@
           {
             "path": "hex-desktop/mod.rs",
             "text": "wayland::validate",
-            "line": 110
+            "line": 114
           },
           {
             "path": "hex-desktop/mod.rs",
             "text": "wayland::run",
-            "line": 124
+            "line": 128
           },
           {
             "path": "hex-desktop/capabilities.rs",
@@ -7427,7 +7427,7 @@
           {
             "path": "hex-desktop/wayland_interaction.rs",
             "text": "pub struct Interaction",
-            "line": 105
+            "line": 106
           },
           {
             "path": "hex-desktop/wayland_scene.rs",
@@ -7485,7 +7485,7 @@
             "line": 46
           },
           {
-            "path": "hex-desktop/transfer_completion.rs",
+            "path": "hexface-thunar/desktop/transfer_completion.rs",
             "text": "pub struct Witness",
             "line": 40
           },
@@ -7547,12 +7547,12 @@
           {
             "path": "hex-desktop/wayland_interaction.rs",
             "text": "fn window_rows(",
-            "line": 462
+            "line": 488
           },
           {
             "path": "hex-desktop/wayland_interaction.rs",
             "text": "pub fn reconcile(",
-            "line": 1543
+            "line": 1580
           },
           {
             "path": "reference/sdk-review/src/wayland/desktop_protocols.rs",
@@ -7687,17 +7687,17 @@
           {
             "path": "hex-desktop/wayland_session.rs",
             "text": "pub fn login(",
-            "line": 218
+            "line": 217
           },
           {
             "path": "hex-desktop/wayland_session.rs",
             "text": "fn supervise(",
-            "line": 273
+            "line": 272
           },
           {
             "path": "hex-desktop/wayland_session.rs",
             "text": "fn admit(",
-            "line": 67
+            "line": 74
           },
           {
             "path": "apps/xfce_session/installation.rs",
@@ -7746,17 +7746,17 @@
     }
   ],
   "files": {
-    "apps/hexface/Cargo.toml": "077e0e20255f52dc4e97ca34e13f4652a399143f61cb4e07c1acbfb125f13626",
+    "apps/hexface/Cargo.toml": "3924368435fb924b4999f612665ff53d1b6fec662199df41496a23b1737b5b6c",
     "apps/hexface/src/compositor/color.rs": "5befa80fb37da3d39298e7197cea96050f4d54669bc0bd73a69fe4ac205240cc",
     "apps/hexface/src/desktop_preferences_main.rs": "3dc369f50c69bb7599ad9978ed5431a84aba6afd3d82a44e80296ec5ae2e8b62",
     "apps/hexface/src/display_scaling.rs": "7573427ca2ffc02e0d8773c68e5b187a85f59f837c56d07dfce641ccb04e6bb6",
     "apps/hexface/src/hex_desktop_main.rs": "c4ebb7ee6b3ee1245e194e889a570150f3f00ab69d62f0a0301a271345a7ea2d",
-    "apps/hexface/src/main.rs": "f32b5ac45e0a029d41d05aed5239358b45b350ac4d18609bfffbcb6f7445bc1f",
+    "apps/hexface/src/main.rs": "3261f12b06c75841ba4b0d7bd17bfbe79befaac51c29d1fa78ffe78eeb1ba2b0",
     "apps/hexface/src/panel_applications.rs": "d2fc81788438a96551a60f5a8bf604b0ed388ad789fd1291b11d748165b84cee",
     "apps/hexface/tests/color_render_native.rs": "f452f582731ec1545b13003b79130f5ff14157fbb1e01b4c05e2dffdaf99e317",
     "apps/hexface/tests/default_applications.rs": "41a7914ae2af6c10746e073db2153592f5204441d64eb17e076b1532eb2f4645",
     "apps/hexface/tests/fixtures/hex-desktop-editor.py": "61682df8ffccb50c013b9dfeebaf4a51c9c083bf01f7613821217a479b8d557e",
-    "apps/hexface/tests/fixtures/wayland_login.py": "9d2024a05355506505299db573d66a46874cecf3487ef0d0bba8ab88c6ce8a73",
+    "apps/hexface/tests/fixtures/wayland_login.py": "46e1864a4b961fe85a9388780277ea279b3168a45f0c4fbace4a267d859362c2",
     "apps/hexface/tests/hex_desktop_backdrop.rs": "e1bc89701b3ed95f66eb62938517a05775cf66819e99e64cea3efef6cc13f253",
     "apps/hexface/tests/hex_desktop_clipboard.rs": "36acb941cd7d3ac8312449d99113af0b9346bdb381d35be69e954983217bf8fc",
     "apps/hexface/tests/hex_desktop_creation.rs": "673efb45171d6a44c9e88abb6aa1c166b667026f9a08156567012255da54f516",
@@ -7787,45 +7787,37 @@
     "apps/hexface/tests/hex_desktop_wayland_color.rs": "8d035de4de0444f2a7fb5525b864b2ada35239a64f6a3f448ab6017fd32af1c3",
     "apps/hexface/tests/hex_desktop_wayland_interaction.rs": "bcf2cd4653d7b4fc24d4ce2e0d39104f758c304e8d2a935df6da7f6a69f32d92",
     "apps/hexface/tests/hex_desktop_wayland_native_interaction.rs": "a8067027e25cf6a42a106ccf7fbb47f3cb4932aac280f73a7f86eb2a566161b0",
-    "apps/hexface/tests/hex_desktop_wayland_platform.rs": "d400d161543ae957c2e2126c24b6e0eaac9e45242dac64f3521d3403fd3aa888",
+    "apps/hexface/tests/hex_desktop_wayland_platform.rs": "2bfdb19fadb015d7b2ff19520cf16accd9abad14f2f5072e69860170ea383f9e",
     "apps/hexface/tests/hex_desktop_workspaces.rs": "b2c44d0f32de6e38b72c6ca25acb0acc569205beb5d903fcdc65433d06587776",
     "apps/hexface/tests/panel_applications.rs": "5d4165f40979929230e4b178d84e0f58b388d1fa917b3d5f3e9363ba8b2cccf3",
     "apps/hexface/tests/session_installation.rs": "27af8e5957374041fda5238e2e6c030df8f74271be48a2e2044ec3aba63d736d",
     "apps/hexface/tests/support/media_fixture.rs": "49e68251aaa83f7441360181530d257ea46e0204c53d59e04ee2ab15c834c4c1",
     "apps/xfce_session/installation.rs": "acad85b61e72936dda7e533680411df718d6573a88835027d9d53c784bb63115",
     "hex-desktop/accessibility.rs": "67d1a92c57953bcc05287779e685654f86568770a712e850c91a16ce27239874",
-    "hex-desktop/actions.rs": "f57beb27e0f9ec281ff2d83023baea098a12076ddf2c5cab3f3ee119d05f2dc0",
+    "hex-desktop/actions.rs": "6779b6a45ca77efecd294a4fca090b051689b8005df73af678e3b02a8c3a8729",
     "hex-desktop/applications_menu.rs": "cf22edb8d8498acde3a0442cc923494d11550f74e2c95db5ff93f91e75be6e03",
     "hex-desktop/assets.rs": "d2a796bd34d6be561ef2de1ef5152fd35b30e379ed35de4d5a9ee8da483d1a28",
     "hex-desktop/backdrop.rs": "b47b9cd12c48c5625041eea3b35dd5739167791534780956997247ca84a7d7ee",
     "hex-desktop/backdrop_loader.rs": "55d9a62b50facb65044d139971ec45d936d4fa5a72a6693dff0b75be0ef61b39",
     "hex-desktop/backdrop_resources.rs": "787b8626eb0dc71662107e55928639873520ad0144cd6f8624b2a48bb6bf1669",
     "hex-desktop/capabilities.rs": "6444464c7b941bb5a8e8f0264462c7da639ff7e0be8497e119f417a02d52233b",
-    "hex-desktop/clipboard.rs": "c6f36b80a76bccda73b299c6b3fbb1e8f2d24819942abfa01cd8a1e6ef189811",
-    "hex-desktop/creation.rs": "307a9190a56303202a1f52352cd00e5c2e253ea3edeba738f1b16e070a48355a",
     "hex-desktop/cycle_catalog.rs": "cdae689e118fe32679d7fe92e0df8747c91418c7b470089f58841d8725e9f7d3",
     "hex-desktop/cycle_runtime.rs": "9d5927017f587db3a53304258f77ab36ad96df3a54107d27b2cad0754aecd758",
     "hex-desktop/cycling.rs": "76be23ed4f0d8828912c64e2a48c6b4d85e1084ddf3ba6afe516fef1c5fa30f4",
     "hex-desktop/devices.rs": "61019736fcb3457bdcaec20456511df65d254baf5e9638465b87cf6f158bbe6d",
     "hex-desktop/dnd.rs": "5f4713a74b29da6f9194b96af572d3edcee524907b66253a296e92bb2bf66f45",
     "hex-desktop/dnd_native.rs": "95ac144c0efeec4ce6c91e87014a2f44dee9b2c8c65c38b6100ff7f340fda4c7",
-    "hex-desktop/drop_io.rs": "464c5a9aa4e69519a47a274c6f7487841f0bb093b500e8116a27362764b0bf9d",
-    "hex-desktop/drop_unix.rs": "c2e33a9bb55acbc2b417dc27eb97175b33a292620acb485454b4cd8bd8274d2f",
-    "hex-desktop/file_actions.rs": "6a8bb5f2d0a7d7019b86a975a3d4e5745af931b649594fcd0390a2760e0a2b56",
-    "hex-desktop/file_actions_policy.rs": "af247f96983aab7642c7ecb15405c9faa0e0910511e5a60c4bf636404ee7ba7c",
-    "hex-desktop/file_model.rs": "2d67c1eb2f6d03435c79f80fea646cd67b8a51ddc27e17c9d9ae5b16cd56e5b4",
     "hex-desktop/icon_grid.rs": "bee2448408ee4d6c726b92fb29904bbdec9c308f247872ced40526cac7cfd1c4",
     "hex-desktop/icon_metadata.rs": "73477d46e36754e5e3ce78d1806e2d6a8235b0866db9a345c78e6b0a9897fce1",
-    "hex-desktop/icon_policy.rs": "5a846464a206377567edf84eac380e10581d838115cc60156c67860e40ba8750",
+    "hex-desktop/icon_policy.rs": "74201fe16f7c7a29324efe7dd41b597543772af17cb64a439d014885f96d2c0e",
     "hex-desktop/icon_positions.rs": "9f1f40ff65d9ef70d5ee49ca6654f14109795dfed27efe7b86554aae78074c33",
     "hex-desktop/icon_viewport.rs": "17ac1de8ef0dcfc635c2607104b90e1bef060fbb306e3cc6f7faa7e83d6c6861",
     "hex-desktop/input.rs": "6b77310c62090c0b714c1324ee8d93cc327fdb76bde680b230e93a9ff32a849e",
-    "hex-desktop/installation.rs": "3d8b55e11b0bbb9e1a5c763f60c62916a26ac950862221d7bbb0a5439833a606",
-    "hex-desktop/launcher.rs": "75ce07c1388b040a2f633edef640a010e020c0248f2aa36777094494d2c3ca50",
+    "hex-desktop/installation.rs": "91008d6aa8f00c7acbd1def5978288fdfeb1f99b2b017d0a8dc7d71236a4c573",
     "hex-desktop/layout_assignment.rs": "9d527603a81517317bbf1cc371c18af5d04fa7023b875086ff1556f3ebec0b2c",
     "hex-desktop/layout_migration.rs": "bd31809c0d2a99d8c1f7892015a3e936add2be0d04d8140abddcc07e1398f2a5",
     "hex-desktop/managed.rs": "1c69c72ab418bbef9af0f38244977f65f129d54cd0ff1fb10522184d10f41210",
-    "hex-desktop/mod.rs": "285fd10fd2deb585e6d607a99acdfdafc82accc256cead38ccfd09bf47378371",
+    "hex-desktop/mod.rs": "f3fdbddbe0311a7874ffa80cd9fbf84de4903690770576bfa41f820feadb0987",
     "hex-desktop/monitors.rs": "240686bbccb56334dd5a0d5068586061925f03bfb42edd51c15e5760c9d05ba3",
     "hex-desktop/native.rs": "371f73e4d4440d2a04626770baa6afc4b204793add52c531e33534323bbbba36",
     "hex-desktop/options.rs": "b8a40e584d99f0fbc4228fa4c85555538d7d3f971a7953b070635aa1a1e7bf0c",
@@ -7835,7 +7827,6 @@
     "hex-desktop/preferences.rs": "4ffba514a706d61b9554e0b2e169a1c7bd82c6bc0ec8a5f01e50d5867885d903",
     "hex-desktop/preferences_ui.rs": "382b47c21c4bf3cbb9a3f297f02f6654a9471fc6f0a2c05974fbff7fad8b7467",
     "hex-desktop/publication.rs": "84e15bcbd3898d0749d02d1d5c0ab0f2b9310375b6b335e8862f69fe6b82b20b",
-    "hex-desktop/rename.rs": "c05f2caad94c1ed525b3988bb595cebe6909d34174f2de978b0b3ba8669864e9",
     "hex-desktop/selection.rs": "2be63a5fd823e1d488886e170d97be05291dd420e3b670e6b1fb19827ad24398",
     "hex-desktop/service.rs": "843181a6c76632d18740f86675f6d9463588658e33e84cb346c895ce6a273c3b",
     "hex-desktop/session.rs": "db10f2ebdd1a7a9edc5394f13f9fbf68ab4cd9f13caf1af9608e21f890543359",
@@ -7843,22 +7834,31 @@
     "hex-desktop/shortcut_settings.rs": "190f97c7eae271e15a06d2d42adfb1c86c339f50b42646e8dd7380c414adf3ea",
     "hex-desktop/signals.rs": "d4c29b5a32af42989987f24993982a907dee5635c3d817c49da5a1b4a3812ba2",
     "hex-desktop/spanning.rs": "57dbba7b4e36915fb860cdefc52747ce16e769d48d3ad02acca6794dab12c505",
-    "hex-desktop/special_places.rs": "6af5edbba1c4eb21a6039aee6d0d4e5b41f24569bead3a51212a8f710f05a34e",
-    "hex-desktop/thumbnails.rs": "2c2087257454609b045869578a04118ec40fa3274d424c8a357ad6c97b117f54",
-    "hex-desktop/transfer_completion.rs": "dd60a6fecb8d2221da23c5884b97bab48f0c1d7bc5f80cf8c60dc0c8c0fd5a25",
-    "hex-desktop/transfers.rs": "23b616a65b0828410c31908189d7f31c5f81658ce1f524103766bd808bcb7f40",
     "hex-desktop/wayland.rs": "f65a2ee7366dd963f4cd4262d1bfd82ff6b034cd21a117fe6e31f79df50873fb",
     "hex-desktop/wayland_color.rs": "cf83027ff30a49b2694c9fa81cb97f161419bacd75ffb0f97a3b6d80e49f99b8",
-    "hex-desktop/wayland_interaction.rs": "3b23c9b0544537434575670e2edac0e96815df1d50b659c5e695e382e571700c",
+    "hex-desktop/wayland_interaction.rs": "aed19d37857c83ca9f8a4110402d7ece65f42b8c36a4b3527a1556eefcfb9abd",
     "hex-desktop/wayland_platform.rs": "32b9e2b50ea62e3fad30a3c875e720dfa00464db1d6e293366b05f7611acdf81",
-    "hex-desktop/wayland_scene.rs": "c5c19683a8a9efdab8fc783ca3356598a2e8ceab917f6936d2e5e10a8cc5fc72",
-    "hex-desktop/wayland_session.rs": "f445d40c623b869965534b6bdc7ee4b890c9ca10f9ce5be936365c10fc44e47b",
+    "hex-desktop/wayland_scene.rs": "a80ccedf2ff81fdcc017ec085c317cb504017e64a719d3046ec29da120534d70",
+    "hex-desktop/wayland_session.rs": "1cf7c4a7622d8c80bc25ddfa5086db1dbad832531696eab2c87bb81e11285df3",
     "hex-desktop/wayland_transfer.rs": "3ea3439b25d47784241a1188df3a3597a87c0f64ff014625bdda2f54044dd09c",
     "hex-desktop/window_icons.rs": "86856a2ae02aa0626bfa5a6ecdd6433d8eb5b874bcf1321f135a5c84f2a3530d",
     "hex-desktop/window_menu.rs": "0c510ba241e962f4eaf89882b12b34c924ace88b97273049ae22999ff6f8411e",
     "hex-desktop/workspaces.rs": "c262b1deae786f87182a2818f3ee5c1b450f776ddaffb6da6686914ed7e3c8fe",
-    "hexface-session/installation.rs": "1c7133cec03615553d3d984107ae45c72b3a30a315d1c702094c468a3a08b68a",
+    "hexface-session/installation.rs": "dd89cca3240ca2acbe7c07d49b59e1a09723df1a84296b8285deaaac897243e6",
     "hexface-session/startup.rs": "06df916b53bb0463cb77a0271d17fd9c809e21feb40529fab65bd117eb645e0b",
+    "hexface-thunar/desktop/clipboard.rs": "c6f36b80a76bccda73b299c6b3fbb1e8f2d24819942abfa01cd8a1e6ef189811",
+    "hexface-thunar/desktop/creation.rs": "307a9190a56303202a1f52352cd00e5c2e253ea3edeba738f1b16e070a48355a",
+    "hexface-thunar/desktop/drop_io.rs": "ef9cdd02290acfb1d15ac72e3177570e03240e5367922b04d933ebbb78eb2d87",
+    "hexface-thunar/desktop/drop_unix.rs": "c2e33a9bb55acbc2b417dc27eb97175b33a292620acb485454b4cd8bd8274d2f",
+    "hexface-thunar/desktop/file_actions.rs": "0bdc542e90bae5d040774e2630cde4fce019a5ea6259a1225fa4ac8fc203d176",
+    "hexface-thunar/desktop/file_actions_policy.rs": "8db24a843e15411fd6702c8f8fe3f947bdfa40b3b6ac5ac96090f0589cc46395",
+    "hexface-thunar/desktop/file_model.rs": "d2bb34394b427f05345c3989a2591b15810ffffe08392ca24cad6ee6d6491529",
+    "hexface-thunar/desktop/launcher.rs": "75ce07c1388b040a2f633edef640a010e020c0248f2aa36777094494d2c3ca50",
+    "hexface-thunar/desktop/rename.rs": "c05f2caad94c1ed525b3988bb595cebe6909d34174f2de978b0b3ba8669864e9",
+    "hexface-thunar/desktop/special_places.rs": "9136c3cd29b06444f841c32296744abf2bca8f4b69d5dcf7e58adfe980c6a2c0",
+    "hexface-thunar/desktop/thumbnails.rs": "2c2087257454609b045869578a04118ec40fa3274d424c8a357ad6c97b117f54",
+    "hexface-thunar/desktop/transfer_completion.rs": "dd60a6fecb8d2221da23c5884b97bab48f0c1d7bc5f80cf8c60dc0c8c0fd5a25",
+    "hexface-thunar/desktop/transfers.rs": "23b616a65b0828410c31908189d7f31c5f81658ce1f524103766bd808bcb7f40",
     "reference/sdk-review/src/wayland/color.rs": "9c77b1dd81c07bf8d0e6a24318ebb17fb4693032187699dfcb952eef488d9c40",
     "reference/sdk-review/src/wayland/data_device.rs": "8aa09dcf801520016578b71d46ae58df56fa07ab76fd1ed05b2a5ac917e71def",
     "reference/sdk-review/src/wayland/desktop_protocols.rs": "25fba48ce736b512c65ea34c112d14b1b1cdbe2e4239956c519b7ee95e56e43e",
@@ -7918,7 +7918,7 @@
     "src/desktop_installation.rs": "0abc34de26cf3e8ab02f64840497aee00bd334fae25367489517dff816e424bd",
     "tests/test_hex_desktop_qualification.py": "dd739a7de596249ea14ab66fcaf2a077d0e4e491d31842c0398a6a15e1cdb5ea",
     "tests/test_hexface_sdk_cache.py": "a8c3e4f53da287f76e9927f769d24a31615db83f7b79c25d4dddd53babe85f87",
-    "tools/build_hexface.py": "7a5fcaa907b2b3f7277c424146f98322a102ff441fda64cb889b7b3818f15e72",
+    "tools/build_hexface.py": "612953f9705bcb2734ed9fcaefe2eb6e52a8a7b0842fd4a387e57ef40bd287c6",
     "tools/qualify_hex_desktop.py": "650a3f0d50b7d1f1e0bed31706a6b263ec3b7080ef98f39759ea65d5ed96eb71",
     "tools/run_wayland_fixture.py": "6d09443640383cb99ab69e02ba904bc449514eb164603ffdb5b12f841655e01a"
   },

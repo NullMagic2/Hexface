@@ -1437,23 +1437,23 @@
     },
     "hex-desktop/mod.rs": {
       "path": "hex-desktop/mod.rs",
-      "sha256": "d3fd6f8ae1d5ccd558686422bf4426f8ebf6607803b8837d0b501031a3c97e0b",
+      "sha256": "f3fdbddbe0311a7874ffa80cd9fbf84de4903690770576bfa41f820feadb0987",
       "anchors": [
         {
           "text": "pub fn command(",
-          "line": 89
+          "line": 93
         },
         {
           "text": "capabilities::validate_start",
-          "line": 108
+          "line": 112
         },
         {
           "text": "wayland::validate",
-          "line": 110
+          "line": 114
         },
         {
           "text": "wayland::run",
-          "line": 124
+          "line": 128
         }
       ]
     },
@@ -1585,7 +1585,7 @@
     },
     "apps/hexface/Cargo.toml": {
       "path": "apps/hexface/Cargo.toml",
-      "sha256": "317198a390ce9e2830522c4c3c66bbaa5b204fac061cdbbf99681923426ecddd",
+      "sha256": "3924368435fb924b4999f612665ff53d1b6fec662199df41496a23b1737b5b6c",
       "anchors": [
         {
           "text": "name = \"hex-desktop\"",
@@ -3167,8 +3167,8 @@
         }
       ]
     },
-    "hex-desktop/file_model.rs": {
-      "path": "hex-desktop/file_model.rs",
+    "hexface-thunar/desktop/file_model.rs": {
+      "path": "hexface-thunar/desktop/file_model.rs",
       "sha256": "d2bb34394b427f05345c3989a2591b15810ffffe08392ca24cad6ee6d6491529",
       "anchors": [
         {
@@ -3375,8 +3375,8 @@
         }
       ]
     },
-    "hex-desktop/thumbnails.rs": {
-      "path": "hex-desktop/thumbnails.rs",
+    "hexface-thunar/desktop/thumbnails.rs": {
+      "path": "hexface-thunar/desktop/thumbnails.rs",
       "sha256": "2c2087257454609b045869578a04118ec40fa3274d424c8a357ad6c97b117f54",
       "anchors": [
         {
@@ -3925,61 +3925,61 @@
         }
       ]
     },
-    "hex-desktop/file_actions.rs": {
-      "path": "hex-desktop/file_actions.rs",
-      "sha256": "6a8bb5f2d0a7d7019b86a975a3d4e5745af931b649594fcd0390a2760e0a2b56",
+    "hexface-thunar/desktop/file_actions.rs": {
+      "path": "hexface-thunar/desktop/file_actions.rs",
+      "sha256": "0bdc542e90bae5d040774e2630cde4fce019a5ea6259a1225fa4ac8fc203d176",
       "anchors": [
         {
           "text": "pub struct Target {",
-          "line": 26
+          "line": 25
         },
         {
           "text": "fn owner(",
-          "line": 171
+          "line": 170
         },
         {
           "text": "pub fn execute(",
-          "line": 356
+          "line": 355
         },
         {
           "text": "pub struct Worker {",
-          "line": 623
+          "line": 622
         },
         {
           "text": "fn owner_for",
-          "line": 174
+          "line": 173
         },
         {
           "text": "pub fn execute_operation",
-          "line": 364
+          "line": 363
         },
         {
           "text": "pub fn submit_operation",
-          "line": 753
+          "line": 752
         },
         {
           "text": "fn invoke",
-          "line": 243
+          "line": 242
         },
         {
           "text": "fn preferred",
-          "line": 310
+          "line": 309
         },
         {
           "text": "pub struct Target",
-          "line": 26
+          "line": 25
         },
         {
           "text": "let prefer_legacy_properties",
-          "line": 399
+          "line": 398
         },
         {
           "text": "let needs_fdo",
-          "line": 402
+          "line": 401
         },
         {
           "text": "if *operation == Operation::EmptyTrash",
-          "line": 417
+          "line": 416
         }
       ]
     },
@@ -4109,9 +4109,9 @@
         }
       ]
     },
-    "hex-desktop/drop_io.rs": {
-      "path": "hex-desktop/drop_io.rs",
-      "sha256": "464c5a9aa4e69519a47a274c6f7487841f0bb093b500e8116a27362764b0bf9d",
+    "hexface-thunar/desktop/drop_io.rs": {
+      "path": "hexface-thunar/desktop/drop_io.rs",
+      "sha256": "ef9cdd02290acfb1d15ac72e3177570e03240e5367922b04d933ebbb78eb2d87",
       "anchors": [
         {
           "text": "pub fn transfer",
@@ -4147,8 +4147,8 @@
         }
       ]
     },
-    "hex-desktop/drop_unix.rs": {
-      "path": "hex-desktop/drop_unix.rs",
+    "hexface-thunar/desktop/drop_unix.rs": {
+      "path": "hexface-thunar/desktop/drop_unix.rs",
       "sha256": "c2e33a9bb55acbc2b417dc27eb97175b33a292620acb485454b4cd8bd8274d2f",
       "anchors": [
         {
@@ -4207,8 +4207,8 @@
         }
       ]
     },
-    "hex-desktop/launcher.rs": {
-      "path": "hex-desktop/launcher.rs",
+    "hexface-thunar/desktop/launcher.rs": {
+      "path": "hexface-thunar/desktop/launcher.rs",
       "sha256": "75ce07c1388b040a2f633edef640a010e020c0248f2aa36777094494d2c3ca50",
       "anchors": [
         {
@@ -4285,9 +4285,9 @@
         }
       ]
     },
-    "hex-desktop/file_actions_policy.rs": {
-      "path": "hex-desktop/file_actions_policy.rs",
-      "sha256": "af247f96983aab7642c7ecb15405c9faa0e0910511e5a60c4bf636404ee7ba7c",
+    "hexface-thunar/desktop/file_actions_policy.rs": {
+      "path": "hexface-thunar/desktop/file_actions_policy.rs",
+      "sha256": "8db24a843e15411fd6702c8f8fe3f947bdfa40b3b6ac5ac96090f0589cc46395",
       "anchors": [
         {
           "text": "pub enum Operation",
@@ -4295,39 +4295,39 @@
         },
         {
           "text": "pub fn wire",
-          "line": 82
+          "line": 81
         },
         {
           "text": "pub fn classify",
-          "line": 464
+          "line": 463
         },
         {
           "text": "pub fn desktop_working_directory",
-          "line": 368
+          "line": 367
         },
         {
           "text": "fn is_a",
-          "line": 414
+          "line": 413
         },
         {
           "text": "Operation::Properties =>",
-          "line": 217
+          "line": 216
         },
         {
           "text": "Operation::OpenWith {",
-          "line": 232
+          "line": 231
         },
         {
           "text": "Operation::Rename =>",
-          "line": 248
+          "line": 247
         },
         {
           "text": "Operation::BulkRename =>",
-          "line": 255
+          "line": 254
         },
         {
           "text": "Operation::Trash | Operation::Delete =>",
-          "line": 285
+          "line": 284
         }
       ]
     },
@@ -4473,8 +4473,8 @@
         }
       ]
     },
-    "hex-desktop/creation.rs": {
-      "path": "hex-desktop/creation.rs",
+    "hexface-thunar/desktop/creation.rs": {
+      "path": "hexface-thunar/desktop/creation.rs",
       "sha256": "307a9190a56303202a1f52352cd00e5c2e253ea3edeba738f1b16e070a48355a",
       "anchors": [
         {
@@ -4541,8 +4541,8 @@
         }
       ]
     },
-    "hex-desktop/rename.rs": {
-      "path": "hex-desktop/rename.rs",
+    "hexface-thunar/desktop/rename.rs": {
+      "path": "hexface-thunar/desktop/rename.rs",
       "sha256": "c05f2caad94c1ed525b3988bb595cebe6909d34174f2de978b0b3ba8669864e9",
       "anchors": [
         {
@@ -4589,8 +4589,8 @@
         }
       ]
     },
-    "hex-desktop/clipboard.rs": {
-      "path": "hex-desktop/clipboard.rs",
+    "hexface-thunar/desktop/clipboard.rs": {
+      "path": "hexface-thunar/desktop/clipboard.rs",
       "sha256": "c6f36b80a76bccda73b299c6b3fbb1e8f2d24819942abfa01cd8a1e6ef189811",
       "anchors": [
         {
@@ -4653,8 +4653,8 @@
         }
       ]
     },
-    "hex-desktop/transfers.rs": {
-      "path": "hex-desktop/transfers.rs",
+    "hexface-thunar/desktop/transfers.rs": {
+      "path": "hexface-thunar/desktop/transfers.rs",
       "sha256": "23b616a65b0828410c31908189d7f31c5f81658ce1f524103766bd808bcb7f40",
       "anchors": [
         {
@@ -4683,9 +4683,9 @@
         }
       ]
     },
-    "hex-desktop/special_places.rs": {
-      "path": "hex-desktop/special_places.rs",
-      "sha256": "f8cf5ad8c9e98422d1d00efa72679628c631d9c92b2d6a0ea22ed780816bf488",
+    "hexface-thunar/desktop/special_places.rs": {
+      "path": "hexface-thunar/desktop/special_places.rs",
+      "sha256": "9136c3cd29b06444f841c32296744abf2bca8f4b69d5dcf7e58adfe980c6a2c0",
       "anchors": [
         {
           "text": "pub fn local_count",
@@ -5494,11 +5494,11 @@
     },
     "apps/hexface/src/main.rs": {
       "path": "apps/hexface/src/main.rs",
-      "sha256": "374baacbce50af8f25ff648de62c31c3e212934cde4196798fc3d1d4d425ffef",
+      "sha256": "3261f12b06c75841ba4b0d7bd17bfbe79befaac51c29d1fa78ffe78eeb1ba2b0",
       "anchors": [
         {
           "text": "hexface::hex_desktop::managed::dispatch",
-          "line": 61
+          "line": 63
         }
       ]
     },
@@ -5766,7 +5766,7 @@
     },
     "tools/build_hexface.py": {
       "path": "tools/build_hexface.py",
-      "sha256": "ad5721253484b7daee410416be3a673136557a5d1f2a3821bd7824e3d7def666",
+      "sha256": "612953f9705bcb2734ed9fcaefe2eb6e52a8a7b0842fd4a387e57ef40bd287c6",
       "anchors": [
         {
           "text": "def prepare_sdk_cache",
@@ -5870,8 +5870,8 @@
         }
       ]
     },
-    "hex-desktop/transfer_completion.rs": {
-      "path": "hex-desktop/transfer_completion.rs",
+    "hexface-thunar/desktop/transfer_completion.rs": {
+      "path": "hexface-thunar/desktop/transfer_completion.rs",
       "sha256": "dd60a6fecb8d2221da23c5884b97bab48f0c1d7bc5f80cf8c60dc0c8c0fd5a25",
       "anchors": [
         {
@@ -7930,35 +7930,35 @@
       ],
       "rust_refs": [
         {
-          "file": "hex-desktop/file_model.rs",
+          "file": "hexface-thunar/desktop/file_model.rs",
           "anchor": 0
         },
         {
-          "file": "hex-desktop/file_model.rs",
+          "file": "hexface-thunar/desktop/file_model.rs",
           "anchor": 1
         },
         {
-          "file": "hex-desktop/file_model.rs",
+          "file": "hexface-thunar/desktop/file_model.rs",
           "anchor": 2
         },
         {
-          "file": "hex-desktop/file_model.rs",
+          "file": "hexface-thunar/desktop/file_model.rs",
           "anchor": 3
         },
         {
-          "file": "hex-desktop/file_model.rs",
+          "file": "hexface-thunar/desktop/file_model.rs",
           "anchor": 4
         },
         {
-          "file": "hex-desktop/file_model.rs",
+          "file": "hexface-thunar/desktop/file_model.rs",
           "anchor": 5
         },
         {
-          "file": "hex-desktop/file_model.rs",
+          "file": "hexface-thunar/desktop/file_model.rs",
           "anchor": 6
         },
         {
-          "file": "hex-desktop/file_model.rs",
+          "file": "hexface-thunar/desktop/file_model.rs",
           "anchor": 7
         },
         {
@@ -8053,11 +8053,11 @@
           "anchor": 3
         },
         {
-          "file": "hex-desktop/file_model.rs",
+          "file": "hexface-thunar/desktop/file_model.rs",
           "anchor": 8
         },
         {
-          "file": "hex-desktop/file_model.rs",
+          "file": "hexface-thunar/desktop/file_model.rs",
           "anchor": 9
         },
         {
@@ -8171,11 +8171,11 @@
           "anchor": 6
         },
         {
-          "file": "hex-desktop/file_model.rs",
+          "file": "hexface-thunar/desktop/file_model.rs",
           "anchor": 10
         },
         {
-          "file": "hex-desktop/file_model.rs",
+          "file": "hexface-thunar/desktop/file_model.rs",
           "anchor": 11
         },
         {
@@ -8266,39 +8266,39 @@
       ],
       "rust_refs": [
         {
-          "file": "hex-desktop/thumbnails.rs",
+          "file": "hexface-thunar/desktop/thumbnails.rs",
           "anchor": 0
         },
         {
-          "file": "hex-desktop/thumbnails.rs",
+          "file": "hexface-thunar/desktop/thumbnails.rs",
           "anchor": 1
         },
         {
-          "file": "hex-desktop/thumbnails.rs",
+          "file": "hexface-thunar/desktop/thumbnails.rs",
           "anchor": 2
         },
         {
-          "file": "hex-desktop/thumbnails.rs",
+          "file": "hexface-thunar/desktop/thumbnails.rs",
           "anchor": 3
         },
         {
-          "file": "hex-desktop/thumbnails.rs",
+          "file": "hexface-thunar/desktop/thumbnails.rs",
           "anchor": 4
         },
         {
-          "file": "hex-desktop/thumbnails.rs",
+          "file": "hexface-thunar/desktop/thumbnails.rs",
           "anchor": 5
         },
         {
-          "file": "hex-desktop/thumbnails.rs",
+          "file": "hexface-thunar/desktop/thumbnails.rs",
           "anchor": 6
         },
         {
-          "file": "hex-desktop/file_model.rs",
+          "file": "hexface-thunar/desktop/file_model.rs",
           "anchor": 10
         },
         {
-          "file": "hex-desktop/file_model.rs",
+          "file": "hexface-thunar/desktop/file_model.rs",
           "anchor": 4
         }
       ],
@@ -9038,19 +9038,19 @@
           "anchor": 33
         },
         {
-          "file": "hex-desktop/file_actions.rs",
+          "file": "hexface-thunar/desktop/file_actions.rs",
           "anchor": 0
         },
         {
-          "file": "hex-desktop/file_actions.rs",
+          "file": "hexface-thunar/desktop/file_actions.rs",
           "anchor": 1
         },
         {
-          "file": "hex-desktop/file_actions.rs",
+          "file": "hexface-thunar/desktop/file_actions.rs",
           "anchor": 2
         },
         {
-          "file": "hex-desktop/file_actions.rs",
+          "file": "hexface-thunar/desktop/file_actions.rs",
           "anchor": 3
         }
       ],
@@ -9447,15 +9447,15 @@
           "anchor": 7
         },
         {
-          "file": "hex-desktop/drop_io.rs",
+          "file": "hexface-thunar/desktop/drop_io.rs",
           "anchor": 0
         },
         {
-          "file": "hex-desktop/drop_io.rs",
+          "file": "hexface-thunar/desktop/drop_io.rs",
           "anchor": 1
         },
         {
-          "file": "hex-desktop/drop_unix.rs",
+          "file": "hexface-thunar/desktop/drop_unix.rs",
           "anchor": 0
         }
       ],
@@ -9541,35 +9541,35 @@
       ],
       "rust_refs": [
         {
-          "file": "hex-desktop/drop_io.rs",
+          "file": "hexface-thunar/desktop/drop_io.rs",
           "anchor": 2
         },
         {
-          "file": "hex-desktop/drop_io.rs",
+          "file": "hexface-thunar/desktop/drop_io.rs",
           "anchor": 3
         },
         {
-          "file": "hex-desktop/drop_io.rs",
+          "file": "hexface-thunar/desktop/drop_io.rs",
           "anchor": 4
         },
         {
-          "file": "hex-desktop/drop_io.rs",
+          "file": "hexface-thunar/desktop/drop_io.rs",
           "anchor": 5
         },
         {
-          "file": "hex-desktop/drop_io.rs",
+          "file": "hexface-thunar/desktop/drop_io.rs",
           "anchor": 6
         },
         {
-          "file": "hex-desktop/drop_io.rs",
+          "file": "hexface-thunar/desktop/drop_io.rs",
           "anchor": 7
         },
         {
-          "file": "hex-desktop/drop_unix.rs",
+          "file": "hexface-thunar/desktop/drop_unix.rs",
           "anchor": 1
         },
         {
-          "file": "hex-desktop/drop_unix.rs",
+          "file": "hexface-thunar/desktop/drop_unix.rs",
           "anchor": 2
         },
         {
@@ -9662,31 +9662,31 @@
       ],
       "rust_refs": [
         {
-          "file": "hex-desktop/launcher.rs",
+          "file": "hexface-thunar/desktop/launcher.rs",
           "anchor": 0
         },
         {
-          "file": "hex-desktop/launcher.rs",
+          "file": "hexface-thunar/desktop/launcher.rs",
           "anchor": 1
         },
         {
-          "file": "hex-desktop/launcher.rs",
+          "file": "hexface-thunar/desktop/launcher.rs",
           "anchor": 2
         },
         {
-          "file": "hex-desktop/launcher.rs",
+          "file": "hexface-thunar/desktop/launcher.rs",
           "anchor": 3
         },
         {
-          "file": "hex-desktop/launcher.rs",
+          "file": "hexface-thunar/desktop/launcher.rs",
           "anchor": 4
         },
         {
-          "file": "hex-desktop/launcher.rs",
+          "file": "hexface-thunar/desktop/launcher.rs",
           "anchor": 5
         },
         {
-          "file": "hex-desktop/launcher.rs",
+          "file": "hexface-thunar/desktop/launcher.rs",
           "anchor": 6
         },
         {
@@ -9815,31 +9815,31 @@
       ],
       "rust_refs": [
         {
-          "file": "hex-desktop/file_actions.rs",
+          "file": "hexface-thunar/desktop/file_actions.rs",
           "anchor": 4
         },
         {
-          "file": "hex-desktop/file_actions.rs",
+          "file": "hexface-thunar/desktop/file_actions.rs",
           "anchor": 5
         },
         {
-          "file": "hex-desktop/file_actions.rs",
+          "file": "hexface-thunar/desktop/file_actions.rs",
           "anchor": 6
         },
         {
-          "file": "hex-desktop/file_actions.rs",
+          "file": "hexface-thunar/desktop/file_actions.rs",
           "anchor": 7
         },
         {
-          "file": "hex-desktop/file_actions.rs",
+          "file": "hexface-thunar/desktop/file_actions.rs",
           "anchor": 8
         },
         {
-          "file": "hex-desktop/file_actions_policy.rs",
+          "file": "hexface-thunar/desktop/file_actions_policy.rs",
           "anchor": 0
         },
         {
-          "file": "hex-desktop/file_actions_policy.rs",
+          "file": "hexface-thunar/desktop/file_actions_policy.rs",
           "anchor": 1
         },
         {
@@ -9931,27 +9931,27 @@
       ],
       "rust_refs": [
         {
-          "file": "hex-desktop/file_actions_policy.rs",
+          "file": "hexface-thunar/desktop/file_actions_policy.rs",
           "anchor": 2
         },
         {
-          "file": "hex-desktop/file_actions_policy.rs",
+          "file": "hexface-thunar/desktop/file_actions_policy.rs",
           "anchor": 3
         },
         {
-          "file": "hex-desktop/file_actions_policy.rs",
+          "file": "hexface-thunar/desktop/file_actions_policy.rs",
           "anchor": 1
         },
         {
-          "file": "hex-desktop/file_actions_policy.rs",
+          "file": "hexface-thunar/desktop/file_actions_policy.rs",
           "anchor": 4
         },
         {
-          "file": "hex-desktop/file_actions.rs",
+          "file": "hexface-thunar/desktop/file_actions.rs",
           "anchor": 5
         },
         {
-          "file": "hex-desktop/file_actions.rs",
+          "file": "hexface-thunar/desktop/file_actions.rs",
           "anchor": 9
         },
         {
@@ -10067,23 +10067,23 @@
           "anchor": 42
         },
         {
-          "file": "hex-desktop/file_actions.rs",
+          "file": "hexface-thunar/desktop/file_actions.rs",
           "anchor": 5
         },
         {
-          "file": "hex-desktop/file_actions.rs",
+          "file": "hexface-thunar/desktop/file_actions.rs",
           "anchor": 10
         },
         {
-          "file": "hex-desktop/file_actions.rs",
+          "file": "hexface-thunar/desktop/file_actions.rs",
           "anchor": 11
         },
         {
-          "file": "hex-desktop/file_actions_policy.rs",
+          "file": "hexface-thunar/desktop/file_actions_policy.rs",
           "anchor": 5
         },
         {
-          "file": "hex-desktop/file_actions_policy.rs",
+          "file": "hexface-thunar/desktop/file_actions_policy.rs",
           "anchor": 6
         }
       ],
@@ -10175,31 +10175,31 @@
       ],
       "rust_refs": [
         {
-          "file": "hex-desktop/creation.rs",
+          "file": "hexface-thunar/desktop/creation.rs",
           "anchor": 0
         },
         {
-          "file": "hex-desktop/creation.rs",
+          "file": "hexface-thunar/desktop/creation.rs",
           "anchor": 1
         },
         {
-          "file": "hex-desktop/creation.rs",
+          "file": "hexface-thunar/desktop/creation.rs",
           "anchor": 2
         },
         {
-          "file": "hex-desktop/creation.rs",
+          "file": "hexface-thunar/desktop/creation.rs",
           "anchor": 3
         },
         {
-          "file": "hex-desktop/creation.rs",
+          "file": "hexface-thunar/desktop/creation.rs",
           "anchor": 4
         },
         {
-          "file": "hex-desktop/creation.rs",
+          "file": "hexface-thunar/desktop/creation.rs",
           "anchor": 5
         },
         {
-          "file": "hex-desktop/creation.rs",
+          "file": "hexface-thunar/desktop/creation.rs",
           "anchor": 6
         },
         {
@@ -10297,19 +10297,19 @@
       ],
       "rust_refs": [
         {
-          "file": "hex-desktop/rename.rs",
+          "file": "hexface-thunar/desktop/rename.rs",
           "anchor": 0
         },
         {
-          "file": "hex-desktop/rename.rs",
+          "file": "hexface-thunar/desktop/rename.rs",
           "anchor": 1
         },
         {
-          "file": "hex-desktop/rename.rs",
+          "file": "hexface-thunar/desktop/rename.rs",
           "anchor": 2
         },
         {
-          "file": "hex-desktop/rename.rs",
+          "file": "hexface-thunar/desktop/rename.rs",
           "anchor": 3
         },
         {
@@ -10321,11 +10321,11 @@
           "anchor": 51
         },
         {
-          "file": "hex-desktop/file_actions_policy.rs",
+          "file": "hexface-thunar/desktop/file_actions_policy.rs",
           "anchor": 7
         },
         {
-          "file": "hex-desktop/file_actions_policy.rs",
+          "file": "hexface-thunar/desktop/file_actions_policy.rs",
           "anchor": 8
         }
       ],
@@ -10403,31 +10403,31 @@
       ],
       "rust_refs": [
         {
-          "file": "hex-desktop/clipboard.rs",
+          "file": "hexface-thunar/desktop/clipboard.rs",
           "anchor": 0
         },
         {
-          "file": "hex-desktop/clipboard.rs",
+          "file": "hexface-thunar/desktop/clipboard.rs",
           "anchor": 1
         },
         {
-          "file": "hex-desktop/clipboard.rs",
+          "file": "hexface-thunar/desktop/clipboard.rs",
           "anchor": 2
         },
         {
-          "file": "hex-desktop/clipboard.rs",
+          "file": "hexface-thunar/desktop/clipboard.rs",
           "anchor": 3
         },
         {
-          "file": "hex-desktop/clipboard.rs",
+          "file": "hexface-thunar/desktop/clipboard.rs",
           "anchor": 4
         },
         {
-          "file": "hex-desktop/clipboard.rs",
+          "file": "hexface-thunar/desktop/clipboard.rs",
           "anchor": 5
         },
         {
-          "file": "hex-desktop/clipboard.rs",
+          "file": "hexface-thunar/desktop/clipboard.rs",
           "anchor": 6
         },
         {
@@ -10517,23 +10517,23 @@
       ],
       "rust_refs": [
         {
-          "file": "hex-desktop/transfers.rs",
+          "file": "hexface-thunar/desktop/transfers.rs",
           "anchor": 0
         },
         {
-          "file": "hex-desktop/transfers.rs",
+          "file": "hexface-thunar/desktop/transfers.rs",
           "anchor": 1
         },
         {
-          "file": "hex-desktop/transfers.rs",
+          "file": "hexface-thunar/desktop/transfers.rs",
           "anchor": 2
         },
         {
-          "file": "hex-desktop/transfers.rs",
+          "file": "hexface-thunar/desktop/transfers.rs",
           "anchor": 3
         },
         {
-          "file": "hex-desktop/transfers.rs",
+          "file": "hexface-thunar/desktop/transfers.rs",
           "anchor": 4
         },
         {
@@ -10541,7 +10541,7 @@
           "anchor": 53
         },
         {
-          "file": "hex-desktop/drop_io.rs",
+          "file": "hexface-thunar/desktop/drop_io.rs",
           "anchor": 0
         },
         {
@@ -10630,7 +10630,7 @@
       ],
       "rust_refs": [
         {
-          "file": "hex-desktop/transfers.rs",
+          "file": "hexface-thunar/desktop/transfers.rs",
           "anchor": 5
         },
         {
@@ -10650,11 +10650,11 @@
           "anchor": 55
         },
         {
-          "file": "hex-desktop/file_actions.rs",
+          "file": "hexface-thunar/desktop/file_actions.rs",
           "anchor": 5
         },
         {
-          "file": "hex-desktop/file_actions_policy.rs",
+          "file": "hexface-thunar/desktop/file_actions_policy.rs",
           "anchor": 9
         }
       ],
@@ -10716,23 +10716,23 @@
       ],
       "rust_refs": [
         {
-          "file": "hex-desktop/special_places.rs",
+          "file": "hexface-thunar/desktop/special_places.rs",
           "anchor": 0
         },
         {
-          "file": "hex-desktop/special_places.rs",
+          "file": "hexface-thunar/desktop/special_places.rs",
           "anchor": 1
         },
         {
-          "file": "hex-desktop/special_places.rs",
+          "file": "hexface-thunar/desktop/special_places.rs",
           "anchor": 2
         },
         {
-          "file": "hex-desktop/special_places.rs",
+          "file": "hexface-thunar/desktop/special_places.rs",
           "anchor": 3
         },
         {
-          "file": "hex-desktop/special_places.rs",
+          "file": "hexface-thunar/desktop/special_places.rs",
           "anchor": 4
         },
         {
@@ -10752,7 +10752,7 @@
           "anchor": 57
         },
         {
-          "file": "hex-desktop/file_actions.rs",
+          "file": "hexface-thunar/desktop/file_actions.rs",
           "anchor": 12
         }
       ],
@@ -10862,11 +10862,11 @@
           "anchor": 6
         },
         {
-          "file": "hex-desktop/file_model.rs",
+          "file": "hexface-thunar/desktop/file_model.rs",
           "anchor": 12
         },
         {
-          "file": "hex-desktop/file_model.rs",
+          "file": "hexface-thunar/desktop/file_model.rs",
           "anchor": 8
         },
         {
@@ -11069,35 +11069,35 @@
       ],
       "rust_refs": [
         {
-          "file": "hex-desktop/special_places.rs",
+          "file": "hexface-thunar/desktop/special_places.rs",
           "anchor": 5
         },
         {
-          "file": "hex-desktop/special_places.rs",
+          "file": "hexface-thunar/desktop/special_places.rs",
           "anchor": 6
         },
         {
-          "file": "hex-desktop/special_places.rs",
+          "file": "hexface-thunar/desktop/special_places.rs",
           "anchor": 2
         },
         {
-          "file": "hex-desktop/special_places.rs",
+          "file": "hexface-thunar/desktop/special_places.rs",
           "anchor": 1
         },
         {
-          "file": "hex-desktop/special_places.rs",
+          "file": "hexface-thunar/desktop/special_places.rs",
           "anchor": 7
         },
         {
-          "file": "hex-desktop/file_model.rs",
+          "file": "hexface-thunar/desktop/file_model.rs",
           "anchor": 13
         },
         {
-          "file": "hex-desktop/file_model.rs",
+          "file": "hexface-thunar/desktop/file_model.rs",
           "anchor": 14
         },
         {
-          "file": "hex-desktop/file_actions.rs",
+          "file": "hexface-thunar/desktop/file_actions.rs",
           "anchor": 12
         }
       ],
@@ -11867,7 +11867,7 @@
           "anchor": 72
         },
         {
-          "file": "hex-desktop/creation.rs",
+          "file": "hexface-thunar/desktop/creation.rs",
           "anchor": 7
         },
         {
@@ -11960,15 +11960,15 @@
           "anchor": 76
         },
         {
-          "file": "hex-desktop/file_model.rs",
+          "file": "hexface-thunar/desktop/file_model.rs",
           "anchor": 15
         },
         {
-          "file": "hex-desktop/file_model.rs",
+          "file": "hexface-thunar/desktop/file_model.rs",
           "anchor": 16
         },
         {
-          "file": "hex-desktop/file_model.rs",
+          "file": "hexface-thunar/desktop/file_model.rs",
           "anchor": 17
         },
         {
@@ -12000,11 +12000,11 @@
           "anchor": 11
         },
         {
-          "file": "hex-desktop/thumbnails.rs",
+          "file": "hexface-thunar/desktop/thumbnails.rs",
           "anchor": 7
         },
         {
-          "file": "hex-desktop/thumbnails.rs",
+          "file": "hexface-thunar/desktop/thumbnails.rs",
           "anchor": 8
         },
         {
@@ -12542,11 +12542,11 @@
           "anchor": 19
         },
         {
-          "file": "hex-desktop/thumbnails.rs",
+          "file": "hexface-thunar/desktop/thumbnails.rs",
           "anchor": 9
         },
         {
-          "file": "hex-desktop/file_model.rs",
+          "file": "hexface-thunar/desktop/file_model.rs",
           "anchor": 18
         }
       ],
@@ -13277,7 +13277,7 @@
           "anchor": 0
         },
         {
-          "file": "hex-desktop/transfer_completion.rs",
+          "file": "hexface-thunar/desktop/transfer_completion.rs",
           "anchor": 0
         },
         {

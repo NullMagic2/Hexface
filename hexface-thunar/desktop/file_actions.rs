@@ -15,9 +15,8 @@ use std::{
 };
 #[path = "file_actions_policy.rs"]
 pub mod policy;
+pub use hexface_thunar::protocol::{PATH, SERVICE};
 pub use policy::{Classification, Operation, WireCall};
-pub const SERVICE: &str = "org.xfce.FileManager";
-pub const PATH: &str = "/org/xfce/FileManager";
 const WAIT: Duration = Duration::from_millis(750);
 fn bad(e: impl ToString) -> io::Error {
     io::Error::other(e.to_string())

@@ -1,4 +1,4 @@
-//! Local folder snapshots and transactional navigation for hexface-Thunar.
+//! Local folder snapshots and transactional navigation for hexface-thunar.
 //! Paths retain their OS encoding. Display labels never become filesystem targets.
 use std::sync::atomic::{AtomicBool, Ordering};
 fn check_running(stop: &AtomicBool) -> io::Result<()> {
@@ -8,6 +8,7 @@ fn check_running(stop: &AtomicBool) -> io::Result<()> {
     Ok(())
 }
 pub mod navigation;
+pub mod protocol;
 pub mod view;
 pub mod workspace;
 use hextk::file_chooser::FileLocation;

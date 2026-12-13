@@ -401,18 +401,18 @@ pub fn wire(
         ),
         Destination::Trash => {
             return Ok((
-                "org.xfce.FileManager",
-                "/org/xfce/FileManager",
-                "org.xfce.Trash",
+                hexface_thunar::protocol::SERVICE,
+                hexface_thunar::protocol::PATH,
+                hexface_thunar::protocol::TRASH,
                 "MoveToTrash",
                 vec![sources(), screen, startup],
             ));
         }
     };
     Ok((
-        "org.xfce.FileManager",
-        "/org/xfce/FileManager",
-        "org.xfce.FileManager",
+        hexface_thunar::protocol::SERVICE,
+        hexface_thunar::protocol::PATH,
+        hexface_thunar::protocol::SERVICE,
         method,
         body,
     ))

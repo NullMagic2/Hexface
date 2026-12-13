@@ -329,7 +329,7 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "e177516e77c0cc0c3fb9d04b687875f14ea491e6e692def147e109eb9cd2458e",
+      "sha256": "3b54b4dea38c7ca70133e5343dcedc46b8932ace0b788a8ebc9aa3fc77c695be",
       "anchors": [
         {
           "text": "role = \"applications\";",
@@ -1022,11 +1022,11 @@
     },
     "apps/hexface/src/main.rs": {
       "path": "apps/hexface/src/main.rs",
-      "sha256": "374baacbce50af8f25ff648de62c31c3e212934cde4196798fc3d1d4d425ffef",
+      "sha256": "3261f12b06c75841ba4b0d7bd17bfbe79befaac51c29d1fa78ffe78eeb1ba2b0",
       "anchors": [
         {
           "text": "Some(\"hex-appfinder\" | \"xfce4-appfinder\" | \"xfrun4\")",
-          "line": 53
+          "line": 55
         }
       ]
     },

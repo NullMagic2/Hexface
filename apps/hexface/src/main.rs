@@ -18,7 +18,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Keep OS strings intact until the file manager has parsed local paths.
     match alias.as_deref() {
         Some("hextk-display-scaling") => return scaling::main(),
-        Some("hexface-thunar") => return desktop::thunar::command(std::env::args_os().skip(1)),
+        Some("hexface-thunar") => {
+            return desktop::thunar::command(std::env::args_os().skip(1));
+        }
         Some("hex-desktop") => return hexface::hex_desktop::command(std::env::args().skip(1)),
         Some("hex-desktop-settings") => {
             return hexface::hex_desktop::preferences_ui::command(std::env::args().skip(1));
@@ -31,8 +33,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .skip(1)
         .map(|arg| arg.into_string().map_err(|_| "Arguments must be UTF-8"))
         .collect::<Result<Vec<_>, _>>()?;
-    if session_arguments.as_slice() == ["--show-trash"] {
-        return desktop::thunar::show_trash();
+    if let Some(result) = desktop::thunar::desktop_entry(&session_arguments) {
+        return result;
     }
     if alias.as_deref() == Some("hexface-notifications") {
         return desktop::notification_service::command(session_arguments);

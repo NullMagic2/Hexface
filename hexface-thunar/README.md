@@ -1,4 +1,4 @@
-# hexface-Thunar
+# hexface-thunar
 
 Browse, preview and manage local files in a native HexTk window on X11 or
 Wayland. Connect to network folders and choose what happens when you plug in
@@ -19,6 +19,18 @@ Select a folder to enter it or a file
 to see its name and size. Back, Forward and Up restore selection where possible.
 Previous and Next move through pages sized to the window. Hidden toggles
 dotfiles and backup names. Reload reads a fresh snapshot immediately.
+
+## Package boundaries
+
+The package contains the browser, jobs, Trash, device and network services under
+`src/`. The native views in `ui/` and the desktop clients in `desktop/` compile
+with the Hexface host to share its window runtime and desktop icon types.
+The host registers the command target in `apps/hexface/Cargo.toml`.
+The desktop shortcuts and `hexface-thunar` share one launch path. Use `--show-trash` to open the recovery view. Existing
+settings, session data and opt-in D-Bus names stay compatible.
+
+M01–M10 record the initial file operations. M11–M18 cover the remaining
+Thunar window and interaction work against the downloaded 4.20.7 source.
 
 ## Navigation and views
 
@@ -47,7 +59,7 @@ The JSON listing uses escaped URIs to preserve raw names. Display text alone
 may be ambiguous. The browser follows directory links to their physical paths,
 keeps up to 100 history entries and limits each snapshot to 100,000 visible
 entries. See the
-[U07 milestone report](../reports/hexface-Thunar-milestones.html).
+[U07 milestone report](../reports/hexface-thunar-milestones.html).
 
 ## Volumes and network folders
 
@@ -254,9 +266,9 @@ for X11 worker queue errors. No physical drive is mounted or powered off.
 
 ```sh
 cargo test --offline --locked -p hexface-thunar
-python3 -B hexface-Thunar/test_browser.py target/debug
-/usr/bin/python3 -B hexface-Thunar/test_services.py target/debug
-/usr/bin/python3 -B hexface-Thunar/test_storage.py target/debug
+python3 -B hexface-thunar/test_browser.py target/debug
+/usr/bin/python3 -B hexface-thunar/test_services.py target/debug
+/usr/bin/python3 -B hexface-thunar/test_storage.py target/debug
 ```
 
 To test cross-filesystem moves, undo and cancellation, supply a writable second
@@ -278,5 +290,5 @@ For Wayland, use the private Sway fixture. Set SWAY and SWAY_LIB to the
 compositor binary and its library directory.
 
 ```sh
-python3 -B tools/run_wayland_fixture.py --sway "$SWAY" --library-dir "$SWAY_LIB" -- /usr/bin/python3 -B hexface-Thunar/test_browser.py target/debug --wayland
+python3 -B tools/run_wayland_fixture.py --sway "$SWAY" --library-dir "$SWAY_LIB" -- /usr/bin/python3 -B hexface-thunar/test_browser.py target/debug --wayland
 ```

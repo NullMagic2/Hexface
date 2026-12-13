@@ -4,7 +4,7 @@ version = "0.5.0"
 edition = "2024"
 rust-version = "1.85"
 license = "GPL-2.0-or-later"
-description = "Local file browsing model for the Hexface desktop"
+description = "Hexface file manager, desktop file actions and removable media services"
 publish = false
 exclude = ["upstream/"]
 

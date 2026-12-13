@@ -3,7 +3,7 @@
   "review_date": "2026-12-13",
   "hextk_version": "0.5.0",
   "hextk_git_head": "88cb20b4e681acba2504e4c7022d7960468b95c7",
-  "scope": "U01–U07 are implemented within their recorded scopes. U08 tracks platform work and additional plugins separately.",
+  "scope": "U01–U06 cover the first six components. U07 includes file operations and the remaining Thunar interface work. U08 tracks platforms and plugins.",
   "baseline": [
     {
       "id": "panel",
@@ -117,7 +117,7 @@
       "id": "thunar",
       "version": "4.20.7",
       "directory": "thunar-4.20.7",
-      "root": "hexface-Thunar/upstream/thunar-4.20.7",
+      "root": "hexface-thunar/upstream/thunar-4.20.7",
       "archive": "reference/downloads/thunar-4.20.7.tar.bz2",
       "archive_sha256": "e0dfbb732c3d7c9174d1c0216dd6177f1d4e9297e623dbced32efd3f3e8682e5",
       "url": "https://archive.xfce.org/src/xfce/thunar/4.20/thunar-4.20.7.tar.bz2"
@@ -126,7 +126,7 @@
       "id": "thunar-volman",
       "version": "4.20.0",
       "directory": "thunar-volman-4.20.0",
-      "root": "hexface-Thunar/upstream/thunar-volman-4.20.0",
+      "root": "hexface-thunar/upstream/thunar-volman-4.20.0",
       "archive": "reference/downloads/thunar-volman-4.20.0.tar.bz2",
       "archive_sha256": "b0dad852959b515b8fbfd1ed552e362340347d26d5246e7f1b973027131eb1da",
       "url": "https://archive.xfce.org/src/xfce/thunar-volman/4.20/thunar-volman-4.20.0.tar.bz2"
@@ -1904,7 +1904,7 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "e177516e77c0cc0c3fb9d04b687875f14ea491e6e692def147e109eb9cd2458e",
+      "sha256": "3b54b4dea38c7ca70133e5343dcedc46b8932ace0b788a8ebc9aa3fc77c695be",
       "anchors": [
         {
           "text": "if app.restart.get()",
@@ -2124,7 +2124,7 @@
     },
     "apps/hexface/Cargo.toml": {
       "path": "apps/hexface/Cargo.toml",
-      "sha256": "317198a390ce9e2830522c4c3c66bbaa5b204fac061cdbbf99681923426ecddd",
+      "sha256": "3924368435fb924b4999f612665ff53d1b6fec662199df41496a23b1737b5b6c",
       "anchors": [
         {
           "text": "hextk = { package = \"hex-toolkit\", version = \"=0.5.0\" }",
@@ -2148,7 +2148,7 @@
     },
     "tools/build_hexface.py": {
       "path": "tools/build_hexface.py",
-      "sha256": "ad5721253484b7daee410416be3a673136557a5d1f2a3821bd7824e3d7def666",
+      "sha256": "612953f9705bcb2734ed9fcaefe2eb6e52a8a7b0842fd4a387e57ef40bd287c6",
       "anchors": [
         {
           "text": "def metadata():",
@@ -7370,7 +7370,7 @@
     },
     "reports/hexface-session-milestones.json": {
       "path": "reports/hexface-session-milestones.json",
-      "sha256": "d6afdc14c31049d364b6d46e4d1d23426f4f79e171fab995da570a2e9dd92e97",
+      "sha256": "821b74461eccbed16cc393f669022ac1e5a979d5965c3673bb76715fbc0ebdf4",
       "anchors": [
         {
           "text": "\"id\": \"SM01\"",
@@ -7940,7 +7940,7 @@
     },
     "reports/hex-desktop-milestones.json": {
       "path": "reports/hex-desktop-milestones.json",
-      "sha256": "cdf864902657904749b7c15f510892bfc72fdd7c4dd2c6fd14d5b9466edaa9ca",
+      "sha256": "56b7d041ce70d34b00ed5f363d143bf0f2a798779cf104bcf1c9c6ead34e7f82",
       "anchors": [
         {
           "text": "\"scope\":",
@@ -7960,7 +7960,7 @@
     },
     "Cargo.toml": {
       "path": "Cargo.toml",
-      "sha256": "86941da4a27792f7db977e7c07920c97ce7bfae7f869a3b825609a98e21c98b6",
+      "sha256": "ae0215184bb2c40ba66ee758046de6ca58c6f8635abbd20938b621bdd8e62015",
       "anchors": [
         {
           "text": "[profile.dev.package.\"*\"]",
@@ -8063,7 +8063,7 @@
     },
     "reports/hex-appfinder-milestones.json": {
       "path": "reports/hex-appfinder-milestones.json",
-      "sha256": "9d2c29ef5d1e0c3fd8051b8123da1b3dc28bc5d0b738c43b46053c6ab9aadfb8",
+      "sha256": "07504b52ae4231d8e255714831489171dd33bd90a690be9af6ad8c7d509fcd39",
       "anchors": [
         {
           "text": "\"desktop_name\": \"hex-appfinder\",",
@@ -8334,7 +8334,7 @@
     },
     "reports/hexface-notifications-milestones.json": {
       "path": "reports/hexface-notifications-milestones.json",
-      "sha256": "b4784fa7a96b66cd88c7cdc683ca8ab231aa6020e9c7aae1fb721805814f6411",
+      "sha256": "fb520bc5a4d6ccea2077a34e87668be3a2b52b3f1efd5b50c07fc92cb3be1c01",
       "anchors": [
         {
           "text": "\"desktop_name\": \"hexface-notifications\",",
@@ -9584,22 +9584,22 @@
         }
       ]
     },
-    "hexface-Thunar/src/lib.rs": {
-      "path": "hexface-Thunar/src/lib.rs",
-      "sha256": "0cedadb10c0f1f9f18e9154c62358d722ad05735dc48232b102a07e8cae8f729",
+    "hexface-thunar/src/lib.rs": {
+      "path": "hexface-thunar/src/lib.rs",
+      "sha256": "415386cddbec635e41e6def53d3115c28d8812dba3c978f486d2acf923549eb1",
       "anchors": [
         {
-          "line": 26,
+          "line": 27,
           "text": "pub fn local_path(cwd: &Path, arg: &OsStr) -> io::Result<PathBuf> {"
         },
         {
-          "line": 241,
+          "line": 242,
           "text": "pub fn navigate(&mut self, action: Action) -> io::Result<()> {"
         }
       ]
     },
-    "hexface-Thunar/tests/browsing.rs": {
-      "path": "hexface-Thunar/tests/browsing.rs",
+    "hexface-thunar/tests/browsing.rs": {
+      "path": "hexface-thunar/tests/browsing.rs",
       "sha256": "96832dc393438c77a842062ad9075648c8735d71dee6ed4779aef26743bf35ba",
       "anchors": [
         {
@@ -9608,8 +9608,8 @@
         }
       ]
     },
-    "hexface-Thunar/test_browser.py": {
-      "path": "hexface-Thunar/test_browser.py",
+    "hexface-thunar/test_browser.py": {
+      "path": "hexface-thunar/test_browser.py",
       "sha256": "5371e5893e99da25e716c4de4d82958622b2763c95d441d64021b61df5589e7a",
       "anchors": [
         {
@@ -9622,8 +9622,8 @@
         }
       ]
     },
-    "hexface-Thunar/upstream/thunar-4.20.7/thunar/thunar-application.c": {
-      "path": "hexface-Thunar/upstream/thunar-4.20.7/thunar/thunar-application.c",
+    "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-application.c": {
+      "path": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-application.c",
       "sha256": "04b3d9bea2e4fb98a991ec7b3f59288a4e2b2e70986922b7e89b7b9932e80350",
       "anchors": [
         {
@@ -9635,8 +9635,8 @@
       "relative_path": "thunar/thunar-application.c",
       "url": "https://archive.xfce.org/src/xfce/thunar/4.20/thunar-4.20.7.tar.bz2"
     },
-    "hexface-Thunar/upstream/thunar-4.20.7/thunar/thunar-io-jobs.c": {
-      "path": "hexface-Thunar/upstream/thunar-4.20.7/thunar/thunar-io-jobs.c",
+    "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-io-jobs.c": {
+      "path": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-io-jobs.c",
       "sha256": "05cb9eb6ac3499aa733eb28bf3130e82b59a1d7e81441c012f93a189c912e9bc",
       "anchors": [
         {
@@ -9648,8 +9648,8 @@
       "relative_path": "thunar/thunar-io-jobs.c",
       "url": "https://archive.xfce.org/src/xfce/thunar/4.20/thunar-4.20.7.tar.bz2"
     },
-    "hexface-Thunar/upstream/thunar-volman-4.20.0/thunar-volman/tvm-device.c": {
-      "path": "hexface-Thunar/upstream/thunar-volman-4.20.0/thunar-volman/tvm-device.c",
+    "hexface-thunar/upstream/thunar-volman-4.20.0/thunar-volman/tvm-device.c": {
+      "path": "hexface-thunar/upstream/thunar-volman-4.20.0/thunar-volman/tvm-device.c",
       "sha256": "cfa56f7970b75c8c56faba12840692ea7c82f6f2625e5713b48c04e9cb3855df",
       "anchors": [
         {
@@ -9661,8 +9661,8 @@
       "relative_path": "thunar-volman/tvm-device.c",
       "url": "https://archive.xfce.org/src/xfce/thunar-volman/4.20/thunar-volman-4.20.0.tar.bz2"
     },
-    "hexface-Thunar/ui/x11.rs": {
-      "path": "hexface-Thunar/ui/x11.rs",
+    "hexface-thunar/ui/x11.rs": {
+      "path": "hexface-thunar/ui/x11.rs",
       "sha256": "75ed58603cb785ce7edeb801346ec2ed9e785e9d3d7ebe6498f59b854ef5659a",
       "anchors": [
         {
@@ -9671,18 +9671,22 @@
         }
       ]
     },
-    "hexface-Thunar/ui/mod.rs": {
-      "path": "hexface-Thunar/ui/mod.rs",
-      "sha256": "a7fa06f97e305198c403f229b94c19a5d98424825928ee46e0168857be7d2918",
+    "hexface-thunar/ui/mod.rs": {
+      "path": "hexface-thunar/ui/mod.rs",
+      "sha256": "b22dd3ef686675226f6f2dc0a21f07f8eeaca43db370f2d3e39ebf7a4869db24",
       "anchors": [
         {
-          "line": 27,
+          "line": 45,
           "text": "pub fn command(args: impl Iterator<Item = OsString>) -> Result<()> {"
+        },
+        {
+          "line": 30,
+          "text": "pub fn desktop_entry(args: &[String]) -> Option<Result<()>> {"
         }
       ]
     },
-    "hexface-Thunar/ui/wayland.rs": {
-      "path": "hexface-Thunar/ui/wayland.rs",
+    "hexface-thunar/ui/wayland.rs": {
+      "path": "hexface-thunar/ui/wayland.rs",
       "sha256": "a5acd23c0a36917109028a79c8951befac9a994465a99c201ad00c94fe7a1355",
       "anchors": [
         {
@@ -9691,8 +9695,8 @@
         }
       ]
     },
-    "hexface-Thunar/src/workspace.rs": {
-      "path": "hexface-Thunar/src/workspace.rs",
+    "hexface-thunar/src/workspace.rs": {
+      "path": "hexface-thunar/src/workspace.rs",
       "sha256": "79fdd7f502c60c3aea2ca58e48b453ec06b05ed81615148f33717a2a30ed7c66",
       "anchors": [
         {
@@ -9701,8 +9705,8 @@
         }
       ]
     },
-    "hexface-Thunar/src/view.rs": {
-      "path": "hexface-Thunar/src/view.rs",
+    "hexface-thunar/src/view.rs": {
+      "path": "hexface-thunar/src/view.rs",
       "sha256": "7a6e5889f1b11d9f5c633b0efb7abf8372981ea8c0e20ba392aee6a461853b39",
       "anchors": [
         {
@@ -9711,8 +9715,8 @@
         }
       ]
     },
-    "hexface-Thunar/src/navigation.rs": {
-      "path": "hexface-Thunar/src/navigation.rs",
+    "hexface-thunar/src/navigation.rs": {
+      "path": "hexface-thunar/src/navigation.rs",
       "sha256": "911bfa8298535ab46efe95ca70e13e3c0fa6fdb855628fa0baeda107ec33bb84",
       "anchors": [
         {
@@ -9721,8 +9725,8 @@
         }
       ]
     },
-    "hexface-Thunar/ui/scene.rs": {
-      "path": "hexface-Thunar/ui/scene.rs",
+    "hexface-thunar/ui/scene.rs": {
+      "path": "hexface-thunar/ui/scene.rs",
       "sha256": "7ffcd81db7f54d8d801b7dd81f24c55880e555fb2d200e4e486130714ee52a17",
       "anchors": [
         {
@@ -9731,8 +9735,8 @@
         }
       ]
     },
-    "hexface-Thunar/tests/workspace.rs": {
-      "path": "hexface-Thunar/tests/workspace.rs",
+    "hexface-thunar/tests/workspace.rs": {
+      "path": "hexface-thunar/tests/workspace.rs",
       "sha256": "8fd181cab8b27d025429edbbea31c9fe14e21c2e4fe60e2d083f0d72236452ee",
       "anchors": [
         {
@@ -9745,8 +9749,8 @@
         }
       ]
     },
-    "hexface-Thunar/src/activation.rs": {
-      "path": "hexface-Thunar/src/activation.rs",
+    "hexface-thunar/src/activation.rs": {
+      "path": "hexface-thunar/src/activation.rs",
       "sha256": "e7a3d24d2898035c732a78dddf5e9298c167ad6ed2421c12ae29aadaef2a9dcd",
       "anchors": [
         {
@@ -9755,8 +9759,8 @@
         }
       ]
     },
-    "hexface-Thunar/src/preview.rs": {
-      "path": "hexface-Thunar/src/preview.rs",
+    "hexface-thunar/src/preview.rs": {
+      "path": "hexface-thunar/src/preview.rs",
       "sha256": "7a987beacf056698afa02805dbc3a5c403bd26e9cecd201a98ebde8260b029e6",
       "anchors": [
         {
@@ -9765,8 +9769,8 @@
         }
       ]
     },
-    "hexface-Thunar/src/jobs.rs": {
-      "path": "hexface-Thunar/src/jobs.rs",
+    "hexface-thunar/src/jobs.rs": {
+      "path": "hexface-thunar/src/jobs.rs",
       "sha256": "1203c80db798bd24d87b1f581e91a815a8761c9cf8c6ea8e020c8af43de74711",
       "anchors": [
         {
@@ -9783,8 +9787,8 @@
         }
       ]
     },
-    "hexface-Thunar/ui/files.rs": {
-      "path": "hexface-Thunar/ui/files.rs",
+    "hexface-thunar/ui/files.rs": {
+      "path": "hexface-thunar/ui/files.rs",
       "sha256": "734fb31b7385a808bac3404029d28569fabf94597d078e29efa5ebaf81cb146e",
       "anchors": [
         {
@@ -9793,8 +9797,8 @@
         }
       ]
     },
-    "hexface-Thunar/tests/files.rs": {
-      "path": "hexface-Thunar/tests/files.rs",
+    "hexface-thunar/tests/files.rs": {
+      "path": "hexface-thunar/tests/files.rs",
       "sha256": "51feace8e98512c75229f10dc299413847661d4a8d214e9cd52df67cfb0d6dd2",
       "anchors": [
         {
@@ -9823,8 +9827,8 @@
         }
       ]
     },
-    "hexface-Thunar/src/exchange.rs": {
-      "path": "hexface-Thunar/src/exchange.rs",
+    "hexface-thunar/src/exchange.rs": {
+      "path": "hexface-thunar/src/exchange.rs",
       "sha256": "3ffcd5daa9cd33297f19769db749c3e4f8615f37918c75bbd5099f6be6049e42",
       "anchors": [
         {
@@ -9833,8 +9837,8 @@
         }
       ]
     },
-    "hexface-Thunar/ui/drag.rs": {
-      "path": "hexface-Thunar/ui/drag.rs",
+    "hexface-thunar/ui/drag.rs": {
+      "path": "hexface-thunar/ui/drag.rs",
       "sha256": "5f0902940a0b4b0f140d4e553dd72ff21e6653bb9b6db93d38a8ae0c6a6b8573",
       "anchors": [
         {
@@ -9843,8 +9847,8 @@
         }
       ]
     },
-    "hexface-Thunar/src/trash.rs": {
-      "path": "hexface-Thunar/src/trash.rs",
+    "hexface-thunar/src/trash.rs": {
+      "path": "hexface-thunar/src/trash.rs",
       "sha256": "d62cda48c173ee57c832d48b33205ddb7fda7b50478ac6d089ecd0e394337c68",
       "anchors": [
         {
@@ -9857,18 +9861,18 @@
         }
       ]
     },
-    "hexface-Thunar/src/service.rs": {
-      "path": "hexface-Thunar/src/service.rs",
-      "sha256": "6c86804cdb02ffa0893892fefc44dd45c647062a18216f1ac0989588d4c092b4",
+    "hexface-thunar/src/service.rs": {
+      "path": "hexface-thunar/src/service.rs",
+      "sha256": "a09e348af45ab7ee57076f2b4a5338888ff61eb4b0428037abfec29a7fca4c0d",
       "anchors": [
         {
-          "line": 362,
+          "line": 357,
           "text": "pub fn start(o: &Options, r: &Request, home: PathBuf) -> Result<Start> {"
         }
       ]
     },
-    "hexface-Thunar/src/integration.rs": {
-      "path": "hexface-Thunar/src/integration.rs",
+    "hexface-thunar/src/integration.rs": {
+      "path": "hexface-thunar/src/integration.rs",
       "sha256": "c898d098d6ab355adcef6b35794dbdbc0be30d0cfd8516e965d311c47df36fe2",
       "anchors": [
         {
@@ -9877,8 +9881,8 @@
         }
       ]
     },
-    "hexface-Thunar/ui/preferences.rs": {
-      "path": "hexface-Thunar/ui/preferences.rs",
+    "hexface-thunar/ui/preferences.rs": {
+      "path": "hexface-thunar/ui/preferences.rs",
       "sha256": "67fb98cb8f86a04a72f3103e5d17ea12a13eb47eae900c906627204544786af2",
       "anchors": [
         {
@@ -9887,8 +9891,8 @@
         }
       ]
     },
-    "hexface-Thunar/src/bulk.rs": {
-      "path": "hexface-Thunar/src/bulk.rs",
+    "hexface-thunar/src/bulk.rs": {
+      "path": "hexface-thunar/src/bulk.rs",
       "sha256": "74b36e2331c822c2aa0b471742788d2ddb2db4edbc25bda9fedb9fe9f401bfe3",
       "anchors": [
         {
@@ -9897,8 +9901,8 @@
         }
       ]
     },
-    "hexface-Thunar/src/extensions.rs": {
-      "path": "hexface-Thunar/src/extensions.rs",
+    "hexface-thunar/src/extensions.rs": {
+      "path": "hexface-thunar/src/extensions.rs",
       "sha256": "fdde9e27bf618b164ae22755f69ed4e820f41e6d847e3bd1000ab0a41909908d",
       "anchors": [
         {
@@ -9907,8 +9911,8 @@
         }
       ]
     },
-    "hexface-Thunar/ui/extra.rs": {
-      "path": "hexface-Thunar/ui/extra.rs",
+    "hexface-thunar/ui/extra.rs": {
+      "path": "hexface-thunar/ui/extra.rs",
       "sha256": "252cf7a70f37476e005c906e649a8ef49cef7c35b60a4f3e6b11181570c6c7b8",
       "anchors": [
         {
@@ -9917,8 +9921,8 @@
         }
       ]
     },
-    "hexface-Thunar/tests/integration.rs": {
-      "path": "hexface-Thunar/tests/integration.rs",
+    "hexface-thunar/tests/integration.rs": {
+      "path": "hexface-thunar/tests/integration.rs",
       "sha256": "367de822d312987910183f36cb13f06b36fa38f3bf10b431755113fbd3167bb6",
       "anchors": [
         {
@@ -9931,8 +9935,8 @@
         }
       ]
     },
-    "hexface-Thunar/test_services.py": {
-      "path": "hexface-Thunar/test_services.py",
+    "hexface-thunar/test_services.py": {
+      "path": "hexface-thunar/test_services.py",
       "sha256": "b5064fa06681f5fde5433ca9d887a5d18ee7893421a49af55c97efda78eb21b4",
       "anchors": [
         {
@@ -9941,8 +9945,8 @@
         }
       ]
     },
-    "hexface-Thunar/src/volumes.rs": {
-      "path": "hexface-Thunar/src/volumes.rs",
+    "hexface-thunar/src/volumes.rs": {
+      "path": "hexface-thunar/src/volumes.rs",
       "sha256": "72ae120da6140a7f34a2f1b7ba1a515890ff5949ea158b9139c8c773423c8722",
       "anchors": [
         {
@@ -9951,8 +9955,8 @@
         }
       ]
     },
-    "hexface-Thunar/src/udisks.rs": {
-      "path": "hexface-Thunar/src/udisks.rs",
+    "hexface-thunar/src/udisks.rs": {
+      "path": "hexface-thunar/src/udisks.rs",
       "sha256": "2e97b2c88c20f3d2a76ffd7dc9a03da7f0eac1dbccb67b98a91b986e8ab90183",
       "anchors": [
         {
@@ -9965,8 +9969,8 @@
         }
       ]
     },
-    "hexface-Thunar/src/remote.rs": {
-      "path": "hexface-Thunar/src/remote.rs",
+    "hexface-thunar/src/remote.rs": {
+      "path": "hexface-thunar/src/remote.rs",
       "sha256": "bafeb4396719aaf54480976bbb8da91b6fd7aa45b2ccf78168e9f6a6b9298f6c",
       "anchors": [
         {
@@ -9983,8 +9987,8 @@
         }
       ]
     },
-    "hexface-Thunar/src/media.rs": {
-      "path": "hexface-Thunar/src/media.rs",
+    "hexface-thunar/src/media.rs": {
+      "path": "hexface-thunar/src/media.rs",
       "sha256": "5e5769907b734d30e21bce49aaa5db4df96a672c0b40eb349130d8c0ef6f2663",
       "anchors": [
         {
@@ -9997,8 +10001,8 @@
         }
       ]
     },
-    "hexface-Thunar/ui/storage.rs": {
-      "path": "hexface-Thunar/ui/storage.rs",
+    "hexface-thunar/ui/storage.rs": {
+      "path": "hexface-thunar/ui/storage.rs",
       "sha256": "4b273f488b841747914d9307a9e15f885f3ddfb18969e4719daeb20517eafd3e",
       "anchors": [
         {
@@ -10007,8 +10011,8 @@
         }
       ]
     },
-    "hexface-Thunar/tests/storage.rs": {
-      "path": "hexface-Thunar/tests/storage.rs",
+    "hexface-thunar/tests/storage.rs": {
+      "path": "hexface-thunar/tests/storage.rs",
       "sha256": "4460902f9ed577e1ab0c18d5422ce00a2b32062e00fa71707135e810e3b2f324",
       "anchors": [
         {
@@ -10037,8 +10041,8 @@
         }
       ]
     },
-    "hexface-Thunar/test_storage.py": {
-      "path": "hexface-Thunar/test_storage.py",
+    "hexface-thunar/test_storage.py": {
+      "path": "hexface-thunar/test_storage.py",
       "sha256": "cbe4656c7532e7bbad7cae44cc7abeef3b8a8cf8b5385822de85c48339af0549",
       "anchors": [
         {
@@ -10059,8 +10063,8 @@
         }
       ]
     },
-    "hexface-Thunar/ui/network.rs": {
-      "path": "hexface-Thunar/ui/network.rs",
+    "hexface-thunar/ui/network.rs": {
+      "path": "hexface-thunar/ui/network.rs",
       "sha256": "b5fa1f0cff8f61745bb7974b5e5a3549c3d921ae317828863386c15218f17221",
       "anchors": [
         {
@@ -10219,6 +10223,26 @@
         {
           "line": 42,
           "text": "def main():"
+        }
+      ]
+    },
+    "hexface-thunar/src/protocol.rs": {
+      "path": "hexface-thunar/src/protocol.rs",
+      "sha256": "f2efab996defe5916cb1dc97570c395e5e71853732afdf4039c42bed48439125",
+      "anchors": [
+        {
+          "line": 2,
+          "text": "pub const SERVICE: &str = \"org.xfce.FileManager\";"
+        }
+      ]
+    },
+    "hexface-thunar/desktop/shortcuts.rs": {
+      "path": "hexface-thunar/desktop/shortcuts.rs",
+      "sha256": "49253dc7ba3a3aee6010f8d444b4ec65d1a3684f82dc03d2d39414210c86ad93",
+      "anchors": [
+        {
+          "line": 24,
+          "text": "pub fn open(self) -> io::Result<()> {"
         }
       ]
     }
@@ -19727,273 +19751,285 @@
     {
       "id": "U07",
       "area": "Components requiring source discovery",
-      "behavior": "hexface-Thunar file manager and volume services",
+      "behavior": "hexface-thunar file manager and volume services",
       "source_refs": [
         {
-          "file": "hexface-Thunar/upstream/thunar-4.20.7/thunar/thunar-application.c",
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-application.c",
           "anchor": 0
         },
         {
-          "file": "hexface-Thunar/upstream/thunar-4.20.7/thunar/thunar-io-jobs.c",
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-io-jobs.c",
           "anchor": 0
         },
         {
-          "file": "hexface-Thunar/upstream/thunar-volman-4.20.0/thunar-volman/tvm-device.c",
+          "file": "hexface-thunar/upstream/thunar-volman-4.20.0/thunar-volman/tvm-device.c",
           "anchor": 0
         }
       ],
       "trigger": "Browse files or connect removable media",
-      "expected": "Manage locations, file operations, trash, permissions and removable devices on X11 and Wayland.",
+      "expected": "Manage files and removable devices with Thunar-style navigation, views, menus and dialogs on X11 and Wayland.",
       "edge_cases": "Eligible drives mount without opening a window. Manual mounts can request authorization. Software always requires approval.",
-      "status": "existing",
+      "status": "partial",
       "priority": "P1",
-      "rust_plan": "M01–M10 cover local and network files, Trash and device handling. The Rust port has a custom HexTk interface. The score excludes visual parity with Xfce Thunar.",
+      "rust_plan": "Use the shared hexface-thunar package. Start M11 with the menu bar and navigation toolbar. Continue through views, dialogs and desktop integration.",
       "rust_refs": [
         {
-          "file": "hexface-Thunar/src/lib.rs",
+          "file": "hexface-thunar/src/lib.rs",
           "anchor": 0
         },
         {
-          "file": "hexface-Thunar/ui/x11.rs",
+          "file": "hexface-thunar/ui/x11.rs",
           "anchor": 0
         },
         {
-          "file": "hexface-Thunar/ui/wayland.rs",
+          "file": "hexface-thunar/ui/wayland.rs",
           "anchor": 0
         },
         {
-          "file": "hexface-Thunar/ui/mod.rs",
+          "file": "hexface-thunar/ui/mod.rs",
           "anchor": 0
         },
         {
-          "file": "hexface-Thunar/src/lib.rs",
+          "file": "hexface-thunar/src/lib.rs",
           "anchor": 1
         },
         {
-          "file": "hexface-Thunar/src/workspace.rs",
+          "file": "hexface-thunar/src/workspace.rs",
           "anchor": 0
         },
         {
-          "file": "hexface-Thunar/src/view.rs",
+          "file": "hexface-thunar/src/view.rs",
           "anchor": 0
         },
         {
-          "file": "hexface-Thunar/src/navigation.rs",
+          "file": "hexface-thunar/src/navigation.rs",
           "anchor": 0
         },
         {
-          "file": "hexface-Thunar/ui/scene.rs",
+          "file": "hexface-thunar/ui/scene.rs",
           "anchor": 0
         },
         {
-          "file": "hexface-Thunar/src/activation.rs",
+          "file": "hexface-thunar/src/activation.rs",
           "anchor": 0
         },
         {
-          "file": "hexface-Thunar/src/preview.rs",
+          "file": "hexface-thunar/src/preview.rs",
           "anchor": 0
         },
         {
-          "file": "hexface-Thunar/src/jobs.rs",
+          "file": "hexface-thunar/src/jobs.rs",
           "anchor": 0
         },
         {
-          "file": "hexface-Thunar/src/jobs.rs",
+          "file": "hexface-thunar/src/jobs.rs",
           "anchor": 1
         },
         {
-          "file": "hexface-Thunar/ui/files.rs",
+          "file": "hexface-thunar/ui/files.rs",
           "anchor": 0
         },
         {
-          "file": "hexface-Thunar/src/exchange.rs",
+          "file": "hexface-thunar/src/exchange.rs",
           "anchor": 0
         },
         {
-          "file": "hexface-Thunar/ui/drag.rs",
+          "file": "hexface-thunar/ui/drag.rs",
           "anchor": 0
         },
         {
-          "file": "hexface-Thunar/src/jobs.rs",
+          "file": "hexface-thunar/src/jobs.rs",
           "anchor": 2
         },
         {
-          "file": "hexface-Thunar/src/trash.rs",
+          "file": "hexface-thunar/src/trash.rs",
           "anchor": 0
         },
         {
-          "file": "hexface-Thunar/src/trash.rs",
+          "file": "hexface-thunar/src/trash.rs",
           "anchor": 1
         },
         {
-          "file": "hexface-Thunar/src/service.rs",
+          "file": "hexface-thunar/src/service.rs",
           "anchor": 0
         },
         {
-          "file": "hexface-Thunar/src/integration.rs",
+          "file": "hexface-thunar/src/integration.rs",
           "anchor": 0
         },
         {
-          "file": "hexface-Thunar/ui/preferences.rs",
+          "file": "hexface-thunar/ui/preferences.rs",
           "anchor": 0
         },
         {
-          "file": "hexface-Thunar/src/bulk.rs",
+          "file": "hexface-thunar/src/bulk.rs",
           "anchor": 0
         },
         {
-          "file": "hexface-Thunar/src/extensions.rs",
+          "file": "hexface-thunar/src/extensions.rs",
           "anchor": 0
         },
         {
-          "file": "hexface-Thunar/ui/extra.rs",
+          "file": "hexface-thunar/ui/extra.rs",
           "anchor": 0
         },
         {
-          "file": "hexface-Thunar/src/volumes.rs",
+          "file": "hexface-thunar/src/volumes.rs",
           "anchor": 0
         },
         {
-          "file": "hexface-Thunar/src/udisks.rs",
+          "file": "hexface-thunar/src/udisks.rs",
           "anchor": 0
         },
         {
-          "file": "hexface-Thunar/src/remote.rs",
+          "file": "hexface-thunar/src/remote.rs",
           "anchor": 0
         },
         {
-          "file": "hexface-Thunar/src/media.rs",
+          "file": "hexface-thunar/src/media.rs",
           "anchor": 0
         },
         {
-          "file": "hexface-Thunar/ui/storage.rs",
+          "file": "hexface-thunar/ui/storage.rs",
           "anchor": 0
         },
         {
-          "file": "hexface-Thunar/src/remote.rs",
+          "file": "hexface-thunar/src/remote.rs",
           "anchor": 1
         },
         {
-          "file": "hexface-Thunar/src/remote.rs",
+          "file": "hexface-thunar/src/remote.rs",
           "anchor": 2
         },
         {
-          "file": "hexface-Thunar/ui/network.rs",
+          "file": "hexface-thunar/ui/network.rs",
           "anchor": 0
         },
         {
-          "file": "hexface-Thunar/ui/network.rs",
+          "file": "hexface-thunar/ui/network.rs",
           "anchor": 1
         },
         {
-          "file": "hexface-Thunar/src/media.rs",
+          "file": "hexface-thunar/src/media.rs",
           "anchor": 1
         },
         {
-          "file": "hexface-Thunar/src/udisks.rs",
+          "file": "hexface-thunar/src/udisks.rs",
           "anchor": 1
         },
         {
           "file": "apps/xfce_session/mod.rs",
           "anchor": 8
+        },
+        {
+          "file": "hexface-thunar/src/protocol.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-thunar/desktop/shortcuts.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-thunar/ui/mod.rs",
+          "anchor": 1
         }
       ],
-      "acceptance": "Compare local browsing on both backends. Exercise jobs and removable devices against disposable fixtures.",
+      "acceptance": "Compare file management, device handling and Thunar window behavior against the linked M01–M18 scenarios on both display backends.",
       "test_refs": [
         {
-          "file": "hexface-Thunar/tests/browsing.rs",
+          "file": "hexface-thunar/tests/browsing.rs",
           "anchor": 0
         },
         {
-          "file": "hexface-Thunar/test_browser.py",
+          "file": "hexface-thunar/test_browser.py",
           "anchor": 0
         },
         {
-          "file": "hexface-Thunar/test_browser.py",
+          "file": "hexface-thunar/test_browser.py",
           "anchor": 1
         },
         {
-          "file": "hexface-Thunar/tests/workspace.rs",
+          "file": "hexface-thunar/tests/workspace.rs",
           "anchor": 0
         },
         {
-          "file": "hexface-Thunar/tests/workspace.rs",
+          "file": "hexface-thunar/tests/workspace.rs",
           "anchor": 1
         },
         {
-          "file": "hexface-Thunar/tests/files.rs",
+          "file": "hexface-thunar/tests/files.rs",
           "anchor": 0
         },
         {
-          "file": "hexface-Thunar/tests/files.rs",
+          "file": "hexface-thunar/tests/files.rs",
           "anchor": 1
         },
         {
-          "file": "hexface-Thunar/tests/files.rs",
+          "file": "hexface-thunar/tests/files.rs",
           "anchor": 2
         },
         {
-          "file": "hexface-Thunar/tests/files.rs",
+          "file": "hexface-thunar/tests/files.rs",
           "anchor": 3
         },
         {
-          "file": "hexface-Thunar/tests/files.rs",
+          "file": "hexface-thunar/tests/files.rs",
           "anchor": 4
         },
         {
-          "file": "hexface-Thunar/tests/files.rs",
+          "file": "hexface-thunar/tests/files.rs",
           "anchor": 5
         },
         {
-          "file": "hexface-Thunar/tests/integration.rs",
+          "file": "hexface-thunar/tests/integration.rs",
           "anchor": 0
         },
         {
-          "file": "hexface-Thunar/tests/integration.rs",
+          "file": "hexface-thunar/tests/integration.rs",
           "anchor": 1
         },
         {
-          "file": "hexface-Thunar/test_services.py",
+          "file": "hexface-thunar/test_services.py",
           "anchor": 0
         },
         {
-          "file": "hexface-Thunar/tests/storage.rs",
+          "file": "hexface-thunar/tests/storage.rs",
           "anchor": 0
         },
         {
-          "file": "hexface-Thunar/tests/storage.rs",
+          "file": "hexface-thunar/tests/storage.rs",
           "anchor": 1
         },
         {
-          "file": "hexface-Thunar/test_storage.py",
+          "file": "hexface-thunar/test_storage.py",
           "anchor": 0
         },
         {
-          "file": "hexface-Thunar/tests/storage.rs",
+          "file": "hexface-thunar/tests/storage.rs",
           "anchor": 2
         },
         {
-          "file": "hexface-Thunar/tests/storage.rs",
+          "file": "hexface-thunar/tests/storage.rs",
           "anchor": 3
         },
         {
-          "file": "hexface-Thunar/test_storage.py",
+          "file": "hexface-thunar/test_storage.py",
           "anchor": 1
         },
         {
-          "file": "hexface-Thunar/tests/storage.rs",
+          "file": "hexface-thunar/tests/storage.rs",
           "anchor": 4
         },
         {
-          "file": "hexface-Thunar/tests/storage.rs",
+          "file": "hexface-thunar/tests/storage.rs",
           "anchor": 5
         },
         {
-          "file": "hexface-Thunar/test_storage.py",
+          "file": "hexface-thunar/test_storage.py",
           "anchor": 2
         },
         {
-          "file": "hexface-Thunar/test_storage.py",
+          "file": "hexface-thunar/test_storage.py",
           "anchor": 3
         }
       ],
@@ -20001,20 +20037,8 @@
         "F01"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "scoped-passed",
-      "comment": "All 60 goals implemented. Network shares support reads and writes. Eligible drives mount silently by default.",
-      "validation": {
-        "scope": "Two mounted USB drives detected. Mock authorization and X11 retries passed. Physical hotplug and a real password challenge remain unverified.",
-        "commands": [
-          "cargo test --offline --locked -p hexface-thunar",
-          "python3 -B hexface-Thunar/test_browser.py target/debug",
-          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- /usr/bin/python3 -B hexface-Thunar/test_browser.py target/debug --wayland",
-          "THUNAR_TEST_SECOND_FS=/dev/shm cargo test --offline --locked -p hexface-thunar --test files cross_volume_move -- --ignored --exact",
-          "/usr/bin/python3 -B hexface-Thunar/test_services.py target/debug",
-          "/usr/bin/python3 -B hexface-Thunar/test_storage.py target/debug",
-          "THUNAR_TEST_MOUNTED_USB=\"/dev/sda2 /dev/sdb1\" cargo test --offline --locked -p hexface-thunar --test storage mounted_usb_inventory -- --ignored --exact"
-        ]
-      }
+      "verification": "not-run",
+      "comment": "M01–M10 cover file operations. M11–M18 track the remaining Thunar window, interaction and integration work."
     },
     {
       "id": "U08",
@@ -20325,8 +20349,8 @@
       "component_id": "U06"
     },
     {
-      "path": "reports/hexface-Thunar-milestones.html",
-      "label": "hexface-Thunar",
+      "path": "reports/hexface-thunar-milestones.html",
+      "label": "hexface-thunar",
       "component_id": "U07",
       "published": false
     },

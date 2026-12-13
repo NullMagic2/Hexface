@@ -28,7 +28,7 @@ def metadata():
         "hexface": APPLICATION / "Cargo.toml",
         "hexface-core": ROOT / "hexface-core/Cargo.toml",
         "hex-power_management": ROOT / "hex-power_management/Cargo.toml",
-        "hexface-thunar": ROOT / "hexface-Thunar/Cargo.toml",
+        "hexface-thunar": ROOT / "hexface-thunar/Cargo.toml",
     }
     for package in data["packages"]:
         path = Path(package["manifest_path"]).resolve()

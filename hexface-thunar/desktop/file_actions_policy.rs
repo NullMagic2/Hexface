@@ -47,8 +47,7 @@ pub struct WireCall {
     pub body: Vec<B>,
     pub boolean_reply: bool,
 }
-pub const FDO: &str = "org.freedesktop.FileManager1";
-pub const FDO_PATH: &str = "/org/freedesktop/FileManager1";
+pub use hexface_thunar::protocol::{FDO, FDO_PATH};
 fn array(uris: impl IntoIterator<Item = String>) -> B {
     B::Array {
         element_signature: "s".into(),
@@ -279,7 +278,7 @@ pub fn wire(
                     string(&startup),
                 ],
             );
-            call.interface = "org.xfce.Thunar";
+            call.interface = hexface_thunar::protocol::THUNAR;
             calls.push(call);
         }
         Operation::Trash | Operation::Delete => {
@@ -296,7 +295,7 @@ pub fn wire(
                 )
             };
             if *operation == Operation::Trash {
-                call.interface = "org.xfce.Trash";
+                call.interface = hexface_thunar::protocol::TRASH;
             }
             calls.push(call);
         }
@@ -313,7 +312,7 @@ pub fn wire(
                     vec![]
                 },
             );
-            call.interface = "org.xfce.Trash";
+            call.interface = hexface_thunar::protocol::TRASH;
             call.boolean_reply = *operation == Operation::QueryTrash;
             calls.push(call);
         }

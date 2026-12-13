@@ -17,7 +17,9 @@ pub mod capabilities;
 pub mod cycle_catalog;
 mod cycle_runtime;
 pub mod cycling;
+#[path = "../hexface-thunar/desktop/file_actions.rs"]
 pub mod file_actions;
+#[path = "../hexface-thunar/desktop/file_model.rs"]
 pub mod file_model;
 pub mod icon_grid;
 pub mod icon_metadata;
@@ -46,7 +48,9 @@ pub mod settings;
 pub mod shortcut_settings;
 mod signals;
 pub mod spanning;
+#[path = "../hexface-thunar/desktop/thumbnails.rs"]
 pub mod thumbnails;
+#[path = "../hexface-thunar/desktop/transfer_completion.rs"]
 pub mod transfer_completion;
 mod wayland;
 pub mod wayland_color;
@@ -133,18 +137,27 @@ pub fn command(arguments: impl IntoIterator<Item = String>) -> Result<()> {
 
 pub mod dnd;
 mod dnd_native;
+#[path = "../hexface-thunar/desktop/drop_io.rs"]
 pub mod drop_io;
 
+#[path = "../hexface-thunar/desktop/drop_unix.rs"]
 mod drop_unix;
 
+#[path = "../hexface-thunar/desktop/launcher.rs"]
 pub mod launcher;
 
+#[path = "../hexface-thunar/desktop/creation.rs"]
 pub mod creation;
+#[path = "../hexface-thunar/desktop/rename.rs"]
 pub mod rename;
 
+#[path = "../hexface-thunar/desktop/clipboard.rs"]
 pub mod clipboard;
+#[path = "../hexface-thunar/desktop/transfers.rs"]
 pub mod transfers;
 
 pub mod devices;
+#[path = "../hexface-thunar/desktop/shortcuts.rs"]
 pub mod shortcuts;
+#[path = "../hexface-thunar/desktop/special_places.rs"]
 pub mod special_places;

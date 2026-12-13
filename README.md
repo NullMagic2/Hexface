@@ -99,7 +99,7 @@ sessions. The build leaves system packages, configured login sessions and home
 directories untouched.
 
 The X11 demo provides Computer, Documents, Trash and Settings shortcuts.
-Computer opens the filesystem root with mounted drives in Thunar's sidebar.
+Computer opens the filesystem root with mounted drives in the file manager sidebar.
 Documents follows the XDG location and creates the default Documents folder on
 first use if needed. Trash opens the recovery view. The full Settings dashboard
 currently requires X11.
@@ -146,7 +146,7 @@ These views cover session preferences, saved sessions, application autostart, an
 | --- | --- |
 | `hex-appfinder/` | Application finder, compact Run mode and session bus service |
 | [`hex-power_management/`](hex-power_management/README.md) | Opt-in power and screensaver services, brightness control, display sleep and presentation mode. The [U06 milestones](reports/hex-power_management-milestones.html) track the service ports. |
-| [`hexface-Thunar/`](hexface-Thunar/README.md) | Browse, preview, open and manage local files on X11 and Wayland. See the [U07 milestones](reports/hexface-Thunar-milestones.html). |
+| [`hexface-thunar/`](hexface-thunar/README.md) | Browse, preview, open and manage local files on X11 and Wayland. See the [U07 milestones](reports/hexface-thunar-milestones.html). |
 | [`hexface-platform/`](hexface-platform/README.md) | Inspect display capabilities and additional panel plugins. Follow the [U08 milestones](reports/hexface-platform-milestones.html). |
 | [`hexface-core/`](hexface-core/README.md) | Shared Rust library, Xfconf XML service and headless settings reader |
 | [`hexface-notifications/`](hexface-notifications/README.md) | X11 and Wayland alerts, notification history, settings and panel indicator |

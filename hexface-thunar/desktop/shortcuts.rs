@@ -62,9 +62,7 @@ impl Shortcut {
                     }
                     path
                 };
-                command.arg("--files").arg(
-                    super::policy::file_uri(&path).map_err(|e| io::Error::other(e.to_string()))?,
-                );
+                command.arg("--files").arg(hexface_thunar::uri(&path)?);
             }
         }
         let mut child = command.spawn()?;

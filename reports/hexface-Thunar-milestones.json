@@ -18,7 +18,7 @@
     "scope": "The overview counts U06 as one contract. This report tracks power and locking separately within U06."
   },
   "desktop_name": "hexface-Thunar",
-  "scope": "Ten milestones cover local browsing, file management, desktop services and removable media. M01 provides a read-only preview.",
+  "scope": "M01–M03 cover local browsing, navigation, selection, search and live updates. File activation starts in M04.",
   "baseline": [
     {
       "id": "thunar",
@@ -42,31 +42,35 @@
   "evidence": {
     "hexface-Thunar/src/lib.rs": {
       "path": "hexface-Thunar/src/lib.rs",
-      "sha256": "719f270ee1d9152199ecae67d0c0cc9c969f4535383ee2abed506c3d3135bf87",
+      "sha256": "cdd6435a93c9f956e4487a5f84c0fe86efdebf1cf408400b8ddf7fcbd74ac68c",
       "anchors": [
         {
-          "line": 15,
+          "line": 26,
           "text": "pub fn local_path(cwd: &Path, arg: &OsStr) -> io::Result<PathBuf> {"
         },
         {
-          "line": 79,
+          "line": 91,
           "text": "pub fn read(path: &Path, show_hidden: bool) -> io::Result<Self> {"
         },
         {
-          "line": 93,
+          "line": 110,
           "text": "let hidden = bytes.starts_with(b\".\") || bytes.ends_with(b\"~\");"
         },
         {
-          "line": 113,
+          "line": 136,
           "text": "rows.sort_by_cached_key(|e| {"
         },
         {
-          "line": 194,
+          "line": 241,
           "text": "pub fn navigate(&mut self, action: Action) -> io::Result<()> {"
         },
         {
-          "line": 206,
+          "line": 256,
           "text": "Action::Refresh | Action::Hidden => Some(current.clone()),"
+        },
+        {
+          "line": 224,
+          "text": "fn visit(&mut self, path: &Path, reveal: bool, stop: &AtomicBool) -> io::Result<()> {"
         }
       ]
     },
@@ -100,40 +104,16 @@
         }
       ]
     },
-    "hexface-Thunar/ui/mod.rs": {
-      "path": "hexface-Thunar/ui/mod.rs",
-      "sha256": "5715286ff7957a7b6f1eb6584d83fd31168c07610482867613152214b94fcc26",
-      "anchors": [
-        {
-          "line": 299,
-          "text": "pub(super) fn open(app: &Rc<App>, path: PathBuf, hidden: bool) -> Result<()> {"
-        },
-        {
-          "line": 11,
-          "text": "pub fn command(mut args: impl Iterator<Item = OsString>) -> Result<()> {"
-        }
-      ]
-    },
-    "hexface-Thunar/ui/wayland.rs": {
-      "path": "hexface-Thunar/ui/wayland.rs",
-      "sha256": "303153e985441354701ba35879e0c94e5a105af041b5a6a241ab5da8723d4ce3",
-      "anchors": [
-        {
-          "line": 25,
-          "text": "pub(super) fn run(mut view: View, duration: Option<u64>, status: Option<PathBuf>) -> Result<()> {"
-        }
-      ]
-    },
     "hexface-Thunar/test_browser.py": {
       "path": "hexface-Thunar/test_browser.py",
-      "sha256": "5e9764443b5d7731e96b4864a80e970e81c3a9a337457d7d96b303b63c128e8e",
+      "sha256": "86a8a110d3e32c43e8b5e522aeb8d3fcd2a676244d881df95a40ba86ac7d7c13",
       "anchors": [
         {
           "line": 26,
           "text": "def check_x11(window, path, env):"
         },
         {
-          "line": 45,
+          "line": 99,
           "text": "def check_wayland(window, path, root):"
         }
       ]
@@ -831,6 +811,282 @@
       "package": "thunar-volman",
       "relative_path": "thunar-volman/tvm-notify.c",
       "url": "https://archive.xfce.org/src/xfce/thunar-volman/4.20/thunar-volman-4.20.0.tar.bz2"
+    },
+    "hexface-Thunar/ui/x11.rs": {
+      "path": "hexface-Thunar/ui/x11.rs",
+      "sha256": "b344c7f05375ec145bd6a199e46878f56816aec6a504eda7b01150d710425e9e",
+      "anchors": [
+        {
+          "line": 118,
+          "text": "pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {"
+        },
+        {
+          "line": 177,
+          "text": "if let Some(child) = view.child() {"
+        },
+        {
+          "line": 148,
+          "text": ".get_clipboard(SelectionTarget::new(\"CLIPBOARD\").ok()?)"
+        },
+        {
+          "line": 9,
+          "text": "fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View>>) -> Result<()> {"
+        }
+      ]
+    },
+    "hexface-Thunar/ui/mod.rs": {
+      "path": "hexface-Thunar/ui/mod.rs",
+      "sha256": "18c12355b59aa81885beb4104b788c537e2154646cf7f5e2ec6b6c9599e8a86d",
+      "anchors": [
+        {
+          "line": 14,
+          "text": "pub fn command(mut args: impl Iterator<Item = OsString>) -> Result<()> {"
+        },
+        {
+          "line": 218,
+          "text": "fn child(&mut self) -> Option<Self> {"
+        },
+        {
+          "line": 345,
+          "text": "Focus(i) if i < self.work.tab().panes.len() => self.work.tab_mut().active = i,"
+        },
+        {
+          "line": 432,
+          "text": "Complete => {"
+        },
+        {
+          "line": 367,
+          "text": "Crumbs => {"
+        },
+        {
+          "line": 223,
+          "text": "fn refresh_places(&mut self) {"
+        },
+        {
+          "line": 549,
+          "text": "Reorder => l.columns.swap(i, (i + 1) % count),"
+        }
+      ]
+    },
+    "hexface-Thunar/ui/wayland.rs": {
+      "path": "hexface-Thunar/ui/wayland.rs",
+      "sha256": "21cfac897bede6330c074f2dca3f7eece4baf3d139a30d9125d98f56700d88de",
+      "anchors": [
+        {
+          "line": 153,
+          "text": "pub(super) fn run(view: View, duration: Option<u64>, status: Option<PathBuf>) -> Result<()> {"
+        },
+        {
+          "line": 163,
+          "text": "for v in create.drain(..) {"
+        },
+        {
+          "line": 88,
+          "text": "self.paste = client.selection_offer(seat).and_then(|offer| {"
+        },
+        {
+          "line": 103,
+          "text": "fn paint(&mut self, client: &mut Client, id: u32) -> Result<()> {"
+        }
+      ]
+    },
+    "hexface-Thunar/src/workspace.rs": {
+      "path": "hexface-Thunar/src/workspace.rs",
+      "sha256": "3f16f479d3de6c6a273b36202367d6d9db204a4260d308d9231ea78bd25176ce",
+      "anchors": [
+        {
+          "line": 475,
+          "text": "pub fn take(&mut self) -> Tab {"
+        },
+        {
+          "line": 469,
+          "text": "pub fn reorder(&mut self, to: usize) {"
+        },
+        {
+          "line": 429,
+          "text": "pub fn split(&mut self) -> io::Result<()> {"
+        },
+        {
+          "line": 365,
+          "text": "pub fn status(&self) -> String {"
+        },
+        {
+          "line": 324,
+          "text": "pub fn find(&mut self, text: String) -> io::Result<()> {"
+        },
+        {
+          "line": 309,
+          "text": "pub fn activate(&mut self, index: usize, show_parent: bool) -> io::Result<()> {"
+        },
+        {
+          "line": 182,
+          "text": "fn commit(&mut self, r: Route, mut s: Snapshot) -> bool {"
+        },
+        {
+          "line": 233,
+          "text": "pub fn poll(&mut self) -> io::Result<bool> {"
+        }
+      ]
+    },
+    "hexface-Thunar/tests/workspace.rs": {
+      "path": "hexface-Thunar/tests/workspace.rs",
+      "sha256": "8fd181cab8b27d025429edbbea31c9fe14e21c2e4fe60e2d083f0d72236452ee",
+      "anchors": [
+        {
+          "line": 48,
+          "text": "fn detach_loading_tab() {"
+        },
+        {
+          "line": 69,
+          "text": "fn split_focus_and_collapse() {"
+        },
+        {
+          "line": 85,
+          "text": "fn complete_literal_and_uri() {"
+        },
+        {
+          "line": 107,
+          "text": "fn root_and_deep_crumbs() {"
+        },
+        {
+          "line": 116,
+          "text": "fn persistent_places_and_offline_mount() {"
+        },
+        {
+          "line": 150,
+          "text": "fn tree_collapse_drops_pending_branch() {"
+        },
+        {
+          "line": 168,
+          "text": "fn reflow_keeps_focus() {"
+        },
+        {
+          "line": 184,
+          "text": "fn columns_and_missing_attributes() {"
+        },
+        {
+          "line": 198,
+          "text": "fn natural_sort_roundtrip() {"
+        },
+        {
+          "line": 215,
+          "text": "fn range_pattern_and_invert() {"
+        },
+        {
+          "line": 235,
+          "text": "fn replace_recursive_query_and_reveal() {"
+        },
+        {
+          "line": 255,
+          "text": "fn live_rename_and_parent_removal() {"
+        }
+      ]
+    },
+    "hexface-Thunar/ui/scene.rs": {
+      "path": "hexface-Thunar/ui/scene.rs",
+      "sha256": "1c649e46aff256a4051f831a798bfa4303e022f105235a38a70b245efa06150e",
+      "anchors": [
+        {
+          "line": 458,
+          "text": "let split = tab.panes.len() == 2;"
+        },
+        {
+          "line": 272,
+          "text": "let paths = crumbs(&p.path);"
+        },
+        {
+          "line": 35,
+          "text": "fn grid("
+        },
+        {
+          "line": 45,
+          "text": "let mut columns = vec![];"
+        }
+      ]
+    },
+    "hexface-Thunar/src/navigation.rs": {
+      "path": "hexface-Thunar/src/navigation.rs",
+      "sha256": "911bfa8298535ab46efe95ca70e13e3c0fa6fdb855628fa0baeda107ec33bb84",
+      "anchors": [
+        {
+          "line": 101,
+          "text": "pub fn complete(cwd: &Path, text: &str, stop: &AtomicBool) -> io::Result<Vec<String>> {"
+        },
+        {
+          "line": 132,
+          "text": "pub fn crumbs(path: &Path) -> Vec<PathBuf> {"
+        },
+        {
+          "line": 243,
+          "text": "pub fn places(home: &Path, bookmarks: &[Bookmark], mounts: &str) -> Vec<PlaceRow> {"
+        },
+        {
+          "line": 229,
+          "text": "pub fn save_bookmarks(dir: &Path, items: &[Bookmark]) -> io::Result<()> {"
+        },
+        {
+          "line": 147,
+          "text": "pub fn expand(&mut self, p: PathBuf) -> io::Result<()> {"
+        },
+        {
+          "line": 173,
+          "text": "pub fn follow(&mut self, path: &Path) -> io::Result<()> {"
+        },
+        {
+          "line": 168,
+          "text": "pub fn collapse(&mut self, p: &Path) {"
+        },
+        {
+          "line": 47,
+          "text": "pub fn search(root: PathBuf, query: String, hidden: bool) -> io::Result<Task<Vec<Entry>>> {"
+        }
+      ]
+    },
+    "hexface-Thunar/src/view.rs": {
+      "path": "hexface-Thunar/src/view.rs",
+      "sha256": "af4fbd44255ae65497d6a7ebef35ed58236bda56cc3e9cd91bc592f60e510b60",
+      "anchors": [
+        {
+          "line": 94,
+          "text": "pub fn grid(&self, width: u32, height: u32) -> (usize, usize) {"
+        },
+        {
+          "line": 32,
+          "text": "pub fn value(self, e: &Entry) -> String {"
+        },
+        {
+          "line": 260,
+          "text": "fn natural(locale: &Locale, name: &OsStr) -> Vec<Part> {"
+        },
+        {
+          "line": 163,
+          "text": "pub fn order(&self, rows: &[Entry]) -> Vec<usize> {"
+        },
+        {
+          "line": 154,
+          "text": "pub fn save(&self, dir: &Path, path: &Path) -> io::Result<()> {"
+        },
+        {
+          "line": 122,
+          "text": "pub fn load(dir: &Path, path: &Path) -> Self {"
+        },
+        {
+          "line": 289,
+          "text": "pub fn pick("
+        },
+        {
+          "line": 330,
+          "text": "pub fn invert(&mut self, rows: &[Entry]) {"
+        },
+        {
+          "line": 380,
+          "text": "fn matches_pattern(pattern: &str, s: &str) -> bool {"
+        },
+        {
+          "line": 337,
+          "text": "pub fn reconcile(&mut self, old: &[Entry], new: &[Entry]) {"
+        }
+      ]
     }
   },
   "behaviors": [
@@ -860,7 +1116,7 @@
           "anchor": 0
         },
         {
-          "file": "hexface-Thunar/ui/mod.rs",
+          "file": "hexface-Thunar/ui/x11.rs",
           "anchor": 0
         },
         {
@@ -869,7 +1125,7 @@
         },
         {
           "file": "hexface-Thunar/ui/mod.rs",
-          "anchor": 1
+          "anchor": 0
         }
       ],
       "acceptance": "Reveal a file with spaces, a hash and invalid UTF-8.",
@@ -1054,7 +1310,7 @@
           "anchor": 4
         },
         {
-          "file": "hexface-Thunar/ui/mod.rs",
+          "file": "hexface-Thunar/ui/x11.rs",
           "anchor": 0
         },
         {
@@ -1103,7 +1359,7 @@
         }
       ],
       "trigger": "Choose Reload, Previous or Next",
-      "expected": "Refresh by filename and browse ten rows at a time on X11 and Wayland.",
+      "expected": "Refresh by filename and page through a window-sized set of entries on X11 and Wayland.",
       "edge_cases": "Clear stale selection after deletion and handle empty folders.",
       "status": "existing",
       "priority": "P0",
@@ -1114,7 +1370,7 @@
           "anchor": 5
         },
         {
-          "file": "hexface-Thunar/ui/mod.rs",
+          "file": "hexface-Thunar/ui/x11.rs",
           "anchor": 0
         },
         {
@@ -1142,7 +1398,7 @@
       ],
       "contract_kind": "upstream-parity",
       "verification": "scoped-passed",
-      "comment": "Refresh by filename and browse ten rows at a time on X11 and Wayland.",
+      "comment": "Reload preserves selection by name. Previous and Next follow the current layout and zoom.",
       "validation": {
         "scope": "Local browsing only",
         "commands": [
@@ -1165,18 +1421,60 @@
       "trigger": "Open, reorder, detach or close tabs",
       "expected": "Keep navigation and selection independent in each tab and window.",
       "edge_cases": "Closing the last tab releases its pending work.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P1",
       "rust_plan": "Give each tab a browser and stable identity.",
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-Thunar/src/workspace.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-Thunar/src/workspace.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-Thunar/ui/mod.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-Thunar/ui/wayland.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-Thunar/ui/x11.rs",
+          "anchor": 1
+        }
+      ],
       "acceptance": "Detach a loading tab and retrace visits in both windows.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-Thunar/tests/workspace.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-Thunar/test_browser.py",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-Thunar/test_browser.py",
+          "anchor": 1
+        }
+      ],
       "depends_on": [
         "TH06"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Keep navigation and selection independent in each tab and window."
+      "verification": "scoped-passed",
+      "comment": "Tabs keep independent history and selection. Detaching a tab moves its panes and pending requests into the new window.",
+      "validation": {
+        "scope": "Read-only local browsing and disposable display fixtures",
+        "commands": [
+          "cargo test --offline --locked -p hexface-thunar",
+          "python3 -B hexface-Thunar/test_browser.py target/debug",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- /usr/bin/python3 -B hexface-Thunar/test_browser.py target/debug --wayland"
+        ]
+      }
     },
     {
       "id": "TH08",
@@ -1191,18 +1489,52 @@
       "trigger": "Split a window and change focus",
       "expected": "Route navigation and file actions to the active pane.",
       "edge_cases": "Closing a pane must preserve the other location.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P1",
       "rust_plan": "Store separate pane state and explicit focus ownership.",
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-Thunar/src/workspace.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-Thunar/ui/scene.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-Thunar/ui/mod.rs",
+          "anchor": 2
+        }
+      ],
       "acceptance": "Switch panes, navigate independently and collapse the split.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-Thunar/tests/workspace.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-Thunar/test_browser.py",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-Thunar/test_browser.py",
+          "anchor": 1
+        }
+      ],
       "depends_on": [
         "TH07"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Route navigation and file actions to the active pane."
+      "verification": "scoped-passed",
+      "comment": "F3 creates a second pane or closes the active one. Tab and the pane headings change focus.",
+      "validation": {
+        "scope": "Read-only local browsing and disposable display fixtures",
+        "commands": [
+          "cargo test --offline --locked -p hexface-thunar",
+          "python3 -B hexface-Thunar/test_browser.py target/debug",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- /usr/bin/python3 -B hexface-Thunar/test_browser.py target/debug --wayland"
+        ]
+      }
     },
     {
       "id": "TH09",
@@ -1217,18 +1549,56 @@
       "trigger": "Type a path or paste a URI",
       "expected": "Complete path segments and resolve the chosen target.",
       "edge_cases": "Cancel restores the original location. Ignore stale completion results.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P1",
       "rust_plan": "Use cancellable completion requests and URI parsing.",
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-Thunar/src/navigation.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-Thunar/src/lib.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hexface-Thunar/ui/mod.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hexface-Thunar/ui/wayland.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-Thunar/ui/x11.rs",
+          "anchor": 2
+        }
+      ],
       "acceptance": "Complete a path with spaces, cancel and reopen it.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-Thunar/tests/workspace.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-Thunar/test_browser.py",
+          "anchor": 0
+        }
+      ],
       "depends_on": [
         "TH06"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Complete path segments and resolve the chosen target."
+      "verification": "scoped-passed",
+      "comment": "Ctrl+L edits paths and file URIs. Tab cycles completions. Escape discards edits and pending results.",
+      "validation": {
+        "scope": "Read-only local browsing and disposable display fixtures",
+        "commands": [
+          "cargo test --offline --locked -p hexface-thunar",
+          "python3 -B hexface-Thunar/test_browser.py target/debug",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- /usr/bin/python3 -B hexface-Thunar/test_browser.py target/debug --wayland"
+        ]
+      }
     },
     {
       "id": "TH10",
@@ -1243,18 +1613,48 @@
       "trigger": "Choose an ancestor in the location bar",
       "expected": "Navigate through path buttons and reveal the current folder in a narrow window.",
       "edge_cases": "Keep root and long names reachable after resizing.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P1",
       "rust_plan": "Build buttons from parent locations with overflow controls.",
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-Thunar/src/navigation.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-Thunar/ui/scene.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-Thunar/ui/mod.rs",
+          "anchor": 4
+        }
+      ],
       "acceptance": "Resize a deep path and visit the root.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-Thunar/tests/workspace.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hexface-Thunar/test_browser.py",
+          "anchor": 1
+        }
+      ],
       "depends_on": [
         "TH09"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Navigate through path buttons and reveal the current folder in a narrow window."
+      "verification": "scoped-passed",
+      "comment": "The location bar keeps root available. The ellipsis brings earlier path segments into view.",
+      "validation": {
+        "scope": "Read-only local browsing and disposable display fixtures",
+        "commands": [
+          "cargo test --offline --locked -p hexface-thunar",
+          "python3 -B hexface-Thunar/test_browser.py target/debug",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- /usr/bin/python3 -B hexface-Thunar/test_browser.py target/debug --wayland"
+        ]
+      }
     },
     {
       "id": "TH11",
@@ -1269,18 +1669,48 @@
       "trigger": "Add, rename, reorder or remove a shortcut",
       "expected": "Persist bookmarks and display built-in places and attached volumes.",
       "edge_cases": "Keep offline entries distinct from removed bookmarks.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P1",
       "rust_plan": "Merge bookmark storage with the device model.",
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-Thunar/src/navigation.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-Thunar/src/navigation.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hexface-Thunar/ui/mod.rs",
+          "anchor": 5
+        }
+      ],
       "acceptance": "Restart after reordering, then disconnect a bookmarked volume.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-Thunar/tests/workspace.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hexface-Thunar/test_browser.py",
+          "anchor": 0
+        }
+      ],
       "depends_on": [
         "TH06"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Persist bookmarks and display built-in places and attached volumes."
+      "verification": "scoped-passed",
+      "comment": "Places lists mounted drives and saved bookmarks. Rename, reorder or remove a bookmark from its menu.",
+      "validation": {
+        "scope": "Read-only local browsing and disposable display fixtures",
+        "commands": [
+          "cargo test --offline --locked -p hexface-thunar",
+          "python3 -B hexface-Thunar/test_browser.py target/debug",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- /usr/bin/python3 -B hexface-Thunar/test_browser.py target/debug --wayland"
+        ]
+      }
     },
     {
       "id": "TH12",
@@ -1295,18 +1725,48 @@
       "trigger": "Expand the side pane and navigate",
       "expected": "Load branches on demand and follow the active folder.",
       "edge_cases": "Stop recursive links and discard results for collapsed nodes.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P1",
       "rust_plan": "Use stable node keys and lazy child enumeration.",
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-Thunar/src/navigation.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hexface-Thunar/src/navigation.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hexface-Thunar/src/navigation.rs",
+          "anchor": 6
+        }
+      ],
       "acceptance": "Follow a deep folder, collapse it during a scan and reopen.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-Thunar/tests/workspace.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hexface-Thunar/test_browser.py",
+          "anchor": 0
+        }
+      ],
       "depends_on": [
         "TH06"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Load branches on demand and follow the active folder."
+      "verification": "scoped-passed",
+      "comment": "Tree loads branches on demand. Collapse cancels the pending scan. Linked directories are excluded.",
+      "validation": {
+        "scope": "Read-only local browsing and disposable display fixtures",
+        "commands": [
+          "cargo test --offline --locked -p hexface-thunar",
+          "python3 -B hexface-Thunar/test_browser.py target/debug",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- /usr/bin/python3 -B hexface-Thunar/test_browser.py target/debug --wayland"
+        ]
+      }
     },
     {
       "id": "TH13",
@@ -1325,18 +1785,56 @@
       "trigger": "Switch between icons and compact mode",
       "expected": "Reflow the item grid at the chosen zoom and display scale.",
       "edge_cases": "Preserve selected names across view changes.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P1",
       "rust_plan": "Share item geometry, labels and hit testing across layouts.",
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-Thunar/src/view.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-Thunar/ui/scene.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-Thunar/ui/wayland.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hexface-Thunar/ui/x11.rs",
+          "anchor": 3
+        }
+      ],
       "acceptance": "Resize at fractional scale and compare the selected item.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-Thunar/tests/workspace.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hexface-Thunar/test_browser.py",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-Thunar/test_browser.py",
+          "anchor": 1
+        }
+      ],
       "depends_on": [
         "TH06"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Reflow the item grid at the chosen zoom and display scale."
+      "verification": "scoped-passed",
+      "comment": "Icons and Compact reflow when zoom or window size changes. Both backends retain selection by name.",
+      "validation": {
+        "scope": "Read-only local browsing and disposable display fixtures",
+        "commands": [
+          "cargo test --offline --locked -p hexface-thunar",
+          "python3 -B hexface-Thunar/test_browser.py target/debug",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- /usr/bin/python3 -B hexface-Thunar/test_browser.py target/debug --wayland"
+        ]
+      }
     },
     {
       "id": "TH14",
@@ -1351,18 +1849,48 @@
       "trigger": "Choose the details view",
       "expected": "Show configurable columns, widths and ordering for file attributes.",
       "edge_cases": "Missing metadata must leave a readable cell.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P1",
       "rust_plan": "Implement resizable columns backed by typed metadata.",
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-Thunar/src/view.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-Thunar/ui/scene.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hexface-Thunar/ui/mod.rs",
+          "anchor": 6
+        }
+      ],
       "acceptance": "Reorder columns and compare files without size or date.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-Thunar/tests/workspace.rs",
+          "anchor": 7
+        },
+        {
+          "file": "hexface-Thunar/test_browser.py",
+          "anchor": 0
+        }
+      ],
       "depends_on": [
         "TH13"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Show configurable columns, widths and ordering for file attributes."
+      "verification": "scoped-passed",
+      "comment": "Choose columns, change relative widths and reorder them. Missing values appear as a dash. Times are UTC.",
+      "validation": {
+        "scope": "Read-only local browsing and disposable display fixtures",
+        "commands": [
+          "cargo test --offline --locked -p hexface-thunar",
+          "python3 -B hexface-Thunar/test_browser.py target/debug",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- /usr/bin/python3 -B hexface-Thunar/test_browser.py target/debug --wayland"
+        ]
+      }
     },
     {
       "id": "TH15",
@@ -1377,18 +1905,48 @@
       "trigger": "Change column, direction or sort policy",
       "expected": "Apply locale and numeric ordering and restore saved per-folder view settings.",
       "edge_cases": "Descending order respects the folders-first option.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P1",
       "rust_plan": "Persist sort and zoom keys with explicit fallback defaults.",
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-Thunar/src/view.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-Thunar/src/view.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hexface-Thunar/src/view.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hexface-Thunar/src/view.rs",
+          "anchor": 5
+        }
+      ],
       "acceptance": "Compare file2 and file10, then reopen a customized folder.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-Thunar/tests/workspace.rs",
+          "anchor": 8
+        }
+      ],
       "depends_on": [
         "TH14"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Apply locale and numeric ordering and restore saved per-folder view settings."
+      "verification": "scoped-passed",
+      "comment": "Numeric, locale-aware sorting puts file2 before file10. Each folder remembers view, zoom, sorting and columns.",
+      "validation": {
+        "scope": "Read-only local browsing and disposable display fixtures",
+        "commands": [
+          "cargo test --offline --locked -p hexface-thunar",
+          "python3 -B hexface-Thunar/test_browser.py target/debug",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- /usr/bin/python3 -B hexface-Thunar/test_browser.py target/debug --wayland"
+        ]
+      }
     },
     {
       "id": "TH16",
@@ -1403,18 +1961,48 @@
       "trigger": "Use the pointer, keyboard or a pattern",
       "expected": "Support ranges, inversion, pattern matching and status totals.",
       "edge_cases": "Removing the anchor must leave valid focus.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P1",
       "rust_plan": "Store selected identities and a separate range anchor.",
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-Thunar/src/view.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hexface-Thunar/src/view.rs",
+          "anchor": 7
+        },
+        {
+          "file": "hexface-Thunar/src/view.rs",
+          "anchor": 8
+        },
+        {
+          "file": "hexface-Thunar/src/workspace.rs",
+          "anchor": 3
+        }
+      ],
       "acceptance": "Select a range, invert a pattern and remove one result.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-Thunar/tests/workspace.rs",
+          "anchor": 9
+        }
+      ],
       "depends_on": [
         "TH06"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Support ranges, inversion, pattern matching and status totals."
+      "verification": "scoped-passed",
+      "comment": "Shift extends a range. Ctrl or Multi toggles items. Patterns support * and ?. The status line totals selected bytes.",
+      "validation": {
+        "scope": "Read-only local browsing and disposable display fixtures",
+        "commands": [
+          "cargo test --offline --locked -p hexface-thunar",
+          "python3 -B hexface-Thunar/test_browser.py target/debug",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- /usr/bin/python3 -B hexface-Thunar/test_browser.py target/debug --wayland"
+        ]
+      }
     },
     {
       "id": "TH17",
@@ -1429,18 +2017,52 @@
       "trigger": "Enter, edit or cancel a query",
       "expected": "Stream matching files and open their containing folders.",
       "edge_cases": "Ignore old matches when the query changes or a mount vanishes.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P1",
       "rust_plan": "Attach a cancellation handle and generation to each search.",
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-Thunar/src/navigation.rs",
+          "anchor": 7
+        },
+        {
+          "file": "hexface-Thunar/src/workspace.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hexface-Thunar/src/workspace.rs",
+          "anchor": 5
+        }
+      ],
       "acceptance": "Replace a running query and check result locations.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-Thunar/tests/workspace.rs",
+          "anchor": 10
+        },
+        {
+          "file": "hexface-Thunar/test_browser.py",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-Thunar/test_browser.py",
+          "anchor": 1
+        }
+      ],
       "depends_on": [
         "TH06"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Stream matching files and open their containing folders."
+      "verification": "scoped-passed",
+      "comment": "Ctrl+F streams local results on one filesystem. A new query cancels the old one. Pick a hit to reveal it.",
+      "validation": {
+        "scope": "Read-only local browsing and disposable display fixtures",
+        "commands": [
+          "cargo test --offline --locked -p hexface-thunar",
+          "python3 -B hexface-Thunar/test_browser.py target/debug",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- /usr/bin/python3 -B hexface-Thunar/test_browser.py target/debug --wayland"
+        ]
+      }
     },
     {
       "id": "TH18",
@@ -1455,18 +2077,44 @@
       "trigger": "Create, rename or delete entries elsewhere",
       "expected": "Update the view, item count and selection without manual reload.",
       "edge_cases": "Recover from event overflow and parent deletion.",
-      "status": "gap",
+      "status": "existing",
       "priority": "P1",
       "rust_plan": "Reconcile monitor events against stable file identities.",
-      "rust_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-Thunar/src/workspace.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hexface-Thunar/src/workspace.rs",
+          "anchor": 7
+        },
+        {
+          "file": "hexface-Thunar/src/view.rs",
+          "anchor": 9
+        }
+      ],
       "acceptance": "Rename a selected file externally and remove its parent.",
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-Thunar/tests/workspace.rs",
+          "anchor": 11
+        }
+      ],
       "depends_on": [
         "TH06"
       ],
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
-      "comment": "Update the view, item count and selection without manual reload."
+      "verification": "scoped-passed",
+      "comment": "Active panes refresh about every 1.2 seconds, follow renames by file identity and recover if the folder disappears.",
+      "validation": {
+        "scope": "Read-only local browsing and disposable display fixtures",
+        "commands": [
+          "cargo test --offline --locked -p hexface-thunar",
+          "python3 -B hexface-Thunar/test_browser.py target/debug",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- /usr/bin/python3 -B hexface-Thunar/test_browser.py target/debug --wayland"
+        ]
+      }
     },
     {
       "id": "TH19",
@@ -2612,30 +3260,30 @@
   "presentation": {
     "title": "hexface-Thunar milestone report",
     "browser_title": "hexface-Thunar · U07 milestones",
-    "subtitle": "Browse local folders on X11 and Wayland. The preview is read-only. File operations, desktop services and device handling are planned.",
+    "subtitle": "Browse local folders in tabs or split panes. Search by name, save places and customize the view on X11 and Wayland.",
     "summary_heading": "Implementation by milestone",
     "section_label": "Milestone",
     "search_placeholder": "Try TH07, tabs, Trash, permissions, mount…",
-    "scoring_note": "6 of 60 goals implemented. Source downloads and tests earn no credit.",
+    "scoring_note": "18 of 60 goals implemented. Downloads and testing earn no credit.",
     "focus_cards": [
       {
-        "area": "M01 · Local folder browsing",
-        "description": "Try local paths, hidden files, history and manual refresh."
-      },
-      {
         "area": "M02 · Navigation and window state",
-        "description": "Next up are tabs, split panes, editable paths, bookmarks and the folder tree."
+        "description": "Use Ctrl+T for tabs, F3 to split and Ctrl+L to edit a location."
       },
       {
-        "area": "M10 · Removable media policy",
-        "description": "Review the planned policies for automatic mounting, media prompts and attached devices."
+        "area": "M03 · Views, selection and search",
+        "description": "Switch views, choose columns and search local folders with Ctrl+F."
+      },
+      {
+        "area": "M04 · File activation and previews",
+        "description": "Next up are file handlers, previews, properties and permissions."
       }
     ]
   },
   "guidance": {
     "Implementation order": [
       "Use M01 to explore folders without changing files or desktop defaults.",
-      "Build window navigation and views before file activation and transfer jobs.",
+      "M02 and M03 add navigation and live views. M04 covers file activation and previews.",
       "Use the shared volume model before enabling any automatic media policy."
     ],
     "Boundaries": [
@@ -2650,13 +3298,13 @@
   },
   "validation_summary": {
     "date": "2026-12-13",
-    "scope": "Local folder preview",
+    "scope": "M01–M03 local model, private Xvfb and headless Sway with 100% and 150% outputs",
     "testing_counts": false,
     "implementation_credit_from_validation": 0,
-    "passed_scenarios": 8,
+    "passed_scenarios": 20,
     "failed_scenarios": 0,
     "suites": {
-      "Rust model": 6,
+      "Rust model": 18,
       "Private X11": 1,
       "Private Wayland": 1
     },

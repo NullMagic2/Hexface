@@ -7,6 +7,7 @@ mod themes;
 pub use client::command;
 use surface::{Sample, Surface};
 use themes::Jobs;
+pub use themes::{catalog, preview};
 
 const EP: Endpoint = SCREENSAVER.endpoints[0];
 const STATUS: &str = "org.hexface.ScreenSaver.Status";

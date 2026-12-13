@@ -191,6 +191,8 @@ pub fn dispatch(
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Timers {
+    pub inactivity: u32,
+    pub sleep_action: u32,
     pub dim: u32,
     pub percent: u32,
     pub sleep: u32,
@@ -246,6 +248,8 @@ impl DisplayPolicy {
         let timers = |source: &str, dim, percent, sleep, off| -> Result<Timers, XfconfError> {
             let seconds = number(&format!("brightness-on-{source}"), dim, 9, u32::MAX / 1000)?;
             Ok(Timers {
+                inactivity: minutes(&format!("inactivity-on-{source}"), 0)?,
+                sleep_action: number(&format!("inactivity-sleep-mode-on-{source}"), 1, 0, 5)?,
                 dim: if seconds == 9 { 0 } else { seconds * 1000 },
                 percent: number(&format!("brightness-level-on-{source}"), percent, 1, 100)?,
                 sleep: minutes(&format!("dpms-on-{source}-sleep"), sleep)?,

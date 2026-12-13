@@ -7,6 +7,7 @@ mod hardware;
 mod input;
 mod light;
 mod policy;
+pub mod preferences;
 pub mod saver;
 mod service;
 mod wayland;

@@ -23,6 +23,7 @@ pub struct Device {
     pub seconds: Option<i64>,
     pub label: String,
     pub icon: String,
+    pub details: Vec<String>,
 }
 
 fn kind_label(kind: u32) -> &'static str {
@@ -129,7 +130,32 @@ impl Device {
             Some(B::String(s)) if *kind != 2 && !s.is_empty() => s.clone(),
             _ => icon(*kind, state, percent, present),
         };
+        let mut details = Vec::new();
+        for (key, unit) in [
+            ("Vendor", ""),
+            ("Model", ""),
+            ("Serial", ""),
+            ("NativePath", ""),
+            ("Capacity", "%"),
+            ("Energy", "Wh"),
+            ("EnergyFull", "Wh"),
+            ("EnergyFullDesign", "Wh"),
+            ("EnergyRate", "W"),
+            ("Voltage", "V"),
+            ("ChargeCycles", "cycles"),
+        ] {
+            let value = match p.get(key) {
+                Some(B::String(v)) if !v.is_empty() => {
+                    v.chars().filter(|c| !c.is_control()).take(100).collect()
+                }
+                Some(B::Double(v)) if v.is_finite() && *v > 0. => format!("{v:.2} {unit}"),
+                Some(B::I32(n)) if *n >= 0 => format!("{n} {unit}"),
+                _ => continue,
+            };
+            details.push(format!("{key}  ·  {value}"));
+        }
         Ok(Self {
+            details,
             path,
             kind: *kind,
             state,
@@ -182,6 +208,10 @@ impl Device {
         let mut values = vec![
             ("Path", B::ObjectPath(self.path.clone())),
             ("Type", B::U32(self.kind)),
+            (
+                "Details",
+                list("s", self.details.iter().map(|v| text(v)).collect()),
+            ),
             ("Kind", text(kind_label(self.kind))),
             ("State", B::U32(self.state)),
             ("Present", B::Bool(self.present)),
@@ -205,6 +235,7 @@ pub struct Inventory {
     pub battery: bool,
     pub lid: bool,
     pub closed: Option<bool>,
+    pub display: Option<Device>,
     pub devices: BTreeMap<String, Device>,
 }
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
@@ -276,6 +307,21 @@ impl Inventory {
             }
             devices.insert(path.clone(), d);
         }
+        // UPower's aggregate is for presentation only. Never count it as
+        // another physical supply when deciding on critical power actions.
+        let display = call(bus, &id, ROOT, UPOWER, "GetDisplayDevice", vec![])
+            .ok()
+            .and_then(|r| {
+                let [B::ObjectPath(path)] = r.as_slice() else {
+                    return None;
+                };
+                if !path.starts_with("/org/freedesktop/UPower/devices/") {
+                    return None;
+                }
+                Device::parse(path.clone(), &get_all(bus, &id, path, DEVICE).ok()?)
+                    .ok()
+                    .filter(|d| d.present && matches!(d.kind, 2 | 3))
+            });
         let status = get_all(bus, &id, ROOT, UPOWER)?;
         let properties = dict(&status)?;
         let Some(B::Bool(battery)) = properties.get("OnBattery") else {
@@ -291,6 +337,7 @@ impl Inventory {
                 Some(B::Bool(v)) if lid => Some(*v),
                 _ => None,
             },
+            display,
             devices,
         })
     }
@@ -298,6 +345,7 @@ impl Inventory {
 
 #[derive(Default)]
 pub struct ProfileSelection {
+    pub choices: Vec<String>,
     // A rejected write is not replayed on every PropertiesChanged or battery update.
     attempt: Option<(String, String, bool)>,
     pub active: Option<String>,
@@ -309,6 +357,7 @@ impl ProfileSelection {
         policy: &Policy,
         inventory: &Inventory,
     ) -> io::Result<()> {
+        self.choices.clear();
         self.active = None;
         if inventory.owner.is_none() {
             self.attempt = None;
@@ -337,6 +386,11 @@ impl ProfileSelection {
             }
             let mut available = false;
             for profile in values {
+                if let Some(B::String(name)) = dict(profile)?.get("Profile") {
+                    if name.len() <= 128 && !name.is_empty() {
+                        self.choices.push(name.clone());
+                    }
+                }
                 if matches!(dict(profile)?.get("Profile"),Some(B::String(name)) if name==target) {
                     available = true
                 }

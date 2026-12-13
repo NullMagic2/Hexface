@@ -10,6 +10,7 @@ rust-version = "1.85"
 license = "LGPL-2.0-or-later"
 
 [dependencies]
+hex-power_management = { path = "../../hex-power_management" }
 hexface-core = { path = "../../hexface-core" }
 hextk = { package = "hex-toolkit", version = "=0.5.0" }
 serde_json = "1.0"
@@ -56,3 +57,11 @@ path = "../../hexface-notifications/main.rs"
 [[bin]]
 name = "hexface-notifications-settings"
 path = "../../hexface-notifications/settings_main.rs"
+
+[[bin]]
+name = "hex-power-manager-settings"
+path = "../../hex-power_management/ui/power.rs"
+
+[[bin]]
+name = "hex-screensaver-settings"
+path = "../../hex-power_management/ui/saver.rs"

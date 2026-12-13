@@ -37,6 +37,7 @@ const METHODS: [&[(&str, &str, &str)]; 4] = [
         ("GetPolicy", "", "a{sv}"),
         ("GetControls", "", "a{sv}"),
         ("SetPresentation", "b", ""),
+        ("SetBrightness", "u", "i"),
         ("StepBrightness", "s", "i"),
     ],
 ];
@@ -188,6 +189,18 @@ impl Manager {
     fn status(&self) -> B {
         let p = &self.policy;
         fields([
+            (
+                "DisplayDevice",
+                self.inventory
+                    .display
+                    .as_ref()
+                    .map(Device::export)
+                    .unwrap_or_else(|| fields([])),
+            ),
+            (
+                "Profiles",
+                list("s", self.profiles.choices.iter().map(|s| text(s)).collect()),
+            ),
             ("Available", B::Bool(self.inventory.owner.is_some())),
             ("SettingsCurrent", B::Bool(self.valid)),
             ("OnBattery", B::Bool(self.inventory.battery)),
@@ -303,6 +316,16 @@ impl Manager {
                 }
             }
             (3, "GetControls", []) => reply.push(self.controls.status()),
+            (3, "SetBrightness", [B::U32(level)]) => {
+                if !self.valid || !self.controls.active {
+                    return Err(other("inactive brightness policy"));
+                }
+                reply.push(B::I32(self.controls.lights.absolute(
+                    self.system.as_mut(),
+                    &self.policy.display,
+                    *level,
+                )?))
+            }
             (3, "StepBrightness", [B::String(action)]) => {
                 reply.push(B::I32(self.step(action, false)?))
             }

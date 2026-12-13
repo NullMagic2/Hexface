@@ -196,6 +196,9 @@ impl App {
         match &module.launch {
             SettingsLaunch::Native(role) => match role.as_str() {
                 "accessibility-settings" => self.accessibility_settings(),
+                "power-settings" | "saver-settings" => {
+                    power_settings::open(self, role == "saver-settings", None)
+                }
                 "default-applications" => self.default_applications(),
                 "appearance-themes" => self.theme_settings(),
                 "color-settings" => self.color_settings(),

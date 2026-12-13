@@ -271,6 +271,24 @@ impl Lights {
             };
         }
     }
+    pub fn absolute(
+        &mut self,
+        bus: Option<&mut Bus>,
+        policy: &DisplayPolicy,
+        level: u32,
+    ) -> io::Result<i32> {
+        let panel = self.panel.as_mut().ok_or_else(|| other("no backlight"))?;
+        if level > panel.max {
+            return Err(invalid("brightness exceeds device maximum"));
+        }
+        panel.set(
+            bus,
+            panel.current()?,
+            level.max(bounds(policy, panel.max).0),
+        )?;
+        panel.dimmed = None;
+        Ok(panel.last as i32)
+    }
     pub fn adjust(
         &mut self,
         bus: Option<&mut Bus>,

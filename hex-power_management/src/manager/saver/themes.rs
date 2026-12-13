@@ -318,3 +318,67 @@ mod tests {
         fs::remove_dir_all(root).unwrap();
     }
 }
+
+pub fn catalog() -> Vec<String> {
+    let mut names = std::collections::BTreeSet::from(["hexface-popsquares".to_owned()]);
+    for dir in data_dirs() {
+        let Ok(entries) = fs::read_dir(dir.join("applications/screensavers")) else {
+            continue;
+        };
+        for e in entries.flatten().take(256) {
+            let Some(file) = e.file_name().to_str().map(str::to_owned) else {
+                continue;
+            };
+            if let Some(stem) = file.strip_suffix(".desktop") {
+                let name = format!("screensavers-{stem}");
+                if resolve(&name, "", false).is_some() {
+                    names.insert(name);
+                }
+            }
+        }
+    }
+    names.into_iter().collect()
+}
+// Invoked by the UI in a disposable Xvfb. Give the visual its own child
+// drawable. Never send Activate, Cycle or Lock to the running saver.
+pub fn preview(name: &str) -> io::Result<()> {
+    use super::super::xdisplay::{checked, query, words};
+    use crate::native_wire::NativeWire;
+    use std::io::Write;
+    let theme = resolve(name, "", false).ok_or_else(|| other("Theme unavailable"))?;
+    let mut x = NativeWire::connect(&env::var("DISPLAY").map_err(other)?)?;
+    let id = x.resource_base | 1;
+    let body = words(&[id, x.root, 0, 288 | (144 << 16), 1 << 16, x.visual, 2, 0]);
+    let depth = x.depth;
+    checked(&mut x, 1, depth, body)?;
+    checked(&mut x, 8, 0, words(&[id]))?;
+    let mut job = Job::launch(
+        Target {
+            id: 0,
+            window: Some(id),
+            width: 288,
+            height: 144,
+        },
+        &theme,
+    )?;
+    let mut stdout = io::stdout().lock();
+    for _ in 0..24 {
+        std::thread::sleep(Duration::from_millis(125));
+        if job
+            .child
+            .as_mut()
+            .ok_or_else(|| other("No preview"))?
+            .try_wait()?
+            .is_some()
+        {
+            return Err(other("Preview exited"));
+        }
+        let r = query(&mut x, 73, 2, words(&[id, 0, 288 | (144 << 16), u32::MAX]))?;
+        if r.0.len() != 32 + 288 * 144 * 4 {
+            return Err(other("Invalid preview buffer"));
+        }
+        stdout.write_all(&r.0[32..])?;
+        stdout.flush()?;
+    }
+    Ok(())
+}

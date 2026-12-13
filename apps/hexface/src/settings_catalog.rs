@@ -48,6 +48,18 @@ pub struct SettingsCatalog {
 }
 const NATIVE: &[(&str, &str, &str, &str)] = &[
     (
+        "power-settings",
+        "Power Manager",
+        "Hardware",
+        "Battery, brightness and inactivity",
+    ),
+    (
+        "saver-settings",
+        "Screensaver",
+        "Personal",
+        "Themes, locking and accessibility",
+    ),
+    (
         "session-general",
         "Session and Startup",
         "System",

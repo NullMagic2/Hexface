@@ -10,6 +10,9 @@ fn main() -> std::process::ExitCode {
             return Ok(saver::lock::run()?);
         }
         if let [flag, id] = args {
+            if flag == "--preview" {
+                return Ok(saver::preview(id)?);
+            }
             if flag == "--popsquares" {
                 return Ok(saver::popsquares(id.parse()?)?);
             }

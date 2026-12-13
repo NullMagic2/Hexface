@@ -29,6 +29,16 @@ gdbus call --session --dest org.xfce.PowerManager --object-path /org/xfce/PowerM
 
 Input handling requires an active session and honors the logind delegation settings. A successful logind inhibitor is required when logind is present. The daemon uses the system libsystemd library to receive the inhibitor file descriptor. Lid actions require a fresh close event and a known output layout. Undocking while closed reevaluates the action. The lock option requests the existing screen locker and checks activation. The sleep and resume integration in M08 still needs to enforce lock confirmation.
 
+## Settings and panel
+
+Open **Power Manager** or **Screensaver** in the settings dashboard. The standalone commands are `target/debug/hex-power-manager-settings` and `target/debug/hex-screensaver-settings`. Pass `--device-id /org/freedesktop/UPower/devices/battery_BAT0` to the power window to select a device by its UPower object path. The path varies by machine.
+
+Power settings follow the running manager's hardware and permission checks. Each row has its own Apply and Reset controls. The AC and battery pages adjust related dim, display sleep and power-off timers together. Administrator locks block conflicting changes. System sleep uses a separate inactivity deadline and follows session authorization. A zero-minute deadline disables that timer.
+
+Screensaver preferences use the saver channel directly. The preview runs the selected engine for three seconds in a private Xvfb display. It requires `xvfb-run`, `xauth` and `timeout`. Only compatible X11 engines and the bundled Pop Squares visual can be previewed. The preference window does not activate the saver or lock the session.
+
+The panel shows a single power indicator per panel when the power service is available. Choose the system tray location in General to move it into an existing tray. The session actions area holds the indicator when there is no tray. Scroll to step brightness, or open the menu to set a level, change presentation mode, see inhibitors and inspect devices. `org.hexface.Power.Status.SetBrightness` accepts an unsigned hardware level and returns the applied level. The panel and settings currently use the HexTk X11 host.
+
 ## Visual screensaver
 
 Run `target/debug/hex-screensaver --daemon` only in a dedicated test session. It claims `org.xfce.ScreenSaver` without replacing an existing owner. A blank or animated screen offers **no access protection**. Without a deployed PAM policy the saver requests an independent lock provider. If none is available the request fails. Keep your current locker enabled.
@@ -60,6 +70,7 @@ cargo test --offline --locked -p hex-power_management
 /usr/bin/python3 hex-power_management/test_services.py target/debug
 /usr/bin/python3 hex-power_management/test_controls.py target/debug
 /usr/bin/python3 hex-power_management/test_saver.py target/debug
+/usr/bin/python3 -B hex-power_management/test_preferences.py target/debug
 python3 tools/xfce_behavior_matrix.py --data reports/hex-power_management-milestones.json --output reports/hex-power_management-milestones.html --check
 ```
 

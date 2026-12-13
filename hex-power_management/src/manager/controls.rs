@@ -90,6 +90,7 @@ impl Display {
 }
 #[derive(Default, Debug, PartialEq, Eq)]
 struct Plan {
+    inactivity: u32,
     times: Vec<u32>,
     dim: u32,
     percent: u32,
@@ -131,12 +132,23 @@ impl Plan {
             true
         });
         let mut times: Vec<_> = modes.keys().copied().collect();
+        let inactivity = if matches!(t.sleep_action, 1 | 2 | 5) {
+            t.inactivity
+        } else {
+            0
+        };
+        if inactivity > 0 {
+            times.push(inactivity);
+            times.sort_unstable();
+            times.dedup();
+        }
         if t.dim != 0 {
             times.push(t.dim);
             times.sort_unstable();
             times.dedup();
         }
         Self {
+            inactivity,
             times,
             dim: t.dim,
             percent: t.percent,
@@ -168,7 +180,7 @@ pub struct Controls {
     mode: Mode,
     grabbed_lights: bool,
     provider: Option<String>,
-    active: bool,
+    pub(super) active: bool,
 }
 impl Controls {
     pub fn reprobe(&mut self) {
@@ -324,8 +336,21 @@ impl Manager {
                 eprintln!("Idle dim: {e}")
             }
         }
+        let sleep = plan.inactivity > 0
+            && !refresh
+            && !frame.reset
+            && c.idle < plan.inactivity
+            && frame.idle >= plan.inactivity
+            && frame.keys.is_empty()
+            && !close;
+        let action = p.source[self.inventory.battery as usize].sleep_action;
         c.plan = plan;
         c.idle = frame.idle;
+        if sleep {
+            if let Err(e) = self.input_action(action, false) {
+                eprintln!("Inactivity action: {e}")
+            }
+        }
         for key in frame.keys {
             if let Some(action) = key.light() {
                 if let Err(e) = self.step(action, true) {

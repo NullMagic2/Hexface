@@ -1,9 +1,9 @@
 use super::{Error, Key, Scope, Store, Value};
+use crate::xfconf::{MAX_XFCONF_VALUE_NODES, XFCONF_PATH, XFCONF_SERVICE, XfconfValue};
 use hextk::desktop_bus::{
     BUS_NO_REPLY_EXPECTED, BusMessage, BusMessageKind, BusValue as B, DesktopBusConnection as Bus,
     DesktopBusError,
 };
-use hextk::xfconf::{MAX_XFCONF_VALUE_NODES, XFCONF_PATH, XFCONF_SERVICE, XfconfValue};
 use indexmap::{IndexMap, IndexSet};
 use std::time::{Duration, Instant};
 

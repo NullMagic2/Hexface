@@ -1,13 +1,11 @@
-//! Blocking API for workers and command line users. Each SDK connection is
+//! Blocking API for workers and command line users. Each protocol connection is
 //! pinned to one provider. Only reads can establish a replacement generation.
 use super::Setting;
-use hextk::{
-    desktop_bus::DesktopBusConnection as Bus,
-    xfconf::{
-        XfconfChange, XfconfChannel as Sdk, XfconfError as Error, XfconfResolvedValue,
-        XfconfValue as V,
-    },
+use crate::xfconf::{
+    XfconfChange, XfconfChannel as Protocol, XfconfError as Error, XfconfResolvedValue,
+    XfconfValue as V,
 };
+use hextk::desktop_bus::DesktopBusConnection as Bus;
 use std::{
     collections::{BTreeMap, BTreeSet, VecDeque},
     time::Duration,
@@ -22,7 +20,7 @@ enum Source {
 pub struct XfconfChannel {
     name: String,
     source: Source,
-    client: Sdk,
+    client: Protocol,
     invalid: bool,
     defaults: BTreeMap<String, V>,
     changes: VecDeque<String>,
@@ -30,7 +28,7 @@ pub struct XfconfChannel {
 }
 
 impl XfconfChannel {
-    fn new(client: Sdk, name: &str, source: Source) -> Self {
+    fn new(client: Protocol, name: &str, source: Source) -> Self {
         Self {
             name: name.into(),
             source,
@@ -43,21 +41,25 @@ impl XfconfChannel {
     }
     pub fn connect_session(name: &str) -> Result<Self, Error> {
         Ok(Self::new(
-            Sdk::connect_session(name)?,
+            Protocol::connect_session(name)?,
             name,
             Source::Session,
         ))
     }
     pub fn connect_address(address: &str, name: &str) -> Result<Self, Error> {
         Ok(Self::new(
-            Sdk::connect(Bus::connect_address(address)?, name)?,
+            Protocol::connect(Bus::connect_address(address)?, name)?,
             name,
             Source::Address(address.into()),
         ))
     }
     /// A caller-supplied connection must never fall back to the session bus.
     pub fn connect(bus: Bus, name: &str) -> Result<Self, Error> {
-        Ok(Self::new(Sdk::connect(bus, name)?, name, Source::Pinned))
+        Ok(Self::new(
+            Protocol::connect(bus, name)?,
+            name,
+            Source::Pinned,
+        ))
     }
     pub fn owner(&self) -> &str {
         self.client.owner()
@@ -70,15 +72,19 @@ impl XfconfChannel {
         }
     }
     pub fn cached(&self, path: &str) -> Option<&V> {
-        self.cached_properties().get(path)
+        if self.invalid {
+            None
+        } else {
+            self.client.cached(path)
+        }
     }
 
     fn reconnect(&mut self) -> Result<(), Error> {
         self.invalid = true;
         self.changes.clear();
         let mut next = match &self.source {
-            Source::Session => Sdk::connect_session(&self.name)?,
-            Source::Address(a) => Sdk::connect(Bus::connect_address(a)?, &self.name)?,
+            Source::Session => Protocol::connect_session(&self.name)?,
+            Source::Address(a) => Protocol::connect(Bus::connect_address(a)?, &self.name)?,
             Source::Pinned => return Err(Error::OwnerChanged),
         };
         next.refresh()?;
@@ -100,7 +106,7 @@ impl XfconfChannel {
         Ok(())
     }
 
-    fn read<T>(&mut self, op: impl Fn(&mut Sdk) -> Result<T, Error>) -> Result<T, Error> {
+    fn read<T>(&mut self, op: impl Fn(&mut Protocol) -> Result<T, Error>) -> Result<T, Error> {
         if self.invalid {
             self.reconnect()?;
         }
@@ -116,7 +122,7 @@ impl XfconfChannel {
         self.read(|c| c.get(path))
     }
     pub fn refresh(&mut self) -> Result<(), Error> {
-        self.read(Sdk::refresh)
+        self.read(Protocol::refresh)
     }
     pub fn is_locked(&mut self, path: &str) -> Result<bool, Error> {
         self.read(|c| c.is_locked(path))
@@ -160,7 +166,7 @@ impl XfconfChannel {
 
     // A rejected or uncertain edit is never replayed. Re-observe the service
     // before exposing cache entries, even when a different writer won the race.
-    fn edit(&mut self, op: impl FnOnce(&mut Sdk) -> Result<(), Error>) -> Result<(), Error> {
+    fn edit(&mut self, op: impl FnOnce(&mut Protocol) -> Result<(), Error>) -> Result<(), Error> {
         if self.invalid {
             return Err(Error::OwnerChanged);
         }

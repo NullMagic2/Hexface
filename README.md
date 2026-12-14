@@ -34,7 +34,24 @@ See [installation and source build instructions](hexface-thunar/packaging/README
 
 ## Build
 
-Install the matching **HexTk 0.5.0 development SDK** first. The M18 host targets the system package `libhextk-dev 0.5.0-1+hexface11.1`. The streamlined SDK alone lacks the fixed layout, Xfconf and Wayland APIs used here. Native Wayland desktop support requires update 5 or later. For native Wayland search and Run, install [update 6](https://github.com/NullMagic2/HexTk/releases/tag/v0.5.0-hexface6) or later. Native Wayland alerts require HexTk `0.5.0-1+hexface7` or later and a compositor with layer-shell. On Debian-based systems, install `libxml2-dev` for Core XML storage and both `libsqlite3-dev` and `libssl-dev` for notification history. Hexface builds against the Rust dependencies installed under `/usr/share/hextk/rust-vendor`. See [HexTk](https://github.com/NullMagic2/HexTk) for the toolkit project.
+The [system HexTk migration](reports/hexface-migration-milestones.html) tracks
+which components build with the streamlined `libhextk-dev 0.5.0-1`.
+Hexface uses the toolkit installed in `/usr/share/hextk/rust-vendor`.
+Cargo resolves application dependencies, including `serde_json` and `indexmap`,
+from the local registry cache using the workspace lockfile. On a new machine
+with network access, run `cargo fetch --locked` once to populate the cache.
+
+Build the configuration service, command-line tools and Thunar library with
+
+```sh
+CARGO_TARGET_DIR="$PWD/target/system" python3 -B tools/build_hexface.py --core
+./target/system/debug/hexconf --version
+```
+
+This build writes a separate receipt and leaves the existing desktop bundle in place.
+The complete desktop still requires the UI and display migration. Native Wayland
+uses a separate development package. The commands below describe the full desktop
+target. They currently require the remaining migrations to build on the streamlined SDK.
 
 The Rust workspace requires Rust 1.85 or newer. From this repository:
 

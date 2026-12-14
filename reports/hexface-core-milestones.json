@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "review_date": "2026-12-12",
+  "review_date": "2026-12-14",
   "hextk_version": "0.5.0",
   "hextk_git_head": "01a02d4ae0ebed9f44dfbe9918bf593cb1c1e4d1",
   "desktop_name": "hexface-core",
@@ -1332,7 +1332,7 @@
     },
     "hexface-core/Cargo.toml": {
       "path": "hexface-core/Cargo.toml",
-      "sha256": "57808c4da843e5d9e31f4eb2f8e6cbe6294467c510ef4b6a2e03c18795c8e09c",
+      "sha256": "722f0e892a359675ab454122ddfa335d62787eb70ebb47a977d8a3deea0d652c",
       "anchors": [
         {
           "line": 2,
@@ -1342,10 +1342,10 @@
     },
     "hexface-core/src/lib.rs": {
       "path": "hexface-core/src/lib.rs",
-      "sha256": "06954d27386c3a88f2d41990f6495b0a21e83b8b1abd0dcaefd8a7f8b4c2db6f",
+      "sha256": "98dacf6383b1d57560b1cdb7879ccc3f1bc7e71d17fc4fd5490af0ac00c60931",
       "anchors": [
         {
-          "line": 2,
+          "line": 7,
           "text": "pub mod config;"
         }
       ]
@@ -1424,7 +1424,7 @@
     },
     "hexface-core/src/config/service.rs": {
       "path": "hexface-core/src/config/service.rs",
-      "sha256": "05ec65bb6fafbed38045210c6cc4db24992374584869d73a3590e827329ad194",
+      "sha256": "6b8baf7052b59f838f14fad696e44fce9b9c63cc9fd81ca3022ce49640f5e42b",
       "anchors": [
         {
           "line": 350,
@@ -1492,7 +1492,7 @@
     },
     "hexface-core/src/config/mod.rs": {
       "path": "hexface-core/src/config/mod.rs",
-      "sha256": "4126cc01deac2c01f8d29f91128a8631bf55d1d037c880ae68a5087287390f7d",
+      "sha256": "2e55b8984b78a335609fb14e1738a1d99b0233c463aefc127129a95d15e5e431",
       "anchors": [
         {
           "line": 44,
@@ -1510,7 +1510,7 @@
     },
     "hexface-core/tests/config.rs": {
       "path": "hexface-core/tests/config.rs",
-      "sha256": "505c756fd6953fdbe3e8e647b96fea215d1f9cf906818c4267a45a0afe897973",
+      "sha256": "197ab347fe8494c4dd93f5286abeebd1ae23a6ac7a2b66386010d839a2d83717",
       "anchors": [
         {
           "line": 9,
@@ -1532,7 +1532,7 @@
     },
     "hexface-core/src/config/store.rs": {
       "path": "hexface-core/src/config/store.rs",
-      "sha256": "ecdee64dcaa44efae9a84321216c7e0c13e959d6824030bbc9293fafb483e8e0",
+      "sha256": "76f1beb5c7555f09fbc4f7fb738363cb61b8134be9fa753e9b7690b8c39bc931",
       "anchors": [
         {
           "line": 26,
@@ -1550,7 +1550,7 @@
     },
     "hexface-core/src/config/providers.rs": {
       "path": "hexface-core/src/config/providers.rs",
-      "sha256": "ddb41c2b9611b1143ac0b81afcd993f85553ae0d14a6a39a77211ae1d2eb0df7",
+      "sha256": "df36a0b46c3b89ea34a2421284fdbaf43ba1f5deee4767193ae83723edc46780",
       "anchors": [
         {
           "line": 19,
@@ -1606,7 +1606,7 @@
     },
     "hexface-core/src/config/storage.rs": {
       "path": "hexface-core/src/config/storage.rs",
-      "sha256": "c344b41abc7f0ae73ea0a49c83e142eb8bd4bf6710b894a3605d921efb3aa868",
+      "sha256": "1be0c499d85a0ebc2b544975d4db21765e6b072d61c7bc7ae4529d2cc5b65d40",
       "anchors": [
         {
           "line": 181,
@@ -1682,7 +1682,7 @@
     },
     "hexface-core/src/config/xml.rs": {
       "path": "hexface-core/src/config/xml.rs",
-      "sha256": "90b2af5563bc2dc2a212605e8f0229ba880619d898221ef8fc281e48a2b9c395",
+      "sha256": "5039f28a3e00139c3f3db32b0ed9003171c92dea0d251b3b765a342d22ae961d",
       "anchors": [
         {
           "line": 127,
@@ -1794,7 +1794,7 @@
     },
     "hexface-core/src/config/live.rs": {
       "path": "hexface-core/src/config/live.rs",
-      "sha256": "fffb2711b10ec228f373beee56781e5fba61e8603b88ed2551d422ae0d921250",
+      "sha256": "913abf8d936ae124bc7e3acc17f57b1640c740ec8d1b29763a811dff618e3196",
       "anchors": [
         {
           "line": 122,
@@ -1818,7 +1818,7 @@
         },
         {
           "line": 45,
-          "text": "fn edit(c: &mut Sdk, generation: u64, request: &Edit) -> Result<(), Error> {"
+          "text": "fn edit(c: &mut Protocol, generation: u64, request: &Edit) -> Result<(), Error> {"
         }
       ]
     },
@@ -1854,22 +1854,22 @@
     },
     "hexface-core/src/config/client.rs": {
       "path": "hexface-core/src/config/client.rs",
-      "sha256": "e23bf75062f94949df99e04338f2eda298c09e17a3dc8f83eeb14f99f366fc1b",
+      "sha256": "120107eb67f80bb73256b72351c00413d7bdb4b6d266edfdcd9a9f1567e71195",
       "anchors": [
         {
-          "line": 180,
+          "line": 186,
           "text": "pub fn get_or<T: Setting>(&mut self, path: &str, default: T) -> Result<T, Error> {"
         },
         {
-          "line": 187,
+          "line": 193,
           "text": "pub fn set_typed<T: Setting>(&mut self, path: &str, value: T) -> Result<(), Error> {"
         },
         {
-          "line": 76,
+          "line": 82,
           "text": "fn reconnect(&mut self) -> Result<(), Error> {"
         },
         {
-          "line": 51,
+          "line": 49,
           "text": "pub fn connect_address(address: &str, name: &str) -> Result<Self, Error> {"
         }
       ]
@@ -2472,22 +2472,22 @@
     },
     "hexface-core/src/utils/launch.rs": {
       "path": "hexface-core/src/utils/launch.rs",
-      "sha256": "3de8a29d43e4f9a1e0783be9a01b2967940537a827fc896d5315bc8ca26cc922",
+      "sha256": "4f5cddd5e40a0efaa8eb8ae0c21d4fe229cf9f2e49d72ba4c024faf68592aa89",
       "anchors": [
         {
-          "line": 26,
-          "text": "pub fn wayland(client: &mut Client, receipt: Option<&InputReceipt>) -> io::Result<Self> {"
+          "line": 36,
+          "text": "Self::Wayland { token } => {"
         },
         {
-          "line": 56,
+          "line": 48,
           "text": "pub fn command(argv: &[String], cwd: Option<&Path>) -> io::Result<Command> {"
         },
         {
-          "line": 99,
+          "line": 91,
           "text": "fn supervise(mut child: Child, feedback: Option<Feedback>) -> io::Result<ExitStatus> {"
         },
         {
-          "line": 118,
+          "line": 110,
           "text": "pub fn spawn(cmd: &mut Command, startup: Startup, feedback: Option<Feedback>) -> io::Result<Watch> {"
         }
       ]
@@ -2514,11 +2514,11 @@
     },
     "hex-appfinder/wayland.rs": {
       "path": "hex-appfinder/wayland.rs",
-      "sha256": "6f203d72781d2edcd1d458cb4b3b93a305eef427aa287be6928b54761517bbf6",
+      "sha256": "76cea4961a07ad68917074ba63847a0066a84389c43437bfbea5970a35c69f28",
       "anchors": [
         {
-          "line": 529,
-          "text": "let context = hexface_core::utils::launch::Startup::wayland(&mut self.client, receipt)?;"
+          "line": 534,
+          "text": "let context = hexface_core::utils::launch::Startup::Wayland { token };"
         }
       ]
     },
@@ -2722,10 +2722,10 @@
     },
     "apps/hexface/tests/desktop_ui_native.rs": {
       "path": "apps/hexface/tests/desktop_ui_native.rs",
-      "sha256": "56496941390062c543fb7b7d2ec3124a25f8bc5fef956b54968b5148a9dbc28c",
+      "sha256": "cba1f8ba3da390a7406836a5a5adbd9fc27ae7db7277667e3e3307f29657c731",
       "anchors": [
         {
-          "line": 555,
+          "line": 560,
           "text": "fn session_saved_and_general_forms_follow_mixed_outputs_removal_and_profile_replacement() {"
         }
       ]
@@ -3144,7 +3144,7 @@
     },
     "hexface-core/README.md": {
       "path": "hexface-core/README.md",
-      "sha256": "6290899c1e3f0d8a17164e307254cfcc8a5c02484241173dff6b724a01d0fbf2",
+      "sha256": "3a4d71b57cf30a330359d3180bbf182149f9055d5a68cff259513c076914d21f",
       "anchors": [
         {
           "line": 141,
@@ -7450,6 +7450,10 @@
     {
       "path": "reports/hexface-core-source-baseline.json",
       "label": "Source inventory ↗"
+    },
+    {
+      "path": "reports/hexface-migration-milestones.html",
+      "label": "System HexTk migration ↗"
     }
   ],
   "presentation": {
@@ -7493,6 +7497,9 @@
       "The source inventory contains 927 regular files from three release archives. SHA-256 values match the Debian or Ubuntu source records linked in the inventory.",
       "Compare the original daemon and hexconfd on separate private buses with identical copied profiles. Capture typed replies, errors, signal order, file contents and restart behavior.",
       "Run session and power checks against fixture services. Keep the user’s live profile, service selection and active desktop untouched."
+    ],
+    "System HexTk migration": [
+      "Hexface Core owns its typed Xfconf connection and service. The streamlined build supports the configuration programs. UI targets still require the controls and accessibility work in migration M03."
     ]
   },
   "validation_summary": {

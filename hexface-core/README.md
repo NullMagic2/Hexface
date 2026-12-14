@@ -37,7 +37,7 @@ A live channel reports unavailability while loading or reconnecting. Edits retur
 From the Hexface repository root with the HexTk development SDK, GLib and libxml2 development files installed, run
 
 ```sh
-cargo build --offline --locked -p hexface-core
+cargo build --offline --locked -p hexface-core --no-default-features
 dbus-run-session -- sh -eu -c '
   target/debug/hexconfd --memory &
   pid=$!
@@ -112,7 +112,7 @@ Keep a `capture::Capture` handle alive on the UI thread while the editor has foc
 ## Checks
 
 ```sh
-cargo test --offline --locked -p hexface-core
+cargo test --offline --locked -p hexface-core --no-default-features
 /usr/bin/python3 hexface-core/test_service.py target/debug
 /usr/bin/python3 hexface-core/test_deployment.py target/debug
 /usr/bin/python3 hexface-core/test_storage.py target/debug

@@ -526,7 +526,12 @@ impl Host {
                 _ => std::env::var(key).ok(),
             })?
         };
-        let context = hexface_core::utils::launch::Startup::wayland(&mut self.client, receipt)?;
+        // Acquire the token on the compositor connection that received the input.
+        let token = receipt
+            .map(|r| self.client.launch_token(r))
+            .transpose()?
+            .flatten();
+        let context = hexface_core::utils::launch::Startup::Wayland { token };
         hexface_core::utils::launch::spawn(&mut cmd, context, None)?;
         if !edit {
             let saved = match id {

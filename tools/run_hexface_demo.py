@@ -29,9 +29,10 @@ def digest(path):
 
 
 def verify_build():
+    from build_hexface import sdk_inputs
     receipt = json.loads((BUILD / "hexface-build.json").read_text())
-    if "sdk_checksum_manifest_sha256" not in receipt:
-        raise RuntimeError("Build receipt predates SDK source validation; run tools/build_hexface.py once")
+    if receipt.get("sdk_source_sha256") != sdk_inputs()["source"]:
+        raise RuntimeError("Installed HexTk sources differ from the build receipt. Rebuild with tools/build_hexface.py")
     if digest(Path(receipt["sdk_checksum_manifest"])) != receipt["sdk_checksum_manifest_sha256"]:
         raise RuntimeError("Installed SDK source changed; rebuild with tools/build_hexface.py")
     checked = {}

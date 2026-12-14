@@ -1,0 +1,1442 @@
+{
+  "schema_version": 1,
+  "review_date": "2026-12-14",
+  "hextk_version": "0.5.0-1",
+  "hextk_git_head": "Unavailable for this Debian build",
+  "desktop_name": "Hexface",
+  "scope": "Compatibility with the installed streamlined toolkit. These goals preserve the behavior recorded in the original component matrices.",
+  "baseline": [
+    {
+      "id": "xfconf",
+      "directory": "xfconf-4.20.0",
+      "version": "4.20.0",
+      "root": "reference/upstream/xfconf-4.20.0",
+      "archive": "reference/downloads/xfconf-4.20.0.tar.bz2",
+      "archive_sha256": "8bc43c60f1716b13cf35fc899e2a36ea9c6cdc3478a8f051220eef0f53567efd",
+      "url": "https://archive.xfce.org/src/xfce/xfconf/4.20/xfconf-4.20.0.tar.bz2"
+    },
+    {
+      "id": "libxfce4ui",
+      "directory": "libxfce4ui-4.20.2",
+      "version": "4.20.2",
+      "root": "reference/upstream/libxfce4ui-4.20.2",
+      "archive": "reference/downloads/libxfce4ui-4.20.2.tar.bz2",
+      "archive_sha256": "5d3d67b1244a10cee0e89b045766c05fe1035f7938f0410ac6a3d8222b5df907",
+      "url": "https://archive.xfce.org/src/xfce/libxfce4ui/4.20/libxfce4ui-4.20.2.tar.bz2"
+    },
+    {
+      "id": "xorg-server",
+      "version": "21.1.22",
+      "archive_sha256": "f8e4f677b313642d9e175b7c69a8aa5453b85636166407232e8b55870c700fa0",
+      "archive": "reference/downloads/xorg-server_21.1.22.orig.tar.gz",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/x/xorg-server/xorg-server_21.1.22.orig.tar.gz",
+      "directory": "xorg-server-21.1.22",
+      "root": "reference/upstream/xorg-server-21.1.22"
+    },
+    {
+      "id": "wm",
+      "directory": "xfwm4-4.20.0",
+      "version": "4.20.0",
+      "root": "reference/upstream/xfwm4-4.20.0",
+      "archive": "reference/downloads/xfwm4-4.20.0.tar.bz2",
+      "archive_sha256": "a58b63e49397aa0d8d1dcf0636be93c8bb5926779aef5165e0852890190dcf06",
+      "url": "https://archive.xfce.org/src/xfce/xfwm4/4.20/xfwm4-4.20.0.tar.bz2"
+    },
+    {
+      "id": "settings",
+      "directory": "xfce4-settings-4.20.5",
+      "version": "4.20.5",
+      "root": "reference/upstream/xfce4-settings-4.20.5",
+      "archive": "reference/downloads/xfce4-settings-4.20.5.tar.bz2",
+      "archive_sha256": "a5fbe0e511cce29d603320ade575ad4001bd570e60f37760233237ba478affe8",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-settings/4.20/xfce4-settings-4.20.5.tar.bz2"
+    },
+    {
+      "id": "panel",
+      "directory": "xfce4-panel-4.20.8",
+      "version": "4.20.8",
+      "root": "reference/upstream/xfce4-panel-4.20.8",
+      "archive": "reference/downloads/xfce4-panel-4.20.8.tar.bz2",
+      "archive_sha256": "d69cb1f377953aeb1fb9bdbcef12c246bea66586e3f2868f3b758e0e8ce3d3fe",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-panel/4.20/xfce4-panel-4.20.8.tar.bz2"
+    },
+    {
+      "id": "wayland",
+      "version": "1.24.0",
+      "archive_sha256": "c6d416e207d4d80d2577c316ce1554062b37f6e8776f81f25fb4f5a3515590f7",
+      "archive": "reference/downloads/wayland_1.24.0.orig.tar.gz",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/w/wayland/wayland_1.24.0.orig.tar.gz",
+      "directory": "wayland-1.24.0",
+      "root": "reference/upstream/wayland-1.24.0"
+    },
+    {
+      "id": "wlroots",
+      "version": "0.19.2",
+      "archive_sha256": "804bd3eab10f03556628c4e977351b0b1b17bc34084342dfaff5086c54ce1fa0",
+      "archive": "reference/downloads/wlroots_0.19.2.orig.tar.bz2",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/w/wlroots/wlroots_0.19.2.orig.tar.bz2",
+      "directory": "wlroots-0.19.2",
+      "root": "reference/upstream/wlroots-0.19.2"
+    },
+    {
+      "id": "thunar",
+      "version": "4.20.7",
+      "directory": "thunar-4.20.7",
+      "root": "hexface-thunar/upstream/thunar-4.20.7",
+      "archive": "reference/downloads/thunar-4.20.7.tar.bz2",
+      "archive_sha256": "e0dfbb732c3d7c9174d1c0216dd6177f1d4e9297e623dbced32efd3f3e8682e5",
+      "url": "https://archive.xfce.org/src/xfce/thunar/4.20/thunar-4.20.7.tar.bz2"
+    },
+    {
+      "id": "sway",
+      "version": "1.11",
+      "archive_sha256": "034ec4519326d6af5275814700dde46e852c5174614109affe4c86b2fbee062a",
+      "archive": "reference/downloads/sway_1.11.orig.tar.gz",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/s/sway/sway_1.11.orig.tar.gz",
+      "directory": "sway-1.11",
+      "root": "reference/upstream/sway-1.11"
+    }
+  ],
+  "evidence": {
+    "reference/upstream/xfconf-4.20.0/xfconfd/main.c": {
+      "path": "reference/upstream/xfconf-4.20.0/xfconfd/main.c",
+      "sha256": "b1b9f6a3911f1c85943de9455b2933cf3ca29b4e78de8c05290b4d478e191d51",
+      "anchors": [
+        {
+          "line": 144,
+          "text": "gboolean print_version = FALSE;"
+        },
+        {
+          "line": 239,
+          "text": "g_bus_own_name(G_BUS_TYPE_SESSION,"
+        },
+        {
+          "line": 56,
+          "text": "#define DEFAULT_BACKEND \"xfce-perchannel-xml\""
+        },
+        {
+          "line": 89,
+          "text": "signal_pipe_io(GIOChannel *source,"
+        }
+      ],
+      "package": "xfconf",
+      "relative_path": "xfconfd/main.c",
+      "url": "https://archive.xfce.org/src/xfce/xfconf/4.20/xfconf-4.20.0.tar.bz2"
+    },
+    ".cargo/config.toml": {
+      "path": ".cargo/config.toml",
+      "sha256": "0a7f9609b06b28a03a4edb881caf71974fb8adad3506ec5ffae4000500e5d6e9",
+      "anchors": [
+        {
+          "text": "hex-toolkit =",
+          "line": 11
+        }
+      ]
+    },
+    "reference/upstream/xfconf-4.20.0/common/xfconf-gvaluefuncs.c": {
+      "path": "reference/upstream/xfconf-4.20.0/common/xfconf-gvaluefuncs.c",
+      "sha256": "69d9beeeb450770835a7b57bc71366571fdb7ce582219ec7786e63e86d4d84de",
+      "anchors": [
+        {
+          "line": 612,
+          "text": "xfconf_gvariant_to_gvalue(GVariant *in_variant)"
+        },
+        {
+          "line": 476,
+          "text": "xfconf_gvalue_to_gvariant(const GValue *value)"
+        },
+        {
+          "line": 313,
+          "text": "_xfconf_gvalue_is_equal(const GValue *value1,"
+        }
+      ],
+      "package": "xfconf",
+      "relative_path": "common/xfconf-gvaluefuncs.c",
+      "url": "https://archive.xfce.org/src/xfce/xfconf/4.20/xfconf-4.20.0.tar.bz2"
+    },
+    "Cargo.lock": {
+      "path": "Cargo.lock",
+      "sha256": "0f61b634ec265dfad580d1fb2b91632f731eb7771cabcca8a163caa553beb4cf",
+      "anchors": [
+        {
+          "text": "name = \"serde_json\"",
+          "line": 196
+        }
+      ]
+    },
+    "tools/build_hexface.py": {
+      "path": "tools/build_hexface.py",
+      "sha256": "65267eedc4defc6527a47c97e642d4fb07a69fcdcb617ecf99ed3fd17f4c9e42",
+      "anchors": [
+        {
+          "text": "def sdk_inputs()",
+          "line": 54
+        },
+        {
+          "text": "CORE_BINARIES =",
+          "line": 17
+        }
+      ]
+    },
+    "hexface-core/src/lib.rs": {
+      "path": "hexface-core/src/lib.rs",
+      "sha256": "98dacf6383b1d57560b1cdb7879ccc3f1bc7e71d17fc4fd5490af0ac00c60931",
+      "anchors": [
+        {
+          "text": "mod xfconf;",
+          "line": 5
+        }
+      ]
+    },
+    "reference/upstream/xfconf-4.20.0/xfconf/xfconf-cache.c": {
+      "path": "reference/upstream/xfconf-4.20.0/xfconf/xfconf-cache.c",
+      "sha256": "e3c60090ebdb93ded247c8c3b864d46f2d31c4c1561354279ea7fb3bcd34e172",
+      "anchors": [
+        {
+          "line": 715,
+          "text": "xfconf_cache_prefetch(XfconfCache *cache,"
+        },
+        {
+          "line": 598,
+          "text": "xfconf_cache_set_property_reply_handler(GDBusProxy *proxy,"
+        },
+        {
+          "line": 545,
+          "text": "xfconf_cache_handle_property_removed(XfconfCache *cache, GVariant *parameters)"
+        },
+        {
+          "line": 577,
+          "text": "xfconf_cache_proxy_signal_received_cb(GDBusProxy *proxy,"
+        }
+      ],
+      "package": "xfconf",
+      "relative_path": "xfconf/xfconf-cache.c",
+      "url": "https://archive.xfce.org/src/xfce/xfconf/4.20/xfconf-4.20.0.tar.bz2"
+    },
+    "hexface-core/src/config/live.rs": {
+      "path": "hexface-core/src/config/live.rs",
+      "sha256": "913abf8d936ae124bc7e3acc17f57b1640c740ec8d1b29763a811dff618e3196",
+      "anchors": [
+        {
+          "text": "fn publish(",
+          "line": 35
+        }
+      ]
+    },
+    "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-gtk-extensions.c": {
+      "path": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-gtk-extensions.c",
+      "sha256": "6e4e1b4477c91923403eecfc43d4530878cabc7329fcf9215e35ceb5700442fb",
+      "anchors": [
+        {
+          "line": 293,
+          "text": "xfce_gtk_menu_item_new_from_action_entry (const XfceGtkActionEntry *action_entry,"
+        },
+        {
+          "line": 369,
+          "text": "xfce_gtk_tool_button_new_from_action_entry (const XfceGtkActionEntry *action_entry,"
+        },
+        {
+          "line": 640,
+          "text": "xfce_gtk_handle_tab_accels (GdkEventKey *key_event,"
+        },
+        {
+          "line": 847,
+          "text": "xfce_gtk_window_center_on_active_screen (GtkWindow *window)"
+        },
+        {
+          "line": 1210,
+          "text": "xfce_gtk_label_set_a11y_relation (GtkLabel *label,"
+        }
+      ],
+      "package": "libxfce4ui",
+      "relative_path": "libxfce4ui/xfce-gtk-extensions.c",
+      "url": "https://archive.xfce.org/src/xfce/libxfce4ui/4.20/libxfce4ui-4.20.2.tar.bz2"
+    },
+    "reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce-shortcuts-provider.c": {
+      "path": "reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce-shortcuts-provider.c",
+      "sha256": "41a9ee678a0c0ade7fda28ff9302fb55649360faf96a60fc6e9eba1a0fdaca74",
+      "anchors": [
+        {
+          "line": 64,
+          "text": "xfce_shortcuts_provider_register (XfceShortcutsProvider *provider);"
+        },
+        {
+          "line": 338,
+          "text": "xfce_shortcuts_provider_get_providers (void)"
+        },
+        {
+          "line": 442,
+          "text": "xfce_shortcuts_provider_clone_defaults (XfceShortcutsProvider *provider)"
+        },
+        {
+          "line": 401,
+          "text": "xfce_shortcuts_provider_reset_to_defaults (XfceShortcutsProvider *provider)"
+        },
+        {
+          "line": 66,
+          "text": "xfce_shortcuts_provider_property_changed (XfconfChannel *channel,"
+        },
+        {
+          "line": 641,
+          "text": "xfce_shortcuts_provider_set_shortcut (XfceShortcutsProvider *provider,"
+        },
+        {
+          "line": 677,
+          "text": "xfce_shortcuts_provider_reset_shortcut (XfceShortcutsProvider *provider,"
+        },
+        {
+          "line": 383,
+          "text": "xfce_shortcuts_provider_is_custom (XfceShortcutsProvider *provider)"
+        }
+      ],
+      "package": "libxfce4ui",
+      "relative_path": "libxfce4kbd-private/xfce-shortcuts-provider.c",
+      "url": "https://archive.xfce.org/src/xfce/libxfce4ui/4.20/libxfce4ui-4.20.2.tar.bz2"
+    },
+    "reference/upstream/xorg-server-21.1.22/hw/xfree86/common/xf86Init.c": {
+      "path": "reference/upstream/xorg-server-21.1.22/hw/xfree86/common/xf86Init.c",
+      "sha256": "26345a2fe0477ce0a4891ab6122bcc874024e457001f9d418b5dd2bbd597bcd8",
+      "anchors": [
+        {
+          "line": 287,
+          "text": "InitOutput(ScreenInfo * pScreenInfo, int argc, char **argv)"
+        }
+      ],
+      "package": "xorg-server",
+      "relative_path": "hw/xfree86/common/xf86Init.c",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/x/xorg-server/xorg-server_21.1.22.orig.tar.gz"
+    },
+    "reference/upstream/xfwm4-4.20.0/src/netwm.c": {
+      "path": "reference/upstream/xfwm4-4.20.0/src/netwm.c",
+      "sha256": "10d8ed204e07e95482b59866331cd276d42ea9e6b9a13b8ff742690533d3a174",
+      "anchors": [
+        {
+          "text": "clientSetNetState (",
+          "line": 54
+        },
+        {
+          "text": "clientUpdateFullscreenState (",
+          "line": 492
+        },
+        {
+          "text": "clientSendNetWMPing (",
+          "line": 1533
+        },
+        {
+          "text": "clientNetMoveResize (",
+          "line": 624
+        }
+      ],
+      "package": "wm",
+      "relative_path": "src/netwm.c",
+      "url": "https://archive.xfce.org/src/xfce/xfwm4/4.20/xfwm4-4.20.0.tar.bz2"
+    },
+    "reference/upstream/xfwm4-4.20.0/src/moveresize.c": {
+      "path": "reference/upstream/xfwm4-4.20.0/src/moveresize.c",
+      "sha256": "13dc1ce7c155e5a5b215152b8c0bf930d6bd3927614776aeca74c89b120054bd",
+      "anchors": [
+        {
+          "text": "clientResize (",
+          "line": 1681
+        },
+        {
+          "text": "clientMoveTile (",
+          "line": 785
+        },
+        {
+          "text": "clientDrawOutline (",
+          "line": 343
+        },
+        {
+          "text": "clientMove (",
+          "line": 1141
+        },
+        {
+          "text": "clientSnapPosition (",
+          "line": 467
+        }
+      ],
+      "package": "wm",
+      "relative_path": "src/moveresize.c",
+      "url": "https://archive.xfce.org/src/xfce/xfwm4/4.20/xfwm4-4.20.0.tar.bz2"
+    },
+    "reference/upstream/xfce4-settings-4.20.5/xfsettingsd/xsettings.xml": {
+      "path": "reference/upstream/xfce4-settings-4.20.5/xfsettingsd/xsettings.xml",
+      "sha256": "d6209f9b4f7e9bbe1bcd4cd89636294a25d58e60876b8bf8bff012f106299c89",
+      "anchors": [
+        {
+          "text": "<property name=\"ThemeName\"",
+          "line": 9
+        },
+        {
+          "text": "<property name=\"WindowScalingFactor\"",
+          "line": 44
+        },
+        {
+          "text": "<property name=\"DPI\"",
+          "line": 21
+        }
+      ],
+      "package": "settings",
+      "relative_path": "xfsettingsd/xsettings.xml",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-settings/4.20/xfce4-settings-4.20.5.tar.bz2"
+    },
+    "reference/upstream/xfce4-panel-4.20.8/panel/panel-window.c": {
+      "path": "reference/upstream/xfce4-panel-4.20.8/panel/panel-window.c",
+      "sha256": "206cc35d873a1ab738f8455963f8222e3afedd624af2d254fc469a7809eba554",
+      "anchors": [
+        {
+          "text": "g_param_spec_string (\"output-name\"",
+          "line": 585
+        },
+        {
+          "text": "g_param_spec_double (\"length\"",
+          "line": 541
+        },
+        {
+          "text": "panel_window_autohide_queue (",
+          "line": 211
+        },
+        {
+          "text": "net_wm_strut_partial_atom",
+          "line": 453
+        },
+        {
+          "text": "panel_window_size_allocate",
+          "line": 142
+        }
+      ],
+      "package": "panel",
+      "relative_path": "panel/panel-window.c",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-panel/4.20/xfce4-panel-4.20.8.tar.bz2"
+    },
+    "reference/upstream/xfce4-settings-4.20.5/dialogs/color-settings/main.c": {
+      "path": "reference/upstream/xfce4-settings-4.20.5/dialogs/color-settings/main.c",
+      "sha256": "aa24cb448613be57fe8eb7caf584fb5ecd9e5bf4dd7b2b311936618e6c4ae691",
+      "anchors": [
+        {
+          "text": "color_settings_device_enabled_changed",
+          "line": 908
+        },
+        {
+          "text": "color_settings_file_chooser_get_icc_profile",
+          "line": 115
+        },
+        {
+          "text": "color_settings_add_device_profile",
+          "line": 772
+        },
+        {
+          "text": "color_settings_make_profile_default_cb",
+          "line": 104
+        },
+        {
+          "text": "color_settings_device_calibrate_cb",
+          "line": 597
+        },
+        {
+          "text": "color_settings_profile_import_cb",
+          "line": 528
+        }
+      ],
+      "package": "settings",
+      "relative_path": "dialogs/color-settings/main.c",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-settings/4.20/xfce4-settings-4.20.5.tar.bz2"
+    },
+    "reference/upstream/wayland-1.24.0/protocol/wayland.xml": {
+      "path": "reference/upstream/wayland-1.24.0/protocol/wayland.xml",
+      "sha256": "60abb5864546288a660f3d8af0c838fc87c85bb386582da23e52cb8476e9adbf",
+      "anchors": [
+        {
+          "line": 1889,
+          "text": "<interface name=\"wl_seat\" version=\"10\">"
+        },
+        {
+          "line": 193,
+          "text": "<interface name=\"wl_compositor\" version=\"6\">"
+        },
+        {
+          "line": 1030,
+          "text": "<interface name=\"wl_data_device_manager\" version=\"3\">"
+        }
+      ],
+      "package": "wayland",
+      "relative_path": "protocol/wayland.xml",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/w/wayland/wayland_1.24.0.orig.tar.gz"
+    },
+    "reference/upstream/wlroots-0.19.2/protocol/wlr-layer-shell-unstable-v1.xml": {
+      "path": "reference/upstream/wlroots-0.19.2/protocol/wlr-layer-shell-unstable-v1.xml",
+      "sha256": "87e0b9c837aecd6977f76f3c47d73088b7159871f5d979dc1840f6cadb5e2ed8",
+      "anchors": [
+        {
+          "line": 28,
+          "text": "<interface name=\"zwlr_layer_shell_v1\" version=\"5\">"
+        }
+      ],
+      "package": "wlroots",
+      "relative_path": "protocol/wlr-layer-shell-unstable-v1.xml",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/w/wlroots/wlroots_0.19.2.orig.tar.bz2"
+    },
+    "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-spawn.c": {
+      "path": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-spawn.c",
+      "sha256": "1f62734db1ac68ef129448ecf37dab54cb531b7399ddd82a4c9a900dbb8dacd8",
+      "anchors": [
+        {
+          "line": 266,
+          "text": "xfce_spawn_process (GdkScreen *screen,"
+        },
+        {
+          "line": 557,
+          "text": "xfce_spawn_on_screen_with_child_watch (GdkScreen *screen,"
+        },
+        {
+          "line": 95,
+          "text": "xfce_spawn_startup_timeout (gpointer user_data)"
+        }
+      ],
+      "package": "libxfce4ui",
+      "relative_path": "libxfce4ui/xfce-spawn.c",
+      "url": "https://archive.xfce.org/src/xfce/libxfce4ui/4.20/libxfce4ui-4.20.2.tar.bz2"
+    },
+    "hex-appfinder/wayland.rs": {
+      "path": "hex-appfinder/wayland.rs",
+      "sha256": "76cea4961a07ad68917074ba63847a0066a84389c43437bfbea5970a35c69f28",
+      "anchors": [
+        {
+          "text": "self.client.launch_token",
+          "line": 531
+        }
+      ]
+    },
+    "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-dbus-service.c": {
+      "path": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-dbus-service.c",
+      "sha256": "6b2a68562f973abfabe3edf68943017724f8d9e195b523869f7fd578524826f5",
+      "anchors": [
+        {
+          "line": 104,
+          "text": "thunar_dbus_service_display_folder_and_select (ThunarDBusFileManager *object,"
+        },
+        {
+          "line": 1696,
+          "text": "thunar_dbus_service_export_on_connection (ThunarDBusService *service,"
+        }
+      ],
+      "package": "thunar",
+      "relative_path": "thunar/thunar-dbus-service.c",
+      "url": "https://archive.xfce.org/src/xfce/thunar/4.20/thunar-4.20.7.tar.bz2"
+    },
+    "hexface-thunar/src/lib.rs": {
+      "path": "hexface-thunar/src/lib.rs",
+      "sha256": "b10a7e3c10c6ec3898d159a1547760e6f93be685593bceecf5e7b41d1b57b318",
+      "anchors": [
+        {
+          "text": "use hextk::file_chooser",
+          "line": 16
+        }
+      ]
+    },
+    "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-standard-view.c": {
+      "path": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-standard-view.c",
+      "sha256": "7cef3986915a4a40364a0326e901ce3fb4ff714d5a5a959cc4d3df702e45c140",
+      "anchors": [
+        {
+          "line": 185,
+          "text": "thunar_standard_view_reload (ThunarView *view,"
+        },
+        {
+          "line": 224,
+          "text": "thunar_standard_view_select_by_pattern (ThunarView *view);"
+        },
+        {
+          "line": 135,
+          "text": "thunar_standard_view_scale_changed (GObject    *object,"
+        },
+        {
+          "line": 1602,
+          "text": "thunar_standard_view_scroll_position_save (ThunarStandardView *standard_view)"
+        },
+        {
+          "line": 4348,
+          "text": "thunar_standard_view_selection_changed (ThunarStandardView *standard_view)"
+        },
+        {
+          "line": 313,
+          "text": "thunar_standard_view_search_done (ThunarStandardViewModel *model,"
+        },
+        {
+          "line": 3906,
+          "text": "thunar_standard_view_search_done (ThunarStandardViewModel *model,"
+        },
+        {
+          "line": 321,
+          "text": "thunar_standard_view_drag_scroll_timer (gpointer user_data);"
+        },
+        {
+          "line": 3993,
+          "text": "thunar_standard_view_drag_scroll_timer (gpointer user_data)"
+        },
+        {
+          "line": 1378,
+          "text": "thunar_standard_view_scale_changed (GObject    *object,"
+        }
+      ],
+      "package": "thunar",
+      "relative_path": "thunar/thunar-standard-view.c",
+      "url": "https://archive.xfce.org/src/xfce/thunar/4.20/thunar-4.20.7.tar.bz2"
+    },
+    "reference/upstream/xfce4-panel-4.20.8/plugins/tasklist/tasklist-widget.c": {
+      "path": "reference/upstream/xfce4-panel-4.20.8/plugins/tasklist/tasklist-widget.c",
+      "sha256": "73b3b611cafeda513226672070303e2d0296dbe53794375c1da64237ec3161a1",
+      "anchors": [
+        {
+          "text": "xfce_tasklist_active_window_changed",
+          "line": 374
+        },
+        {
+          "text": "xfce_tasklist_get_property",
+          "line": 317
+        },
+        {
+          "text": "xfce_tasklist_scroll_event",
+          "line": 350
+        },
+        {
+          "text": "if (xfw_window_is_active (child->window))",
+          "line": 3450
+        }
+      ],
+      "package": "panel",
+      "relative_path": "plugins/tasklist/tasklist-widget.c",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-panel/4.20/xfce4-panel-4.20.8.tar.bz2"
+    },
+    "reference/upstream/sway-1.11/sway/server.c": {
+      "path": "reference/upstream/sway-1.11/sway/server.c",
+      "sha256": "75b8f5bfd21a53fd359a8badc44eab7ab58c75db910eeac3e734bde189e12097",
+      "anchors": [
+        {
+          "line": 237,
+          "text": "server->wl_display = wl_display_create();"
+        },
+        {
+          "line": 514,
+          "text": "wlr_xwayland_create(server->wl_display, server->compositor,"
+        }
+      ],
+      "package": "sway",
+      "relative_path": "sway/server.c",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/universe/s/sway/sway_1.11.orig.tar.gz"
+    }
+  },
+  "behaviors": [
+    {
+      "id": "MG01",
+      "area": "M01 · System dependencies and builds",
+      "behavior": "System toolkit selection",
+      "status": "existing",
+      "priority": "P0",
+      "contract_kind": "hextk-extension",
+      "comment": "Resolve HexTk and its dependency tree under /usr/share/hextk. Reject replacement toolkit paths.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/main.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": ".cargo/config.toml",
+          "anchor": 0
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [],
+      "trigger": "A developer builds Hexface",
+      "expected": "Every toolkit crate resolves to the installed source tree.",
+      "edge_cases": "A second local copy has the same version.",
+      "rust_plan": "Verify Cargo metadata for HexTk and walk all of its dependency edges.",
+      "acceptance": "Try a local toolkit override and verify that the build rejects it before compilation.",
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "python3 -B tests/test_hexface_sdk_cache.py",
+          "CARGO_TARGET_DIR=\"$PWD/target/system\" python3 -B tools/build_hexface.py --core"
+        ]
+      }
+    },
+    {
+      "id": "MG02",
+      "area": "M01 · System dependencies and builds",
+      "behavior": "Application dependencies",
+      "status": "existing",
+      "priority": "P0",
+      "contract_kind": "hextk-extension",
+      "comment": "Resolve JSON and ordered maps from Cargo’s locked registry cache. Keep the base system package unchanged.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfconf-4.20.0/common/xfconf-gvaluefuncs.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "Cargo.lock",
+          "anchor": 0
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [
+        "MG01"
+      ],
+      "trigger": "A developer builds offline",
+      "expected": "The cached JSON and index-map crates satisfy the lockfile.",
+      "edge_cases": "An empty registry cache needs a one-time fetch.",
+      "rust_plan": "Pin application-only transitive dependencies in Cargo.lock and keep SDK dependencies under the package directory.",
+      "acceptance": "Build offline after fetching the lockfile. Confirm that the system package owns neither dependency.",
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "python3 -B tests/test_hexface_sdk_cache.py",
+          "CARGO_TARGET_DIR=\"$PWD/target/system\" python3 -B tools/build_hexface.py --core"
+        ]
+      }
+    },
+    {
+      "id": "MG03",
+      "area": "M01 · System dependencies and builds",
+      "behavior": "Build identity and cache",
+      "status": "existing",
+      "priority": "P0",
+      "contract_kind": "hextk-extension",
+      "comment": "Hash the installed sources and separate core receipts from desktop receipts, even with an empty Cargo file list.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/main.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "tools/build_hexface.py",
+          "anchor": 0
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [
+        "MG01",
+        "MG02"
+      ],
+      "trigger": "An SDK update keeps its version",
+      "expected": "A source change invalidates stale binaries.",
+      "edge_cases": "The package has an empty checksum list or unchanged timestamps.",
+      "rust_plan": "Hash source paths and contents. Record independent receipts for both build targets.",
+      "acceptance": "Change a fixture source without changing its version. Check cache invalidation and receipt separation.",
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "python3 -B tests/test_hexface_sdk_cache.py",
+          "CARGO_TARGET_DIR=\"$PWD/target/system\" python3 -B tools/build_hexface.py --core"
+        ]
+      }
+    },
+    {
+      "id": "MG04",
+      "area": "M02 · Configuration and service tools",
+      "behavior": "Xfconf transport and values",
+      "status": "existing",
+      "priority": "P0",
+      "contract_kind": "hextk-extension",
+      "comment": "The Core package uses the Hexface Xfconf client over the installed D-Bus transport.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfconf-4.20.0/common/xfconf-gvaluefuncs.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-core/src/lib.rs",
+          "anchor": 0
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [
+        "MG01"
+      ],
+      "trigger": "A client reads or writes a channel",
+      "expected": "Both native and XFCE clients receive the same typed value.",
+      "edge_cases": "Type mismatches and malformed arrays leave stored values intact.",
+      "rust_plan": "Route the Core configuration API through the workspace protocol client and the system D-Bus connection.",
+      "acceptance": "Round-trip typed values and reject malformed data on a private bus.",
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked --no-default-features -p hexface-core -p hexface-thunar -- --test-threads=1"
+        ]
+      }
+    },
+    {
+      "id": "MG05",
+      "area": "M02 · Configuration and service tools",
+      "behavior": "Storage, policy and subscriptions",
+      "status": "existing",
+      "priority": "P0",
+      "contract_kind": "hextk-extension",
+      "comment": "Persist XML, apply policy and recover live subscriptions when the configuration service restarts.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconf/xfconf-cache.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-core/src/config/live.rs",
+          "anchor": 0
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [
+        "MG04"
+      ],
+      "trigger": "A service restarts or reloads policy",
+      "expected": "Readers recover without duplicating notifications or replaying writes.",
+      "edge_cases": "Locked settings and stale provider generations reject edits.",
+      "rust_plan": "Reconcile live snapshots after a generation change and persist per-channel XML.",
+      "acceptance": "Test locked properties, ordered signals, restart recovery and failed writes with isolated user directories.",
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked --no-default-features -p hexface-core -p hexface-thunar -- --test-threads=1"
+        ]
+      }
+    },
+    {
+      "id": "MG06",
+      "area": "M02 · Configuration and service tools",
+      "behavior": "Configuration programs",
+      "status": "existing",
+      "priority": "P0",
+      "contract_kind": "hextk-extension",
+      "comment": "Build hexconf, hexconfd and hexface-kiosk-query without a display server or Wayland library.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/main.c",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "tools/build_hexface.py",
+          "anchor": 1
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [
+        "MG03",
+        "MG05"
+      ],
+      "trigger": "A user starts a configuration tool",
+      "expected": "All three commands run independently of the graphical desktop.",
+      "edge_cases": "A competing provider retains its bus name.",
+      "rust_plan": "Allow Core builds without desktop-ui and keep toolkit widgets out of command startup.",
+      "acceptance": "Check all three binaries and exercise a private daemon with the query client.",
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked --no-default-features -p hexface-core -p hexface-thunar -- --test-threads=1"
+        ]
+      }
+    },
+    {
+      "id": "MG07",
+      "area": "M03 · Desktop widgets and accessibility",
+      "behavior": "Layouts and toolbar buttons",
+      "status": "gap",
+      "priority": "P0",
+      "contract_kind": "hextk-extension",
+      "comment": "Compose rows, grids, fixed placement and toolbar actions from the installed widget primitives.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-gtk-extensions.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "MG02"
+      ],
+      "trigger": "A toolbar or panel is resized",
+      "expected": "Controls stay reachable in logical order.",
+      "edge_cases": "Narrow workareas, RTL and hidden children change packing.",
+      "rust_plan": "Build a reusable layout layer using boxes and overlays. Connect toolbar actions to ordinary buttons.",
+      "acceptance": "Check packing, focus order, hit regions, sensitivity and mnemonic activation on a narrow window.",
+      "verification": "not-run"
+    },
+    {
+      "id": "MG08",
+      "area": "M03 · Desktop widgets and accessibility",
+      "behavior": "About and settings dialogs",
+      "status": "gap",
+      "priority": "P0",
+      "contract_kind": "hextk-extension",
+      "comment": "Replace missing high-level widgets with dialogs built from labels, buttons and containers.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-gtk-extensions.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "MG07"
+      ],
+      "trigger": "A user opens application information",
+      "expected": "Credits, licenses and system details remain readable.",
+      "edge_cases": "Large text or missing system metadata must not hide dismissal controls.",
+      "rust_plan": "Compose a native dialog with scrollable labels and existing keyboard actions.",
+      "acceptance": "Check credits, links, keyboard dismissal, transient ownership and settings apply or cancel behavior.",
+      "verification": "not-run"
+    },
+    {
+      "id": "MG09",
+      "area": "M03 · Desktop widgets and accessibility",
+      "behavior": "Accessibility and shortcuts",
+      "status": "gap",
+      "priority": "P0",
+      "contract_kind": "hextk-extension",
+      "comment": "Expose names, roles, label relationships and focus changes to assistive clients. Preserve keyboard shortcuts.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce-shortcuts-provider.c",
+          "anchor": 4
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "MG07"
+      ],
+      "trigger": "A user navigates without a mouse",
+      "expected": "Assistive clients identify each focused control and its label.",
+      "edge_cases": "Rebuilt controls must discard stale focus and relationships.",
+      "rust_plan": "Implement a desktop accessibility adapter and preserve shortcut conflict detection.",
+      "acceptance": "Inspect the accessibility tree with a real client and navigate all controls without a mouse.",
+      "verification": "not-run"
+    },
+    {
+      "id": "MG10",
+      "area": "M04 · X11 and window management",
+      "behavior": "X11 outputs and ownership",
+      "status": "gap",
+      "priority": "P0",
+      "contract_kind": "hextk-extension",
+      "comment": "Move output discovery, reservations and window-manager requests to Hexface using system X11 primitives.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xorg-server-21.1.22/hw/xfree86/common/xf86Init.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "MG04"
+      ],
+      "trigger": "An X display changes topology",
+      "expected": "The correct owner publishes each output and panel workarea.",
+      "edge_cases": "A second manager must leave the original owner in control.",
+      "rust_plan": "Move shell-specific property handling into the Hexface X11 layer.",
+      "acceptance": "Check window-manager ownership, hotplug, workareas and conflicting requests on isolated X displays.",
+      "verification": "not-run"
+    },
+    {
+      "id": "MG11",
+      "area": "M04 · X11 and window management",
+      "behavior": "Window frames and focus",
+      "status": "gap",
+      "priority": "P0",
+      "contract_kind": "hextk-extension",
+      "comment": "Preserve title alignment, controls, Alt+Tab and focus restoration through the new X11 adapter.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfwm4-4.20.0/src/netwm.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "MG10"
+      ],
+      "trigger": "Windows open, move or close",
+      "expected": "Controls act on the selected client and focus returns predictably.",
+      "edge_cases": "Transient and minimized clients may disappear during a switch.",
+      "rust_plan": "Connect frame painting, hit testing and EWMH requests to one geometry model.",
+      "acceptance": "Check framed, maximized and transient clients and keyboard switching across workspaces.",
+      "verification": "not-run"
+    },
+    {
+      "id": "MG12",
+      "area": "M04 · X11 and window management",
+      "behavior": "Window snapping and previews",
+      "status": "gap",
+      "priority": "P1",
+      "contract_kind": "hextk-extension",
+      "comment": "Own snap zones, previews, edge decisions and restoration in Hexface.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfwm4-4.20.0/src/moveresize.c",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "MG11"
+      ],
+      "trigger": "A user drags a window to an edge",
+      "expected": "The preview agrees with the final bounds.",
+      "edge_cases": "A scale change or cancellation must clear the previous preview.",
+      "rust_plan": "Recompute snap regions from current workareas and retain logical restore geometry.",
+      "acceptance": "Drag across outputs, snap by keyboard and restore the original position and size.",
+      "verification": "not-run"
+    },
+    {
+      "id": "MG13",
+      "area": "M05 · Scaling and color",
+      "behavior": "Per-output scale policy",
+      "status": "gap",
+      "priority": "P0",
+      "contract_kind": "hextk-extension",
+      "comment": "Publish exact scale ratios in Hexface and keep native drawing and input transforms in HexTk.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-settings-4.20.5/xfsettingsd/xsettings.xml",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "MG10"
+      ],
+      "trigger": "An output changes scale",
+      "expected": "Native size, text and pointer coordinates agree.",
+      "edge_cases": "Negative origins and mixed scales require independent edge rounding.",
+      "rust_plan": "Maintain scale ownership in Hexface and transform each edge once at the native boundary.",
+      "acceptance": "Switch 100%, 125%, 150%, 175%, 200% and back with two differently scaled outputs.",
+      "verification": "not-run"
+    },
+    {
+      "id": "MG14",
+      "area": "M05 · Scaling and color",
+      "behavior": "Panels, popups and hit targets",
+      "status": "gap",
+      "priority": "P0",
+      "contract_kind": "hextk-extension",
+      "comment": "Preserve the bottom panel, anchored menus, icon grid, pointer targets and reachable window controls.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-panel-4.20.8/panel/panel-window.c",
+          "anchor": 4
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "MG07",
+        "MG13"
+      ],
+      "trigger": "A popup opens at a screen edge",
+      "expected": "The menu stays attached and the final control remains visible.",
+      "edge_cases": "Small workareas require scrollable menus and wrapping icons.",
+      "rust_plan": "Use physical anchors and cap the viewport to the active output.",
+      "acceptance": "Verify the Start menu meets the panel at 3835×2021 and shortcuts wrap above the panel at 1280×800.",
+      "verification": "not-run"
+    },
+    {
+      "id": "MG15",
+      "area": "M05 · Scaling and color",
+      "behavior": "Unified color profiles",
+      "status": "gap",
+      "priority": "P1",
+      "contract_kind": "hextk-extension",
+      "comment": "Apply the target output profile once and preserve alpha in wallpaper previews, windows and final output.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-settings-4.20.5/dialogs/color-settings/main.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "MG13"
+      ],
+      "trigger": "A monitor profile changes",
+      "expected": "Wallpaper and compositor output use the correct target profile.",
+      "edge_cases": "Invalid metadata must give a recoverable error.",
+      "rust_plan": "Retain working-space pixels until the final output transformation.",
+      "acceptance": "Compare pixel samples after profile changes. Check missing and unsupported profiles without crashes.",
+      "verification": "not-run"
+    },
+    {
+      "id": "MG16",
+      "area": "M06 · Separate Wayland support",
+      "behavior": "Optional system package",
+      "status": "gap",
+      "priority": "P0",
+      "contract_kind": "hextk-extension",
+      "comment": "Resolve hextk-wayland separately. Keep a usable X11 build when the optional package is absent.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/wayland-1.24.0/protocol/wayland.xml",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "MG01"
+      ],
+      "trigger": "A machine lacks the Wayland add-on",
+      "expected": "The X11 desktop still builds and starts.",
+      "edge_cases": "A missing optional package cannot silently change a requested Wayland session.",
+      "rust_plan": "Isolate backend dependencies and validate the add-on through system package metadata.",
+      "acceptance": "Build with and without the system add-on. Reject local toolkit replacements in both cases.",
+      "verification": "not-run"
+    },
+    {
+      "id": "MG17",
+      "area": "M06 · Separate Wayland support",
+      "behavior": "Native surfaces and input",
+      "status": "gap",
+      "priority": "P1",
+      "contract_kind": "hextk-extension",
+      "comment": "Connect layers, menus, notifications, clipboard and input to the separate Wayland client.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/wlroots-0.19.2/protocol/wlr-layer-shell-unstable-v1.xml",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "MG16",
+        "MG13"
+      ],
+      "trigger": "A Wayland client maps a surface",
+      "expected": "Inputs and buffers follow the compositor’s current output.",
+      "edge_cases": "A seat or output may disappear during a menu interaction.",
+      "rust_plan": "Connect layer roles, input receipts and buffer retirement to the standalone client crate.",
+      "acceptance": "Check fractional scale, transforms and seat changes under a private compositor without DISPLAY.",
+      "verification": "not-run"
+    },
+    {
+      "id": "MG18",
+      "area": "M06 · Separate Wayland support",
+      "behavior": "Launch and activation",
+      "status": "partial",
+      "priority": "P1",
+      "contract_kind": "hextk-extension",
+      "comment": "App Finder requests launch tokens. Core passes them to children. The separate Wayland backend still needs wiring.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-spawn.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hex-appfinder/wayland.rs",
+          "anchor": 0
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [
+        "MG16"
+      ],
+      "trigger": "App Finder launches a program",
+      "expected": "Only the authorized launch receives an activation token.",
+      "edge_cases": "No valid input receipt means no inherited token.",
+      "rust_plan": "Request a token in App Finder and pass it through the backend-independent launch context.",
+      "acceptance": "Exercise a fresh input receipt, no token and a stale receipt. Never carry a previous token into a launch.",
+      "verification": "not-run"
+    },
+    {
+      "id": "MG19",
+      "area": "M07 · Desktop applications and services",
+      "behavior": "Thunar file operations",
+      "status": "existing",
+      "priority": "P0",
+      "contract_kind": "hextk-extension",
+      "comment": "Build the Thunar library for browsing, file transfers, Trash and removable media independently of the GUI.",
+      "source_refs": [
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-dbus-service.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/src/lib.rs",
+          "anchor": 0
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [
+        "MG02"
+      ],
+      "trigger": "The file service operates without a desktop",
+      "expected": "File jobs retain their normal progress, rollback and media behavior.",
+      "edge_cases": "A read-only volume or missing device must not lose data.",
+      "rust_plan": "Compile the file engine separately using system URI and bus APIs.",
+      "acceptance": "Run isolated filesystem and storage tests. Record physical drive and cross-volume checks separately.",
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked --no-default-features -p hexface-core -p hexface-thunar -- --test-threads=1",
+          "THUNAR_TEST_SECOND_FS=/dev/shm cargo test --offline --locked -p hexface-thunar --test files cross_volume_move -- --ignored --exact",
+          "THUNAR_TEST_MOUNTED_USB=\"<mounted USB nodes>\" cargo test --offline --locked -p hexface-thunar --test storage mounted_usb_inventory -- --ignored --exact"
+        ]
+      }
+    },
+    {
+      "id": "MG20",
+      "area": "M07 · Desktop applications and services",
+      "behavior": "Thunar and desktop shortcuts",
+      "status": "gap",
+      "priority": "P0",
+      "contract_kind": "hextk-extension",
+      "comment": "Reconnect Thunar windows, toolbar, previews and desktop shortcuts to the new controls.",
+      "source_refs": [
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-standard-view.c",
+          "anchor": 9
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "MG19",
+        "MG09",
+        "MG14"
+      ],
+      "trigger": "A shortcut opens a folder",
+      "expected": "One window opens at the correct location and scale.",
+      "edge_cases": "A double click must not produce duplicate windows.",
+      "rust_plan": "Reuse the display policy for child processes and adapt the file view to the new layout primitives.",
+      "acceptance": "Open Computer, Documents, Trash and Settings at each scale. A double click opens one destination.",
+      "verification": "not-run"
+    },
+    {
+      "id": "MG21",
+      "area": "M07 · Desktop applications and services",
+      "behavior": "Panel, services and tools",
+      "status": "gap",
+      "priority": "P0",
+      "contract_kind": "hextk-extension",
+      "comment": "Reconnect the panel, plugins, settings, notifications, power controls and application search.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-panel-4.20.8/plugins/tasklist/tasklist-widget.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "MG09",
+        "MG11",
+        "MG14"
+      ],
+      "trigger": "A user starts the desktop",
+      "expected": "Interactive services start with the expected settings.",
+      "edge_cases": "A failed optional plugin must not terminate the session.",
+      "rust_plan": "Migrate each service to the Core configuration client and the new UI adapters.",
+      "acceptance": "Check task grouping, plugin restarts, notification placement, settings persistence and power actions in isolation.",
+      "verification": "not-run"
+    },
+    {
+      "id": "MG22",
+      "area": "M08 · Packaging and login",
+      "behavior": "Complete desktop bundle",
+      "status": "gap",
+      "priority": "P0",
+      "contract_kind": "hextk-extension",
+      "comment": "Build all 19 commands and publish the verified hard-link group atomically. Keep independent helpers separate.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfconf-4.20.0/xfconfd/main.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "MG12",
+        "MG15",
+        "MG20",
+        "MG21"
+      ],
+      "trigger": "A complete build succeeds",
+      "expected": "All command aliases reference the intended programs.",
+      "edge_cases": "A partial build must never replace an earlier complete generation.",
+      "rust_plan": "Verify the command manifest, dispatch names and hard links before switching generations.",
+      "acceptance": "Verify each dispatch name, inode group and receipt. Simulate a failed upgrade and retain the previous bundle.",
+      "verification": "not-run"
+    },
+    {
+      "id": "MG23",
+      "area": "M08 · Packaging and login",
+      "behavior": "X11 login and restore",
+      "status": "gap",
+      "priority": "P0",
+      "contract_kind": "hextk-extension",
+      "comment": "Provide a selectable X11 session with working logout, restore and fallback handling.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xorg-server-21.1.22/hw/xfree86/common/xf86Init.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "MG22"
+      ],
+      "trigger": "A user selects X11 at login",
+      "expected": "The session restores clients and exits cleanly.",
+      "edge_cases": "A failed login must preserve other desktop entries.",
+      "rust_plan": "Install the X11 entry and supervise native services with the session manager.",
+      "acceptance": "Verify real display-manager selection and rollback on supported Ubuntu, Mint and Debian installations.",
+      "verification": "not-run"
+    },
+    {
+      "id": "MG24",
+      "area": "M08 · Packaging and login",
+      "behavior": "Wayland login and restore",
+      "status": "gap",
+      "priority": "P1",
+      "contract_kind": "hextk-extension",
+      "comment": "Offer a separate Wayland session only when its required services and compositor are available.",
+      "source_refs": [
+        {
+          "file": "reference/upstream/sway-1.11/sway/server.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [],
+      "test_refs": [],
+      "depends_on": [
+        "MG17",
+        "MG18",
+        "MG22"
+      ],
+      "trigger": "A user selects Wayland at login",
+      "expected": "Native clients start and restore without a nested test server.",
+      "edge_cases": "Unavailable compositor protocols must give actionable errors.",
+      "rust_plan": "Gate installation on compositor capability checks and isolate optional XWayland support.",
+      "acceptance": "Verify native login, reconnect and logout without XWayland. Keep optional XWayland coverage separate.",
+      "verification": "not-run"
+    }
+  ],
+  "implementation_scoring": {
+    "status_percent": {
+      "existing": 100,
+      "partial": 50,
+      "gap": 0,
+      "retained": 0,
+      "source-needed": 0
+    },
+    "weighting": "equal-per-contract",
+    "testing_counts": false,
+    "basis": "Completed work earns 100%, partial work 50% and planned work 0%.",
+    "denominator": "All 24 migration goals count equally.",
+    "scope": "This score tracks compatibility with the streamlined system SDK independently of XFCE feature coverage."
+  },
+  "related_reports": [
+    {
+      "path": "reports/xfce-rust-behavior-matrix.html",
+      "label": "XFCE behavior matrix ↗"
+    },
+    {
+      "path": "reports/hexface-core-milestones.html",
+      "label": "Core ↗"
+    },
+    {
+      "path": "reports/hexface-platform-milestones.html",
+      "label": "Platforms ↗"
+    }
+  ],
+  "guidance": {
+    "Current build": [
+      "The core build provides three commands and two Rust libraries. Full desktop builds still need replacement widgets, accessibility and display APIs.",
+      "Use CARGO_TARGET_DIR=\"$PWD/target/system\" python3 -B tools/build_hexface.py --core from the repository root."
+    ],
+    "Package boundaries": [
+      "Keep basic drawing, input, widgets and transport in system HexTk. Hexface owns Xfconf, desktop layout and window-management policy. Wayland is a separate system dependency."
+    ],
+    "How to read progress": [
+      "A completed XFCE port can still need migration. Each row measures implementation on the current system SDK. Expand rows for acceptance checks and source locations."
+    ],
+    "Recorded checks": [
+      "36 Core tests and 81 Thunar tests passed, including cross-filesystem undo and a read-only check of two mounted USB volumes. Five build-helper checks passed.",
+      "The full desktop check currently stops at 11 errors in the Core UI. Missing APIs include About dialogs, toolbar items and accessibility. Later packages may reveal further work."
+    ]
+  },
+  "presentation": {
+    "title": "Hexface on system HexTk",
+    "browser_title": "Hexface · System HexTk migration",
+    "subtitle": "The configuration tools and Thunar library build on the streamlined SDK. Next up are desktop controls and accessibility.",
+    "summary_heading": "Implementation by milestone",
+    "section_label": "Milestone",
+    "search_placeholder": "Try MG07, Wayland, Xfconf, scaling…",
+    "scoring_note": "This migration has its own score. Tests and hardware checks add no implementation credit.",
+    "focus_cards": [
+      {
+        "area": "M01 · System dependencies and builds",
+        "description": "Verify the installed toolkit and keep application dependencies separate."
+      },
+      {
+        "area": "M03 · Desktop widgets and accessibility",
+        "description": "Replace missing widgets while preserving keyboard and accessibility behavior."
+      },
+      {
+        "area": "M06 · Separate Wayland support",
+        "description": "Connect the optional Wayland package without making X11 depend on it."
+      }
+    ]
+  },
+  "validation_summary": {
+    "date": "2026-12-14",
+    "testing_counts": false,
+    "scope": "Configuration, services, file operations, cross-volume undo and mounted USB inventory. Complete desktop and Wayland integration remain open.",
+    "passed": {
+      "hexface-core": 36,
+      "hexface-thunar": 81,
+      "build_helper": 5
+    }
+  },
+  "system_build": {
+    "sdk_source_sha256": "1b04dc6382d3e594571a180a2187765f9f7980ee96d71e92463f653d84a8d245",
+    "sdk_manifest": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/Cargo.toml",
+    "sdk_checksum_manifest": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/.cargo-checksum.json",
+    "sdk_checksum_manifest_sha256": "715669b6894789f736958ebc7cc70c9fe25b4ee509cccc38d0908dcd1c6268af",
+    "sdk_manifest_sha256": "b029cffe6a997689d15b5b715610834b82ac5928b61e85fd96b7178e91bb6564",
+    "cargo_lock_sha256": "0f61b634ec265dfad580d1fb2b91632f731eb7771cabcca8a163caa553beb4cf",
+    "package": "libhextk-dev",
+    "package_version": "0.5.0-1",
+    "artifacts": [
+      "hexconf",
+      "hexconfd",
+      "hexface-kiosk-query",
+      "libhexface_thunar.rlib",
+      "libhexface_core.rlib"
+    ],
+    "desktop_bundle": false
+  }
+}

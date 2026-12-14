@@ -1,5 +1,5 @@
 use super::{Error, Key, Value};
-use hextk::xfconf::MAX_XFCONF_PROPERTIES;
+use crate::xfconf::MAX_XFCONF_PROPERTIES;
 use std::{collections::BTreeMap, io, time::Instant};
 
 /// Storage operations take validated names and values, independent of D-Bus.

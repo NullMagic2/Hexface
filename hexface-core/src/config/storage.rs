@@ -5,7 +5,7 @@ use super::{
     store::{self, CHANNEL_BUDGET, MAX_CHANNELS, TOTAL_BUDGET},
     xml::{self, Entry, Layer},
 };
-use hextk::xfconf::MAX_XFCONF_PROPERTIES;
+use crate::xfconf::MAX_XFCONF_PROPERTIES;
 use indexmap::IndexMap;
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -517,7 +517,7 @@ impl Store for XmlStore {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use hextk::xfconf::XfconfValue as X;
+    use crate::xfconf::XfconfValue as X;
 
     #[test]
     fn coalesced_saves_survive_eviction_and_retry() -> io::Result<()> {

@@ -1,10 +1,11 @@
 # Hexface architecture
 
 Hexface composes desktop behavior in Rust over the installed HexTk development
-SDK. The root Cargo workspace builds the `apps/hexface` package; its directory
-source configuration resolves HexTk and all Cargo dependencies under
-`/usr/share/hextk/rust-vendor`. Toolkit source is maintained in the separate
-HexTk project.
+SDK. The root Cargo workspace builds the `apps/hexface` package; the build
+wrapper checks that HexTk and its transitive dependencies resolve under
+`/usr/share/hextk/rust-vendor`. Application dependencies use the locked
+Cargo registry cache. The [migration report](reports/hexface-migration-milestones.html)
+tracks the move from the previous SDK to the streamlined system package.
 
 ## Component boundaries
 
@@ -20,7 +21,7 @@ composes native desktop and settings interfaces; `apps/display_scaling/` hosts
 the scaling controller. Shared installation, panel, settings and Xfconf
 integration lives under `src/`.
 
-HexTk supplies widgets, accessibility, text, rendering, display/input primitives,
+HexTk supplies basic widgets, text, rendering, display/input primitives,
 D-Bus and X11 transport APIs. Application policy uses those installed APIs.
 Xfconf, the session bus, logind, a secure locker, display-manager switching,
 PackageKit and supported optional agents remain independent external services.

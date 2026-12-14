@@ -31,6 +31,33 @@ class CacheTests(unittest.TestCase):
             build.prepare_sdk_cache(self.data)
         self.assertEqual(cargo.call_count,3)
 
+    def test_empty_vendor_file_list_still_detects_sdk_updates(self):
+        self.checks.write_text('{"files":{}}')
+        src = self.root / "src"
+        src.mkdir()
+        (src / "lib.rs").write_text("pub const VERSION: u8 = 1;")
+        before = build.sdk_inputs()
+        (src / "lib.rs").write_text("pub const VERSION: u8 = 2;")
+        after = build.sdk_inputs()
+        self.assertEqual(before["checksums"], after["checksums"])
+        self.assertNotEqual(before["source"], after["source"])
+
+    def test_registry_dependencies_cannot_replace_sdk_dependencies(self):
+        packages = [
+            {"name": "hex-toolkit", "id": "sdk", "manifest_path": str(self.manifest), "source": None},
+            {"name": "serde_json", "id": "json", "manifest_path": "/registry/json/Cargo.toml",
+             "source": "registry+https://github.com/rust-lang/crates.io-index"},
+        ]
+        node = {"id": "sdk", "dependencies": []}
+        data = {"packages": packages, "resolve": {"nodes": [node, {"id": "json", "dependencies": []}]}}
+        with patch.object(build, "VENDOR", self.root), patch.object(build.subprocess, "run") as cargo:
+            cargo.return_value.stdout = json.dumps(data)
+            self.assertEqual(build.metadata(), data)
+            node["dependencies"] = ["json"]
+            cargo.return_value.stdout = json.dumps(data)
+            with self.assertRaisesRegex(SystemExit, "system toolkit dependency"):
+                build.metadata()
+
     def test_failed_cleanup_does_not_publish_a_qualified_cache_marker(self):
         with patch.object(build.subprocess,'run',side_effect=RuntimeError('clean failed')):
             with self.assertRaisesRegex(RuntimeError,'clean failed'):build.prepare_sdk_cache(self.data)

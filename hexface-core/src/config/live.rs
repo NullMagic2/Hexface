@@ -1,7 +1,7 @@
-//! Nonblocking settings for event loops. A worker owns the SDK connection.
+//! Nonblocking settings for event loops. A worker owns the protocol connection.
 //! Handles only read published snapshots and enqueue bounded, guarded edits.
 use super::{Key, Scope, Setting, XfconfChange, XfconfError as Error, XfconfValue as V};
-use hextk::xfconf::XfconfChannel as Sdk;
+use crate::xfconf::XfconfChannel as Protocol;
 use std::{
     collections::BTreeMap,
     sync::{
@@ -32,7 +32,7 @@ struct Worker {
 type Pool = BTreeMap<(String, String), Weak<Worker>>;
 static POOL: OnceLock<Mutex<Pool>> = OnceLock::new();
 
-fn publish(latest: &Latest, client: Option<&Sdk>, generation: u64) {
+fn publish(latest: &Latest, client: Option<&Protocol>, generation: u64) {
     let snapshot = client.map(|c| {
         Arc::new(Snapshot {
             generation,
@@ -42,7 +42,7 @@ fn publish(latest: &Latest, client: Option<&Sdk>, generation: u64) {
     *latest.lock().unwrap_or_else(|e| e.into_inner()) = snapshot;
 }
 
-fn edit(c: &mut Sdk, generation: u64, request: &Edit) -> Result<(), Error> {
+fn edit(c: &mut Protocol, generation: u64, request: &Edit) -> Result<(), Error> {
     if request.generation != generation {
         return Err(Error::OwnerChanged);
     }
@@ -58,7 +58,7 @@ fn edit(c: &mut Sdk, generation: u64, request: &Edit) -> Result<(), Error> {
 fn worker(name: String, latest: Latest, rx: Receiver<Edit>) {
     let mut generation = 0;
     'connect: loop {
-        let mut c = match Sdk::connect_session(&name).and_then(|mut c| {
+        let mut c = match Protocol::connect_session(&name).and_then(|mut c| {
             c.refresh()?;
             Ok(c)
         }) {

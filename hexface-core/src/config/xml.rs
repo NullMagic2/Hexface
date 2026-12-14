@@ -5,8 +5,8 @@ use super::{
     reader::{self, Event},
     store::CHANNEL_BUDGET,
 };
+use crate::xfconf::{MAX_XFCONF_PROPERTIES, MAX_XFCONF_VALUE_NODES, XfconfValue as X};
 use Error::ReadFailure as Bad;
-use hextk::xfconf::{MAX_XFCONF_PROPERTIES, MAX_XFCONF_VALUE_NODES, XfconfValue as X};
 use indexmap::IndexMap;
 use std::collections::BTreeMap;
 

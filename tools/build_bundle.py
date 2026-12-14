@@ -60,7 +60,7 @@ def publish(root, build, lockfile, inputs):
             hashes[name] = hashes[HOST]
         if inputs != sdk_inputs():
             raise RuntimeError("SDK changed during build")
-        receipt = dict(version=2, sdk_manifest=str(SDK_MANIFEST),
+        receipt = dict(version=3, sdk_source_sha256=inputs['source'], sdk_manifest=str(SDK_MANIFEST),
                        sdk_checksum_manifest=str(SDK_MANIFEST.parent / ".cargo-checksum.json"),
                        sdk_checksum_manifest_sha256=inputs["checksums"],
                        sdk_manifest_sha256=inputs["manifest"], cargo_lock_sha256=digest(lockfile),
@@ -108,7 +108,8 @@ def main():
             receipt = json.loads(manifest.read_text())
             verify(directory, receipt)
             inputs = sdk_inputs()
-            if (receipt["cargo_lock_sha256"] != digest(lockfile)
+            if (receipt.get("sdk_source_sha256") != inputs["source"]
+                    or receipt["cargo_lock_sha256"] != digest(lockfile)
                     or receipt["sdk_manifest_sha256"] != inputs["manifest"]
                     or receipt["sdk_checksum_manifest_sha256"] != inputs["checksums"]):
                 raise RuntimeError("Build dependencies changed")

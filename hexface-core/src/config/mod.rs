@@ -6,11 +6,11 @@ pub mod gsettings;
 pub mod query;
 mod typed;
 mod wire;
-pub use client::XfconfChannel;
-pub use hextk::xfconf::{
+pub use crate::xfconf::{
     MAX_XFCONF_PROPERTIES, MAX_XFCONF_VALUE_BYTES, MAX_XFCONF_VALUE_NODES, XFCONF_PATH,
     XFCONF_SERVICE, XfconfChange, XfconfError, XfconfResolvedValue, XfconfValue,
 };
+pub use client::XfconfChannel;
 pub use typed::{FieldType, Layout, Layouts, Record, Setting};
 pub(crate) mod persistence;
 mod policy;

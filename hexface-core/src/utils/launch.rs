@@ -1,6 +1,5 @@
 //! One watcher owns each child. Startup feedback has a separate deadline
 //! and can end long before the child exits.
-use hextk::wayland::{Client, input::InputReceipt};
 use std::{
     io,
     path::Path,
@@ -23,13 +22,6 @@ pub enum Startup {
     },
 }
 impl Startup {
-    pub fn wayland(client: &mut Client, receipt: Option<&InputReceipt>) -> io::Result<Self> {
-        let token = receipt
-            .map(|r| client.launch_token(r))
-            .transpose()?
-            .flatten();
-        Ok(Self::Wayland { token })
-    }
     fn apply(self, cmd: &mut Command) {
         cmd.env_remove("DESKTOP_STARTUP_ID")
             .env_remove("XDG_ACTIVATION_TOKEN");

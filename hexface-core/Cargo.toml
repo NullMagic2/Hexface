@@ -8,3 +8,15 @@ license = "LGPL-2.0-or-later"
 [dependencies]
 hextk = { package = "hex-toolkit", version = "=0.5.0" }
 indexmap = "=1.9.3"
+
+[features]
+default = ["desktop-ui"]
+desktop-ui = []
+
+[[test]]
+name = "ui"
+required-features = ["desktop-ui"]
+
+[[test]]
+name = "shortcuts"
+required-features = ["desktop-ui"]

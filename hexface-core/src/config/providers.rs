@@ -4,7 +4,7 @@ use super::{
     Error, Key, MemoryStore, Scope, Store, Value, XmlStore,
     store::{CHANNEL_BUDGET, MAX_CHANNELS, cost},
 };
-use hextk::xfconf::MAX_XFCONF_PROPERTIES;
+use crate::xfconf::MAX_XFCONF_PROPERTIES;
 use std::{collections::BTreeSet, io, time::Instant};
 
 pub struct Providers(Vec<Box<dyn Store>>);

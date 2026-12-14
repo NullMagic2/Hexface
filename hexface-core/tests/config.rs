@@ -1,5 +1,5 @@
 use hexface_core::config::{Error, Key, MemoryStore, Scope, Store, Value};
-use hextk::xfconf::{MAX_XFCONF_VALUE_BYTES, XfconfValue as X};
+use hexface_core::config::{MAX_XFCONF_VALUE_BYTES, XfconfValue as X};
 
 fn key(path: &str) -> Key<'_> {
     Key::new("example", path, Scope::Property).unwrap()

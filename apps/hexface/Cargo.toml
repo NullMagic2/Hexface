@@ -16,7 +16,7 @@ hexface-wm = { path = "../../hexface-wm" }
 hex-power_management = { path = "../../hex-power_management" }
 hexface-thunar = { path = "../../hexface-thunar" }
 hexface-core = { path = "../../hexface-core" }
-hextk = { package = "hex-toolkit", version = "=0.5.0" }
+hextk = { package = "hex-toolkit", version = "=0.5.1" }
 serde_json = "1.0"
 
 [[bin]]

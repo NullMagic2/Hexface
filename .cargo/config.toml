@@ -8,7 +8,7 @@ bytemuck_derive = { path = "/usr/share/hextk/rust-vendor/bytemuck_derive-1.10.2"
 cfg-if = { path = "/usr/share/hextk/rust-vendor/cfg-if-1.0.5" }
 font-types = { path = "/usr/share/hextk/rust-vendor/font-types-0.12.6" }
 harfrust = { path = "/usr/share/hextk/rust-vendor/harfrust-0.14.0+hex.1" }
-hex-toolkit = { path = "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0" }
+hex-toolkit = { path = "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.1" }
 libloading = { path = "/usr/share/hextk/rust-vendor/libloading-0.8.9" }
 once_cell = { path = "/usr/share/hextk/rust-vendor/once_cell-1.21.4" }
 proc-macro2 = { path = "/usr/share/hextk/rust-vendor/proc-macro2-1.0.107" }

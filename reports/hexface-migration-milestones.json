@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "review_date": "2026-12-14",
-  "hextk_version": "0.5.0-1+hexface12",
+  "hextk_version": "0.5.1-3",
   "hextk_git_head": "Unavailable for this Debian build",
   "desktop_name": "Hexface",
   "scope": "Compatibility with the installed streamlined toolkit. These goals preserve the behavior recorded in the original component matrices.",
@@ -125,7 +125,7 @@
     },
     ".cargo/config.toml": {
       "path": ".cargo/config.toml",
-      "sha256": "0a7f9609b06b28a03a4edb881caf71974fb8adad3506ec5ffae4000500e5d6e9",
+      "sha256": "6f32bc01abea3bcdefda2182d16d57362f56d42ca95e8af590a4ffd35525be2e",
       "anchors": [
         {
           "text": "hex-toolkit =",
@@ -156,7 +156,7 @@
     },
     "Cargo.lock": {
       "path": "Cargo.lock",
-      "sha256": "342311c4d5f0cd3aeda5562e56ca10e4953447216d10a707d09564f57394eee9",
+      "sha256": "4df1ba59b3f0407dafb36d496b0447dbcb9f85b014888823aefb0e92ba850d35",
       "anchors": [
         {
           "text": "name = \"serde_json\"",
@@ -166,11 +166,11 @@
     },
     "tools/build_hexface.py": {
       "path": "tools/build_hexface.py",
-      "sha256": "234406a6e79cc958ad68c92aa38d603262bfa5ff1c746815ec63736fb443f2c8",
+      "sha256": "95e126323ab2018828e8a033c121b1ab70626bef363141392cce26cbbab380b8",
       "anchors": [
         {
           "text": "def sdk_inputs()",
-          "line": 94
+          "line": 99
         },
         {
           "text": "CORE_BINARIES =",
@@ -182,7 +182,7 @@
         },
         {
           "text": "def metadata(wayland=False)",
-          "line": 49
+          "line": 54
         }
       ]
     },
@@ -1020,7 +1020,7 @@
     },
     "hexface-wayland/Cargo.toml": {
       "path": "hexface-wayland/Cargo.toml",
-      "sha256": "873f200c7f6d6b21c178a33298593f9e1e185883ba8d4125ce09524c553b5f9e",
+      "sha256": "6daa18cfff7676c374370c253f720d27e889ce9fa2309a6437ca1c391076ec6d",
       "anchors": [
         {
           "text": "hextk-wayland = { path",
@@ -2687,7 +2687,7 @@
   ],
   "guidance": {
     "Current build": [
-      "Run ./build.sh for X11 or ./build.sh --wayland to include native Wayland. The latter requires libhextk-wayland-dev alongside libhextk-dev.",
+      "Run ./build.sh for X11 or ./build.sh --wayland to include native Wayland. Install libhextk-dev 0.5.1 and add libhextk-wayland-dev 0.5.1-1 for the dual build.",
       "Use ./build.sh --check to verify target/bundle/current. Package maintainers can stage display-manager entries with python3 -B tools/stage_hexface_login.py NEW_DIRECTORY."
     ],
     "Package boundaries": [
@@ -2746,14 +2746,14 @@
     }
   },
   "system_build": {
-    "sdk_source_sha256": "9076a690ff7b767326da5e12133b7c9612a0fc58abaee31a5397ab6fb2a947b3",
-    "sdk_manifest": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/Cargo.toml",
-    "sdk_checksum_manifest": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/.cargo-checksum.json",
-    "sdk_checksum_manifest_sha256": "715669b6894789f736958ebc7cc70c9fe25b4ee509cccc38d0908dcd1c6268af",
-    "sdk_manifest_sha256": "b029cffe6a997689d15b5b715610834b82ac5928b61e85fd96b7178e91bb6564",
-    "cargo_lock_sha256": "342311c4d5f0cd3aeda5562e56ca10e4953447216d10a707d09564f57394eee9",
+    "sdk_source_sha256": "a1cf6e058065b08ec0049bb2d0a8ea62045a4ac60acd4ab1d2bcc6457140244a",
+    "sdk_manifest": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.1/Cargo.toml",
+    "sdk_checksum_manifest": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.1/.cargo-checksum.json",
+    "sdk_checksum_manifest_sha256": "e694c412e0eeba6d96c23b18de240229eb2531947c18b5e661704129bd1ee1d9",
+    "sdk_manifest_sha256": "0faefc30aaf5d0def919f1595eb23c2dc302216f509be2079bd949fb279f93ef",
+    "cargo_lock_sha256": "4df1ba59b3f0407dafb36d496b0447dbcb9f85b014888823aefb0e92ba850d35",
     "package": "libhextk-dev",
-    "package_version": "0.5.0-1+hexface12",
+    "package_version": "0.5.1-3",
     "artifacts": [
       "hex-appfinder",
       "hex-desktop",
@@ -2778,12 +2778,12 @@
     ],
     "desktop_bundle": true,
     "wayland": {
+      "manifest": "/usr/share/hextk/rust-vendor/hextk-wayland-0.5.1/Cargo.toml",
       "package": "libhextk-wayland-dev",
-      "version": "0.5.0-1",
-      "manifest": "/usr/share/hextk/rust-vendor/hextk-wayland-0.5.0/Cargo.toml",
-      "source": "5112eb698407360b15adc3df8b0a774e5d0104ee602beae6494c6cbdd7af55f2",
-      "cargo_lock_sha256": "9cd26ad33d2134edbf80fc5b734b79fe67f311a085e7f9f22292d2bee542c826"
+      "source": "da33c735faca1e42944c3b1682880b571825502019fcd856c22d930393a0cd5e",
+      "version": "0.5.1-1",
+      "cargo_lock_sha256": "62b995c15b85fdf859a8bd6d83e129003c20edc8b67ce5d4a4dd5fb044a3b437"
     },
-    "bundle_receipt_sha256": "33cf6192463436b19620bc9700f4b382328b1e8841ea7c760c39dce3577ec944"
+    "bundle_receipt_sha256": "0e67c0a720da31bc3729ee0bf6665add48e57cf630bd4aa8d10650f1ab5b2815"
   }
 }

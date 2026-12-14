@@ -2114,10 +2114,10 @@
     },
     "apps/hexface/Cargo.toml": {
       "path": "apps/hexface/Cargo.toml",
-      "sha256": "6885affe9aac18a4f991ca842f7305c36b52b024e0d7affc0291adccab9aaead",
+      "sha256": "44e332256517bf626e7dc82125906e306c32a0802da394ed1d90af2ee6e1d2c2",
       "anchors": [
         {
-          "text": "hextk = { package = \"hex-toolkit\", version = \"=0.5.0\" }",
+          "text": "hextk = { package = \"hex-toolkit\", version = \"=0.5.1\" }",
           "line": 19
         },
         {
@@ -2128,21 +2128,21 @@
     },
     ".cargo/config.toml": {
       "path": ".cargo/config.toml",
-      "sha256": "0a7f9609b06b28a03a4edb881caf71974fb8adad3506ec5ffae4000500e5d6e9",
+      "sha256": "6f32bc01abea3bcdefda2182d16d57362f56d42ca95e8af590a4ffd35525be2e",
       "anchors": [
         {
-          "text": "hex-toolkit = { path = \"/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0\" }",
+          "text": "hex-toolkit = { path = \"/usr/share/hextk/rust-vendor/hex-toolkit-0.5.1\" }",
           "line": 11
         }
       ]
     },
     "tools/build_hexface.py": {
       "path": "tools/build_hexface.py",
-      "sha256": "234406a6e79cc958ad68c92aa38d603262bfa5ff1c746815ec63736fb443f2c8",
+      "sha256": "95e126323ab2018828e8a033c121b1ab70626bef363141392cce26cbbab380b8",
       "anchors": [
         {
           "text": "def metadata(wayland=False):",
-          "line": 49
+          "line": 54
         }
       ]
     },
@@ -7938,7 +7938,7 @@
     },
     "reports/hex-desktop-milestones.json": {
       "path": "reports/hex-desktop-milestones.json",
-      "sha256": "0f91a29355c7f3fcfbc11bafefa68bf1b34e1818a1e0f3504fe510b9ecb31bc5",
+      "sha256": "a202cd0e5a3c004680e8aed17efd9fc315866068946598be0467ec93a3b15b49",
       "anchors": [
         {
           "text": "\"scope\":",

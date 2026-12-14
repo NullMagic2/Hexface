@@ -15,8 +15,8 @@ ROOT = Path(__file__).resolve().parent.parent
 APPLICATION = ROOT / "apps/hexface"
 VENDOR = Path("/usr/share/hextk/rust-vendor").resolve()
 WAYLAND = ROOT / "hexface-wayland"
-WAYLAND_SDK = VENDOR / "hextk-wayland-0.5.0"
-SDK_MANIFEST = VENDOR / "hex-toolkit-0.5.0/Cargo.toml"
+WAYLAND_SDK = VENDOR / "hextk-wayland-0.5.1"
+SDK_MANIFEST = VENDOR / "hex-toolkit-0.5.1/Cargo.toml"
 CORE_BINARIES = ("hexconf", "hexconfd", "hexface-kiosk-query")
 BINARIES = ("hextk-desktop-session", "hextk-display-scaling", "hexface-session-logout", "hexface-session-settings", "hex-desktop", "hex-desktop-settings", "hex-appfinder", "hexface-notifications", "hexface-notifications-settings", "hexconf", "hexconfd", "hexface-kiosk-query", "hex-power-manager", "hex-screensaver", "hex-screensaver-command", "hex-power-manager-settings", "hex-screensaver-settings", "hexface-thunar", "hexface-platform")
 
@@ -26,7 +26,12 @@ def wayland_inputs():
     query = subprocess.run(["dpkg-query", "-W", "-f=${Status} ${Version}", package],
                            capture_output=True, text=True)
     if query.returncode or not query.stdout.startswith("install ok installed "):
-        raise SystemExit("Wayland requested but libhextk-wayland-dev is not installed")
+        raise SystemExit(
+            "Wayland requested but libhextk-wayland-dev is not installed. "
+            "Install the Ubuntu amd64 package from "
+            "https://github.com/NullMagic2/HexTk/releases/tag/hextk-wayland-v0.5.1 "
+            "or run ./build.sh for an X11-only bundle."
+        )
     files = subprocess.check_output(["dpkg-query", "-L", package], text=True).splitlines()
     manifest = WAYLAND_SDK / "Cargo.toml"
     if str(manifest) not in files or manifest.resolve() != manifest:

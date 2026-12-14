@@ -9,9 +9,9 @@ publish = false
 exclude = ["upstream/"]
 
 [dependencies]
-hextk-wayland = { path = "/usr/share/hextk/rust-vendor/hextk-wayland-0.5.0", version = "=0.5.0" }
+hextk-wayland = { path = "/usr/share/hextk/rust-vendor/hextk-wayland-0.5.1", version = "=0.5.1" }
 hexface-core = { path = "../../hexface-core" }
-hextk = { package = "hex-toolkit", version = "=0.5.0" }
+hextk = { package = "hex-toolkit", version = "=0.5.1" }
 serde_json = "1.0"
 
 

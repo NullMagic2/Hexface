@@ -1332,7 +1332,7 @@
     },
     "hexface-core/Cargo.toml": {
       "path": "hexface-core/Cargo.toml",
-      "sha256": "bd5b340a411dd738abc5e518fca35ef47ef79d5890f55bc9da5ee43aa5cab016",
+      "sha256": "dcff6cbbbfbeff739819321a9ae76e8a055c91d57c5de92b601adf3fcb165385",
       "anchors": [
         {
           "line": 2,

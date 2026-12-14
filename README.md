@@ -35,8 +35,8 @@ See [installation and source build instructions](hexface-thunar/packaging/README
 ## Build
 
 The [system HexTk migration](reports/hexface-migration-milestones.html) tracks
-which components build with the streamlined `libhextk-dev`. For the Start menu,
-use `0.5.0-1+hexface12` or a build containing the
+which components build with the streamlined `libhextk-dev` 0.5.1.
+Revision `0.5.1-3` includes the
 [submenu navigation fix](patches/hextk-0.5.0-submenu-navigation.patch).
 The fix lets a menu switch categories without closing its parent.
 After building the bundle, run `python3 -B tools/check_hexface_start_menu.py`
@@ -73,7 +73,9 @@ scale ratios. Use `--set CONNECTOR 5/4` for 125% or `--set CONNECTOR auto` to
 clear the live override. The `--apply FILE` option reads saved preferences.
 
 Native Wayland support uses the separate system package
-`libhextk-wayland-dev 0.5.0-1`. Its independent workspace keeps the X11 build
+[`libhextk-wayland-dev 0.5.1-1`](https://github.com/NullMagic2/HexTk/releases/tag/hextk-wayland-v0.5.1).
+Install it alongside the matching 0.5.1 base package before running
+`./build.sh --wayland`. Its independent workspace keeps the X11 build
 usable on machines with only the base SDK. On a Wayland session, run
 
 ```sh

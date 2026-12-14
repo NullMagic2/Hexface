@@ -1,5 +1,6 @@
 //! Activation is tied to one view, a specific catalog identity and a single
 //! request. A failed dispatch keeps the entry editable. Persistence is secondary.
+use hexface_core::ui::accessibility::WidgetAccessibility as _;
 use super::*;
 use crate::entry::EntryIconPosition::Primary;
 use crate::panel_applications::{

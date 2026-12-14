@@ -7,6 +7,7 @@
 import argparse
 import hashlib
 import json
+import tempfile
 from pathlib import Path
 import subprocess
 
@@ -30,6 +31,7 @@ def metadata():
         "hexface-core": ROOT / "hexface-core/Cargo.toml",
         "hex-power_management": ROOT / "hex-power_management/Cargo.toml",
         "hexface-thunar": ROOT / "hexface-thunar/Cargo.toml",
+        "hexface-wm": ROOT / "hexface-wm/Cargo.toml",
     }
     # Every dependency reachable from HexTk must come from its system package.
     # Only the application's independent crates may use Cargo's locked registry.
@@ -82,18 +84,35 @@ def prepare_sdk_cache(data):
     return inputs
 
 
+def retain_core_library(directory, variant):
+    # Cargo reuses the top-level rlib name when the feature set changes.
+    # Keep the selected artifact available without duplicating its bytes.
+    name = f"libhexface_core_{variant}.rlib"
+    with tempfile.TemporaryDirectory(dir=directory) as scratch:
+        link = Path(scratch) / name
+        link.hardlink_to(directory / "libhexface_core.rlib")
+        link.replace(directory / name)
+    return name
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--release", action="store_true")
-    parser.add_argument("--core", action="store_true",
-                        help="build configuration commands and the Thunar library independently")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--x11", action="store_true",
+                       help="build desktop controls and the standalone X11 window manager")
+    modes.add_argument("--core", action="store_true",
+                       help="build configuration commands and the Thunar library independently")
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     data = metadata()
     inputs = prepare_sdk_cache(data)
-    command = ["cargo", "check" if args.check else "build", "--offline", "--locked", "--lib", "--bins"]
+    command = ["cargo", "check" if args.check else "build", "--offline", "--locked", "--lib"]
+    command.extend(["--bin", "hexface-wm"] if args.x11 else ["--bins"])
     if args.core:
         command.extend(["-p", "hexface-core", "-p", "hexface-thunar", "--no-default-features"])
+    elif args.x11:
+        command.extend(["-p", "hexface-core", "-p", "hexface-wm"])
     else:
         command.append("--workspace")
     if args.release:
@@ -104,14 +123,20 @@ def main():
         raise SystemExit("Installed SDK changed during the build; rebuild before using the result")
     if not args.check:
         directory = Path(data["target_directory"]) / ("release" if args.release else "debug")
-        names = (*CORE_BINARIES, "libhexface_thunar.rlib", "libhexface_core.rlib") if args.core else BINARIES
+        if args.core:
+            names = (*CORE_BINARIES, "libhexface_thunar.rlib", retain_core_library(directory, "config"))
+        elif args.x11:
+            names = ("hexface-wm", "libhexface_wm.rlib", retain_core_library(directory, "ui"))
+        else:
+            names = BINARIES
         receipt = {"version": 3, "sdk_source_sha256": inputs["source"], "sdk_manifest": str(SDK_MANIFEST),
                    "sdk_checksum_manifest": str(SDK_MANIFEST.parent / ".cargo-checksum.json"),
                    "sdk_checksum_manifest_sha256": hashlib.sha256((SDK_MANIFEST.parent / ".cargo-checksum.json").read_bytes()).hexdigest(),
                    "sdk_manifest_sha256": hashlib.sha256(SDK_MANIFEST.read_bytes()).hexdigest(),
                    "cargo_lock_sha256": hashlib.sha256((Path(data["workspace_root"]) / "Cargo.lock").read_bytes()).hexdigest(),
                    "binaries": {name: hashlib.sha256((directory / name).read_bytes()).hexdigest() for name in names}}
-        (directory / ("hexface-core-build.json" if args.core else "hexface-build.json")).write_text(json.dumps(receipt, indent=2) + "\n")
+        scope = "-core" if args.core else "-x11" if args.x11 else ""
+        (directory / f"hexface{scope}-build.json").write_text(json.dumps(receipt, indent=2) + "\n")
     print(f"Hexface SDK: {SDK_MANIFEST}")
 
 

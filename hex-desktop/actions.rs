@@ -3,6 +3,7 @@
 //! Created: 2026-12-09
 //! Architecture: Existing Rust catalog/launch policy and installed SDK widgets/desktop requests
 //! supply real effects. Callbacks are generation fenced and queued outside widget dispatch.
+use hexface_core::ui::accessibility::WidgetAccessibility as _;
 use super::input::Action as InputAction;
 use super::policy::Policy;
 use super::{Action, Result};

@@ -156,25 +156,25 @@
     },
     "Cargo.lock": {
       "path": "Cargo.lock",
-      "sha256": "0f61b634ec265dfad580d1fb2b91632f731eb7771cabcca8a163caa553beb4cf",
+      "sha256": "54e735b1f02c3a46142dd0588a656b9ab8cc9f9fc327dc419824a9cb39ea2e56",
       "anchors": [
         {
           "text": "name = \"serde_json\"",
-          "line": 196
+          "line": 811
         }
       ]
     },
     "tools/build_hexface.py": {
       "path": "tools/build_hexface.py",
-      "sha256": "65267eedc4defc6527a47c97e642d4fb07a69fcdcb617ecf99ed3fd17f4c9e42",
+      "sha256": "b8b131bce73ae073139584b4dc2a51a2c7ddc643f1be57f50d10b4b4a89d9528",
       "anchors": [
         {
           "text": "def sdk_inputs()",
-          "line": 54
+          "line": 56
         },
         {
           "text": "CORE_BINARIES =",
-          "line": 17
+          "line": 18
         }
       ]
     },
@@ -625,6 +625,230 @@
       "package": "sway",
       "relative_path": "sway/server.c",
       "url": "https://archive.ubuntu.com/ubuntu/pool/universe/s/sway/sway_1.11.orig.tar.gz"
+    },
+    "hexface-core/src/ui/layout.rs": {
+      "path": "hexface-core/src/ui/layout.rs",
+      "sha256": "8fd888152ab1f31cec3f28cb7cad6dbc4a162df4df225cf0e1137b048a2776d5",
+      "anchors": [
+        {
+          "text": "fn tracks(",
+          "line": 100
+        },
+        {
+          "text": "pub fn wrap_columns(",
+          "line": 388
+        },
+        {
+          "text": "fn narrow_rtl_hidden_and_moved(",
+          "line": 459
+        },
+        {
+          "text": "fn tracks(",
+          "line": 100
+        },
+        {
+          "text": "pub fn wrap_columns(",
+          "line": 388
+        },
+        {
+          "text": "fn narrow_rtl_hidden_and_moved(",
+          "line": 459
+        }
+      ]
+    },
+    "hexface-core/src/ui/actions.rs": {
+      "path": "hexface-core/src/ui/actions.rs",
+      "sha256": "982ab1fbb3e33bdd9b80f5af150f7aa6fefe9f9dc7b3bf7d6b1c953ed743cc43",
+      "anchors": [
+        {
+          "text": "pub fn tool_button(",
+          "line": 193
+        },
+        {
+          "text": "pub fn handle_tab(",
+          "line": 218
+        }
+      ]
+    },
+    "hexface-core/tests/ui.rs": {
+      "path": "hexface-core/tests/ui.rs",
+      "sha256": "1bff5ac7488fe90038557b93312523bca3879e8fd9996d56fe9d11ee8a3ee5d3",
+      "anchors": [
+        {
+          "text": "fn menu_and_toolbar(",
+          "line": 210
+        },
+        {
+          "text": "fn about_and_system(",
+          "line": 371
+        },
+        {
+          "text": "fn confirmation_routes(",
+          "line": 55
+        },
+        {
+          "text": "fn help_redirect_and_preference(",
+          "line": 111
+        },
+        {
+          "text": "fn live_controls(",
+          "line": 455
+        }
+      ]
+    },
+    "hexface-core/src/ui/about.rs": {
+      "path": "hexface-core/src/ui/about.rs",
+      "sha256": "32467477d03a79b42fa468df7ef2555fdaa3256a760a66722eafeffcf282e199",
+      "anchors": [
+        {
+          "text": "pub fn view(",
+          "line": 189
+        }
+      ]
+    },
+    "hexface-core/src/ui/dialogs.rs": {
+      "path": "hexface-core/src/ui/dialogs.rs",
+      "sha256": "426e9616374eefcabbce0f3cb4d37d53b450fa740bfde09050a50cf0114c4530",
+      "anchors": [
+        {
+          "text": "pub fn confirm(",
+          "line": 60
+        }
+      ]
+    },
+    "hexface-core/src/ui/placement.rs": {
+      "path": "hexface-core/src/ui/placement.rs",
+      "sha256": "1eebb304c32b431e4ab0fd2b2acf898f35be2f49314f9412cd6ad9de8d2c4171",
+      "anchors": [
+        {
+          "text": "pub fn follow(",
+          "line": 436
+        }
+      ]
+    },
+    "hexface-core/src/ui/accessibility.rs": {
+      "path": "hexface-core/src/ui/accessibility.rs",
+      "sha256": "9675a68007810bf7e3fe0d435db9e6c41c0260274b8f2c0da8cb7f204b6dd65e",
+      "anchors": [
+        {
+          "text": "pub fn snapshot(",
+          "line": 182
+        },
+        {
+          "text": "pub fn install(",
+          "line": 304
+        }
+      ]
+    },
+    "hexface-core/tests/read_atspi.py": {
+      "path": "hexface-core/tests/read_atspi.py",
+      "sha256": "040589c1056061bf57b12e81764e89d8633bba550c72941cae1d638313857a22",
+      "anchors": [
+        {
+          "text": "actions.do_action(index)",
+          "line": 24
+        }
+      ]
+    },
+    "hexface-wm/src/manager.rs": {
+      "path": "hexface-wm/src/manager.rs",
+      "sha256": "23cfac742daa3902e6ad7b06a1aa355bbfd65b137260d25497940b2597fedb4b",
+      "anchors": [
+        {
+          "text": "pub fn run(",
+          "line": 116
+        },
+        {
+          "text": "fn refresh(",
+          "line": 310
+        },
+        {
+          "text": "fn focus(",
+          "line": 776
+        },
+        {
+          "text": "fn button(",
+          "line": 1044
+        },
+        {
+          "text": "fn key(",
+          "line": 1128
+        },
+        {
+          "text": "fn finish(",
+          "line": 1025
+        }
+      ]
+    },
+    "hexface-wm/src/workarea.rs": {
+      "path": "hexface-wm/src/workarea.rs",
+      "sha256": "f581e5b61357def0851667c0f5de4d9220dbd53b316f5a8410f2652de863eb72",
+      "anchors": [
+        {
+          "text": "pub fn desktop_workarea(",
+          "line": 19
+        }
+      ]
+    },
+    "hexface-wm/tests/x11.rs": {
+      "path": "hexface-wm/tests/x11.rs",
+      "sha256": "217183b5e7d21209afb4c71b6437be51b2e89dd5ef015da64639d4368f675ba4",
+      "anchors": [
+        {
+          "text": "fn isolated_x11(",
+          "line": 31
+        },
+        {
+          "text": "monitor addition",
+          "line": 227
+        },
+        {
+          "text": "Alt Tab",
+          "line": 185
+        },
+        {
+          "text": "second monitor snap",
+          "line": 235
+        }
+      ]
+    },
+    "hexface-wm/src/title.rs": {
+      "path": "hexface-wm/src/title.rs",
+      "sha256": "0bac5081afb8969b5fc33e83007c250cc6e5870fdb209e4c951913775dc38287",
+      "anchors": [
+        {
+          "text": "pub fn render(",
+          "line": 19
+        },
+        {
+          "text": "fn centered_at_fractional_scale(",
+          "line": 87
+        }
+      ]
+    },
+    "hexface-wm/src/desktop_snap.rs": {
+      "path": "hexface-wm/src/desktop_snap.rs",
+      "sha256": "197e260af9c39a266ee472596617d389cef62ec3a9742368673b5822ddfc4dd1",
+      "anchors": [
+        {
+          "text": "pub fn on_output(",
+          "line": 45
+        },
+        {
+          "text": "pub fn at_pointer(",
+          "line": 342
+        }
+      ]
+    },
+    "tests/verify_desktop_snap.rs": {
+      "path": "tests/verify_desktop_snap.rs",
+      "sha256": "72b12c9d0ff12a1c5a0087875351bc90bd3e2357e2dfaa8d63dd8fe19205a50c",
+      "anchors": [
+        {
+          "text": "fn restore_snapshots_keep_fractional_logical_detail",
+          "line": 415
+        }
+      ]
     }
   },
   "behaviors": [
@@ -851,157 +1075,328 @@
       "id": "MG07",
       "area": "M03 · Desktop widgets and accessibility",
       "behavior": "Layouts and toolbar buttons",
-      "status": "gap",
+      "status": "existing",
       "priority": "P0",
       "contract_kind": "hextk-extension",
-      "comment": "Compose rows, grids, fixed placement and toolbar actions from the installed widget primitives.",
+      "comment": "Grid, fixed and wrapping layouts use native overlays. Toolbar buttons follow action labels and sensitivity.",
       "source_refs": [
         {
           "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-gtk-extensions.c",
           "anchor": 0
         }
       ],
-      "rust_refs": [],
-      "test_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-core/src/ui/layout.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hexface-core/src/ui/layout.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hexface-core/src/ui/actions.rs",
+          "anchor": 0
+        }
+      ],
+      "test_refs": [
+        {
+          "file": "hexface-core/src/ui/layout.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hexface-core/tests/ui.rs",
+          "anchor": 0
+        }
+      ],
       "depends_on": [
         "MG02"
       ],
       "trigger": "A toolbar or panel is resized",
       "expected": "Controls stay reachable in logical order.",
       "edge_cases": "Narrow workareas, RTL and hidden children change packing.",
-      "rust_plan": "Build a reusable layout layer using boxes and overlays. Connect toolbar actions to ordinary buttons.",
+      "rust_plan": "Hexface allocates visible tracks and spans, mirrors RTL cells, and delegates painting, input and focus to HexTk.",
       "acceptance": "Check packing, focus order, hit regions, sensitivity and mnemonic activation on a narrow window.",
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "dbus-run-session -- cargo test --locked --offline -p hexface-core -p hexface-wm -- --test-threads=1"
+        ]
+      }
     },
     {
       "id": "MG08",
       "area": "M03 · Desktop widgets and accessibility",
       "behavior": "About and settings dialogs",
-      "status": "gap",
+      "status": "existing",
       "priority": "P0",
       "contract_kind": "hextk-extension",
-      "comment": "Replace missing high-level widgets with dialogs built from labels, buttons and containers.",
+      "comment": "About has localized, scrollable pages. Transient prompts share keyboard dismissal and explicit confirmation.",
       "source_refs": [
         {
           "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-gtk-extensions.c",
           "anchor": 0
         }
       ],
-      "rust_refs": [],
-      "test_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-core/src/ui/about.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/ui/dialogs.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/ui/placement.rs",
+          "anchor": 0
+        }
+      ],
+      "test_refs": [
+        {
+          "file": "hexface-core/tests/ui.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-core/tests/ui.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-core/tests/ui.rs",
+          "anchor": 3
+        }
+      ],
       "depends_on": [
         "MG07"
       ],
       "trigger": "A user opens application information",
       "expected": "Credits, licenses and system details remain readable.",
       "edge_cases": "Large text or missing system metadata must not hide dismissal controls.",
-      "rust_plan": "Compose a native dialog with scrollable labels and existing keyboard actions.",
+      "rust_plan": "The dialog uses native page buttons, wrapped labels, a project link and a close response. Settings share the prompt and workarea helpers.",
       "acceptance": "Check credits, links, keyboard dismissal, transient ownership and settings apply or cancel behavior.",
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "dbus-run-session -- cargo test --locked --offline -p hexface-core -p hexface-wm -- --test-threads=1"
+        ]
+      }
     },
     {
       "id": "MG09",
       "area": "M03 · Desktop widgets and accessibility",
       "behavior": "Accessibility and shortcuts",
-      "status": "gap",
+      "status": "existing",
       "priority": "P0",
       "contract_kind": "hextk-extension",
-      "comment": "Expose names, roles, label relationships and focus changes to assistive clients. Preserve keyboard shortcuts.",
+      "comment": "AT-SPI exposes named controls, focus, label relationships and actions. Shortcuts retain conflict detection.",
       "source_refs": [
         {
           "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce-shortcuts-provider.c",
           "anchor": 4
         }
       ],
-      "rust_refs": [],
-      "test_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-core/src/ui/accessibility.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/ui/accessibility.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-core/src/ui/actions.rs",
+          "anchor": 1
+        }
+      ],
+      "test_refs": [
+        {
+          "file": "hexface-core/tests/ui.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hexface-core/tests/read_atspi.py",
+          "anchor": 0
+        }
+      ],
       "depends_on": [
         "MG07"
       ],
       "trigger": "A user navigates without a mouse",
       "expected": "Assistive clients identify each focused control and its label.",
       "edge_cases": "Rebuilt controls must discard stale focus and relationships.",
-      "rust_plan": "Implement a desktop accessibility adapter and preserve shortcut conflict detection.",
+      "rust_plan": "Weak widget records drop stale relations. The AccessKit adapter forwards focus and activation to live, sensitive controls on the UI thread.",
       "acceptance": "Inspect the accessibility tree with a real client and navigate all controls without a mouse.",
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "dbus-run-session -- cargo test --locked --offline -p hexface-core -p hexface-wm -- --test-threads=1",
+          "sh tools/check_hexface_accessibility.sh"
+        ]
+      }
     },
     {
       "id": "MG10",
       "area": "M04 · X11 and window management",
       "behavior": "X11 outputs and ownership",
-      "status": "gap",
+      "status": "existing",
       "priority": "P0",
       "contract_kind": "hextk-extension",
-      "comment": "Move output discovery, reservations and window-manager requests to Hexface using system X11 primitives.",
+      "comment": "The standalone X11 manager claims the screen, tracks RandR changes and publishes panel workareas per output.",
       "source_refs": [
         {
           "file": "reference/upstream/xorg-server-21.1.22/hw/xfree86/common/xf86Init.c",
           "anchor": 0
         }
       ],
-      "rust_refs": [],
-      "test_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-wm/src/manager.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-wm/src/manager.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-wm/src/workarea.rs",
+          "anchor": 0
+        }
+      ],
+      "test_refs": [
+        {
+          "file": "hexface-wm/tests/x11.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-wm/tests/x11.rs",
+          "anchor": 1
+        }
+      ],
       "depends_on": [
         "MG04"
       ],
       "trigger": "An X display changes topology",
       "expected": "The correct owner publishes each output and panel workarea.",
       "edge_cases": "A second manager must leave the original owner in control.",
-      "rust_plan": "Move shell-specific property handling into the Hexface X11 layer.",
+      "rust_plan": "Use HexTk output discovery and x11rb requests. Support logical monitors, native panel reservations and EWMH struts.",
       "acceptance": "Check window-manager ownership, hotplug, workareas and conflicting requests on isolated X displays.",
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "dbus-run-session -- cargo test --locked --offline -p hexface-core -p hexface-wm -- --test-threads=1"
+        ]
+      }
     },
     {
       "id": "MG11",
       "area": "M04 · X11 and window management",
       "behavior": "Window frames and focus",
-      "status": "gap",
+      "status": "existing",
       "priority": "P0",
       "contract_kind": "hextk-extension",
-      "comment": "Preserve title alignment, controls, Alt+Tab and focus restoration through the new X11 adapter.",
+      "comment": "Scaled title bars center text and expose minimize, maximize and close. Alt+Tab follows windows across desktops.",
       "source_refs": [
         {
           "file": "reference/upstream/xfwm4-4.20.0/src/netwm.c",
           "anchor": 0
         }
       ],
-      "rust_refs": [],
-      "test_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-wm/src/title.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-wm/src/manager.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-wm/src/manager.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hexface-wm/src/manager.rs",
+          "anchor": 4
+        }
+      ],
+      "test_refs": [
+        {
+          "file": "hexface-wm/src/title.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-wm/tests/x11.rs",
+          "anchor": 2
+        }
+      ],
       "depends_on": [
         "MG10"
       ],
       "trigger": "Windows open, move or close",
       "expected": "Controls act on the selected client and focus returns predictably.",
       "edge_cases": "Transient and minimized clients may disappear during a switch.",
-      "rust_plan": "Connect frame painting, hit testing and EWMH requests to one geometry model.",
+      "rust_plan": "The X11 manager frames windows, restores transient focus and processes EWMH actions. HexTk shapes and renders the title.",
       "acceptance": "Check framed, maximized and transient clients and keyboard switching across workspaces.",
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "dbus-run-session -- cargo test --locked --offline -p hexface-core -p hexface-wm -- --test-threads=1"
+        ]
+      }
     },
     {
       "id": "MG12",
       "area": "M04 · X11 and window management",
       "behavior": "Window snapping and previews",
-      "status": "gap",
+      "status": "existing",
       "priority": "P1",
       "contract_kind": "hextk-extension",
-      "comment": "Own snap zones, previews, edge decisions and restoration in Hexface.",
+      "comment": "Drag and keyboard snapping share output workareas. Escape or a scale change clears the preview.",
       "source_refs": [
         {
           "file": "reference/upstream/xfwm4-4.20.0/src/moveresize.c",
           "anchor": 1
         }
       ],
-      "rust_refs": [],
-      "test_refs": [],
+      "rust_refs": [
+        {
+          "file": "hexface-wm/src/desktop_snap.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-wm/src/desktop_snap.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-wm/src/manager.rs",
+          "anchor": 5
+        }
+      ],
+      "test_refs": [
+        {
+          "file": "hexface-wm/tests/x11.rs",
+          "anchor": 3
+        },
+        {
+          "file": "tests/verify_desktop_snap.rs",
+          "anchor": 0
+        }
+      ],
       "depends_on": [
         "MG11"
       ],
       "trigger": "A user drags a window to an edge",
       "expected": "The preview agrees with the final bounds.",
       "edge_cases": "A scale change or cancellation must clear the previous preview.",
-      "rust_plan": "Recompute snap regions from current workareas and retain logical restore geometry.",
+      "rust_plan": "The manager commits the preview rectangle on release and retains the original floating geometry and scale for restoration.",
       "acceptance": "Drag across outputs, snap by keyboard and restore the original position and size.",
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "dbus-run-session -- cargo test --locked --offline -p hexface-core -p hexface-wm -- --test-threads=1"
+        ]
+      }
     },
     {
       "id": "MG13",
@@ -1374,8 +1769,8 @@
   ],
   "guidance": {
     "Current build": [
-      "The core build provides three commands and two Rust libraries. Full desktop builds still need replacement widgets, accessibility and display APIs.",
-      "Use CARGO_TARGET_DIR=\"$PWD/target/system\" python3 -B tools/build_hexface.py --core from the repository root."
+      "The core and X11 builds produce separate receipts. The X11 target includes desktop controls and a standalone window manager. Full session integration remains open.",
+      "From the repository root run CARGO_TARGET_DIR=\"$PWD/target/system\" python3 -B tools/build_hexface.py --x11. Use --core for the configuration tools and Thunar library."
     ],
     "Package boundaries": [
       "Keep basic drawing, input, widgets and transport in system HexTk. Hexface owns Xfconf, desktop layout and window-management policy. Wayland is a separate system dependency."
@@ -1384,14 +1779,14 @@
       "A completed XFCE port can still need migration. Each row measures implementation on the current system SDK. Expand rows for acceptance checks and source locations."
     ],
     "Recorded checks": [
-      "36 Core tests and 81 Thunar tests passed, including cross-filesystem undo and a read-only check of two mounted USB volumes. Five build-helper checks passed.",
-      "The full desktop check currently stops at 11 errors in the Core UI. Missing APIs include About dialogs, toolbar items and accessibility. Later packages may reveal further work."
+      "50 Core tests, 13 window-manager tests and five build-helper checks passed. A separate AT-SPI reader activated a real control. Xvfb covered two virtual monitors and fractional scaling. Physical monitor changes remain unverified.",
+      "The full workspace check reaches power management and stops on nine diagnostics involving local time, Wayland and inferred types. The main desktop bundle has not been rebuilt."
     ]
   },
   "presentation": {
     "title": "Hexface on system HexTk",
     "browser_title": "Hexface · System HexTk migration",
-    "subtitle": "The configuration tools and Thunar library build on the streamlined SDK. Next up are desktop controls and accessibility.",
+    "subtitle": "Core widgets and the standalone X11 manager build with system HexTk. Scaling, color and separate Wayland support are next.",
     "summary_heading": "Implementation by milestone",
     "section_label": "Milestone",
     "search_placeholder": "Try MG07, Wayland, Xfconf, scaling…",
@@ -1402,8 +1797,8 @@
         "description": "Verify the installed toolkit and keep application dependencies separate."
       },
       {
-        "area": "M03 · Desktop widgets and accessibility",
-        "description": "Replace missing widgets while preserving keyboard and accessibility behavior."
+        "area": "M05 · Scaling and color",
+        "description": "Carry per-output scale and color settings through the desktop."
       },
       {
         "area": "M06 · Separate Wayland support",
@@ -1414,11 +1809,12 @@
   "validation_summary": {
     "date": "2026-12-14",
     "testing_counts": false,
-    "scope": "Configuration, services, file operations, cross-volume undo and mounted USB inventory. Complete desktop and Wayland integration remain open.",
+    "scope": "Core UI and shortcuts, AT-SPI, configuration and service tools, Thunar library and standalone X11 management. Physical display hotplug and full-session integration remain open.",
     "passed": {
-      "hexface-core": 36,
+      "hexface-core": 50,
       "hexface-thunar": 81,
-      "build_helper": 5
+      "build_helper": 5,
+      "hexface-wm": 13
     }
   },
   "system_build": {
@@ -1427,7 +1823,7 @@
     "sdk_checksum_manifest": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/.cargo-checksum.json",
     "sdk_checksum_manifest_sha256": "715669b6894789f736958ebc7cc70c9fe25b4ee509cccc38d0908dcd1c6268af",
     "sdk_manifest_sha256": "b029cffe6a997689d15b5b715610834b82ac5928b61e85fd96b7178e91bb6564",
-    "cargo_lock_sha256": "0f61b634ec265dfad580d1fb2b91632f731eb7771cabcca8a163caa553beb4cf",
+    "cargo_lock_sha256": "54e735b1f02c3a46142dd0588a656b9ab8cc9f9fc327dc419824a9cb39ea2e56",
     "package": "libhextk-dev",
     "package_version": "0.5.0-1",
     "artifacts": [
@@ -1435,7 +1831,10 @@
       "hexconfd",
       "hexface-kiosk-query",
       "libhexface_thunar.rlib",
-      "libhexface_core.rlib"
+      "libhexface_core_config.rlib",
+      "hexface-wm",
+      "libhexface_wm.rlib",
+      "libhexface_core_ui.rlib"
     ],
     "desktop_bundle": false
   }

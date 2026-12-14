@@ -3,6 +3,7 @@
 //! Created: 2026-12-09
 //! Architecture: Shared settings navigation and bounded DialogFollower jobs use installed
 //! SDK windows. Preview PNGs stay in working color; the compositor owns the display ICC stage.
+use hexface_core::ui::accessibility::WidgetAccessibility as _;
 use crate::application::ApplicationRuntime;
 use crate::{OwnedWidget, Window};
 

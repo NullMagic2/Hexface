@@ -1,4 +1,5 @@
 //! Prefer theme symbols. Badge a plain bell when the unread variant is absent.
+use hexface_core::ui::accessibility::WidgetAccessibility as _;
 use super::*;
 use hex_toolkit::{
     color::RgbProfile,

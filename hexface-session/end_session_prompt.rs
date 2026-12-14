@@ -3,6 +3,7 @@
 //! Created: 2026-12-09
 //! Architecture: Installed HexTk owns UI, accessibility, keyboard input and display scaling.
 //! The view returns confirmation intent; the manager rechecks policy and inhibitors before saving.
+use hexface_core::ui::accessibility::WidgetAccessibility as _;
 use super::{EndSessionIntent, EndSessionPhase, invalid};
 use crate::application::ApplicationRuntime;
 use crate::event_controller::{EventControllerKey, PropagationPhase};

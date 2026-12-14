@@ -4,6 +4,7 @@
 //! Architecture: Installed SDK accessibility, focus, scrolling and translation APIs own widget
 //! behavior. The shared dialog adapter labels controls from their visible context, preserves
 //! explicit labels and reveals focus through nested viewports without changing logical scale.
+use hexface_core::ui::accessibility::WidgetAccessibility as _;
 use hex_toolkit::context::MainLoop;
 use hex_toolkit::widget_box::WidgetBox;
 use hex_toolkit::{Button, Label, OwnedWidget, Window};

@@ -3,6 +3,7 @@
 //! Created: 2026-12-08
 //! Architecture: The installed SDK owns window scale, input transforms and popup/IM anchors.
 //! This adapter owns physical workarea limits and logical dialog size intent, never scale policy.
+use super::accessibility::WidgetAccessibility;
 use hextk::gdk_desktop::GdkMonitorSnapshot;
 use hextk::window::WeakWindow;
 use hextk::{GdkNativeDisplay, PixelRect, ScaleFactor, Window};
@@ -392,9 +393,10 @@ pub fn label_control(
     label: &hextk::Label,
     control: &hextk::widget::WidgetState,
 ) -> super::Result<()> {
-    use hextk::accessibility::AccessibleRelationType::{LabelFor, LabelledBy};
+    use super::accessibility::AccessibleRelationType::{LabelFor, LabelledBy};
     label.set_mnemonic_widget(Some(control))?;
     let a = label.widget().get_accessible()?;
+    a.set_name(Some(&label.text()));
     let b = control.get_accessible()?;
     a.add_relationship(LabelFor, &b);
     b.add_relationship(LabelledBy, &a);
@@ -437,6 +439,7 @@ pub fn follow(
     display: &GdkNativeDisplay,
     context: &hextk::MainContext,
 ) -> super::Result<()> {
+    super::accessibility::install(main_loop, window)?;
     let fitting = std::rc::Rc::new(std::cell::RefCell::new(Some(DialogFollower::new(
         window, display,
     ))));

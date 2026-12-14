@@ -48,10 +48,24 @@ CARGO_TARGET_DIR="$PWD/target/system" python3 -B tools/build_hexface.py --core
 ./target/system/debug/hexconf --version
 ```
 
-This build writes a separate receipt and leaves the existing desktop bundle in place.
-The complete desktop still requires the UI and display migration. Native Wayland
-uses a separate development package. The commands below describe the full desktop
-target. They currently require the remaining migrations to build on the streamlined SDK.
+Build the shared controls and the standalone X11 window manager with
+
+```sh
+export CARGO_TARGET_DIR="$PWD/target/system"
+python3 -B tools/build_hexface.py --x11
+cargo test --offline --locked -p hexface-wm
+sh tools/check_hexface_accessibility.sh
+```
+
+The tests start a private Xvfb server and use xdotool, xrandr and the Python
+AT-SPI bindings. The accessibility check starts its own D-Bus session.
+The manager runs as `./target/system/debug/hexface-wm` on an X11 display
+with no existing window manager. It uses Alt+Tab to switch windows, Super+1
+through Super+3 for workspaces and Super+Arrow to snap or restore.
+
+The two build modes write separate receipts and preserve the desktop bundle.
+The full desktop commands below still require power management and display
+integration on the streamlined SDK. Wayland uses a separate development package.
 
 The Rust workspace requires Rust 1.85 or newer. From this repository:
 

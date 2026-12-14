@@ -1,4 +1,5 @@
 use super::Result;
+use super::accessibility::WidgetAccessibility;
 use hextk::{
     CheckButton, OwnedWidget, Window,
     dialog::{DialogFlags, DialogWindow, MessageButtons, MessageDialog, MessageType, ResponseId},

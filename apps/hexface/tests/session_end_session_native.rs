@@ -2,6 +2,7 @@
 //! Purpose: Verify installed-SDK end-session confirmation on a private X server.
 //! Created: 2026-12-09
 //! Architecture: Native widgets emit intent only; test events never touch the host display or OS actions.
+use hexface_core::ui::accessibility::WidgetAccessibility as _;
 use hexface::application::ApplicationRuntime;
 use hexface::gdk_event::{GdkEvent, GdkEventPayload, GdkEventType};
 use hexface::session_manager::*;

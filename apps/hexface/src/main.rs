@@ -18,6 +18,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Keep OS strings intact until the file manager has parsed local paths.
     match alias.as_deref() {
         Some("hextk-display-scaling") => return scaling::main(),
+        Some("hexface-wm") => return hexface_wm::run(),
         Some("hexface-thunar") => {
             return desktop::thunar::command(std::env::args_os().skip(1));
         }

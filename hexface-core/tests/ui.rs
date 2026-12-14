@@ -1,3 +1,4 @@
+use hexface_core::ui::accessibility::{AccessibleRelationType, WidgetAccessibility};
 use hexface_core::{
     ui::{
         Result,
@@ -13,7 +14,6 @@ use hexface_core::{
 use hextk::{
     Button, Label, MainContext, MainLoop, Window,
     accelerator::{ACCEL_CONTROL, ACCEL_SHIFT},
-    accessibility::AccessibleRelationType,
     dialog::ResponseId,
 };
 use std::{
@@ -266,9 +266,9 @@ fn menu_and_toolbar() -> Result<()> {
         .unwrap()
         .item()
         .activate()?;
-    tool.downcast_ref::<hextk::tool_item::ToolButton>()
+    tool.downcast_ref::<hextk::action::ActionProxy>()
         .unwrap()
-        .clicked()?;
+        .activate()?;
     assert_eq!(count.get(), 7);
     drop(actions);
     assert!(!w.activate_accelerator(key)?);
@@ -425,34 +425,132 @@ fn about_and_system() -> Result<()> {
         &hextk::application::ApplicationRuntime::default(),
         &view.window(),
     )?;
-    let stack = view.content().unwrap().stack.clone();
-    assert_eq!(
-        stack.child_by_name("credits").unwrap().title.as_deref(),
-        Some(first)
-    );
-    assert_eq!(view.get_translator_credits().as_deref(), Some(second));
-    stack.set_visible_child_name("credits")?;
-    assert!(view.credits_initialized());
-    for page in ["system", "license"] {
-        stack.set_visible_child_name(page)?;
-        assert!(
-            stack
-                .child_by_name(page)
-                .unwrap()
-                .object
-                .downcast_ref::<hextk::ScrolledWindow>()
-                .is_some()
-        );
+    let credits = view.page("credits").unwrap();
+    assert_eq!(credits.button.label(), first);
+    assert!(credits.label.text().contains(second));
+    credits.button.clicked()?;
+    assert!(credits.scrolled.widget().is_visible());
+    assert!(!view.page("main").unwrap().scrolled.widget().is_visible());
+    for key in ["system", "license"] {
+        let page = view.page(key).unwrap();
+        page.button.clicked()?;
+        assert!(page.scrolled.widget().is_visible());
+        assert!(!credits.scrolled.widget().is_visible());
+        assert!(page.label.line_wrap());
     }
     let domain = languages.textdomain("libxfce4util", &root);
-    assert!(view.get_wrap_license());
     assert_eq!(
-        view.get_license().as_deref(),
-        Some(License::Lgpl.text(&domain).as_str())
+        view.page("license").unwrap().label.text(),
+        License::Lgpl.text(&domain)
     );
     for license in [License::Bsd, License::Gpl, License::Lgpl] {
         assert!(license.text(&domain).len() > 250);
     }
-    view.window().widget().destroy();
+    view.close()?;
+    assert!(view.window().widget().is_destroyed());
+    Ok(())
+}
+
+#[test]
+fn live_controls() -> Result<()> {
+    use hexface_core::ui::{
+        accessibility,
+        layout::{Grid, GridAttachment},
+    };
+    use hextk::OwnedWidget;
+    let win = Window::new();
+    win.set_title(Some("Hexface control test"))?;
+    let grid = Grid::new();
+    let label = Label::new("Save settings");
+    let button = Button::new("Apply");
+    label_control(&label, &button.widget())?;
+    let name = label.widget().get_accessible()?;
+    let control = button.widget().get_accessible()?;
+    let label_id = grid.attach_object(
+        OwnedWidget::new(label.clone()),
+        GridAttachment::new(0, 0, 1, 1)?,
+    )?;
+    grid.attach_object(
+        OwnedWidget::new(button.clone()),
+        GridAttachment::new(1, 0, 1, 1)?,
+    )?;
+    let next = Button::new_with_mnemonic("_Cancel");
+    grid.attach_object(
+        OwnedWidget::new(next.clone()),
+        GridAttachment::new(2, 0, 1, 1)?,
+    )?;
+    win.set_child(Some(&OwnedWidget::new(grid.clone())))?;
+    win.widget().show_all()?;
+    grid.widget().size_allocate(hextk::GdkRectangle {
+        x: 0,
+        y: 0,
+        width: 180,
+        height: 32,
+    })?;
+    assert!(button.widget().allocated_width() > 0);
+    assert!(next.widget().allocated_width() > 0);
+    button.widget().grab_focus()?;
+    use hextk::widget::WidgetFocusDirection;
+    assert!(
+        grid.widget()
+            .child_focus(WidgetFocusDirection::TabForward)?
+    );
+    assert!(next.widget().is_focus());
+    assert!(
+        grid.widget()
+            .child_focus(WidgetFocusDirection::TabBackward)?
+    );
+    assert!(button.widget().is_focus());
+    let tree = accessibility::snapshot(&win);
+    let (id, node) = tree
+        .nodes
+        .iter()
+        .find(|(_, n)| n.role() == accesskit::Role::Button)
+        .unwrap();
+    assert_eq!(tree.focus, *id);
+    assert_eq!(node.label(), Some("Save settings"));
+    assert_eq!(node.labelled_by().len(), 1);
+    if std::env::var_os("HEXFACE_TEST_ATSPI").is_some() {
+        let main = MainLoop::new(MainContext::new());
+        let activated = Rc::new(Cell::new(false));
+        let clicked = activated.clone();
+        button.connect_clicked(move |_| clicked.set(true))?;
+        accessibility::install(&main, &win)?;
+        let mut reader = std::process::Command::new("/usr/bin/python3")
+            .arg("-c")
+            .arg(include_str!("read_atspi.py"))
+            .spawn()?;
+        let start = Instant::now();
+        loop {
+            main.main_iteration_do(false)?;
+            if let Some(status) = reader.try_wait()? {
+                assert!(status.success());
+                break;
+            }
+            if start.elapsed() > Duration::from_secs(12) {
+                let _ = reader.kill();
+                let _ = reader.wait();
+                return Err("AT-SPI reader timed out".into());
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        while !activated.get() && start.elapsed() < Duration::from_secs(4) {
+            main.main_iteration_do(false)?;
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert!(
+            activated.get(),
+            "AT-SPI button activation did not reach the widget"
+        );
+    }
+    grid.remove(label_id)?;
+    label.widget().destroy();
+    assert!(name.is_defunct());
+    assert!(
+        control
+            .relation_targets(AccessibleRelationType::LabelledBy)
+            .is_empty()
+    );
+    win.widget().destroy();
     Ok(())
 }

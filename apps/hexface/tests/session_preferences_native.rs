@@ -3,6 +3,7 @@
 //! Created: 2026-12-09
 //! Architecture: Native state, accessible names and independent file reads qualify effects;
 //! no host display, session service or executable launcher is used.
+use hexface_core::ui::accessibility::WidgetAccessibility as _;
 use hexface::application::ApplicationRuntime;
 use hexface::event_controller::EventControllerKey;
 use hexface::gdk_event::{GdkEvent, GdkEventPayload, GdkEventType};

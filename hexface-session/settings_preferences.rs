@@ -3,6 +3,7 @@
 //! Created: 2026-12-09
 //! Architecture: Views retain immutable observations, cancel removal intent on selection changes,
 //! and display checkpoint completion only after the manager reports durable persistence.
+use hexface_core::ui::accessibility::WidgetAccessibility as _;
 use super::preferences::{button, field, frame, pack};
 use super::*;
 use crate::application::ApplicationRuntime;

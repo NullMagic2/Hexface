@@ -1,0 +1,289 @@
+//! Private X server only. The test runner owns the display, clients and manager.
+use std::{
+    process::{Child, Command},
+    thread::sleep,
+    time::{Duration, Instant},
+};
+use x11rb::{
+    connection::Connection,
+    protocol::{randr::ConnectionExt as _, xproto::*},
+    wrapper::ConnectionExt as _,
+};
+type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+struct Stop(Child);
+impl Drop for Stop {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+fn wait(label: &str, mut f: impl FnMut() -> bool) {
+    let start = Instant::now();
+    while !f() {
+        assert!(
+            start.elapsed() < Duration::from_secs(3),
+            "timeout waiting for {label}"
+        );
+        sleep(Duration::from_millis(20))
+    }
+}
+#[test]
+fn isolated_x11() -> Result<()> {
+    let mut server = Stop(
+        Command::new("Xvfb")
+            .args([
+                "-displayfd",
+                "1",
+                "-nolisten",
+                "tcp",
+                "-screen",
+                "0",
+                "1024x768x24",
+                "-noreset",
+            ])
+            .stdout(std::process::Stdio::piped())
+            .spawn()?,
+    );
+    use std::io::BufRead;
+    let mut number = String::new();
+    std::io::BufReader::new(server.0.stdout.take().unwrap()).read_line(&mut number)?;
+    let display = format!(":{}", number.trim().parse::<u16>()?);
+    let (x, screen) = x11rb::connect(Some(&display))?;
+    let root = x.setup().roots[screen].root;
+    let atom = |name: &str| {
+        x.intern_atom(false, name.as_bytes())
+            .unwrap()
+            .reply()
+            .unwrap()
+            .atom
+    };
+    let words = |w, name: &str| {
+        x.get_property(false, w, atom(name), AtomEnum::ANY, 0, 64)
+            .unwrap()
+            .reply()
+            .unwrap()
+            .value32()
+            .map(|v| v.collect::<Vec<_>>())
+            .unwrap_or_default()
+    };
+    let wm = || {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_hexface-wm"));
+        cmd.env("DISPLAY", &display);
+        cmd
+    };
+    let _owner = Stop(wm().spawn()?);
+    let input = |args: &str| {
+        assert!(
+            Command::new("xdotool")
+                .env("DISPLAY", &display)
+                .args(args.split_ascii_whitespace())
+                .status()
+                .unwrap()
+                .success()
+        );
+    };
+    wait("workarea", || {
+        words(root, "_NET_WORKAREA").starts_with(&[0, 0, 1024, 768])
+    });
+    let check = words(root, "_NET_SUPPORTING_WM_CHECK");
+    assert!(!wm().status()?.success());
+    assert_eq!(words(root, "_NET_SUPPORTING_WM_CHECK"), check);
+    let make = |title: &str, parent: Option<u32>| -> Result<u32> {
+        let w = x.generate_id()?;
+        x.create_window(
+            0,
+            w,
+            root,
+            140,
+            150,
+            400,
+            270,
+            0,
+            WindowClass::INPUT_OUTPUT,
+            0,
+            &CreateWindowAux::new(),
+        )?;
+        x.change_property8(
+            PropMode::REPLACE,
+            w,
+            AtomEnum::WM_NAME,
+            AtomEnum::STRING,
+            title.as_bytes(),
+        )?;
+        x.change_property32(
+            PropMode::REPLACE,
+            w,
+            atom("WM_PROTOCOLS"),
+            AtomEnum::ATOM,
+            &[atom("WM_DELETE_WINDOW")],
+        )?;
+        if let Some(p) = parent {
+            x.change_property32(
+                PropMode::REPLACE,
+                w,
+                AtomEnum::WM_TRANSIENT_FOR,
+                AtomEnum::WINDOW,
+                &[p],
+            )?;
+        }
+        Ok(w)
+    };
+    let dock = make("panel", None)?;
+    x.change_property32(
+        PropMode::REPLACE,
+        dock,
+        atom("_NET_WM_WINDOW_TYPE"),
+        AtomEnum::ATOM,
+        &[atom("_NET_WM_WINDOW_TYPE_DOCK")],
+    )?;
+    x.change_property32(
+        PropMode::REPLACE,
+        dock,
+        atom("_NET_WM_STRUT"),
+        AtomEnum::CARDINAL,
+        &[0, 0, 0, 48],
+    )?;
+    x.map_window(dock)?;
+    wait("dock", || {
+        words(root, "_NET_WORKAREA").starts_with(&[0, 0, 1024, 720])
+    });
+    x.change_property32(
+        PropMode::REPLACE,
+        dock,
+        atom("_HEXFACE_PANEL_RESERVATION"),
+        AtomEnum::CARDINAL,
+        &[1, 4, 0, 704, 1024, 64],
+    )?;
+    wait("per-output reservation", || {
+        words(root, "_HEXTK_OUTPUT_WORKAREAS") == [1, 0, 0, 1024, 768, 0, 0, 1024, 704]
+    });
+    let active = |w| words(root, "_NET_ACTIVE_WINDOW") == [w];
+    let a = make("Window A", None)?;
+    x.map_window(a)?;
+    wait("first client", || active(a));
+    let frame = x.query_tree(a)?.reply()?.parent;
+    assert_ne!(frame, root);
+    let geometry = || {
+        let r = x.get_geometry(frame).unwrap().reply().unwrap();
+        [r.x as u32, r.y as u32, r.width.into(), r.height.into()]
+    };
+    let original = geometry();
+    assert_eq!(original, [140, 120, 400, 300]);
+    let b = make("Transient", Some(a))?;
+    x.map_window(b)?;
+    wait("transient", || active(b));
+    x.destroy_window(b)?;
+    wait("restore owner focus", || active(a));
+    input("key super+2");
+    wait("second workspace", || {
+        words(root, "_NET_CURRENT_DESKTOP") == [1]
+    });
+    let c = make("Window C", None)?;
+    x.map_window(c)?;
+    wait("third client", || active(c));
+    input("key alt+Tab");
+    wait("Alt Tab", || {
+        active(a) && words(root, "_NET_CURRENT_DESKTOP") == [0]
+    });
+    input("key super+Left");
+    wait("left half", || geometry() == [0, 0, 512, 704]);
+    input("key super+Down");
+    wait("keyboard restore", || geometry() == original);
+    input("mousemove 495 132 click 1");
+    wait("maximize", || geometry() == [0, 0, 1024, 704]);
+    input("mousemove 979 14 click 1");
+    wait("restore", || geometry() == original);
+    input("mousemove 250 135 mousedown 1 mousemove 1023 310");
+    wait("preview", || {
+        words(root, "_HEXTK_WM_SNAP_PREVIEW") == [512, 0, 512, 704]
+    });
+    input("key Escape mouseup 1");
+    wait("cancel", || {
+        words(root, "_HEXTK_WM_SNAP_PREVIEW").is_empty() && geometry() == original
+    });
+    input("mousemove 250 135 mousedown 1 mousemove 1023 310");
+    wait("new preview", || {
+        !words(root, "_HEXTK_WM_SNAP_PREVIEW").is_empty()
+    });
+    let preview = words(root, "_HEXTK_WM_SNAP_PREVIEW");
+    input("mouseup 1");
+    wait("commit", || {
+        geometry().as_slice() == preview && words(root, "_HEXTK_WM_SNAP_PREVIEW").is_empty()
+    });
+    input("key super+Down");
+    wait("drag restore", || geometry() == original);
+    let randr = |args: &str| {
+        assert!(
+            Command::new("xrandr")
+                .env("DISPLAY", &display)
+                .args(args.split_ascii_whitespace())
+                .status()
+                .unwrap()
+                .success()
+        )
+    };
+    randr("--setmonitor Left 512/130x768/200+0+0 none");
+    randr("--setmonitor Right 512/130x768/200+512+0 none");
+    wait("monitor addition", || {
+        words(root, "_HEXTK_OUTPUT_WORKAREAS").len() == 17
+    });
+    input("mousemove 250 135 mousedown 1 mousemove 1023 310");
+    wait("other monitor", || {
+        words(root, "_HEXTK_WM_SNAP_PREVIEW") == [768, 0, 256, 704]
+    });
+    input("mouseup 1");
+    wait("second monitor snap", || geometry() == [768, 0, 256, 704]);
+    input("key super+Down");
+    wait("restore on new output", || {
+        geometry() == [624, 120, 400, 300]
+    });
+    randr("--delmonitor Right");
+    randr("--delmonitor Left");
+    wait("monitor removal", || {
+        words(root, "_HEXTK_OUTPUT_WORKAREAS").len() == 9
+    });
+    let [x0, y0, _, _] = geometry();
+    input(&format!("mousemove {} {} click 1", x0 + 325, y0 + 15));
+    wait("minimized", || words(a, "WM_STATE").first() == Some(&3));
+    input("key alt+Tab");
+    wait("remap", || active(a));
+    input(&format!(
+        "mousemove {} {} mousedown 1 mousemove 1023 310",
+        x0 + 110,
+        y0 + 15
+    ));
+    wait("scale preview", || {
+        !words(root, "_HEXTK_WM_SNAP_PREVIEW").is_empty()
+    });
+    let output = x.randr_get_screen_resources_current(root)?.reply()?.outputs[0];
+    x.randr_change_output_property(
+        output,
+        atom("_HEX_TOOLKIT_SCALE"),
+        AtomEnum::CARDINAL.into(),
+        32,
+        PropMode::REPLACE,
+        2,
+        &[5u32.to_ne_bytes(), 4u32.to_ne_bytes()].concat(),
+    )?
+    .check()?;
+    wait("scale event", || {
+        words(root, "_HEXTK_WM_SNAP_PREVIEW").is_empty()
+            && words(a, "_NET_FRAME_EXTENTS") == [0, 0, 38, 0]
+    });
+    input("mouseup 1");
+    x.destroy_window(dock)?;
+    wait("unreserve", || {
+        words(root, "_NET_WORKAREA").starts_with(&[0, 0, 1024, 768])
+    });
+    let [left, top, width, _] = geometry();
+    input(&format!(
+        "mousemove {} {} click 1",
+        left + width - 18,
+        top + 16
+    ));
+    wait(
+        "WM_DELETE_WINDOW",
+        || matches!(x.poll_for_event().unwrap(),Some(x11rb::protocol::Event::ClientMessage(e)) if e.window==a&&e.data.as_data32()[0]==atom("WM_DELETE_WINDOW")),
+    );
+    Ok(())
+}

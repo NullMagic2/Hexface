@@ -459,7 +459,6 @@ impl OutputSurfaces {
                 horizontal,
             );
             let grid = Grid::new();
-            paint_panel_grid(app, &grid)?;
             grid.set_row_homogeneous(true);
             grid.set_column_homogeneous(true);
             grid.set_row_spacing(CELL_SPACING as u32)?;

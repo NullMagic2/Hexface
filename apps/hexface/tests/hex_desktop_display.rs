@@ -3,6 +3,7 @@
 //! Created: 2026-12-10
 //! Architecture: SDK objects and disposable files exercise application boundaries;
 //! separate native tests inspect display input, pixels and final output encoding.
+use hexface_core::ui::accessibility::WidgetAccessibility as _;
 use hexface::{
     PixelDimensions, ScaleFactor,
     color::RgbProfile,

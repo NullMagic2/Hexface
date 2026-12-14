@@ -9,6 +9,17 @@ tracks the move from the previous SDK to the streamlined system package.
 
 ## Component boundaries
 
+`hexface-core/src/ui/` composes desktop layouts from installed HexTk boxes,
+overlays and action proxies. The desktop feature exposes accessible controls
+through AccessKit and AT-SPI. The configuration-only build omits this feature.
+
+`hexface-wm/` builds independently. HexTk discovers outputs, shapes titles and
+computes exact scale transforms. The manager owns X11 requests through x11rb,
+including redirect ownership, RandR updates, framing and workspace focus.
+The session and standalone manager share snap and reservation policy.
+The existing session launcher retains its managed-session and checkpoint
+paths until the remaining desktop integration is complete.
+
 `hexface-session/` is the package's session-manager module. It owns session
 admission, authenticated local ICE/XSMP and D-Bus client coordination, startup
 supervision, save/end-session state machines, durable session records, optional

@@ -4,6 +4,7 @@
 //! Architecture: A private service thread owns the Notifications D-Bus name and sends immutable
 //! records to the UI. Caller-thread windows own rendering, actions, expiry and output placement.
 
+use hexface_core::ui::accessibility::WidgetAccessibility as _;
 use super::*;
 use hex_toolkit::Image;
 use hex_toolkit::desktop_bus::{BusMessageKind, BusValue, DesktopBusConnection};

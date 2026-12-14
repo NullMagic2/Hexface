@@ -1,5 +1,6 @@
 //! One transient preferences window per finder process. Keep drafts separate
 //! from the Xfconf snapshot until the user saves a complete action.
+use hexface_core::ui::accessibility::WidgetAccessibility as _;
 use super::*;
 use XfconfValue as V;
 use finder::{

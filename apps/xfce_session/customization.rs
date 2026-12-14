@@ -287,8 +287,8 @@ impl ItembarView {
             .cloned()
             .collect::<Vec<_>>();
         if changed || rendered != self.rendered {
-            for child in grid.snapshot().children {
-                grid.remove(child.id)?;
+            for id in grid.child_ids() {
+                grid.remove(id)?;
             }
             for object in self.objects.values() {
                 object.remove_from_parent()?;

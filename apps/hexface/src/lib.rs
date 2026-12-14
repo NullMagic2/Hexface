@@ -7,6 +7,9 @@
 extern crate self as hex_toolkit;
 
 pub use hextk::*;
+pub use hexface_core::ui::{accessibility, layout as grid, layout as fixed};
+pub use hexface_core::ui::layout::{Grid,Fixed,FixedChildId};
+pub use hexface_wm::desktop_snap;
 
 #[path = "../../../src/desktop_installation.rs"]
 pub mod desktop_installation;

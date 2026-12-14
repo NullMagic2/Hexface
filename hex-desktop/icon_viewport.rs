@@ -1,5 +1,6 @@
 //! A clipped, windowless icon layer. Scrolling never inserts an opaque native child
 //! window over the independently painted wallpaper. All coordinates remain logical.
+use hexface_core::ui::accessibility::WidgetAccessibility as _;
 use super::Result;
 use super::input::{Action, Intent, Key, Registry};
 use crate::{

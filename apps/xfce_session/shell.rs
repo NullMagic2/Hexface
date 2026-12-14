@@ -5,6 +5,7 @@
 //! actions use EWMH; application/file launches use the native desktop-entry registry. Window
 //! identities survive density changes; removed outputs retire their windows and reconnect anew.
 
+use hexface_core::ui::accessibility::WidgetAccessibility as _;
 use super::*;
 use hex_toolkit::panel_navigation::artwork::{self, Symbol};
 
@@ -158,9 +159,8 @@ fn shortcut_outline() -> Result<Arc<ImagePixels>> {
 
 // The installed HexTk label painter omits CSS text shadows. Keep the
 // offset in logical pixels so both glyph layers follow the output scale.
-fn desktop_caption(app: &Rc<App>, title: &str) -> Result<Grid> {
+fn desktop_caption(_app: &Rc<App>, title: &str) -> Result<Grid> {
     let caption = Grid::new();
-    paint_panel_grid(app, &caption)?;
     for shadow in [true, false] {
         let label = Label::new(title);
         let widget = label.widget();
@@ -209,7 +209,7 @@ mod power;
 mod tasks;
 #[path = "tray.rs"]
 pub(super) mod tray;
-use hex_toolkit::{FlowBox, Grid, Image};
+use hex_toolkit::{Grid, Image};
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -247,7 +247,7 @@ pub(super) struct OutputSurfaces {
     application_button: hex_toolkit::widget::WidgetState,
     workspace_box: WidgetBox,
     navigation: navigation::NavigationView,
-    files: FlowBox,
+    files: Grid,
     panel_root: WidgetBox,
     plugins_box: WidgetBox,
     panel_key: String,
@@ -405,7 +405,6 @@ impl OutputSurfaces {
         add(&edge, OwnedWidget::new(grip), false)?;
         add(&panel_root, OwnedWidget::new(edge), false)?;
         let panel_grid = Grid::new();
-        paint_panel_grid(app, &panel_grid)?;
         panel_grid.set_column_spacing(SPACING as u32)?;
         panel_grid.set_row_spacing(0)?;
         let mut sections = Vec::new();
@@ -446,7 +445,6 @@ impl OutputSurfaces {
         let desktop_root = WidgetBox::new(BoxOrientation::Vertical, 0);
         let wallpaper = Image::new();
         let layers = Grid::new();
-        paint_panel_grid(app, &layers)?;
         layers.attach_object(
             OwnedWidget::new(wallpaper.clone()),
             GridAttachment::new(0, 0, 1, 1)?,
@@ -475,8 +473,8 @@ impl OutputSurfaces {
                 }
             },
         )?;
-        let files = FlowBox::new();
-        files.set_max_children_per_line(DESKTOP_ICON_COLUMNS)?;
+        let files = Grid::new();
+        files.wrap_columns(DESKTOP_ICON_COLUMNS, 112)?;
         files.set_column_spacing(MARGIN as u32)?;
         files.set_row_spacing(MARGIN as u32)?;
         let spacer = Label::new("");
@@ -487,7 +485,6 @@ impl OutputSurfaces {
         let places = Grid::new();
         let mut shortcuts = Vec::new();
         if matches!(app.role, "session" | "desktop") {
-            paint_panel_grid(app, &places)?;
             places.set_row_spacing(SPACING as u32)?;
             places.set_column_spacing(SPACING as u32)?;
             for place in hex_toolkit::hex_desktop::shortcuts::Shortcut::ALL {
@@ -551,7 +548,6 @@ impl OutputSurfaces {
                     }
                 })?;
                 let frame = Grid::new();
-                paint_panel_grid(app, &frame)?;
                 let outline = Image::new();
                 outlines.insert(widget.get_name(), outline.clone());
                 frame.attach_object(OwnedWidget::new(outline), GridAttachment::new(0, 0, 1, 1)?)?;
@@ -1244,12 +1240,10 @@ impl OutputSurfaces {
         if self.file_names == files {
             return Ok(());
         }
-        // Retire actual child widgets; FlowBox owns their row wrappers.
-        for child in self.files.children() {
-            self.files.remove(&child)?;
-            child.widget().destroy();
+        for id in self.files.child_ids() {
+            self.files.remove(id)?.widget_state().destroy();
         }
-        for path in &files {
+        for (index, path) in files.iter().enumerate() {
             let name = path.file_name().unwrap().to_string_lossy();
             let button = Button::new(name.chars().take(TASK_TITLE_CHARACTERS).collect::<String>());
             let icon = Image::new_from_icon_name(
@@ -1275,7 +1269,10 @@ impl OutputSurfaces {
                 }
             })?;
             button.widget().show_all()?;
-            self.files.insert(OwnedWidget::new(button), -1)?;
+            self.files.attach_object(
+                OwnedWidget::new(button),
+                GridAttachment::new(0, index as i32, 1, 1)?,
+            )?;
         }
         self.file_names = files;
         Ok(())
@@ -1716,56 +1713,6 @@ fn surface(
         return Err(error.into());
     }
     Ok(window)
-}
-
-// The installed 0.5.0 Grid class implements layout/map but does not chain drawing. All
-// windowless children share this native drawable; native-window children paint on exposure.
-// Keep the adapter application-owned and use only the SDK's public drawing authority.
-fn paint_panel_grid(app: &Rc<App>, grid: &Grid) -> Result<()> {
-    let weak_grid = grid.downgrade();
-    let weak_app = Rc::downgrade(app);
-    grid.widget().connect_draw(move |draw| {
-        let Some(grid) = weak_grid.upgrade() else {
-            return false;
-        };
-        let Some(parent) = draw.widget.get_window() else {
-            return false;
-        };
-        // HexTk prepends new children. Paint the background before the controls.
-        for child in grid.snapshot().children.into_iter().rev() {
-            let widget = child.widget;
-            if !widget.is_drawable()
-                || widget.get_has_window()
-                || !widget
-                    .get_window()
-                    .is_some_and(|w| w.native_window().id() == parent.native_window().id())
-            {
-                continue;
-            }
-            let clip = widget.clip();
-            let rect = hex_toolkit::geometry::PixelRect::new(
-                i64::from(clip.x),
-                i64::from(clip.y),
-                clip.width.max(0) as u32,
-                clip.height.max(0) as u32,
-            );
-            let Ok(rect) = rect else {
-                continue;
-            };
-            let Some(clip) = draw.context.clip.intersection(rect) else {
-                continue;
-            };
-            let mut context = draw.context.clone();
-            context.clip = clip;
-            if let Err(error) = widget.draw(&context) {
-                if let Some(app) = weak_app.upgrade() {
-                    app.report(Err(error.into()));
-                }
-            }
-        }
-        false
-    })?;
-    Ok(())
 }
 
 fn configure_panel_scroll(scroll: &hex_toolkit::ScrolledWindow) -> Result<()> {

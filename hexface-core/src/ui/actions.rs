@@ -1,5 +1,6 @@
 //! Each accelerator belongs to a window, independent of its current proxies.
 use super::Result;
+use super::accessibility::WidgetAccessibility;
 use hextk::{
     OwnedWidget, Window,
     accelerator::{ACCEL_SHIFT, AcceleratorGroup, AcceleratorKey},
@@ -195,10 +196,19 @@ impl Actions {
     fn proxy(&self, id: &str, tool: bool) -> Result<OwnedWidget> {
         let action = self.item(id)?;
         let proxy = if tool {
-            action.create_tool_item()?
+            OwnedWidget::new(hextk::action::ActionProxy::new(
+                action,
+                hextk::action::ActionProxyKind::ToolItem,
+            )?)
         } else {
             action.create_menu_item()?
         };
+        if tool {
+            proxy
+                .widget_state()
+                .get_accessible()?
+                .set_role(super::accessibility::AccessibleRole::PUSH_BUTTON);
+        }
         proxy
             .widget_state()
             .get_accessible()?

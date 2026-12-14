@@ -3,6 +3,7 @@
 //! Created: 2026-12-09
 //! Architecture: Installed HexTk owns controls/accessibility and scrolling; editor observations
 //! stay immutable until explicit saves or confirmed termination, then their authorities revalidate.
+use hexface_core::ui::accessibility::WidgetAccessibility as _;
 use super::*;
 use crate::application::ApplicationRuntime;
 use crate::desktop_bus::DesktopBusConnection;

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Hexface Thunar
+GenericName=File Manager
+Comment=Browse files and network folders
+Exec=hexface-thunar -- %F
+TryExec=hexface-thunar
+Icon=system-file-manager
+Terminal=false
+Categories=System;FileManager;FileTools;
+Keywords=files;folders;directories;network;

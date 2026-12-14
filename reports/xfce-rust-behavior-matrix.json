@@ -20489,14 +20489,12 @@
     {
       "path": "reports/hexface-thunar-milestones.html",
       "label": "hexface-thunar",
-      "component_id": "U07",
-      "published": false
+      "component_id": "U07"
     },
     {
       "path": "reports/hexface-platform-milestones.html",
       "label": "hexface-platform",
-      "component_id": "U08",
-      "published": false
+      "component_id": "U08"
     }
   ],
   "presentation": {

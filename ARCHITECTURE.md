@@ -9,6 +9,17 @@ tracks the move from the previous SDK to the streamlined system package.
 
 ## Component boundaries
 
+`hexface-display/` owns scale preferences, RandR publication and readback,
+physical panel geometry and color conversion. Decoded PNG pixels enter the
+working space once. X11 uses the target profile at final output. On Wayland
+the compositor handles device conversion.
+
+`hexface-wayland/` has its own Cargo lockfile. Only this workspace resolves
+the system `hextk-wayland` crate. The host owns layer and window lifetimes,
+per-seat input, clipboard offers, popup grabs and presentation. App Finder
+shares its launch adapter with the host. Each press authorizes at most one
+activation request and Core scopes any returned token to the launched child.
+
 `hexface-core/src/ui/` composes desktop layouts from installed HexTk boxes,
 overlays and action proxies. The desktop feature exposes accessible controls
 through AccessKit and AT-SPI. The configuration-only build omits this feature.

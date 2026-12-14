@@ -2002,7 +2002,7 @@
     },
     "hex-appfinder/wayland.rs": {
       "path": "hex-appfinder/wayland.rs",
-      "sha256": "76cea4961a07ad68917074ba63847a0066a84389c43437bfbea5970a35c69f28",
+      "sha256": "b199ded8ae44725b52e005aac7a89a45d6fee5eb5d01a78207e7dcee08c03c31",
       "anchors": [
         {
           "text": "fn paint(&mut self, c: &mut Client, p: &mut Painter, m: &Catalog) -> Result<()> {",
@@ -2025,12 +2025,12 @@
           "line": 365
         },
         {
-          "text": "let context = hexface_core::utils::launch::Startup::Wayland { token };",
-          "line": 534
+          "text": "self.activation.launch(",
+          "line": 532
         },
         {
           "text": "fn status(&self) -> Result<Vec<u8>> {",
-          "line": 604
+          "line": 601
         }
       ]
     },

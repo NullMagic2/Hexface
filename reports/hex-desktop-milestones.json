@@ -37,19 +37,19 @@
   "evidence": {
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "49149f576d3d27f1241c3c224f94283e52d3667d74a30dd16ec9030b6b12a356",
+      "sha256": "7060ec87d0f6196e40aa9cd251756eacaa630f15efd0559e6d77600552834ed3",
       "anchors": [
         {
           "text": "fn surface(",
-          "line": 1655
+          "line": 1654
         },
         {
           "text": "fn refresh_files(",
-          "line": 1211
+          "line": 1210
         },
         {
           "text": "pub(super) fn open_file(",
-          "line": 1469
+          "line": 1468
         }
       ]
     },
@@ -1585,15 +1585,15 @@
     },
     "apps/hexface/Cargo.toml": {
       "path": "apps/hexface/Cargo.toml",
-      "sha256": "ddb2d2b4b2ba96e79d57db7fd51d7a54b4e8fa679bc38d16f5daccc59ab48780",
+      "sha256": "a6911c8bd6469b68559b1c79e4becd3af85df8e017c4c400a5e9ac42dee871d1",
       "anchors": [
         {
           "text": "name = \"hex-desktop\"",
-          "line": 40
+          "line": 41
         },
         {
           "text": "[features]",
-          "line": 43
+          "line": 44
         }
       ]
     },
@@ -5766,17 +5766,17 @@
     },
     "tools/build_hexface.py": {
       "path": "tools/build_hexface.py",
-      "sha256": "b8b131bce73ae073139584b4dc2a51a2c7ddc643f1be57f50d10b4b4a89d9528",
+      "sha256": "00af7ec036f3fee3dece6b4c2d94890ca90c642d16bdb5617861f91e99c60c58",
       "anchors": [
         {
           "text": "def prepare_sdk_cache",
-          "line": 70
+          "line": 106
         }
       ]
     },
     "tests/test_hexface_sdk_cache.py": {
       "path": "tests/test_hexface_sdk_cache.py",
-      "sha256": "bf71305854676167c926ba59af4186bf173b35e74a8fcba0c47182db706a87d6",
+      "sha256": "ccaef8e49766c6cd3a5e5a90f6120a844ccb8247280973661a92d9c3737f55b6",
       "anchors": [
         {
           "text": "class CacheTests",
@@ -6004,16 +6004,6 @@
         }
       ]
     },
-    "apps/hexface/src/display_scaling.rs": {
-      "path": "apps/hexface/src/display_scaling.rs",
-      "sha256": "7573427ca2ffc02e0d8773c68e5b187a85f59f837c56d07dfce641ccb04e6bb6",
-      "anchors": [
-        {
-          "text": "hexface-transaction.lock",
-          "line": 68
-        }
-      ]
-    },
     "apps/hexface/tests/fixtures/wayland_login.py": {
       "path": "apps/hexface/tests/fixtures/wayland_login.py",
       "sha256": "46e1864a4b961fe85a9388780277ea279b3168a45f0c4fbace4a267d859362c2",
@@ -6031,6 +6021,16 @@
         {
           "text": "pub struct DialogFollower",
           "line": 186
+        }
+      ]
+    },
+    "hexface-display/src/scale.rs": {
+      "path": "hexface-display/src/scale.rs",
+      "sha256": "1896e59b5b9a30d475929e73da56c145557b7a6594e0914e2d0c1c6e8ef309a7",
+      "anchors": [
+        {
+          "text": "with_extension(\"install.lock\")",
+          "line": 625
         }
       ]
     }
@@ -13504,7 +13504,7 @@
           "anchor": 6
         },
         {
-          "file": "apps/hexface/src/display_scaling.rs",
+          "file": "hexface-display/src/scale.rs",
           "anchor": 0
         }
       ],

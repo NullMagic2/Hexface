@@ -25,10 +25,10 @@ unsafe extern "C" {
 }
 
 #[derive(Debug)]
-pub(crate) struct PolicyFileLock(File);
+pub struct PolicyFileLock(File);
 
 impl PolicyFileLock {
-    pub(crate) fn try_acquire(path: &Path) -> io::Result<Option<Self>> {
+    pub fn try_acquire(path: &Path) -> io::Result<Option<Self>> {
         use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
         let parent = path
             .parent()
@@ -60,7 +60,7 @@ impl PolicyFileLock {
         }
     }
 
-    pub(crate) fn acquire(path: &Path) -> io::Result<Self> {
+    pub fn acquire(path: &Path) -> io::Result<Self> {
         let start = Instant::now();
         loop {
             if let Some(lock) = Self::try_acquire(path)? {

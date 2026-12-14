@@ -843,11 +843,10 @@ impl OutputSurfaces {
                 - snapshot.workarea.y
                 - snapshot.workarea.height)
                 .ceil() as i32;
-            let height = snapshot.geometry.height.floor() as i32
-                - top
-                - bottom.max(0)
-                - 2 * i32::from(MARGIN);
-            let rows = ((height + spacing) / (PLACE_HEIGHT as i32 + spacing)).max(1);
+            let height = snapshot.geometry.height.floor() as i32 - top - bottom.max(0);
+            let rows = hexface_display::placement::complete_rows(
+                height.max(0) as u32, MARGIN as u32, PLACE_HEIGHT, spacing as u32
+            ) as i32;
             for (i, &cell) in self.shortcuts.iter().enumerate() {
                 let i = i as i32;
                 self.places

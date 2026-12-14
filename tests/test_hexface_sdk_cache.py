@@ -64,4 +64,40 @@ class CacheTests(unittest.TestCase):
         self.assertFalse((self.root/'target/hexface-installed-sdk.json').exists())
 
 
+    def test_addon_is_required_only_on_request(self):
+        with patch.object(build.subprocess, "run") as command:
+            command.return_value.returncode = 1
+            with self.assertRaisesRegex(SystemExit, "libhextk-wayland-dev is not installed"):
+                build.wayland_inputs()
+            self.assertEqual(command.call_count, 1)
+            self.assertEqual(command.call_args.args[0][0], "dpkg-query")
+
+    def test_isolated_system_wayland_resolution(self):
+        packages = [{"name": "hex-toolkit", "id": "sdk", "manifest_path": str(self.manifest)}]
+        nodes = [{"id": "sdk", "dependencies": []}]
+        data = {"packages": packages, "resolve": {"nodes": nodes}}
+        addon = self.root / "addon"
+        with patch.object(build, "VENDOR", self.root), patch.object(build, "WAYLAND_SDK", addon), \
+                patch.object(build.subprocess, "run") as cargo:
+            cargo.return_value.stdout = json.dumps(data)
+            self.assertEqual(build.metadata(), data)
+            with self.assertRaisesRegex(SystemExit, "installed Wayland"):
+                build.metadata(True)
+            packages.append({"name": "hextk-wayland", "id": "addon", "manifest_path": str(addon / "Cargo.toml")})
+            nodes.append({"id": "addon", "dependencies": []})
+            cargo.return_value.stdout = json.dumps(data)
+            self.assertEqual(build.metadata(True), data)
+            with self.assertRaisesRegex(SystemExit, "base workspace"):
+                build.metadata()
+            packages[1]["manifest_path"] = "/local/addon/Cargo.toml"
+            cargo.return_value.stdout = json.dumps(data)
+            with self.assertRaisesRegex(SystemExit, "installed Wayland"):
+                build.metadata(True)
+            packages[0]["manifest_path"] = "/local/sdk/Cargo.toml"
+            cargo.return_value.stdout = json.dumps(data)
+            for wayland in (False, True):
+                with self.assertRaisesRegex(SystemExit, "installed libhextk-dev"):
+                    build.metadata(wayland)
+
+
 if __name__=='__main__':unittest.main()

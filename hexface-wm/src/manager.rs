@@ -78,6 +78,7 @@ struct Manager {
     order: Vec<Window>,
     docks: HashSet<Window>,
     outputs: Vec<Output>,
+    colors: Vec<(Rect, hexface_display::color::Target)>,
     active: Window,
     desktop: u32,
     drag: Option<Drag>,
@@ -221,6 +222,7 @@ pub fn run() -> Result<()> {
         clients: HashMap::new(),
         order: Vec::new(),
         outputs: Vec::new(),
+        colors: Vec::new(),
         docks: HashSet::new(),
         active: NONE,
         desktop: 0,
@@ -342,6 +344,7 @@ impl Manager {
             reservations.extend(strut_reservations(root, &words));
         }
         let mut outputs = Vec::new();
+        let mut colors = Vec::new();
         if let Some(display) = self.displays.as_mut() {
             if let Ok(snapshot) = display.discover_outputs(&X11OutputOptions::default()) {
                 if !snapshot.stable_topology && !self.outputs.is_empty() {
@@ -349,6 +352,13 @@ impl Manager {
                 }
                 for o in snapshot.outputs {
                     if let Some(bounds) = o.bounds.intersection(root).filter(|b| !b.is_empty()) {
+                        match o.binding(hextk::RgbProfile::Srgb) {
+                            Ok(binding) => colors.push((
+                                bounds,
+                                hexface_display::color::Target::from_profile(binding.profile),
+                            )),
+                            Err(e) => eprintln!("Skipping invalid profile for {}: {e}", o.name),
+                        }
                         outputs.push(Output {
                             bounds,
                             area: desktop_workarea(bounds, &reservations),
@@ -422,7 +432,12 @@ impl Manager {
             self.a._NET_WORKAREA,
             &rectangle_words(global).repeat(3),
         )?;
-        if self.outputs != outputs {
+        self.colors = colors;
+        if self.outputs == outputs {
+            for id in &self.order {
+                self.paint(*id)?;
+            }
+        } else {
             self.finish(false)?;
             let old = std::mem::replace(&mut self.outputs, outputs);
             for id in self.order.clone() {
@@ -668,7 +683,26 @@ impl Manager {
         let w = c.bounds.width();
         let cell = h.min(w / 3);
         let active = self.active == id;
-        let bg = if active { 0x294564 } else { 0x565a62 };
+        let target = self
+            .colors
+            .iter()
+            .find(|(b, _)| center(c.bounds).is_inside(*b))
+            .map(|(_, t)| t);
+        let encode = |bgr: &mut [u8]| {
+            if let Some(t) = target {
+                if let Ok(p) = t.pixel(hextk::surface::RgbaPixel::new(bgr[2], bgr[1], bgr[0], 255))
+                {
+                    bgr[..3].copy_from_slice(&[p.blue, p.green, p.red]);
+                }
+            }
+        };
+        let mut background = if active {
+            [100, 69, 41, 0]
+        } else {
+            [98, 90, 86, 0]
+        };
+        encode(&mut background);
+        let bg = u32::from_le_bytes(background);
         self.conn.change_window_attributes(
             c.frame,
             &ChangeWindowAttributesAux::new().background_pixel(bg),
@@ -700,7 +734,7 @@ impl Manager {
                 .pixmap_formats
                 .iter()
                 .any(|f| f.depth == 24 && f.bits_per_pixel == 32);
-        if let (true, Ok(Some(t))) = (
+        if let (true, Ok(Some(mut t))) = (
             standard,
             crate::title::render(
                 &self.fonts,
@@ -712,6 +746,9 @@ impl Manager {
                 active,
             ),
         ) {
+            for pixel in t.data.chunks_exact_mut(4) {
+                encode(pixel);
+            }
             let row = usize::from(t.width) * 4;
             debug_assert_eq!(t.data.len(), row * usize::from(t.height));
             let chunk_rows = (128 * 1024 / row).max(1);

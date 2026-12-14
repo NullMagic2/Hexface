@@ -63,9 +63,28 @@ The manager runs as `./target/system/debug/hexface-wm` on an X11 display
 with no existing window manager. It uses Alt+Tab to switch windows, Super+1
 through Super+3 for workspaces and Super+Arrow to snap or restore.
 
-The two build modes write separate receipts and preserve the desktop bundle.
-The full desktop commands below still require power management and display
-integration on the streamlined SDK. Wayland uses a separate development package.
+Run `./target/system/debug/hexface-display` to list X11 connectors and their
+scale ratios. Use `--set CONNECTOR 5/4` for 125% or `--set CONNECTOR auto` to
+clear the live override. The `--apply FILE` option reads saved preferences.
+
+Native Wayland support uses the separate system package
+`libhextk-wayland-dev 0.5.0-1`. Its independent workspace keeps the X11 build
+usable on machines with only the base SDK. On a Wayland session, run
+
+```sh
+export CARGO_TARGET_DIR="$PWD/target/system"
+python3 -B tools/build_hexface.py --wayland
+./target/system/debug/hexface-wayland --outputs
+```
+
+Use `--wallpaper FILE.png` on a compositor with layer-shell support to run
+the background host. For an isolated integration test with Sway and grim,
+run `bash tools/check_hexface_wayland.sh`. The test uses two virtual outputs
+and starts its own bus and compositor with XWayland disabled.
+
+The three build modes write separate receipts and preserve the desktop bundle.
+The full desktop commands below still require the service and session migration
+in M07 and M08. Power management still calls the old toolkit time and Wayland APIs.
 
 The Rust workspace requires Rust 1.85 or newer. From this repository:
 

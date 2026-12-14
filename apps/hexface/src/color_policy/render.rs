@@ -11,7 +11,6 @@ use crate::surface::{CpuSurface, RgbaPixel};
 use crate::vector_render::VectorScene;
 use std::collections::HashMap;
 use std::sync::Weak;
-const CHANNEL_MAX: f64 = u8::MAX as f64;
 const MAX_CACHED_COLORS: usize = 65536;
 // CSS D50 and ICC D50 source matrices differ slightly. Three codes bound the independent CMM
 // comparison at a gamma-2 gamut boundary; alpha remains exact and no scanout accuracy is inferred.
@@ -133,15 +132,7 @@ impl WorkingFrame {
         for y in 0..dimensions.height() {
             for x in 0..dimensions.width() {
                 let pixel = pixels.pixel(x, y).unwrap();
-                let color = source
-                    .to_color(
-                        [pixel.red, pixel.green, pixel.blue].map(|v| f64::from(v) / CHANNEL_MAX),
-                        f64::from(pixel.alpha) / CHANNEL_MAX,
-                        RgbProfile::Srgb,
-                    )
-                    .map_err(io::Error::other)?
-                    .color
-                    .to_pixel();
+                let color = hexface_display::color::normalize(pixel, source)?;
                 pixels
                     .set_pixel(
                         x,
@@ -285,12 +276,7 @@ impl FinalPass {
         let rgb = if let Some(rgb) = self.cache.get(&key) {
             *rgb
         } else {
-            let c = profile
-                .from_color(ProfiledColor::from_pixel(pixel, source))
-                .map_err(io::Error::other)?;
-            let rgb = c
-                .channels
-                .map(|n| (n.clamp(0.0, 1.0) * CHANNEL_MAX).round() as u8);
+            let rgb = hexface_display::color::device_rgb(pixel, source, profile)?;
             if self.cache.len() < MAX_CACHED_COLORS {
                 self.cache.insert(key, rgb);
             }

@@ -1,0 +1,21 @@
+# An independent workspace keeps Cargo from opening an absent optional SDK.
+[workspace]
+resolver = "3"
+
+[package]
+name = "hexface-wayland"
+version = "0.5.0"
+edition = "2024"
+rust-version = "1.85"
+license = "LGPL-2.0-or-later"
+
+[dependencies]
+hextk-wayland = { path = "/usr/share/hextk/rust-vendor/hextk-wayland-0.5.0", version = "=0.5.0" }
+hextk = { package = "hex-toolkit", version = "=0.5.0" }
+hexface-core = { path = "../hexface-core", default-features = false }
+hexface-display = { path = "../hexface-display" }
+
+[profile.dev]
+debug = 0
+[profile.dev.package."*"]
+opt-level = 2

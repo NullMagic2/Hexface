@@ -406,7 +406,7 @@
     },
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "49149f576d3d27f1241c3c224f94283e52d3667d74a30dd16ec9030b6b12a356",
+      "sha256": "7060ec87d0f6196e40aa9cd251756eacaa630f15efd0559e6d77600552834ed3",
       "anchors": [
         {
           "text": "pub(super) struct OutputSurfaces",
@@ -414,15 +414,15 @@
         },
         {
           "text": "surface.refresh_launchers(self)?",
-          "line": 1398
+          "line": 1397
         },
         {
           "text": "self.extensions.borrow_mut().refresh(self, &bindings)?;",
-          "line": 1366
+          "line": 1365
         },
         {
           "text": "fn refresh_visibility(",
-          "line": 864
+          "line": 863
         },
         {
           "text": "let panel_grid = Grid::new();",
@@ -430,7 +430,7 @@
         },
         {
           "text": "let child = plugins::separator_widget(",
-          "line": 1184
+          "line": 1183
         },
         {
           "text": "let binding_changed = self.resource_epoch.bind(binding)?;",
@@ -438,15 +438,15 @@
         },
         {
           "text": "self.refresh_item_preview()?;",
-          "line": 1421
+          "line": 1420
         },
         {
           "text": "self.tray_view.detach_roots()?;",
-          "line": 1088
+          "line": 1087
         },
         {
           "text": "pub(super) fn dialog_status(",
-          "line": 1503
+          "line": 1502
         }
       ]
     },
@@ -1980,16 +1980,6 @@
         }
       ]
     },
-    "apps/hexface/src/display_scaling.rs": {
-      "path": "apps/hexface/src/display_scaling.rs",
-      "sha256": "7573427ca2ffc02e0d8773c68e5b187a85f59f837c56d07dfce641ccb04e6bb6",
-      "anchors": [
-        {
-          "text": "pub(crate) fn installation_lock(",
-          "line": 61
-        }
-      ]
-    },
     "apps/xfce_session/roles.rs": {
       "path": "apps/xfce_session/roles.rs",
       "sha256": "9176ef5d762e01510b8beb7fcf7ed4df87d153d667db4f5ee0bdebf073157186",
@@ -2124,11 +2114,11 @@
     },
     "apps/hexface/Cargo.toml": {
       "path": "apps/hexface/Cargo.toml",
-      "sha256": "ddb2d2b4b2ba96e79d57db7fd51d7a54b4e8fa679bc38d16f5daccc59ab48780",
+      "sha256": "a6911c8bd6469b68559b1c79e4becd3af85df8e017c4c400a5e9ac42dee871d1",
       "anchors": [
         {
           "text": "hextk = { package = \"hex-toolkit\", version = \"=0.5.0\" }",
-          "line": 17
+          "line": 18
         },
         {
           "text": "[dependencies]",
@@ -2148,11 +2138,11 @@
     },
     "tools/build_hexface.py": {
       "path": "tools/build_hexface.py",
-      "sha256": "b8b131bce73ae073139584b4dc2a51a2c7ddc643f1be57f50d10b4b4a89d9528",
+      "sha256": "00af7ec036f3fee3dece6b4c2d94890ca90c642d16bdb5617861f91e99c60c58",
       "anchors": [
         {
-          "text": "def metadata():",
-          "line": 22
+          "text": "def metadata(wayland=False):",
+          "line": 49
         }
       ]
     },
@@ -3542,7 +3532,7 @@
     },
     "apps/xfce_session/application_panel.rs": {
       "path": "apps/xfce_session/application_panel.rs",
-      "sha256": "97e85eb9b6aa5372ec760412b78d321cbb7ec7f452e9ac0cdbc432ccac021252",
+      "sha256": "5ca58bd7fbd52e5ab3fd0a74408d659b3a2f6437fbddb88bcc532217755abf02",
       "anchors": [
         {
           "text": "pub(super) fn refresh_applications(",
@@ -3550,27 +3540,27 @@
         },
         {
           "text": "fn append_application_nodes(",
-          "line": 492
+          "line": 520
         },
         {
           "text": "fn application_preferences(",
-          "line": 767
+          "line": 795
         },
         {
           "text": "pub(super) fn refresh_launchers(",
-          "line": 199
+          "line": 200
         },
         {
           "text": "fn activate_launcher(",
-          "line": 608
+          "line": 636
         },
         {
           "text": "fn connect_launcher_drop(",
-          "line": 666
+          "line": 694
         },
         {
           "text": "fn launcher_preferences(",
-          "line": 858
+          "line": 886
         }
       ]
     },
@@ -6743,83 +6733,83 @@
     },
     "apps/hexface/src/color_policy/render.rs": {
       "path": "apps/hexface/src/color_policy/render.rs",
-      "sha256": "b6843597e845d018a6e69cd872f651586e183d916ec7b6b4790d0d85fc607ffc",
+      "sha256": "5fec9268744deecd2290b2008acc8f884cd02eb7552bfe9948484aeb8564bbb1",
       "anchors": [
         {
           "text": "pub struct WorkingFrame",
-          "line": 124
+          "line": 123
         },
         {
           "text": "pub struct EncodedFrame",
-          "line": 160
+          "line": 151
         },
         {
           "text": "pub struct FinalPass",
-          "line": 166
+          "line": 157
         },
         {
           "text": "pub fn from_icc(",
-          "line": 131
+          "line": 130
         },
         {
           "text": "pub fn encode_pixel(",
-          "line": 267
+          "line": 258
         },
         {
           "text": "pub fn encode(",
-          "line": 301
+          "line": 287
         },
         {
           "text": "pub fn scene(",
-          "line": 343
+          "line": 329
         },
         {
           "text": "pub struct OutputBinding",
-          "line": 52
+          "line": 51
         },
         {
           "text": "pub fn current(",
-          "line": 60
+          "line": 59
         },
         {
           "text": "pub fn bind_output(",
-          "line": 70
+          "line": 69
         },
         {
           "text": "pub fn output_at(",
-          "line": 87
+          "line": 86
         },
         {
           "text": "pub fn matches_outputs(",
-          "line": 106
+          "line": 105
         },
         {
           "text": "pub const COLOR_SAMPLE_TOLERANCE_RGB8: u8 = 3;",
-          "line": 18
+          "line": 17
         },
         {
           "text": "pub const COLOR_CAPTURE_STAGE: &str",
-          "line": 19
+          "line": 18
         },
         {
           "text": "struct CachedOutput",
-          "line": 175
+          "line": 166
         },
         {
           "text": "pub struct FinalCacheState",
-          "line": 193
+          "line": 184
         },
         {
           "text": "pub fn synchronize(",
-          "line": 215
+          "line": 206
         },
         {
           "text": "pub fn retire(",
-          "line": 222
+          "line": 213
         },
         {
           "text": "fn prepare_binding(",
-          "line": 246
+          "line": 237
         }
       ]
     },
@@ -7233,43 +7223,43 @@
     },
     "apps/hexface/src/color_policy/external.rs": {
       "path": "apps/hexface/src/color_policy/external.rs",
-      "sha256": "2e036162867a6557b6778f9f5096e8f873ee40c0ef4830f248e0dd33b21aad7b",
+      "sha256": "aea0d426fd02438aea1549eee686de61f840034c9e32b5ccf29f08ec2e858584",
       "anchors": [
         {
-          "text": "pub fn working_srgb_icc()",
-          "line": 65
+          "text": "pub use hexface_display::profile::working_srgb_icc;",
+          "line": 33
         },
         {
           "text": "pub(crate) struct ExternalPublisher",
-          "line": 195
+          "line": 76
         },
         {
           "text": "fn expected_type(",
-          "line": 263
+          "line": 144
         },
         {
           "text": "fn read(",
-          "line": 225
+          "line": 106
         },
         {
           "text": "fn write(",
-          "line": 292
+          "line": 173
         },
         {
           "text": "fn withdraw(",
-          "line": 317
+          "line": 198
         },
         {
           "text": "pub(crate) fn release(",
-          "line": 328
+          "line": 209
         },
         {
           "text": "pub(crate) fn reconcile(",
-          "line": 336
+          "line": 217
         },
         {
           "text": "\"foreign-rejected-profile\"",
-          "line": 426
+          "line": 307
         }
       ]
     },
@@ -7378,7 +7368,7 @@
     },
     "reports/hexface-session-milestones.json": {
       "path": "reports/hexface-session-milestones.json",
-      "sha256": "97f720f192d4eb6deccac8b94bc31046e30c1a5f42d8f20a52c01a1f8c06ba5f",
+      "sha256": "ed290d856a0b549add8ee38f3cb45b60fda2af16cd0649735f5b36d3f360c27e",
       "anchors": [
         {
           "text": "\"id\": \"SM01\"",
@@ -7948,7 +7938,7 @@
     },
     "reports/hex-desktop-milestones.json": {
       "path": "reports/hex-desktop-milestones.json",
-      "sha256": "53f474805b24cb57b567c35fc25589390813103bf51c626f5d61fc183c06a951",
+      "sha256": "faf651bc40574add35a0c62279f98fb2ceacba3e0710ad18eeaa390a9cb6938c",
       "anchors": [
         {
           "text": "\"scope\":",
@@ -7968,11 +7958,11 @@
     },
     "Cargo.toml": {
       "path": "Cargo.toml",
-      "sha256": "4fb5bd164c0f049436f33da09420ea1f0b3b4700342887f23ff9e5be3ebeea8f",
+      "sha256": "cb9a1bc69b67bbf61473cf28f2896d90067269deae33dd427bc107c332751e15",
       "anchors": [
         {
           "text": "[profile.dev.package.\"*\"]",
-          "line": 13
+          "line": 14
         }
       ]
     },
@@ -8075,7 +8065,7 @@
     },
     "reports/hex-appfinder-milestones.json": {
       "path": "reports/hex-appfinder-milestones.json",
-      "sha256": "bd732e46f2af8ad1075ec9dded6e72087f0db768a8c31936d98adb23e6f674d7",
+      "sha256": "e351c8e2d782ee85cf79dc3f909c64595c56661336792dd0c518b1282f748843",
       "anchors": [
         {
           "text": "\"desktop_name\": \"hex-appfinder\",",
@@ -8247,11 +8237,11 @@
     },
     "hex-appfinder/wayland.rs": {
       "path": "hex-appfinder/wayland.rs",
-      "sha256": "76cea4961a07ad68917074ba63847a0066a84389c43437bfbea5970a35c69f28",
+      "sha256": "b199ded8ae44725b52e005aac7a89a45d6fee5eb5d01a78207e7dcee08c03c31",
       "anchors": [
         {
           "text": "fn activate(&mut self, i: usize, edit: bool, receipt: Option<&InputReceipt>) -> Result<bool> {",
-          "line": 480
+          "line": 483
         }
       ]
     },
@@ -10335,6 +10325,16 @@
           "text": "pub fn raster("
         }
       ]
+    },
+    "hexface-display/src/scale.rs": {
+      "path": "hexface-display/src/scale.rs",
+      "sha256": "1896e59b5b9a30d475929e73da56c145557b7a6594e0914e2d0c1c6e8ef309a7",
+      "anchors": [
+        {
+          "text": "pub fn installation_lock(",
+          "line": 624
+        }
+      ]
     }
   },
   "behaviors": [
@@ -10548,7 +10548,7 @@
           "anchor": 0
         },
         {
-          "file": "apps/hexface/src/display_scaling.rs",
+          "file": "hexface-display/src/scale.rs",
           "anchor": 0
         }
       ],
@@ -20330,7 +20330,7 @@
       "U06 combines xfce4-power-manager 4.20.1 and xfce4-screensaver 4.20.2. M01–M11 are implemented. Dedicated Sway logins provide power shortcuts and sleep authority. Deployment stays opt-in pending PAM and hardware review."
     ],
     "System HexTk migration": [
-      "The configuration tools and Thunar library build with libhextk-dev 0.5.0-1. Follow the migration report for desktop widgets, accessibility, X11, Wayland and login readiness."
+      "Core, Thunar file operations, desktop controls, the X11 manager and the display tools build with libhextk-dev. Native Wayland uses libhextk-wayland-dev separately. M07 and M08 cover the remaining application and session integration."
     ]
   },
   "generator": "tools/xfce_behavior_matrix.py",

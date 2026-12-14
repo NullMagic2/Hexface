@@ -446,7 +446,10 @@ enum Outcome {
     Launch(bool),
 }
 
+#[path = "activation.rs"]
+mod activation;
 struct Host {
+    activation: activation::Activation,
     windows: Vec<Window>,
     client: Client,
     settings: Option<crate::xfconf::XfconfChannel>,
@@ -526,13 +529,7 @@ impl Host {
                 _ => std::env::var(key).ok(),
             })?
         };
-        // Acquire the token on the compositor connection that received the input.
-        let token = receipt
-            .map(|r| self.client.launch_token(r))
-            .transpose()?
-            .flatten();
-        let context = hexface_core::utils::launch::Startup::Wayland { token };
-        hexface_core::utils::launch::spawn(&mut cmd, context, None)?;
+        self.activation.launch(&mut self.client, w.id, receipt, &mut cmd)?;
         if !edit {
             let saved = match id {
                 Some(id) => storage::record(id, search::now()),
@@ -637,6 +634,7 @@ pub(super) fn run(
         .map(|s| Instant::now() + Duration::from_secs(s));
     let path = option("--status-file").map(PathBuf::from);
     let mut host = Host {
+        activation: activation::Activation::default(),
         client: Client::connect_application(Duration::from_secs(2))?,
         settings: None,
         windows: vec![],

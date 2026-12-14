@@ -14,14 +14,41 @@ import subprocess
 ROOT = Path(__file__).resolve().parent.parent
 APPLICATION = ROOT / "apps/hexface"
 VENDOR = Path("/usr/share/hextk/rust-vendor").resolve()
+WAYLAND = ROOT / "hexface-wayland"
+WAYLAND_SDK = VENDOR / "hextk-wayland-0.5.0"
 SDK_MANIFEST = VENDOR / "hex-toolkit-0.5.0/Cargo.toml"
 CORE_BINARIES = ("hexconf", "hexconfd", "hexface-kiosk-query")
 BINARIES = ("hextk-desktop-session", "hextk-display-scaling", "hexface-session-logout", "hexface-session-settings", "hex-desktop", "hex-desktop-settings", "hex-appfinder", "hexface-notifications", "hexface-notifications-settings", "hexconf", "hexconfd", "hexface-kiosk-query", "hex-power-manager", "hex-screensaver", "hex-screensaver-command", "hex-power-manager-settings", "hex-screensaver-settings", "hexface-thunar", "hexface-platform")
 
 
-def metadata():
+def wayland_inputs():
+    package = "libhextk-wayland-dev"
+    query = subprocess.run(["dpkg-query", "-W", "-f=${Status} ${Version}", package],
+                           capture_output=True, text=True)
+    if query.returncode or not query.stdout.startswith("install ok installed "):
+        raise SystemExit("Wayland requested but libhextk-wayland-dev is not installed")
+    files = subprocess.check_output(["dpkg-query", "-L", package], text=True).splitlines()
+    manifest = WAYLAND_SDK / "Cargo.toml"
+    if str(manifest) not in files or manifest.resolve() != manifest:
+        raise SystemExit("Wayland manifest must belong to the installed development package")
+    checksum = WAYLAND_SDK / ".cargo-checksum.json"
+    recorded = json.loads(checksum.read_text())["files"]
+    expected = {"Cargo.toml"} | {p.relative_to(WAYLAND_SDK).as_posix()
+                              for p in (WAYLAND_SDK / "src").rglob("*") if p.is_file()}
+    if not expected <= set(recorded) or "src/lib.rs" not in recorded:
+        raise SystemExit("Incomplete Wayland package manifest")
+    for name, digest in recorded.items():
+        path = WAYLAND_SDK / name
+        if (str(path) not in files or not path.is_relative_to(WAYLAND_SDK) or
+                path.resolve() != path or hashlib.sha256(path.read_bytes()).hexdigest() != digest):
+            raise SystemExit(f"Wayland package verification failed for {name}")
+    return {"package": package, "version": query.stdout.split()[-1], "manifest": str(manifest),
+            "source": hashlib.sha256(checksum.read_bytes()).hexdigest()}
+
+
+def metadata(wayland=False):
     result = subprocess.run(["cargo", "metadata", "--offline", "--locked", "--format-version", "1"],
-                            cwd=APPLICATION, check=True, stdout=subprocess.PIPE, text=True)
+                            cwd=WAYLAND if wayland else APPLICATION, check=True, stdout=subprocess.PIPE, text=True)
     data = json.loads(result.stdout)
     sdk = [package for package in data["packages"] if package["name"] == "hex-toolkit"]
     if len(sdk) != 1 or Path(sdk[0]["manifest_path"]).resolve() != SDK_MANIFEST:
@@ -31,12 +58,21 @@ def metadata():
         "hexface-core": ROOT / "hexface-core/Cargo.toml",
         "hex-power_management": ROOT / "hex-power_management/Cargo.toml",
         "hexface-thunar": ROOT / "hexface-thunar/Cargo.toml",
+        "hexface-display": ROOT / "hexface-display/Cargo.toml",
+        "hexface-wayland": WAYLAND / "Cargo.toml",
         "hexface-wm": ROOT / "hexface-wm/Cargo.toml",
     }
     # Every dependency reachable from HexTk must come from its system package.
     # Only the application's independent crates may use Cargo's locked registry.
     graph = {node["id"]: node["dependencies"] for node in data["resolve"]["nodes"]}
     pending = [sdk[0]["id"]]
+    addon = [p for p in data["packages"] if p["name"] == "hextk-wayland"]
+    if wayland:
+        if len(addon) != 1 or Path(addon[0]["manifest_path"]).resolve() != WAYLAND_SDK / "Cargo.toml":
+            raise SystemExit("Expected the installed Wayland add-on")
+        pending.append(addon[0]["id"])
+    elif addon:
+        raise SystemExit("The base workspace cannot depend on the Wayland add-on")
     system = set()
     while pending:
         key = pending.pop()
@@ -99,26 +135,38 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--release", action="store_true")
     modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--wayland", action="store_true",
+                       help="build native Wayland roles using libhextk-wayland-dev")
     modes.add_argument("--x11", action="store_true",
                        help="build desktop controls and the standalone X11 window manager")
     modes.add_argument("--core", action="store_true",
                        help="build configuration commands and the Thunar library independently")
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    data = metadata()
+    addon = wayland_inputs() if args.wayland else None
+    data = metadata(args.wayland)
     inputs = prepare_sdk_cache(data)
     command = ["cargo", "check" if args.check else "build", "--offline", "--locked", "--lib"]
-    command.extend(["--bin", "hexface-wm"] if args.x11 else ["--bins"])
+    command.extend(["--bin", "hexface-wm", "--bin", "hexface-display"] if args.x11 else ["--bins"])
     if args.core:
         command.extend(["-p", "hexface-core", "-p", "hexface-thunar", "--no-default-features"])
     elif args.x11:
-        command.extend(["-p", "hexface-core", "-p", "hexface-wm"])
+        command.extend(["-p", "hexface-core", "-p", "hexface-wm", "-p", "hexface-display"])
     else:
         command.append("--workspace")
     if args.release:
         command.append("--release")
     print("Building against the installed HexTk SDK. After an SDK update, the first build can take several minutes; later launches reuse it.", flush=True)
-    subprocess.run(command, cwd=APPLICATION, check=True)
+    project = WAYLAND if args.wayland else APPLICATION
+    if addon:
+        marker = Path(data["target_directory"]) / "hexface-wayland-sdk.json"
+        stamp = json.dumps(addon, sort_keys=True)
+        if not marker.exists() or marker.read_text() != stamp:
+            subprocess.run(["cargo", "clean", "-p", "hextk-wayland"], cwd=project, check=True)
+            marker.write_text(stamp)
+    subprocess.run(command, cwd=project, check=True)
+    if addon and wayland_inputs() != addon:
+        raise SystemExit("Wayland package changed during the build")
     if sdk_inputs() != inputs:
         raise SystemExit("Installed SDK changed during the build; rebuild before using the result")
     if not args.check:
@@ -126,7 +174,9 @@ def main():
         if args.core:
             names = (*CORE_BINARIES, "libhexface_thunar.rlib", retain_core_library(directory, "config"))
         elif args.x11:
-            names = ("hexface-wm", "libhexface_wm.rlib", retain_core_library(directory, "ui"))
+            names = ("hexface-display", "libhexface_display.rlib", "hexface-wm", "libhexface_wm.rlib", retain_core_library(directory, "ui"))
+        elif args.wayland:
+            names = ("hexface-wayland", "libhexface_wayland.rlib")
         else:
             names = BINARIES
         receipt = {"version": 3, "sdk_source_sha256": inputs["source"], "sdk_manifest": str(SDK_MANIFEST),
@@ -136,6 +186,9 @@ def main():
                    "cargo_lock_sha256": hashlib.sha256((Path(data["workspace_root"]) / "Cargo.lock").read_bytes()).hexdigest(),
                    "binaries": {name: hashlib.sha256((directory / name).read_bytes()).hexdigest() for name in names}}
         scope = "-core" if args.core else "-x11" if args.x11 else ""
+        if addon:
+            receipt["wayland"] = addon
+            scope = "-wayland"
         (directory / f"hexface{scope}-build.json").write_text(json.dumps(receipt, indent=2) + "\n")
     print(f"Hexface SDK: {SDK_MANIFEST}")
 

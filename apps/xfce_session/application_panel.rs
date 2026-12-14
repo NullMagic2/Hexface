@@ -156,7 +156,8 @@ impl OutputSurfaces {
         if view.revision == Some(inventory.model.revision) && view.settings == settings {
             return Ok(());
         }
-        let (menu, submenus) = app.menu_for_inventory(&inventory, &settings)?;
+        let (menu, submenus) =
+            app.menu_for_inventory(&inventory, &settings, Some(&self.panel_key))?;
         view.button.set_popup(Some(&menu))?;
         let content = WidgetBox::new(BoxOrientation::Horizontal, SPACING);
         view.start = None;
@@ -449,12 +450,13 @@ impl App {
     pub(in super::super) fn menu(self: &Rc<Self>) -> Result<Menu> {
         let settings = ApplicationsSettings::default();
         let inventory = MenuInventory::load(&self.directories, &languages(), &settings)?;
-        Ok(self.menu_for_inventory(&inventory, &settings)?.0)
+        Ok(self.menu_for_inventory(&inventory, &settings, None)?.0)
     }
     fn menu_for_inventory(
         self: &Rc<Self>,
         inventory: &MenuInventory,
         settings: &ApplicationsSettings,
+        panel_key: Option<&str>,
     ) -> Result<(Menu, Vec<Menu>)> {
         let menu = self.menu_base()?;
         let mut submenus = Vec::new();
@@ -469,7 +471,10 @@ impl App {
         // Keep the viewport negotiated by move_to_rect. A subsequent toplevel
         // layout must not grow a scrolling menu back to its full content height
         // over the panel. Reapply on each placement, including density changes.
-        for popup in std::iter::once(&menu).chain(&submenus) {
+        for (index, popup) in std::iter::once(&menu).chain(&submenus).enumerate() {
+            // Only the Start menu follows the panel. Context menus and submenus
+            // retain the native pointer or parent-item anchor.
+            let key = panel_key.filter(|_| index == 0).map(str::to_owned);
             let app = Rc::downgrade(self);
             popup.connect_popped_up_after(move |event| {
                 let (Some(app), Some(bounds), Some(binding)) = (
@@ -479,6 +484,29 @@ impl App {
                 ) else {
                     return;
                 };
+                let bounds = key
+                    .as_ref()
+                    .and_then(|key| {
+                        let surfaces = app.surfaces.try_borrow().ok()?;
+                        let surface = surfaces.get(key)?;
+                        if surface.layout.as_ref()?.edge != PanelEdge::Bottom {
+                            return None;
+                        }
+                        let panel = surface.placement.as_ref()?;
+                        let output = hexface_display::placement::Output {
+                            bounds: panel.region,
+                            scale: panel.scale,
+                        };
+                        output
+                            .fit_bottom_menu(
+                                panel.bounds,
+                                bounds.x(),
+                                bounds.width(),
+                                bounds.height(),
+                            )
+                            .ok()
+                    })
+                    .unwrap_or(bounds);
                 let native = binding.native();
                 app.runtime.context().spawn_local(async move {
                     if !native.owner().widget().is_destroyed() {

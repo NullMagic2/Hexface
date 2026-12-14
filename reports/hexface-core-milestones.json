@@ -2514,11 +2514,11 @@
     },
     "hex-appfinder/wayland.rs": {
       "path": "hex-appfinder/wayland.rs",
-      "sha256": "76cea4961a07ad68917074ba63847a0066a84389c43437bfbea5970a35c69f28",
+      "sha256": "b199ded8ae44725b52e005aac7a89a45d6fee5eb5d01a78207e7dcee08c03c31",
       "anchors": [
         {
-          "line": 534,
-          "text": "let context = hexface_core::utils::launch::Startup::Wayland { token };"
+          "line": 532,
+          "text": "self.activation.launch("
         }
       ]
     },
@@ -2712,10 +2712,10 @@
     },
     "apps/hexface/src/color_policy/render.rs": {
       "path": "apps/hexface/src/color_policy/render.rs",
-      "sha256": "b6843597e845d018a6e69cd872f651586e183d916ec7b6b4790d0d85fc607ffc",
+      "sha256": "5fec9268744deecd2290b2008acc8f884cd02eb7552bfe9948484aeb8564bbb1",
       "anchors": [
         {
-          "line": 267,
+          "line": 258,
           "text": "pub fn encode_pixel("
         }
       ]
@@ -7499,7 +7499,7 @@
       "Run session and power checks against fixture services. Keep the user’s live profile, service selection and active desktop untouched."
     ],
     "System HexTk migration": [
-      "The streamlined build supports configuration services, desktop controls and the AT-SPI bridge. Migration M03 covers the shared UI. The full session still requires the power and display integrations."
+      "Core, Thunar file operations, desktop controls, the X11 manager and the display tools build with libhextk-dev. Native Wayland uses libhextk-wayland-dev separately. M07 and M08 cover the remaining application and session integration."
     ]
   },
   "validation_summary": {

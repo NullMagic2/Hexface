@@ -12,6 +12,7 @@ use std::{
 pub enum Route {
     Trash,
     Open(PathBuf),
+    Network(String, bool),
     Reveal(PathBuf),
     Go(Action),
     Watch,
@@ -24,15 +25,27 @@ struct Snapshot {
 // A bounded collection of first-visible identities, owned by this notebook pane.
 #[derive(Clone)]
 struct Position {
+    remote: Option<String>,
     path: PathBuf,
     mode: view::Mode,
     first: Option<(OsString, Option<(u64, u64)>)>,
     top: usize,
     left: u32,
 }
+#[derive(Clone)]
+pub(crate) struct Resume {
+    pub top: usize,
+    pub left: u32,
+    pub first: Option<OsString>,
+    pub mode: view::Mode,
+    pub remote: Option<String>,
+}
 pub struct Pane {
+    pub retry: Option<String>,
+    pub uploads: Vec<jobs::Target>,
     pub left: u32,
     positions: Vec<Position>,
+    pub(crate) resume: Option<Resume>,
     before_search: Option<(Selection, usize, u32, Layout)>,
     pub reveal_names: Vec<OsString>,
     pub path: PathBuf,
@@ -55,6 +68,8 @@ pub struct Pane {
 impl Pane {
     pub fn new(path: PathBuf, hidden: bool, prefs: PathBuf) -> io::Result<Self> {
         let mut p = Self {
+            retry: None,
+            uploads: vec![],
             reveal_names: vec![],
             path: path.clone(),
             hidden,
@@ -67,6 +82,7 @@ impl Pane {
             order: vec![],
             top: 0,
             left: 0,
+            resume: None,
             positions: vec![],
             before_search: None,
             trash_cursor: None,
@@ -83,13 +99,17 @@ impl Pane {
         if let Some((r, _)) = &self.loading {
             if !matches!(r, Route::Watch) {
                 let mut copy = Self::new(self.path.clone(), self.hidden, self.prefs.clone())?;
-                if matches!(r, Route::Trash) {
-                    copy.route(Route::Trash)?
+                if matches!(r, Route::Trash | Route::Network(..)) {
+                    copy.route(r.clone())?
                 }
+                copy.resume = self.resume.clone();
+                copy.uploads = self.uploads.clone();
                 return Ok(copy);
             }
         }
         Ok(Self {
+            retry: self.retry.clone(),
+            uploads: self.uploads.clone(),
             reveal_names: self.reveal_names.clone(),
             path: self.path.clone(),
             hidden: self.hidden,
@@ -111,6 +131,7 @@ impl Pane {
             trash_cursor: self.trash_cursor.clone(),
             top: if self.query.is_some() { 0 } else { self.top },
             left: self.left,
+            resume: self.resume.clone(),
             positions: self.positions.clone(),
             before_search: None,
             message: String::new(),
@@ -127,6 +148,28 @@ impl Pane {
             self.browser
                 .as_ref()
                 .map_or(&[], |b| b.folder.entries.as_slice())
+        }
+    }
+    pub fn remote(&self) -> Option<&remote::Folder> {
+        self.browser.as_ref()?.remote.as_deref()
+    }
+    fn address(&self) -> Option<String> {
+        self.browser.as_ref().and_then(Browser::address)
+    }
+    pub fn refresh_network(&mut self, listing: &remote::Folder) {
+        if self.remote().is_none_or(|f| f.address != listing.address) {
+            return;
+        }
+        if let Some(b) = self.browser.as_mut() {
+            let folder = Browser::network_rows(&self.path, listing);
+            self.selection.reconcile(&b.folder.entries, &folder.entries);
+            b.selected = folder
+                .entries
+                .iter()
+                .position(|e| Some(&e.name) == self.selection.focus.as_ref());
+            self.order = self.layout.order(&folder.entries);
+            b.remote = Some(Arc::new(listing.clone()));
+            b.folder = Arc::new(folder);
         }
     }
     pub fn in_trash(&self) -> bool {
@@ -147,7 +190,11 @@ impl Pane {
         self.browser.as_ref().is_some_and(|b| match action {
             Action::Back => b.can_back(),
             Action::Forward => b.can_forward(),
-            Action::Up => self.path.parent().is_some(),
+            Action::Up => self.remote().map_or_else(
+                || self.path.parent().is_some(),
+                |f| remote::ancestors(&f.address).len() > 1,
+            ),
+            Action::Hidden if self.remote().is_some() => false,
             _ => true,
         })
     }
@@ -160,6 +207,13 @@ impl Pane {
         self.searching.is_some()
     }
     pub fn route(&mut self, route: Route) -> io::Result<()> {
+        if let Route::Network(address, _) = &route {
+            remote::validate(address)?
+        }
+        if self.remote().is_some() && matches!(route, Route::Watch) {
+            return Ok(());
+        }
+        let prior_address = self.address();
         let old = self.browser.as_ref().map(|b| b.folder.clone());
         let mut previous = self.browser.clone();
         let hidden = self.hidden;
@@ -169,6 +223,17 @@ impl Pane {
         let prior_path = self.path.clone();
         let task = Task::once(move |stop| {
             let browser = match request {
+                Route::Network(ref address, connect) => {
+                    let mut browser =
+                        match previous.take() {
+                            Some(b) => b,
+                            None => Browser::open_until(&prior_path, hidden, false, stop).or_else(
+                                |_| Browser::open_until(Path::new("/"), hidden, false, stop),
+                            )?,
+                        };
+                    browser.network(address.clone(), connect, stop)?;
+                    browser
+                }
                 Route::Trash => {
                     let mut browser = match previous.take() {
                         Some(browser) => browser,
@@ -219,8 +284,10 @@ impl Pane {
                 }
             };
             check_running(stop)?;
-            let layout = if browser.folder.path == prior_path
-                && matches!(request, Route::Go(_) | Route::Watch)
+            let layout = if browser.remote.is_some()
+                || prior_address.is_none()
+                    && browser.folder.path == prior_path
+                    && matches!(request, Route::Go(_) | Route::Watch)
             {
                 current_layout
             } else {
@@ -239,6 +306,7 @@ impl Pane {
             })
         })?;
         if !matches!(route, Route::Watch) {
+            self.retry = None;
             self.message.clear();
             self.stop_search();
         }
@@ -250,8 +318,9 @@ impl Pane {
             return;
         }
         let mode = self.layout.mode;
+        let remote = self.address();
         self.positions
-            .retain(|v| v.path != self.path || v.mode != mode);
+            .retain(|v| v.remote != remote || v.path != self.path || v.mode != mode);
         if self.positions.len() >= 128 {
             self.positions.remove(0);
         }
@@ -260,6 +329,7 @@ impl Pane {
             (e.name.clone(), e.identity)
         });
         self.positions.push(Position {
+            remote,
             path: self.path.clone(),
             mode,
             first,
@@ -268,10 +338,11 @@ impl Pane {
         });
     }
     fn restore_position(&mut self) {
+        let remote = self.address();
         let pos = self
             .positions
             .iter()
-            .find(|v| v.path == self.path && v.mode == self.layout.mode);
+            .find(|v| v.remote == remote && v.path == self.path && v.mode == self.layout.mode);
         self.left = pos.map_or(0, |v| v.left);
         self.top = pos.map_or(0, |v| {
             if v.top == 0 {
@@ -307,7 +378,8 @@ impl Pane {
         }
     }
     fn commit(&mut self, r: Route, mut s: Snapshot) -> bool {
-        let same = self.path == s.browser.folder.path
+        let same = self.address() == s.browser.address()
+            && self.path == s.browser.folder.path
             && self.browser.is_some()
             && self.trash().is_some() == s.browser.trash.is_some();
         if let Some(list) = s.browser.trash.as_deref() {
@@ -411,6 +483,25 @@ impl Pane {
         self.browser = Some(s.browser);
         self.layout = s.layout;
         self.order = s.order;
+        if let Some(Resume {
+            top,
+            left,
+            first,
+            mode,
+            remote,
+        }) = self.resume.take()
+            && remote == self.address()
+        {
+            self.layout.mode = mode;
+            self.positions.push(Position {
+                remote,
+                path: self.path.clone(),
+                mode,
+                first: first.map(|n| (n, None)),
+                top,
+                left,
+            });
+        }
         self.restore_position();
         true
     }
@@ -426,6 +517,17 @@ impl Pane {
             if let Some(v) = result {
                 self.loading = None;
                 self.checked = Instant::now();
+                if v.is_err() {
+                    self.retry = match &r {
+                        Route::Network(addr, _) => Some(addr.clone()),
+                        Route::Go(Action::Refresh) => self.address(),
+                        Route::Go(Action::Enter(i)) => self
+                            .remote()
+                            .and_then(|f| f.entries.get(*i))
+                            .map(|e| e.uri.clone()),
+                        _ => None,
+                    };
+                }
                 changed = self.commit(r, v?);
             }
         }
@@ -458,6 +560,7 @@ impl Pane {
             }
         }
         if self.loading.is_none()
+            && self.remote().is_none()
             && self.browser.is_some()
             && self.checked.elapsed() > Duration::from_millis(1200)
         {
@@ -496,7 +599,12 @@ impl Pane {
         };
         let e = &self.rows()[i];
         let p = self.path.join(&e.name);
-        if show_parent || self.query.is_some() {
+        if self.remote().is_some() && e.directory {
+            self.route(Route::Go(Action::Enter(i)))
+        } else if self.remote().is_some() {
+            self.pick(index, false, false);
+            Ok(())
+        } else if show_parent || self.query.is_some() {
             self.route(Route::Reveal(p))
         } else if e.directory {
             self.route(Route::Go(Action::Enter(i)))
@@ -506,6 +614,9 @@ impl Pane {
         }
     }
     pub fn find(&mut self, text: String) -> io::Result<()> {
+        if self.remote().is_some() {
+            return Err(io::Error::other("Search requires a local folder"));
+        }
         self.stop_search();
         if text.is_empty() {
             return Ok(());
@@ -563,7 +674,7 @@ impl Pane {
         }
         self.order = self.layout.order(self.rows());
         self.reveal_focus = true;
-        if self.query.is_some() {
+        if self.query.is_some() || self.remote().is_some() {
             Ok(())
         } else {
             self.layout.save(&self.prefs, &self.path)

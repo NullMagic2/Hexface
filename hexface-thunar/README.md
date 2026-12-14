@@ -93,7 +93,11 @@ them and choose a writable device under File → Actions or use Copy selection
 here on the device menu.
 
 Enter a network folder such as `smb://server/share/` or `davs://host/folder/`
-with Ctrl+L. Choose Connect with GIO to request access. Available operations
+with Ctrl+L. Network folders open in the current tab and share the local
+file views, breadcrumbs, Back and Forward history. Select **Network actions**
+in the status bar for transfers and file operations. If a listing fails,
+choose Retry listing or Connect with GIO. Other tabs stay available.
+Available operations
 depend on the installed GIO backend and your server permissions. For interactive sign-in,
 connect the share using your desktop first. Do not embed passwords in addresses.
 The provider also accepts SFTP, FTP, FTPS, DAV and AFP where installed.
@@ -103,7 +107,7 @@ The provider also accepts SFTP, FTP, FTPS, DAV and AFP where installed.
   requires confirmation, bypasses Trash and only removes empty folders or files.
 - Select local files before opening the share and choose Upload selected,
   or use Upload file to enter a local path. Choose a remote file and Download
-  to save it in the active local folder. Both operations keep existing names
+  to save it in the local folder you left when connecting. Both operations keep existing names
   intact. Choose a different name if there is a conflict.
 - To update an existing file, select one local file before connecting. Choose
   the remote file, then Replace with selected file and confirm. This requires
@@ -216,8 +220,12 @@ Run `hexface-thunar --save-session` while the primary instance is open. Use
 `--restore` on the next launch to reopen locations, split panes and active
 tabs. The session manager can also request a save on logout. The snapshot at
 `$XDG_CONFIG_HOME/hexface/thunar/session.json` stores up to 32 windows and
-128 panes. Unavailable locations fall back to a reachable parent. Running
-file jobs are excluded.
+128 panes. Drag the separator beside the sidebar to resize it. The snapshot
+keeps its width, the split ratio, each tab’s view mode and scroll position,
+and the window size. X11 restores the position within an available work area.
+Wayland leaves placement to the compositor. Missing local folders fall back
+to a reachable parent. Offline network tabs offer a retry. Restoring a session
+never replays file operations.
 
 File → Preferences groups display, side pane, behavior, advanced options and
 shortcuts. Edit Reload, Rename, Split view, Sidebar or Preview with F2–F5,

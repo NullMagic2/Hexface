@@ -183,6 +183,40 @@ impl Files {
     }
 }
 impl View {
+    pub(in super::super) fn network_actions(&mut self, item: Option<usize>) -> io::Result<()> {
+        let folder = self
+            .work
+            .pane()
+            .remote()
+            .ok_or_else(|| err("No network folder"))?;
+        self.files.storage.remote = Some(folder.clone());
+        self.files.return_to_network(None);
+        if let Some(i) = item {
+            self.files.show(Sheet::Network(Page::Item(i)))
+        }
+        Ok(())
+    }
+    pub(in super::super) fn network_blocks(&self, c: &Cmd) -> bool {
+        if self.work.pane().remote().is_none() {
+            return false;
+        }
+        match c {
+            Cmd::Bookmark | Cmd::Start(Edit::Search) => true,
+            Cmd::File(op) => matches!(
+                op,
+                Op::Copy(_)
+                    | Op::Paste(_)
+                    | Op::Trash
+                    | Op::Bulk
+                    | Op::Info
+                    | Op::Action(_)
+                    | Op::Wallpaper(_)
+                    | Op::Drop(_)
+                    | Op::AddFiles
+            ),
+            _ => false,
+        }
+    }
     pub(super) fn network_input(&mut self, input: Input, text: String) -> io::Result<()> {
         let change = match input {
             Input::NewFile => Change::NewFile(text),
@@ -215,14 +249,17 @@ impl View {
                 self.edit_extra(Form::Network(input), text)
             }
             UploadSelected => {
-                let items = self.capture(false)?.0;
+                let items = self.work.pane().uploads.clone();
+                if items.is_empty() {
+                    return Err(err("Select a local file before opening the network folder"));
+                }
                 self.files.confirm_network(Change::Upload(items))
             }
             Delete(i) => self
                 .files
                 .confirm_network(Change::Delete(self.files.entry(i)?.clone())),
             Replace(i) => {
-                let mut items = self.capture(false)?.0;
+                let mut items = self.work.pane().uploads.clone();
                 if items.len() != 1 {
                     return Err(err(
                         "Select exactly one local file before opening the network folder",

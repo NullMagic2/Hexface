@@ -47,7 +47,7 @@ impl Previews {
             }
             if control.name == "preview-pane" {
                 let p = view.work.pane();
-                if p.selection.names.len() != 1 || p.pending() {
+                if p.remote().is_some() || p.selection.names.len() != 1 || p.pending() {
                     continue;
                 }
                 let Some(entry) = p
@@ -88,6 +88,9 @@ impl Previews {
             let Some(pane) = view.book(side).map(Workspace::pane) else {
                 continue;
             };
+            if pane.remote().is_some() {
+                continue;
+            }
             let item = &pane.rows()[pane.order[index]];
             let edge = (control.bounds[3].saturating_sub(44))
                 .clamp(18, 84)

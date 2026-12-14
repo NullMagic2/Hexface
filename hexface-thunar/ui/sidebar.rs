@@ -68,7 +68,7 @@ fn device(v: &Volume, a: Drive) -> Cmd {
 impl View {
     fn section_rows(&self, group: &str) -> Vec<Line> {
         let p = self.work.pane();
-        let local = p.trash().is_none();
+        let local = p.remote().is_none() && p.trash().is_none();
         let mut lines = vec![];
         for (i, r) in self
             .places
@@ -204,7 +204,11 @@ impl View {
                 main,
                 buttons: vec![],
             });
-            if let Some(address) = self.files.storage.last_server() {
+            if let Some(address) = p
+                .remote()
+                .map(|f| f.address.as_str())
+                .or_else(|| self.files.storage.last_server())
+            {
                 let mut main = button(
                     "place-server",
                     address,
@@ -489,7 +493,7 @@ impl View {
                     ed.change("")
                 }
             }
-            Command::Reconnect(s) => self.network(s, None, false)?,
+            Command::Reconnect(s) => self.network(s, false)?,
         }
         Ok(())
     }

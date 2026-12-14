@@ -1,8 +1,44 @@
-//! Literal command-line paths and versioned, location-only session snapshots.
+//! Literal command-line paths and versioned session snapshots.
 use super::*;
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
-use workspace::{Pane, Tab, Workspace};
+use std::{
+    collections::BTreeMap,
+    os::unix::ffi::{OsStrExt, OsStringExt},
+};
+
+/// Logical client coordinates. If a monitor went away, keep the whole
+/// window reachable on the first remaining output, including negative origins.
+pub fn fit_window(
+    origin: Option<[i32; 2]>,
+    mut size: [u32; 2],
+    areas: &[[i32; 4]],
+) -> (Option<[i32; 2]>, [u32; 2]) {
+    let valid = || areas.iter().filter(|a| a[2] > 0 && a[3] > 0);
+    let Some(area) = origin
+        .and_then(|p| {
+            valid().find(|a| (0..2).all(|i| p[i] >= a[i] && p[i] < a[i].saturating_add(a[i + 2])))
+        })
+        .or_else(|| valid().next())
+    else {
+        return (origin, size);
+    };
+    for i in 0..2 {
+        size[i] = size[i].min(area[i + 2] as u32);
+    }
+    (
+        origin.map(|p| {
+            [0, 1].map(|i| {
+                p[i].clamp(
+                    area[i],
+                    area[i].saturating_add(area[i + 2] - size[i] as i32),
+                )
+            })
+        }),
+        size,
+    )
+}
+
+use workspace::{Pane, Resume, Tab, Workspace};
 
 #[derive(Default, Debug)]
 pub struct Options {
@@ -130,7 +166,36 @@ pub fn snapshot(w: &Workspace, size: [u32; 2], sidebar: usize) -> io::Result<Val
     for t in &w.tabs {
         let mut panes = vec![];
         for p in &t.panes {
-            panes.push(json!({"uri":uri(&p.path)?,"hidden":p.hidden,"trash":p.in_trash()}))
+            // Inactive tabs may still be waiting for their first directory read
+            // when a second save is requested.
+            let (top, left, first, mode, remote) = if let Some(saved) = &p.resume {
+                (
+                    saved.top,
+                    saved.left,
+                    saved.first.as_deref(),
+                    saved.mode,
+                    saved.remote.as_ref(),
+                )
+            } else {
+                let top = if p.query.is_some() { 0 } else { p.top };
+                let first = p
+                    .order
+                    .get(top)
+                    .and_then(|i| p.rows().get(*i))
+                    .map(|e| e.name.as_os_str());
+                (
+                    top,
+                    p.left,
+                    first,
+                    p.layout.mode,
+                    p.remote().map(|f| &f.address),
+                )
+            };
+            panes.push(json!({
+                "uri":uri(&p.path)?, "hidden":p.hidden, "trash":p.in_trash(),
+                "remote":remote, "top":top, "left":left,
+                "first":first.map(OsStr::as_bytes), "mode":format!("{mode:?}")
+            }))
         }
         tabs.push(json!({"active":t.active,"panes":panes}))
     }
@@ -197,6 +262,8 @@ pub struct Saved {
     pub ratio: u32,
     pub size: [u32; 2],
     pub sidebar: usize,
+    pub sidebar_width: Option<u32>,
+    pub origin: Option<[i32; 2]>,
 }
 pub fn restore(dir: &Path) -> io::Result<Vec<Saved>> {
     let file = dir.join("session.json");
@@ -240,6 +307,35 @@ pub fn restore(dir: &Path) -> io::Result<Vec<Saved>> {
                 let mut pane = Pane::new(path, p["hidden"].as_bool().unwrap_or(false), dir.into())?;
                 if p["trash"] == true {
                     pane.route(workspace::Route::Trash)?
+                } else {
+                    let remote = p["remote"].as_str().filter(|s| remote::validate(s).is_ok());
+                    if let Some(address) = remote {
+                        pane.route(workspace::Route::Network(address.into(), false))?;
+                    }
+                    let mode = match p["mode"].as_str() {
+                        Some("Details") => Some(view::Mode::Details),
+                        Some("Icons") => Some(view::Mode::Icons),
+                        Some("Compact") => Some(view::Mode::Compact),
+                        _ => None,
+                    };
+                    if let Some(mode) = mode {
+                        let first = p["first"]
+                            .as_array()
+                            .filter(|a| a.len() <= 1024)
+                            .and_then(|a| {
+                                a.iter()
+                                    .map(|b| u8::try_from(b.as_u64()?).ok())
+                                    .collect::<Option<Vec<_>>>()
+                            })
+                            .map(OsString::from_vec);
+                        pane.resume = Some(Resume {
+                            top: p["top"].as_u64().unwrap_or(0).min(ENTRY_LIMIT as u64) as usize,
+                            left: p["left"].as_u64().unwrap_or(0).min(65536) as u32,
+                            first,
+                            mode,
+                            remote: remote.map(str::to_owned),
+                        });
+                    }
                 }
                 panes.push(pane);
             }
@@ -280,6 +376,8 @@ pub fn restore(dir: &Path) -> io::Result<Vec<Saved>> {
             });
         }
         windows.push(Saved {
+            sidebar_width: w["sidebar_width"].as_u64().map(|v| v.clamp(95, 640) as u32),
+            origin: serde_json::from_value(w["origin"].clone()).ok(),
             right,
             focus,
             ratio,

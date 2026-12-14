@@ -268,7 +268,10 @@ impl Surface {
                 let b = rect(x, y, width, height);
                 let bg = if matches!(c.cmd, Cmd::Scroll(_, _, 0, _)) {
                     rgb(146, 168, 190)
-                } else if matches!(c.cmd, Cmd::PreviewResize | Cmd::Resize(..)) {
+                } else if matches!(
+                    c.cmd,
+                    Cmd::PreviewResize | Cmd::SideResize | Cmd::Resize(..)
+                ) {
                     rgb(202, 214, 224)
                 } else if c.name.starts_with("rubber-") {
                     rgb(56, 138, 229)
@@ -290,9 +293,12 @@ impl Surface {
                 if c.name == "menu-border" || c.label.is_empty() && c.icon.is_none() {
                     continue;
                 }
-                let bounds = if c.name.starts_with("comparison-") && c.preview.is_some() {
+                let bounds = if c.inline_icon.is_some() && c.graphic.is_some() {
+                    let inset = if self.view.settings.rtl { 0 } else { 22 };
+                    rect(x + inset, y, width.saturating_sub(22).max(1), height)
+                } else if c.name.starts_with("comparison-") && c.preview.is_some() {
                     rect(x + 30, y, width.saturating_sub(30).max(1), height)
-                } else if let Some((edge, _)) = &c.preview {
+                } else if let Some((edge, _)) = c.preview.as_ref().or(c.graphic.as_ref()) {
                     rect(
                         x,
                         y + *edge + 5,
@@ -307,11 +313,11 @@ impl Surface {
                     label: if c.tool.is_some() {
                         String::new()
                     } else {
-                        c.label.clone()
+                        c.caption()
                     },
                     enabled: !matches!(c.cmd, Cmd::None),
                     selected: c.active,
-                    marker: c.icon.filter(|_| c.preview.is_none()),
+                    marker: None,
                 });
             }
             for chunk in items.chunks(1024) {
@@ -328,6 +334,27 @@ impl Surface {
                             (x + w.saturating_sub(*edge) / 2) as f64,
                             (y + h.saturating_sub(*edge) / 2) as f64,
                         ],
+                    )?;
+                }
+                if let Some((edge, pixels)) = &c.graphic {
+                    let [x, y, w, h] = c.bounds;
+                    let [dx, dy] = if c.icon.is_some() {
+                        [w.saturating_sub(*edge) / 2, 3]
+                    } else {
+                        [
+                            if self.view.settings.rtl {
+                                w.saturating_sub(*edge + 3)
+                            } else {
+                                3
+                            },
+                            h.saturating_sub(*edge) / 2,
+                        ]
+                    };
+                    crate::hex_desktop::wayland_scene::blit(
+                        &t,
+                        &mut frame,
+                        pixels,
+                        [(x + dx) as f64, (y + dy) as f64],
                     )?;
                 }
                 if let Some((edge, pixels)) = &c.preview {
@@ -361,7 +388,7 @@ impl Surface {
             .take(v.capacity[v.focus_side])
             .map(|&i| display(&p.rows()[i].name))
             .collect::<Vec<_>>();
-        serde_json::json!({"backend":"wayland","keyboard_focus":v.keyboard.and_then(|i| v.controls.get(i)).map(|c| &c.name),"previews":v.controls.iter().filter(|c|c.preview.is_some()).count(),"path":if p.trash().is_some(){"trash:///".into()}else{display(p.path.as_os_str())},"rows":rows,"status":p.status(),"hidden":p.hidden,"selected":p.focus(),"tabs":v.work.tabs.len(),"panes":1+usize::from(v.other.is_some()),"active":v.focus_side,"divider":v.split_ratio,"mode":format!("{:?}",p.layout.mode),"controls":v.controls.iter().map(|c|(c.name.clone(),c.bounds)).collect::<BTreeMap<_,_>>()})
+        serde_json::json!({"backend":"wayland","icons":v.controls.iter().filter(|c|c.graphic.is_some()).count(),"keyboard_focus":v.keyboard.and_then(|i| v.controls.get(i)).map(|c| &c.name),"previews":v.controls.iter().filter(|c|c.preview.is_some()).count(),"path":if let Some(f)=p.remote(){f.address.clone()}else if p.trash().is_some(){"trash:///".into()}else{display(p.path.as_os_str())},"rows":rows,"status":p.status(),"hidden":p.hidden,"selected":p.focus(),"tabs":v.work.tabs.len(),"panes":1+usize::from(v.other.is_some()),"active":v.focus_side,"divider":v.split_ratio,"mode":format!("{:?}",p.layout.mode),"controls":v.controls.iter().map(|c|(c.name.clone(),c.bounds)).collect::<BTreeMap<_,_>>()})
     }
 }
 pub(super) fn run(view: View, duration: Option<u64>, status: Option<PathBuf>) -> Result<()> {
@@ -376,6 +403,19 @@ pub(super) fn run(view: View, duration: Option<u64>, status: Option<PathBuf>) ->
         }
         let mut changed = false;
         for mut v in create.drain(..) {
+            // xdg-shell owns placement. Only constrain the requested logical size.
+            let areas = client
+                .outputs()
+                .into_iter()
+                .filter_map(|o| {
+                    let [x, y] = o.logical_position.unwrap_or_default();
+                    let [w, h] = o.logical_size?;
+                    Some([x, y, w as i32, h as i32])
+                })
+                .collect::<Vec<_>>();
+            (_, v.initial_size) =
+                hexface_thunar::integration::fit_window(v.origin, v.initial_size, &areas);
+            v.origin = None;
             let id =
                 client.create_toplevel(&v.window_title(), "org.hexface.Thunar", v.initial_size)?;
             if !v.token.is_empty() {

@@ -152,6 +152,22 @@ impl View {
         let pt = self.settings.locale.starts_with("pt");
         let ar = self.settings.locale.starts_with("ar");
         for c in &mut controls {
+            let [_, _, w, h] = c.bounds;
+            if c.preview.is_none() {
+                let raster = if let Some(folder) = c.icon {
+                    Some((
+                        if folder { "folder" } else { "text-x-generic" },
+                        h.saturating_sub(44).clamp(18, 84),
+                    ))
+                } else {
+                    c.inline_icon.map(|name| (name, 18))
+                };
+                if let Some((name, size)) = raster {
+                    c.graphic =
+                        self.chrome
+                            .raster(name, size.min(w.saturating_sub(4)).min(h), self.scale)
+                }
+            }
             if self.settings.rtl {
                 c.bounds[0] = width.saturating_sub(c.bounds[0].saturating_add(c.bounds[2]))
             }
@@ -182,6 +198,17 @@ impl View {
                 _ => continue,
             };
             c.label = labels[usize::from(ar)].into();
+        }
+        // Layout changes insert or remove controls before the focused command.
+        if let Some(old) = self.keyboard.and_then(|i| self.controls.get(i)) {
+            self.keyboard = controls
+                .iter()
+                .position(|c| c.name == old.name && c.cmd == old.cmd)
+                .or_else(|| {
+                    controls
+                        .iter()
+                        .position(|c| c.name == old.name && c.cmd != Cmd::None)
+                });
         }
         if let Some(i) = self.keyboard {
             if let Some(c) = controls.get_mut(i) {

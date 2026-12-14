@@ -27,6 +27,7 @@ enum Capture {
     Header(Field, Point),
     Width(Field, f64, u32),
     Preview(f64, u32),
+    Side(f64, u32, Option<u32>),
 }
 pub(super) struct Input {
     pub options: Options,
@@ -142,7 +143,10 @@ impl View {
         let e = p.rows().get(*p.order.get(i)?)?;
         Some(Item {
             side,
-            path: p.path.join(&e.name),
+            path: p
+                .remote()
+                .and_then(|f| f.entries.get(p.order[i]))
+                .map_or_else(|| p.path.join(&e.name), |entry| entry.uri.clone().into()),
             identity: e.identity,
         })
     }
@@ -201,6 +205,7 @@ impl View {
                 Capture::Width(f, pt[0], *width)
             }
             Cmd::Sort(f) => Capture::Header(f, pt),
+            Cmd::SideResize => Capture::Side(pt[0], self.split_bounds[0], self.sidebar_width),
             Cmd::PreviewResize => Capture::Preview(pt[0], self.input.options.width),
             Cmd::Blank(s) => {
                 self.focus_book(s);
@@ -274,6 +279,10 @@ impl View {
                 {
                     *w = (*old as f64 + (point[0] - *start) * dx).clamp(64., 640.) as u32
                 }
+            }
+            Capture::Side(start, width, _) => {
+                self.sidebar_width =
+                    Some((*width as f64 + (point[0] - *start) * dx).clamp(95., 640.) as u32)
             }
             Capture::Preview(start, old) => {
                 self.input.options.width =
@@ -372,7 +381,7 @@ impl View {
         };
         self.dirty = true;
         let res = match capture {
-            Capture::Thumb(..) => return true,
+            Capture::Thumb(..) | Capture::Side(..) => return true,
             Capture::Band(b) => return b.moved,
             Capture::Preview(..) => self.input.options.save(&self.prefs),
             Capture::Width(..) => self.work.pane_mut().save_view(),
@@ -426,6 +435,7 @@ impl View {
                     *w = old
                 }
             }
+            Capture::Side(_, _, old) => self.sidebar_width = old,
             Capture::Preview(_, old) => self.input.options.width = old,
             _ => (),
         }

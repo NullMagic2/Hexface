@@ -160,6 +160,9 @@ enum Cmd {
     Resize(usize, Field),
     Preview,
     PreviewResize,
+    SideResize,
+    Network(String, bool),
+    NetworkActions,
     ClickMode,
     Hover,
     CancelSearch,
@@ -213,6 +216,8 @@ struct View {
     registration: host::Registration,
     additional: std::collections::VecDeque<Self>,
     initial_size: [u32; 2],
+    origin: Option<[i32; 2]>,
+    sidebar_width: Option<u32>,
     token: String,
     settings: preferences::Settings,
     keyboard: Option<usize>,
@@ -265,6 +270,8 @@ impl View {
             registration: host::Registration::new(),
             additional: Default::default(),
             initial_size: [1060, 610],
+            origin: None,
+            sidebar_width: None,
             token: String::new(),
             settings: Default::default(),
             keyboard: None,
@@ -319,7 +326,9 @@ impl View {
             return "Transfers — Hexface Thunar".into();
         }
         let pane = self.work.pane();
-        let name = if pane.in_trash() {
+        let name = if let Some(f) = pane.remote() {
+            f.address.clone()
+        } else if pane.in_trash() {
             "Trash".to_owned()
         } else {
             caption(&pane.path)
@@ -527,7 +536,7 @@ impl View {
             self.column = Option::None;
         }
         match c {
-            _ if self.trash_blocks(&c) => (),
+            _ if self.trash_blocks(&c) || self.network_blocks(&c) => (),
             Trash(cmd) => self.trash_action(cmd)?,
             Sidebar(cmd) => self.sidebar_action(cmd)?,
             File(op) => self.operation(op)?,
@@ -602,6 +611,8 @@ impl View {
             Nav(a) if self.work.pane().can_navigate(a) => {
                 self.work.pane_mut().route(Route::Go(a))?
             }
+            Network(address, connect) => self.network(address, connect)?,
+            NetworkActions => self.network_actions(Option::None)?,
             Open(path) => self.work.pane_mut().route(Route::Open(path))?,
             Pick(p, i) if self.book(p).is_some() => {
                 self.focus_book(p);
@@ -639,7 +650,13 @@ impl View {
                 let text = match kind {
                     Edit::File(form) => return self.operation(Op::Edit(form)),
                     Edit::Location if p.trash().is_some() => "trash:///".into(),
-                    Edit::Location => p.path.to_str().map(String::from).unwrap_or(uri(&p.path)?),
+                    Edit::Location => {
+                        if let Some(f) = p.remote() {
+                            f.address.clone()
+                        } else {
+                            p.path.to_str().map(String::from).unwrap_or(uri(&p.path)?)
+                        }
+                    }
                     Edit::Search => p.query.clone().unwrap_or_default(),
                     Edit::Pattern => "*".into(),
                     Edit::Rename(i) => self
@@ -665,6 +682,9 @@ impl View {
             }
             Complete => {
                 if let Some(ed) = &mut self.editor {
+                    if ed.text.contains("://") && !ed.text.starts_with("file:") {
+                        return Ok(());
+                    }
                     if !ed.choices.is_empty() {
                         ed.choose((ed.cursor + 1) % ed.choices.len());
                     } else {
@@ -690,7 +710,7 @@ impl View {
                                 return p.route(Route::Trash);
                             }
                             if ed.text.contains("://") && !ed.text.starts_with("file:") {
-                                return self.network(ed.text, Option::None, false);
+                                return self.network(ed.text, false);
                             }
                             if let Err(e) = local_path(&p.path, ed.text.as_ref())
                                 .and_then(|path| p.route(Route::Open(path)))
@@ -1017,6 +1037,13 @@ impl View {
                 if let Some(i) = p.focus() {
                     if key == "space" {
                         p.pick(i, false, true)
+                    } else if let Some(index) = p.order.get(i).copied()
+                        && p.remote().is_some()
+                        && !p.rows()[index].directory
+                    {
+                        if let Err(e) = self.network_actions(Some(index)) {
+                            self.work.pane_mut().message = e.to_string()
+                        }
                     } else if let Err(e) = p.activate(i, ctrl) {
                         p.message = e.to_string()
                     }

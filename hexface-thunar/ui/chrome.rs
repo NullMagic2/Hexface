@@ -32,7 +32,7 @@ pub(super) struct MenuState {
 }
 pub(super) struct ChromeState {
     pub theme: crate::icon_theme::IconTheme,
-    icons: BTreeMap<(usize, u32), Option<std::sync::Arc<crate::image::ImagePixels>>>,
+    icons: BTreeMap<(&'static str, u32), Option<std::sync::Arc<crate::image::ImagePixels>>>,
     pub config: Chrome,
     checked: Instant,
     path: PathBuf,
@@ -43,6 +43,11 @@ pub(super) struct ChromeState {
 impl ChromeState {
     pub fn new(dir: &Path) -> Self {
         let theme = crate::icon_theme::IconTheme::new();
+        // Minimal compositor sessions may provide only an application data root.
+        let system = Path::new("/usr/share/icons");
+        if !theme.get_search_path().iter().any(|p| p == system) {
+            let _ = theme.append_search_path(system);
+        }
         let _ = theme.set_custom_theme(Some("Adwaita"));
         Self {
             theme,
@@ -66,7 +71,7 @@ impl ChromeState {
         if size < 14 {
             return None;
         }
-        let name = [
+        let &name = [
             "go-previous",
             "go-next",
             "go-up",
@@ -79,11 +84,22 @@ impl ChromeState {
             "sidebar-show",
         ]
         .get(id)?;
+        self.raster(name, size, scale)
+    }
+    pub fn raster(
+        &mut self,
+        name: &'static str,
+        size: u32,
+        scale: u32,
+    ) -> Option<(u32, std::sync::Arc<crate::image::ImagePixels>)> {
+        if size < 8 {
+            return None;
+        }
         let edge = (size * scale + 60) / 120;
         if self.icons.len() > 80 {
             self.icons.clear()
         }
-        let image = self.icons.entry((id, edge)).or_insert_with(|| {
+        let image = self.icons.entry((name, edge)).or_insert_with(|| {
             [name.to_string(), format!("{name}-symbolic")]
                 .into_iter()
                 .find_map(|n| {
@@ -145,7 +161,7 @@ impl View {
         if fields[0] || p.pending() || !p.message.is_empty() || p.query.is_some() {
             parts.push(p.status())
         }
-        if fields[1] && self.chrome.path == p.path {
+        if fields[1] && p.remote().is_none() && self.chrome.path == p.path {
             if let Some(bytes) = self.chrome.space {
                 parts.push(format!("{:.1} GiB free", bytes as f64 / 1073741824.0))
             }
@@ -174,7 +190,10 @@ impl View {
             parts.push(format!("{}%", p.layout.zoom))
         }
         if parts.is_empty() {
-            parts.push(display(p.path.as_os_str()))
+            parts.push(
+                p.remote()
+                    .map_or_else(|| display(p.path.as_os_str()), |f| f.address.clone()),
+            )
         }
         self.files.status() + &parts.join("   ·   ")
     }
@@ -512,7 +531,7 @@ impl View {
         items
     }
     pub(super) fn enabled(&self, c: &Cmd) -> bool {
-        if self.trash_blocks(c) {
+        if self.trash_blocks(c) || self.network_blocks(c) {
             return false;
         }
         let p = self.work.pane();

@@ -329,3 +329,79 @@ fn additional_batch_is_atomic() {
     assert_eq!(batch.rows[2].original, a.path);
     assert!(a.path.exists());
 }
+
+#[test]
+fn restore_viewport_and_disconnected_output() {
+    use hexface_thunar::{integration::fit_window, view::Mode};
+    fn loaded(p: &mut Pane) {
+        let start = Instant::now();
+        while p.pending() {
+            p.poll().unwrap();
+            assert!(start.elapsed() < Duration::from_secs(3));
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+    let d = Temp::new();
+    let folder = d.0.join("my documents");
+    fs::create_dir(&folder).unwrap();
+    for i in 0..50 {
+        fs::write(folder.join(format!("item{i:02}")), []).unwrap();
+    }
+    let mut p = Pane::new(folder.clone(), false, d.0.clone()).unwrap();
+    loaded(&mut p);
+    p.change_mode(Mode::Compact);
+    p.top = 15;
+    p.left = 173;
+    let mut work = Workspace::new(Tab::single(p));
+    work.tabs.push(Tab::single(
+        Pane::new(d.0.join("missing"), false, d.0.clone()).unwrap(),
+    ));
+    let mut window = snapshot(&work, [1280, 900], 1).unwrap();
+    window["origin"] = serde_json::json!([-1920, 150]);
+    window["sidebar_width"] = serde_json::json!(237);
+    save(&d.0, &[(1, window)].into()).unwrap();
+    fs::write(folder.join("a new file"), []).unwrap();
+    let mut saved = restore(&d.0).unwrap().remove(0);
+    assert_eq!(saved.sidebar_width, Some(237));
+    let pending = snapshot(&saved.work, saved.size, saved.sidebar).unwrap();
+    assert_eq!(pending["tabs"][0]["panes"][0]["top"], 15);
+    assert_eq!(pending["tabs"][0]["panes"][0]["mode"], "Compact");
+    assert_eq!(
+        fit_window(saved.origin, saved.size, &[[0, 0, 1024, 768]]),
+        (Some([0, 0]), [1024, 768])
+    );
+    assert_eq!(
+        fit_window(
+            saved.origin,
+            saved.size,
+            &[[0, 0, 1024, 768], [-1920, 0, 1920, 1080]]
+        ),
+        (saved.origin, saved.size)
+    );
+    let p = saved.work.pane_mut();
+    loaded(p);
+    assert_eq!(p.layout.mode, Mode::Compact);
+    assert_eq!((p.top, p.left), (16, 173));
+    assert_eq!(p.rows()[p.order[p.top]].name, "item15");
+    let missing = saved.work.tabs[1].pane_mut();
+    loaded(missing);
+    assert_eq!(missing.path, d.0);
+    assert_eq!(saved.work.pane().path, folder);
+}
+
+#[test]
+fn network_crumbs_keep_encoded_names_and_port() {
+    use hexface_thunar::remote::ancestors;
+    assert_eq!(
+        ancestors("dav://localhost:5678/"),
+        ["dav://localhost:5678/"]
+    );
+    assert_eq!(
+        ancestors("dav://localhost:5678/Blue%20sky/docs/"),
+        [
+            "dav://localhost:5678/",
+            "dav://localhost:5678/Blue%20sky",
+            "dav://localhost:5678/Blue%20sky/docs"
+        ]
+    );
+}

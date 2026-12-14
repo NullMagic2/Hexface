@@ -503,6 +503,9 @@ impl View {
         Self::capture_pane(self.work.pane(), partial)
     }
     pub(super) fn capture_pane(p: &Pane, partial: bool) -> io::Result<(Vec<Target>, Vec<String>)> {
+        if p.remote().is_some() {
+            return Err(err("Use network actions for this folder"));
+        }
         let mut errors = vec![];
         let mut items = vec![];
         for &i in &p.order {
@@ -539,6 +542,7 @@ impl View {
                 let dest = self
                     .other
                     .as_ref()
+                    .filter(|work| work.pane().remote().is_none())
                     .map_or(&p.path, |work| &work.pane().path);
                 text = dest.to_str().map(String::from).unwrap_or(uri(dest)?);
             } else if form == Form::Rename {
@@ -658,6 +662,37 @@ impl View {
         Ok(())
     }
     pub(super) fn operation(&mut self, action: Op) -> io::Result<()> {
+        if self.work.pane().remote().is_some() {
+            let p = self.work.pane();
+            let index = p.focus().and_then(|i| p.order.get(i).copied());
+            match action {
+                Op::Menu => return self.network_actions(None),
+                Op::Open(_) | Op::Context => {
+                    if let Some(i) = index
+                        && matches!(action, Op::Open(_))
+                        && p.rows()[i].directory
+                    {
+                        return self.work.pane_mut().route(Route::Go(Action::Enter(i)));
+                    }
+                    return self.network_actions(index);
+                }
+                Op::Edit(form @ (Form::Folder | Form::File | Form::Rename)) => {
+                    let input = match form {
+                        Form::Folder => network::Input::NewFolder,
+                        Form::File => network::Input::NewFile,
+                        _ => network::Input::Rename(index.ok_or_else(|| err("Select an item"))?),
+                    };
+                    self.network_actions(None)?;
+                    return self.network_action(network::Action::Edit(input));
+                }
+                Op::Edit(Form::Network(_) | Form::Shortcut(_) | Form::Media(_)) => (),
+                Op::Edit(_) => return Err(err("Use Network actions")),
+                _ if self.network_blocks(&Cmd::File(action)) => {
+                    return Err(err("Use Network actions"));
+                }
+                _ => (),
+            }
+        }
         let files = &mut self.files;
         match action {
             Op::Network(a) => {
@@ -974,6 +1009,7 @@ impl View {
             match reply {
                 Reply::Network(next, notice) => {
                     if let Some(folder) = next {
+                        self.work.pane_mut().refresh_network(&folder);
                         f.storage.remote = Some(folder)
                     }
                     f.return_to_network(Some(notice))

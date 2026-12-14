@@ -22,7 +22,7 @@ def wait_for(window, path, condition):
         time.sleep(.05)
     if "dialogs" in state:
         print([(w["name"],w["access"]["accessible_name"]) for w in state["dialogs"][0]["widgets"] if w["name"]=="status" or w["name"].startswith(("thunar-","file-","extra-","place-","section-"))],flush=True)
-    print(state.get("status"),flush=True)
+    print(state.get("status"),state.get("icons"),state.get("scale"),state.get("keyboard_focus"),flush=True)
     raise AssertionError((window.poll(), str(state)[:1200]))
 
 
@@ -707,9 +707,20 @@ def check_wayland(window, path, root):
     wait_for(window, path, lambda s: s["selected"] == 0)
     click("Icons")
     wait_for(window, path, lambda s: s["mode"] == "Icons" and s["previews"] == 1)
+    rtl_file=path.parent/"Local #1"/("item00z " + "مستند طويل " * 6 + ".txt")
+    rtl_file.touch()
+    wait_for(window,path,lambda s: any("مستند" in row for row in s["rows"]) and s["icons"]>0)
+    key(15)
+    focus=wait_for(window,path,lambda s:s["keyboard_focus"])["keyboard_focus"]
     sp.check_call([os.environ["HEXTK_SWAYMSG"], "move container to output HEADLESS-2"])
     wait_for(window, path, lambda s: s["scale"] == 180 and s["mode"] == "Icons" and s["selected"] == 0)
     sp.check_call([os.environ["HEXTK_SWAYMSG"], "focus output HEADLESS-2"])
+    for factor,units in (("1.25",150),("2",240),("1.5",180)):
+        sp.check_call([os.environ["HEXTK_SWAYMSG"],"output HEADLESS-2 scale "+factor])
+        wait_for(window,path,lambda s:s["scale"]==units and s["keyboard_focus"]==focus
+                 and s["selected"]==0 and s["icons"]>0 and "thunar-7" in s["controls"])
+    key(1)
+    rtl_file.unlink()
     sp.check_call([os.environ["HEXTK_SWAYMSG"], "move container to output HEADLESS-1"])
     wait_for(window, path, lambda s: s["scale"] == 120)
     sp.check_call([os.environ["HEXTK_SWAYMSG"], "focus output HEADLESS-1"])

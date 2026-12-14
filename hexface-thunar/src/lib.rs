@@ -162,6 +162,7 @@ pub enum Action {
 }
 #[derive(Debug, Clone)]
 struct Place {
+    remote: Option<String>,
     trash: Option<jobs::trash::Bin>,
     path: PathBuf,
     selected: Option<OsString>,
@@ -174,6 +175,7 @@ pub struct TrashListing {
 }
 #[derive(Debug, Clone)]
 pub struct Browser {
+    remote: Option<Arc<remote::Folder>>,
     trash: Option<Arc<TrashListing>>,
     folder: Arc<Folder>,
     selected: Option<usize>,
@@ -206,6 +208,7 @@ impl Browser {
             return Err(io::Error::other("Item disappeared"));
         }
         Ok(Self {
+            remote: None,
             trash: None,
             folder: Arc::new(folder),
             hidden,
@@ -232,20 +235,65 @@ impl Browser {
     pub fn select(&mut self, n: usize) {
         self.selected = (n < self.folder.entries.len()).then_some(n)
     }
+    fn address(&self) -> Option<String> {
+        self.remote.as_ref().map(|f| f.address.clone())
+    }
+    fn current(&self) -> Place {
+        Place {
+            remote: self.address(),
+            trash: self.trash.as_ref().map(|list| list.bin.clone()),
+            path: self.folder.path.clone(),
+            selected: self
+                .selected
+                .and_then(|i| self.folder.entries.get(i))
+                .map(|e| e.name.clone()),
+        }
+    }
+    fn push_place(&mut self) {
+        self.back.push_back(self.current());
+        if self.back.len() > HISTORY_LIMIT {
+            self.back.pop_front();
+        }
+        self.forward.clear();
+    }
+    fn network_rows(path: &Path, listing: &remote::Folder) -> Folder {
+        Folder {
+            path: path.into(),
+            skipped: 0,
+            entries: listing
+                .entries
+                .iter()
+                .map(|e| Entry {
+                    name: e.name.clone().into(),
+                    identity: None,
+                    directory: e.directory,
+                    link: false,
+                    size: e.regular.then_some(e.size),
+                    modified: None,
+                    hidden: e.name.starts_with('.'),
+                })
+                .collect(),
+        }
+    }
+    fn network(&mut self, address: String, connect: bool, stop: &AtomicBool) -> io::Result<()> {
+        let previous = self.address();
+        let listing = remote::read(address.clone(), previous.clone(), connect, stop)?;
+        if previous.as_ref() != Some(&address) {
+            self.push_place()
+        }
+        self.folder = Arc::new(Self::network_rows(&self.folder.path, &listing));
+        self.remote = Some(Arc::new(listing));
+        self.trash = None;
+        self.selected = None;
+        Ok(())
+    }
     /// Direct navigation participates in history, including URI reveals and bookmarks.
     fn visit(&mut self, path: &Path, reveal: bool, stop: &AtomicBool) -> io::Result<()> {
         let next = Self::open_until(path, self.hidden, reveal, stop)?;
-        if self.trash.is_some() || self.folder.path != next.folder.path {
-            self.back.push_back(Place {
-                trash: self.trash.as_ref().map(|list| list.bin.clone()),
-                path: self.folder.path.clone(),
-                selected: self.selected.map(|i| self.folder.entries[i].name.clone()),
-            });
-            if self.back.len() > HISTORY_LIMIT {
-                self.back.pop_front();
-            }
-            self.forward.clear();
+        if self.remote.is_some() || self.trash.is_some() || self.folder.path != next.folder.path {
+            self.push_place()
         }
+        self.remote = None;
         self.selected = next.selected;
         self.hidden = next.hidden;
         self.folder = next.folder;
@@ -274,18 +322,9 @@ impl Browser {
             stop,
         )?;
         if self.trash.is_none() {
-            self.back.push_back(Place {
-                trash: None,
-                path: self.folder.path.clone(),
-                selected: self
-                    .selected
-                    .and_then(|i| self.folder.entries.get(i).map(|e| e.name.clone())),
-            });
-            if self.back.len() > HISTORY_LIMIT {
-                self.back.pop_front();
-            }
-            self.forward.clear();
+            self.push_place()
         }
+        self.remote = None;
         self.folder = Arc::new(folder);
         self.trash = trash;
         self.selected = None;
@@ -300,15 +339,35 @@ impl Browser {
         {
             return Ok(());
         }
-        let current = Place {
-            trash: self.trash.as_ref().map(|list| list.bin.clone()),
-            path: self.folder.path.clone(),
-            selected: self.selected.map(|i| self.folder.entries[i].name.clone()),
-        };
+        let current = self.current();
+        if let Some(f) = self.remote.as_ref() {
+            match action {
+                Action::Up => {
+                    let paths = remote::ancestors(&f.address);
+                    if paths.len() > 1 {
+                        return self.network(paths[paths.len() - 2].clone(), false, stop);
+                    }
+                    return Ok(());
+                }
+                Action::Enter(i) => {
+                    let entry = f
+                        .entries
+                        .get(i)
+                        .ok_or_else(|| io::Error::other("Missing remote item"))?;
+                    if entry.directory {
+                        return self.network(entry.uri.clone(), false, stop);
+                    }
+                    self.select(i);
+                    return Ok(());
+                }
+                _ => (),
+            }
+        }
         let next = match action {
             Action::Back => self.back.back().cloned(),
             Action::Forward => self.forward.back().cloned(),
             Action::Up => current.path.parent().map(|p| Place {
+                remote: None,
                 trash: None,
                 path: p.to_owned(),
                 selected: current.path.file_name().map(OsStr::to_owned),
@@ -326,6 +385,7 @@ impl Browser {
                 }
                 Some(Place {
                     trash: None,
+                    remote: None,
                     path: current.path.join(&entry.name),
                     selected: None,
                 })
@@ -334,11 +394,18 @@ impl Browser {
         let Some(target) = next else { return Ok(()) };
         let hidden = self.hidden ^ (action == Action::Hidden);
         // Read before committing. A failed traversal preserves the current list and both stacks.
-        let (folder, trash) = if let Some(bin) = target.trash {
+        let listing = target
+            .remote
+            .map(|addr| remote::read(addr, None, false, stop))
+            .transpose()?;
+        let (folder, trash) = if let Some(ref f) = listing {
+            (Self::network_rows(&target.path, f), None)
+        } else if let Some(bin) = target.trash {
             Self::read_trash(&target.path, bin, stop)?
         } else {
             (Folder::read_until(&target.path, hidden, stop)?, None)
         };
+        self.remote = listing.map(Arc::new);
         self.trash = trash;
         match action {
             Action::Back => {
@@ -356,6 +423,7 @@ impl Browser {
                 };
                 self.back.push_back(Place {
                     trash: None,
+                    remote: None,
                     path: current.path,
                     selected,
                 });

@@ -180,6 +180,8 @@ impl View {
                 v.focus_book(focus);
                 v.side = saved.sidebar as u8;
                 v.initial_size = saved.size;
+                v.origin = saved.origin;
+                v.sidebar_width = saved.sidebar_width;
                 windows.push_back(v)
             }
             let mut first = windows
@@ -210,7 +212,7 @@ impl View {
     }
     pub(super) fn host_poll(&mut self) -> io::Result<()> {
         let mut incoming = vec![];
-        let snap = integration::snapshot_books(
+        let mut snap = integration::snapshot_books(
             self.book(0).unwrap(),
             self.book(1),
             self.focus_side,
@@ -219,6 +221,8 @@ impl View {
             self.side.into(),
         )?;
         HOST.with_borrow_mut(|h| {
+            snap["origin"] = serde_json::json!(self.origin);
+            snap["sidebar_width"] = serde_json::json!(self.sidebar_width);
             h.snapshots.insert(self.registration.0, snap);
             if let Some(service) = &mut h.service {
                 match service.poll(|| integration::save(&self.prefs, &h.snapshots)) {
@@ -247,7 +251,12 @@ impl View {
         for r in incoming {
             // One path can vanish between validation and dispatch. Keep
             // processing the other requests received during this poll.
-            let result = if r.action == "open" && !r.window && r.token.is_empty() {
+            let result = if r.action == "open"
+                && !r.window
+                && r.token.is_empty()
+                && !self.files.showing()
+                && self.editor.is_none()
+            {
                 tabs(&r, &self.home, &self.prefs).map(|tabs| {
                     self.work.active = self.work.tabs.len();
                     self.work.tabs.extend(tabs);

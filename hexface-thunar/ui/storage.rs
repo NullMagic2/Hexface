@@ -205,7 +205,6 @@ pub struct Storage {
     pub(super) pending: Option<Volume>,
     pub(super) progress: Option<String>,
     pub(super) remote: Option<remote::Folder>,
-    failed: Option<String>,
     pub(super) offer: Option<(Volume, Suggestion)>,
 }
 #[derive(Debug, Copy, Clone, Eq, PartialEq)]
@@ -230,15 +229,12 @@ pub enum Page {
     Device,
     Settings,
     Offer,
-    Connect,
 }
 pub enum ResultPage {
     Open(Volume),
     Send(Volume, Destination, Vec<Target>),
     Removed(String),
     Auto(Volume, Suggestion),
-    Network(remote::Folder),
-    Failed(String, String),
     Saved,
     Launched,
 }
@@ -377,16 +373,6 @@ impl Storage {
                 }
                 "Confirm media action"
             }
-            Page::Connect => {
-                if let Some(error) = &self.failed {
-                    rows.push(vec![info(error)])
-                }
-                rows.push(vec![
-                    control("Connect with GIO", Retry(true)),
-                    control("Retry listing", Retry(false)),
-                ]);
-                "Network access"
-            }
         }
     }
 }
@@ -440,21 +426,16 @@ fn launch(v: &Volume, offer: Suggestion, stop: &AtomicBool) -> io::Result<Reply>
     Ok(Reply::Storage(ResultPage::Launched))
 }
 impl View {
-    pub fn network(
-        &mut self,
-        address: String,
-        previous: Option<String>,
-        connect: bool,
-    ) -> io::Result<()> {
+    pub fn network(&mut self, address: String, connect: bool) -> io::Result<()> {
         remote::validate(&address)?;
-        self.files.start(Task::once(move |stop| {
-            let outcome = match remote::read(address.clone(), previous.clone(), connect, stop) {
-                Ok(folder) => ResultPage::Network(folder),
-                Err(e) => ResultPage::Failed(address, format!("{e}")),
-            };
-            Ok(Reply::Storage(outcome))
-        })?);
-        Ok(())
+        if self.work.pane().remote().is_none() {
+            let selected = Self::capture_pane(self.work.pane(), false)
+                .map(|v| v.0)
+                .unwrap_or_default();
+            self.work.pane_mut().uploads = selected;
+        }
+        self.files.sheet = None;
+        self.work.pane_mut().route(Route::Network(address, connect))
     }
     pub fn save_command(&mut self, k: Kind, text: String) -> io::Result<()> {
         if !text.trim().is_empty() {
@@ -589,27 +570,21 @@ impl View {
                     .remote
                     .as_ref()
                     .ok_or_else(|| err("Remote location unavailable"))?;
-                let (address, previous) = match a {
-                    Enter(i) => (
-                        folder
-                            .entries
-                            .get(i)
-                            .filter(|e| e.directory)
-                            .ok_or_else(|| err("Missing folder"))?
-                            .uri
-                            .clone(),
-                        Some(folder.address.clone()),
-                    ),
-                    Back => (
-                        folder
-                            .previous
-                            .clone()
-                            .ok_or_else(|| err("No previous folder"))?,
-                        None,
-                    ),
-                    _ => (folder.address.clone(), folder.previous.clone()),
+                let address = match a {
+                    Enter(i) => folder
+                        .entries
+                        .get(i)
+                        .filter(|e| e.directory)
+                        .ok_or_else(|| err("Missing folder"))?
+                        .uri
+                        .clone(),
+                    Back => folder
+                        .previous
+                        .clone()
+                        .ok_or_else(|| err("No previous folder"))?,
+                    _ => folder.address.clone(),
                 };
-                self.network(address, previous, a == Retry(true))?
+                self.network(address, a == Retry(true))?
             }
         }
         Ok(())
@@ -617,25 +592,6 @@ impl View {
     pub fn storage_reply(&mut self, result: ResultPage) -> io::Result<()> {
         let f = &mut self.files;
         match result {
-            ResultPage::Network(folder) => {
-                f.storage.remote = Some(folder);
-                f.return_to_network(None)
-            }
-            ResultPage::Failed(address, why) => {
-                let previous = f
-                    .storage
-                    .remote
-                    .as_ref()
-                    .map(|r| r.address.clone())
-                    .filter(|p| p != &address);
-                f.storage.remote = Some(remote::Folder {
-                    address,
-                    entries: vec![],
-                    previous,
-                });
-                f.storage.failed = Some(why);
-                f.show(Sheet::Storage(Page::Connect))
-            }
             ResultPage::Open(v) => self
                 .work
                 .pane_mut()

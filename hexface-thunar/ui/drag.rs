@@ -85,6 +85,9 @@ impl View {
         let Some((pane, e)) = self.entry(*side, *n) else {
             return;
         };
+        if pane.remote().is_some() {
+            return;
+        }
         let items = if pane.selection.names.contains(&e.name) {
             let Ok((ts, _)) = Self::capture_pane(pane, false) else {
                 return;
@@ -118,6 +121,9 @@ impl View {
             return match &c.cmd {
                 Cmd::Pick(side, n) => {
                     let (pane, e) = self.entry(*side, *n)?;
+                    if pane.remote().is_some() {
+                        return None;
+                    }
                     Some((
                         *side,
                         if e.directory {
@@ -139,7 +145,8 @@ impl View {
                 }
                 Cmd::Open(p) => Some((self.focus_side, p.clone(), true, false)),
                 Cmd::Blank(side) | Cmd::Focus(side)
-                    if self.book(*side)?.pane().trash().is_none() =>
+                    if self.book(*side)?.pane().trash().is_none()
+                        && self.book(*side)?.pane().remote().is_none() =>
                 {
                     Some((*side, self.book(*side)?.pane().path.clone(), false, false))
                 }
@@ -150,6 +157,7 @@ impl View {
         for c in &self.controls {
             if let Cmd::Focus(side) = c.cmd
                 && self.book(side)?.pane().trash().is_none()
+                && self.book(side)?.pane().remote().is_none()
             {
                 let [x, y, w, _] = c.bounds.map(f64::from);
                 if px >= x

@@ -109,7 +109,7 @@ pub struct Entry {
     pub directory: bool,
     pub regular: bool,
     revision: String,
-    size: u64,
+    pub(crate) size: u64,
 }
 impl Entry {
     pub fn etag(&self) -> Option<&str> {
@@ -151,6 +151,21 @@ fn decode_name(raw: &str) -> io::Result<String> {
     let name = String::from_utf8(result).map_err(bad)?;
     validate_name(&name)?;
     Ok(name)
+}
+/// Preserve the provider's encoded segments and authority, including ports.
+pub fn ancestors(address: &str) -> Vec<String> {
+    let mut path = address.trim_end_matches('/');
+    let mut result = vec![path.to_string()];
+    while let Some((parent, _)) = path.rsplit_once('/') {
+        if !parent.contains("://") {
+            break;
+        }
+        result.push(parent.into());
+        path = parent;
+    }
+    result.reverse();
+    result[0].push('/');
+    result
 }
 pub fn child(address: &str, name: &str) -> io::Result<String> {
     use std::fmt::Write;

@@ -13,10 +13,28 @@ pub(super) struct Control {
     pub toolbar: bool,
     pub tip: Option<String>,
     pub popup: bool,
+    pub graphic: Option<(u32, std::sync::Arc<crate::image::ImagePixels>)>,
     pub tool: Option<(u32, std::sync::Arc<crate::image::ImagePixels>)>,
     pub preview: Option<(u32, std::sync::Arc<crate::image::ImagePixels>)>,
 }
 impl Control {
+    pub fn caption(&self) -> String {
+        let w = self.bounds[2];
+        let padding = if self.inline_icon.is_some() {
+            46
+        } else if w < 48 {
+            4
+        } else {
+            16
+        };
+        let max = (w.saturating_sub(padding) / 8).max(1) as usize;
+        if self.label.chars().count() <= max {
+            return self.label.clone();
+        }
+        let mut text: String = self.label.chars().take(max - 1).collect();
+        text.push('…');
+        text
+    }
     pub(super) fn tinted(&self) -> bool {
         self.toolbar
             || self.name.starts_with("place-")
@@ -37,6 +55,7 @@ pub(super) fn button(name: &str, label: &str, cmd: Cmd, active: bool) -> Control
         toolbar: false,
         tip: None,
         popup: false,
+        graphic: None,
         tool: None,
         preview: None,
     }
@@ -272,6 +291,30 @@ impl View {
                     true,
                 )];
             }
+            if let Some(folder) = p.remote() {
+                let all = hexface_thunar::remote::ancestors(&folder.address);
+                let start = all.len().saturating_sub(slots);
+                segments = all
+                    .iter()
+                    .enumerate()
+                    .filter(|(i, _)| *i == 0 || *i >= start)
+                    .map(|(i, addr)| {
+                        let name = addr
+                            .trim_end_matches('/')
+                            .rsplit('/')
+                            .next()
+                            .unwrap_or(addr);
+                        let mut b = button(
+                            &format!("network-crumb-{i}"),
+                            name,
+                            Cmd::Network(addr.clone(), false),
+                            i + 1 == all.len(),
+                        );
+                        b.tip = Some(addr.clone());
+                        b
+                    })
+                    .collect();
+            }
             let fixed = segments
                 .iter()
                 .filter(|b| matches!(b.name.as_str(), "root" | "overflow" | "crumb-next"))
@@ -438,9 +481,16 @@ impl View {
         let sidebar = if self.side == 0 {
             0
         } else {
-            (w / 5).clamp(95, 215).min(w / 3)
+            self.sidebar_width
+                .unwrap_or((w / 5).clamp(95, 215))
+                .min(w / 2)
         };
-        self.sidebar_layout(&mut out, [0, top, sidebar, height]);
+        if sidebar > 6 {
+            self.sidebar_layout(&mut out, [0, top, sidebar - 6, height]);
+            let mut handle = button("sidebar-divider", "", Cmd::SideResize, false);
+            handle.bounds = [sidebar - 6, top, 6, height];
+            out.push(handle);
+        }
         let split = self.other.is_some();
         let mut usable = w.saturating_sub(sidebar);
         if self.input.options.preview && usable > if split { 410 } else { 240 } {
@@ -535,7 +585,14 @@ impl View {
                 let selected = book.active == j;
                 let mut b = button(
                     &format!("{prefix}-{j}"),
-                    &if t.pane().trash().is_some() {
+                    &if let Some(f) = t.pane().remote() {
+                        f.address
+                            .trim_end_matches('/')
+                            .rsplit('/')
+                            .next()
+                            .unwrap_or_default()
+                            .into()
+                    } else if t.pane().trash().is_some() {
                         "Trash".into()
                     } else {
                         caption(&t.pane().path)
@@ -591,16 +648,32 @@ impl View {
             self.capacity[i] = capacity;
             self.ports[i] = port;
         }
-        row(
-            &mut out,
-            [0, h.saturating_sub(30), w, 30],
-            vec![button(
-                "status",
-                &self.status_text(),
-                Cmd::Menu(Menu::Fields),
+        let mut status = vec![button(
+            "status",
+            &self.status_text(),
+            Cmd::Menu(Menu::Fields),
+            false,
+        )];
+        let pane = self.work.pane();
+        if let Some(address) = &pane.retry {
+            for (label, connect) in [("Retry listing", false), ("Connect with GIO", true)] {
+                status.push(button(
+                    label,
+                    label,
+                    Cmd::Network(address.clone(), connect),
+                    false,
+                ));
+            }
+        }
+        if pane.remote().is_some() {
+            status.push(button(
+                "network-actions",
+                "Network actions…",
+                Cmd::NetworkActions,
                 false,
-            )],
-        );
+            ));
+        }
+        row(&mut out, [0, h.saturating_sub(30), w, 30], status);
         if let Some(ed) = &self.editor {
             if !ed.choices.is_empty() {
                 let count = (h.saturating_sub(top + 32) / 30).clamp(1, 5) as usize;

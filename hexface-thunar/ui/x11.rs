@@ -98,7 +98,7 @@ struct Slot {
     id: FixedChildId,
     previous: Option<Control>,
 }
-fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View>>) -> Result<()> {
+fn sync(fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View>>) -> Result<()> {
     let controls = model.borrow().controls.clone();
     while slots.len() > controls.len() {
         if let Some(slot) = slots.pop() {
@@ -292,6 +292,11 @@ fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View
                     (Some((_, a)), Some((_, b))) => std::sync::Arc::ptr_eq(a, b),
                     _ => false,
                 }
+                && match (&old.graphic, &c.graphic) {
+                    (None, None) => true,
+                    (Some((i, a)), Some((j, b))) => i == j && std::sync::Arc::ptr_eq(a, b),
+                    _ => false,
+                }
                 && old.icon == c.icon
                 && old.inline_icon == c.inline_icon
                 && old.toolbar == c.toolbar
@@ -311,14 +316,6 @@ fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View
         widget.set_sensitive(
             !matches!(c.cmd, Cmd::None) || !c.toolbar && model.borrow().menu.is_none(),
         )?;
-        let padding = if c.inline_icon.is_some() {
-            46
-        } else if w < 48 {
-            4
-        } else {
-            16
-        };
-        let max = (w.saturating_sub(padding) / 8).max(1) as usize;
         let style = widget.get_style_context()?;
         for (class, on) in [
             ("toolbar", c.tinted()),
@@ -338,12 +335,19 @@ fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View
                 "rail",
                 matches!(
                     c.cmd,
-                    Cmd::Scroll(..) | Cmd::Blank(_) | Cmd::Resize(..) | Cmd::PreviewResize
+                    Cmd::Scroll(..)
+                        | Cmd::Blank(_)
+                        | Cmd::Resize(..)
+                        | Cmd::PreviewResize
+                        | Cmd::SideResize
                 ) || c.name.starts_with("rubber-"),
             ),
             (
                 "grip",
-                matches!(c.cmd, Cmd::Resize(..) | Cmd::PreviewResize),
+                matches!(
+                    c.cmd,
+                    Cmd::Resize(..) | Cmd::PreviewResize | Cmd::SideResize
+                ),
             ),
             ("thumb", matches!(c.cmd, Cmd::Scroll(_, _, 0, _))),
             ("band", c.name.starts_with("rubber-")),
@@ -354,11 +358,7 @@ fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View
                 style.remove_class(class)
             }
         }
-        let mut label = c.label.clone();
-        if label.chars().count() > max {
-            label = label.chars().take(max - 1).collect();
-            label.push('…')
-        }
+        let mut label = c.caption();
         widget.set_tooltip_text(
             c.tip
                 .as_deref()
@@ -385,26 +385,20 @@ fn sync(app: &App, fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View
             } else {
                 crate::ButtonImagePosition::Top
             })?;
-        } else if let Some(folder) = c.icon {
-            let image = crate::Image::new_from_icon_name(
-                Some(if folder { "folder" } else { "text-x-generic" }),
-                crate::icon_set::IconSize::DIALOG,
-                Rc::new(app.runtime.window_environment().icon_theme()),
+        } else if let Some((edge, pixels)) = &c.graphic {
+            let image = crate::Image::new_from_scaled_pixels(
+                pixels.clone(),
+                crate::geometry::PixelDimensions::new(*edge, *edge)?,
             )?;
-            image.set_pixel_size((h as i32 - 44).clamp(18, 84))?;
             b.set_image(Some(&image))?;
             b.set_always_show_image(true)?;
-            b.set_image_position(crate::ButtonImagePosition::Top)?;
-        } else if let Some(name) = c.inline_icon {
-            let image = crate::Image::new_from_icon_name(
-                Some(name),
-                crate::icon_set::IconSize::DIALOG,
-                Rc::new(app.runtime.window_environment().icon_theme()),
-            )?;
-            image.set_pixel_size(18)?;
-            b.set_image(Some(&image))?;
-            b.set_always_show_image(true)?;
-            b.set_image_position(crate::ButtonImagePosition::Left)?;
+            b.set_image_position(if c.icon.is_some() {
+                crate::ButtonImagePosition::Top
+            } else if model.borrow().settings.rtl {
+                crate::ButtonImagePosition::Right
+            } else {
+                crate::ButtonImagePosition::Left
+            })?;
         } else if slot.previous.as_ref().is_some_and(|old| {
             old.tool.is_some()
                 || old.icon.is_some()
@@ -454,7 +448,16 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
     window.widget().set_name(Some("hexface-thunar-browser"))?;
     let mut title = view.window_title();
     window.set_title(Some(&title))?;
-    let [width, height] = view.initial_size;
+    let areas = (0..app.display.get_n_monitors())
+        .filter_map(|i| app.display.get_monitor(i))
+        .map(|m| {
+            let r = m.get_workarea();
+            [r.x as i32, r.y as i32, r.width as i32, r.height as i32]
+        })
+        .collect::<Vec<_>>();
+    let (origin, [width, height]) =
+        hexface_thunar::integration::fit_window(view.origin, view.initial_size, &areas);
+    view.origin = origin;
     window.set_default_size(width as i32, height as i32)?;
     if !view.token.is_empty() {
         app.runtime
@@ -465,12 +468,17 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
         .filter_map(|i| app.display.get_monitor(i).map(|m| m.snapshot().plug_name))
         .collect();
     window.set_child(Some(&OwnedWidget::new(fixed.clone())))?;
-    view.chrome.theme = app.runtime.window_environment().icon_theme();
+    let theme = app.runtime.window_environment().icon_theme();
+    if theme.current_theme().is_some() {
+        view.chrome.theme = theme;
+    }
     view.layout(width, height);
     // A Fixed child's minimum size can exceed the native client area.
     // Feeding that allocation back into the grid grows it on each refresh.
     let client = Rc::new(Cell::new([width, height]));
     let dims = client.clone();
+    let position = Rc::new(Cell::new(origin));
+    let moved = position.clone();
     window
         .widget()
         .connect_specific_event(WidgetEventKind::Configure, move |ev| {
@@ -478,6 +486,7 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
                 && rect.width > 0
                 && rect.height > 0
             {
+                moved.set(Some([rect.x as i32, rect.y as i32]));
                 dims.set([rect.width as u32, rect.height as u32]);
             }
             false
@@ -500,7 +509,7 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
             false
         })?;
     let mut slots = vec![];
-    sync(app, &fixed, &mut slots, &model)?;
+    sync(&fixed, &mut slots, &model)?;
     let weak = Rc::downgrade(&model);
     let w = window.downgrade();
     window
@@ -565,6 +574,14 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
         })?;
     }
     window.widget().show_all()?;
+    if let Some([x, y]) = origin
+        && let Some(native) = window.native_adapter()
+    {
+        let _ = app
+            .runtime
+            .context()
+            .wait_future(native.move_window(x as f64, y as f64), NATIVE_TIMEOUT);
+    }
     if let Some(err) = window.take_native_error() {
         window.widget().destroy();
         return Err(err.into());
@@ -638,6 +655,7 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
                     view.work.pane_mut().message = e.to_string()
                 }
             }
+            view.origin = position.get();
             view.poll();
             if view.work.tabs.is_empty() {
                 drop(view);
@@ -660,7 +678,7 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
                 }
                 view.layout(size[0], size[1]);
                 drop(view);
-                if let Err(e) = sync(&app, &fixed, &mut slots, &model) {
+                if let Err(e) = sync(&fixed, &mut slots, &model) {
                     eprintln!("Thunar layout failed: {e}")
                 }
             }

@@ -130,9 +130,17 @@ def check(binary, root, children):
     extra = sp.run([binary, "--wrong", ".", "missing"], cwd=two, capture_output=True,timeout=8)
     assert extra.returncode == 0 and b"missing" in extra.stderr and b"wrong" in extra.stderr
     wait(lambda: "tab-1" in controls())
+    sp.check_call(["xdotool","windowmove",str(dialogs()[0]["id"]),"17","23"])
     click("split")
     wait(lambda: "pane-1" in controls())
+    x,y,w,h=controls()["sidebar-divider"]["bounds"]
+    xid=str(dialogs()[0]["id"])
+    sp.check_call(["xdotool","mousemove","--window",xid,str(x+2),str(y+50),
+                   "mousedown","1","sleep",".15","mousemove_relative","--","36","0","sleep",".2","mouseup","1"])
+    wait(lambda: controls()["sidebar-divider"]["bounds"][0] > x+20)
     first = snapshot()[0]
+    assert first["sidebar_width"] > x+20
+    assert first["origin"]==[17,23],first["origin"]
     assert first["active"] == 1 and len(first["tabs"][1]["panes"]) == 2
     assert first["tabs"][1]["panes"][0]["uri"] == two.as_uri()
     print("Two caller working directories and split snapshot passed", flush=True)
@@ -232,6 +240,9 @@ def check(binary, root, children):
     fixture.signal("Stop")
     print("Private session registration, save and shutdown passed", flush=True)
     assert app.wait(timeout=9)==0
+    saved=json.loads(session.read_text())
+    saved["windows"][0].update(origin=[6600,-2300],size=[4096,2160])
+    session.write_text(json.dumps(saved))
     two.rename(root/"offline")
     restored=root/"restored"
     instance=sp.Popen([binary,"--restore","--duration","40","--status-file",restored],
@@ -246,7 +257,11 @@ def check(binary, root, children):
         return {w["name"]: w for w in widgets}
     wait(lambda: rtl()["file"]["access"]["accessible_name"] == "ملف")
     assert rtl()["file"]["bounds"][0] > rtl()["tab-new"]["bounds"][0]
-    print("Mirrored Arabic toolbar after restart passed", flush=True)
+    window=snapshot()[0]
+    assert window["sidebar_width"]==first["sidebar_width"]
+    assert window["size"][0]<=1100 and window["size"][1]<=740,window["size"]
+    assert window["origin"]==[0,0],window["origin"]
+    print("Missing output, sidebar width and mirrored Arabic toolbar after restart passed", flush=True)
     sp.check_call([binary,"--quit"])
     assert instance.wait(timeout=10)==0
     print("Restore after removal of a saved location passed",flush=True)

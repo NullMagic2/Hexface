@@ -331,13 +331,22 @@ impl DesktopWindowManager {
             .min(w / 34)
             .min(h / 17)
             .max(8);
-        let gap = (w / 72).max(4);
-        let cw = ((w * 85 / 100 - gap * 4) / 5).min(h / 3).max(16);
+        // Size thumbnails in logical units, then cap the whole row to the
+        // actual workarea. The same rectangles drive painting and hit tests.
+        let gap = (v.scale.snap_edge(18)? as u32)
+            .min(w / 24)
+            .min(h / 18)
+            .max(4);
+        let total = v.count + u32::from(v.count < ACTIVE_WORKSPACE_LIMIT);
+        let available = (w * 85 / 100).saturating_sub(gap * total.saturating_sub(1));
+        let cw = (v.scale.snap_edge(220)? as u32)
+            .min(available / total.max(1))
+            .min(h / 2)
+            .max(16);
         let ch = cw * 9 / 16;
         let sy = h - ch - font * 3;
         let r = (cw / 18).max(3) as f32;
         let names = self.view_names();
-        let total = v.count + u32::from(v.count < ACTIVE_WORKSPACE_LIMIT);
         let origin = (w - (cw + gap) * total + gap) / 2;
         for n in 0..total {
             let x = origin + (cw + gap) * n;
@@ -385,7 +394,13 @@ impl DesktopWindowManager {
                 )?;
                 if v.count > 1 {
                     let size = (font * 3 / 2).min(ch / 2);
-                    let close = rect((x + cw - size - 3).into(), (sy + 3).into(), size, size);
+                    let inset = (font / 6).max(1);
+                    let close = rect(
+                        (x + cw - size - inset).into(),
+                        (sy + inset).into(),
+                        size,
+                        size,
+                    );
                     let del = Target::Remove(n);
                     v.hits.push(Hit {
                         area: close,

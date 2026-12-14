@@ -1,0 +1,153 @@
+--- a/src/gdk_window.rs
++++ b/src/gdk_window.rs
+@@ -8216,34 +8216,49 @@
+     .map_err(|_| GdkWindowError::CoordinateRange)
+ }
+
+-fn placement_workarea(
++// The anchor and X11 configure request are in physical root coordinates. A
++// monitor's public workarea is in that output's logical units, including x/y.
++pub(crate) fn placement_workarea(
+     monitor: &crate::gdk_desktop::GdkMonitor,
+ ) -> Result<PixelRect, GdkWindowError> {
+-    placement_area(monitor, monitor.get_workarea())
+-}
+-
+-fn placement_area(
+-    monitor: &crate::gdk_desktop::GdkMonitor,
+-    area: crate::gdk_desktop::GdkMonitorGeometry,
+-) -> Result<PixelRect, GdkWindowError> {
+     if !monitor.is_valid() {
+         return Err(GdkWindowError::InvalidMonitor);
+     }
+-    let integer = |value: f64| {
++    let area = monitor.get_workarea();
++    let scale = monitor.get_scale_factor();
++    let edge = |logical: f64| {
++        let value = scaled_native(scale, logical);
+         if value.is_finite() && value >= f64::from(i32::MIN) && value <= f64::from(i32::MAX) {
+             Ok(value.round() as i64)
+         } else {
+             Err(GdkWindowError::CoordinateRange)
+         }
+     };
++    let (left, top) = (edge(area.x)?, edge(area.y)?);
+     placement_rectangle(
+-        integer(area.x)?,
+-        integer(area.y)?,
+-        integer(area.width)?,
+-        integer(area.height)?,
++        left,
++        top,
++        edge(area.x + area.width)? - left,
++        edge(area.y + area.height)? - top,
+     )
+ }
+
++pub(crate) fn nearest_monitor_native(
++    screen: &crate::gdk_desktop::GdkNativeScreen,
++    (x, y): (i64, i64),
++) -> Option<crate::gdk_desktop::GdkMonitor> {
++    // Logical monitor rectangles can overlap on mixed-density desktops.
++    (0..screen.get_n_monitors())
++        .filter_map(|i| screen.get_monitor(i))
++        .filter(|monitor| monitor.is_valid() && !monitor.snapshot().native_bounds.is_empty())
++        .min_by_key(|monitor| {
++            let bounds = monitor.snapshot().native_bounds;
++            let dx = x.abs_diff(x.clamp(bounds.x(), bounds.right() - 1));
++            let dy = y.abs_diff(y.clamp(bounds.y(), bounds.bottom() - 1));
++            dx.saturating_add(dy)
++        })
++}
++
+ impl GdkWindow {
+     pub fn connect_moved_to_rect(
+         &self,
+@@ -8319,7 +8334,10 @@
+             let monitor = screen
+                 .get_monitor(index)
+                 .ok_or(GdkWindowError::InvalidMonitor)?;
+-            let geometry = placement_area(&monitor, monitor.get_geometry())?;
++            if !monitor.is_valid() {
++                continue;
++            }
++            let geometry = monitor.snapshot().native_bounds;
+             if let Some(overlap) = geometry.intersection(anchor) {
+                 let area = u64::from(overlap.width()) * u64::from(overlap.height());
+                 if area > largest {
+@@ -8333,11 +8351,7 @@
+             anchor.y() + i64::from(anchor.height()) / WINDOW_PLACEMENT_ANCHOR_DIVISOR,
+         );
+         let monitor = best
+-            .or_else(|| {
+-                screen
+-                    .get_monitor_at_point(center.0 as f64, center.1 as f64)
+-                    .and_then(|index| screen.get_monitor(index))
+-            })
++            .or_else(|| nearest_monitor_native(&screen, center))
+             .ok_or(GdkWindowError::InvalidMonitor)?;
+         if self.follows_output_scale() && self.get_scale_factor() != monitor.get_scale_factor() {
+             let old_scale = self.get_scale_factor();
+--- a/src/menu.rs
++++ b/src/menu.rs
+@@ -6991,28 +6991,18 @@
+         position: MenuPosition,
+     ) -> Result<i32, MenuError> {
+         let screen = self.0.native.get_screen();
++        let (mut x, mut y) = (i64::from(position.x), i64::from(position.y));
+         let monitor = usize::try_from(menu.get_monitor())
+             .ok()
+-            .filter(|index| screen.get_monitor(*index).is_some())
+-            .or_else(|| screen.get_monitor_at_point(f64::from(position.x), f64::from(position.y)))
+-            .ok_or(MenuError::InvalidMonitor)?;
+-        let monitor = screen
+-            .get_monitor(monitor)
++            .and_then(|index| screen.get_monitor(index))
++            .or_else(|| crate::gdk_window::nearest_monitor_native(&screen, (x, y)))
+             .ok_or(MenuError::InvalidMonitor)?;
+         window
+             .apply_output_scale(monitor.get_scale_factor())
+             .map_err(menu_native_error)?;
+-        let area = monitor.get_workarea();
+-        let edge = |value: f64| {
+-            let range = f64::from(i32::MIN)..=f64::from(i32::MAX);
+-            if value.is_finite() && range.contains(&value) {
+-                Ok(value.round() as i64)
+-            } else {
+-                Err(MenuError::NativeRejected)
+-            }
+-        };
+-        let (left, top) = (edge(area.x)?, edge(area.y)?);
+-        let (right, bottom) = (left + edge(area.width)?, top + edge(area.height)?);
++        let area = crate::gdk_window::placement_workarea(&monitor).map_err(menu_native_error)?;
++        let (left, top) = (area.x(), area.y());
++        let (right, bottom) = (area.right(), area.bottom());
+         let (requisition, _) = menu
+             .widget()
+             .get_preferred_size()
+@@ -7025,7 +7015,6 @@
+         };
+         let width = physical(requisition.width)?;
+         let mut height = physical(requisition.height)?;
+-        let (mut x, mut y) = (i64::from(position.x), i64::from(position.y));
+         let mut scroll = 0;
+         if position.push_in {
+             if y + height > bottom {
+@@ -7767,9 +7756,15 @@
+                     .ok_or(MenuError::MissingNativePopup)?;
+                 let origin = parent.get_origin().await.map_err(menu_native_error)?;
+                 current()?;
++                let coordinate = |offset: i32, base: i32| {
++                    let edge = parent.get_scale_factor().snap_edge(i64::from(offset))
++                        .map_err(menu_native_error)?;
++                    i32::try_from(edge.saturating_add(i64::from(base)))
++                        .map_err(|_| MenuError::NativeRejected)
++                };
+                 let pointer = MenuPosition {
+-                    x: anchor.rect.x.saturating_add(origin.x.round() as i32),
+-                    y: anchor.rect.y.saturating_add(origin.y.round() as i32),
++                    x: coordinate(anchor.rect.x, i32::from(origin.native_x))?,
++                    y: coordinate(anchor.rect.y, i32::from(origin.native_y))?,
+                     push_in: false,
+                 };
+                 let position: MenuPositionFunc = Rc::new(move |_| pointer);

@@ -261,6 +261,8 @@ pub(super) struct OutputSurfaces {
     power: Option<Rc<power::Power>>,
     tray_view: tray::TrayView,
     spacer: Label,
+    places: Grid,
+    shortcuts: Vec<GridChildId>,
     panel_height: i32,
     snapshot: Option<GdkMonitorSnapshot>,
     tasks: Option<DesktopSnapshot>,
@@ -297,12 +299,20 @@ impl OutputSurfaces {
         let (x, y) = widget.translate_coordinates(&panel.widget(), 0, 0).ok()??;
         let b = widget.allocation();
         let scale = placement.scale;
+        let local = hex_toolkit::desktop_ui::physical_rect(
+            x.into(),
+            y.into(),
+            b.width.into(),
+            b.height.into(),
+            scale,
+        )
+        .ok()?;
         Some((
             hex_toolkit::geometry::PixelRect::new(
-                placement.bounds.x() + scale.snap_edge(i64::from(x)).ok()?,
-                placement.bounds.y() + scale.snap_edge(i64::from(y)).ok()?,
-                scale.snap_edge(i64::from(b.width)).ok()?.max(1) as u32,
-                scale.snap_edge(i64::from(b.height)).ok()?.max(1) as u32,
+                placement.bounds.x() + local.x(),
+                placement.bounds.y() + local.y(),
+                local.width(),
+                local.height(),
             )
             .ok()?,
             self.snapshot.clone()?,
@@ -474,8 +484,12 @@ impl OutputSurfaces {
         add(&icons, OwnedWidget::new(spacer.clone()), false)?;
         let mut outlines = BTreeMap::new();
         let desktop_row = WidgetBox::new(BoxOrientation::Horizontal, MARGIN);
+        let places = Grid::new();
+        let mut shortcuts = Vec::new();
         if matches!(app.role, "session" | "desktop") {
-            let places = WidgetBox::new(BoxOrientation::Vertical, SPACING);
+            paint_panel_grid(app, &places)?;
+            places.set_row_spacing(SPACING as u32)?;
+            places.set_column_spacing(SPACING as u32)?;
             for place in hex_toolkit::hex_desktop::shortcuts::Shortcut::ALL {
                 let (key, title, icon_name) = place.info();
                 let button = Button::new(title);
@@ -500,13 +514,36 @@ impl OutputSurfaces {
                 )?;
                 button.set_child(Some(&OwnedWidget::new(content)))?;
                 let weak = Rc::downgrade(app);
+                let last_release = Cell::new(None::<u32>);
                 button.connect_clicked(move |_| {
                     if let Some(app) = weak.upgrade() {
+                        // Launch on the first click. A second release on this
+                        // shortcut belongs to the same double click. Keyboard
+                        // activation remains independent of pointer timing.
+                        if let Some(event) = app
+                            .runtime
+                            .event_runtime()
+                            .and_then(|events| events.get_current_event())
+                            .filter(|e| {
+                                e.get_event_type()
+                                    == hex_toolkit::gdk_event::GdkEventType::ButtonRelease
+                            })
+                        {
+                            let time = event.get_time();
+                            if last_release.replace(Some(time)).is_some_and(|last| {
+                                time.wrapping_sub(last)
+                                    <= hex_toolkit::settings::DEFAULT_DOUBLE_CLICK_MILLISECONDS
+                            }) {
+                                return;
+                            }
+                        }
                         let result =
                             if place == hex_toolkit::hex_desktop::shortcuts::Shortcut::Settings {
                                 app.settings_manager()
                             } else {
-                                place.open().map_err(Into::into)
+                                place
+                                    .open_with_scale_config(Some(&app.config))
+                                    .map_err(Into::into)
                             };
                         if let Err(error) = result {
                             app.error_dialog(&error.to_string());
@@ -519,9 +556,14 @@ impl OutputSurfaces {
                 outlines.insert(widget.get_name(), outline.clone());
                 frame.attach_object(OwnedWidget::new(outline), GridAttachment::new(0, 0, 1, 1)?)?;
                 frame.attach_object(OwnedWidget::new(button), GridAttachment::new(0, 0, 1, 1)?)?;
-                add(&places, OwnedWidget::new(frame), false)?;
+                shortcuts.push(places.attach_object(
+                    OwnedWidget::new(frame),
+                    GridAttachment::new(0, shortcuts.len() as i32, 1, 1)?,
+                )?);
             }
-            add(&desktop_row, OwnedWidget::new(places), false)?;
+            let column = WidgetBox::new(BoxOrientation::Vertical, 0);
+            add(&column, OwnedWidget::new(places.clone()), false)?;
+            add(&desktop_row, OwnedWidget::new(column), false)?;
         }
         add(&desktop_row, OwnedWidget::new(files.clone()), true)?;
         add(&icons, OwnedWidget::new(desktop_row), true)?;
@@ -627,6 +669,8 @@ impl OutputSurfaces {
             power,
             tray_view: Default::default(),
             spacer,
+            places,
+            shortcuts,
             panel_height: 0,
             snapshot: None,
             tasks: None,
@@ -794,6 +838,26 @@ impl OutputSurfaces {
                 1
             },
         )?;
+        if !self.shortcuts.is_empty() && (changed || self.snapshot.as_ref() != Some(snapshot)) {
+            // Fit complete icon rows above the reserved edge. Move existing
+            // cells, keeping their focus, click handlers and selection state.
+            let spacing = i32::from(SPACING);
+            let top = self.spacer.widget().get_preferred_height()?.natural + spacing;
+            let bottom = (snapshot.geometry.y + snapshot.geometry.height
+                - snapshot.workarea.y
+                - snapshot.workarea.height)
+                .ceil() as i32;
+            let height = snapshot.geometry.height.floor() as i32
+                - top
+                - bottom.max(0)
+                - 2 * i32::from(MARGIN);
+            let rows = ((height + spacing) / (PLACE_HEIGHT as i32 + spacing)).max(1);
+            for (i, &cell) in self.shortcuts.iter().enumerate() {
+                let i = i as i32;
+                self.places
+                    .set_attachment(cell, GridAttachment::new(i / rows, i % rows, 1, 1)?)?;
+            }
+        }
         self.panel_height = row_size;
         self.layout = Some(layout);
         self.placement = placement;

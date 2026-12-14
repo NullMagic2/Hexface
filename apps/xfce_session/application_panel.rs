@@ -466,6 +466,27 @@ impl App {
             &mut submenus,
         )?;
         menu.widget().show_all()?;
+        // Keep the viewport negotiated by move_to_rect. A subsequent toplevel
+        // layout must not grow a scrolling menu back to its full content height
+        // over the panel. Reapply on each placement, including density changes.
+        for popup in std::iter::once(&menu).chain(&submenus) {
+            let app = Rc::downgrade(self);
+            popup.connect_popped_up_after(move |event| {
+                let (Some(app), Some(bounds), Some(binding)) = (
+                    app.upgrade(),
+                    event.geometry.final_rect,
+                    event.menu.native_popup(),
+                ) else {
+                    return;
+                };
+                let native = binding.native();
+                app.runtime.context().spawn_local(async move {
+                    if !native.owner().widget().is_destroyed() {
+                        let _ = native.set_physical_bounds(Some(bounds)).await;
+                    }
+                });
+            });
+        }
         Ok((menu, submenus))
     }
     fn append_application_nodes(

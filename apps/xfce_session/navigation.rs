@@ -58,6 +58,7 @@ pub(super) struct NavigationView {
     settings: NavigationSettings,
     horizontal: bool,
     row_size: i32,
+    miniature_width: i32,
     buttons: Vec<Button>,
     cells: Vec<PagerCell>,
     drawings: Vec<PagerMiniature>,
@@ -410,11 +411,39 @@ impl OutputSurfaces {
             span.clamp(1, size.rows)
         };
         let row_size = self.panel_height.saturating_mul(span as i32);
+        let count = (snapshot.workspace_names.len() as u32).max(1);
+        let rows = settings.rows.clamp(1, count);
+        let height = (row_size / rows as i32 - CELL_CHROME).max(CELL_MIN_HEIGHT);
+        let mut width = (height * MINIATURE_ASPECT_NUMERATOR / MINIATURE_ASPECT_DENOMINATOR)
+            .clamp(CELL_MIN_WIDTH, CELL_MAX_WIDTH);
         let view = &mut self.navigation;
+        // Measure the rest of the panel independently of the previous preview
+        // size so the strip can grow again when the output or scale changes.
+        if settings.miniature
+            && !view.compact.get()
+            && let (Some(p), Some(strip)) = (&self.placement, &view.strip)
+        {
+            let (axis, pixels) = if horizontal {
+                (hex_toolkit::WidgetLayoutAxis::Horizontal, p.bounds.width())
+            } else {
+                (hex_toolkit::WidgetLayoutAxis::Vertical, p.bounds.height())
+            };
+            let length = p.scale.unscale_edge(i64::from(pixels))?;
+            let other = self.panel_grid.widget().preferred_axis(axis, -1)?.minimum
+                - strip.widget().preferred_axis(axis, -1)?.minimum;
+            let cells = i64::from(count.div_ceil(rows));
+            let budget = (length - i64::from(other)) / cells - i64::from(CELL_SPACING);
+            width = budget.clamp(i64::from(CELL_MIN_WIDTH), i64::from(width)) as i32;
+        }
+        let height = height.min(
+            (width * MINIATURE_ASPECT_DENOMINATOR + MINIATURE_ASPECT_NUMERATOR / 2)
+                / MINIATURE_ASPECT_NUMERATOR,
+        );
         let rebuild = view.names != snapshot.workspace_names
             || view.settings != settings
             || view.horizontal != horizontal
-            || view.row_size != row_size;
+            || view.row_size != row_size
+            || view.miniature_width != width;
         if rebuild {
             clear(&self.workspace_box)?;
             view.buttons.clear();
@@ -435,12 +464,6 @@ impl OutputSurfaces {
             grid.set_column_homogeneous(true);
             grid.set_row_spacing(CELL_SPACING as u32)?;
             grid.set_column_spacing(CELL_SPACING as u32)?;
-            let rows = settings
-                .rows
-                .min((snapshot.workspace_names.len() as u32).max(1));
-            let height = (row_size / (rows as i32) - CELL_CHROME).max(CELL_MIN_HEIGHT);
-            let width = (height * MINIATURE_ASPECT_NUMERATOR / MINIATURE_ASPECT_DENOMINATOR)
-                .clamp(CELL_MIN_WIDTH, CELL_MAX_WIDTH);
             for cell in &view.cells {
                 let name = &snapshot.workspace_names[cell.workspace as usize];
                 let text = if settings.numbering {
@@ -518,6 +541,7 @@ impl OutputSurfaces {
             view.names = snapshot.workspace_names.clone();
             view.horizontal = horizontal;
             view.row_size = row_size;
+            view.miniature_width = width;
         }
         if let Some(strip) = &view.strip {
             if strip.widget().is_visible() == view.compact.get() {
@@ -595,8 +619,14 @@ impl OutputSurfaces {
         let placement = self.placement.as_ref().unwrap();
         let left = placement.bounds.x() + placement.scale.snap_edge(i64::from(x))?;
         let top = placement.bounds.y() + placement.scale.snap_edge(i64::from(y))?;
-        let right = left + placement.scale.snap_edge(i64::from(b.width))?;
-        let bottom = top + placement.scale.snap_edge(i64::from(b.height))?;
+        let right = placement.bounds.x()
+            + placement
+                .scale
+                .snap_edge(i64::from(x) + i64::from(b.width))?;
+        let bottom = placement.bounds.y()
+            + placement
+                .scale
+                .snap_edge(i64::from(y) + i64::from(b.height))?;
         let inside = pointer
             .is_some_and(|(px, py, _)| px >= left && px < right && py >= top && py < bottom)
             && button.widget().get_mapped()

@@ -1330,13 +1330,21 @@ impl OutputSurfaces {
                     .translate_coordinates(&panel.widget(), 0, 0)
                     .ok()
                     .flatten()?;
+                let local = hex_toolkit::desktop_ui::physical_rect(
+                    x.into(),
+                    y.into(),
+                    b.width.into(),
+                    b.height.into(),
+                    placement.scale,
+                )
+                .ok()?;
                 Some((
                     g.windows[0],
                     hex_toolkit::geometry::PixelRect::new(
-                        placement.bounds.x() + placement.scale.snap_edge(i64::from(x)).ok()?,
-                        placement.bounds.y() + placement.scale.snap_edge(i64::from(y)).ok()?,
-                        u32::try_from(placement.scale.snap_edge(i64::from(b.width)).ok()?).ok()?,
-                        u32::try_from(placement.scale.snap_edge(i64::from(b.height)).ok()?).ok()?,
+                        placement.bounds.x() + local.x(),
+                        placement.bounds.y() + local.y(),
+                        local.width(),
+                        local.height(),
                     )
                     .ok()?,
                 ))

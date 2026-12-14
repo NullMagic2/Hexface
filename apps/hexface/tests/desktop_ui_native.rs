@@ -21,8 +21,13 @@ fn read(path: &Path) -> Option<Value> {
 }
 fn spawn(f: &Fixture, role: &str, path: &Path) -> Process {
     let log = std::fs::File::create(path.with_extension("log")).unwrap();
+    let mut command = f.application(role);
+    if role == "--applications" {
+        // The normal finder service stays alive after the window closes.
+        command.arg("--disable-server");
+    }
     Process(
-        f.application(role)
+        command
             .args(["--duration", "180", "--status-file"])
             .arg(path)
             .stdout(Stdio::null())
@@ -178,7 +183,7 @@ fn all_fifteen_dialog_roles_follow_one_policy_at_five_densities_with_reachable_f
                 "Escape",
             ],
         );
-        f.until("dialog escape releases its process", |_| {
+        f.until(&format!("{role} escape releases its process"), |_| {
             app.0.try_wait().unwrap().is_some()
         });
     }
@@ -822,7 +827,7 @@ fn fresh_bottom_panel_has_readable_scaled_menus_and_preserves_saved_panel_choice
     for (n, d) in SCALES.into_iter().take(5) {
         policy(&f, &native, n, d);
         let factor = ScaleFactor::new(n, d).unwrap();
-        let thickness = factor.snap_edge(48).unwrap();
+        let thickness = factor.snap_edge(56).unwrap();
         f.until(
             "bottom panel preserves logical size at current density",
             |f| {
@@ -832,8 +837,20 @@ fn fresh_bottom_panel_has_readable_scaled_menus_and_preserves_saved_panel_choice
                 let c = &v["components"][0];
                 if !scale(&c["panel"], n, d)
                     || c["layout"]["edge"] != "bottom"
-                    || c["layout"]["icon_size"] != 24
+                    || c["layout"]["icon_size"] != 32
                 {
+                    return false;
+                }
+                // The final section contains Hide and the panel drag handle.
+                // The panel window can have the right size while clipping both.
+                let Some(edge) = c["sections"].as_array().and_then(|s| s.last()) else {
+                    return false;
+                };
+                let right =
+                    edge[0].as_i64().unwrap_or_default() + edge[2].as_i64().unwrap_or_default();
+                // Widget allocations cover the final partial logical pixel.
+                let logical_width = (1280 * d).div_ceil(n);
+                if right <= 1 || right > i64::from(logical_width) {
                     return false;
                 }
                 let Some(id) = c["panel"]["id"].as_u64() else {
@@ -897,9 +914,21 @@ fn fresh_bottom_panel_has_readable_scaled_menus_and_preserves_saved_panel_choice
             }
             false
         });
+        let popup = popup.unwrap();
+        let peer = f.x.peer_window(popup).unwrap();
+        let panel_top = 800 - thickness;
+        // Compare actual X11 pixels, including when the menu must scroll to fit.
+        // A logical workarea used directly here leaves a gap below the menu.
+        f.until(&format!("Start menu touches the panel at {n}/{d}"), |f| {
+            let g = f.x.query_window_geometry(peer).unwrap().geometry;
+            let origin =
+                f.x.translate_window_coordinates(peer, f.root(), 0, 0)
+                    .unwrap();
+            origin.y >= 0 && i64::from(origin.y) + i64::from(g.height) == panel_top
+        });
         std::thread::sleep(Duration::from_millis(300));
         assert!(
-            menu_text_pixels(&f, popup.unwrap(), factor) > 100,
+            menu_text_pixels(&f, popup, factor) > 100,
             "menu captions not visible at {n}/{d}"
         );
         f.server.tool_ok("xdotool", &["key", "Escape"]);
@@ -907,6 +936,29 @@ fn fresh_bottom_panel_has_readable_scaled_menus_and_preserves_saved_panel_choice
             read(&panel_status).is_some_and(|v| v["components"][0]["applications"]["open"] == false)
         });
     }
+    // With a non-default scale policy, a double-click on Computer still
+    // launches one file manager using the desktop's config.
+    f.server.tool_ok(
+        "xdotool",
+        &[
+            "mousemove",
+            "108",
+            "148",
+            "click",
+            "--repeat",
+            "2",
+            "--delay",
+            "95",
+            "1",
+        ],
+    );
+    f.until("Computer opens at 200%", |f| {
+        visible(f, "Hexface Thunar").is_some()
+    });
+    f.server.tool_ok("xdotool", &["key", "alt+F4"]);
+    f.until("a single close dismisses Thunar", |f| {
+        visible(f, "Hexface Thunar").is_none()
+    });
     // Explicit user choices remain independent of defaults for newly created panel records.
     let path = PanelItems::path_for(&config);
     let mut items = PanelItems::load(&path).unwrap();

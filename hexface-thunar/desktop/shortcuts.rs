@@ -22,8 +22,17 @@ impl Shortcut {
     }
 
     pub fn open(self) -> io::Result<()> {
+        self.open_with_scale_config(None)
+    }
+
+    pub(crate) fn open_with_scale_config(self, config: Option<&std::path::Path>) -> io::Result<()> {
         let host = std::env::current_exe()?.with_file_name("hextk-desktop-session");
         let mut command = Command::new(host);
+        // The desktop can be started with --config independently of XDG defaults.
+        // Both the file and Trash entry points inspect that same display policy.
+        if let Some(path) = config {
+            command.env("HEXTK_DESKTOP_SCALE_CONFIG", path);
+        }
         match self {
             Self::Settings => {
                 command.arg("--settings-manager");
@@ -68,10 +77,10 @@ impl Shortcut {
         let mut child = command.spawn()?;
         std::thread::Builder::new()
             .name("desktop-shortcut".into())
-            .spawn(move || {
-                if let Err(e) = child.wait() {
-                    eprintln!("Hexface shortcut: {e}");
-                }
+            .spawn(move || match child.wait() {
+                Ok(status) if status.success() => (),
+                Ok(status) => eprintln!("Hexface {self:?} shortcut exited with {status}"),
+                Err(e) => eprintln!("Hexface {self:?} shortcut: {e}"),
             })?;
         Ok(())
     }

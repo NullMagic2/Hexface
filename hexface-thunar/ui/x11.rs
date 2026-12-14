@@ -586,6 +586,14 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
         window.widget().destroy();
         return Err(err.into());
     }
+    // Follow later density and panel reservation changes as well as the
+    // initial fit. Keep the browser's requested size when room returns.
+    crate::desktop_ui::follow(
+        &app.session_application.main_loop(),
+        &window,
+        &app.display,
+        &app.runtime.context(),
+    )?;
     let cb = window
         .widget()
         .get_clipboard(SelectionTarget::new("CLIPBOARD")?)

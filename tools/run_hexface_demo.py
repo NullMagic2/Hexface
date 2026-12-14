@@ -159,6 +159,7 @@ def main():
                 display = ":" + number
                 env = {"PATH": "/usr/bin:/bin", "HOME": str(root), "DISPLAY": display,
                        "HEXFACE_VERANO": args.verano,
+                       "HEXTK_DESKTOP_SCALE_CONFIG": str(root / "scales.json"),
                        "XDG_CONFIG_HOME": str(root / "config"), "XDG_CONFIG_DIRS": str(root / "system-config"),
                        "XDG_DATA_HOME": str(root / "data"), "XDG_CACHE_HOME": str(root / "cache"),
                        "XDG_STATE_HOME": str(root / "state"), "XDG_RUNTIME_DIR": str(root / "runtime"),

@@ -6,7 +6,7 @@
 
 use super::*;
 use hex_toolkit::panel_navigation::verano::StartState;
-const START_SIZE: u32 = 36;
+const START_SIZE: i32 = 36;
 use hex_toolkit::desktop_panel::PanelItems;
 use hex_toolkit::gdk_drag::{GdkDragAction, GdkDragActions, drag_finish};
 use hex_toolkit::panel_applications::*;
@@ -23,7 +23,7 @@ const URI_TARGET: u32 = 1;
 
 pub(super) struct ApplicationsView {
     button: MenuButton,
-    start: Option<(Image, StartState)>,
+    start: Option<(Image, StartState, u32)>,
     checked: Option<Instant>,
     settings: ApplicationsSettings,
     revision: Option<u64>,
@@ -97,8 +97,9 @@ impl OutputSurfaces {
             .get(&self.panel_key)
             .map(|p| p.applications.clone())
             .unwrap_or_default();
+        let start_size = self.panel_icon_size(START_SIZE);
         let view = &mut self.applications_view;
-        if let Some((image, previous)) = &mut view.start {
+        if let Some((image, previous, previous_size)) = &mut view.start {
             use hex_toolkit::widget::WidgetStateFlags;
             let flags = view.button.widget().get_state_flags();
             let hovering = if let (Some(panel), Some(placement), Some((px, py, _))) =
@@ -129,12 +130,13 @@ impl OutputSurfaces {
             } else {
                 StartState::Idle
             };
-            if state != *previous {
+            if state != *previous || *previous_size != start_size {
                 image.set_from_surface(
-                    artwork::symbol(Symbol::Start(state), START_SIZE)?,
+                    artwork::symbol(Symbol::Start(state), start_size)?,
                     hex_toolkit::color::RgbProfile::Srgb,
                 )?;
                 *previous = state;
+                *previous_size = start_size;
             }
         }
         if view.checked.is_some_and(|t| t.elapsed() < RESCAN_INTERVAL) && view.settings == settings
@@ -166,8 +168,8 @@ impl OutputSurfaces {
                 &content,
                 OwnedWidget::new(
                     if settings.button_icon == "applications-other" && settings.title == "Start" {
-                        let image = mark(Symbol::Start(StartState::Idle), START_SIZE)?;
-                        view.start = Some((image.clone(), StartState::Idle));
+                        let image = mark(Symbol::Start(StartState::Idle), start_size)?;
+                        view.start = Some((image.clone(), StartState::Idle, start_size));
                         image
                     } else {
                         app.application_image(&settings.button_icon)?
@@ -256,9 +258,8 @@ impl OutputSurfaces {
             applications.hash(&mut revision);
             entries.push((binding.clone(), settings, ids, applications));
         }
-        app.panel_layout_for(&self.panel_key)
-            .effective_icon_size(app.panel_height_for(&self.panel_key))
-            .hash(&mut revision);
+        let icon_size = self.panel_icon_size(32);
+        icon_size.hash(&mut revision);
         let revision = revision.finish();
         if self.applications_view.launcher_revision == Some(revision) {
             return Ok(());
@@ -283,17 +284,14 @@ impl OutputSurfaces {
             button.widget().set_sensitive(entry.is_some())?;
             if let Some(icon) = entry.and_then(|a| a.icon.as_deref()) {
                 let image = match binding.desktop_id.as_str() {
-                    "thunar.desktop" | "org.gnome.Nautilus.desktop" => mark(Symbol::Folder, 32)?,
+                    "thunar.desktop" | "org.gnome.Nautilus.desktop" => mark(Symbol::Folder, icon_size)?,
                     "xfce4-terminal.desktop" | "debian-xterm.desktop" => {
-                        mark(Symbol::Terminal, 32)?
+                        mark(Symbol::Terminal, icon_size)?
                     }
-                    "xfce4-web-browser.desktop" => mark(Symbol::Browser, 32)?,
+                    "xfce4-web-browser.desktop" => mark(Symbol::Browser, icon_size)?,
                     _ => app.application_image(icon)?,
                 };
-                image.set_pixel_size(
-                    app.panel_layout_for(&self.panel_key)
-                        .effective_icon_size(app.panel_height_for(&self.panel_key)),
-                )?;
+                image.set_pixel_size(icon_size as i32)?;
                 button.set_image(Some(&image))?;
                 button.set_always_show_image(true)?;
             }

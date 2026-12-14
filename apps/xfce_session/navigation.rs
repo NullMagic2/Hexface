@@ -17,7 +17,7 @@ use std::time::Instant;
 
 const MAX_THUMBNAILS: usize = 64;
 const CELL_MIN_HEIGHT: i32 = 8;
-const CELL_CHROME: i32 = 20;
+const MINIATURE_HEIGHT: i32 = 36;
 const MINIATURE_ASPECT_NUMERATOR: i32 = 16;
 const MINIATURE_ASPECT_DENOMINATOR: i32 = 9;
 const CELL_MIN_WIDTH: i32 = 18;
@@ -52,7 +52,7 @@ struct PagerMiniature {
 
 #[derive(Default)]
 pub(super) struct NavigationView {
-    strip: Option<Grid>,
+    strip: Option<WidgetBox>,
     compact: Rc<Cell<bool>>,
     names: Vec<String>,
     settings: NavigationSettings,
@@ -70,6 +70,7 @@ pub(super) struct NavigationView {
     started: Option<Instant>,
     show_button: Option<Button>,
     show_active: bool,
+    show_size: u32,
     xdnd: Rc<RefCell<Option<hex_toolkit::gdk_drag::WeakGdkDropContext>>>,
     xdnd_seen: Rc<Cell<bool>>,
 }
@@ -413,9 +414,12 @@ impl OutputSurfaces {
         let row_size = self.panel_height.saturating_mul(span as i32);
         let count = (snapshot.workspace_names.len() as u32).max(1);
         let rows = settings.rows.clamp(1, count);
-        let height = (row_size / rows as i32 - CELL_CHROME).max(CELL_MIN_HEIGHT);
+        let cell_height = row_size / rows as i32;
+        let height = ((cell_height * MINIATURE_HEIGHT + PANEL_HEIGHT / 2) / PANEL_HEIGHT)
+            .max(CELL_MIN_HEIGHT);
         let mut width = (height * MINIATURE_ASPECT_NUMERATOR / MINIATURE_ASPECT_DENOMINATOR)
             .clamp(CELL_MIN_WIDTH, CELL_MAX_WIDTH);
+        let show_size = self.panel_icon_size(25);
         let view = &mut self.navigation;
         // Measure the rest of the panel independently of the previous preview
         // size so the strip can grow again when the output or scale changes.
@@ -458,11 +462,15 @@ impl OutputSurfaces {
                 settings.rows,
                 horizontal,
             );
-            let grid = Grid::new();
-            grid.set_row_homogeneous(true);
-            grid.set_column_homogeneous(true);
-            grid.set_row_spacing(CELL_SPACING as u32)?;
-            grid.set_column_spacing(CELL_SPACING as u32)?;
+            // Share one drawing surface across the strip. Separate native
+            // windows for adjacent cells can lose their images on resize.
+            let (across, along) = if horizontal {
+                (BoxOrientation::Vertical, BoxOrientation::Horizontal)
+            } else {
+                (BoxOrientation::Horizontal, BoxOrientation::Vertical)
+            };
+            let strip = WidgetBox::new(across, CELL_SPACING as i16);
+            let mut lines = Vec::new();
             for cell in &view.cells {
                 let name = &snapshot.workspace_names[cell.workspace as usize];
                 let text = if settings.numbering {
@@ -523,15 +531,19 @@ impl OutputSurfaces {
                         dimensions,
                     });
                 }
-                grid.attach_object(
-                    OwnedWidget::new(button.clone()),
-                    GridAttachment::new(cell.column as i32, cell.row as i32, 1, 1)?,
-                )?;
+                let line = if horizontal { cell.row } else { cell.column } as usize;
+                if line == lines.len() {
+                    let row = WidgetBox::new(along, CELL_SPACING as i16);
+                    // Share excess thickness equally and center each row.
+                    strip.pack_start(OwnedWidget::new(row.clone()), true, false, 0)?;
+                    lines.push(row);
+                }
+                add(&lines[line], OwnedWidget::new(button.clone()), false)?;
                 view.buttons.push(button);
             }
-            grid.widget().show_all()?;
-            add(&self.workspace_box, OwnedWidget::new(grid.clone()), false)?;
-            view.strip = Some(grid);
+            strip.widget().show_all()?;
+            add(&self.workspace_box, OwnedWidget::new(strip.clone()), false)?;
+            view.strip = Some(strip);
             add(
                 &self.workspace_box,
                 OwnedWidget::new(divider(horizontal)?),
@@ -591,15 +603,16 @@ impl OutputSurfaces {
         } else {
             style.remove_class("hextk-task-active");
         }
-        if view.show_active != snapshot.showing_desktop {
+        if view.show_active != snapshot.showing_desktop || view.show_size != show_size {
             let icon = if snapshot.showing_desktop {
                 Symbol::Restore
             } else {
                 Symbol::Desktop
             };
-            button.set_child(Some(&OwnedWidget::new(mark(icon, 23)?)))?;
+            button.set_child(Some(&OwnedWidget::new(mark(icon, show_size)?)))?;
             button.widget().show_all()?;
             view.show_active = snapshot.showing_desktop;
+            view.show_size = show_size;
         }
         let tooltip = if snapshot.showing_desktop {
             "Restore hidden windows · right-click toggles miniatures · middle-click shades this workspace"

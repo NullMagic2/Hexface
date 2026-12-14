@@ -488,9 +488,8 @@ impl OutputSurfaces {
 }
 fn tray_edge(app: &App, home: &str, s: &TraySettings) -> u32 {
     if s.icon_size == 0 {
-        app.panel_layout_for(home)
-            .effective_icon_size(app.panel_height_for(home))
-            .clamp(8, 128) as u32
+        panel_symbol_size(&app.panel_layout_for(home), app.panel_height_for(home), DEFAULT_ICON_SIZE)
+            .clamp(8, 128)
     } else {
         s.icon_size
     }

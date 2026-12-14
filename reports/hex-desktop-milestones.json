@@ -37,19 +37,19 @@
   "evidence": {
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "e9b2278642f31bd232cc64df19b4ec2889085d43654e32b16447d4a35c933c87",
+      "sha256": "6ae3afc28bf7c8c5f2d78917d3c116522a00f7836e86754a90cce057b9d51719",
       "anchors": [
         {
           "text": "fn surface(",
-          "line": 1648
+          "line": 1740
         },
         {
           "text": "fn refresh_files(",
-          "line": 1210
+          "line": 1302
         },
         {
           "text": "pub(super) fn open_file(",
-          "line": 1468
+          "line": 1560
         }
       ]
     },

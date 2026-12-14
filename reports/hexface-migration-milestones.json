@@ -764,35 +764,35 @@
     },
     "hexface-wm/src/manager.rs": {
       "path": "hexface-wm/src/manager.rs",
-      "sha256": "63107db648678e0d752e65f788394ff1b6c69e64dd0a23c28afbd613fcdfed20",
+      "sha256": "c5c7111018ec5b0588a6760dc5c2f9013cb6469af45d8ad67b55fd8c8ab033fe",
       "anchors": [
         {
           "text": "pub fn run(",
-          "line": 123
+          "line": 125
         },
         {
           "text": "fn refresh(",
-          "line": 362
+          "line": 365
         },
         {
           "text": "fn focus(",
-          "line": 864
+          "line": 937
         },
         {
           "text": "fn button(",
-          "line": 1132
+          "line": 1205
         },
         {
           "text": "fn key(",
-          "line": 1216
+          "line": 1289
         },
         {
           "text": "fn finish(",
-          "line": 1113
+          "line": 1186
         },
         {
           "text": "Target::from_profile(",
-          "line": 408
+          "line": 411
         }
       ]
     },
@@ -962,25 +962,25 @@
     },
     "apps/xfce_session/application_panel.rs": {
       "path": "apps/xfce_session/application_panel.rs",
-      "sha256": "5ca58bd7fbd52e5ab3fd0a74408d659b3a2f6437fbddb88bcc532217755abf02",
+      "sha256": "f35a62428b1ada1b94fb9e6f27ba2b5bca111c5cb5c3acf343812ad12863ec0e",
       "anchors": [
         {
           "text": ".fit_bottom_menu(",
-          "line": 501
+          "line": 499
         }
       ]
     },
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "e9b2278642f31bd232cc64df19b4ec2889085d43654e32b16447d4a35c933c87",
+      "sha256": "6ae3afc28bf7c8c5f2d78917d3c116522a00f7836e86754a90cce057b9d51719",
       "anchors": [
         {
           "text": "hexface_display::placement::complete_rows(",
-          "line": 847
+          "line": 939
         },
         {
           "text": "let last_release",
-          "line": 514
+          "line": 589
         }
       ]
     },
@@ -1126,19 +1126,19 @@
     },
     "tools/check_hexface_shortcuts.py": {
       "path": "tools/check_hexface_shortcuts.py",
-      "sha256": "bce66a6b77a7ae38ae2352ed194165d724d228967f75c1270ecf48944827ed69",
+      "sha256": "8d37858c0bfdeabfa3283816ca5aba14d4c6ec18b16bbcc2a77c80bc9870e5ff",
       "anchors": [
         {
           "text": "def probe(",
-          "line": 44
+          "line": 138
         },
         {
           "text": "def probe(",
-          "line": 44
+          "line": 138
         },
         {
           "text": "def probe(",
-          "line": 44
+          "line": 138
         }
       ]
     },
@@ -2699,7 +2699,8 @@
     "Recorded checks": [
       "Xvfb verified fractional scaling. Layout checks covered 3835×2021 and 1280×800. ICC fixtures checked single conversion and straight alpha.",
       "Private Sway ran without X11. Checks covered mixed scales, reflected output pixels, clipboard, launch tokens and seat and output removal. Physical displays remain unverified.",
-      "Xvfb exercised four desktop shortcuts at five scales. Private Sway restored Documents and App Finder at the next login with SaveOnExit enabled.",
+      "Xvfb checked all three Verano wallpapers, four shortcuts and titlebar pointers across five scales. Xephyr kept taskbar icons visible from 980×720 to 3836×2038.",
+      "Live panel changes covered 42, 76 and 56 pixels with Thunar open. Private Sway restored Documents and App Finder with SaveOnExit enabled.",
       "X11 demo runs still log occasional frame and stale-window warnings. The session and window manager both exited normally.",
       "Physical login screens on Ubuntu, Mint and Debian, real media and interactive authorization remain unverified. The score excludes testing."
     ]
@@ -2784,6 +2785,6 @@
       "version": "0.5.1-1",
       "cargo_lock_sha256": "62b995c15b85fdf859a8bd6d83e129003c20edc8b67ce5d4a4dd5fb044a3b437"
     },
-    "bundle_receipt_sha256": "0e67c0a720da31bc3729ee0bf6665add48e57cf630bd4aa8d10650f1ab5b2815"
+    "bundle_receipt_sha256": "e6981a9acfdbadde2130d5bb625ab9103f7dd1a5cf5dd26769bfcf00ddc68aae"
   }
 }

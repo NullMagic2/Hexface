@@ -157,25 +157,74 @@ fn shortcut_outline() -> Result<Arc<ImagePixels>> {
     )))
 }
 
+// The shortcut grid uses native child windows. Reuse the desktop pixels
+// in each transparent button's local coordinates, without copying the raster.
+fn shortcut_background(button: &Button, desktop: &WidgetBox, wallpaper: &Image) -> Result<()> {
+    let root = desktop.widget().downgrade();
+    let source = wallpaper.clone();
+    let layer = Image::new();
+    layer.widget().show()?;
+    button.widget().connect_draw(move |draw| {
+        let paint = || -> Result<()> {
+            let Some(root) = root.upgrade() else { return Ok(()) };
+            let Some(pixels) = source.pixels() else {
+                if layer.pixels().is_some() {
+                    layer.clear()?;
+                }
+                return Ok(());
+            };
+            let Some((x, y)) = draw.widget.translate_coordinates(&root, 0, 0)? else {
+                return Ok(());
+            };
+            if layer.pixels().is_none_or(|old| !Arc::ptr_eq(&old, &pixels)) {
+                layer.set_from_pixels(Some(pixels))?;
+            }
+            let local = draw.widget.allocation();
+            let mut area = source.widget().allocation();
+            area.x = local.x - x;
+            area.y = local.y - y;
+            if layer.widget().allocation() != area {
+                layer.widget().size_allocate(area)?;
+            }
+            layer.widget().draw(&draw.context)?;
+            Ok(())
+        };
+        if let Err(error) = paint() {
+            eprintln!("Desktop shortcut background: {error}");
+        }
+        false
+    })?;
+    Ok(())
+}
+
 // The installed HexTk label painter omits CSS text shadows. Keep the
 // offset in logical pixels so both glyph layers follow the output scale.
-fn desktop_caption(_app: &Rc<App>, title: &str) -> Result<Grid> {
-    let caption = Grid::new();
-    for shadow in [true, false] {
-        let label = Label::new(title);
-        let widget = label.widget();
-        let style = widget.get_style_context()?;
-        style.add_class("desktop-caption")?;
-        if shadow {
-            style.add_class("desktop-caption-shadow")?;
-            widget.set_margin_top(1)?;
-            widget.set_margin_left(1)?;
-        } else {
-            widget.set_margin_bottom(1)?;
-            widget.set_margin_right(1)?;
+fn desktop_caption(title: &str) -> Result<Label> {
+    let caption = Label::new(title);
+    caption.widget().get_style_context()?.add_class("desktop-caption")?;
+    let shadow = Label::new(title);
+    shadow.widget().get_style_context()?.add_provider(Arc::new(
+        hex_toolkit::css::CssStylesheet::parse(
+            "label { color: rgba(12,14,36,0.85); font-weight: bold; font-size: 13px; background-color: transparent; }",
+            STYLE_PRIORITY,
+        )?,
+    ));
+    shadow.widget().show()?;
+    let offset = shadow.widget().clone();
+    caption.widget().connect_size_allocate(move |bounds| {
+        let mut shifted = *bounds;
+        shifted.x += 1;
+        shifted.y += 1;
+        if let Err(error) = offset.size_allocate(shifted) {
+            eprintln!("Desktop shadow allocation: {error}");
         }
-        caption.attach_object(OwnedWidget::new(label), GridAttachment::new(0, 0, 1, 1)?)?;
-    }
+    })?;
+    caption.widget().connect_draw(move |draw| {
+        if let Err(error) = shadow.widget().draw(&draw.context) {
+            eprintln!("Desktop shadow draw: {error}");
+        }
+        false
+    })?;
     Ok(caption)
 }
 
@@ -269,7 +318,24 @@ pub(super) struct OutputSurfaces {
     file_names: Vec<PathBuf>,
 }
 
+// Sizes are logical. HexTk applies the output scale once. Keep explicit
+// icon preferences while allowing automatic icons to follow the row height.
+fn panel_symbol_size(layout: &PanelLayout, row: i32, normal: i32) -> u32 {
+    let size = if layout.icon_size == 0 {
+        (normal * row + PANEL_HEIGHT / 2) / PANEL_HEIGHT
+    } else {
+        layout.effective_icon_size(row) * normal / DEFAULT_ICON_SIZE
+    };
+    size.clamp(1, (row - 10).max(1)) as u32
+}
+
 impl OutputSurfaces {
+    fn panel_icon_size(&self, normal: i32) -> u32 {
+        self.layout.as_ref().map_or(normal as u32, |layout| {
+            panel_symbol_size(layout, self.panel_height, normal)
+        })
+    }
+
     pub(super) fn redraw_color(&self) -> Result<()> {
         for window in self
             .panel
@@ -444,17 +510,25 @@ impl OutputSurfaces {
         };
         let desktop_root = WidgetBox::new(BoxOrientation::Vertical, 0);
         let wallpaper = Image::new();
-        let layers = Grid::new();
-        layers.attach_object(
-            OwnedWidget::new(wallpaper.clone()),
-            GridAttachment::new(0, 0, 1, 1)?,
-        )?;
+        // Grid overlays own sibling X11 windows. A full-screen icon window
+        // obscures the wallpaper underneath it, even with transparent CSS.
+        // Paint the image in the desktop's own draw pass before its children.
+        let background = wallpaper.widget();
+        background.show()?;
+        let allocation = background.clone();
+        desktop_root.widget().connect_size_allocate(move |bounds| {
+            if let Err(error) = allocation.size_allocate(*bounds) {
+                eprintln!("Desktop wallpaper allocation: {error}");
+            }
+        })?;
+        desktop_root.widget().connect_draw(move |draw| {
+            if let Err(error) = background.draw(&draw.context) {
+                eprintln!("Desktop wallpaper draw: {error}");
+            }
+            false
+        })?;
         let icons = column();
-        layers.attach_object(
-            OwnedWidget::new(icons.clone()),
-            GridAttachment::new(0, 0, 1, 1)?,
-        )?;
-        add(&desktop_root, OwnedWidget::new(layers), true)?;
+        add(&desktop_root, OwnedWidget::new(icons.clone()), true)?;
         desktop_root
             .widget()
             .get_style_context()?
@@ -501,12 +575,13 @@ impl OutputSurfaces {
                     Rc::new(app.runtime.window_environment().icon_theme()),
                 )?;
                 icon.set_pixel_size(48)?;
+                shortcut_background(&button, &desktop_root, &wallpaper)?;
                 shortcut_feedback(&button, &icon, icon_name)?;
                 let content = WidgetBox::new(BoxOrientation::Vertical, 3);
                 add(&content, OwnedWidget::new(icon), false)?;
                 add(
                     &content,
-                    OwnedWidget::new(desktop_caption(app, title)?),
+                    OwnedWidget::new(desktop_caption(title)?),
                     false,
                 )?;
                 button.set_child(Some(&OwnedWidget::new(content)))?;
@@ -547,13 +622,22 @@ impl OutputSurfaces {
                         }
                     }
                 })?;
-                let frame = Grid::new();
+                // Keep the focus outline and the shortcut in the same paint pass.
                 let outline = Image::new();
-                outlines.insert(widget.get_name(), outline.clone());
-                frame.attach_object(OwnedWidget::new(outline), GridAttachment::new(0, 0, 1, 1)?)?;
-                frame.attach_object(OwnedWidget::new(button), GridAttachment::new(0, 0, 1, 1)?)?;
+                outline.widget().show()?;
+                outlines.insert(widget.get_name(), (outline.clone(), button.downgrade()));
+                widget.connect_draw(move |draw| {
+                    if outline.pixels().is_some() {
+                        let area = draw.widget.allocation();
+                        if outline.widget().allocation() != area {
+                            let _ = outline.widget().size_allocate(area);
+                        }
+                        let _ = outline.widget().draw(&draw.context);
+                    }
+                    false
+                })?;
                 shortcuts.push(places.attach_object(
-                    OwnedWidget::new(frame),
+                    OwnedWidget::new(button),
                     GridAttachment::new(0, shortcuts.len() as i32, 1, 1)?,
                 )?);
             }
@@ -580,7 +664,7 @@ impl OutputSurfaces {
             // real transition, even when the user chooses Computer first.
             window.set_focus(None)?;
             let pixels = shortcut_outline()?;
-            let last = RefCell::new(None::<Image>);
+            let last = RefCell::new(None::<Rc<str>>);
             window.connect_set_focus(true, move |request| {
                 // A click on the wallpaper or a newly opened window leaves
                 // the dotted keyboard position in place.
@@ -588,12 +672,18 @@ impl OutputSurfaces {
                     return;
                 };
                 let name = target.widget_state().get_name();
-                if let Some(previous) = last.borrow_mut().take() {
-                    let _ = previous.clear();
+                if let Some(previous) = last.borrow_mut().take()
+                    && let Some((image, button)) = outlines.get(&previous)
+                {
+                    let _ = image.clear();
+                    if let Some(button) = button.upgrade() {
+                        let _ = button.widget().queue_draw();
+                    }
                 }
-                if let Some(image) = outlines.get(&name) {
+                if let Some((image, _)) = outlines.get(&name) {
                     let _ = image.set_from_pixels(Some(pixels.clone()));
-                    last.replace(Some(image.clone()));
+                    let _ = target.widget_state().queue_draw();
+                    last.replace(Some(name));
                 }
             });
             let menu = keyboard_menu;
@@ -754,9 +844,9 @@ impl OutputSurfaces {
             )?;
             let binding_changed = self.resource_epoch.bind(binding)?;
             if binding_changed {
-                self.applications_view.invalidate_launchers();
-                self.tasks = None;
-                self.plugin_views.clear();
+                // Physical bounds can change on every configure event. Let
+                // HexTk reallocate the live controls and scale their images.
+                self.panel_grid.widget().queue_resize()?;
                 panel.widget().queue_draw()?;
             }
             if self.placement.as_ref() != Some(placement) || changed || binding_changed {
@@ -788,7 +878,7 @@ impl OutputSurfaces {
                 .preferences
                 .borrow()
                 .as_ref()
-                .is_some_and(|p| p.desktop_color == "#253b53")
+                .is_some_and(|p| p.desktop_color.eq_ignore_ascii_case("#253b53"))
                 && u64::from(size.0) * u64::from(size.1) <= 16_777_216;
             if waves && self.wallpaper_size != Some(size) {
                 let pixels = artwork::landscape(
@@ -798,8 +888,10 @@ impl OutputSurfaces {
                 self.wallpaper
                     .set_from_surface(pixels, hex_toolkit::color::RgbProfile::Srgb)?;
                 self.wallpaper_size = Some(size);
+                desktop.widget().queue_draw()?;
             } else if !waves && self.wallpaper_size.take().is_some() {
                 self.wallpaper.clear()?;
+                desktop.widget().queue_draw()?;
             }
             let native = desktop.widget().get_window().ok_or("desktop disappeared")?;
             let binding = hex_toolkit::density_resources::RasterTarget::new(

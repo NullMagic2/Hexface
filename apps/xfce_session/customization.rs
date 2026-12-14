@@ -205,6 +205,9 @@ impl ItembarView {
             }
         }
         self.grip = Some(sections[7].0.clone());
+        // Detaching directly through OwnedWidget bypasses Grid's layout
+        // records. Keep replacements alive until their cells are removed.
+        let mut retired = Vec::new();
         let fresh_launchers = launcher_box.snapshot().children;
         if !fresh_launchers.is_empty() {
             for key in self
@@ -215,8 +218,7 @@ impl ItembarView {
                 .collect::<Vec<_>>()
             {
                 if let Some(old) = self.objects.remove(&key) {
-                    old.remove_from_parent()?;
-                    old.widget_state().destroy();
+                    retired.push(old);
                 }
             }
             for child in fresh_launchers {
@@ -249,8 +251,7 @@ impl ItembarView {
                 let widget = child.object.widget_state();
                 if let Some(old) = self.objects.insert(PanelItemId::Plugin(id), child.object) {
                     if !same_widget(&old.widget_state(), &widget) {
-                        old.remove_from_parent()?;
-                        old.widget_state().destroy();
+                        retired.push(old);
                     }
                 }
                 changed = true;
@@ -274,8 +275,7 @@ impl ItembarView {
             .collect::<Vec<_>>()
         {
             if let Some(old) = self.objects.remove(&key) {
-                old.remove_from_parent()?;
-                old.widget_state().destroy();
+                retired.push(old);
                 changed = true;
             }
         }
@@ -288,6 +288,9 @@ impl ItembarView {
         if changed || rendered != self.rendered {
             for id in grid.child_ids() {
                 grid.remove(id)?;
+            }
+            for old in retired {
+                old.widget_state().destroy();
             }
             for object in self.objects.values() {
                 object.remove_from_parent()?;

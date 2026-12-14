@@ -1143,7 +1143,8 @@ impl App {
             for (key, panel) in &mut items.panels {
                 if !existing.contains(key) {
                     panel.layout.edge = hex_toolkit::desktop_panel::layout::PanelEdge::Bottom;
-                    panel.layout.icon_size = DEFAULT_ICON_SIZE as u32;
+                    // Zero selects automatic sizing as the panel height changes.
+                    panel.layout.icon_size = 0;
                     if fresh && panel.launchers.is_empty() {
                         for choices in [
                             &[

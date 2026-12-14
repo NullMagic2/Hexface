@@ -107,7 +107,7 @@ impl TaskView {
 }
 
 impl App {
-    fn window_icon(&self, group: &TaskGroup) -> Result<Image> {
+    fn window_icon(&self, group: &TaskGroup, size: u32) -> Result<Image> {
         let class = group
             .application
             .as_deref()
@@ -116,7 +116,7 @@ impl App {
         let theme = self.runtime.window_environment().icon_theme();
         if !class.is_empty() && !class.contains('/') && theme.has_icon(&class) {
             let image = self.application_image(&class)?;
-            image.set_pixel_size(32)?;
+            image.set_pixel_size(size as i32)?;
             return Ok(image);
         }
         let symbol = match class.as_str() {
@@ -127,7 +127,7 @@ impl App {
             "firefox" | "chromium" | "google-chrome" => Symbol::Browser,
             _ => Symbol::Tasks,
         };
-        mark(symbol, 32)
+        mark(symbol, size)
     }
 
     pub(super) fn observe_task_metadata(
@@ -607,6 +607,7 @@ impl OutputSurfaces {
             return Ok(());
         }
         if rebuild {
+            let icon_size = self.panel_icon_size(32);
             self.menus.clear();
             clear(&self.task_box)?;
             self.task_buttons.clear();
@@ -650,7 +651,7 @@ impl OutputSurfaces {
                         .widget()
                         .set_name(Some(&format!("task-group-{}", group.windows[0])))?;
                     button.set_popup(Some(&menu))?;
-                    button.set_child(Some(&OwnedWidget::new(app.window_icon(group)?)))?;
+                    button.set_child(Some(&OwnedWidget::new(app.window_icon(group, icon_size)?)))?;
                     button.widget().show_all()?;
                     connect_task_target(
                         app,
@@ -668,7 +669,7 @@ impl OutputSurfaces {
                     let id = group.windows[0];
                     let button = Button::new("");
                     button.widget().set_name(Some(&format!("task-{id}")))?;
-                    button.set_child(Some(&OwnedWidget::new(app.window_icon(group)?)))?;
+                    button.set_child(Some(&OwnedWidget::new(app.window_icon(group, icon_size)?)))?;
                     button.widget().show_all()?;
                     connect_task_target(
                         app,

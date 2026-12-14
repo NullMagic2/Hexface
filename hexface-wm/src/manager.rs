@@ -55,6 +55,7 @@ impl Output {
 #[derive(Clone, Copy)]
 struct Client {
     frame: Window,
+    cursor: Cursor,
     bounds: Rect,
     normal: Option<Restore>,
     layout: Option<Layout>,
@@ -76,6 +77,7 @@ struct Manager {
     fonts: hextk::font_chooser::FontMap,
     conn: RustConnection,
     displays: Option<X11Connection>,
+    frame_cursors: HashMap<u32, Cursor>,
     a: Atoms,
     root: Window,
     gc: Gcontext,
@@ -252,6 +254,7 @@ pub fn run_with_services<T>(
         a,
         gc,
         displays,
+        frame_cursors: HashMap::new(),
         clients: HashMap::new(),
         order: Vec::new(),
         outputs: Vec::new(),
@@ -614,6 +617,7 @@ impl Manager {
             id,
             Client {
                 frame,
+                cursor: NONE,
                 bounds,
                 layout: None,
                 normal: None,
@@ -687,13 +691,82 @@ impl Manager {
         };
         self.card(id, self.a._HEXTK_WM_SNAP_STATE, &state.words())
     }
+    // The root of a nested X server normally has the X-shaped cursor.
+    // Own one arrow per physical size for the lifetime of the WM connections.
+    fn frame_cursor(&mut self, scale: ScaleFactor) -> Result<Cursor> {
+        use hextk::gdk_desktop::{GdkCursorThemeSearch, GdkCursorThemeSource};
+        use hextk::x11::{MAX_X11_CURSOR_EDGE, X11CursorImage};
+        let logical = std::env::var("XCURSOR_SIZE")
+            .ok()
+            .and_then(|s| s.parse::<u16>().ok())
+            .filter(|n| *n > 0)
+            .unwrap_or(24);
+        let size = scale
+            .snap_edge(i64::from(logical))?
+            .clamp(1, i64::from(MAX_X11_CURSOR_EDGE)) as u32;
+        if let Some(&cursor) = self.frame_cursors.get(&size) {
+            return Ok(cursor);
+        }
+        let themed = self.displays.as_mut().and_then(|display| {
+            let search = GdkCursorThemeSearch::from_environment().ok()?;
+            let lookup = search.lookup_physical("left_ptr", size, scale).ok()?;
+            let GdkCursorThemeSource::File { file, .. } = lookup.source else {
+                return None;
+            };
+            let file = file.resized_physical(size).ok()?;
+            let frame = file.frames.first()?;
+            let [width, height] = frame.surface.dimensions();
+            let [x, y] = frame.pixel_hotspot;
+            let image = X11CursorImage::new(
+                width.try_into().ok()?,
+                height.try_into().ok()?,
+                [x.try_into().ok()?, y.try_into().ok()?],
+                frame.surface.pixels(),
+            )
+            .ok()?;
+            display.create_native_cursor(image).ok().map(|c| c.id())
+        });
+        let cursor = if let Some(id) = themed {
+            id
+        } else {
+            // X11 cursorfont.h defines XC_left_ptr and its adjacent mask.
+            const LEFT_PTR: u16 = 68;
+            let font = self.conn.generate_id()?;
+            let id = self.conn.generate_id()?;
+            self.conn.open_font(font, b"cursor")?.check()?;
+            let request = self.conn.create_glyph_cursor(
+                id,
+                font,
+                font,
+                LEFT_PTR,
+                LEFT_PTR + 1,
+                0,
+                0,
+                0,
+                65535,
+                65535,
+                65535,
+            )?;
+            self.conn.close_font(font)?;
+            request.check()?;
+            id
+        };
+        self.frame_cursors.insert(size, cursor);
+        Ok(cursor)
+    }
     fn place(&mut self, id: Window, b: Rect) -> Result<()> {
-        let height = self
-            .output(center(b))
-            .height()
-            .min(b.height().saturating_sub(1));
+        let output = self.output(center(b));
+        let height = output.height().min(b.height().saturating_sub(1));
+        let cursor = self.frame_cursor(output.scale).unwrap_or(NONE);
         let c = self.clients.get_mut(&id).ok_or("client withdrawn")?;
         c.bounds = b;
+        if cursor != NONE && cursor != c.cursor {
+            self.conn.change_window_attributes(
+                c.frame,
+                &ChangeWindowAttributesAux::new().cursor(cursor),
+            )?;
+            c.cursor = cursor;
+        }
         self.conn.configure_window(c.frame, &configure(b))?;
         self.conn.configure_window(
             id,

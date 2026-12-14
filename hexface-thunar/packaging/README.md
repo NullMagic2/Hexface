@@ -1,67 +1,60 @@
-# Hexface Thunar 0.5.0
+# Hexface 0.5.0 preview 2
 
-This first preview installs the Rust file manager and a menu entry. It runs in
-an existing X11 or Wayland session. The package leaves your login session,
-desktop defaults and existing Thunar installation in place. The application
-mounts eligible removable drives by default. Review **File → Media settings**
-before attaching devices. Try file operations on disposable copies first.
+Choose an amd64 package from the [release page](https://github.com/NullMagic2/Hexface/releases/tag/hexface-v0.5.0-2).
+The desktop includes the file manager. The standalone package adds a menu
+entry to your current desktop and upgrades the first Thunar preview.
 
-## Install
+| Distribution | Desktop | Standalone file manager |
+| --- | --- | --- |
+| Ubuntu 24.04 | `hexface_0.5.0-2.ubuntu24.04_amd64.deb` | `hexface-thunar_0.5.0-2.ubuntu24.04_amd64.deb` |
+| Ubuntu 26.04 | `hexface_0.5.0-2.ubuntu26.04_amd64.deb` | `hexface-thunar_0.5.0-2.ubuntu26.04_amd64.deb` |
+| Linux Mint 22.x, Ubuntu edition | `hexface_0.5.0-2.mint22_amd64.deb` | `hexface-thunar_0.5.0-2.mint22_amd64.deb` |
+| Debian 13 | `hexface_0.5.0-2.debian13_amd64.deb` | `hexface-thunar_0.5.0-2.debian13_amd64.deb` |
 
-Choose one amd64 package from the
-[release page](https://github.com/NullMagic2/Hexface/releases/tag/hexface-thunar-v0.5.0).
-
-| System | Filename |
-| --- | --- |
-| Ubuntu 24.04 LTS | `hexface-thunar_0.5.0-1.ubuntu24.04_amd64.deb` |
-| Ubuntu 26.04 LTS | `hexface-thunar_0.5.0-1.ubuntu26.04_amd64.deb` |
-| Linux Mint 22.x, Ubuntu edition | `hexface-thunar_0.5.0-1.mint22_amd64.deb` |
-| Debian 13 | `hexface-thunar_0.5.0-1.debian13_amd64.deb` |
-
-Download the matching file and `SHA256SUMS`. From that directory, run
-the following commands, substituting your filename on the first line.
+Download the matching file and `SHA256SUMS`. Substitute your package name below.
 
 ```sh
-package=hexface-thunar_0.5.0-1.ubuntu24.04_amd64.deb
+package=hexface_0.5.0-2.ubuntu24.04_amd64.deb
 grep -F "  $package" SHA256SUMS | sha256sum --check - && sudo apt install "./$package"
-hexface-thunar "$HOME"
 ```
 
-The executable includes the Rust toolkit code. End users need no development
-SDK. Keep the recommended packages enabled for saved Xfconf preferences,
-network shares, device handling and system icons. Use `sudo apt remove
-hexface-thunar` to remove the application. Your settings stay in your profile.
+After installing the desktop, sign out and select **Hexface (X11)** or
+**Hexface (Wayland)** in a compatible login manager. The Wayland session
+uses Sway and Swaybar. APT recommends Sway with the desktop. The full
+Hexface panel and window manager run in X11. The launcher creates an
+installation under `$XDG_DATA_HOME/hexface/login` on first login, normally
+`~/.local/share/hexface/login`. No development SDK is needed to run either package.
+
+For standalone use, open **Hexface Thunar** or run `hexface-thunar "$HOME"`.
+Try file operations on disposable copies first. Eligible removable drives
+mount automatically by default. Review **File → Media settings** before
+connecting a drive. To uninstall, log into another desktop and run
+`sudo apt remove hexface` or `sudo apt remove hexface-thunar` as appropriate.
+Your personal settings and per-user installation remain in your profile.
 
 ## Build from source
 
-Use the source tag `hexface-thunar-v0.5.0` and a dedicated build system with
-the matching system-installed HexTk development package
-`0.5.0-1+hexface11.1`. The desktop host uses fixed layout, Xfconf and
-Wayland interfaces missing from `+streamlined2`. Keep existing workstations
-on their preferred SDK. The matching source archive includes the dependency
-sources and notices for rebuilding on an isolated build system.
+Use the tag `hexface-v0.5.0-2` and the system packages `libhextk-dev 0.5.1-3`
+and `libhextk-wayland-dev 0.5.1-1`. The release uses Rust 1.93.1. Install
+Python 3.11 or newer, GNU binutils, dpkg-dev, desktop-file-utils, a C toolchain
+and development libraries for XML, SQLite, OpenSSL, PAM, systemd, GLib, XCB
+and xkbcommon (including X11). Build on the target distribution. Ubuntu 26.04
+uses `libxml2.so.16`. The other three targets use `libxml2.so.2`.
 
-Use Rust 1.93.1, Python 3.11 or newer, GNU binutils, dpkg-dev,
-desktop-file-utils, a C toolchain and development libraries for XML,
-SQLite, OpenSSL, PAM, systemd, GLib, XCB and xkbcommon (including X11).
-Build in the target distribution. Ubuntu 26.04 uses `libxml2.so.16`.
-The other targets use `libxml2.so.2`. Run from the project root.
+From a fresh checkout, fetch the locked application dependencies once with
+`cargo fetch --locked` and `cargo fetch --locked --manifest-path hexface-wayland/Cargo.toml`.
+For offline builds, follow `BUILD.md` in the release source archive.
+Run these commands from the project root, substituting `ubuntu26.04`, `mint22`
+or `debian13` for `ubuntu24.04` as needed.
 
 ```sh
-cargo build --offline --locked --release -p hexface --bin hexface-thunar
-python3 hexface-thunar/packaging/build_deb.py ubuntu24.04
+./build.sh --wayland
+python3 -B hexface-thunar/packaging/build_deb.py ubuntu24.04 --desktop
+python3 -B hexface-thunar/packaging/build_deb.py ubuntu24.04
 ```
 
-Replace `ubuntu24.04` with `ubuntu26.04`, `mint22` or `debian13` when appropriate.
-The packaging tool checks library requirements, validates the desktop entry,
-runs the version and directory listing checks and writes to `target/packages`.
-Pass `--binary PATH` to package another local build. To check against an
-extracted target runtime, pass `--runtime DIRECTORY` containing the matching
-dynamic loader and all required libraries.
-
-The first preview uses stripped development builds linked with cached
-artifacts from the system SDK. Rebuilding in release mode changes the binary.
-Ubuntu 24.04 and Linux Mint 22 share the same runtime baseline. Debian 13
-accepts the same executable. The preview covers isolated GUI and library
-checks. Full installations, physical devices and interactive authorization
-remain outside that validation.
+Packages go to `target/packages`. Use `--bundle DIRECTORY` for a specific
+bundle generation. The packager checks library requirements, desktop entries,
+command dispatch, file manager version and a directory listing. To validate
+against extracted distribution libraries, pass `--runtime DIRECTORY` containing
+their dynamic loader and libraries.

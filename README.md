@@ -18,7 +18,7 @@ Hexface is a development project. Choose the full Linux/X11 session for Hexface 
 
 **Ocaso** pairs a sunset wallpaper with a blush and lavender taskbar. Two more summer palettes are available. Try **Brisa** for a turquoise coast or **Mango** for golden dunes. Each one includes a matching Start button and wallpaper miniatures.
 
-After building, run `python3 tools/run_hexface_demo.py --verano ocaso --duration 600`. Substitute `brisa` or `mango` to compare them. Add `--software` to use CPU rendering with Mesa Lavapipe. Headless demos use this path when Lavapipe is available. A regular session reads `HEXFACE_VERANO` at startup. Existing custom panel backgrounds and wallpaper settings take precedence.
+After building, run `python3 tools/run_hexface_demo.py --bundle --verano ocaso --duration 600`. Substitute `brisa` or `mango` to compare them. Add `--software` to use CPU rendering with Mesa Lavapipe. Headless demos use this path when Lavapipe is available. A regular session reads `HEXFACE_VERANO` at startup. Existing custom panel backgrounds and wallpaper settings take precedence.
 
 ## Using Task View
 
@@ -26,11 +26,14 @@ On X11, press **Super+Tab** or right-click a wallpaper miniature. Click a window
 
 Right-click the single-square Show Desktop button to hide or reveal the wallpaper miniatures. Hover over a running app to read its title. To hide the whole taskbar, click the chevron near the clock. Move the pointer to the screen edge to bring it back.
 
-## Try the file manager
+## Install the preview
 
-[Download Hexface Thunar for Ubuntu, Linux Mint or Debian](https://github.com/NullMagic2/Hexface/releases/tag/hexface-thunar-v0.5.0).
-The standalone package supports X11 and Wayland and leaves the system file manager in place.
-See [installation and source build instructions](hexface-thunar/packaging/README.md).
+[Download Hexface for Ubuntu, Linux Mint or Debian](https://github.com/NullMagic2/Hexface/releases).
+Choose the **hexface** package to add the X11 and Wayland login entries and the
+complete desktop, including Thunar. The Wayland session uses Sway. To run
+just the file manager in your existing desktop, choose **hexface-thunar**.
+Both packages leave your current desktop and file manager defaults in place.
+See the [installation and source build guide](hexface-thunar/packaging/README.md).
 
 ## Build
 

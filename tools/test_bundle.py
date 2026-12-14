@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Exercise the bundle launchers and managed installation under a disposable home."""
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -15,6 +16,10 @@ def smoke_test(directory, commands=BINARIES):
         env = dict(HOME=tmp, PATH="/usr/bin:/bin", XDG_CONFIG_HOME=str(home / "config"),
                    XDG_DATA_HOME=str(home / "data"), XDG_RUNTIME_DIR=tmp,
                    XDG_CACHE_HOME=str(home / "cache"), LANG="C.UTF-8")
+
+        # Allow a compatibility build to exercise its target libxml2 in isolation.
+        if library_path := os.environ.get("HEXFACE_TEST_LIBRARY_PATH"):
+            env["LD_LIBRARY_PATH"] = library_path
 
         def run(name, *args):
             return subprocess.run([directory / name, *args], cwd=home, env=env, check=True,

@@ -1,0 +1,17 @@
+diff --git a/src/context.rs b/src/context.rs
+index f8939ca5e57acb906ebaf807ac47bf718857999a..45c8a53fc236422040ecaa57072595afafd1ef45 100644
+--- a/src/context.rs
++++ b/src/context.rs
+@@ -2358,6 +2358,12 @@     pub(crate) fn try_switch_sibling_widget_menu(
+         else {
+             return Ok(false);
+         };
++        // A submenu belongs to its parent shell. Let normal menu motion
++        // select the next row and retire only the old child. Deactivating a
++        // child here would propagate up and dismiss the entire popup chain.
++        if active_menu.shell().get_parent_shell().is_some() {
++            return Ok(false);
++        }
+         if !active_menu.shell().is_active() {
+             return Ok(false);
+         }

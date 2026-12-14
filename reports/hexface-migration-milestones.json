@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "review_date": "2026-12-14",
-  "hextk_version": "0.5.0-1",
+  "hextk_version": "0.5.0-1+hexface12",
   "hextk_git_head": "Unavailable for this Debian build",
   "desktop_name": "Hexface",
   "scope": "Compatibility with the installed streamlined toolkit. These goals preserve the behavior recorded in the original component matrices.",
@@ -1399,6 +1399,16 @@
           "line": 169
         }
       ]
+    },
+    "tools/check_hexface_start_menu.py": {
+      "path": "tools/check_hexface_start_menu.py",
+      "sha256": "c93d234ec11067255a9cbb4578f33c58730e9aa908c771df86df823bfac88fa5",
+      "anchors": [
+        {
+          "text": "def probe(",
+          "line": 14
+        }
+      ]
     }
   },
   "behaviors": [
@@ -2445,6 +2455,10 @@
         {
           "file": "apps/hexface/tests/desktop_ui.rs",
           "anchor": 1
+        },
+        {
+          "file": "tools/check_hexface_start_menu.py",
+          "anchor": 0
         }
       ],
       "depends_on": [
@@ -2456,12 +2470,13 @@
       "expected": "Interactive services start with the expected settings.",
       "edge_cases": "A failed optional plugin must not terminate the session.",
       "rust_plan": "Hexface owns clock, menu and service policy. Native Wayland surfaces use the separate add-on. When the X11 queue fills, retry only refused requests within the original deadline.",
-      "acceptance": "Check task grouping, plugin restarts, notification placement, settings persistence and power actions in isolation.",
+      "acceptance": "Check task grouping, plugin restarts, notification placement, settings persistence and power actions in isolation. Hover across open Start submenus in both directions. Escape and an outside click must still dismiss the menu.",
       "verification": "scoped-passed",
       "validation": {
         "commands": [
           "cargo test --offline --locked -p hexface --test native_plugins --test panel_tasks --test panel_plugins --test desktop_settings --test settings_device_policy -- --test-threads=1",
-          "cargo test --offline --locked -p hex-power_management"
+          "cargo test --offline --locked -p hex-power_management",
+          "python3 -B tools/check_hexface_start_menu.py"
         ]
       }
     },
@@ -2726,18 +2741,19 @@
       "shortcut_cases": 20,
       "plugin_recovery": 8,
       "bundle_commands": 20,
-      "failed_upgrade": 1
+      "failed_upgrade": 1,
+      "start_menu_scales": 3
     }
   },
   "system_build": {
-    "sdk_source_sha256": "1b04dc6382d3e594571a180a2187765f9f7980ee96d71e92463f653d84a8d245",
+    "sdk_source_sha256": "9076a690ff7b767326da5e12133b7c9612a0fc58abaee31a5397ab6fb2a947b3",
     "sdk_manifest": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/Cargo.toml",
     "sdk_checksum_manifest": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/.cargo-checksum.json",
     "sdk_checksum_manifest_sha256": "715669b6894789f736958ebc7cc70c9fe25b4ee509cccc38d0908dcd1c6268af",
     "sdk_manifest_sha256": "b029cffe6a997689d15b5b715610834b82ac5928b61e85fd96b7178e91bb6564",
     "cargo_lock_sha256": "342311c4d5f0cd3aeda5562e56ca10e4953447216d10a707d09564f57394eee9",
     "package": "libhextk-dev",
-    "package_version": "0.5.0-1",
+    "package_version": "0.5.0-1+hexface12",
     "artifacts": [
       "hex-appfinder",
       "hex-desktop",
@@ -2768,6 +2784,6 @@
       "source": "5112eb698407360b15adc3df8b0a774e5d0104ee602beae6494c6cbdd7af55f2",
       "cargo_lock_sha256": "9cd26ad33d2134edbf80fc5b734b79fe67f311a085e7f9f22292d2bee542c826"
     },
-    "bundle_receipt_sha256": "8e7d0436e965213f27e9202e8ddb23e3bed2d73a75b11bc65f0c58a1a1039b2d"
+    "bundle_receipt_sha256": "33cf6192463436b19620bc9700f4b382328b1e8841ea7c760c39dce3577ec944"
   }
 }

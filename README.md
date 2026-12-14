@@ -35,7 +35,13 @@ See [installation and source build instructions](hexface-thunar/packaging/README
 ## Build
 
 The [system HexTk migration](reports/hexface-migration-milestones.html) tracks
-which components build with the streamlined `libhextk-dev 0.5.0-1`.
+which components build with the streamlined `libhextk-dev`. For the Start menu,
+use `0.5.0-1+hexface12` or a build containing the
+[submenu navigation fix](patches/hextk-0.5.0-submenu-navigation.patch).
+The fix lets a menu switch categories without closing its parent.
+After building the bundle, run `python3 -B tools/check_hexface_start_menu.py`
+to exercise pointer navigation on a private X11 display.
+
 Hexface uses the toolkit installed in `/usr/share/hextk/rust-vendor`.
 Cargo resolves application dependencies, including `serde_json` and `indexmap`,
 from the local registry cache using the workspace lockfile. On a new machine

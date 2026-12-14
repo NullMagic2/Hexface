@@ -288,7 +288,7 @@ impl SettingsState {
     fn save(&self, name: &str, scale: Option<ScaleFactor>) -> Result<(), Failure> {
         self.context.wait_future(
             self.display.desktop_scale_policy(
-                hex_toolkit::x11::scale_policy::ScalePolicyCommand::EditScale {
+                hex_toolkit::scale_policy::ScalePolicyCommand::EditScale {
                     path: self.path.clone(),
                     name: name.to_owned(),
                     scale,
@@ -426,7 +426,7 @@ impl SettingsState {
     fn refresh_inner(self: &Rc<Self>) -> Result<(), Failure> {
         self.context.wait_future(
             self.display.desktop_scale_policy(
-                hex_toolkit::x11::scale_policy::ScalePolicyCommand::Inspect {
+                hex_toolkit::scale_policy::ScalePolicyCommand::Inspect {
                     path: self.path.clone(),
                 },
             ),
@@ -516,3 +516,5 @@ impl SettingsState {
         Ok(())
     }
 }
+
+use hex_toolkit::scale_policy::DisplayPolicy;

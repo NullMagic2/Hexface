@@ -18,7 +18,7 @@ Hexface is a development project. Choose the full Linux/X11 session for Hexface 
 
 **Ocaso** pairs a sunset wallpaper with a blush and lavender taskbar. Two more summer palettes are available. Try **Brisa** for a turquoise coast or **Mango** for golden dunes. Each one includes a matching Start button and wallpaper miniatures.
 
-After building, run `python3 tools/run_hexface_demo.py --verano ocaso --duration 600`. Substitute `brisa` or `mango` to compare them. Add `--software` to render the demo with Mesa Lavapipe. Headless demos use Lavapipe when available. A regular session reads `HEXFACE_VERANO` at startup. Existing custom panel backgrounds and wallpaper settings take precedence.
+After building, run `python3 tools/run_hexface_demo.py --verano ocaso --duration 600`. Substitute `brisa` or `mango` to compare them. Add `--software` to use CPU rendering with Mesa Lavapipe. Headless demos use this path when Lavapipe is available. A regular session reads `HEXFACE_VERANO` at startup. Existing custom panel backgrounds and wallpaper settings take precedence.
 
 ## Using Task View
 
@@ -51,9 +51,8 @@ CARGO_TARGET_DIR="$PWD/target/system" python3 -B tools/build_hexface.py --core
 Build the shared controls and the standalone X11 window manager with
 
 ```sh
-export CARGO_TARGET_DIR="$PWD/target/system"
-python3 -B tools/build_hexface.py --x11
-cargo test --offline --locked -p hexface-wm
+CARGO_TARGET_DIR="$PWD/target/system" python3 -B tools/build_hexface.py --x11
+CARGO_TARGET_DIR="$PWD/target/system" cargo test --offline --locked -p hexface-wm
 sh tools/check_hexface_accessibility.sh
 ```
 
@@ -72,8 +71,7 @@ Native Wayland support uses the separate system package
 usable on machines with only the base SDK. On a Wayland session, run
 
 ```sh
-export CARGO_TARGET_DIR="$PWD/target/system"
-python3 -B tools/build_hexface.py --wayland
+CARGO_TARGET_DIR="$PWD/target/system" python3 -B tools/build_hexface.py --wayland
 ./target/system/debug/hexface-wayland --outputs
 ```
 
@@ -83,8 +81,9 @@ run `bash tools/check_hexface_wayland.sh`. The test uses two virtual outputs
 and starts its own bus and compositor with XWayland disabled.
 
 The three build modes write separate receipts and preserve the desktop bundle.
-The full desktop commands below still require the service and session migration
-in M07 and M08. Power management still calls the old toolkit time and Wayland APIs.
+The desktop, session and power services build against the system packages.
+The X11 build works without the Wayland SDK. Use `./build.sh --wayland` to
+include both backends. ICC transforms use the CPU with the streamlined SDK.
 
 The Rust workspace requires Rust 1.85 or newer. From this repository:
 
@@ -134,11 +133,11 @@ file/device policy and drag-and-drop separately. Live monitor reconciliation and
 
 Run `./build.sh` from the Hexface root with Python 3, Cargo and GNU binutils installed.
 It builds offline with the system HexTk package, strips staged copies, then checks
-all 19 commands and a disposable managed installation. A successful build switches
+all 20 commands and a disposable managed installation. A successful build switches
 `target/bundle/current` to the complete release in one operation. Run
 `./build.sh --check` to verify the current files, hard links and SDK receipt.
 
-Twelve desktop commands share one executable through hard links. The three Core
+Thirteen desktop commands share one executable through hard links. The three Core
 utilities, power service, screen locker, locker controller and platform inspector
 remain separate. Each command still runs in its own process. System libraries
 remain dynamically linked. Keep the whole directory together and preserve hard
@@ -204,9 +203,34 @@ Managed installation creates explicit native and retained X11 session entries, t
 
 The installer refuses foreign targets and changes to a running managed installation. Native login initializes a missing profile with the implemented startup/session services; existing user profiles and saved data are preserved. Retained mode uses the external Xfce session manager. Native mode uses external system-service authorities where declared by its capability manifest.
 
+### Staging display-manager entries
+
+For a distribution package, run the following after a compact release build.
+Choose a new destination directory. The staging tool leaves the running system
+and login manager unchanged.
+
+```sh
+python3 -B tools/stage_hexface_login.py target/login-package
+```
+
+The package tree contains an X11 entry under `usr/share/xsessions` and, for
+dual builds, a Wayland entry under `usr/share/wayland-sessions`. The login
+launcher creates a per-user installation in
+`$XDG_DATA_HOME/hexface/login` (normally `~/.local/share/hexface/login`)
+and refreshes it when the desktop executable changes. Allow space for a copy
+of the desktop executable for each user.
+
+Run `python3 -B tools/check_hexface_shortcuts.py` for the X11 scale checks
+and `python3 -B tools/check_hexface_login.py` for a disposable Xvfb login.
+Add `--sway /usr/bin/sway` to the login check for two headless Wayland sessions
+and a Thunar restore check. These tests do not exercise a physical greeter.
+
 ### Wayland login
 
-The installer also writes `wayland-sessions/hexface.desktop` under the configured data root. The **Hexface (Wayland)** entry requires Sway at `/usr/bin/sway`, Swaybar, a native desktop selection and the Auto or Wayland platform. Your display manager must search that session directory. This entry starts its own compositor and leaves XWayland disabled.
+In a dedicated Sway session, enable SaveOnExit to reopen supported Thunar
+windows and App Finder on the next login. This setting is off by default.
+
+With Wayland support enabled, the installer also writes `wayland-sessions/hexface.desktop` under the configured data root. The **Hexface (Wayland)** entry requires Sway at `/usr/bin/sway`, Swaybar, a native desktop selection and the Auto or Wayland platform. Your display manager must search that session directory. This entry starts its own compositor and leaves XWayland disabled.
 
 Inside an existing Wayland session, use the installed `hextk-desktop-session --start-session` with the native session and desktop selected and a named `WAYLAND_DISPLAY`. The compositor must support layer-shell v4, xdg popups, a seat and native data devices. See [managed login](hex-desktop/README.md#managed-wayland-login) for controls and diagnostics.
 

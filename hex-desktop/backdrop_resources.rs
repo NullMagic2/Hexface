@@ -593,7 +593,7 @@ impl Renderer {
             .borrow()
             .values()
             .filter_map(|l| l.upgrade())
-            .find_map(|l| l.take_class_error())
+            .find_map(|l| l.widget().take_native_draw_error())
             .map(|e| e.to_string())
     }
     pub fn retire(&self) -> Result<()> {

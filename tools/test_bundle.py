@@ -9,7 +9,7 @@ from build_hexface import BINARIES, metadata
 HOST = "hextk-desktop-session"
 
 
-def smoke_test(directory):
+def smoke_test(directory, commands=BINARIES):
     with tempfile.TemporaryDirectory(prefix="hexface-bundle-") as tmp:
         home = Path(tmp)
         env = dict(HOME=tmp, PATH="/usr/bin:/bin", XDG_CONFIG_HOME=str(home / "config"),
@@ -27,11 +27,11 @@ def smoke_test(directory):
             "hexface-session-settings": "Hexface session preferences",
             "hexface-session-logout": "Hexface session logout",
         }
-        for name in BINARIES:
+        for name in commands:
             help_text = run(name, "--help").decode().splitlines()[0]
             if descriptions.get(name, name).lower() not in help_text.lower():
                 raise RuntimeError(f"Unexpected dispatch for {name}: {help_text}")
-        print(f"Verified {len(BINARIES)} command entry points")
+        print(f"Verified {len(commands)} command entry points")
         if b"folder" not in run("hexface-thunar", "--list", tmp):
             raise RuntimeError("File browser did not list the temporary home")
         prefix = home / "prefix"

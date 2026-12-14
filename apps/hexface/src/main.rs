@@ -9,6 +9,7 @@ use hexface::session_host as desktop;
 mod scaling;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    hexface::configure_presentation();
     let alias = std::env::args_os().next().and_then(|p| {
         std::path::Path::new(&p)
             .file_name()

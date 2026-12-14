@@ -10,6 +10,7 @@ rust-version = "1.85"
 license = "LGPL-2.0-or-later"
 
 [dependencies]
+x11rb = "0.13.2"
 hexface-display = { path = "../../hexface-display" }
 hexface-wm = { path = "../../hexface-wm" }
 hex-power_management = { path = "../../hex-power_management" }
@@ -76,3 +77,7 @@ path = "../../hexface-thunar/main.rs"
 [[bin]]
 name = "hexface-platform"
 path = "../../hexface-platform/main.rs"
+
+[lints.rust.unexpected_cfgs]
+level = "warn"
+check-cfg = ['cfg(feature, values("native-wayland"))']

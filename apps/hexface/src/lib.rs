@@ -6,10 +6,18 @@
 
 extern crate self as hex_toolkit;
 
+pub use hexface_core::local_time;
+pub use hexface_core::ui::controls::{self as menu_button, self as list_box, SpinButton};
 pub use hextk::*;
+pub mod desktop_shell;
+pub mod xpm;
+pub use hexface_core::ui::calendar::Calendar;
+pub mod desktop_notifications;
+pub use hexface_core::ui::layout::{Fixed, FixedChildId, Grid};
 pub use hexface_core::ui::{accessibility, layout as grid, layout as fixed};
-pub use hexface_core::ui::layout::{Grid,Fixed,FixedChildId};
 pub use hexface_wm::desktop_snap;
+#[cfg(feature = "native-wayland")]
+pub use hextk_wayland as wayland;
 
 #[path = "../../../src/desktop_installation.rs"]
 pub mod desktop_installation;
@@ -23,6 +31,10 @@ pub use hexface_core::config as xfconf;
 
 pub mod native_plugins;
 
+pub mod drawing_area;
+pub mod scale_policy;
+pub mod xembed;
+// The session uses the same standalone manager as the X11 command.
 pub mod desktop_wm;
 
 pub mod workspaces;
@@ -88,13 +100,13 @@ pub mod window_decoration;
 
 pub mod window_geometry;
 pub mod window_groups;
-pub mod window_placement;
+pub use hexface_wm::window_placement;
 
 pub mod compositor;
 
 pub mod density_resources;
 
-pub mod wm_session;
+pub use hexface_wm::wm_session;
 
 pub mod wm_protocols;
 
@@ -109,3 +121,17 @@ pub mod hex_desktop;
 
 #[path = "../../xfce_session/mod.rs"]
 pub mod session_host;
+
+/// The system toolkit presents X11 windows through EGL's legacy native-display
+/// API. Mesa must never interpret an Xlib Display pointer as a Wayland proxy.
+/// Native Wayland clients paint into shared buffers independently.
+pub fn configure_presentation() {
+    if std::env::var_os("EGL_PLATFORM").is_some_and(|value| value != "x11")
+        && matches!(
+            hextk::gpu::gpu_preference(),
+            hextk::gpu::GpuPreference::Auto | hextk::gpu::GpuPreference::OpenGl
+        )
+    {
+        hextk::gpu::set_gpu_preference(hextk::gpu::GpuPreference::Cpu);
+    }
+}

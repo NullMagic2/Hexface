@@ -224,6 +224,12 @@ fn managed_profile_is_complete_exclusive_and_never_replaces_user_data() {
     let f = Fixture::new();
     f.install();
     let path = SessionConfig::path_for(f.installation.desktop().preferences_path());
+    let first = path
+        .parent()
+        .unwrap()
+        .join("fresh/hextk/display-scales.session-manager.json");
+    assert!(initialize_managed_profile(&first).unwrap().features.restore);
+    assert!(first.is_file());
     let profile = initialize_managed_profile(&path).unwrap();
     assert!(
         profile.startup.enabled

@@ -1219,42 +1219,42 @@
     },
     "hex-power_management/src/manager/wayland.rs": {
       "path": "hex-power_management/src/manager/wayland.rs",
-      "sha256": "3a377d7ff086a475afb49ea384cf52b0f2e05adb23f43fa446d074cfac9bc750",
+      "sha256": "bbfa7ebe4d1df490314e5cd7fc348fa5e9b796ce0bb6c27666de4b922a5dca87",
       "anchors": [
         {
-          "line": 131,
+          "line": 132,
           "text": "fn bind(&mut self, data: &[u8]) -> io::Result<()> {"
         },
         {
-          "line": 171,
+          "line": 172,
           "text": "fn clear_alarms(&mut self) -> io::Result<()> {"
         },
         {
-          "line": 299,
+          "line": 300,
           "text": "pub fn poll(&mut self, times: &[u32], refresh: bool) -> io::Result<Frame> {"
         },
         {
-          "line": 437,
+          "line": 438,
           "text": "fn idle_seat_and_global_replacement() {"
         },
         {
-          "line": 500,
+          "line": 501,
           "text": "fn private_compositor() {"
         },
         {
-          "line": 223,
+          "line": 224,
           "text": "fn event(&mut self, id: u32, op: u32, data: &[u8]) -> io::Result<()> {"
         },
         {
-          "line": 178,
+          "line": 179,
           "text": "fn remove(&mut self, name: u32) -> io::Result<()> {"
         },
         {
-          "line": 390,
+          "line": 391,
           "text": "pub fn mode(&mut self, mode: Mode) -> io::Result<()> {"
         },
         {
-          "line": 468,
+          "line": 469,
           "text": "fn output_ack_failure_and_replacement() {"
         }
       ]
@@ -1279,7 +1279,7 @@
     },
     "hex-power_management/src/manager/saver/mod.rs": {
       "path": "hex-power_management/src/manager/saver/mod.rs",
-      "sha256": "f3ffed8c73e005ace51d7c763d5dc34e061e013b5168890aad05bddca0ad4bc1",
+      "sha256": "553478aa51fe5f5599183ab33d48b4a9c40ff7924d0e82b11ccc936dffe37841",
       "anchors": [
         {
           "line": 621,
@@ -1373,29 +1373,29 @@
     },
     "hex-power_management/src/manager/saver/surface.rs": {
       "path": "hex-power_management/src/manager/saver/surface.rs",
-      "sha256": "f834b35cb87464a8d77d80432d67b8bc5d71a5a99496ff9accd6289743945e09",
+      "sha256": "f67b22818b3eaa0e2b7436d7fc3d5b536f2ae194576c8df6cba8f165d5de38d0",
       "anchors": [
         {
-          "line": 225,
+          "line": 242,
           "text": "impl X {"
         },
         {
-          "line": 96,
+          "line": 113,
           "text": "impl W {"
         },
         {
-          "line": 351,
+          "line": 368,
           "text": "pub(super) fn play(id: u32, name: &str) -> io::Result<()> {"
         },
         {
-          "line": 343,
+          "line": 360,
           "text": "pub fn square_color(index: u32, frame: u32) -> u32 {"
         }
       ]
     },
     "hex-power_management/src/manager/saver/themes.rs": {
       "path": "hex-power_management/src/manager/saver/themes.rs",
-      "sha256": "a7fba4164597ec591e9383c88dc974aa4926454f162715f252dcaa916ca913f9",
+      "sha256": "e7583549098bac3c7eeb6dff925a0811247a970ebd829f43d8b1127967e89d4b",
       "anchors": [
         {
           "line": 118,
@@ -1429,7 +1429,7 @@
     },
     "hex-power_management/src/manager/saver/lock/mod.rs": {
       "path": "hex-power_management/src/manager/saver/lock/mod.rs",
-      "sha256": "aef39717d0a98043f9a0cc2270aa1c63a1275434ff4c0fe2a281fe2d939013d8",
+      "sha256": "8849500e1448e4f9f1b3f342aaf314de41e2e0bddb78cdce6e2a8d7a744ac199",
       "anchors": [
         {
           "line": 446,
@@ -1725,14 +1725,14 @@
     },
     "hex-power_management/ui/panel.rs": {
       "path": "hex-power_management/ui/panel.rs",
-      "sha256": "0f77025d6fb3b59825ec9a830beb315d380c8548f4f77a8c8f9dd0fe16e0dfca",
+      "sha256": "4406b4eeb8379271b3082cd6c4630b642784cf31f398157037421276bfe80f74",
       "anchors": [
         {
           "line": 239,
           "text": "fn contents(self: &Rc<Self>, app: &Rc<App>, root: &WidgetBox) -> Result<()> {"
         },
         {
-          "line": 333,
+          "line": 331,
           "text": "pub fn tick("
         },
         {
@@ -1845,44 +1845,44 @@
     },
     "hexface-session/native.rs": {
       "path": "hexface-session/native.rs",
-      "sha256": "1dd9a33578b4db134a77f34122616b6996f6e53c5a38b88e2ac52b0e2488714d",
+      "sha256": "85b795bdfc0d5accb57dfc726887f6f0110c91f9aec18c56c2b98cc81cbf2dc6",
       "anchors": [
         {
-          "line": 2285,
+          "line": 2321,
           "text": "let mut native_locker = None;"
         },
         {
-          "line": 2260,
+          "line": 2296,
           "text": "pub fn sleep(&mut self, action: SystemAction) -> io::Result<()> {"
         },
         {
-          "line": 4438,
+          "line": 4481,
           "text": "hex_power_management::manager::deployment::Supervisor::open(prefix, &address)"
         }
       ]
     },
     "hex-desktop/wayland_session.rs": {
       "path": "hex-desktop/wayland_session.rs",
-      "sha256": "1cd75874e9af0bff0831c816cba845ac34fba83bb0ad7cb62199caebf5ab22ac",
+      "sha256": "c0e067d31d206763546fbd813d490a95bc74f56bdec4cd5160aedf42b9ba2415",
       "anchors": [
         {
-          "line": 333,
+          "line": 336,
           "text": "hex_power_management::manager::deployment::Supervisor::open(prefix, &address)"
         },
         {
-          "line": 277,
+          "line": 280,
           "text": "fn supervise("
         },
         {
-          "line": 346,
+          "line": 349,
           "text": "let _power_panel = if power.is_some() {"
         },
         {
-          "line": 411,
+          "line": 416,
           "text": "command.env(\"HEXFACE_POWER_SWAY_IPC\", path);"
         },
         {
-          "line": 339,
+          "line": 342,
           "text": "let mut sleep_authority = power.as_ref().and_then(|_| {"
         }
       ]

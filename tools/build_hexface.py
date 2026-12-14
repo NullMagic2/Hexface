@@ -62,6 +62,8 @@ def metadata(wayland=False):
         "hexface-wayland": WAYLAND / "Cargo.toml",
         "hexface-wm": ROOT / "hexface-wm/Cargo.toml",
     }
+    if wayland:
+        local.update({"hexface": WAYLAND / "desktop/Cargo.toml", "hex-power_management": WAYLAND / "power/Cargo.toml"})
     # Every dependency reachable from HexTk must come from its system package.
     # Only the application's independent crates may use Cargo's locked registry.
     graph = {node["id"]: node["dependencies"] for node in data["resolve"]["nodes"]}
@@ -131,6 +133,15 @@ def retain_core_library(directory, variant):
     return name
 
 
+def prepare_wayland_cache(data, addon):
+    if addon:
+        marker = Path(data["target_directory"]) / "hexface-wayland-sdk.json"
+        stamp = json.dumps(addon, sort_keys=True)
+        if not marker.exists() or marker.read_text() != stamp:
+            subprocess.run(["cargo", "clean", "-p", "hextk-wayland"], cwd=WAYLAND, check=True)
+            marker.write_text(stamp)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--release", action="store_true")
@@ -152,18 +163,15 @@ def main():
         command.extend(["-p", "hexface-core", "-p", "hexface-thunar", "--no-default-features"])
     elif args.x11:
         command.extend(["-p", "hexface-core", "-p", "hexface-wm", "-p", "hexface-display"])
+    elif args.wayland:
+        command.extend(["-p", "hexface-wayland"])
     else:
         command.append("--workspace")
     if args.release:
         command.append("--release")
     print("Building against the installed HexTk SDK. After an SDK update, the first build can take several minutes; later launches reuse it.", flush=True)
     project = WAYLAND if args.wayland else APPLICATION
-    if addon:
-        marker = Path(data["target_directory"]) / "hexface-wayland-sdk.json"
-        stamp = json.dumps(addon, sort_keys=True)
-        if not marker.exists() or marker.read_text() != stamp:
-            subprocess.run(["cargo", "clean", "-p", "hextk-wayland"], cwd=project, check=True)
-            marker.write_text(stamp)
+    prepare_wayland_cache(data, addon)
     subprocess.run(command, cwd=project, check=True)
     if addon and wayland_inputs() != addon:
         raise SystemExit("Wayland package changed during the build")

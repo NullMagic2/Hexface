@@ -428,7 +428,7 @@ pub fn run_child(kind: &str) -> io::Result<()> {
     if !supported(kind) {
         return Err(invalid("unavailable native plugin"));
     }
-    let locale = hextk::local_time::LocaleTime::from_environment();
+    let locale = crate::local_time::LocaleTime::from_environment();
     let mut input = io::stdin().lock();
     let mut output = io::stdout().lock();
     let mut generation = None;
@@ -482,7 +482,7 @@ pub fn run_child(kind: &str) -> io::Result<()> {
         sequence = next;
         let label = match &settings {
             PluginSettings::Clock(clock) if configuration.is_some() => {
-                clock.label_at(hextk::local_time::unix_now(), &locale)?
+                clock.label_at(crate::local_time::unix_now(), &locale)?
             }
             PluginSettings::Separator(separator) => match separator.style {
                 SeparatorStyle::Transparent => String::new(),

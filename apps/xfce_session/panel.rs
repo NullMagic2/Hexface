@@ -11,7 +11,6 @@ use hex_toolkit::desktop_panel::{
 };
 use hex_toolkit::uri_launcher::file_uri_path;
 use hex_toolkit::x11::{X11DesktopOperation, X11DesktopResult};
-use hex_toolkit::x11_worker::{X11Operation, X11OperationResult};
 use hex_toolkit::{Entry, SpinButton};
 use std::io::Read;
 use std::path::Path;
@@ -267,30 +266,13 @@ impl App {
         reserve: bool,
     ) -> Result<()> {
         use hex_toolkit::desktop_panel::layout::PanelEdge;
-        use hex_toolkit::x11::{X11Atom, X11AtomName, X11NativeDesktopOperation, X11PropertyData};
+        use hex_toolkit::x11::{X11NativeDesktopOperation, X11PropertyData};
         const STRUT_WORDS: usize = 12;
         let peer = match self.panel_x11(X11DesktopOperation::PeerWindow { id })? {
             X11DesktopResult::PeerWindow(peer) => peer,
             _ => return Err("missing panel window".into()),
         };
-        let atom = |name: &[u8]| -> Result<X11Atom> {
-            let future = self
-                .display
-                .worker()
-                .submit(X11Operation::InternAtom {
-                    name: X11AtomName::new(name.to_vec())?,
-                    only_if_exists: false,
-                })
-                .map_err(|e| format!("panel atom: {:?}", e.error))?;
-            match self
-                .runtime
-                .context()
-                .wait_future(future, NATIVE_TIMEOUT)??
-            {
-                X11OperationResult::AtomInterned(Some(atom)) => Ok(atom),
-                _ => Err("missing panel atom".into()),
-            }
-        };
+        let atom = |name: &[u8]| self.task_atom(name);
         let screen = match self.panel_x11(X11DesktopOperation::Setup)? {
             X11DesktopResult::Setup {
                 selected_screen, ..
@@ -1046,19 +1028,9 @@ impl App {
     }
 
     pub(super) fn panel_x11(&self, operation: X11DesktopOperation) -> Result<X11DesktopResult> {
-        let future = self
-            .display
-            .worker()
-            .submit(X11Operation::Desktop(operation))
-            .map_err(|error| format!("panel X11 request: {:?}", error.error))?;
-        match self
-            .runtime
+        self.runtime
             .context()
-            .wait_future(future, NATIVE_TIMEOUT)??
-        {
-            X11OperationResult::Desktop(result) => Ok(result),
-            _ => Err("unexpected panel X11 result".into()),
-        }
+            .wait_future(self.backend.execute(operation), NATIVE_TIMEOUT)?
     }
 
     fn panel_items_dialog(self: &Rc<Self>) -> Result<()> {

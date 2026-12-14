@@ -164,3 +164,60 @@ fn private_wayland_window_switching() {
             .success()
     );
 }
+
+/// Inventory only known native application IDs. Never derive launch commands from titles.
+pub(super) fn clients(path: &Path) -> Result<(bool, std::collections::BTreeSet<u32>)> {
+    fn visit(node: &Value, apps: &mut (bool, std::collections::BTreeSet<u32>)) {
+        match node["app_id"].as_str() {
+            Some("org.hexface.Appfinder") => apps.0 = true,
+            Some("org.hexface.Thunar") => {
+                if let Some(pid) = node["pid"].as_u64().and_then(|v| u32::try_from(v).ok()) {
+                    if apps.1.len() < 32 {
+                        apps.1.insert(pid);
+                    }
+                }
+            }
+            _ => (),
+        }
+        for child in children(node) {
+            visit(child, apps)
+        }
+    }
+    let mut stream = UnixStream::connect(path)?;
+    stream.set_read_timeout(Some(IO_TIMEOUT))?;
+    stream.set_write_timeout(Some(IO_TIMEOUT))?;
+    let mut apps = Default::default();
+    visit(&request(&mut stream, TREE, "")?, &mut apps);
+    Ok(apps)
+}
+
+/// Ask native clients to close after checkpointing, while the dedicated
+/// compositor can still deliver xdg_toplevel.close. Never signal a tree PID.
+pub(super) fn close_clients(path: &Path) -> Result<()> {
+    use std::time::{Duration, Instant};
+    let (finder, windows) = clients(path)?;
+    if !finder && windows.is_empty() {
+        return Ok(());
+    }
+    let mut stream = UnixStream::connect(path)?;
+    let grace = Duration::from_millis(500);
+    stream.set_read_timeout(Some(grace))?;
+    stream.set_write_timeout(Some(grace))?;
+    let reply = request(
+        &mut stream,
+        COMMAND,
+        r#"[app_id="^org[.]hexface[.](Thunar|Appfinder)$"] kill"#,
+    )?;
+    if reply[0]["success"] != true {
+        return Err("Compositor declined the native window close request".into());
+    }
+    let until = Instant::now() + grace;
+    while Instant::now() < until {
+        thread::sleep(Duration::from_millis(20));
+        let (finder, windows) = clients(path)?;
+        if !finder && windows.is_empty() {
+            return Ok(());
+        }
+    }
+    Err("Native windows did not finish closing before logout".into())
+}

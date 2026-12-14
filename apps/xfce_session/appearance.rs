@@ -101,7 +101,7 @@ impl App {
                 let original = baseline.borrow().clone();
                 app.runtime.context().wait_future(
                     app.display.desktop_scale_policy(
-                        hex_toolkit::x11::scale_policy::ScalePolicyCommand::EditAppearance {
+                        hex_toolkit::scale_policy::ScalePolicyCommand::EditAppearance {
                             path: app.config.clone(),
                             original: original.clone(),
                             updated: profile.clone(),
@@ -539,3 +539,5 @@ impl App {
             .unwrap_or(PANEL_HEIGHT)
     }
 }
+
+use hex_toolkit::scale_policy::DisplayPolicy;

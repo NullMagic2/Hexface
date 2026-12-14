@@ -23,7 +23,7 @@ pub type WorkspaceResult<T> = Result<T, Box<dyn Error>>;
 /// Active Hexface desktops. Larger historical settings, saved sessions and
 /// shortcut numbers must remain readable without dropping inactive names.
 pub const ACTIVE_WORKSPACE_LIMIT: u32 = 3;
-pub const MAX_WORKSPACES: u32 = 64;
+pub use hexface_wm::wm_session::MAX_WORKSPACES;
 pub const MAX_WORKSPACE_NAME_BYTES: usize = MAX_X11_PROPERTY_BYTES / MAX_WORKSPACES as usize - 1;
 pub const WORKSPACE_INTERFACE: &str = "org.hextk.Workspaces";
 pub const WORKSPACE_PATH: &str = "/org/hextk/Workspaces";

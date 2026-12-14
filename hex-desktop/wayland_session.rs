@@ -26,6 +26,8 @@ use std::{
     time::{Duration, Instant},
 };
 
+#[path = "wayland_restore.rs"]
+mod restore;
 #[path = "wayland_switcher.rs"]
 mod switcher;
 
@@ -158,7 +160,8 @@ impl Display {
             .arg(config)
             .env("PATH", std::env::join_paths(paths)?)
             .env("XDG_SESSION_TYPE", "wayland")
-            .env("XDG_RUNTIME_DIR", &runtime.0);
+            .env("XDG_RUNTIME_DIR", &runtime.0)
+            .env("HEXFACE_WAYLAND_WINDOWS", &runtime.0);
         for key in [
             "DISPLAY",
             "XAUTHORITY",
@@ -362,6 +365,7 @@ fn supervise(
     };
     let began = Instant::now();
     let report = runtime.0.join("desktop.json");
+    let mut clients = restore::Clients::new(installation, &runtime);
     let mut generation = 0;
     loop {
         if generation > MAX_RESTARTS {
@@ -386,6 +390,7 @@ fn supervise(
             .env_remove("DESKTOP_AUTOSTART_ID")
             .env_remove("SESSION_MANAGER");
         if let Some(ipc) = &display.ipc {
+            clients.configure(&mut command);
             command.env("SWAYSOCK", ipc);
         }
         for feature in required {
@@ -429,6 +434,11 @@ fn supervise(
             let stop = compositor_exit.is_some()
                 || signals::pending().is_some()
                 || duration.is_some_and(|n| began.elapsed() >= Duration::from_secs(n));
+            if clients.started
+                && let Some(ipc) = display.ipc.as_deref()
+            {
+                clients.observe(ipc, stop);
+            }
             if stop && exit.is_none() {
                 super::signals::terminate(desktop.0.id())?;
                 let until = Instant::now() + super::managed::STOP_WAIT;
@@ -455,6 +465,16 @@ fn supervise(
                         }
                         ready |= value["commits"].as_u64().unwrap_or(0) > 0
                             && value["surfaces"].as_array().is_some_and(|v| !v.is_empty());
+                        if ready
+                            && !stop
+                            && exit.is_none()
+                            && display.ipc.is_some()
+                            && !clients.started
+                        {
+                            if let Err(error) = clients.start(installation, &display) {
+                                eprintln!("Native session restore: {error}")
+                            }
+                        }
                         if let Some(path) = status {
                             let current = ready
                                 && !stop
@@ -462,7 +482,7 @@ fn supervise(
                                 && value["active"] == true
                                 && value["surfaces"].as_array().is_some_and(|v| !v.is_empty());
                             value["managed_session"] = json!({
-                                "generation": generation, "ready": current,
+                                "generation": generation, "ready": current, "restored_clients":clients.restored,
                                 "compositor": if dedicated {"owned-sway"} else {"external"},
                                 "native": true, "xwayland_required": false, "x11_roles_started": false
                             });
@@ -482,6 +502,20 @@ fn supervise(
                 if !exit.success() || !ready {
                     return Err(format!("Owned Wayland compositor exited ({exit})").into());
                 }
+            }
+            if ready
+                && (stop || exit.is_some_and(|s| s.success()))
+                && let Err(error) = clients.save()
+            {
+                eprintln!("Native session save: {error}");
+            }
+            if ready
+                && (stop || exit.is_some_and(|s| s.success()))
+                && compositor_exit.is_none()
+                && let Some(ipc) = &display.ipc
+                && let Err(error) = switcher::close_clients(ipc)
+            {
+                eprintln!("Native session logout: {error}");
             }
             if stop {
                 return Ok(());

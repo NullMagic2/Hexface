@@ -205,6 +205,7 @@ impl ManagedSessionInstallation {
         ] {
             records.push((path,format!("[Desktop Entry]\nType=Application\nName={label}\nExec={exe} --start-session --session-backend {} --config {prefs}\nDesktopNames=Hexface;XFCE;HexTk;\n{OWNER}\n",mode.name())));
         }
+        #[cfg(feature="native-wayland")]
         records.push((self.wayland_entry(), format!("[Desktop Entry]\nType=Application\nName=Hexface (Wayland)\nExec={exe} --start-wayland-session --config {prefs}\nTryExec=/usr/bin/sway\nDesktopNames=Hexface;\n{OWNER}\n")));
         for (file, name, mode) in [
             (
@@ -684,6 +685,13 @@ pub fn initialize_managed_profile(path: &Path) -> std::io::Result<super::Session
     let parent = path
         .parent()
         .ok_or_else(|| std::io::Error::other("missing profile parent"))?;
+    // A first login can precede the first display settings edit.
+    use std::os::unix::fs::DirBuilderExt;
+    std::fs::DirBuilder::new()
+        .recursive(true)
+        .mode(0o700)
+        .create(parent)?;
+    ancestors(path).map_err(std::io::Error::other)?;
     let temporary = path.with_extension(format!("session-stage-{}", std::process::id()));
     let mut file = std::fs::OpenOptions::new()
         .write(true)

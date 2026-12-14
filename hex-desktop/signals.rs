@@ -63,7 +63,7 @@ impl Drop for Guard {
 }
 
 // Only callers holding their unreaped std::process::Child handle may terminate its PID.
-pub(super) fn terminate(pid: u32) -> std::io::Result<()> {
+pub(crate) fn terminate(pid: u32) -> std::io::Result<()> {
     let pid = i32::try_from(pid).map_err(std::io::Error::other)?;
     // SAFETY: A positive child PID selects that process only; SIGTERM requests normal cleanup.
     if unsafe { kill(pid, 15) } == 0 {

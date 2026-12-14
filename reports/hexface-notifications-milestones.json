@@ -52,31 +52,31 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "73085f7bd714fe483e8f657fa8deaa7715b28f70c3bf78eb763a4267aa68310f",
+      "sha256": "53bfc8f52c36af302521ab697f2d3dba867e3f7e19ad8c29361d5ee61f5a1bf9",
       "anchors": [
         {
           "text": "\"--notifications\" => role = \"notifications\",",
-          "line": 276
+          "line": 279
         },
         {
           "text": "let notifications = notifications::NotificationHost::new(role, activation)?;",
-          "line": 521
+          "line": 520
         },
         {
           "text": "self.notifications.redraw_color()?;",
-          "line": 848
+          "line": 847
         },
         {
           "text": "return Err(\"could not initialize the native X11 display\".into());",
-          "line": 469
+          "line": 470
         },
         {
           "text": "return notification_service::command(args.skip(1).collect());",
-          "line": 189
+          "line": 190
         },
         {
           "text": "&& (notification_service::signals::pending() || app.notifications.finished())",
-          "line": 686
+          "line": 685
         }
       ]
     },
@@ -1189,11 +1189,11 @@
     },
     "hexface-notifications/main.rs": {
       "path": "hexface-notifications/main.rs",
-      "sha256": "2d83a140508e85c39796e55bbbef43d43c55b2b7d57a971df7103f1e24280781",
+      "sha256": "9fd5a524eb41f08fbb64c5cbb6e2c30e4eec3f8fc80ee53af893197c3f725da4",
       "anchors": [
         {
           "text": "hexface::session_host::notification_service::command(args)",
-          "line": 7
+          "line": 8
         }
       ]
     },
@@ -1471,15 +1471,15 @@
     },
     "hexface-notifications/content.rs": {
       "path": "hexface-notifications/content.rs",
-      "sha256": "06112e2d21924d80b15a4f9c3e2ce4b83001f54183b2d2d80827e4821b216fc1",
+      "sha256": "dd97a8cf93d3cffa090ede67f657a5983429baac4f655d42b51a214ffde2aec9",
       "anchors": [
         {
           "text": "pub fn text_label(app: &Rc<App>, text: &str, rich: bool) -> Result<Label> {",
-          "line": 282
+          "line": 284
         },
         {
           "text": "pub fn action(app: &App, key: &str, caption: &str, icons: bool) -> Result<Button> {",
-          "line": 330
+          "line": 332
         },
         {
           "text": "pub fn visible<'a>(&self, n: &'a Notice, has_icon: bool) -> (&'a str, &'a str) {",
@@ -1487,7 +1487,7 @@
         },
         {
           "text": "label.widget().get_accessible()?.set_name(Some(&plain));",
-          "line": 316
+          "line": 318
         },
         {
           "text": "fn sanitize(mut body: &str) -> (String, String) {",
@@ -1498,7 +1498,7 @@
           "line": 109
         },
         {
-          "text": "pub fn links(app: &Rc<App>, body: &str) -> (Vec<hex_toolkit::LinkButton>, bool) {",
+          "text": "pub fn links(app: &Rc<App>, body: &str) -> (Vec<hex_toolkit::Button>, bool) {",
           "line": 247
         },
         {
@@ -1507,11 +1507,11 @@
         },
         {
           "text": "fn markup_and_alternatives() {",
-          "line": 375
+          "line": 377
         },
         {
           "text": "pub(super) fn gauge(value: i32) -> Result<OwnedWidget> {",
-          "line": 412
+          "line": 414
         },
         {
           "text": "if (n.hints.icon_only && has_icon) || (n.hints.value.is_some() && !self.gauge_text) {",
@@ -1613,7 +1613,7 @@
     },
     "apps/xfce_session/notifications.rs": {
       "path": "apps/xfce_session/notifications.rs",
-      "sha256": "6bf12dc3d95cbad5f1797c8fc12689a972a3ffa8785f579c60387643d9576f02",
+      "sha256": "4f260c54b8bea2d0648b8f8dc2b90530b3b7607cdcef18b45a9d07db4d58bbe5",
       "anchors": [
         {
           "text": "if self.finished() {",
@@ -2007,7 +2007,7 @@
     },
     "apps/hexface/src/panel_plugins.rs": {
       "path": "apps/hexface/src/panel_plugins.rs",
-      "sha256": "7bad9d640d4ee5c2ea1617c78b2f23f23ce713afaa115b2d881b45a3d824bf39",
+      "sha256": "b9425300a35e817f0fd966050c142bffa7b4d3b059c54065c32b4b70a5aed382",
       "anchors": [
         {
           "text": "kind: \"notification-plugin\",",
@@ -2017,7 +2017,7 @@
     },
     "apps/hexface/src/native_plugins.rs": {
       "path": "apps/hexface/src/native_plugins.rs",
-      "sha256": "a933763074ba519dd299a43e6482ffa34a9b782deaf8acacf92ae2dba3b58d1b",
+      "sha256": "00c75073c419d88d65f5f147616b6e5c7498bffe9cbf53a2d975d55c1600e1b9",
       "anchors": [
         {
           "text": "PluginSettings::Notifications => \"Notifications\".into(),",
@@ -2107,7 +2107,7 @@
     },
     "apps/xfce_session/plugins.rs": {
       "path": "apps/xfce_session/plugins.rs",
-      "sha256": "847bceaeea1daf12869f54cf07709984f0cb604204ac2492edc7ef2644345148",
+      "sha256": "c42d28f32ff99d1dafb67e7603c34fd7c3827101e1e0d000841637eca6f04293",
       "anchors": [
         {
           "text": ".is_some_and(|(item, _)| item.kind == worker.kind)",
@@ -2215,7 +2215,7 @@
     },
     "hexface-session/installation.rs": {
       "path": "hexface-session/installation.rs",
-      "sha256": "dd89cca3240ca2acbe7c07d49b59e1a09723df1a84296b8285deaaac897243e6",
+      "sha256": "bd5758e3378b6367e44ea795a5277e7723be4616372b95d9a4c96c796393075a",
       "anchors": [
         {
           "text": "fn notification_records(&self) -> Result<Vec<(PathBuf, String)>, Error> {",
@@ -2225,21 +2225,21 @@
     },
     "apps/hexface/src/main.rs": {
       "path": "apps/hexface/src/main.rs",
-      "sha256": "ba3deb5e4112e0bf720c48aabba4407c5a4c8f720bf99f75deeef53a823f9fff",
+      "sha256": "e279f51a39333cbebc5d7493db032649feb6d4b49f48324e04844bcf9d58ac06",
       "anchors": [
         {
           "text": ".is_some_and(|v| v == \"--notification-settings\")",
-          "line": 48
+          "line": 49
         }
       ]
     },
     "hex-desktop/wayland_session.rs": {
       "path": "hex-desktop/wayland_session.rs",
-      "sha256": "1cd75874e9af0bff0831c816cba845ac34fba83bb0ad7cb62199caebf5ab22ac",
+      "sha256": "c0e067d31d206763546fbd813d490a95bc74f56bdec4cd5160aedf42b9ba2415",
       "anchors": [
         {
           "text": "let _notifications = if installation",
-          "line": 307
+          "line": 310
         }
       ]
     },
@@ -2299,15 +2299,15 @@
     },
     "apps/hexface/build.rs": {
       "path": "apps/hexface/build.rs",
-      "sha256": "bdd12d4c8e3af77340ad158b5e0aa7afe7e6cb7a1820da46019e5b3389c4808f",
+      "sha256": "edd1692a78376006071c2e0cab74352ad140896e5ecc095e3eb1d29a14356c04",
       "anchors": [
         {
-          "text": "println!(\"cargo:rustc-check-cfg=cfg(hextk_wayland_overlay)\");",
-          "line": 9
+          "text": "\"hextk_wayland_overlay\"",
+          "line": 3
         },
         {
-          "text": "let stamp = dir.join(\"hexface-installed-sdk.json\");",
-          "line": 14
+          "text": "CARGO_FEATURE_NATIVE_WAYLAND",
+          "line": 5
         }
       ]
     },
@@ -2429,11 +2429,11 @@
     },
     "hexface-notifications/settings_main.rs": {
       "path": "hexface-notifications/settings_main.rs",
-      "sha256": "b74b3ce4701fe3f70bea6fe4330afd5456fcdbcbadb442c95ce03cb800e350f6",
+      "sha256": "b5a783a89011694bad988a4141bf0acad55e3111015dc0f9532505b844d1a4ef",
       "anchors": [
         {
           "text": "hexface::session_host::notification_settings::command(args)",
-          "line": 7
+          "line": 8
         }
       ]
     },
@@ -2495,7 +2495,7 @@
     },
     "apps/hexface/tests/session_installation.rs": {
       "path": "apps/hexface/tests/session_installation.rs",
-      "sha256": "27af8e5957374041fda5238e2e6c030df8f74271be48a2e2044ec3aba63d736d",
+      "sha256": "7b79c69401bd4d3180d5eb9d15a6cc7ebf2144eab2b46ca1310b8d51527be53a",
       "anchors": [
         {
           "text": "let settings_entry = f.file(\"data/applications/hexface-notifications-settings.desktop\");",

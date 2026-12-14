@@ -1,4 +1,5 @@
 /target/
+/hexface-wayland/target/
 /reference/downloads/
 /reference/upstream/
 __pycache__/

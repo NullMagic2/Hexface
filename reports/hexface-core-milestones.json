@@ -1080,26 +1080,26 @@
     },
     "apps/hexface/src/application_shortcuts.rs": {
       "path": "apps/hexface/src/application_shortcuts.rs",
-      "sha256": "9f3bae1362a323cee3b607582d5133aabb49ab0b91d323f0913073b4e52afad0",
+      "sha256": "f13677a711030c708ee548305fe992f11f2e01db75e6ae24a51f6e6bd0bea6a7",
       "anchors": [
         {
           "line": 38,
           "text": "pub fn commands(values: &BTreeMap<String, V>) -> io::Result<Vec<ShortcutCommand>> {"
         },
         {
-          "line": 375,
+          "line": 389,
           "text": "pub struct ShortcutWorker {"
         },
         {
-          "line": 274,
+          "line": 288,
           "text": "fn portal_worker(stop: &AtomicBool, diagnostic: &Mutex<String>) -> io::Result<()> {"
         },
         {
-          "line": 87,
+          "line": 97,
           "text": "pub fn configure(&mut self, commands: &[ShortcutCommand]) -> io::Result<()> {"
         },
         {
-          "line": 179,
+          "line": 199,
           "text": "pub fn poll(&mut self, timeout: Duration) -> io::Result<bool> {"
         }
       ]
@@ -1322,7 +1322,7 @@
     },
     "hexface-session/installation.rs": {
       "path": "hexface-session/installation.rs",
-      "sha256": "dd89cca3240ca2acbe7c07d49b59e1a09723df1a84296b8285deaaac897243e6",
+      "sha256": "bd5758e3378b6367e44ea795a5277e7723be4616372b95d9a4c96c796393075a",
       "anchors": [
         {
           "line": 54,
@@ -1342,7 +1342,7 @@
     },
     "hexface-core/src/lib.rs": {
       "path": "hexface-core/src/lib.rs",
-      "sha256": "98dacf6383b1d57560b1cdb7879ccc3f1bc7e71d17fc4fd5490af0ac00c60931",
+      "sha256": "1e6f8409fcdd9b65a0b478a26ff7eda04e25b1004dc087422137815fcdf0e774",
       "anchors": [
         {
           "line": 7,
@@ -1924,20 +1924,20 @@
     },
     "apps/hexface/src/lib.rs": {
       "path": "apps/hexface/src/lib.rs",
-      "sha256": "63388326b0bd73d255118b232b885e33ccb60eb5510c61a812726741101af417",
+      "sha256": "34a8d0facf9cdd1867b23d665b656e61486d789eceede79596ce5d02daf255b1",
       "anchors": [
         {
-          "line": 22,
+          "line": 30,
           "text": "pub use hexface_core::config as xfconf;"
         }
       ]
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "73085f7bd714fe483e8f657fa8deaa7715b28f70c3bf78eb763a4267aa68310f",
+      "sha256": "53bfc8f52c36af302521ab697f2d3dba867e3f7e19ad8c29361d5ee61f5a1bf9",
       "anchors": [
         {
-          "line": 691,
+          "line": 690,
           "text": "if let Some(binding) = &app.icon_preference {"
         }
       ]
@@ -2712,10 +2712,10 @@
     },
     "apps/hexface/src/color_policy/render.rs": {
       "path": "apps/hexface/src/color_policy/render.rs",
-      "sha256": "5fec9268744deecd2290b2008acc8f884cd02eb7552bfe9948484aeb8564bbb1",
+      "sha256": "42d938c75321a3a971148a66a9a1600f75590b5fc0627722cf438627c6ccaedf",
       "anchors": [
         {
-          "line": 258,
+          "line": 245,
           "text": "pub fn encode_pixel("
         }
       ]
@@ -2742,10 +2742,10 @@
     },
     "apps/hexface/tests/desktop_ui.rs": {
       "path": "apps/hexface/tests/desktop_ui.rs",
-      "sha256": "b967186ab9994a16281a70dfb016f7d4a0b73a3b60110323ff2d4dcd96451896",
+      "sha256": "0bea03621c4bbea237f2e71b665fde50afb0f00e095c5cb76cba4b2efef75c47",
       "anchors": [
         {
-          "line": 54,
+          "line": 55,
           "text": "fn dialog_frames_fit_current_usable_edges_without_compounding_logical_size_rounding() {"
         }
       ]
@@ -7499,7 +7499,7 @@
       "Run session and power checks against fixture services. Keep the user’s live profile, service selection and active desktop untouched."
     ],
     "System HexTk migration": [
-      "Core, Thunar file operations, desktop controls, the X11 manager and the display tools build with libhextk-dev. Native Wayland uses libhextk-wayland-dev separately. M07 and M08 cover the remaining application and session integration."
+      "The 20-command desktop bundle uses libhextk-dev. The optional dual build adds libhextk-wayland-dev. Physical display-manager checks remain open."
     ]
   },
   "validation_summary": {

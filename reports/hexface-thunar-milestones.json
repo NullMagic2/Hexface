@@ -1070,14 +1070,14 @@
     },
     "hexface-thunar/ui/x11.rs": {
       "path": "hexface-thunar/ui/x11.rs",
-      "sha256": "8547369093a686655196121ae3a0533993e1141001c91e7c8a3b180e8f637501",
+      "sha256": "7ee1c9d94677df7db9784283fab3a3fbe78e3f3e824a04d225fcaa018aa3ec7a",
       "anchors": [
         {
           "line": 438,
           "text": "pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {"
         },
         {
-          "line": 607,
+          "line": 615,
           "text": "if let Some(child) = view.child() {"
         },
         {
@@ -1120,58 +1120,58 @@
     },
     "hexface-thunar/ui/mod.rs": {
       "path": "hexface-thunar/ui/mod.rs",
-      "sha256": "378c098768021661b4bb5ce048fea3836cbb3c30d49a390420624208bf697df1",
+      "sha256": "97f487b1c1bacbe8f7e19dc23e4fa64a78df95a1c42455193597a2ee5264651c",
       "anchors": [
         {
-          "line": 55,
+          "line": 56,
           "text": "pub fn command(args: impl Iterator<Item = OsString>) -> Result<()> {"
         },
         {
-          "line": 338,
+          "line": 350,
           "text": "fn child(&mut self) -> Option<Self> {"
         },
         {
-          "line": 588,
+          "line": 600,
           "text": "Focus(i) => self.focus_book(i),"
         },
         {
-          "line": 683,
+          "line": 695,
           "text": "Complete => {"
         },
         {
-          "line": 621,
+          "line": 633,
           "text": "CrumbBack => {"
         },
         {
-          "line": 349,
+          "line": 361,
           "text": "fn refresh_places(&mut self) {"
         },
         {
-          "line": 819,
+          "line": 831,
           "text": "Reorder => l.columns.swap(i, (i + 1) % count),"
         },
         {
-          "line": 92,
+          "line": 93,
           "text": "fn show_trash() -> Result<()> {"
         },
         {
-          "line": 660,
+          "line": 672,
           "text": "Edit::Search => p.query.clone().unwrap_or_default(),"
         },
         {
-          "line": 40,
+          "line": 41,
           "text": "pub fn desktop_entry(args: &[String]) -> Option<Result<()>> {"
         },
         {
-          "line": 708,
+          "line": 720,
           "text": "Edit::Location => {"
         },
         {
-          "line": 715,
+          "line": 727,
           "text": "if let Err(e) = local_path(&p.path, ed.text.as_ref())"
         },
         {
-          "line": 321,
+          "line": 333,
           "text": "fn window_title(&self) -> String {"
         }
       ]
@@ -2084,10 +2084,10 @@
     },
     "hexface-thunar/ui/host.rs": {
       "path": "hexface-thunar/ui/host.rs",
-      "sha256": "8a80186a5cc91f1545146c862fca6acde88ec40ec1a685538a04ddef802f161e",
+      "sha256": "59bc4953b477754a2f83e84a6719ab1523b4c5d42a1d781a85e58dc29efe9860",
       "anchors": [
         {
-          "line": 213,
+          "line": 217,
           "text": "pub(super) fn host_poll(&mut self) -> io::Result<()> {"
         },
         {
@@ -2099,7 +2099,7 @@
           "text": "&& let Some(path) = files::storage::wake(&home)"
         },
         {
-          "line": 183,
+          "line": 187,
           "text": "v.origin = saved.origin;"
         }
       ]
@@ -2558,10 +2558,10 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "73085f7bd714fe483e8f657fa8deaa7715b28f70c3bf78eb763a4267aa68310f",
+      "sha256": "53bfc8f52c36af302521ab697f2d3dba867e3f7e19ad8c29361d5ee61f5a1bf9",
       "anchors": [
         {
-          "line": 823,
+          "line": 822,
           "text": "async fn sync_dialog_display(&self) -> Result<()> {"
         }
       ]
@@ -2730,7 +2730,7 @@
     },
     "hexface-thunar/desktop/shortcuts.rs": {
       "path": "hexface-thunar/desktop/shortcuts.rs",
-      "sha256": "49253dc7ba3a3aee6010f8d444b4ec65d1a3684f82dc03d2d39414210c86ad93",
+      "sha256": "39fce657b10c983948200b10c002176ce9ecb0c4517c8b4ae75e04aa8ddbd851",
       "anchors": [
         {
           "line": 24,

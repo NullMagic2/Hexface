@@ -156,21 +156,21 @@
     },
     "Cargo.lock": {
       "path": "Cargo.lock",
-      "sha256": "e0682f2b655e0a5bfcb03566393210b92f80ee0a7af8440fe44c75d8fc0c4352",
+      "sha256": "342311c4d5f0cd3aeda5562e56ca10e4953447216d10a707d09564f57394eee9",
       "anchors": [
         {
           "text": "name = \"serde_json\"",
-          "line": 821
+          "line": 823
         }
       ]
     },
     "tools/build_hexface.py": {
       "path": "tools/build_hexface.py",
-      "sha256": "00af7ec036f3fee3dece6b4c2d94890ca90c642d16bdb5617861f91e99c60c58",
+      "sha256": "234406a6e79cc958ad68c92aa38d603262bfa5ff1c746815ec63736fb443f2c8",
       "anchors": [
         {
           "text": "def sdk_inputs()",
-          "line": 92
+          "line": 94
         },
         {
           "text": "CORE_BINARIES =",
@@ -188,7 +188,7 @@
     },
     "hexface-core/src/lib.rs": {
       "path": "hexface-core/src/lib.rs",
-      "sha256": "98dacf6383b1d57560b1cdb7879ccc3f1bc7e71d17fc4fd5490af0ac00c60931",
+      "sha256": "1e6f8409fcdd9b65a0b478a26ff7eda04e25b1004dc087422137815fcdf0e774",
       "anchors": [
         {
           "text": "mod xfconf;",
@@ -740,15 +740,15 @@
     },
     "hexface-core/src/ui/accessibility.rs": {
       "path": "hexface-core/src/ui/accessibility.rs",
-      "sha256": "9675a68007810bf7e3fe0d435db9e6c41c0260274b8f2c0da8cb7f204b6dd65e",
+      "sha256": "395672c6299958b2ad77bad2905274f33135f3404cce87e41cb67eaed4b2125c",
       "anchors": [
         {
           "text": "pub fn snapshot(",
-          "line": 182
+          "line": 192
         },
         {
           "text": "pub fn install(",
-          "line": 304
+          "line": 322
         }
       ]
     },
@@ -764,35 +764,35 @@
     },
     "hexface-wm/src/manager.rs": {
       "path": "hexface-wm/src/manager.rs",
-      "sha256": "100ff4a4052c6d7eaa5dc71cf7ecc2cc735123a51b71489bee1e06aad7c389f8",
+      "sha256": "63107db648678e0d752e65f788394ff1b6c69e64dd0a23c28afbd613fcdfed20",
       "anchors": [
         {
           "text": "pub fn run(",
-          "line": 117
+          "line": 123
         },
         {
           "text": "fn refresh(",
-          "line": 312
+          "line": 362
         },
         {
           "text": "fn focus(",
-          "line": 813
+          "line": 864
         },
         {
           "text": "fn button(",
-          "line": 1081
+          "line": 1132
         },
         {
           "text": "fn key(",
-          "line": 1165
+          "line": 1216
         },
         {
           "text": "fn finish(",
-          "line": 1062
+          "line": 1113
         },
         {
           "text": "Target::from_profile(",
-          "line": 358
+          "line": 408
         }
       ]
     },
@@ -808,7 +808,7 @@
     },
     "hexface-wm/tests/x11.rs": {
       "path": "hexface-wm/tests/x11.rs",
-      "sha256": "217183b5e7d21209afb4c71b6437be51b2e89dd5ef015da64639d4368f675ba4",
+      "sha256": "1b0a9a99f79840299ed3bde41c869c20b16c15f9dc6990222da87b56d8454478",
       "anchors": [
         {
           "text": "fn isolated_x11(",
@@ -816,15 +816,19 @@
         },
         {
           "text": "monitor addition",
-          "line": 227
+          "line": 254
         },
         {
           "text": "Alt Tab",
-          "line": 185
+          "line": 212
         },
         {
           "text": "second monitor snap",
-          "line": 235
+          "line": 262
+        },
+        {
+          "text": "wait(\"restored geometry\"",
+          "line": 196
         }
       ]
     },
@@ -968,11 +972,15 @@
     },
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "7060ec87d0f6196e40aa9cd251756eacaa630f15efd0559e6d77600552834ed3",
+      "sha256": "e9b2278642f31bd232cc64df19b4ec2889085d43654e32b16447d4a35c933c87",
       "anchors": [
         {
           "text": "hexface_display::placement::complete_rows(",
           "line": 847
+        },
+        {
+          "text": "let last_release",
+          "line": 514
         }
       ]
     },
@@ -992,11 +1000,11 @@
     },
     "apps/hexface/src/color_policy/render.rs": {
       "path": "apps/hexface/src/color_policy/render.rs",
-      "sha256": "5fec9268744deecd2290b2008acc8f884cd02eb7552bfe9948484aeb8564bbb1",
+      "sha256": "42d938c75321a3a971148a66a9a1600f75590b5fc0627722cf438627c6ccaedf",
       "anchors": [
         {
           "text": "hexface_display::color::device_rgb",
-          "line": 279
+          "line": 266
         }
       ]
     },
@@ -1012,11 +1020,11 @@
     },
     "hexface-wayland/Cargo.toml": {
       "path": "hexface-wayland/Cargo.toml",
-      "sha256": "2e3252bb9859e5ccdefc0a0e3d2a73b1d441494b85dae0e3c36f2ad388c2602c",
+      "sha256": "873f200c7f6d6b21c178a33298593f9e1e185883ba8d4125ce09524c553b5f9e",
       "anchors": [
         {
           "text": "hextk-wayland = { path",
-          "line": 13
+          "line": 15
         }
       ]
     },
@@ -1083,6 +1091,312 @@
         {
           "text": ".env_remove(\"XDG_ACTIVATION_TOKEN\")",
           "line": 27
+        }
+      ]
+    },
+    "hexface-thunar/desktop/shortcuts.rs": {
+      "path": "hexface-thunar/desktop/shortcuts.rs",
+      "sha256": "39fce657b10c983948200b10c002176ce9ecb0c4517c8b4ae75e04aa8ddbd851",
+      "anchors": [
+        {
+          "text": "fn open_with_scale_config",
+          "line": 28
+        }
+      ]
+    },
+    "hexface-thunar/ui/x11.rs": {
+      "path": "hexface-thunar/ui/x11.rs",
+      "sha256": "7ee1c9d94677df7db9784283fab3a3fbe78e3f3e824a04d225fcaa018aa3ec7a",
+      "anchors": [
+        {
+          "text": "fn open(app:",
+          "line": 438
+        }
+      ]
+    },
+    "apps/hexface/src/lib.rs": {
+      "path": "apps/hexface/src/lib.rs",
+      "sha256": "34a8d0facf9cdd1867b23d665b656e61486d789eceede79596ce5d02daf255b1",
+      "anchors": [
+        {
+          "text": "pub fn configure_presentation",
+          "line": 128
+        }
+      ]
+    },
+    "tools/check_hexface_shortcuts.py": {
+      "path": "tools/check_hexface_shortcuts.py",
+      "sha256": "bce66a6b77a7ae38ae2352ed194165d724d228967f75c1270ecf48944827ed69",
+      "anchors": [
+        {
+          "text": "def probe(",
+          "line": 44
+        },
+        {
+          "text": "def probe(",
+          "line": 44
+        },
+        {
+          "text": "def probe(",
+          "line": 44
+        }
+      ]
+    },
+    "apps/hexface/tests/desktop_ui.rs": {
+      "path": "apps/hexface/tests/desktop_ui.rs",
+      "sha256": "0bea03621c4bbea237f2e71b665fde50afb0f00e095c5cb76cba4b2efef75c47",
+      "anchors": [
+        {
+          "text": "fn workareas_reconstruct",
+          "line": 40
+        },
+        {
+          "text": "fn notifications_exclude",
+          "line": 74
+        }
+      ]
+    },
+    "apps/hexface/src/desktop_shell.rs": {
+      "path": "apps/hexface/src/desktop_shell.rs",
+      "sha256": "650ee721d72620fb92203a17fa3f68e4384d562bb76a2d82906049f1b9758143",
+      "anchors": [
+        {
+          "text": "pub struct DesktopShell",
+          "line": 60
+        },
+        {
+          "text": "worker.wait_for_capacity()?.await?",
+          "line": 84
+        }
+      ]
+    },
+    "apps/hexface/src/native_plugins.rs": {
+      "path": "apps/hexface/src/native_plugins.rs",
+      "sha256": "00c75073c419d88d65f5f147616b6e5c7498bffe9cbf53a2d975d55c1600e1b9",
+      "anchors": [
+        {
+          "text": "pub struct NativePluginHost",
+          "line": 96
+        }
+      ]
+    },
+    "apps/hexface/src/desktop_notifications.rs": {
+      "path": "apps/hexface/src/desktop_notifications.rs",
+      "sha256": "94c1b96363b9301c1121b0df0ee585538308623787aca17be37d6f897b573964",
+      "anchors": [
+        {
+          "text": "pub struct NotificationPolicy",
+          "line": 103
+        }
+      ]
+    },
+    "hexface-core/src/ui/controls.rs": {
+      "path": "hexface-core/src/ui/controls.rs",
+      "sha256": "49266ebf31dd0e69ed75e1d6ff6d6430fdbc06a01b06e34e5a44432bc91cfe9e",
+      "anchors": [
+        {
+          "text": "pub struct SpinButton",
+          "line": 73
+        }
+      ]
+    },
+    "hex-appfinder/completion.rs": {
+      "path": "hex-appfinder/completion.rs",
+      "sha256": "4b5e0b3dab383aed2d57ef91ba0720553a2c281d6f1d5d938ec23e411a92b5de",
+      "anchors": [
+        {
+          "text": "menu.popup_at_widget(",
+          "line": 179
+        }
+      ]
+    },
+    "hex-power_management/src/manager/saver/mod.rs": {
+      "path": "hex-power_management/src/manager/saver/mod.rs",
+      "sha256": "553478aa51fe5f5599183ab33d48b4a9c40ff7924d0e82b11ccc936dffe37841",
+      "anchors": [
+        {
+          "text": "pub fn serve(",
+          "line": 781
+        }
+      ]
+    },
+    "apps/hexface/tests/native_plugins.rs": {
+      "path": "apps/hexface/tests/native_plugins.rs",
+      "sha256": "f050ab8c06a23b3056a1366fd247ee3fb9c089b135fc303a2d1d66f352b94d1a",
+      "anchors": [
+        {
+          "text": "fn real_child_updates",
+          "line": 41
+        }
+      ]
+    },
+    "apps/hexface/tests/panel_tasks.rs": {
+      "path": "apps/hexface/tests/panel_tasks.rs",
+      "sha256": "b7e9efcde69deedf4bdac7b423fe218c2a565e62d1616f03e854c74b31ae5e01",
+      "anchors": [
+        {
+          "text": "fn groups_apply_workspace",
+          "line": 110
+        }
+      ]
+    },
+    "tools/build_bundle.py": {
+      "path": "tools/build_bundle.py",
+      "sha256": "465df869a0a6a6946a962e3272967e1448c826a94ef8f3ff69b3c6892eb60aea",
+      "anchors": [
+        {
+          "text": "def publish(",
+          "line": 58
+        },
+        {
+          "text": "def dependencies(",
+          "line": 50
+        }
+      ]
+    },
+    "apps/hexface/src/main.rs": {
+      "path": "apps/hexface/src/main.rs",
+      "sha256": "e279f51a39333cbebc5d7493db032649feb6d4b49f48324e04844bcf9d58ac06",
+      "anchors": [
+        {
+          "text": "Some(\"hexface-wm\")",
+          "line": 22
+        }
+      ]
+    },
+    "tests/test_bundle_upgrade.py": {
+      "path": "tests/test_bundle_upgrade.py",
+      "sha256": "1cab08b7a53ab5dc4ffd94c7349d5c5667ee9d588f2b2094562478dd6bf9cba3",
+      "anchors": [
+        {
+          "text": "def test_rejected_generation",
+          "line": 16
+        }
+      ]
+    },
+    "tools/test_bundle.py": {
+      "path": "tools/test_bundle.py",
+      "sha256": "b97de281f57845d683c7732d05f568d136a30cea4e1b1ccf3e29624f28e54d8d",
+      "anchors": [
+        {
+          "text": "def smoke_test",
+          "line": 12
+        }
+      ]
+    },
+    "tools/stage_hexface_login.py": {
+      "path": "tools/stage_hexface_login.py",
+      "sha256": "a71b181c80b7c34a79df7499c6bba8f306f1b3ada42b20b338650fa871d58f46",
+      "anchors": [
+        {
+          "text": "def stage(",
+          "line": 32
+        }
+      ]
+    },
+    "hexface-session/native.rs": {
+      "path": "hexface-session/native.rs",
+      "sha256": "85b795bdfc0d5accb57dfc726887f6f0110c91f9aec18c56c2b98cc81cbf2dc6",
+      "anchors": [
+        {
+          "text": "Supervise the installed shell",
+          "line": 4489
+        }
+      ]
+    },
+    "hexface-session/installation.rs": {
+      "path": "hexface-session/installation.rs",
+      "sha256": "bd5758e3378b6367e44ea795a5277e7723be4616372b95d9a4c96c796393075a",
+      "anchors": [
+        {
+          "text": "pub fn initialize_managed_profile",
+          "line": 657
+        }
+      ]
+    },
+    "hexface-wm/src/manager/session.rs": {
+      "path": "hexface-wm/src/manager/session.rs",
+      "sha256": "d2b0a8a46910e5208650d99bd31458e105179683505b52b32543bd6ff212984e",
+      "anchors": [
+        {
+          "text": "fn restore_client",
+          "line": 100
+        }
+      ]
+    },
+    "tools/check_hexface_login.py": {
+      "path": "tools/check_hexface_login.py",
+      "sha256": "82f61c5f9f94ab38e246411b086b06d7d6ea4f0784c4af658356bfa7bb79b5f6",
+      "anchors": [
+        {
+          "text": "def mapped(",
+          "line": 42
+        },
+        {
+          "text": "def restored(",
+          "line": 67
+        },
+        {
+          "text": "def restored(",
+          "line": 67
+        },
+        {
+          "text": "def restored(",
+          "line": 67
+        }
+      ]
+    },
+    "apps/hexface/tests/session_installation.rs": {
+      "path": "apps/hexface/tests/session_installation.rs",
+      "sha256": "7b79c69401bd4d3180d5eb9d15a6cc7ebf2144eab2b46ca1310b8d51527be53a",
+      "anchors": [
+        {
+          "text": "fn returned_late_failure",
+          "line": 199
+        }
+      ]
+    },
+    "hex-desktop/wayland_session.rs": {
+      "path": "hex-desktop/wayland_session.rs",
+      "sha256": "c0e067d31d206763546fbd813d490a95bc74f56bdec4cd5160aedf42b9ba2415",
+      "anchors": [
+        {
+          "text": "fn supervise(",
+          "line": 280
+        },
+        {
+          "text": "fn supervise(",
+          "line": 280
+        }
+      ]
+    },
+    "hex-desktop/wayland_restore.rs": {
+      "path": "hex-desktop/wayland_restore.rs",
+      "sha256": "3402b84b13e6c8a266a1471e65f3adc6cd061c2440f40c53464313c4e58b2e14",
+      "anchors": [
+        {
+          "text": "pub fn start(",
+          "line": 45
+        }
+      ]
+    },
+    "hexface-thunar/ui/host.rs": {
+      "path": "hexface-thunar/ui/host.rs",
+      "sha256": "59bc4953b477754a2f83e84a6719ab1523b4c5d42a1d781a85e58dc29efe9860",
+      "anchors": [
+        {
+          "text": "HEXFACE_WAYLAND_WINDOWS",
+          "line": 233
+        }
+      ]
+    },
+    "hex-desktop/wayland_switcher.rs": {
+      "path": "hex-desktop/wayland_switcher.rs",
+      "sha256": "34d8ad2141e65bd798afd101583b15e403ba9d391192a998a50a757ffee8d413",
+      "anchors": [
+        {
+          "text": "fn clients(",
+          "line": 169
         }
       ]
     }
@@ -2019,18 +2333,44 @@
       "id": "MG20",
       "area": "M07 · Desktop applications and services",
       "behavior": "Thunar and desktop shortcuts",
-      "status": "gap",
+      "status": "existing",
       "priority": "P0",
       "contract_kind": "hextk-extension",
-      "comment": "Reconnect Thunar windows, toolbar, previews and desktop shortcuts to the new controls.",
+      "comment": "Computer, Documents, Trash and Settings open once per double-click at all five desktop scales.",
       "source_refs": [
         {
           "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-standard-view.c",
           "anchor": 9
         }
       ],
-      "rust_refs": [],
-      "test_refs": [],
+      "rust_refs": [
+        {
+          "file": "apps/xfce_session/shell.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-thunar/desktop/shortcuts.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-thunar/ui/x11.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/src/lib.rs",
+          "anchor": 0
+        }
+      ],
+      "test_refs": [
+        {
+          "file": "tools/check_hexface_shortcuts.py",
+          "anchor": 2
+        },
+        {
+          "file": "apps/hexface/tests/desktop_ui.rs",
+          "anchor": 0
+        }
+      ],
       "depends_on": [
         "MG19",
         "MG09",
@@ -2039,26 +2379,74 @@
       "trigger": "A shortcut opens a folder",
       "expected": "One window opens at the correct location and scale.",
       "edge_cases": "A double click must not produce duplicate windows.",
-      "rust_plan": "Reuse the display policy for child processes and adapt the file view to the new layout primitives.",
+      "rust_plan": "Use the installed toolkit for layout and input. Route file shortcuts through Thunar and share the selected scale profile.",
       "acceptance": "Open Computer, Documents, Trash and Settings at each scale. A double click opens one destination.",
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "./build.sh --wayland",
+          "python3 -B tools/check_hexface_shortcuts.py"
+        ]
+      }
     },
     {
       "id": "MG21",
       "area": "M07 · Desktop applications and services",
       "behavior": "Panel, services and tools",
-      "status": "gap",
+      "status": "existing",
       "priority": "P0",
       "contract_kind": "hextk-extension",
-      "comment": "Reconnect the panel, plugins, settings, notifications, power controls and application search.",
+      "comment": "Panel tasks, plugin recovery, alerts, App Finder, settings and power services use the installed SDK.",
       "source_refs": [
         {
           "file": "reference/upstream/xfce4-panel-4.20.8/plugins/tasklist/tasklist-widget.c",
           "anchor": 0
         }
       ],
-      "rust_refs": [],
-      "test_refs": [],
+      "rust_refs": [
+        {
+          "file": "apps/hexface/src/desktop_shell.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/src/desktop_shell.rs",
+          "anchor": 1
+        },
+        {
+          "file": "apps/hexface/src/native_plugins.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/src/desktop_notifications.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-core/src/ui/controls.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-appfinder/completion.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/src/manager/saver/mod.rs",
+          "anchor": 0
+        }
+      ],
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/native_plugins.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/tests/panel_tasks.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/tests/desktop_ui.rs",
+          "anchor": 1
+        }
+      ],
       "depends_on": [
         "MG09",
         "MG11",
@@ -2067,26 +2455,54 @@
       "trigger": "A user starts the desktop",
       "expected": "Interactive services start with the expected settings.",
       "edge_cases": "A failed optional plugin must not terminate the session.",
-      "rust_plan": "Migrate each service to the Core configuration client and the new UI adapters.",
+      "rust_plan": "Hexface owns clock, menu and service policy. Native Wayland surfaces use the separate add-on. When the X11 queue fills, retry only refused requests within the original deadline.",
       "acceptance": "Check task grouping, plugin restarts, notification placement, settings persistence and power actions in isolation.",
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked -p hexface --test native_plugins --test panel_tasks --test panel_plugins --test desktop_settings --test settings_device_policy -- --test-threads=1",
+          "cargo test --offline --locked -p hex-power_management"
+        ]
+      }
     },
     {
       "id": "MG22",
       "area": "M08 · Packaging and login",
       "behavior": "Complete desktop bundle",
-      "status": "gap",
+      "status": "existing",
       "priority": "P0",
       "contract_kind": "hextk-extension",
-      "comment": "Build all 19 commands and publish the verified hard-link group atomically. Keep independent helpers separate.",
+      "comment": "The release verifies 20 commands across eight executables before switching generations. A failed upgrade keeps the old one.",
       "source_refs": [
         {
           "file": "reference/upstream/xfconf-4.20.0/xfconfd/main.c",
           "anchor": 0
         }
       ],
-      "rust_refs": [],
-      "test_refs": [],
+      "rust_refs": [
+        {
+          "file": "tools/build_bundle.py",
+          "anchor": 0
+        },
+        {
+          "file": "tools/build_bundle.py",
+          "anchor": 1
+        },
+        {
+          "file": "apps/hexface/src/main.rs",
+          "anchor": 0
+        }
+      ],
+      "test_refs": [
+        {
+          "file": "tests/test_bundle_upgrade.py",
+          "anchor": 0
+        },
+        {
+          "file": "tools/test_bundle.py",
+          "anchor": 0
+        }
+      ],
       "depends_on": [
         "MG12",
         "MG15",
@@ -2096,52 +2512,118 @@
       "trigger": "A complete build succeeds",
       "expected": "All command aliases reference the intended programs.",
       "edge_cases": "A partial build must never replace an earlier complete generation.",
-      "rust_plan": "Verify the command manifest, dispatch names and hard links before switching generations.",
+      "rust_plan": "Verify both installed packages and lockfiles for dual builds. Check dispatch, hashes and link groups before replacing current.",
       "acceptance": "Verify each dispatch name, inode group and receipt. Simulate a failed upgrade and retain the previous bundle.",
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "./build.sh --wayland",
+          "./build.sh --check --wayland",
+          "python3 -B tests/test_bundle_upgrade.py"
+        ]
+      }
     },
     {
       "id": "MG23",
       "area": "M08 · Packaging and login",
       "behavior": "X11 login and restore",
-      "status": "gap",
+      "status": "existing",
       "priority": "P0",
       "contract_kind": "hextk-extension",
-      "comment": "Provide a selectable X11 session with working logout, restore and fallback handling.",
+      "comment": "The X11 entry starts the native shell and restores window layouts. Physical login screens still need verification.",
       "source_refs": [
         {
           "file": "reference/upstream/xorg-server-21.1.22/hw/xfree86/common/xf86Init.c",
           "anchor": 0
         }
       ],
-      "rust_refs": [],
-      "test_refs": [],
+      "rust_refs": [
+        {
+          "file": "tools/stage_hexface_login.py",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-session/native.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-session/installation.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-wm/src/manager/session.rs",
+          "anchor": 0
+        }
+      ],
+      "test_refs": [
+        {
+          "file": "tools/check_hexface_login.py",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-wm/tests/x11.rs",
+          "anchor": 4
+        },
+        {
+          "file": "apps/hexface/tests/session_installation.rs",
+          "anchor": 0
+        }
+      ],
       "depends_on": [
         "MG22"
       ],
       "trigger": "A user selects X11 at login",
       "expected": "The session restores clients and exits cleanly.",
       "edge_cases": "A failed login must preserve other desktop entries.",
-      "rust_plan": "Install the X11 entry and supervise native services with the session manager.",
+      "rust_plan": "Stage a separate X session. Start the shell under supervision and hand layout data to the current window manager when ready.",
       "acceptance": "Verify real display-manager selection and rollback on supported Ubuntu, Mint and Debian installations.",
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "python3 -B tools/check_hexface_login.py",
+          "cargo test --locked --offline -p hexface-wm --test x11",
+          "cargo test --locked --offline -p hexface --test session_installation"
+        ]
+      }
     },
     {
       "id": "MG24",
       "area": "M08 · Packaging and login",
       "behavior": "Wayland login and restore",
-      "status": "gap",
+      "status": "existing",
       "priority": "P1",
       "contract_kind": "hextk-extension",
-      "comment": "Offer a separate Wayland session only when its required services and compositor are available.",
+      "comment": "Dedicated Sway sessions restore Thunar and App Finder when saving is enabled. XWayland stays disabled.",
       "source_refs": [
         {
           "file": "reference/upstream/sway-1.11/sway/server.c",
           "anchor": 0
         }
       ],
-      "rust_refs": [],
-      "test_refs": [],
+      "rust_refs": [
+        {
+          "file": "hex-desktop/wayland_session.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-desktop/wayland_restore.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-thunar/ui/host.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-desktop/wayland_switcher.rs",
+          "anchor": 0
+        }
+      ],
+      "test_refs": [
+        {
+          "file": "tools/check_hexface_login.py",
+          "anchor": 1
+        }
+      ],
       "depends_on": [
         "MG17",
         "MG18",
@@ -2150,9 +2632,14 @@
       "trigger": "A user selects Wayland at login",
       "expected": "Native clients start and restore without a nested test server.",
       "edge_cases": "Unavailable compositor protocols must give actionable errors.",
-      "rust_plan": "Gate installation on compositor capability checks and isolate optional XWayland support.",
+      "rust_plan": "Only dual builds ship the Sway entry. Check compositor protocols and seat support, supervise the desktop and restore known clients once.",
       "acceptance": "Verify native login, reconnect and logout without XWayland. Keep optional XWayland coverage separate.",
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "python3 -B tools/check_hexface_login.py --sway /usr/bin/sway"
+        ]
+      }
     }
   ],
   "implementation_scoring": {
@@ -2185,8 +2672,8 @@
   ],
   "guidance": {
     "Current build": [
-      "Use python3 -B tools/build_hexface.py with --core, --x11 or --wayland. Set CARGO_TARGET_DIR=\"$PWD/target/system\" for the recorded artifact paths.",
-      "The X11 target includes hexface-display and hexface-wm. Only --wayland needs libhextk-wayland-dev. It builds native surfaces and a wallpaper host."
+      "Run ./build.sh for X11 or ./build.sh --wayland to include native Wayland. The latter requires libhextk-wayland-dev alongside libhextk-dev.",
+      "Use ./build.sh --check to verify target/bundle/current. Package maintainers can stage display-manager entries with python3 -B tools/stage_hexface_login.py NEW_DIRECTORY."
     ],
     "Package boundaries": [
       "Keep basic drawing, input, widgets and transport in system HexTk. Hexface owns Xfconf, desktop layout and window-management policy. Wayland is a separate system dependency."
@@ -2197,13 +2684,15 @@
     "Recorded checks": [
       "Xvfb verified fractional scaling. Layout checks covered 3835×2021 and 1280×800. ICC fixtures checked single conversion and straight alpha.",
       "Private Sway ran without X11. Checks covered mixed scales, reflected output pixels, clipboard, launch tokens and seat and output removal. Physical displays remain unverified.",
-      "The full workspace still stops in power management on old local_time and wayland imports. The complete panel and App Finder interfaces await M07."
+      "Xvfb exercised four desktop shortcuts at five scales. Private Sway restored Documents and App Finder at the next login with SaveOnExit enabled.",
+      "X11 demo runs still log occasional frame and stale-window warnings. The session and window manager both exited normally.",
+      "Physical login screens on Ubuntu, Mint and Debian, real media and interactive authorization remain unverified. The score excludes testing."
     ]
   },
   "presentation": {
     "title": "Hexface on system HexTk",
     "browser_title": "Hexface · System HexTk migration",
-    "subtitle": "Core, X11 and native Wayland now build separately. Desktop applications, services and login integration remain open.",
+    "subtitle": "The desktop builds on system HexTk. X11 is the base release and native Wayland uses a separate SDK package.",
     "summary_heading": "Implementation by milestone",
     "section_label": "Milestone",
     "search_placeholder": "Try MG07, Wayland, Xfconf, scaling…",
@@ -2215,25 +2704,29 @@
       },
       {
         "area": "M07 · Desktop applications and services",
-        "description": "Reconnect Thunar, panel tools and power services to the system SDK."
+        "description": "Thunar, the panel, settings and power services share system HexTk controls."
       },
       {
         "area": "M08 · Packaging and login",
-        "description": "Build the full desktop bundle and verify login and session restoration."
+        "description": "Twenty commands share eight executables. The release can stage separate X11 and Wayland login entries."
       }
     ]
   },
   "validation_summary": {
     "date": "2026-12-14",
     "testing_counts": false,
-    "scope": "Independent Core, display, X11 and native Wayland builds. Shell integration, physical hotplug and login sessions remain open.",
+    "scope": "Isolated application, bundle, X11 and native Wayland checks. Physical display managers and hardware remain unverified.",
     "passed": {
       "hexface-core": 50,
       "hexface-thunar": 81,
       "build_helper": 7,
       "hexface-wm": 13,
       "hexface-display": 4,
-      "hexface-wayland": 1
+      "hexface-wayland": 1,
+      "shortcut_cases": 20,
+      "plugin_recovery": 8,
+      "bundle_commands": 20,
+      "failed_upgrade": 1
     }
   },
   "system_build": {
@@ -2242,30 +2735,39 @@
     "sdk_checksum_manifest": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.0/.cargo-checksum.json",
     "sdk_checksum_manifest_sha256": "715669b6894789f736958ebc7cc70c9fe25b4ee509cccc38d0908dcd1c6268af",
     "sdk_manifest_sha256": "b029cffe6a997689d15b5b715610834b82ac5928b61e85fd96b7178e91bb6564",
-    "cargo_lock_sha256": "e0682f2b655e0a5bfcb03566393210b92f80ee0a7af8440fe44c75d8fc0c4352",
+    "cargo_lock_sha256": "342311c4d5f0cd3aeda5562e56ca10e4953447216d10a707d09564f57394eee9",
     "package": "libhextk-dev",
     "package_version": "0.5.0-1",
     "artifacts": [
+      "hex-appfinder",
+      "hex-desktop",
+      "hex-desktop-settings",
+      "hex-power-manager",
+      "hex-power-manager-settings",
+      "hex-screensaver",
+      "hex-screensaver-command",
+      "hex-screensaver-settings",
       "hexconf",
       "hexconfd",
       "hexface-kiosk-query",
-      "libhexface_thunar.rlib",
-      "libhexface_core_config.rlib",
-      "hexface-display",
-      "libhexface_display.rlib",
+      "hexface-notifications",
+      "hexface-notifications-settings",
+      "hexface-platform",
+      "hexface-session-logout",
+      "hexface-session-settings",
+      "hexface-thunar",
       "hexface-wm",
-      "libhexface_wm.rlib",
-      "libhexface_core_ui.rlib",
-      "hexface-wayland",
-      "libhexface_wayland.rlib"
+      "hextk-desktop-session",
+      "hextk-display-scaling"
     ],
-    "desktop_bundle": false,
+    "desktop_bundle": true,
     "wayland": {
       "package": "libhextk-wayland-dev",
       "version": "0.5.0-1",
       "manifest": "/usr/share/hextk/rust-vendor/hextk-wayland-0.5.0/Cargo.toml",
       "source": "5112eb698407360b15adc3df8b0a774e5d0104ee602beae6494c6cbdd7af55f2",
-      "cargo_lock_sha256": "9ea449e8482d597c7d0edcee40147e09568e9c8315c7444bae0934fd4c0f68a3"
-    }
+      "cargo_lock_sha256": "9cd26ad33d2134edbf80fc5b734b79fe67f311a085e7f9f22292d2bee542c826"
+    },
+    "bundle_receipt_sha256": "8e7d0436e965213f27e9202e8ddb23e3bed2d73a75b11bc65f0c58a1a1039b2d"
   }
 }

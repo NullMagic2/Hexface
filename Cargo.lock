@@ -526,6 +526,7 @@ dependencies = [
  "hexface-thunar",
  "hexface-wm",
  "serde_json",
+ "x11rb",
 ]
 
 [[package]]
@@ -560,6 +561,7 @@ version = "0.5.0"
 dependencies = [
  "hex-toolkit",
  "hexface-display",
+ "serde_json",
  "x11rb",
 ]
 

@@ -131,7 +131,7 @@
     },
     "apps/xfce_session/launcher.rs": {
       "path": "apps/xfce_session/launcher.rs",
-      "sha256": "6fa4753ecfe987a6937b6bc7baeb84c908c341465d75a46ba0ef4e74a89203e7",
+      "sha256": "b7282056b093dd26175371520ac6af055e263c7dc8bff87d27a5210afdd3e07d",
       "anchors": [
         {
           "text": "pub(super) fn applications(self: &Rc<Self>, collapsed: bool) -> Result<()> {",
@@ -329,59 +329,59 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "73085f7bd714fe483e8f657fa8deaa7715b28f70c3bf78eb763a4267aa68310f",
+      "sha256": "53bfc8f52c36af302521ab697f2d3dba867e3f7e19ad8c29361d5ee61f5a1bf9",
       "anchors": [
         {
           "text": "role = \"applications\";",
-          "line": 215
+          "line": 216
         },
         {
           "text": "app.report(app.poll_finders());",
-          "line": 696
+          "line": 695
         },
         {
           "text": "fn error_dialog(self: &Rc<Self>, message: &str) {",
-          "line": 867
+          "line": 866
         },
         {
           "text": "window.set_startup_id(Some(startup_id))",
-          "line": 915
+          "line": 914
         },
         {
           "text": "settings_access::prepare(&window, root)?;",
-          "line": 923
+          "line": 922
         },
         {
           "text": "let window = Window::with_environment(&self.runtime.window_environment())?;",
-          "line": 906
+          "line": 905
         },
         {
           "text": "settings_access::fit(&window, &self.display)?;",
-          "line": 908
+          "line": 907
         },
         {
           "text": ".wait_future(window.set_startup_id(Some(startup_id)), NATIVE_TIMEOUT)??;",
-          "line": 915
+          "line": 914
         },
         {
           "text": "match host.tick(&app) {",
-          "line": 745
+          "line": 744
         },
         {
           "text": "fn error_for(self: &Rc<Self>, message: &str, parent: Option<&Window>) {",
-          "line": 871
+          "line": 870
         },
         {
           "text": ".finder-selected { background-color: @active; color: #102440; border-color: @focus; }",
-          "line": 113
+          "line": 114
         },
         {
           "text": "tooltip { background-color: @menu; color: #17202e; font-size: 14px; border: 1px solid #c9d1dc; padding: 6px 8px; }",
-          "line": 135
+          "line": 136
         },
         {
           "text": "(\"Run Program…\", \"run-program\"),",
-          "line": 968
+          "line": 967
         }
       ]
     },
@@ -1012,7 +1012,7 @@
     },
     "hex-appfinder/main.rs": {
       "path": "hex-appfinder/main.rs",
-      "sha256": "6b68c34d6f684341a9a9816a1318b6cc439cb245bfd381530d00029d5adec4d2",
+      "sha256": "11246efdfd7608a25fb82c66992aaa3b4671fab6539cceefe3d7dd973610ac9f",
       "anchors": [
         {
           "text": "fn main() -> Result<(), Box<dyn std::error::Error>> {",
@@ -1022,11 +1022,11 @@
     },
     "apps/hexface/src/main.rs": {
       "path": "apps/hexface/src/main.rs",
-      "sha256": "ba3deb5e4112e0bf720c48aabba4407c5a4c8f720bf99f75deeef53a823f9fff",
+      "sha256": "e279f51a39333cbebc5d7493db032649feb6d4b49f48324e04844bcf9d58ac06",
       "anchors": [
         {
           "text": "Some(\"hex-appfinder\" | \"xfce4-appfinder\" | \"xfrun4\")",
-          "line": 56
+          "line": 57
         }
       ]
     },
@@ -1528,39 +1528,39 @@
     },
     "hex-appfinder/completion.rs": {
       "path": "hex-appfinder/completion.rs",
-      "sha256": "74bf771af91c2e7b6d74c015991099d54b8cc6d69cbab982247001bd03d32ad1",
+      "sha256": "4b5e0b3dab383aed2d57ef91ba0720553a2c281d6f1d5d938ec23e411a92b5de",
       "anchors": [
         {
-          "text": "view.completion.connect_match_selected(move |request| {",
-          "line": 74
+          "text": "item.connect_activate(move |_| {",
+          "line": 163
         },
         {
-          "text": "fn map_popup(&self, app: &App, capture: &crate::CompletionCapture) -> Result<()> {",
-          "line": 140
+          "text": "menu.popup_at_widget(",
+          "line": 179
         },
         {
-          "text": ".set_popup_completion(!model.prefs.disable_completion)",
-          "line": 229
+          "text": "self.enabled.set(enabled)",
+          "line": 120
         },
         {
-          "text": "if self.entry.editable().text() == command && model.suggestions.contains(&command) {",
-          "line": 264
+          "text": "for cmd in model.suggestions.iter()",
+          "line": 158
         },
         {
-          "text": "pub(super) fn enable(&self, enabled: bool, app: &App) -> Result<()> {",
+          "text": "pub(super) fn enable(&self, enabled: bool",
           "line": 119
         },
         {
-          "text": "if view.completion.popup_control().is_some()",
-          "line": 96
+          "text": "if view.active()",
+          "line": 67
         },
         {
           "text": "self.submit.set(true);",
-          "line": 265
+          "line": 103
         },
         {
           "text": "pub(super) fn refresh_graphics(&self) {",
-          "line": 211
+          "line": 124
         }
       ]
     },
@@ -1988,11 +1988,11 @@
     },
     "apps/hexface/tests/session_installation.rs": {
       "path": "apps/hexface/tests/session_installation.rs",
-      "sha256": "27af8e5957374041fda5238e2e6c030df8f74271be48a2e2044ec3aba63d736d",
+      "sha256": "7b79c69401bd4d3180d5eb9d15a6cc7ebf2144eab2b46ca1310b8d51527be53a",
       "anchors": [
         {
           "text": "fn finder_v1_migration_preserves_data_and_rejects_foreign_launchers() {",
-          "line": 288
+          "line": 294
         },
         {
           "text": "fn returned_late_failure_rolls_back_desktop_image_aliases_receipts_and_selection() {",
@@ -2068,11 +2068,11 @@
     },
     "apps/hexface/src/application_shortcuts.rs": {
       "path": "apps/hexface/src/application_shortcuts.rs",
-      "sha256": "9f3bae1362a323cee3b607582d5133aabb49ab0b91d323f0913073b4e52afad0",
+      "sha256": "f13677a711030c708ee548305fe992f11f2e01db75e6ae24a51f6e6bd0bea6a7",
       "anchors": [
         {
           "text": "crate::session_host::finder::x11_command(argv[0] == \"xfrun4\")?;",
-          "line": 226
+          "line": 240
         }
       ]
     }

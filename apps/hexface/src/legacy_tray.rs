@@ -53,7 +53,7 @@ impl LegacyTray {
     pub fn connect(display: &str) -> io::Result<Self> {
         let mut connection = X11Connection::connect(
             X11Display::parse(display).map_err(io::Error::other)?,
-            None,
+            crate::toolkit_init::xauthority_cookie(display).as_ref(),
             CONNECTION_TIMEOUT,
         )
         .map_err(io::Error::other)?;

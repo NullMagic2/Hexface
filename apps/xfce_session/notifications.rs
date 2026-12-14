@@ -86,7 +86,7 @@ enum Command {
 }
 struct Bubble {
     window: Window,
-    _links: Vec<hex_toolkit::LinkButton>,
+    _links: Vec<hex_toolkit::Button>,
     buttons: Vec<Button>,
     override_redirect: bool,
     size: (u32, u32),
@@ -340,7 +340,7 @@ impl NotificationHost {
         for link in &links {
             link.widget().set_name(Some("notification-action"))?;
             content::apply(link.widget(), &provider)?;
-            add(&root, OwnedWidget::new(link.button().clone()), false)?;
+            add(&root, OwnedWidget::new(link.clone()), false)?;
         }
         if let Some(value) = notice.hints.value {
             add(&root, content::gauge(value)?, false)?;

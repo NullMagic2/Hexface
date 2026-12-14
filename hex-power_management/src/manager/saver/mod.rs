@@ -180,7 +180,7 @@ impl Cookies {
         } else {
             &mut self.inhibit
         };
-        use hextk::local_time::{CivilDate, unix_now};
+        use hexface_core::local_time::{CivilDate, unix_now};
         let now = unix_now();
         let date = CivilDate::from_days_since_epoch(now.div_euclid(86400));
         let seconds = now.rem_euclid(86400);

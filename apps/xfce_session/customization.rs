@@ -13,10 +13,9 @@ use hex_toolkit::panel_customization::*;
 use hex_toolkit::panel_plugins::{PanelPluginRegistry, PluginSettings};
 use hex_toolkit::widget::WidgetEventKind;
 use hex_toolkit::x11::{
-    X11Atom, X11AtomName, X11DesktopOperation, X11DesktopResult, X11NativeDesktopOperation,
+    X11AtomName, X11DesktopOperation, X11DesktopResult, X11NativeDesktopOperation,
     X11PropertyData,
 };
-use hex_toolkit::x11_worker::{X11Operation, X11OperationResult};
 use hex_toolkit::{CheckButton, Entry, SpinButton};
 use std::collections::BTreeSet;
 use std::time::SystemTime;
@@ -513,8 +512,8 @@ impl ItembarView {
                 X11DesktopResult::PeerWindow(peer) => peer,
                 _ => return Err("missing panel peer".into()),
             };
-            let property = native_atom(app, b"_NET_WM_WINDOW_OPACITY")?;
-            let cardinal = native_atom(app, b"CARDINAL")?;
+            let property = app.task_atom(b"_NET_WM_WINDOW_OPACITY")?;
+            let cardinal = app.task_atom(b"CARDINAL")?;
             let opacity = ((u64::from(u32::MAX) * u64::from(effective)) / 100) as u32;
             app.panel_x11(X11DesktopOperation::Native(
                 X11NativeDesktopOperation::PeerPropertyChange {
@@ -1194,25 +1193,6 @@ impl App {
             &plugins,
         )?;
         self.refresh()
-    }
-}
-
-fn native_atom(app: &App, name: &[u8]) -> Result<X11Atom> {
-    let future = app
-        .display
-        .worker()
-        .submit(X11Operation::InternAtom {
-            name: X11AtomName::new(name.to_vec())?,
-            only_if_exists: false,
-        })
-        .map_err(|e| format!("panel appearance atom: {:?}", e.error))?;
-    match app
-        .runtime
-        .context()
-        .wait_future(future, NATIVE_TIMEOUT)??
-    {
-        X11OperationResult::AtomInterned(Some(atom)) => Ok(atom),
-        _ => Err("missing panel appearance atom".into()),
     }
 }
 

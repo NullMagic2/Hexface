@@ -356,6 +356,13 @@ impl Drop for OwnedChild {
 pub struct SessionSupervisor {
     children: Vec<OwnedChild>,
 }
+impl Drop for SessionSupervisor {
+    fn drop(&mut self) {
+        if !self.children.is_empty() {
+            let _ = self.finish_shutdown();
+        }
+    }
+}
 impl SessionSupervisor {
     pub fn start(specs: &[ChildSpec], environment: &SessionEnvironment) -> io::Result<Self> {
         validate_children(specs)?;
@@ -405,6 +412,27 @@ impl SessionSupervisor {
     }
 
     pub fn finish_shutdown(&mut self) -> io::Result<()> {
+        // Give the shell time to stop its panel, notification service and
+        // desktop before reaping the supervisor. Share one bounded deadline.
+        let deadline = std::time::Instant::now() + Duration::from_secs(3);
+        for child in &mut self.children {
+            if child.exit.is_none() {
+                child.exit = child.child.try_wait()?;
+                if child.exit.is_none() {
+                    let _ = crate::hex_desktop::signals::terminate(child.child.id());
+                }
+            }
+        }
+        while self.owned_alive() && std::time::Instant::now() < deadline {
+            for child in &mut self.children {
+                if child.exit.is_none() {
+                    child.exit = child.child.try_wait()?;
+                }
+            }
+            if self.owned_alive() {
+                std::thread::sleep(WAIT_STEP);
+            }
+        }
         for child in &mut self.children {
             if child.exit.is_none() {
                 child.exit = child.child.try_wait()?;
@@ -446,7 +474,20 @@ pub fn start_native_session(
     display: &str,
     environment: &SessionEnvironment,
 ) -> Result<(), Box<dyn std::error::Error>> {
+    start_native_session_for(executable, shared_config, display, environment, None)
+}
+
+pub fn start_native_session_for(
+    executable: &Path,
+    shared_config: &Path,
+    display: &str,
+    environment: &SessionEnvironment,
+    duration: Option<u64>,
+) -> Result<(), Box<dyn std::error::Error>> {
     let mut command = Command::new(executable);
+    if let Some(n) = duration {
+        command.arg("--duration").arg(n.to_string());
+    }
     if let Some(prefix) = executable.parent().and_then(Path::parent) {
         if let Some(managed) = ManagedSessionInstallation::from_prefix(prefix)? {
             if managed.desktop().executable() != executable

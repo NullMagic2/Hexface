@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""Stage only Hexface-owned files for a distribution package in a new directory."""
+import argparse
+import json
+import os
+from pathlib import Path
+import shutil
+import tempfile
+
+from build_bundle import HOST, LINKS, SEPARATE, digest, verify
+from build_hexface import ROOT
+
+LAUNCHER = """#!/bin/sh
+set -eu
+case "${1:-}" in
+    x11) set -- --start-session --session-backend native ;;
+    wayland) set -- --start-wayland-session ;;
+    *) exit 2 ;;
+esac
+export XDG_CURRENT_DESKTOP=Hexface
+umask 077
+base=$(dirname "$0")
+prefix=${XDG_DATA_HOME:-"$HOME/.local/share"}/hexface/login
+host="$prefix/bin/hextk-desktop-session"
+if ! cmp -s "$base/hextk-desktop-session" "$host"; then
+    "$base/hextk-desktop-session" --install --prefix "$prefix"
+fi
+exec "$host" "$@" --prefix "$prefix"
+"""
+
+
+def stage(bundle, destination):
+    directory = bundle.resolve(strict=True)
+    manifest = directory / "hexface-build.json"
+    if digest(manifest) != directory.name:
+        raise RuntimeError("Unrecognized bundle generation")
+    receipt = json.loads(manifest.read_bytes())
+    verify(directory, receipt)
+    if destination.exists() or destination.is_symlink():
+        raise FileExistsError(f"Choose a new staging directory: {destination}")
+    with tempfile.TemporaryDirectory(dir=destination.parent) as tmp:
+        tree = Path(tmp) / "root"
+        programs = tree / "usr/lib/hexface"
+        programs.mkdir(parents=True)
+        for name in (HOST, *SEPARATE):
+            shutil.copy2(directory / name, programs / name)
+        for name in LINKS:
+            os.link(programs / HOST, programs / name)
+        verify(programs, receipt)
+        shutil.copy2(manifest, programs / manifest.name)
+        launcher = programs / "hexface-login"
+        launcher.write_text(LAUNCHER)
+        launcher.chmod(0o755)
+        for kind, label, folder, executable in [
+            ("x11", "X11", "xsessions", "/usr/lib/hexface/hexface-login"),
+            ("wayland", "Wayland", "wayland-sessions", "/usr/bin/sway"),
+        ]:
+            if kind == "wayland" and "wayland" not in receipt:
+                continue
+            entry = tree / "usr/share" / folder / "hexface.desktop"
+            entry.parent.mkdir(parents=True)
+            entry.write_text(
+                f"[Desktop Entry]\nName=Hexface ({label})\nType=Application\n"
+                f"Exec=/usr/lib/hexface/hexface-login {kind}\nTryExec={executable}\n"
+            )
+        tree.rename(destination)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("destination", type=Path)
+    parser.add_argument("--bundle", type=Path, default=ROOT / "target/bundle/current")
+    args = parser.parse_args()
+    stage(args.bundle, args.destination)

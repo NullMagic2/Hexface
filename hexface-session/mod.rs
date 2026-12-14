@@ -9,8 +9,10 @@ mod agents;
 mod autostart;
 pub(crate) use autostart::LaunchNotification;
 mod autostart_editor;
-pub(crate) use autostart_editor::{directory as open_data_directory, rewrite as rewrite_desktop_entry};
 pub use autostart_editor::{AutostartEditor, AutostartFields, AutostartObservation};
+pub(crate) use autostart_editor::{
+    directory as open_data_directory, rewrite as rewrite_desktop_entry,
+};
 mod chooser;
 mod client_editor;
 mod clients;
@@ -90,7 +92,10 @@ pub use restart::{
     MAX_RESTART_ATTEMPTS, RESTART_RESET, RestartDecision, RestartPolicy, RestartStyle,
 };
 pub use runtime::SessionExit;
-pub use runtime::{ChildSpec, SessionEnvironment, SessionSupervisor, start_native_session};
+pub use runtime::{
+    ChildSpec, SessionEnvironment, SessionSupervisor, start_native_session,
+    start_native_session_for,
+};
 pub use saving::{
     CheckpointClient, CheckpointResult, CheckpointTarget, SAVE_RECOVERY_TIMEOUT, SAVE_TIMEOUT,
     SaveAction, SaveCoordinator, SaveParameters, SaveSignal, SaveToken,

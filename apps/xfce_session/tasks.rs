@@ -250,22 +250,10 @@ impl App {
         self.task_atom(name).map(|atom| atom.id())
     }
 
-    pub(super) fn task_atom(&self, name: &[u8]) -> Result<hex_toolkit::x11::X11Atom> {
-        use hex_toolkit::x11_worker::{X11Operation, X11OperationResult};
-        let reply = self.runtime.context().wait_future(
-            self.display
-                .worker()
-                .submit(X11Operation::InternAtom {
-                    name: X11AtomName::new(name.to_vec())?,
-                    only_if_exists: false,
-                })
-                .map_err(|e| e.error)?,
-            NATIVE_TIMEOUT,
-        )??;
-        match reply {
-            X11OperationResult::AtomInterned(Some(atom)) => Ok(atom),
-            _ => Err("task atom".into()),
-        }
+    pub(in super::super) fn task_atom(&self, name: &[u8]) -> Result<hex_toolkit::x11::X11Atom> {
+        self.runtime
+            .context()
+            .wait_future(self.backend.atom(name), NATIVE_TIMEOUT)?
     }
 
     fn task_settings(&self, home: &str) -> Result<TaskSettings> {

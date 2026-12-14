@@ -9,6 +9,7 @@ extern crate hexface as hex_toolkit;
 mod controller;
 
 pub(crate) fn main() -> Result<(), Box<dyn std::error::Error>> {
+    hexface::configure_presentation();
     let args = std::env::args().skip(1).collect::<Vec<_>>();
     let display = args
         .windows(2)

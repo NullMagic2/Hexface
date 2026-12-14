@@ -1,117 +1,140 @@
-//! Module: hexface.desktop_wm
-//! Purpose: Integrate branding and native workspace policy around the installed SDK WM.
-//! Created: 2026-12-06
-//! Architecture: Application-owned WM policy extends reservations over installed SDK primitives.
-//! A separate public X11 connection supplies branding; a lifetime-bound worker owns workspace policy.
+//! Shared frame geometry and reservation wire format. The event loop lives in hexface-wm.
+use crate::{PixelRect, ScaleFactor};
+pub use hexface_wm::{run_managed, run_on};
+pub const PANEL_RESERVATION_PROPERTY: &[u8] = b"_HEXTK_PANEL_RESERVATION";
+pub const WORKAREA_VERSION: u32 = 1;
+pub const WORKAREA_RECORD_WORDS: usize = 8;
+pub const FRAME_BORDER_LOGICAL: i64 = 4;
+pub const FRAME_TITLE_LOGICAL: i64 = 32;
+pub type DesktopWmResult<T> = Result<T, Box<dyn std::error::Error>>;
 
-mod manager;
-use hextk::x11::*;
-pub use manager::*;
-use std::time::Duration;
-
-const IO_TIMEOUT: Duration = Duration::from_secs(5);
-const PROPERTY_WORD_BITS: u8 = 32;
-
-pub struct DesktopWindowManager {
-    manager: manager::DesktopWindowManager,
-    display: String,
-    supporting_window: u32,
-    workspace_seed: Option<crate::workspaces::WorkspaceSeed>,
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct DesktopWmOutput {
+    pub name: String,
+    pub bounds: PixelRect,
+    pub scale: ScaleFactor,
+    pub primary: bool,
 }
 
-impl std::ops::Deref for DesktopWindowManager {
-    type Target = manager::DesktopWindowManager;
-    fn deref(&self) -> &Self::Target {
-        &self.manager
-    }
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct DesktopFrameExtents {
+    pub left: u32,
+    pub right: u32,
+    pub top: u32,
+    pub bottom: u32,
 }
 
-impl std::ops::DerefMut for DesktopWindowManager {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        &mut self.manager
-    }
-}
-
-impl DesktopWindowManager {
-    pub fn connect(name: &str) -> DesktopWmResult<Self> {
-        let mut connection = X11Connection::connect(
-            X11Display::parse(name)?,
-            hextk::toolkit_init::xauthority_cookie(name).as_ref(),
-            IO_TIMEOUT,
-        )?;
-        let root = connection.peer_window(connection.screen().root)?;
-        if connection.query_window_attributes(root)?.all_event_masks
-            & X11EventMask::SUBSTRUCTURE_REDIRECT.bits()
-            != 0
-        {
-            return Err("this X11 display already has a window manager".into());
+impl DesktopFrameExtents {
+    pub fn for_scale(scale: ScaleFactor, decorated: bool, fullscreen: bool) -> Self {
+        if !decorated || fullscreen {
+            return Self::default();
         }
-        let workspace_seed = if std::env::var_os("DBUS_SESSION_BUS_ADDRESS").is_some() {
-            match crate::workspaces::capture_workspace_seed() {
-                Ok(seed) => seed,
-                Err(error) => {
-                    eprintln!("Hexface workspace startup snapshot: {error}");
-                    None
-                }
+        let border = scale
+            .snap_edge(FRAME_BORDER_LOGICAL)
+            .expect("bounded frame border") as u32;
+        let title = scale
+            .snap_edge(FRAME_TITLE_LOGICAL)
+            .expect("bounded frame title") as u32;
+        Self {
+            left: border,
+            right: border,
+            top: title,
+            bottom: border,
+        }
+    }
+
+    pub fn outer(self, client: PixelRect) -> PixelRect {
+        rect(
+            client.x() - i64::from(self.left),
+            client.y() - i64::from(self.top),
+            client.width().saturating_add(self.left + self.right),
+            client.height().saturating_add(self.top + self.bottom),
+        )
+    }
+
+    pub fn inner(self, frame: PixelRect) -> PixelRect {
+        rect(
+            frame.x() + i64::from(self.left),
+            frame.y() + i64::from(self.top),
+            frame.width().saturating_sub(self.left + self.right).max(1),
+            frame.height().saturating_sub(self.top + self.bottom).max(1),
+        )
+    }
+
+    pub fn words(self) -> Vec<u32> {
+        vec![self.left, self.right, self.top, self.bottom]
+    }
+}
+
+pub use hexface_wm::workarea::{
+    DesktopReservation, DesktopReservationEdge, desktop_workarea, strut_reservations,
+};
+use hexface_wm::workarea::{rect, wire_rect};
+
+/// Resolve a published per-output rectangle only when its complete record and native bounds
+/// agree. An invalid extension is ignored so another WM's standard workarea remains usable.
+pub fn published_workarea(words: &[u32], bounds: PixelRect) -> Option<PixelRect> {
+    if words.first() != Some(&WORKAREA_VERSION) || (words.len() - 1) % WORKAREA_RECORD_WORDS != 0 {
+        return None;
+    }
+    if (words.len() - 1) / WORKAREA_RECORD_WORDS > crate::x11::outputs::MAX_X11_OUTPUTS {
+        return None;
+    }
+    let mut found = None;
+    for record in words[1..].chunks_exact(WORKAREA_RECORD_WORDS) {
+        let output = wire_rect(&record[..4])?;
+        let area = wire_rect(&record[4..])?;
+        if output.intersection(area) != Some(area) || area.is_empty() {
+            return None;
+        }
+        if output == bounds {
+            if found.is_some() {
+                return None;
             }
-        } else {
-            None
-        };
-        let count = match workspace_seed.as_ref() {
-            Some(seed) => seed.initial_count(&mut connection, root)?,
-            None => manager::DEFAULT_WORKSPACES,
-        };
-        let manager = manager::DesktopWindowManager::connect_seeded(name, count)?;
-        let mut atom = |name: &[u8]| -> DesktopWmResult<X11Atom> {
-            Ok(connection
-                .intern_atom(&X11AtomName::new(name.to_vec())?, false)?
-                .ok_or("missing branding atom")?)
-        };
-        let check = atom(b"_NET_SUPPORTING_WM_CHECK")?;
-        let window_type = atom(b"WINDOW")?;
-        let title = atom(b"_NET_WM_NAME")?;
-        let utf8 = atom(b"UTF8_STRING")?;
-        let root = connection.peer_window(connection.screen().root)?;
-        let property = connection.get_property(root, check, Some(window_type), 0, 1, false)?;
-        let data = property.data.ok_or("missing supporting window")?;
-        if data.format() != PROPERTY_WORD_BITS || data.units() != 1 || property.bytes_after != 0 {
-            return Err("invalid supporting window identity".into());
+            found = Some(area);
         }
-        let id = u32::from_le_bytes(data.encoded().try_into()?);
-        let window = connection.peer_window(id)?;
-        connection.change_peer_property(
-            window,
-            title,
-            utf8,
-            &X11PropertyData::from_bytes(
-                format!(
-                    "{} Window Manager",
-                    crate::desktop_installation::DESKTOP_SESSION_NAME
-                )
-                .into_bytes(),
-            )?,
-        )?;
-        connection.synchronize()?;
-        Ok(Self {
-            manager,
-            display: name.into(),
-            supporting_window: id,
-            workspace_seed,
-        })
     }
+    found
+}
 
-    pub fn run(&mut self, duration: Option<Duration>) -> DesktopWmResult<()> {
-        let _workspaces = if std::env::var_os("DBUS_SESSION_BUS_ADDRESS").is_some() {
+pub fn run(
+    display: String,
+    duration: Option<std::time::Duration>,
+    path: Option<std::path::PathBuf>,
+) -> DesktopWmResult<()> {
+    use crate::x11::{X11Connection, X11Display};
+    let bus = std::env::var_os("DBUS_SESSION_BUS_ADDRESS").is_some();
+    let workspace_seed = if bus {
+        crate::workspaces::capture_workspace_seed().unwrap_or_else(|e| {
+            eprintln!("Workspace preferences: {e}");
+            None
+        })
+    } else {
+        None
+    };
+    let count = match workspace_seed.as_ref() {
+        Some(seed) => {
+            let mut x = X11Connection::connect(
+                X11Display::parse(&display)?,
+                hextk::toolkit_init::xauthority_cookie(&display).as_ref(),
+                std::time::Duration::from_secs(3),
+            )?;
+            let root = x.peer_window(x.screen().root)?;
+            seed.initial_count(&mut x, root)?
+        }
+        None => crate::workspaces::ACTIVE_WORKSPACE_LIMIT,
+    };
+    hexface_wm::run_with_services(display, duration, path, count, move |display, support| {
+        let workspaces = if bus {
             Some(crate::workspaces::WorkspaceService::start_seeded(
-                &self.display,
-                self.supporting_window,
-                self.workspace_seed.take(),
+                display,
+                support,
+                workspace_seed,
             )?)
         } else {
             None
         };
-        let _compositor =
-            crate::compositor::CompositorService::start(&self.display, self.supporting_window);
-        self.manager.run(duration)
-    }
+        let compositor = crate::compositor::CompositorService::start(display, support);
+        Ok((workspaces, compositor))
+    })
 }

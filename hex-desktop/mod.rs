@@ -46,18 +46,31 @@ mod service;
 mod session;
 pub mod settings;
 pub mod shortcut_settings;
-mod signals;
+pub(crate) mod signals;
 pub mod spanning;
 #[path = "../hexface-thunar/desktop/thumbnails.rs"]
 pub mod thumbnails;
 #[path = "../hexface-thunar/desktop/transfer_completion.rs"]
 pub mod transfer_completion;
+#[cfg(feature = "native-wayland")]
 mod wayland;
+#[cfg(feature = "native-wayland")]
 pub mod wayland_color;
+#[cfg(feature = "native-wayland")]
 pub mod wayland_interaction;
 pub mod wayland_platform;
+#[cfg(not(feature = "native-wayland"))]
+pub mod wayland_session {
+    pub fn capabilities() -> serde_json::Value {
+        serde_json::json!({"implemented":false,"available":false,"reason":"X11-only build"})
+    }
+}
+
+#[cfg(feature = "native-wayland")]
 pub mod wayland_scene;
+#[cfg(feature = "native-wayland")]
 pub mod wayland_session;
+#[cfg(feature = "native-wayland")]
 pub mod wayland_transfer;
 pub mod window_icons;
 pub mod window_menu;
@@ -111,6 +124,9 @@ pub fn command(arguments: impl IntoIterator<Item = String>) -> Result<()> {
             options.backend = backend;
             capabilities::validate_start(backend, &options.required)?;
             if backend == Some(Backend::Wayland) {
+                #[cfg(not(feature="native-wayland"))]
+return Err("Wayland is unavailable in the X11-only build. Install the Hexface Wayland bundle.".into());
+                #[cfg(feature = "native-wayland")]
                 wayland::validate(&options)?;
             }
             match acquire(options)? {
@@ -125,7 +141,14 @@ pub fn command(arguments: impl IntoIterator<Item = String>) -> Result<()> {
                         || (options.backend.is_none()
                             && std::env::var("XDG_SESSION_TYPE").as_deref() == Ok("wayland"))
                     {
-                        wayland::run(options, service)
+                        #[cfg(not(feature = "native-wayland"))]
+                        {
+                            Err("Wayland is unavailable in the X11-only build. Install the Hexface Wayland bundle.".into())
+                        }
+                        #[cfg(feature = "native-wayland")]
+                        {
+                            wayland::run(options, service)
+                        }
                     } else {
                         native::run(options, service)
                     }

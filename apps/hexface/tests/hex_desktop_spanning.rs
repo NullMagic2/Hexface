@@ -30,6 +30,7 @@ fn output(
         native: index as u32 + 1,
         index,
         snapshot: GdkMonitorSnapshot {
+            native_workarea: hexface::geometry::PixelRect::new(x, y, w, h).unwrap(),
             native_bounds: hexface::geometry::PixelRect::new(x, y, w, h).unwrap(),
             geometry,
             workarea: geometry,

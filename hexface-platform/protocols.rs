@@ -1,6 +1,6 @@
 //! Admission shared by the managed Wayland login and the diagnostic binary.
 //! An advertised protocol is necessary, but a seat and data device must also bind.
-use hextk::wayland::{Client, Global};
+use hextk_wayland::{Client, Global};
 use std::collections::BTreeMap;
 
 pub const REQUIRED: &[(&str, u32)] = &[

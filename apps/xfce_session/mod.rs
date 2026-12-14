@@ -27,6 +27,7 @@ mod panel;
 mod plugins;
 #[path = "../../hex-power_management/ui/settings.rs"]
 pub mod power_settings;
+#[cfg(feature = "native-wayland")]
 #[path = "../../hex-power_management/ui/wayland.rs"]
 mod power_wayland;
 mod profiles;
@@ -218,6 +219,7 @@ fn run_host(
     let mut file_location = None;
     let mut show_hidden = false;
     let mut power_device = None;
+    #[cfg(feature = "native-wayland")]
     let mut panel_output = None;
     let mut activation = false;
     let mut install = false;
@@ -269,6 +271,7 @@ fn run_host(
             "--uninstall" => uninstall = true,
             "--session" => role = "session",
             "--panel" => role = "panel",
+            #[cfg(feature = "native-wayland")]
             "--panel-output" if role == "panel" => {
                 panel_output = Some(arguments.next().ok_or("Missing output name")?)
             }
@@ -405,6 +408,12 @@ fn run_host(
                 status_file,
             );
         }
+        #[cfg(not(feature = "native-wayland"))]
+        return Err(
+            "Wayland is unavailable in the X11-only build. Install the Hexface Wayland bundle."
+                .into(),
+        );
+        #[cfg(feature = "native-wayland")]
         return power_wayland::run(
             role,
             panel_output.or(power_device),
@@ -434,22 +443,14 @@ fn run_host(
         let display = display
             .or_else(|| std::env::var("DISPLAY").ok())
             .ok_or("no X11 display")?;
-        let mut manager = hex_toolkit::desktop_wm::DesktopWindowManager::connect(&display)?;
-        manager.set_overview_preferences(
-            hex_toolkit::desktop_shell::DesktopComponentPreferences::path_for(&config),
-        );
-        manager.set_appearance_path(
-            hex_toolkit::desktop_scale_bridge::DesktopScaleBridgeProfile::path_for(&config),
-        );
-        if std::env::var_os("HEXFACE_SESSION_MANAGED").as_deref() == Some(std::ffi::OsStr::new("1"))
+        let path = if std::env::var_os("HEXFACE_SESSION_MANAGED").as_deref()
+            == Some(std::ffi::OsStr::new("1"))
         {
-            manager.prepare_managed_session()?;
+            None
         } else {
-            manager.set_session_path(
-                wm_session_path.unwrap_or(hex_toolkit::wm_session::path_for(&config, &display)?),
-            )?;
-        }
-        return manager.run(duration.map(Duration::from_secs));
+            Some(wm_session_path.unwrap_or(hexface_wm::wm_session::path_for(&config, &display)?))
+        };
+        return crate::desktop_wm::run(display, duration.map(Duration::from_secs), path);
     }
     let desktop_owner = if matches!(role, "session" | "desktop") {
         Some(roles::DesktopOwner::acquire()?)
@@ -473,11 +474,9 @@ fn run_host(
         .get_default_display()
         .ok_or("no native display")?;
     runtime.context().wait_future(
-        display.desktop_scale_policy(
-            hex_toolkit::x11::scale_policy::ScalePolicyCommand::Inspect {
-                path: config.clone(),
-            },
-        ),
+        display.desktop_scale_policy(hex_toolkit::scale_policy::ScalePolicyCommand::Inspect {
+            path: config.clone(),
+        }),
         NATIVE_TIMEOUT,
     )??;
     let styles = initialization.style_environment();
@@ -1017,3 +1016,5 @@ fn closed_window(window: &Window) -> bool {
             .get_window()
             .is_some_and(|native| native.is_destroyed())
 }
+
+use hex_toolkit::scale_policy::DisplayPolicy;

@@ -1,5 +1,7 @@
 # An independent workspace keeps Cargo from opening an absent optional SDK.
 [workspace]
+members=["desktop","power"]
+default-members=["."]
 resolver = "3"
 
 [package]

@@ -1,0 +1,96 @@
+# Module: hexface.package
+# Purpose: Build the Hexface desktop against the installed HexTk development SDK.
+# Created: 2026-12-06
+# Architecture: Application-owned desktop services use the SDK's public Rust APIs.
+[lib]
+path="../../apps/hexface/src/lib.rs"
+[package]
+build="../../apps/hexface/build.rs"
+name = "hexface"
+version = "0.5.0"
+edition = "2024"
+rust-version = "1.85"
+license = "LGPL-2.0-or-later"
+
+[dependencies]
+x11rb = "0.13.2"
+hextk-wayland = { path = "/usr/share/hextk/rust-vendor/hextk-wayland-0.5.0", version = "=0.5.0" }
+hexface-display = { path = "../../hexface-display" }
+hexface-wm = { path = "../../hexface-wm" }
+hex-power_management = { path = "../power" }
+hexface-thunar = { path = "../../hexface-thunar" }
+hexface-core = { path = "../../hexface-core" }
+hextk = { package = "hex-toolkit", version = "=0.5.0" }
+serde_json = "1.0"
+
+[[bin]]
+name = "hextk-desktop-session"
+path = "../../apps/hexface/src/main.rs"
+
+[[bin]]
+name = "hextk-display-scaling"
+path = "../../apps/hexface/src/scaling.rs"
+
+[[bin]]
+name = "hexface-session-logout"
+path = "../../apps/hexface/src/logout_main.rs"
+
+[[bin]]
+name = "hexface-session-settings"
+path = "../../apps/hexface/src/preferences_main.rs"
+
+[lints.rust]
+unsafe_code = "deny"
+
+[[bin]]
+name = "hex-desktop"
+path = "../../apps/hexface/src/hex_desktop_main.rs"
+
+[features]
+default = ["desktop-applications-menu", "native-wayland"]
+native-wayland = []
+desktop-applications-menu = []
+
+[[bin]]
+name = "hex-desktop-settings"
+path = "../../apps/hexface/src/desktop_preferences_main.rs"
+
+[[bin]]
+name = "hex-appfinder"
+path = "../../hex-appfinder/main.rs"
+
+[[bin]]
+name = "hexface-notifications"
+path = "../../hexface-notifications/main.rs"
+
+[[bin]]
+name = "hexface-notifications-settings"
+path = "../../hexface-notifications/settings_main.rs"
+
+[[bin]]
+name = "hex-power-manager-settings"
+path = "../../hex-power_management/ui/power.rs"
+
+[[bin]]
+name = "hex-screensaver-settings"
+path = "../../hex-power_management/ui/saver.rs"
+
+[[bin]]
+name = "hexface-thunar"
+path = "../../hexface-thunar/main.rs"
+
+[[bin]]
+name = "hexface-platform"
+path = "../../hexface-platform/main.rs"
+
+[[bin]]
+name="hexconf"
+path="../../hexface-core/src/bin/hexconf.rs"
+
+[[bin]]
+name="hexconfd"
+path="../../hexface-core/src/bin/hexconfd.rs"
+
+[[bin]]
+name="hexface-kiosk-query"
+path="../../hexface-core/src/bin/hexface-kiosk-query.rs"

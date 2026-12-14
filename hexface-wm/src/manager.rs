@@ -27,8 +27,11 @@ use x11rb::{
     rust_connection::RustConnection,
     wrapper::ConnectionExt as _,
 };
+mod session;
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 x11rb::atom_manager! {Atoms: AtomCookies{
+    _HEXFACE_WM_SESSION, _HEXFACE_WM_SESSION_BRIDGE, _HEXFACE_WM_SESSION_RECEIPT,
+    SM_CLIENT_ID, WM_WINDOW_ROLE, WM_CLIENT_LEADER,
     UTF8_STRING, WM_PROTOCOLS, WM_DELETE_WINDOW, WM_STATE, WM_CHANGE_STATE,
     _NET_SUPPORTING_WM_CHECK,_NET_SUPPORTED,_NET_WM_NAME,_NET_CLIENT_LIST,_NET_ACTIVE_WINDOW,
     _NET_WM_WINDOW_TYPE,_NET_WM_WINDOW_TYPE_DOCK,_NET_WM_WINDOW_TYPE_DESKTOP,
@@ -68,6 +71,8 @@ struct Drag {
     moved: bool,
 }
 struct Manager {
+    session: session::Checkpoint,
+    support: Window,
     fonts: hextk::font_chooser::FontMap,
     conn: RustConnection,
     displays: Option<X11Connection>,
@@ -80,6 +85,7 @@ struct Manager {
     outputs: Vec<Output>,
     colors: Vec<(Rect, hexface_display::color::Target)>,
     active: Window,
+    count: u32,
     desktop: u32,
     drag: Option<Drag>,
     strips: Vec<Window>,
@@ -115,7 +121,32 @@ fn configure(b: Rect) -> ConfigureWindowAux {
         .height(b.height())
 }
 pub fn run() -> Result<()> {
-    let name = std::env::var("DISPLAY")?;
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--help")) {
+        println!("hexface-wm — manage windows on the current X11 display");
+        return Ok(());
+    }
+    run_on(std::env::var("DISPLAY")?, None)
+}
+pub fn run_on(name: String, duration: Option<Duration>) -> Result<()> {
+    run_managed(name, duration, None)
+}
+pub fn run_managed(
+    name: String,
+    duration: Option<Duration>,
+    path: Option<std::path::PathBuf>,
+) -> Result<()> {
+    run_with_services(name, duration, path, 3, |_, _| Ok(()))
+}
+
+/// Start session services only after publishing and flushing the WM owner.
+pub fn run_with_services<T>(
+    name: String,
+    duration: Option<Duration>,
+    path: Option<std::path::PathBuf>,
+    count: u32,
+    start: impl FnOnce(&str, Window) -> Result<T>,
+) -> Result<()> {
+    let started = std::time::Instant::now();
     let (conn, screen) = x11rb::connect(Some(&name))?;
     let root = conn.setup().roots[screen].root;
     let a = Atoms::new(&conn)?.reply()?;
@@ -180,7 +211,7 @@ pub fn run() -> Result<()> {
         support,
         a._NET_WM_NAME,
         a.UTF8_STRING,
-        b"Hexface",
+        b"Hexface Window Manager",
     )?;
     let gc = conn.generate_id()?;
     let font = conn.generate_id()?;
@@ -213,6 +244,8 @@ pub fn run() -> Result<()> {
         .ok()
     });
     let mut wm = Manager {
+        session: session::Checkpoint::new(path),
+        support,
         fonts: hextk::system_fonts::default_font_map(),
         conn,
         root,
@@ -225,6 +258,7 @@ pub fn run() -> Result<()> {
         colors: Vec::new(),
         docks: HashSet::new(),
         active: NONE,
+        count: count.clamp(1, 3),
         desktop: 0,
         keys: HashMap::new(),
         drag: None,
@@ -239,6 +273,8 @@ pub fn run() -> Result<()> {
         &[
             a._NET_SUPPORTING_WM_CHECK,
             a._NET_WM_NAME,
+            a._HEXFACE_WM_SESSION,
+            a._HEXFACE_WM_SESSION_BRIDGE,
             a._NET_CLIENT_LIST,
             a._NET_ACTIVE_WINDOW,
             a._NET_WM_WINDOW_TYPE,
@@ -261,11 +297,14 @@ pub fn run() -> Result<()> {
             a._HEXTK_WM_SNAP,
         ],
     )?;
-    wm.card(root, a._NET_NUMBER_OF_DESKTOPS, &[3])?;
+    wm.card(root, a._NET_NUMBER_OF_DESKTOPS, &[wm.count])?;
     wm.card(root, a._NET_CURRENT_DESKTOP, &[0])?;
     wm.card(root, a._HEXFACE_PANEL_RESERVATION_VERSION, &[1])?;
     wm.refresh()?;
     wm.bind()?;
+    wm.workspace(wm.session.book.current.min(wm.count - 1))?;
+    wm.conn.get_input_focus()?.reply()?;
+    let _services = start(&name, support)?;
     let existing = wm.conn.query_tree(root)?.reply()?.children;
     for id in existing {
         if wm
@@ -279,7 +318,18 @@ pub fn run() -> Result<()> {
     }
     loop {
         wm.conn.flush()?;
-        let event = wm.conn.wait_for_event()?;
+        let event = if let Some(limit) = duration {
+            if started.elapsed() >= limit {
+                return Ok(());
+            }
+            let Some(event) = wm.conn.poll_for_event()? else {
+                std::thread::sleep(Duration::from_millis(5));
+                continue;
+            };
+            event
+        } else {
+            wm.conn.wait_for_event()?
+        };
         if matches!(event,Event::SelectionClear(e) if e.selection==selection) {
             return Ok(());
         }
@@ -430,7 +480,7 @@ impl Manager {
         self.card(
             self.root,
             self.a._NET_WORKAREA,
-            &rectangle_words(global).repeat(3),
+            &rectangle_words(global).repeat(self.count as usize),
         )?;
         self.colors = colors;
         if self.outputs == outputs {
@@ -501,7 +551,7 @@ impl Manager {
                 self.words(id, self.a._NET_WM_DESKTOP)
                     .first()
                     .copied()
-                    .filter(|d| *d < 3)
+                    .filter(|d| *d < self.count)
             })
             .unwrap_or(self.desktop);
         let out = self.output(owner.map_or(point(g.x, g.y), |p| center(p.bounds)));
@@ -576,7 +626,8 @@ impl Manager {
         self.publish_list()?;
         self.conn.map_window(id)?;
         self.place(id, bounds)?;
-        if desktop == self.desktop {
+        self.restore_client(id)?;
+        if self.clients[&id].desktop == self.desktop && !self.clients[&id].hidden {
             self.conn.map_window(frame)?;
             if !existing || self.active == NONE {
                 self.focus(id)?;
@@ -869,7 +920,7 @@ impl Manager {
         self.focus(next)
     }
     fn workspace(&mut self, desktop: u32) -> Result<()> {
-        if desktop >= 3 || desktop == self.desktop {
+        if desktop >= self.count || desktop == self.desktop {
             return Ok(());
         }
         self.finish(false)?;
@@ -1187,9 +1238,9 @@ impl Manager {
                 self.focus(self.order[next])
             }
             0x31..=0x33 => self.workspace(sym - 0x31),
-            0xff51 | 0xff53 if e.state.contains(KeyButMask::CONTROL) => {
-                self.workspace((self.desktop + if sym == 0xff51 { 2 } else { 1 }) % 3)
-            }
+            0xff51 | 0xff53 if e.state.contains(KeyButMask::CONTROL) => self.workspace(
+                (self.desktop + if sym == 0xff51 { self.count - 1 } else { 1 }) % self.count,
+            ),
             _ if id == NONE => Ok(()),
             0xffc1 => self.close(id),
             0xffc7 => self.request(id, Request::ToggleMaximize),
@@ -1208,7 +1259,29 @@ impl Manager {
     }
     fn message(&mut self, e: ClientMessageEvent) -> Result<()> {
         let id = e.window;
+        if e.type_ == self.a._HEXFACE_WM_SESSION && e.format == 32 && id == self.root {
+            return self.session_message(e.data.as_data32());
+        }
         let [action, p, q, _, _] = e.data.as_data32();
+        if e.type_ == self.a._NET_NUMBER_OF_DESKTOPS
+            && (1..=3).contains(&action)
+            && action != self.count
+        {
+            self.count = action;
+            self.card(self.root, self.a._NET_NUMBER_OF_DESKTOPS, &[action])?;
+            for id in self.order.clone() {
+                let c = self.clients.get_mut(&id).unwrap();
+                if c.desktop >= action {
+                    c.desktop = action - 1;
+                    if !c.hidden && c.desktop == self.desktop {
+                        self.conn.map_window(c.frame)?;
+                    }
+                    self.state(id)?;
+                }
+            }
+            self.workspace(self.desktop.min(action - 1))?;
+            return self.refresh();
+        }
         if e.type_ == self.a._NET_CURRENT_DESKTOP {
             return self.workspace(action);
         }
@@ -1227,7 +1300,7 @@ impl Manager {
         if e.type_ == self.a._HEXTK_WM_SNAP {
             return self.request(id, Request::from_words(e.data.as_data32())?);
         }
-        if e.type_ == self.a._NET_WM_DESKTOP && action < 3 {
+        if e.type_ == self.a._NET_WM_DESKTOP && action < self.count {
             self.clients.get_mut(&id).unwrap().desktop = action;
             self.state(id)?;
             if action == self.desktop && !c.hidden {

@@ -1,9 +1,9 @@
 //! Read-only platform inspection. No implicit fallback, plugin loading or session startup.
+#[cfg(feature = "native-wayland")]
 use hexface::hex_desktop::wayland_session::protocols;
-use hextk::{
-    wayland::Client,
-    x11::{X11AtomName, X11Connection, X11DesktopOperation, X11DesktopResult, X11Display},
-};
+use hextk::x11::{X11AtomName, X11Connection, X11DesktopOperation, X11DesktopResult, X11Display};
+#[cfg(feature = "native-wayland")]
+use hextk_wayland::Client;
 use serde_json::{Value, json};
 use std::{env, error::Error, path::Path, process::ExitCode, time::Duration};
 mod plugins;
@@ -14,6 +14,11 @@ fn catalog() -> Result<Value> {
     Ok(serde_json::from_str(include_str!("catalog.json"))?)
 }
 
+#[cfg(not(feature = "native-wayland"))]
+fn wayland() -> Result<Value> {
+    Err("Wayland is unavailable in the X11-only build. Install the Hexface Wayland bundle.".into())
+}
+#[cfg(feature = "native-wayland")]
 fn wayland() -> Result<Value> {
     let mut client = Client::connect_environment(TIMEOUT)?;
     let catalog = catalog()?;
@@ -100,10 +105,11 @@ fn main() -> ExitCode {
     })
 }
 
+#[cfg(feature = "native-wayland")]
 #[cfg(test)]
 mod tests {
     use super::*;
-    use hextk::wayland::Global;
+    use hextk_wayland::Global;
     #[test]
     fn required_versions_match_sources() {
         let data = catalog().unwrap();

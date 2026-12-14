@@ -4,8 +4,8 @@
 //! Architecture: JSON stores data only, never launch commands. Native WM integration supplies
 //! identity/geometry snapshots; unique matches are consumed once and map onto current outputs.
 use crate::desktop_snap::DesktopSnapLayout;
-use crate::workspaces::MAX_WORKSPACES;
-use crate::x11::*;
+pub const MAX_WORKSPACES: u32 = 64;
+use hextk::x11::*;
 use crate::{PixelRect, ScaleFactor};
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
@@ -592,7 +592,7 @@ pub fn transfer_layout(
                 || d.encoded()
                     == format!(
                         "{} Window Manager",
-                        crate::desktop_installation::DESKTOP_SESSION_NAME
+                        "Hexface"
                     )
                     .as_bytes())
     }) {

@@ -6,7 +6,7 @@
 //! remembered so removing the default clock does not recreate it on refresh or hotplug.
 
 use crate::display_scaling::replace_private_file;
-use hextk::local_time::{CivilDate, LocalTimeZone, LocaleTime};
+use crate::local_time::{CivilDate, LocalTimeZone, LocaleTime};
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use std::io::{self, Read};

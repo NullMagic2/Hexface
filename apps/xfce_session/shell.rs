@@ -1584,13 +1584,7 @@ pub(super) fn dialog_status(window: &Window) -> serde_json::Value {
             }
         }
         if w.get_name().as_ref() == "run-command" {
-            let popup = widget
-                .downcast_ref::<crate::Entry>()
-                .and_then(|entry| entry.get_completion())
-                .and_then(|completion| completion.popup_control())
-                .and_then(|popup| popup.widget().get_window())
-                .map(|native| native.native_window().id());
-            state["popup"] = serde_json::json!(popup);
+            state["popup"] = serde_json::json!(crate::session_host::launcher::completion::popup_id(&w));
         }
         widgets.push(state);
         // Buttons already report their label and icon. Keep their internal

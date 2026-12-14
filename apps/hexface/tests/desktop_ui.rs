@@ -12,6 +12,7 @@ fn monitor(scale: ScaleFactor) -> GdkMonitorSnapshot {
     let ratio = f64::from(scale.denominator()) / f64::from(scale.numerator());
     GdkMonitorSnapshot {
         native_bounds: PixelRect::new(-640, 0, 640, 480).unwrap(),
+        native_workarea: PixelRect::new(-610, 40, 610, 420).unwrap(),
         geometry: GdkMonitorGeometry {
             x: -640.0 * ratio,
             y: 0.0,

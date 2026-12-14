@@ -11,7 +11,7 @@ use hex_toolkit::desktop_scale_bridge::DesktopScaleBridgeProfile;
 use hex_toolkit::display_scaling::{
     OutputScaleConfig, OutputScaleInstallation, OutputScaleStartup,
 };
-use hex_toolkit::x11::scale_policy::ScalePolicyCommand as Policy;
+use hex_toolkit::scale_policy::ScalePolicyCommand as Policy;
 use hex_toolkit::{GdkNativeDisplayManager, MainContext, ScaleFactor};
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
@@ -504,3 +504,5 @@ fn run_settings(
     dialog.window.widget().destroy();
     Ok(())
 }
+
+use hex_toolkit::scale_policy::DisplayPolicy;

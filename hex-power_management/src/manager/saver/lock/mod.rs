@@ -273,11 +273,11 @@ impl Backend {
 }
 fn clock(
     now: i64,
-    zone: &hextk::local_time::LocalTimeZone,
-    locale: &hextk::local_time::LocaleTime,
+    zone: &hexface_core::local_time::LocalTimeZone,
+    locale: &hexface_core::local_time::LocaleTime,
 ) -> String {
     let local = now.saturating_add(i64::from(zone.offset_at(now)));
-    let date = hextk::local_time::CivilDate::from_days_since_epoch(local.div_euclid(86400));
+    let date = hexface_core::local_time::CivilDate::from_days_since_epoch(local.div_euclid(86400));
     let minutes = local.rem_euclid(86400) / 60;
     format!(
         "{}   {:02}:{:02}",
@@ -311,7 +311,7 @@ pub fn run() -> io::Result<()> {
     let mut dirty = true;
     let mut confirmed = false;
     let mut next = Instant::now();
-    use hextk::local_time::{LocalTimeZone, LocaleTime, unix_now};
+    use hexface_core::local_time::{LocalTimeZone, LocaleTime, unix_now};
     use std::os::fd::AsFd;
     let status = std::os::unix::net::UnixDatagram::from(io::stdin().as_fd().try_clone_to_owned()?);
     status.set_nonblocking(true)?;
@@ -693,7 +693,7 @@ sys.stdout.buffer.write(b'verified\n')
 
 #[test]
 fn local_clock_and_private_status() -> io::Result<()> {
-    use hextk::local_time::{LocalTimeZone, LocaleTime};
+    use hexface_core::local_time::{LocalTimeZone, LocaleTime};
     let mut locale = LocaleTime::c_locale();
     let utc = LocalTimeZone::utc();
     assert!(clock(86399, &utc, &locale).ends_with("23:59"));

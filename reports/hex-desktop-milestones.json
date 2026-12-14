@@ -37,11 +37,11 @@
   "evidence": {
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "7060ec87d0f6196e40aa9cd251756eacaa630f15efd0559e6d77600552834ed3",
+      "sha256": "e9b2278642f31bd232cc64df19b4ec2889085d43654e32b16447d4a35c933c87",
       "anchors": [
         {
           "text": "fn surface(",
-          "line": 1654
+          "line": 1648
         },
         {
           "text": "fn refresh_files(",
@@ -1437,23 +1437,23 @@
     },
     "hex-desktop/mod.rs": {
       "path": "hex-desktop/mod.rs",
-      "sha256": "f3fdbddbe0311a7874ffa80cd9fbf84de4903690770576bfa41f820feadb0987",
+      "sha256": "0826b33f4660c63005e8d575721b2789fe8f858df268bb00acd3b436ef639f0e",
       "anchors": [
         {
           "text": "pub fn command(",
-          "line": 93
+          "line": 106
         },
         {
           "text": "capabilities::validate_start",
-          "line": 112
+          "line": 125
         },
         {
           "text": "wayland::validate",
-          "line": 114
+          "line": 130
         },
         {
           "text": "wayland::run",
-          "line": 128
+          "line": 150
         }
       ]
     },
@@ -1477,7 +1477,7 @@
     },
     "hex-desktop/native.rs": {
       "path": "hex-desktop/native.rs",
-      "sha256": "371f73e4d4440d2a04626770baa6afc4b204793add52c531e33534323bbbba36",
+      "sha256": "eb3a0dd4f48aa581fbc394049c7e4db800ce9ee6e0dede156362c2ad7b6afeae",
       "anchors": [
         {
           "text": "pub(super) fn run(",
@@ -1575,7 +1575,7 @@
     },
     "apps/hexface/src/hex_desktop_main.rs": {
       "path": "apps/hexface/src/hex_desktop_main.rs",
-      "sha256": "c4ebb7ee6b3ee1245e194e889a570150f3f00ab69d62f0a0301a271345a7ea2d",
+      "sha256": "090ddba6de437f50df697fe0bc233de4e3724b7af8da004c1848b45e0f354345",
       "anchors": [
         {
           "text": "fn main(",
@@ -1585,15 +1585,15 @@
     },
     "apps/hexface/Cargo.toml": {
       "path": "apps/hexface/Cargo.toml",
-      "sha256": "a6911c8bd6469b68559b1c79e4becd3af85df8e017c4c400a5e9ac42dee871d1",
+      "sha256": "6885affe9aac18a4f991ca842f7305c36b52b024e0d7affc0291adccab9aaead",
       "anchors": [
         {
           "text": "name = \"hex-desktop\"",
-          "line": 41
+          "line": 42
         },
         {
           "text": "[features]",
-          "line": 44
+          "line": 45
         }
       ]
     },
@@ -2479,11 +2479,11 @@
     },
     "apps/hexface/tests/hex_desktop_monitors.rs": {
       "path": "apps/hexface/tests/hex_desktop_monitors.rs",
-      "sha256": "f1b21b4945e8352ea421d39b69acf33886526f2a0f3d76425bef85a196cd5354",
+      "sha256": "8e1a0e1b4223e78bb5af68925b30ece673f684869007cd226f2526f252306130",
       "anchors": [
         {
           "text": "fn mirror_origin_primary_area_and_ties_do_not_depend_on_indices(",
-          "line": 40
+          "line": 42
         }
       ]
     },
@@ -2615,7 +2615,7 @@
     },
     "hex-desktop/signals.rs": {
       "path": "hex-desktop/signals.rs",
-      "sha256": "d4c29b5a32af42989987f24993982a907dee5635c3d817c49da5a1b4a3812ba2",
+      "sha256": "268170da5fead2c3c1347b5d879f7bf1914035fba69542f9b87fedcd41ee09d4",
       "anchors": [
         {
           "text": "extern \"C\" fn record(",
@@ -2703,7 +2703,7 @@
     },
     "hex-desktop/backdrop_resources.rs": {
       "path": "hex-desktop/backdrop_resources.rs",
-      "sha256": "787b8626eb0dc71662107e55928639873520ad0144cd6f8624b2a48bb6bf1669",
+      "sha256": "494db1fbaa42fe86481436636056f52f378645259c004ec8a8d5b625cb5ee629",
       "anchors": [
         {
           "text": "pub fn prepare(",
@@ -2817,15 +2817,15 @@
     },
     "apps/hexface/tests/hex_desktop_spanning.rs": {
       "path": "apps/hexface/tests/hex_desktop_spanning.rs",
-      "sha256": "938d40072160e1b166ff92300ed0b97b21520f0371ae0ddd0e2e339f5aa4bf6a",
+      "sha256": "427d3198e1719c758441fbcda0952c4f39f7604d0732c28e34f8718f479cc764",
       "anchors": [
         {
           "text": "fn staggered_negative_mixed_scale_outputs_share_one_physical_canvas_and_stable_owner(",
-          "line": 49
+          "line": 50
         },
         {
           "text": "fn mirror_extents_gaps_and_union_budgets_are_checked_without_reapplying_scale(",
-          "line": 100
+          "line": 101
         }
       ]
     },
@@ -5150,7 +5150,7 @@
     },
     "apps/hexface/src/desktop_preferences_main.rs": {
       "path": "apps/hexface/src/desktop_preferences_main.rs",
-      "sha256": "3dc369f50c69bb7599ad9978ed5431a84aba6afd3d82a44e80296ec5ae2e8b62",
+      "sha256": "4b48f209e38fbcd42803cbff4842485231fd2433cdd16fa910053ce2dccabec6",
       "anchors": [
         {
           "text": "fn main()",
@@ -5416,7 +5416,7 @@
     },
     "hex-desktop/managed.rs": {
       "path": "hex-desktop/managed.rs",
-      "sha256": "1c69c72ab418bbef9af0f38244977f65f129d54cd0ff1fb10522184d10f41210",
+      "sha256": "5044673411006ff6daa9af03b68a518ec9ebdcce3d7ef4c50de66b087e8f5b5b",
       "anchors": [
         {
           "text": "fn owner_free",
@@ -5432,7 +5432,7 @@
         },
         {
           "text": "pub fn dispatch",
-          "line": 353
+          "line": 361
         },
         {
           "text": "fn bus_free",
@@ -5440,13 +5440,13 @@
         },
         {
           "text": "return super::wayland_session::components",
-          "line": 292
+          "line": 299
         }
       ]
     },
     "hexface-session/installation.rs": {
       "path": "hexface-session/installation.rs",
-      "sha256": "dd89cca3240ca2acbe7c07d49b59e1a09723df1a84296b8285deaaac897243e6",
+      "sha256": "bd5758e3378b6367e44ea795a5277e7723be4616372b95d9a4c96c796393075a",
       "anchors": [
         {
           "text": "pub fn desktop_deployment",
@@ -5454,23 +5454,23 @@
         },
         {
           "text": "pub fn select_desktop_backend",
-          "line": 466
+          "line": 467
         },
         {
           "text": "install_files(source)",
-          "line": 433
+          "line": 434
         },
         {
           "text": "let mut transaction = InstallationTransaction::begin(paths)",
-          "line": 414
+          "line": 415
         },
         {
           "text": "pub fn uninstall",
-          "line": 536
+          "line": 537
         },
         {
           "text": ".mutation()",
-          "line": 377
+          "line": 378
         },
         {
           "text": "fn wayland_entry(",
@@ -5494,11 +5494,11 @@
     },
     "apps/hexface/src/main.rs": {
       "path": "apps/hexface/src/main.rs",
-      "sha256": "ba3deb5e4112e0bf720c48aabba4407c5a4c8f720bf99f75deeef53a823f9fff",
+      "sha256": "e279f51a39333cbebc5d7493db032649feb6d4b49f48324e04844bcf9d58ac06",
       "anchors": [
         {
           "text": "hexface::hex_desktop::managed::dispatch",
-          "line": 64
+          "line": 65
         }
       ]
     },
@@ -5558,7 +5558,7 @@
     },
     "apps/hexface/tests/session_installation.rs": {
       "path": "apps/hexface/tests/session_installation.rs",
-      "sha256": "27af8e5957374041fda5238e2e6c030df8f74271be48a2e2044ec3aba63d736d",
+      "sha256": "7b79c69401bd4d3180d5eb9d15a6cc7ebf2144eab2b46ca1310b8d51527be53a",
       "anchors": [
         {
           "text": "fn returned_late_failure_",
@@ -5766,11 +5766,11 @@
     },
     "tools/build_hexface.py": {
       "path": "tools/build_hexface.py",
-      "sha256": "00af7ec036f3fee3dece6b4c2d94890ca90c642d16bdb5617861f91e99c60c58",
+      "sha256": "234406a6e79cc958ad68c92aa38d603262bfa5ff1c746815ec63736fb443f2c8",
       "anchors": [
         {
           "text": "def prepare_sdk_cache",
-          "line": 106
+          "line": 108
         }
       ]
     },
@@ -5978,29 +5978,29 @@
     },
     "hex-desktop/wayland_session.rs": {
       "path": "hex-desktop/wayland_session.rs",
-      "sha256": "1cd75874e9af0bff0831c816cba845ac34fba83bb0ad7cb62199caebf5ab22ac",
+      "sha256": "c0e067d31d206763546fbd813d490a95bc74f56bdec4cd5160aedf42b9ba2415",
       "anchors": [
         {
           "text": "pub fn login(",
-          "line": 222
+          "line": 225
         },
         {
           "text": "fn supervise(",
-          "line": 277
+          "line": 280
         },
         {
           "text": "fn admit(",
-          "line": 79
+          "line": 81
         }
       ]
     },
     "apps/xfce_session/installation.rs": {
       "path": "apps/xfce_session/installation.rs",
-      "sha256": "acad85b61e72936dda7e533680411df718d6573a88835027d9d53c784bb63115",
+      "sha256": "0e16651b550e8261e938c8d4a2fddb88e9dc6e94e41c3577cef1ac1dc1c4568d",
       "anchors": [
         {
-          "text": "return wayland_session::login(",
-          "line": 122
+          "text": "return hex_toolkit::hex_desktop::wayland_session::login(",
+          "line": 130
         }
       ]
     },

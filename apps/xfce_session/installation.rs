@@ -93,6 +93,8 @@ pub(super) fn start_session(
     duration: Option<u64>,
     status: Option<PathBuf>,
 ) -> Result<()> {
+    #[cfg(not(feature = "native-wayland"))]
+    let _ = status;
     let installation = DesktopComponentInstallation::from_receipt(prefix)?
         .ok_or("no managed native desktop selection under this prefix")?;
     if config != installation.preferences_path() {
@@ -100,7 +102,7 @@ pub(super) fn start_session(
     }
     let managed =
         hex_toolkit::session_manager::ManagedSessionInstallation::new(installation.clone());
-    use hex_toolkit::hex_desktop::{Backend, wayland_platform, wayland_session};
+    use hex_toolkit::hex_desktop::{Backend, wayland_platform};
     let deployment = managed.desktop_deployment();
     let platform = wayland_platform::resolve(
         deployment.selected_platform()?,
@@ -119,7 +121,18 @@ pub(super) fn start_session(
                 "Select the native session manager before starting a Wayland session".into(),
             );
         }
-        return wayland_session::login(&managed, dedicated_wayland, duration, status);
+        #[cfg(not(feature = "native-wayland"))]
+        return Err(
+            "Wayland is unavailable in the X11-only build. Install the Hexface Wayland bundle."
+                .into(),
+        );
+        #[cfg(feature = "native-wayland")]
+        return hex_toolkit::hex_desktop::wayland_session::login(
+            &managed,
+            dedicated_wayland,
+            duration,
+            status,
+        );
     }
     let native_manager = native_manager.unwrap_or(
         managed.selected_backend()? == hex_toolkit::session_manager::SessionBackend::Native,
@@ -160,11 +173,12 @@ pub(super) fn start_session(
         );
         environment.set("PATH", std::env::join_paths(paths)?)?;
         drop(lease);
-        return hex_toolkit::session_manager::start_native_session(
+        return hex_toolkit::session_manager::start_native_session_for(
             installation.executable(),
             config,
             &name,
             &environment,
+            duration,
         );
     }
     if std::env::var_os("DBUS_SESSION_BUS_ADDRESS").is_none() {
@@ -231,8 +245,9 @@ pub(super) fn start_session(
             if let Some(status) = child.0.try_wait()? {
                 return Err(format!("session scale controller exited with {status}").into());
             }
-            let state = observer.scale_policy_operation(
-                hex_toolkit::x11::scale_policy::ScalePolicyCommand::Inspect {
+            let state = hex_toolkit::scale_policy::operate(
+                &name,
+                hex_toolkit::scale_policy::ScalePolicyCommand::Inspect {
                     path: config.to_owned(),
                 },
             )?;

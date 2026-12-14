@@ -572,7 +572,7 @@ pub(super) fn run(options: Options, service: Service) -> Result<()> {
     let quit = runtime.main_loop();
     display.connect_closed(move |_| quit.main_quit());
     runtime.context().wait_future(
-        display.desktop_scale_policy(crate::x11::scale_policy::ScalePolicyCommand::Inspect {
+        display.desktop_scale_policy(crate::scale_policy::ScalePolicyCommand::Inspect {
             path: config.clone(),
         }),
         WAIT,
@@ -663,7 +663,7 @@ pub(super) fn run(options: Options, service: Service) -> Result<()> {
     } else {
         Some(X11Connection::connect(
             X11Display::parse(&name)?,
-            None,
+            crate::toolkit_init::xauthority_cookie(&name).as_ref(),
             WAIT,
         )?)
     };
@@ -762,3 +762,5 @@ pub(super) fn run(options: Options, service: Service) -> Result<()> {
     }
     Ok(())
 }
+
+use hex_toolkit::scale_policy::DisplayPolicy;

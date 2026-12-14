@@ -5,6 +5,7 @@ use hextk::desktop_bus;
 mod xfconf;
 
 pub mod config;
+pub mod local_time;
 pub mod utils;
 
 pub mod services;

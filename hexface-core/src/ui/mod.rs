@@ -8,4 +8,6 @@ pub mod help;
 pub mod layout;
 pub mod placement;
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+pub mod calendar;
+pub mod controls;
 mod notices;

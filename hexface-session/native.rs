@@ -335,6 +335,7 @@ pub struct ManagerService {
     lifecycle_pending: BTreeMap<String, LifecycleCommand>,
     lifecycle_error: Option<String>,
     wm_bridge: Value,
+    pending_layout: Option<(Instant, Instant, u64, crate::wm_session::SessionBook)>,
     inhibitors: InhibitorRegistry,
     end_sessions: EndSessionCoordinator,
     system_backend: Option<SystemBackend>,
@@ -421,6 +422,7 @@ impl ManagerService {
             lifecycle_pending: BTreeMap::new(),
             lifecycle_error: None,
             wm_bridge: json!({"available":false,"state":"not-requested"}),
+            pending_layout: None,
             inhibitors: InhibitorRegistry::new()?,
             end_sessions: EndSessionCoordinator::default(),
             system_backend: None,
@@ -656,6 +658,40 @@ impl ManagerService {
     }
 
     fn poll_startup(&mut self) -> io::Result<()> {
+        // A managed login starts the WM as its first startup client. A saved
+        // layout can arrive before the manager has advertised its X11 owner.
+        if self
+            .pending_layout
+            .as_ref()
+            .is_some_and(|p| Instant::now() >= p.0)
+            && let Some((_, deadline, generation, book)) = self.pending_layout.take()
+        {
+            match crate::wm_session::transfer_layout(
+                &self.admission.display,
+                generation,
+                crate::wm_session::RESTORE,
+                Some(book.clone()),
+            ) {
+                Ok(Some(_)) => {
+                    self.wm_bridge = json!({"available":true,"state":"armed-after-wm-start","generation":generation,"windows":book.windows.len()})
+                }
+                Ok(None) if Instant::now() < deadline => {
+                    self.pending_layout = Some((
+                        Instant::now() + Duration::from_millis(150),
+                        deadline,
+                        generation,
+                        book,
+                    ))
+                }
+                Ok(None) => {
+                    self.wm_bridge = json!({"available":false,"state":"restore-unavailable"})
+                }
+                Err(e) => {
+                    self.wm_bridge =
+                        json!({"available":true,"state":"restore-failed","error":e.to_string()})
+                }
+            }
+        }
         if self.startup.is_none() {
             return Ok(());
         }
@@ -2651,14 +2687,21 @@ impl ManagerService {
             &self.admission.display,
             generation,
             crate::wm_session::RESTORE,
-            book,
+            book.clone(),
         ) {
             Ok(Some(transfer)) => {
                 self.wm_bridge = json!({"available":true,"state":"armed-before-launch","generation":generation,"windows":transfer.book.map_or(0,|book|book.windows.len())});
                 Ok(())
             }
             Ok(None) => {
-                self.wm_bridge = json!({"available":false,"state":"restore-unavailable; native bootstrap suppresses unrelated legacy layout"});
+                if let Some(book) = book {
+                    let now = Instant::now();
+                    self.pending_layout =
+                        Some((now, now + Duration::from_secs(12), generation, book));
+                    self.wm_bridge = json!({"available":false,"state":"waiting-for-managed-wm"});
+                } else {
+                    self.wm_bridge = json!({"available":false,"state":"no-saved-layout"});
+                }
                 Ok(())
             }
             Err(error) => {
@@ -4442,6 +4485,25 @@ pub fn command(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn st
             })
     });
     service.managed_power = power.is_some();
+    // The autostart runner deliberately rejects recursive session commands.
+    // Supervise the installed shell directly so the startup plan also knows
+    // that the desktop and panel are already owned.
+    if let Some(install) = &managed
+        && service.admission.config.children.is_empty()
+        && service.admission.config.startup.enabled
+        && install.desktop_deployment().selected()?
+            == crate::hex_desktop::installation::DesktopBackend::Native
+    {
+        service.admission.config.children.push(ChildSpec {
+            program: install.desktop().executable().to_owned(),
+            arguments: vec![
+                "--session".into(),
+                "--config".into(),
+                shared.to_str().ok_or("Invalid config path")?.into(),
+            ],
+            required: true,
+        });
+    }
     let mut children = SessionSupervisor::start(&service.admission.config.children, &environment)?;
     service.supervision = children.value();
     if service.admission.config.startup.enabled {

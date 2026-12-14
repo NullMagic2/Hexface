@@ -5,7 +5,6 @@
 //! bind physical output geometry, exact scale and profile revision; desktop composition is per output.
 use super::*;
 use crate::color::{ProfiledColor, RgbProfile};
-use crate::managed_renderer::{ManagedVectorFinalCache, ManagedVectorFinalPolicy};
 use crate::renderer::Renderer;
 use crate::surface::{CpuSurface, RgbaPixel};
 use crate::vector_render::VectorScene;
@@ -37,13 +36,6 @@ impl FinalBackend {
             "auto" => Ok(Self::Auto),
             "gpu" => Ok(Self::Gpu),
             _ => Err(invalid("Color renderer requires cpu, auto or gpu")),
-        }
-    }
-    fn policy(self) -> ManagedVectorFinalPolicy {
-        match self {
-            Self::Cpu => ManagedVectorFinalPolicy::CpuFinal,
-            Self::Auto => ManagedVectorFinalPolicy::PreferGpuFinal,
-            Self::Gpu => ManagedVectorFinalPolicy::RequireGpuFinal,
         }
     }
 }
@@ -157,8 +149,6 @@ pub struct EncodedFrame {
 pub struct FinalPass {
     cache: HashMap<u32, [u8; 3]>,
     profile: Option<Arc<IccProfile>>,
-    renderer: Option<Renderer>,
-    packing: ManagedVectorFinalCache,
     epoch: Option<(PolicyToken, FinalBackend)>,
     outputs: BTreeMap<u32, CachedOutput>,
     generation: u64,
@@ -192,8 +182,6 @@ impl Default for FinalPass {
         Self {
             cache: HashMap::new(),
             profile: None,
-            renderer: None,
-            packing: ManagedVectorFinalCache::new(),
             epoch: None,
             outputs: BTreeMap::new(),
             generation: 0,
@@ -211,12 +199,11 @@ impl FinalPass {
         }
     }
     pub fn retire(&mut self) {
-        if self.epoch.is_some() || self.profile.is_some() || !self.packing.is_empty() {
+        if self.epoch.is_some() || self.profile.is_some() {
             self.generation = self.generation.saturating_add(1);
         }
         self.cache.clear();
         self.profile = None;
-        self.packing.clear();
         self.outputs.clear();
         self.epoch = None;
     }
@@ -224,7 +211,7 @@ impl FinalPass {
         FinalCacheState {
             generation: self.generation,
             colors: self.cache.len(),
-            packed_profiles: self.packing.len(),
+            packed_profiles: 0,
             retained_profile: self.profile.is_some(),
         }
     }
@@ -332,50 +319,9 @@ impl FinalPass {
         binding: &OutputBinding,
         backend: FinalBackend,
     ) -> io::Result<EncodedFrame> {
-        self.prepare_binding(binding, backend);
-        let profile = binding
-            .profile
-            .clone()
-            .ok_or_else(|| invalid("ICC scene requires an assigned profile"))?;
-        let renderer = if backend == FinalBackend::Cpu {
-            Renderer::software()
-        } else {
-            if self.renderer.is_none() {
-                self.renderer = Some(Renderer::new());
-            }
-            return self
-                .renderer
-                .as_ref()
-                .unwrap()
-                .render_vector_with_icc_final_cached(
-                    scene,
-                    profile,
-                    backend.policy(),
-                    &mut self.packing,
-                )
-                .map(|frame| EncodedFrame {
-                    pixels: frame.surface().clone(),
-                    token: binding.token,
-                    output: binding.output,
-                    execution: if matches!(
-                        frame,
-                        crate::managed_renderer::ManagedVectorFinalFrame::Gpu(_)
-                    ) {
-                        "vulkan"
-                    } else {
-                        "cpu"
-                    },
-                })
-                .map_err(io::Error::other);
-        };
-        renderer
-            .render_vector_with_icc_final(scene, profile, backend.policy())
-            .map(|frame| EncodedFrame {
-                pixels: frame.surface().clone(),
-                token: binding.token,
-                output: binding.output,
-                execution: "cpu",
-            })
-            .map_err(io::Error::other)
+        if backend==FinalBackend::Gpu{return Err(io::Error::new(io::ErrorKind::Unsupported,"This SDK has no GPU ICC final pass"));}
+        if binding.profile.is_none(){return Err(invalid("ICC scene requires an assigned profile"))}
+        let frame=Renderer::software().render_vector(scene).map_err(io::Error::other)?;
+        self.encode(WorkingFrame{pixels:frame.into_surface(),source:scene.output_profile()},binding)
     }
 }

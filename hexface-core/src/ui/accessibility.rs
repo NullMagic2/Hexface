@@ -11,6 +11,8 @@ use std::{
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct AccessibleRole(pub i32);
 impl AccessibleRole {
+    pub const PAGE_TAB: Self = Self(36);
+    pub const TOGGLE_BUTTON: Self = Self(61);
     pub const LINK: Self = Self(86);
     pub const PUSH_BUTTON: Self = Self(42);
     pub const STATUSBAR: Self = Self(53);
@@ -43,6 +45,7 @@ struct Record {
     role: Cell<AccessibleRole>,
     name: RefCell<Option<String>>,
     description: RefCell<Option<String>>,
+    active: RefCell<Option<Weak<Record>>>,
     links: RefCell<Vec<(AccessibleRelationType, Weak<Record>)>>,
 }
 #[derive(Clone)]
@@ -86,6 +89,7 @@ impl WidgetAccessibility for WidgetState {
             role: Cell::new(AccessibleRole::of(self)),
             name: RefCell::default(),
             description: RefCell::default(),
+            active: Default::default(),
             links: RefCell::default(),
         }));
         NODES.with(|all| all.borrow_mut().push(n.clone()));
@@ -93,6 +97,12 @@ impl WidgetAccessibility for WidgetState {
     }
 }
 impl Accessible {
+    pub fn same_object(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
+    pub fn notify_active_descendant(&self, child: Option<&Self>) {
+        self.0.active.replace(child.map(|c| Rc::downgrade(&c.0)));
+    }
     pub fn set_name(&self, value: Option<&str>) {
         self.0.name.replace(value.map(str::to_owned));
     }
@@ -216,7 +226,8 @@ pub fn snapshot(window: &Window) -> TreeUpdate {
     let mut nodes = vec![(NodeId(0), root)];
     for (n, w) in live {
         let role = match n.get_role().0 {
-            42 => Role::Button,
+            36 => Role::Tab,
+            42 | 61 => Role::Button,
             28 => Role::Label,
             7 => Role::CheckBox,
             77 => Role::TextInput,
@@ -255,7 +266,14 @@ pub fn snapshot(window: &Window) -> TreeUpdate {
             item.add_action(Action::Click);
         }
         if w.is_focus() {
-            focus = n.0.id;
+            focus =
+                n.0.active
+                    .borrow()
+                    .as_ref()
+                    .and_then(Weak::upgrade)
+                    .map(|r| r.id)
+                    .filter(|id| ids.contains(id))
+                    .unwrap_or(n.0.id);
         }
         if let Some(object) = w.owned_body() {
             if let Some(check) = object.downcast_ref::<hextk::CheckButton>() {

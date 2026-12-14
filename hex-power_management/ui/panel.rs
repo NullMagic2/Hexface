@@ -254,21 +254,19 @@ impl Power {
                 add(root, OwnedWidget::new(b), false)
             };
         if let Some((level, max)) = live.brightness {
-            let scale = hex_toolkit::scale::Scale::with_range(
-                BoxOrientation::Horizontal,
+            let scale = hex_toolkit::SpinButton::with_range(
                 0.,
                 max as f64,
                 1.,
             )?;
             scale.widget().set_size_request(200, 36)?;
-            scale.set_draw_value(false)?;
             scale.set_value(level as f64)?;
             scale.widget().set_name(Some("power-brightness"))?;
             settings_access::name(&scale.widget(), "Display brightness")?;
             let weak = Rc::downgrade(self);
             scale.connect_value_changed(move |v| {
                 if let Some(this) = weak.upgrade() {
-                    this.pending.set(Some((Instant::now(), v.round() as u32)))
+                    this.pending.set(Some((Instant::now(), v.adjustment.value.round() as u32)))
                 }
             });
             add(

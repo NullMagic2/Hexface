@@ -31,6 +31,11 @@ def digest(path):
 def verify_build():
     from build_hexface import sdk_inputs
     receipt = json.loads((BUILD / "hexface-build.json").read_text())
+    if "wayland" in receipt:
+        from build_hexface import wayland_inputs, WAYLAND
+        if (wayland_inputs() != receipt["wayland"]
+                or digest(WAYLAND / "Cargo.lock") != receipt.get("wayland_lock_sha256")):
+            raise RuntimeError("Wayland dependencies changed. Rebuild with ./build.sh --wayland")
     if receipt.get("sdk_source_sha256") != sdk_inputs()["source"]:
         raise RuntimeError("Installed HexTk sources differ from the build receipt. Rebuild with tools/build_hexface.py")
     if digest(Path(receipt["sdk_checksum_manifest"])) != receipt["sdk_checksum_manifest_sha256"]:
@@ -159,6 +164,7 @@ def main():
                     raise RuntimeError("Private X11 display failed: " + (root / "display.log").read_text()[-LOG_TAIL:])
                 display = ":" + number
                 env = {"PATH": "/usr/bin:/bin", "HOME": str(root), "DISPLAY": display,
+                       "EGL_PLATFORM": "x11", "XDG_SESSION_TYPE": "x11",
                        "HEXFACE_VERANO": args.verano,
                        "HEXTK_DESKTOP_SCALE_CONFIG": str(root / "scales.json"),
                        "XDG_CONFIG_HOME": str(root / "config"), "XDG_CONFIG_DIRS": str(root / "system-config"),
@@ -166,7 +172,7 @@ def main():
                        "XDG_STATE_HOME": str(root / "state"), "XDG_RUNTIME_DIR": str(root / "runtime"),
                        "XAUTHORITY": str(root / "no-authority")}
                 if args.software or (args.headless and lavapipe.is_file()):
-                    env.update(VK_DRIVER_FILES=str(lavapipe), VK_ICD_FILENAMES=str(lavapipe),
+                    env.update(HEXTK_GPU="cpu", VK_DRIVER_FILES=str(lavapipe), VK_ICD_FILENAMES=str(lavapipe),
                                LIBGL_ALWAYS_SOFTWARE="1", LP_NUM_THREADS="4")
                 if not args.headless:
                     print("For Alt+Tab inside Hexface, focus the demo and press Ctrl+Shift to capture or release input.", flush=True)

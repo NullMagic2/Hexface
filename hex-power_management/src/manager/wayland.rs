@@ -82,6 +82,7 @@ impl Wayland {
         }
         Self::new(UnixStream::connect(path)?)
     }
+    #[cfg(feature = "native-wayland")]
     pub(super) fn for_saver(display: &str) -> io::Result<Self> {
         let mut w = Self::open(display)?;
         w.idle_only = true;

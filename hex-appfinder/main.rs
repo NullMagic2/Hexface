@@ -2,6 +2,7 @@
 //! Purpose: Run the standalone finder or an xfrun4 compatibility link.
 //! Created: 2026-12-12
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    hexface::configure_presentation();
     let exe = std::env::args_os().next().unwrap_or_default();
     let name = std::path::Path::new(&exe)
         .file_name()

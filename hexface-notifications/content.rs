@@ -244,7 +244,7 @@ fn open_link(app: &std::rc::Weak<App>, uri: &str) -> bool {
 
 // Give links a native, keyboard-addressable control even when the label's
 // inline hit testing is unavailable on the current display backend.
-pub fn links(app: &Rc<App>, body: &str) -> (Vec<hex_toolkit::LinkButton>, bool) {
+pub fn links(app: &Rc<App>, body: &str) -> (Vec<hex_toolkit::Button>, bool) {
     if !body.contains("<a ") {
         return (Vec::new(), false);
     }
@@ -269,9 +269,11 @@ pub fn links(app: &Rc<App>, body: &str) -> (Vec<hex_toolkit::LinkButton>, bool) 
             .filter(|s| !s.trim().is_empty())
             .unwrap_or(&l.uri);
         let caption = title.chars().take(72).collect::<String>();
-        if let Ok(button) = hex_toolkit::LinkButton::new_with_label(&l.uri, Some(&caption)) {
+        {
+            let button=hex_toolkit::Button::new(caption);
+            let uri=l.uri.clone();
             let weak = Rc::downgrade(app);
-            button.connect_activate_link(move |b| open_link(&weak, &b.get_uri()));
+            if button.connect_clicked(move |_|{open_link(&weak,&uri);}).is_err(){continue;}
             standalone = l.bytes.start == 0 && l.bytes.end == plain.len();
             links.push(button);
         }

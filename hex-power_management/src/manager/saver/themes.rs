@@ -234,7 +234,7 @@ impl Jobs {
         let advance = cycle || self.next.is_some_and(|t| now >= t);
         if advance || self.check.is_none_or(|t| now >= t) {
             self.check = Some(now + Duration::from_secs(1));
-            let native = matches!(surface, Surface::W(_));
+            let native = surface.native();
             let mut choices = if prefs.enabled && prefs.mode != 0 {
                 prefs
                     .themes
@@ -328,7 +328,7 @@ mod tests {
 }
 
 pub fn wayland_available(name: &str) -> bool {
-    resolve(name, "", true).is_some()
+    cfg!(feature = "native-wayland") && resolve(name, "", true).is_some()
 }
 
 pub fn catalog() -> Vec<String> {

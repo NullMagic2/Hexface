@@ -31,6 +31,7 @@ mod viewport;
 use hexface_thunar::viewport::{Rail, Viewport};
 mod sidebar;
 mod trash;
+#[cfg(feature = "native-wayland")]
 mod wayland;
 mod x11;
 use scene::Control;
@@ -123,7 +124,18 @@ pub(super) fn run(
     if let Some(app) = app {
         x11::open(app, view)
     } else {
-        wayland::run(view, duration, status)
+        #[cfg(not(feature = "native-wayland"))]
+        {
+            let _ = (duration, status);
+            Err(
+                "Wayland is unavailable in the X11-only build. Install the Hexface Wayland bundle."
+                    .into(),
+            )
+        }
+        #[cfg(feature = "native-wayland")]
+        {
+            wayland::run(view, duration, status)
+        }
     }
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

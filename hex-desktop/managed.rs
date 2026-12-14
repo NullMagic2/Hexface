@@ -288,8 +288,16 @@ fn components(install: &Installation, args: &[String]) -> Result<()> {
     }
     if backend == super::Backend::Wayland {
         current_config(install, args)?;
-        super::wayland::validate(&options)?;
-        return super::wayland_session::components(install, options);
+        #[cfg(not(feature = "native-wayland"))]
+        return Err(
+            "Wayland is unavailable in the X11-only build. Install the Hexface Wayland bundle."
+                .into(),
+        );
+        #[cfg(feature = "native-wayland")]
+        {
+            super::wayland::validate(&options)?;
+            return super::wayland_session::components(install, options);
+        }
     }
     current_config(install, args)?;
     let name = display(args)?;

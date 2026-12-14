@@ -10,6 +10,8 @@ fn monitor(key: &str, x: f64, y: f64, width: f64, primary: bool) -> Monitor {
         native: 1,
         index: 0,
         snapshot: GdkMonitorSnapshot {
+            native_workarea: hexface::geometry::PixelRect::new(x as i64, y as i64, width as u32, 480)
+                .unwrap(),
             native_bounds: hexface::geometry::PixelRect::new(x as i64, y as i64, width as u32, 480)
                 .unwrap(),
             geometry: GdkMonitorGeometry {

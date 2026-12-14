@@ -1,11 +1,15 @@
 //! Visual surfaces only. These never grab the keyboard or represent a lock.
 use super::super::{
-    wayland::Wayland,
+
     xdisplay::{XDisplay, checked, extension, query, words},
 };
 use super::*;
 use crate::native_wire::{NativeWire, put16, put32};
-use hextk::wayland::{Client, Event};
+#[cfg(feature="native-wayland")]
+use super::super::wayland::Wayland;
+#[cfg(feature="native-wayland")]
+use hextk_wayland::{Client, Event};
+#[cfg(feature="native-wayland")]
 use std::collections::BTreeSet;
 
 #[derive(Clone, Copy, Eq, PartialEq, Debug)]
@@ -23,10 +27,17 @@ pub struct Sample {
 }
 pub enum Surface {
     X(Box<X>),
+    #[cfg(feature="native-wayland")]
     W(Box<W>),
 }
 impl Surface {
+    pub fn native(&self) -> bool {
+        match self {Self::X(_) => false, #[cfg(feature="native-wayland")] Self::W(_) => true}
+    }
     pub fn open() -> io::Result<Self> {
+        #[cfg(not(feature="native-wayland"))]
+        if std::env::var_os("WAYLAND_DISPLAY").is_some(){return Err(other("Use the Wayland-enabled screensaver build"));}
+        #[cfg(feature="native-wayland")]
         if let Ok(name) = std::env::var("WAYLAND_DISPLAY") {
             let client = Client::connect_environment(Duration::from_millis(1200))?;
             return Ok(Self::W(Box::new(W {
@@ -45,6 +56,7 @@ impl Surface {
     pub fn sample(&mut self, delay: u32) -> io::Result<Sample> {
         match self {
             Self::X(x) => x.sample(delay),
+            #[cfg(feature="native-wayland")]
             Self::W(w) => w.sample(delay),
         }
     }
@@ -60,6 +72,7 @@ impl Surface {
                 return Err(other("no configured screensaver output"));
             }
             std::thread::sleep(Duration::from_millis(8));
+            #[cfg(feature="native-wayland")]
             if let Self::W(w) = self {
                 w.events()?;
             }
@@ -68,6 +81,7 @@ impl Surface {
     pub fn show(&mut self, active: bool) -> io::Result<Vec<Target>> {
         match self {
             Self::X(x) => x.show(active),
+            #[cfg(feature="native-wayland")]
             Self::W(w) => w.show(active),
         }
     }
@@ -79,6 +93,7 @@ impl Surface {
                 }
                 Ok(())
             }
+            #[cfg(feature="native-wayland")]
             Self::W(w) => {
                 w.paint.insert(target.id);
                 Ok(())
@@ -87,12 +102,14 @@ impl Surface {
     }
 }
 
+#[cfg(feature="native-wayland")]
 pub struct W {
     client: Client,
     idle: Wayland,
     windows: BTreeMap<u32, u32>,
     paint: BTreeSet<u32>,
 }
+#[cfg(feature="native-wayland")]
 impl W {
     fn sample(&mut self, delay: u32) -> io::Result<Sample> {
         // The short alarm also observes the first input after a manual start.
@@ -113,7 +130,7 @@ impl W {
         })
     }
     fn events(&mut self) -> io::Result<bool> {
-        use hextk::wayland::input::InputEvent;
+        use hextk_wayland::input::InputEvent;
         let mut activity = false;
         for e in self.client.poll()? {
             match e {
@@ -394,6 +411,10 @@ pub(super) fn play(id: u32, name: &str) -> io::Result<()> {
             query(&mut w, 43, 0, vec![])?;
         }
     } else {
+        #[cfg(not(feature="native-wayland"))]
+        return Err(other(format!("Output {id} requires Wayland support")));
+        #[cfg(feature="native-wayland")]
+        {
         let mut client = Client::connect_environment(RETRY)?;
         let surface = client.create_overlay(id, name)?;
         let mut last = None;
@@ -440,6 +461,7 @@ pub(super) fn play(id: u32, name: &str) -> io::Result<()> {
                 last = Some(t);
                 previous = Some(revision);
             }
+        }
         }
     }
     Ok(())

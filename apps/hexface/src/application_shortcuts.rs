@@ -49,7 +49,16 @@ pub fn commands(values: &BTreeMap<String, V>) -> io::Result<Vec<ShortcutCommand>
         .collect()
 }
 
+use x11rb::{
+    connection::Connection,
+    protocol::{
+        Event,
+        xproto::{ConnectionExt, GrabMode},
+    },
+    rust_connection::RustConnection,
+};
 pub struct ApplicationShortcuts {
+    grabs: RustConnection,
     connection: X11Connection,
     display: String,
     owned: Vec<(X11DragKey, Vec<String>)>,
@@ -73,6 +82,7 @@ impl ApplicationShortcuts {
             ))
             .map_err(io::Error::other)?;
         Ok(Self {
+            grabs: x11rb::connect(Some(display)).map_err(io::Error::other)?.0,
             connection,
             display: display.into(),
             owned: Vec::new(),
@@ -106,10 +116,7 @@ impl ApplicationShortcuts {
             .connection
             .modifier_mapping()
             .map_err(io::Error::other)?;
-        let root = self
-            .connection
-            .peer_window(self.connection.screen().root)
-            .map_err(io::Error::other)?;
+        let root = self.connection.screen().root;
         let mut groups: Vec<(Vec<String>, Vec<X11DragKey>)> = Vec::new();
         self.conflicts.clear();
         for command in commands {
@@ -140,9 +147,18 @@ impl ApplicationShortcuts {
                     continue;
                 }
                 if self
-                    .connection
-                    .wm_grab_key(root, *key)
+                    .grabs
+                    .grab_key(
+                        false,
+                        root,
+                        key.modifiers.into(),
+                        key.keycode,
+                        GrabMode::ASYNC,
+                        GrabMode::ASYNC,
+                    )
                     .map_err(io::Error::other)?
+                    .check()
+                    .is_ok()
                 {
                     fresh.push(*key);
                 } else {
@@ -158,16 +174,20 @@ impl ApplicationShortcuts {
                 acquired.extend(keys.into_iter().map(|key| (key, argv.clone())));
             } else {
                 for key in fresh {
-                    self.connection
-                        .wm_ungrab_key(root, key)
+                    self.grabs
+                        .ungrab_key(key.keycode, root, key.modifiers.into())
+                        .map_err(io::Error::other)?
+                        .check()
                         .map_err(io::Error::other)?;
                 }
             }
         }
         for (key, _) in &self.owned {
             if !acquired.iter().any(|(k, _)| k == key) {
-                self.connection
-                    .wm_ungrab_key(root, *key)
+                self.grabs
+                    .ungrab_key(key.keycode, root, key.modifiers.into())
+                    .map_err(io::Error::other)?
+                    .check()
                     .map_err(io::Error::other)?;
             }
         }
@@ -179,34 +199,28 @@ impl ApplicationShortcuts {
     pub fn poll(&mut self, timeout: Duration) -> io::Result<bool> {
         self.children
             .retain_mut(|child| matches!(child.try_wait(), Ok(None)));
-        let Some(message) = self
-            .connection
-            .poll_message(timeout)
-            .map_err(io::Error::other)?
-        else {
-            return Ok(false);
-        };
-        let X11ServerMessage::Event(event) = message else {
-            return Ok(false);
-        };
-        if event.synthetic {
+        let event = self.grabs.poll_for_event().map_err(io::Error::other)?;
+        if event.is_none() {
+            if let Some(X11ServerMessage::Event(event)) = self
+                .connection
+                .poll_message(timeout.min(Duration::from_millis(15)))
+                .map_err(io::Error::other)?
+            {
+                if matches!(
+                    event.kind,
+                    X11EventKind::MappingChanged(_) | X11EventKind::Xkb(_)
+                ) {
+                    self.configure(&self.configured.clone())?;
+                }
+            }
             return Ok(false);
         }
-        match event.kind {
-            X11EventKind::MappingChanged(_) => {
-                self.configure(&self.configured.clone())?;
-            }
-            X11EventKind::Xkb(xkb)
-                if matches!(
-                    xkb.notification,
-                    X11XkbNotification::Map { .. } | X11XkbNotification::NewKeyboard { .. }
-                ) =>
-            {
-                self.configure(&self.configured.clone())?;
-            }
-            X11EventKind::Input(input) if input.kind == X11InputKind::KeyPress => {
+        match event {
+            Some(Event::MappingNotify(_)) => self.configure(&self.configured.clone())?,
+            Some(Event::KeyPress(input)) if input.response_type & 128 == 0 => {
                 if let Some((_, argv)) = self.owned.iter().find(|(k, _)| {
-                    k.keycode == input.detail && k.modifiers == input.state & CORE_MODIFIER_BITS
+                    k.keycode == input.detail
+                        && k.modifiers == u16::from(input.state) & CORE_MODIFIER_BITS
                 }) {
                     if self
                         .last_launch

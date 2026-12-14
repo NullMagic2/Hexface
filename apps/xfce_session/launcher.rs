@@ -16,7 +16,7 @@ mod management;
 mod preferences;
 use launch::Pending;
 #[path = "../../hex-appfinder/completion.rs"]
-mod completion;
+pub(super) mod completion;
 use completion::Compact;
 #[path = "../../hex-appfinder/icons.rs"]
 mod icons;

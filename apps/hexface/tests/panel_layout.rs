@@ -23,6 +23,7 @@ fn monitor(
     let scale = ScaleFactor::new(numerator, denominator).unwrap();
     GdkMonitorSnapshot {
         native_bounds: bounds,
+        native_workarea: bounds,
         geometry: GdkMonitorGeometry::from_native(bounds, scale),
         workarea: GdkMonitorGeometry::from_native(bounds, scale),
         width_mm: 0,

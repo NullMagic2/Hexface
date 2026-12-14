@@ -151,7 +151,11 @@ impl View {
     ) -> io::Result<Self> {
         if HOST.with_borrow_mut(|h| std::mem::take(&mut h.restore)) {
             let mut windows = VecDeque::new();
-            for saved in integration::restore(&prefs)? {
+            let saved_dir = std::env::var_os("HEXFACE_WAYLAND_RESTORE")
+                .map(PathBuf::from)
+                .filter(|p| p.is_absolute())
+                .unwrap_or_else(|| prefs.clone());
+            for saved in integration::restore(&saved_dir)? {
                 let mut work = saved.work;
                 let mut v = Self::new(work.tabs.remove(0), home.clone(), prefs.clone());
                 v.work.tabs.append(&mut work.tabs);
@@ -223,7 +227,19 @@ impl View {
         HOST.with_borrow_mut(|h| {
             snap["origin"] = serde_json::json!(self.origin);
             snap["sidebar_width"] = serde_json::json!(self.sidebar_width);
-            h.snapshots.insert(self.registration.0, snap);
+            if h.snapshots.get(&self.registration.0) != Some(&snap) {
+                h.snapshots.insert(self.registration.0, snap);
+                #[cfg(feature = "native-wayland")]
+                if let Some(dir) = std::env::var_os("HEXFACE_WAYLAND_WINDOWS")
+                    .map(PathBuf::from)
+                    .filter(|d| d.is_absolute() && d.is_dir())
+                {
+                    let dir = dir.join(format!("thunar-{}", std::process::id()));
+                    if let Err(e) = integration::save(&dir, &h.snapshots) {
+                        eprintln!("Native window checkpoint: {e}")
+                    }
+                }
+            }
             if let Some(service) = &mut h.service {
                 match service.poll(|| integration::save(&self.prefs, &h.snapshots)) {
                     Ok(requests) => h.requests.extend(requests),

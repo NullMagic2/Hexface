@@ -98,9 +98,12 @@ impl LegacyCapture {
         if generation == 0 || limit == 0 || limit > MAX_CLIENTS {
             return Err(invalid("Legacy capture bounds"));
         }
-        let mut connection =
-            X11Connection::connect(X11Display::parse(display).map_err(other)?, None, IO_TIMEOUT)
-                .map_err(other)?;
+        let mut connection = X11Connection::connect(
+            X11Display::parse(display).map_err(other)?,
+            crate::toolkit_init::xauthority_cookie(display).as_ref(),
+            IO_TIMEOUT,
+        )
+        .map_err(other)?;
         let roots = connection
             .setup()
             .screens

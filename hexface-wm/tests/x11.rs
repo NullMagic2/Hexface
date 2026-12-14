@@ -159,6 +159,20 @@ fn isolated_x11() -> Result<()> {
     });
     let active = |w| words(root, "_NET_ACTIVE_WINDOW") == [w];
     let a = make("Window A", None)?;
+    x.change_property8(
+        PropMode::REPLACE,
+        a,
+        AtomEnum::WM_CLASS,
+        AtomEnum::STRING,
+        b"editor\0Editor\0",
+    )?;
+    x.change_property8(
+        PropMode::REPLACE,
+        a,
+        AtomEnum::WM_COMMAND,
+        AtomEnum::STRING,
+        b"editor\0file.txt\0",
+    )?;
     x.map_window(a)?;
     wait("first client", || active(a));
     let frame = x.query_tree(a)?.reply()?.parent;
@@ -169,6 +183,19 @@ fn isolated_x11() -> Result<()> {
     };
     let original = geometry();
     assert_eq!(original, [140, 120, 400, 300]);
+    use hexface_wm::wm_session::{RESTORE, SNAPSHOT, transfer_layout};
+    let mut book = transfer_layout(&display, 1, SNAPSHOT, None)?
+        .unwrap()
+        .book
+        .unwrap();
+    assert_eq!(book.windows.len(), 1);
+    assert_eq!(book.windows[0].identity.command, ["editor", "file.txt"]);
+    let before = book.clone();
+    book.windows[0].normal = hextk::PixelRect::new(42, 65, 360, 280)?;
+    assert!(transfer_layout(&display, 2, RESTORE, Some(book))?.is_some());
+    wait("restored geometry", || geometry() == [42, 65, 360, 280]);
+    assert!(transfer_layout(&display, 3, RESTORE, Some(before))?.is_some());
+    wait("restored original layout", || geometry() == original);
     let b = make("Transient", Some(a))?;
     x.map_window(b)?;
     wait("transient", || active(b));

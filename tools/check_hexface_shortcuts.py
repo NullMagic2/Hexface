@@ -126,11 +126,24 @@ def check_panel_resize(config, children):
                 enumerate(columns), key=lambda pair: pair[0] - pair[1])
                      if (xs := [x for _, x in group])]
             logo = any(10 <= x < 33 and width >= height * .38 for x, width in spans)
-            previews = sum(width > height * .75 for x, width in spans if 90 <= x < 420)
-            if logo and previews >= 3:
+            previews = [x + width for x, width in spans if 90 <= x < 420 and width > height * .75]
+            # After the third miniature, check the actual launcher artwork.
+            # Allow for a settling frame at the previous height during resize.
+            last = previews[2] if len(previews) >= 3 else 0
+            colors = [lambda r, g, b: b > r + 37 and r > g + 18,
+                      lambda r, g, b: b > 180 and g > r + 45,
+                      lambda r, g, b: r < 50 and g < 60 and 55 <= b < 105]
+            # The Show Desktop outline is followed by the three launchers.
+            widths = []
+            for matches in colors:
+                mask = (any(matches(*bar.getpixel((x, y)))
+                            for y in range(height // 4, 3 * height // 4))
+                        for x in range(last, min(last + height * 6, bar.width)))
+                widths.append(max((sum(group) for hit, group in itertools.groupby(mask) if hit), default=0))
+            if logo and last and all(.63 * height <= n <= .76 * height for n in widths):
                 break
             if time.monotonic() >= deadline:
-                raise RuntimeError(f"Missing panel images at {height}px: {spans}")
+                raise RuntimeError(f"Panel at {height}px has spans {spans} and launcher widths {widths}")
             time.sleep(.25)
         print("Live panel resize passed at", height, flush=True)
 

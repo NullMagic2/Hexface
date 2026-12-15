@@ -63,10 +63,10 @@
     },
     "hexface-thunar/ui/x11.rs": {
       "path": "hexface-thunar/ui/x11.rs",
-      "sha256": "b332f0f29284d52089dd844443d6efd48de06c0eae910abfd8053c5d80f1f6ba",
+      "sha256": "e5b199e2e4ab9c1f37eb0e10d7dbdee70ba7dc19aec233073572a63a69b4048e",
       "anchors": [
         {
-          "line": 230,
+          "line": 231,
           "text": "fn sync("
         }
       ]
@@ -122,10 +122,10 @@
     },
     "hexface-thunar/ui/native.rs": {
       "path": "hexface-thunar/ui/native.rs",
-      "sha256": "97d34fa4ecaeb373fd981ae5b4644e021641eb132a7072517455bfb52cbde15f",
+      "sha256": "6e1ddcdf33a267c9d5920bb79569795dbd8d2582e1deaa74b1bf88740b34b3ba",
       "anchors": [
         {
-          "line": 558,
+          "line": 615,
           "text": "fn raster("
         },
         {
@@ -133,11 +133,11 @@
           "text": "fn menu("
         },
         {
-          "line": 390,
+          "line": 410,
           "text": "fn tools("
         },
         {
-          "line": 456,
+          "line": 533,
           "text": "Kind::Editor =>"
         },
         {
@@ -157,15 +157,15 @@
           "text": "fn icons("
         },
         {
-          "line": 440,
+          "line": 517,
           "text": "Kind::Scroll(horizontal, r) =>"
         },
         {
-          "line": 435,
+          "line": 512,
           "text": "Kind::Status =>"
         },
         {
-          "line": 470,
+          "line": 539,
           "text": "Kind::Toggle | Kind::Mixed =>"
         },
         {
@@ -173,11 +173,11 @@
           "text": "fn image("
         },
         {
-          "line": 411,
+          "line": 488,
           "text": "fn build("
         },
         {
-          "line": 602,
+          "line": 659,
           "text": "fn native_folder_views("
         },
         {
@@ -185,7 +185,7 @@
           "text": "fn list_columns("
         },
         {
-          "line": 427,
+          "line": 504,
           "text": "Kind::Progress =>"
         }
       ]

@@ -387,15 +387,51 @@ fn menu(cells: &[Control], vertical: bool, activate: Activate) -> Result<OwnedWi
     }
 }
 
+fn apply_style(widget: &crate::widget::WidgetState) -> Result<()> {
+    let style = widget.get_style_context()?;
+    thread_local! {
+        static STYLE: Result<Arc<crate::css::CssStylesheet>> = crate::css::CssStylesheet::parse(
+            "* { color: #192d45; background-color: #ffffff; }
+             button { border: 0px solid transparent; padding: 2px 5px; border-radius: 0; }
+             button:hover, menuitem:hover { background-color: #d6e6fa; }
+             .toolbar, toolbar, menubar, statusbar { background-color: #f4f6f9; }
+             button.flat { border: 0px solid transparent; border-radius: 0; background-color: #f4f6f9; }
+             button.flat:hover, button.flat:focus { background-color: #d6e6fa; }
+             button.flat.chosen, .chosen, menuitem.chosen { background-color: #dce9fa; color: #173f77; }
+             .grip { background-color: #cad6e0; }
+             .band { background-color: #388ae5; }
+             .cursor { border: 1px solid #4883ba; }
+             *:disabled { color: #8d9bad; }",650).map(Arc::new).map_err(Into::into);
+    }
+    style.add_provider(STYLE.with(|s| s.as_ref().cloned().map_err(|e| e.to_string()))?);
+    Ok(())
+}
+
 fn tools(cells: &[Control], activate: Activate) -> Result<OwnedWidget> {
     let env = crate::ToolEnvironment::default();
     let bar = crate::Toolbar::new(&env);
     bar.set_show_arrow(false)?;
+    bar.set_button_relief(crate::ButtonRelief::None)?;
     bar.set_style(crate::ToolbarStyle::BothHorizontal)?;
     for (i, c) in cells.iter().enumerate() {
         let icon = image(c)?.map(OwnedWidget::new);
         let name = icon.is_none().then_some(c.label.as_str());
         let tool = crate::ToolButton::new(&env, icon, name)?;
+        tool.button().set_relief(crate::ButtonRelief::None)?;
+        let button = tool.button();
+        let widget = button.widget();
+        widget.get_style_context()?.add_class("flat")?;
+        apply_style(widget)?;
+        tool.button().widget().set_sensitive(c.cmd != Cmd::None)?;
+        if c.cmd == Cmd::None {
+            tool.button().widget().set_opacity(0.42)?;
+        }
+        if c.active {
+            tool.button()
+                .widget()
+                .get_style_context()?
+                .add_class("chosen")?;
+        }
         identify(&tool.item().widget(), c)?;
         tool.item()
             .widget()
@@ -406,6 +442,47 @@ fn tools(cells: &[Control], activate: Activate) -> Result<OwnedWidget> {
         bar.insert(tool.item(), -1)?;
     }
     Ok(OwnedWidget::new(bar))
+}
+
+pub(super) fn update_entry(entry: &crate::Entry, v: &View, c: &Control) -> Result<()> {
+    identify(&entry.widget(), c)?;
+    let primary = crate::EntryIconPosition::Primary;
+    if let Some((_, pixels)) = &c.tool {
+        if !entry
+            .get_icon_pixbuf(primary)
+            .is_some_and(|old| Arc::ptr_eq(&old, pixels))
+        {
+            entry.set_icon_from_pixbuf(primary, Some(pixels.clone()));
+        }
+    }
+    if let Some(ed) = &v.editor {
+        if entry.get_text()? != ed.text {
+            entry.set_text(&ed.text)?;
+        }
+        if ed.kind == Edit::Search {
+            entry.set_placeholder_text(Some("Search in this folder"))?;
+        } else {
+            entry.set_placeholder_text(None)?;
+        }
+        let caret = ed.text[..ed.caret].chars().count();
+        let anchor = ed.anchor.unwrap_or(ed.caret);
+        entry
+            .editable()
+            .select_region(ed.text[..anchor].chars().count(), Some(caret));
+    } else {
+        entry.set_placeholder_text(None)?;
+        let text = if c.active {
+            c.label.strip_prefix("› ").unwrap_or(&c.label)
+        } else {
+            &c.label
+        };
+        if entry.get_text()? != text {
+            entry.set_text(text)?;
+        }
+        let end = text.chars().count();
+        entry.editable().select_region(end, Some(end));
+    }
+    Ok(())
 }
 
 pub(super) fn build(part: &Part, v: &View, activate: Option<Activate>) -> Result<OwnedWidget> {
@@ -454,17 +531,9 @@ pub(super) fn build(part: &Part, v: &View, activate: Option<Activate>) -> Result
             OwnedWidget::new(crate::Scrollbar::new(axis, Some(adjustment))?)
         }
         Kind::Editor => {
-            let ed = v.editor.as_ref().ok_or("Missing active editor")?;
-            let entry = crate::Entry::new(&ed.text)?;
+            let entry = crate::Entry::new("")?;
             entry.set_width_chars(1);
-            let caret = ed.text[..ed.caret].chars().count();
-            if let Some(a) = ed.anchor {
-                entry
-                    .editable()
-                    .select_region(ed.text[..a].chars().count(), Some(caret))
-            } else {
-                entry.editable().set_position(Some(caret))
-            }
+            update_entry(&entry, v, c)?;
             OwnedWidget::new(entry)
         }
         Kind::Toggle | Kind::Mixed => {
@@ -521,19 +590,7 @@ pub(super) fn build(part: &Part, v: &View, activate: Option<Activate>) -> Result
     }
     identify(&widget, c)?;
     let style = widget.get_style_context()?;
-    thread_local! {
-        static STYLE: Result<Arc<crate::css::CssStylesheet>> = crate::css::CssStylesheet::parse(
-            "* { color: #192d45; background-color: #ffffff; }
-             button { border: 0px solid transparent; padding: 2px 5px; border-radius: 0; }
-             button:hover, menuitem:hover { background-color: #d6e6fa; }
-             .toolbar, toolbar, menubar, statusbar { background-color: #f4f6f9; }
-             .chosen, menuitem.chosen { background-color: #dce9fa; color: #173f77; }
-             .grip { background-color: #cad6e0; }
-             .band { background-color: #388ae5; }
-             .cursor { border: 1px solid #4883ba; }
-             *:disabled { color: #8d9bad; }",650).map(Arc::new).map_err(Into::into);
-    }
-    style.add_provider(STYLE.with(|s| s.as_ref().cloned().map_err(|e| e.to_string()))?);
+    apply_style(&widget)?;
     if c.tinted() {
         style.add_class("toolbar")?;
     }
@@ -713,6 +770,142 @@ mod tests {
         let notebook = obj.downcast_ref::<crate::Notebook>().unwrap();
         assert_eq!(notebook.n_pages(), 3);
         assert_eq!(notebook.current_page(), 1);
+        Ok(())
+    }
+    #[test]
+    fn toolbar_location_and_status_follow_the_active_folder() -> Result<()> {
+        let dir = std::env::temp_dir().join(format!("hexface location {}", std::process::id()));
+        fs::create_dir(&dir)?;
+        struct Scratch(PathBuf);
+        impl Drop for Scratch {
+            fn drop(&mut self) {
+                let _ = fs::remove_dir_all(&self.0);
+            }
+        }
+        let _scratch = Scratch(dir.clone());
+        let prefs = dir.join(".prefs");
+        fs::create_dir(dir.join("Folder A"))?;
+        fs::write(dir.join("first.txt"), b"hello")?;
+        fs::write(dir.join("second.txt"), b"world!")?;
+        let mut p = Pane::new(dir.clone(), false, prefs.clone())?;
+        let start = Instant::now();
+        while p.pending() {
+            p.poll()?;
+            assert!(start.elapsed().as_secs() < 5);
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let mut v = View::new(Tab::single(p), dir.clone(), prefs.clone());
+        let bounds =
+            |v: &View, name: &str| v.controls.iter().find(|c| c.name == name).unwrap().bounds;
+        v.layout(800, 600);
+        let nav = v
+            .controls
+            .iter()
+            .filter(|c| c.kind == Kind::Tools)
+            .collect::<Vec<_>>();
+        assert_eq!(
+            nav.iter().map(|c| c.name.as_str()).collect::<Vec<_>>(),
+            ["thunar-0", "thunar-1", "thunar-2", "home", "search"]
+        );
+        assert_eq!(nav[0].cmd, Cmd::None);
+        assert!(nav[0].tool.is_some());
+        assert!(
+            v.status_text().contains("1 folder") && v.status_text().contains("2 files (11 bytes)")
+        );
+        v.work.pane_mut().pick(1, false, false);
+        assert!(v.status_text().contains("first.txt"));
+        v.work.pane_mut().pick(0, false, true);
+        let mixed = v.status_text();
+        assert!(
+            mixed.contains("2 selected")
+                && mixed.contains("1 folder")
+                && mixed.contains("1 file (5 bytes)")
+        );
+        v.handle(Cmd::Menu(Menu::Main(2)), 0);
+        assert!(v.status_text().contains("display files"));
+        v.key("Escape", 0);
+        assert_eq!(v.status_text(), mixed);
+        v.handle(Cmd::Preview, 0);
+        v.handle(Cmd::Split, 0);
+        for (w, h) in [(800, 600), (1280, 800), (1920, 1080), (800, 600)] {
+            v.layout(w, h);
+            assert_eq!(bounds(&v, "status"), [0, h - 30, w, 30]);
+            for name in [
+                "divider",
+                "sidebar-divider",
+                "preview-pane",
+                "preview-divider",
+            ] {
+                let [x, y, width, height] = bounds(&v, name);
+                assert_eq!(y + height, h - 30);
+                assert!(x + width <= w);
+            }
+            assert!(
+                v.controls
+                    .iter()
+                    .all(|c| c.bounds[0] + c.bounds[2] <= w && c.bounds[1] + c.bounds[3] <= h)
+            );
+        }
+        v.handle(Cmd::Split, 0);
+        v.handle(Cmd::Preview, 0);
+        v.layout(800, 600);
+        let location = bounds(&v, "location");
+        let search = bounds(&v, "search");
+        v.key("l", 4);
+        v.layout(800, 600);
+        assert_eq!(bounds(&v, "editor"), location);
+        assert_eq!(
+            v.editor.as_ref().unwrap().selected().as_deref(),
+            dir.to_str()
+        );
+        v.handle(Cmd::Insert("path ".repeat(120)), 0);
+        assert!(v.editor.as_ref().unwrap().visible(location[2]).0 > 0);
+        v.key("Escape", 0);
+        assert_eq!(v.location_text(), dir.to_string_lossy());
+        for (i, query) in ["first", "second"].iter().enumerate() {
+            if i > 0 {
+                v.handle(Cmd::New, 0);
+            }
+            v.key("f", 4);
+            v.layout(800, 600);
+            assert_eq!(bounds(&v, "editor"), location);
+            assert_eq!(bounds(&v, "search"), search);
+            v.handle(Cmd::Insert(query.to_string()), 0);
+            v.key("Return", 0);
+            assert_eq!(v.work.pane().query.as_deref(), Some(*query));
+        }
+        v.handle(Cmd::Tab(0), 0);
+        v.handle(Cmd::Stop, 0);
+        assert_eq!(v.status_text(), mixed);
+        v.handle(Cmd::Tab(1), 0);
+        assert_eq!(v.work.pane().query.as_deref(), Some("second"));
+        v.handle(Cmd::Stop, 0);
+        v.handle(Cmd::Breadcrumbs, 0);
+        v.layout(800, 600);
+        assert!(v.controls.iter().any(|c| c.name == "root"));
+        assert!(hexface_thunar::chrome::Chrome::load(&prefs).breadcrumbs);
+        v.handle(Cmd::Tool(4, 0), 0);
+        assert!(
+            !hexface_thunar::chrome::Chrome::load(&prefs)
+                .hidden
+                .contains(&4)
+        );
+        v.handle(Cmd::ResetTools, 0);
+        assert!(
+            hexface_thunar::chrome::Chrome::load(&prefs)
+                .hidden
+                .contains(&4)
+        );
+        v.key("l", 4);
+        v.handle(Cmd::Insert(uri(&dir.join("Folder A"))?), 0);
+        v.key("Return", 0);
+        let start = Instant::now();
+        while v.work.pane().pending() {
+            v.work.pane_mut().poll()?;
+            assert!(start.elapsed().as_secs() < 5);
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert_eq!(v.work.pane().path, dir.join("Folder A"));
         Ok(())
     }
 }

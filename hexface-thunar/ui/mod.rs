@@ -156,6 +156,7 @@ enum Cmd {
     DismissMenu,
     Tool(usize, i8),
     ResetTools,
+    Breadcrumbs,
     FieldToggle(usize),
     Notebook(usize, usize, TabAction),
     Divider,
@@ -492,6 +493,20 @@ impl View {
             }
         }
     }
+    fn location_text(&self) -> String {
+        let p = self.work.pane();
+        if p.in_trash() {
+            "trash:///".into()
+        } else if let Some(folder) = p.remote() {
+            folder.address.clone()
+        } else {
+            p.path
+                .to_str()
+                .map(str::to_owned)
+                .or_else(|| uri(&p.path).ok())
+                .unwrap_or_else(|| display(p.path.as_os_str()))
+        }
+    }
     fn handle(&mut self, c: Cmd, mods: u32) {
         if self.work.tabs.is_empty() {
             return;
@@ -508,8 +523,13 @@ impl View {
         if !matches!(c, Cmd::Menu(_) | Cmd::File(Op::Context)) {
             self.context_anchor = None
         }
-        self.submitted = None;
-        self.work.pane_mut().message.clear();
+        if !matches!(
+            c,
+            Cmd::Menu(_) | Cmd::DismissMenu | Cmd::Tool(..) | Cmd::FieldToggle(_) | Cmd::ResetTools
+        ) {
+            self.submitted = None;
+            self.work.pane_mut().message.clear();
+        }
         if let Err(e) = self.dispatch(c, mods) {
             if self.files.in_preferences() {
                 self.settings.notice = e.to_string();
@@ -555,7 +575,7 @@ impl View {
             Sidebar(cmd) => self.sidebar_action(cmd)?,
             File(op) => self.operation(op)?,
             Menu(m) => self.open_menu(m),
-            Tool(..) | ResetTools | FieldToggle(_) => self.edit_chrome(c)?,
+            Tool(..) | ResetTools | Breadcrumbs | FieldToggle(_) => self.edit_chrome(c)?,
             Notebook(side, index, action) => self.tab_action(side, index, action)?,
             NewAt(side) => {
                 self.focus_book(side);
@@ -663,14 +683,7 @@ impl View {
                 let p = self.work.pane();
                 let text = match kind {
                     Edit::File(form) => return self.operation(Op::Edit(form)),
-                    Edit::Location if p.trash().is_some() => "trash:///".into(),
-                    Edit::Location => {
-                        if let Some(f) = p.remote() {
-                            f.address.clone()
-                        } else {
-                            p.path.to_str().map(String::from).unwrap_or(uri(&p.path)?)
-                        }
-                    }
+                    Edit::Location => self.location_text(),
                     Edit::Search => p.query.clone().unwrap_or_default(),
                     Edit::Pattern => "*".into(),
                     Edit::Rename(i) => self
@@ -880,6 +893,24 @@ impl View {
                 return;
             }
         }
+        if self
+            .editor
+            .as_ref()
+            .is_some_and(|e| matches!(e.kind, Edit::Location | Edit::Search))
+        {
+            if ctrl && matches!(key, "l" | "L" | "f" | "F") {
+                let kind = if key.eq_ignore_ascii_case("l") {
+                    Edit::Location
+                } else {
+                    Edit::Search
+                };
+                self.handle(Cmd::Start(kind), 0);
+                return;
+            }
+            if ctrl && matches!(key, "Tab" | "Page_Up" | "Page_Down" | "t" | "T" | "w" | "W") {
+                self.editor = None;
+            }
+        }
         if let Some(edit) = &mut self.editor {
             match key {
                 "Escape" => self.handle(Cmd::Cancel, 0),
@@ -963,6 +994,11 @@ impl View {
             return;
         }
         let c = match key {
+            "1" | "KP_1" if ctrl => Cmd::View(Mode::Icons),
+            "2" | "KP_2" if ctrl => Cmd::View(Mode::Details),
+            "3" | "KP_3" if ctrl => Cmd::View(Mode::Compact),
+            "plus" | "equal" | "KP_Add" if ctrl => Cmd::Zoom(true),
+            "minus" | "KP_Subtract" if ctrl => Cmd::Zoom(false),
             "e" | "E" if ctrl => Cmd::Sidebar(sidebar::Command::Show(2)),
             "b" | "B" if ctrl && !shift => Cmd::Sidebar(sidebar::Command::Show(1)),
             "x" | "X" if ctrl => Cmd::File(Op::Copy(true)),

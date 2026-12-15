@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "review_date": "2026-12-15",
-  "hextk_version": "0.6.0-8",
+  "hextk_version": "0.6.0-9",
   "hextk_git_head": "Unavailable for this Debian build",
   "desktop_name": "Hexface",
   "scope": "Hexface uses native widgets from the prebuilt system toolkit. These goals track compatibility across desktop components.",
@@ -936,7 +936,7 @@
     },
     "apps/xfce_session/application_panel.rs": {
       "path": "apps/xfce_session/application_panel.rs",
-      "sha256": "fcdd68b89cc3dfec9d9e092af49805b2a6f1b7d97158a45ea730d50615b47e6e",
+      "sha256": "31e56de943a21609231d1e67701c7b783bcfad7036a1d1dce270a5e2fb17b732",
       "anchors": [
         {
           "text": ".fit_bottom_menu(",
@@ -946,23 +946,23 @@
     },
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "6798efd54a9a3b7c78cad4f5db6f3a3552cc6adc1f0bbceb20f4d0b6144922cf",
+      "sha256": "888d58ca60f23693f1d471062c0623e67fa51d45c8c12e4d4be5f7db7467a82a",
       "anchors": [
         {
           "text": "hexface_display::placement::complete_rows(",
-          "line": 928
+          "line": 941
         },
         {
           "text": "let last_release",
-          "line": 568
+          "line": 581
         },
         {
           "text": "let panel_grid = Grid::new();",
-          "line": 448
+          "line": 461
         },
         {
           "text": "let files = FlowBox::new();",
-          "line": 525
+          "line": 538
         }
       ]
     },
@@ -1088,11 +1088,11 @@
     },
     "hexface-thunar/ui/x11.rs": {
       "path": "hexface-thunar/ui/x11.rs",
-      "sha256": "b332f0f29284d52089dd844443d6efd48de06c0eae910abfd8053c5d80f1f6ba",
+      "sha256": "e5b199e2e4ab9c1f37eb0e10d7dbdee70ba7dc19aec233073572a63a69b4048e",
       "anchors": [
         {
           "text": "fn open(app:",
-          "line": 327
+          "line": 340
         }
       ]
     },
@@ -1108,19 +1108,19 @@
     },
     "tools/check_hexface_shortcuts.py": {
       "path": "tools/check_hexface_shortcuts.py",
-      "sha256": "0436ea8c9c8eff882285363f0af8e40d70316fadfa7361ba512807fcee0e1cc1",
+      "sha256": "f8f40d0f7ee2e668f53fb7d4d95672cccfcb9feb53b975cb22edaafdb8a0a331",
       "anchors": [
         {
           "text": "def probe(",
-          "line": 138
+          "line": 151
         },
         {
           "text": "def probe(",
-          "line": 138
+          "line": 151
         },
         {
           "text": "def probe(",
-          "line": 138
+          "line": 151
         }
       ]
     },
@@ -2677,7 +2677,7 @@
   ],
   "guidance": {
     "Current build": [
-      "Run ./build.sh for X11 or ./build.sh --wayland to include native Wayland. Install libhextk-dev 0.6.0-8 and add libhextk-wayland-dev 0.6.0-2 for the dual build.",
+      "Run ./build.sh for X11 or ./build.sh --wayland to include native Wayland. Install libhextk-dev 0.6.0-9 and add libhextk-wayland-dev 0.6.0-2 for the dual build.",
       "Use ./build.sh --check to verify target/bundle/current. Package maintainers can stage display-manager entries with python3 -B tools/stage_hexface_login.py NEW_DIRECTORY."
     ],
     "Package boundaries": [
@@ -2745,14 +2745,14 @@
     }
   },
   "system_build": {
-    "sdk_source_sha256": "a8b000c1900c7fb9aa30e76bc93ccfaa85ebd9efe9e68c4601150e8d340eede7",
+    "sdk_source_sha256": "40bce1b13685ee874eb779d1189499a4862037ddf309a8b486dcf50a7572af30",
     "sdk_manifest": "/usr/lib/x86_64-linux-gnu/hextk/Cargo.toml",
     "sdk_checksum_manifest": "/usr/share/hextk/rust-vendor/hex-toolkit-0.6.0/.cargo-checksum.json",
-    "sdk_checksum_manifest_sha256": "2ecef632ece04ec4d83e5564afbd084ea29cd412c1364d70714893ae3016d619",
+    "sdk_checksum_manifest_sha256": "267c59678f6ef06f5de02f66ed5cbe77f2c243a95deba5a1da9a4066ca930763",
     "sdk_manifest_sha256": "121b2a70c7b81fd434f4f6431fb0a2a8a48771ca5948838ebb231a251f85f7c3",
     "cargo_lock_sha256": "24cfab25748d060d1e01697c35aaf92a9882a124f4601102ed5d1c4f81c34e63",
     "package": "libhextk-dev",
-    "package_version": "0.6.0-8",
+    "package_version": "0.6.0-9",
     "artifacts": [
       "hex-appfinder",
       "hex-desktop",
@@ -2782,6 +2782,6 @@
       "source": "60fb13f3b63b3fdc347e3fed6147e6702c5350b1eaf827ad9f6d0077af957cc2",
       "version": "0.6.0-2"
     },
-    "bundle_receipt_sha256": "ec604e1ee20d1f0d062f66940778ace7bc56e623191deae59103b8a364d5deca"
+    "bundle_receipt_sha256": "e03b8e62a374c0e526bbc5674670562f26f47ca8fcde1453df0ad7719dc1d802"
   }
 }

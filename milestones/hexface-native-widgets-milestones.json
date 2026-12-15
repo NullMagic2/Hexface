@@ -16,7 +16,7 @@
   },
   "desktop_name": "Hexface",
   "review_date": "2026-12-15",
-  "hextk_version": "0.6.0-8",
+  "hextk_version": "0.6.0-9",
   "hextk_git_head": "System package",
   "scope": "Native HexTk controls and the Wayland settings dashboard across ten milestones.",
   "baseline": [
@@ -104,18 +104,18 @@
     },
     "hexface-thunar/ui/native.rs": {
       "path": "hexface-thunar/ui/native.rs",
-      "sha256": "97d34fa4ecaeb373fd981ae5b4644e021641eb132a7072517455bfb52cbde15f",
+      "sha256": "6e1ddcdf33a267c9d5920bb79569795dbd8d2582e1deaa74b1bf88740b34b3ba",
       "anchors": [
         {
           "line": 348,
           "text": "crate::CheckMenuItem::new_with_label"
         },
         {
-          "line": 602,
+          "line": 659,
           "text": "fn native_folder_views()"
         },
         {
-          "line": 478,
+          "line": 547,
           "text": "check.set_inconsistent"
         },
         {
@@ -2542,7 +2542,7 @@
     },
     "apps/xfce_session/application_panel.rs": {
       "path": "apps/xfce_session/application_panel.rs",
-      "sha256": "fcdd68b89cc3dfec9d9e092af49805b2a6f1b7d97158a45ea730d50615b47e6e",
+      "sha256": "31e56de943a21609231d1e67701c7b783bcfad7036a1d1dce270a5e2fb17b732",
       "anchors": [
         {
           "line": 105,
@@ -2628,7 +2628,7 @@
     },
     "apps/xfce_session/navigation.rs": {
       "path": "apps/xfce_session/navigation.rs",
-      "sha256": "0423b06ff385bf1d741c00e61a027b191b360f814c203ea52f8bdcb95c2832a7",
+      "sha256": "1535ed9aaf6d3d1918aecb2b13c923b3a4708ada37b005bad49a8a47cd4d51f7",
       "anchors": [
         {
           "line": 440,
@@ -4484,7 +4484,7 @@
       "Thunar’s Open With dialog selects an application. It remains outside the file and folder selection work."
     ],
     "System libraries": [
-      "Link the prebuilt system libhextk-dev 0.6.0-8. Wayland also uses the separate libhextk-wayland-dev 0.6.0-2. Keep the X11 build independent of that add-on."
+      "Link the prebuilt system libhextk-dev 0.6.0-9. Wayland also uses the separate libhextk-wayland-dev 0.6.0-2. Keep the X11 build independent of that add-on."
     ],
     "Verification": [
       "Check pointer and keyboard input, focus, accessibility, resizing and fractional scaling on each applicable backend. Verification is tracked separately."

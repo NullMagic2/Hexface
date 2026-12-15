@@ -286,7 +286,10 @@ fn configurable_toolbar_status_and_real_history_state() {
     let mut config = Chrome::load(&d.0);
     assert_eq!(TOOLS[config.order[0]].0, "home");
     assert_eq!(config.order.len(), TOOLS.len());
-    assert_eq!(config.hidden.len(), 1);
+    assert!(config.breadcrumbs);
+    assert!(config.hidden.contains(&6));
+    assert!(config.hidden.iter().all(|&i| i == 6 || i >= 10));
+    assert!((10..TOOLS.len()).all(|i| config.hidden.contains(&i)));
     assert!(!config.fields[1]);
     config.order.swap(0, 1);
     config.save(&d.0).unwrap();

@@ -14,6 +14,7 @@ pub(super) struct Control {
     pub toolbar: bool,
     pub tip: Option<String>,
     pub popup: bool,
+    pub menu_index: Option<usize>,
     // Menu cursor and checked state are independent.
     pub checked: Option<bool>,
     pub graphic: Option<(u32, std::sync::Arc<crate::image::ImagePixels>)>,
@@ -59,6 +60,7 @@ pub(super) fn button(name: &str, label: &str, cmd: Cmd, active: bool) -> Control
         toolbar: false,
         tip: None,
         popup: false,
+        menu_index: None,
         checked: None,
         graphic: None,
         tool: None,
@@ -92,6 +94,12 @@ fn strip(out: &mut Vec<Control>, [x, y, w, h]: [u32; 4], items: Vec<Control>) {
         item.toolbar = true;
         out.push(item);
     }
+    if used < w {
+        let mut end = button("bar-fill", "", Cmd::None, false);
+        end.bounds = [x + used, y, w - used, h];
+        end.toolbar = true;
+        out.push(end);
+    }
 }
 
 impl View {
@@ -115,7 +123,7 @@ impl View {
             return;
         }
         let mut out = Vec::new();
-        let small = w < 800;
+
         let p = self.work.pane();
         let mut tabs = vec![];
         for (i, (id, title)) in chrome::MENUS.iter().enumerate() {
@@ -133,7 +141,11 @@ impl View {
         let inset = 10.min(w.saturating_sub(128) / 12);
         let usable = w - inset;
         let y = 30;
-        if let Some(ed) = &self.editor {
+        let address = self
+            .editor
+            .as_ref()
+            .filter(|ed| matches!(ed.kind, Edit::Location | Edit::Search));
+        if let Some(ed) = self.editor.as_ref().filter(|_| address.is_none()) {
             let label = match ed.kind {
                 Edit::File(form) => form.label(),
                 Edit::Location => "Path",
@@ -161,30 +173,48 @@ impl View {
                     !ed.range().is_empty(),
                 )],
             );
-            let mut actions = vec![];
-            if ed.kind == Edit::Location {
-                actions.push(button("complete", "Tab", Cmd::Complete, false))
-            }
-            actions.extend([
+            let actions = vec![
                 button("go", "Go", Cmd::Accept, false),
                 button("cancel", "Cancel", Cmd::Cancel, false),
-            ]);
+            ];
             row(&mut out, [start + space, y, right, header], actions);
         } else {
             use hexface_thunar::chrome::TOOLS;
             let config = self.chrome.config.clone();
+            let searching = address.map_or(p.query.is_some(), |ed| ed.kind == Edit::Search);
+            let entry = address.is_some() || searching || !config.breadcrumbs;
+            let visible = |id: usize| {
+                !config.hidden.contains(&id) || id == 5 && (searching || address.is_some())
+            };
             let count = config
                 .order
                 .iter()
-                .filter(|i| !config.hidden.contains(i))
+                .filter(|&&id| id != 5 && visible(id))
                 .count() as u32;
             let button_width = if self.settings.compact { 32 } else { header };
             let icon = if self.settings.compact { 22 } else { 28 };
             let tool_width = (usable.saturating_sub(128) / count.max(1)).min(button_width);
             let mut x = inset;
             let mut path_space = None;
+            let mut margin = button("toolbar-margin", "", Cmd::None, false);
+            margin.toolbar = true;
+            margin.bounds = [0, y, inset, header];
+            out.push(margin);
             for &id in &config.order {
-                if config.hidden.contains(&id) {
+                if id == 5 {
+                    let width = usable.saturating_sub(count * tool_width);
+                    if visible(id) {
+                        path_space = Some((x, width));
+                    } else {
+                        let mut space = button("toolbar-space", "", Cmd::None, false);
+                        space.toolbar = true;
+                        space.bounds = [x, y, width, header];
+                        out.push(space);
+                    }
+                    x += width;
+                    continue;
+                }
+                if !visible(id) {
                     continue;
                 }
                 let (name, tip, glyph) = TOOLS[id];
@@ -194,158 +224,212 @@ impl View {
                     2 => Cmd::Nav(Action::Up),
                     3 => Cmd::Open(self.home.clone()),
                     4 => Cmd::Nav(Action::Refresh),
-                    5 => Cmd::Start(Edit::Location),
-                    6 => {
-                        if p.query.is_some() {
-                            Cmd::Stop
-                        } else {
-                            Cmd::Start(Edit::Search)
-                        }
-                    }
+                    6 if searching => Cmd::Stop,
+                    6 => Cmd::Start(Edit::Search),
                     7 => Cmd::Split,
                     8 => Cmd::Bookmark,
-                    _ => Cmd::Side,
+                    9 => Cmd::Side,
+                    10 | 11 => Cmd::Zoom(id == 11),
+                    12 => Cmd::View(Mode::Icons),
+                    13 => Cmd::View(Mode::Details),
+                    14 => Cmd::View(Mode::Compact),
+                    15 => Cmd::Columns,
+                    16 => Cmd::Nav(Action::Hidden),
+                    17 => Cmd::Preview,
+                    18 => Cmd::New,
+                    19 => Cmd::Window,
+                    20 => Cmd::File(Op::Undo),
+                    21 => Cmd::File(Op::Redo),
+                    _ => continue,
+                };
+                let active = match &cmd {
+                    Cmd::View(mode) => p.layout.mode == *mode,
+                    Cmd::Stop => true,
+                    Cmd::Split => self.other.is_some(),
+                    Cmd::Preview => self.input.options.preview,
+                    Cmd::Nav(Action::Hidden) => p.hidden,
+                    _ => false,
                 };
                 let mut b = button(
                     name,
-                    if id == 6 && p.query.is_some() {
-                        "×"
-                    } else {
-                        glyph
-                    },
+                    glyph,
                     if self.enabled(&cmd) { cmd } else { Cmd::None },
-                    id == 7 && self.other.is_some(),
+                    active,
                 );
                 b.toolbar = true;
                 b.tip = Some(
-                    if id == 6 && p.query.is_some() {
-                        "Stop search"
+                    if id == 6 && searching {
+                        "Close search"
                     } else {
                         tip
                     }
-                    .to_owned(),
+                    .into(),
                 );
-                if b.cmd != Cmd::None && !(id == 6 && p.query.is_some()) {
-                    b.tool = self
-                        .chrome
-                        .icon(id, tool_width.saturating_sub(8).min(icon), self.scale);
-                }
+                b.tool = self
+                    .chrome
+                    .icon(id, tool_width.saturating_sub(8).min(icon), self.scale);
                 b.kind = native::Kind::Tools;
                 b.bounds = [x, y, tool_width, header];
                 out.push(b);
                 x += tool_width;
-                if id == 5 {
-                    let width = usable.saturating_sub(count * tool_width);
-                    path_space = Some((x, width));
-                    x += width;
-                }
             }
-            let (left, width) = path_space.unwrap_or((x, w.saturating_sub(x)));
-            let paths = crumbs(&p.path);
-            let slots = (width.saturating_sub(96) / 94).clamp(1, 12) as usize;
-            let last = paths.len() - 1;
-            let mut segments = vec![button("root", "/", Cmd::Open("/".into()), last == 0)];
-            if last > slots {
-                let end = last.saturating_sub(self.crumb_offset).max(1);
-                let first = end.saturating_sub(slots.max(2) - 1).max(1);
-                let mut choices = vec![button(
-                    "overflow",
-                    "‹",
-                    if first > 1 { Cmd::CrumbBack } else { Cmd::None },
-                    false,
-                )];
-                for i in first..end {
-                    choices.push(button(
-                        &format!("crumb-{i}"),
-                        &caption(&paths[i]),
-                        Cmd::Open(paths[i].clone()),
-                        false,
-                    ))
-                }
-                choices.push(button(
-                    "crumb-next",
-                    "›",
-                    if end < last {
-                        Cmd::CrumbNext
+            if let Some((left, width)) = path_space {
+                if entry {
+                    let kind = if searching {
+                        Edit::Search
                     } else {
-                        Cmd::None
-                    },
-                    false,
-                ));
-                segments.extend(choices);
-                segments.push(button(
-                    &format!("crumb-{last}"),
-                    &caption(&paths[last]),
-                    Cmd::Open(paths[last].clone()),
-                    true,
-                ));
-            } else {
-                for (i, path) in paths.iter().enumerate().skip(1) {
-                    segments.push(button(
-                        &format!("crumb-{i}"),
-                        &caption(path),
-                        Cmd::Open(path.clone()),
-                        i == last,
-                    ))
-                }
-            }
-            if p.trash().is_some() {
-                segments = vec![button(
-                    "trash-location",
-                    "Trash",
-                    Cmd::Nav(Action::Refresh),
-                    true,
-                )];
-            }
-            if let Some(folder) = p.remote() {
-                let all = hexface_thunar::remote::ancestors(&folder.address);
-                let start = all.len().saturating_sub(slots);
-                segments = all
-                    .iter()
-                    .enumerate()
-                    .filter(|(i, _)| *i == 0 || *i >= start)
-                    .map(|(i, addr)| {
-                        let name = addr
-                            .trim_end_matches('/')
-                            .rsplit('/')
-                            .next()
-                            .unwrap_or(addr);
-                        let mut b = button(
-                            &format!("network-crumb-{i}"),
-                            name,
-                            Cmd::Network(addr.clone(), false),
-                            i + 1 == all.len(),
-                        );
-                        b.tip = Some(addr.clone());
-                        b
-                    })
-                    .collect();
-            }
-            let fixed = segments
-                .iter()
-                .filter(|b| matches!(b.name.as_str(), "root" | "overflow" | "crumb-next"))
-                .count() as u32;
-            let nav_w = width.min(156) / 5;
-            let cell =
-                (width.saturating_sub(fixed * nav_w)) / (segments.len() as u32 - fixed).max(1);
-            let mut x = left;
-            for mut segment in segments {
-                let sw = if matches!(segment.name.as_str(), "root" | "overflow" | "crumb-next") {
-                    nav_w
+                        Edit::Location
+                    };
+                    let mut field = if let Some(ed) = address {
+                        button("editor", &ed.display(width), Cmd::EditPoint, false)
+                    } else {
+                        let text = if searching {
+                            p.query.clone().unwrap_or_default()
+                        } else {
+                            self.location_text()
+                        };
+                        button(
+                            if searching { "query" } else { "location" },
+                            &text,
+                            Cmd::Start(kind),
+                            false,
+                        )
+                    };
+                    field.kind = native::Kind::Editor;
+                    field.tool = self.chrome.raster(
+                        if searching {
+                            "system-search-symbolic"
+                        } else if p.in_trash() {
+                            "user-trash"
+                        } else if p.remote().is_some() {
+                            "folder-remote"
+                        } else {
+                            "folder"
+                        },
+                        16,
+                        120,
+                    );
+                    field.tip = Some(
+                        if searching {
+                            "Search in this folder"
+                        } else {
+                            "Open location  Ctrl+L"
+                        }
+                        .into(),
+                    );
+                    let mut background = button("location-background", "", Cmd::None, false);
+                    background.bounds = [left, y, width, header];
+                    background.toolbar = true;
+                    out.push(background);
+                    let pad = 4.min(width / 4);
+                    field.bounds = [left + pad, y + 4, width - 2 * pad, header - 8];
+                    out.push(field);
                 } else {
-                    cell
-                };
-                segment.bounds = [x, y, sw, header];
-                segment.toolbar = true;
-                x += sw;
-                out.push(segment);
+                    let paths = crumbs(&p.path);
+                    let slots = (width.saturating_sub(96) / 94).clamp(1, 12) as usize;
+                    let last = paths.len() - 1;
+                    let mut segments = vec![button("root", "/", Cmd::Open("/".into()), last == 0)];
+                    if last > slots {
+                        let end = last.saturating_sub(self.crumb_offset).max(1);
+                        let first = end.saturating_sub(slots.max(2) - 1).max(1);
+                        let mut choices = vec![button(
+                            "overflow",
+                            "‹",
+                            if first > 1 { Cmd::CrumbBack } else { Cmd::None },
+                            false,
+                        )];
+                        for i in first..end {
+                            choices.push(button(
+                                &format!("crumb-{i}"),
+                                &caption(&paths[i]),
+                                Cmd::Open(paths[i].clone()),
+                                false,
+                            ))
+                        }
+                        choices.push(button(
+                            "crumb-next",
+                            "›",
+                            if end < last {
+                                Cmd::CrumbNext
+                            } else {
+                                Cmd::None
+                            },
+                            false,
+                        ));
+                        segments.extend(choices);
+                        segments.push(button(
+                            &format!("crumb-{last}"),
+                            &caption(&paths[last]),
+                            Cmd::Open(paths[last].clone()),
+                            true,
+                        ));
+                    } else {
+                        for (i, path) in paths.iter().enumerate().skip(1) {
+                            segments.push(button(
+                                &format!("crumb-{i}"),
+                                &caption(path),
+                                Cmd::Open(path.clone()),
+                                i == last,
+                            ))
+                        }
+                    }
+                    if p.trash().is_some() {
+                        segments = vec![button(
+                            "trash-location",
+                            "Trash",
+                            Cmd::Nav(Action::Refresh),
+                            true,
+                        )];
+                    }
+                    if let Some(folder) = p.remote() {
+                        let all = hexface_thunar::remote::ancestors(&folder.address);
+                        let start = all.len().saturating_sub(slots);
+                        segments = all
+                            .iter()
+                            .enumerate()
+                            .filter(|(i, _)| *i == 0 || *i >= start)
+                            .map(|(i, addr)| {
+                                let name = addr
+                                    .trim_end_matches('/')
+                                    .rsplit('/')
+                                    .next()
+                                    .unwrap_or(addr);
+                                let mut b = button(
+                                    &format!("network-crumb-{i}"),
+                                    name,
+                                    Cmd::Network(addr.clone(), false),
+                                    i + 1 == all.len(),
+                                );
+                                b.tip = Some(addr.clone());
+                                b
+                            })
+                            .collect();
+                    }
+                    let fixed = segments
+                        .iter()
+                        .filter(|b| matches!(b.name.as_str(), "root" | "overflow" | "crumb-next"))
+                        .count() as u32;
+                    let nav_w = width.min(156) / 5;
+                    let cell = (width.saturating_sub(fixed * nav_w))
+                        / (segments.len() as u32 - fixed).max(1);
+                    let mut x = left;
+                    for mut segment in segments {
+                        let sw = if matches!(
+                            segment.name.as_str(),
+                            "root" | "overflow" | "crumb-next"
+                        ) {
+                            nav_w
+                        } else {
+                            cell
+                        };
+                        segment.bounds = [x, y, sw, header];
+                        segment.toolbar = true;
+                        x += sw;
+                        out.push(segment);
+                    }
+                }
             }
         }
-        let paging = vec![
-            button("thunar-4", "Hidden", Cmd::Nav(Action::Hidden), p.hidden),
-            button("thunar-5", "‹", Cmd::Page(false), false),
-            button("thunar-6", "›", Cmd::Page(true), false),
-        ];
         let l = &p.layout;
         let mut tools = vec![];
         if let Some(f) = self.column {
@@ -377,59 +461,23 @@ impl View {
                 button("remove", "Remove", Cmd::Remove(i), false),
                 button("mark-done", "Done", Cmd::Manage(i), true),
             ]);
-        } else {
-            for mode in [Mode::Details, Mode::Icons, Mode::Compact] {
-                let s = format!("{mode:?}");
-                let short = match mode {
-                    Mode::Icons => "Grid",
-                    Mode::Compact => "Slim",
-                    Mode::Details => "List",
-                };
-                tools.push(button(
-                    &s,
-                    if small { short } else { &s },
-                    Cmd::View(mode),
-                    mode == l.mode,
-                ))
-            }
-            tools.extend([
-                button("zoom-out", "−", Cmd::Zoom(false), false),
-                button("zoom-in", "+", Cmd::Zoom(true), false),
-                button(
-                    "columns",
-                    if small { "Cols" } else { "Columns" },
-                    Cmd::Columns,
-                    false,
-                ),
-                button(
-                    "first",
-                    if small { "Dirs" } else { "Dirs first" },
-                    Cmd::First,
-                    l.folders_first,
-                ),
-                button("multi", "Multi", Cmd::Multi, self.multi),
-                button(
-                    "pattern",
-                    if small { "Glob" } else { "Pattern" },
-                    Cmd::Start(Edit::Pattern),
-                    false,
-                ),
-                button(
-                    "invert",
-                    if small { "Flip" } else { "Invert" },
-                    Cmd::Invert,
-                    false,
-                ),
-            ]);
+        } else if p.in_trash() {
+            tools.push(button("thunar-5", "Previous", Cmd::Page(false), false));
+            tools.push(button("thunar-6", "Next", Cmd::Page(true), false));
         }
         let mut top = y + header;
         if let Some(query) = &p.query {
             let width = w.min(240) / 2;
-            let label = format!("Search   {query}");
+            let label = format!("Results for “{query}”");
             row(
                 &mut out,
                 [0, top, w - 2 * width, 32],
-                vec![button("query", &label, Cmd::Start(Edit::Search), false)],
+                vec![button(
+                    "search-summary",
+                    &label,
+                    Cmd::Start(Edit::Search),
+                    false,
+                )],
             );
             let status = if p.searching() {
                 format!("Stop · {}", p.order.len())
@@ -459,31 +507,11 @@ impl View {
             );
             top += 32;
         }
-        let footer = 34;
-        let height = h.saturating_sub(top + footer + 32);
-        if self.column.is_none() && self.managed.is_none() {
-            tools.retain(|c| {
-                matches!(
-                    c.name.as_str(),
-                    "Details" | "Icons" | "Compact" | "zoom-out" | "zoom-in" | "columns"
-                )
-            });
-            if p.in_trash() {
-                tools.extend(paging)
-            } else {
-                tools.push(paging[0].clone());
-                tools.push(button(
-                    "preview",
-                    "Preview",
-                    Cmd::Preview,
-                    self.input.options.preview,
-                ));
-            }
+        let footer = if tools.is_empty() { 0 } else { 34 };
+        let height = h.saturating_sub(top + footer + 30);
+        if footer > 0 {
+            strip(&mut out, [0, top + height, w, footer], tools);
         }
-        if p.trash().is_some() && self.managed.is_none() {
-            tools.retain(|c| matches!(c.cmd, Cmd::Page(_)));
-        }
-        strip(&mut out, [0, top + height, w, footer], tools);
         let sidebar = if self.side == 0 {
             0
         } else {
@@ -679,16 +707,29 @@ impl View {
                 false,
             ));
         }
-        row(&mut out, [0, h.saturating_sub(30), w, 30], status);
+        let actions = (status.len() as u32 - 1) * 152;
+        let extra = w.min(actions).min(w * 2 / 3);
+        let mut line = status.remove(0);
+        line.bounds = [0, h.saturating_sub(30), w - extra, 30];
+        out.push(line);
+        row(
+            &mut out,
+            [w - extra, h.saturating_sub(30), extra, 30],
+            status,
+        );
         if let Some(ed) = &self.editor {
             if !ed.choices.is_empty() {
                 let count = (h.saturating_sub(top + 32) / 30).clamp(1, 5) as usize;
                 let start = ed.cursor / count * count;
+                let (left, available) = out
+                    .iter()
+                    .find(|c| c.name == "editor")
+                    .map_or((0, w), |c| (c.bounds[0], c.bounds[2]));
                 out.retain(|b| b.bounds[1] < top || b.bounds[1] >= top + count as u32 * 30);
                 for (i, s) in ed.choices.iter().enumerate().skip(start).take(count) {
                     row(
                         &mut out,
-                        [0, top + (i - start) as u32 * 30, w, 30],
+                        [left, top + (i - start) as u32 * 30, available, 30],
                         vec![button(
                             &format!("choice-{i}"),
                             s,

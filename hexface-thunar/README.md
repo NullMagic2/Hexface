@@ -53,18 +53,18 @@ Both hosts use IconView for the icon grid.
 | Action | How to use it |
 | --- | --- |
 | Menus | F10 opens the menu bar. Alt+F, E, V, G, B or H opens File, Edit, View, Go, Bookmarks or Help. Use the arrows to navigate and Escape to return to the pane. |
-| Toolbar and status | Use View → Edit toolbar to hide or reorder tools and restore defaults. View → Status bar controls selection totals, free space, metadata and zoom. |
+| Toolbar and status | View → Edit toolbar changes the buttons and their order. Reset restores Back, Forward, Up, Home, the address field and Search. View → Status bar controls totals, free space, metadata and zoom. Highlight a menu command to see a temporary hint. |
 | Tabs and windows | Ctrl+T opens a tab. Ctrl+Tab and Ctrl+Shift+Tab cycle tabs. Drag to reorder, or right-click a tab to move it into a new window. Ctrl+N opens a window and Ctrl+W closes the active tab. |
 | Split view | F3 splits the window or closes the active pane. Each side has its own tabs. Use Tab or a pane heading to switch sides and drag the divider to resize them. |
-| Location | Ctrl+L edits a path, file URI or network address. Tab completes, Enter navigates and Escape cancels. Select a breadcrumb to visit an ancestor, right-click for actions or scroll the path using the arrows. |
+| Location | Ctrl+L selects the current address. Type a path, file URI or network address. Tab completes, Enter navigates and Escape cancels. Choose View → Breadcrumb location bar to keep folder buttons instead. |
 | Keyboard focus | F6 enters control navigation. Use Tab or Shift+Tab to move, Enter or Space to activate, and Escape to return to files. |
 | Sidebar | F9 hides or restores the sidebar. Ctrl+B toggles shortcuts and Ctrl+E toggles the folder tree. Select a section heading to collapse it or right-click it to choose which entries appear. |
 | Places | Ctrl+D bookmarks the current folder. Drag bookmarks into order or use the menu beside a bookmark to rename, move or remove it. |
 | Tree | Use arrows to move and expand branches. Pause over a folder during a drag to expand it. |
 | Trash | Choose Trash in Places to see original paths and deletion dates in the active pane. Use Back to return to the previous folder. |
-| View settings | Choose Details, Icons or Compact. Click a column heading to sort. Use Columns to change visibility, relative width and order. Name stays visible. Modified times are UTC. |
-| Selection | Ctrl+click toggles an item. Shift extends a range. Multi toggles items without a keyboard. Ctrl+A selects all, Ctrl+I inverts and Ctrl+S accepts a pattern with `*` and `?`. |
-| Search | Ctrl+F starts a recursive filename search. Enter submits, selecting a result reveals it in its parent, and Escape returns to the folder. The search skips linked folders and stays on the starting filesystem. |
+| View settings | Choose View → File views or press Ctrl+1 for Icons, Ctrl+2 for Details or Ctrl+3 for Compact. Click a heading to sort. View → Configure columns changes visibility, relative width and order. Name stays visible. Modified times are UTC. |
+| Selection | Ctrl+click toggles an item. Shift extends a range. View → Multiple selection lets you toggle items without a keyboard. Ctrl+A selects all, Ctrl+I inverts and Ctrl+S accepts a pattern with `*` and `?`. |
+| Search | Ctrl+F turns the address field into a search field for the current tab. Enter searches recursively by filename. Select a result to reveal it in its parent or press Escape to return to the folder. The search skips linked folders and stays on the starting filesystem. |
 
 Bookmarks, sidebar visibility settings, toolbar choices, status fields and folder view settings live under
 `$XDG_CONFIG_HOME/hexface/thunar` or `~/.config/hexface/thunar`.

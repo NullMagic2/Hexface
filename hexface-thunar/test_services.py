@@ -97,7 +97,7 @@ def check(binary, root, children):
         return json.loads(state.read_text())["dialogs"]
 
     def controls(i=0):
-        return {w["name"]: w for w in dialogs()[i]["widgets"]}
+        return {w["name"]: w for w in dialogs()[i]["controls"]}
 
     def click(name, i=0, button="1"):
         w = wait(lambda: controls(i).get(name))
@@ -131,7 +131,8 @@ def check(binary, root, children):
     assert extra.returncode == 0 and b"missing" in extra.stderr and b"wrong" in extra.stderr
     wait(lambda: "tab-1" in controls())
     sp.check_call(["xdotool","windowmove",str(dialogs()[0]["id"]),"17","23"])
-    click("split")
+    click("view")
+    click("view-split")
     wait(lambda: "pane-1" in controls())
     x,y,w,h=controls()["sidebar-divider"]["bounds"]
     xid=str(dialogs()[0]["id"])
@@ -146,11 +147,11 @@ def check(binary, root, children):
     print("Two caller working directories and split snapshot passed", flush=True)
     xid=str(dialogs()[0]["id"])
     sp.check_call(["xdotool","windowfocus",xid,"key","F6"])
-    wait(lambda: "›" in controls()["file"]["access"]["accessible_name"])
+    wait(lambda: "›" in controls()["file"]["label"])
     sp.check_call(["xdotool","key","Return"])
     wait(lambda: "file-Preferences" in controls())
+    normal_width = controls()["thunar-0"]["bounds"][2]
     click("file-Preferences")
-    normal_width=38
     click("file-Compact")
     wait(lambda: "file" in controls() and controls()["thunar-0"]["bounds"][2] < normal_width)
     assert sp.check_output(["xfconf-query","-c","hexface-thunar","-p","/compact-toolbar"],text=True).strip()=="true"
@@ -210,7 +211,7 @@ def check(binary, root, children):
     call(fdo,"ShowFolders",str([one.as_uri()]),"")
     wait(lambda: len(dialogs())>=8 and "thunar-7" in controls(-1))
     def entry(label):
-        return next((name for name,w in controls(-1).items() if w["access"]["accessible_name"]==label),None)
+        return next((name for name,w in controls(-1).items() if w["label"]==label),None)
     click(wait(lambda:entry(quoted.name)), -1, "3")
     click(wait(lambda:entry("Record arguments")),-1)
     assert wait(lambda:json.loads((root/"args").read_text()))==[str(quoted)]
@@ -224,7 +225,7 @@ def check(binary, root, children):
     click(wait(lambda:entry("image.png")),-1,"3")
     wait(lambda:"file-Wallpaper(0)" in controls(-1))
     assert not entry("Send to Missing test handler")
-    output=controls(-1)["file-Wallpaper(0)"]["access"]["accessible_name"].split(" on ")[1].split(" ·")[0]
+    output=controls(-1)["file-Wallpaper(0)"]["label"].split(" on ")[1].split(" ·")[0]
     click("file-Wallpaper(0)",-1)
     wait(lambda:entry("image.png"))
     key=f"/backdrop/screen0/monitor{output}/workspace0/last-image"
@@ -251,11 +252,11 @@ def check(binary, root, children):
     wait(lambda:len(json.loads(restored.read_text())["dialogs"])>=2)
     wait(lambda:len(snapshot())>=2)
     assert len(snapshot()[0]["tabs"][1]["panes"])==2
-    wait(lambda: not any(w["name"]=="window" for w in json.loads(restored.read_text())["dialogs"][0]["widgets"]))
+    wait(lambda: not any(w["name"]=="window" for w in json.loads(restored.read_text())["dialogs"][0]["controls"]))
     def rtl():
-        widgets = json.loads(restored.read_text())["dialogs"][0]["widgets"]
+        widgets = json.loads(restored.read_text())["dialogs"][0]["controls"]
         return {w["name"]: w for w in widgets}
-    wait(lambda: rtl()["file"]["access"]["accessible_name"] == "ملف")
+    wait(lambda: rtl()["file"]["label"] == "ملف")
     assert rtl()["file"]["bounds"][0] > rtl()["tab-new"]["bounds"][0]
     window=snapshot()[0]
     assert window["sidebar_width"]==first["sidebar_width"]

@@ -82,9 +82,31 @@ impl ChromeState {
             "view-dual",
             "bookmark-new",
             "sidebar-show",
+            "zoom-out",
+            "zoom-in",
+            "view-grid",
+            "view-list",
+            "view-compact",
+            "view-list-details",
+            "view-reveal",
+            "view-preview",
+            "tab-new",
+            "window-new",
+            "edit-undo",
+            "edit-redo",
         ]
         .get(id)?;
-        self.raster(name, size, scale)
+        let symbolic = match id {
+            0 => "go-previous-symbolic",
+            1 => "go-next-symbolic",
+            2 => "go-up-symbolic",
+            3 => "user-home-symbolic",
+            4 => "view-refresh-symbolic",
+            6 => "system-search-symbolic",
+            _ => return self.raster(name, size, scale),
+        };
+        self.raster(symbolic, size, scale)
+            .or_else(|| self.raster(name, size, scale))
     }
     pub fn raster(
         &mut self,
@@ -118,6 +140,53 @@ impl ChromeState {
         image.as_ref().map(|p| (size, p.clone()))
     }
 }
+fn command_help(c: &Control) -> String {
+    let text = match &c.cmd {
+        Cmd::Nav(Action::Back) => "Return to the previous folder",
+        Cmd::Nav(Action::Forward) => "Go to the next folder in history",
+        Cmd::Nav(Action::Up) => "Open the parent folder",
+        Cmd::Nav(Action::Hidden) => "Show or hide files whose names begin with a dot",
+        Cmd::Menu(Menu::Views) => "Choose how to display files in this folder",
+        Cmd::Menu(Menu::Fields) => "Choose which details appear in the status bar",
+        Cmd::Menu(Menu::Tools) => "Choose and arrange the toolbar buttons",
+        Cmd::Breadcrumbs => "Switch between an editable path and folder buttons",
+        Cmd::View(Mode::Icons) => "Display files as a grid of icons",
+        Cmd::View(Mode::Compact) => "Display files in compact columns",
+        Cmd::View(Mode::Details) => "Display a list with file details",
+        Cmd::Zoom(true) => "Increase the size of file icons",
+        Cmd::Zoom(false) => "Decrease the size of file icons",
+        Cmd::Preview => "Show or hide a preview of the selected file",
+        Cmd::Columns => "Choose and arrange the columns in the detailed list",
+        Cmd::New => "Open the current folder in a new tab",
+        Cmd::Window => "Open the current folder in a new window",
+        Cmd::Split => "Show or hide a second file pane",
+        Cmd::Tool(id, delta) => {
+            return format!(
+                "{} {}",
+                match delta {
+                    -1 => "Move earlier ·",
+                    1 => "Move later ·",
+                    _ => "Show or hide ·",
+                },
+                TOOLS[*id].1
+            );
+        }
+        Cmd::FieldToggle(i) => {
+            return format!(
+                "Show or hide {} in the status bar",
+                FIELDS[*i].to_lowercase()
+            );
+        }
+        Cmd::None => return format!("{} is unavailable here", c.label),
+        _ => {
+            return c
+                .tip
+                .clone()
+                .unwrap_or_else(|| c.label.replace("    ", "  ·  "));
+        }
+    };
+    text.into()
+}
 fn op(label: &str, op: Op) -> Control {
     button(&format!("file-{op:?}"), label, Cmd::File(op), false)
 }
@@ -136,9 +205,17 @@ impl View {
             }
         }
         let p = &self.work.pane().path;
-        if state.config.fields[1]
-            && (&state.path != p
-                || state.reader.is_none() && state.requested.elapsed() >= Duration::from_secs(15))
+        if !state.config.fields[1]
+            || self.work.pane().remote().is_some()
+            || self.work.pane().in_trash()
+        {
+            state.reader = None;
+            state.space = None;
+            state.path.clear();
+            return;
+        }
+        if &state.path != p
+            || state.reader.is_none() && state.requested.elapsed() >= Duration::from_secs(15)
         {
             if &state.path != p {
                 state.space = None
@@ -156,12 +233,63 @@ impl View {
     }
     pub(super) fn status_text(&self) -> String {
         let p = self.work.pane();
+        if let Some(state) = &self.menu {
+            let items = self.menu_items(&state.menu);
+            if let Some(c) = items.get(state.cursor) {
+                return command_help(c);
+            }
+        }
         let fields = self.chrome.config.fields;
         let mut parts = vec![];
         if fields[0] || p.pending() || !p.message.is_empty() || p.query.is_some() {
-            parts.push(p.status())
+            if p.pending() || !p.message.is_empty() || p.in_trash() || p.query.is_some() {
+                parts.push(p.status())
+            } else {
+                let selected = &p.selection.names;
+                let mut folders = 0;
+                let mut files = 0;
+                let mut bytes = Some(0u128);
+                for e in p
+                    .order
+                    .iter()
+                    .filter_map(|&i| p.rows().get(i))
+                    .filter(|e| selected.is_empty() || selected.contains(&e.name))
+                {
+                    if e.directory {
+                        folders += 1;
+                    } else {
+                        files += 1;
+                        bytes = bytes.zip(e.size).map(|(n, b)| n + u128::from(b));
+                    }
+                }
+                if !selected.is_empty() {
+                    if selected.len() == 1 {
+                        parts.push(display(selected.iter().next().unwrap()));
+                    }
+                    parts.push(format!("{} selected", selected.len()));
+                }
+                if folders > 0 {
+                    parts.push(format!(
+                        "{} folder{}",
+                        folders,
+                        if folders == 1 { "" } else { "s" }
+                    ));
+                }
+                if files > 0 {
+                    let mut totals = format!("{} file{}", files, if files == 1 { "" } else { "s" });
+                    if let Some(n) = bytes {
+                        totals.push_str(&format!(" ({} byte{})", n, if n == 1 { "" } else { "s" }));
+                    }
+                    parts.push(totals);
+                } else if folders == 0 {
+                    parts.push("0 items".into());
+                }
+                if p.unreadable() > 0 {
+                    parts.push(format!("{} unreadable", p.unreadable()));
+                }
+            }
         }
-        if fields[1] && p.remote().is_none() && self.chrome.path == p.path {
+        if fields[1] && !p.in_trash() && p.remote().is_none() && self.chrome.path == p.path {
             if let Some(bytes) = self.chrome.space {
                 parts.push(format!("{:.1} GiB free", bytes as f64 / 1073741824.0))
             }
@@ -220,8 +348,13 @@ impl View {
                 }
             }
             Cmd::ResetTools => {
-                next.order = Chrome::default().order;
-                next.hidden.clear()
+                let defaults = Chrome::default();
+                next.order = defaults.order;
+                next.hidden = defaults.hidden;
+            }
+            Cmd::Breadcrumbs => {
+                next.breadcrumbs = !next.breadcrumbs;
+                next.hidden.retain(|&id| id != 5);
             }
             Cmd::FieldToggle(i) => {
                 if let Some(b) = next.fields.get_mut(i) {
@@ -340,6 +473,11 @@ impl View {
             Menu::Main(2) => vec![
                 item("views", "File views    ›", Cmd::Menu(Menu::Views)),
                 item("view-tools", "Edit toolbar…    ›", Cmd::Menu(Menu::Tools)),
+                item(
+                    "view-breadcrumbs",
+                    "Breadcrumb location bar",
+                    Cmd::Breadcrumbs,
+                ),
                 item("view-status", "Status bar    ›", Cmd::Menu(Menu::Fields)),
                 item("view-split", "Split view    F3", Cmd::Split),
                 item(
@@ -482,6 +620,7 @@ impl View {
                 Cmd::Split => Some(self.other.is_some()),
                 Cmd::Preview => Some(self.input.options.preview),
                 Cmd::Hover => Some(self.input.options.hover),
+                Cmd::Breadcrumbs => Some(self.chrome.config.breadcrumbs),
                 Cmd::FieldToggle(i) => self.chrome.config.fields.get(*i).copied(),
                 Cmd::Tool(id, 0) => Some(!self.chrome.config.hidden.contains(id)),
                 Cmd::View(mode) => Some(p.layout.mode == *mode),
@@ -589,9 +728,12 @@ impl View {
         let mut items = self.menu_items(&state.menu);
         let tools = matches!(state.menu, Menu::Tools);
         let start = match &state.menu {
-            Menu::Main(i) => *i * 80,
+            Menu::Main(i) => out
+                .iter()
+                .find(|c| c.name == MENUS[*i].0)
+                .map_or(0, |c| c.bounds[0]),
             _ => 0,
-        } as u32;
+        };
         let cols = if tools || items.len() as u32 * 28 + 62 <= h {
             1
         } else {
@@ -602,9 +744,16 @@ impl View {
         } else {
             items.len().div_ceil(cols as usize) + 1
         } as u32;
-        let rh = (h.saturating_sub(32) / count).clamp(10, 32);
+        let h = h.saturating_sub(30);
+        let rh = (h.saturating_sub(32) / count).clamp(1, 32);
         let max = (h.saturating_sub(32) / rh).saturating_sub(1).max(1) as usize;
         let cols = if !tools && items.len() > max { cols } else { 1 };
+        let tool_cols = if tools && count * 26 > h.saturating_sub(32) && w >= 520 {
+            2
+        } else {
+            1
+        };
+        let cols = if tools { tool_cols } else { cols };
         let width = (cols * 256).min(w);
         let [ax, ay] = self.context_anchor.unwrap_or([start, 30]);
         let x = ax.min(w - width);
@@ -619,27 +768,36 @@ impl View {
         }
         let base = out.len();
         let mut border = item("menu-border", "", Cmd::DismissMenu);
-        border.bounds = [x.saturating_sub(1), top - 1, width + 2, 1];
+        let left = x.saturating_sub(1);
+        border.bounds = [left, top - 1, (x + width + 1).min(w) - left, 1];
         out.push(border);
 
         let mut y = top;
         if tools {
+            let rows = (count - 1).div_ceil(cols);
+            let rh = (h.saturating_sub(32) / (rows + 1)).clamp(1, 32);
+            let cell = width / cols;
+            let arrow = 36.min(cell / 4);
             for (i, entry) in items.iter_mut().enumerate() {
+                entry.menu_index = Some(i);
                 entry.active = i == state.cursor;
+                let index = i as u32 / 3;
+                let left = x + index / rows * cell;
+                let top = top + index % rows * rh;
                 entry.bounds = match i % 3 {
-                    0 => [x, y, width.saturating_sub(80), rh],
-                    1 => [x + width.saturating_sub(80), y, 40, rh],
-                    _ => [x + width.saturating_sub(40), y, 40, rh],
+                    0 if i == TOOLS.len() * 3 => [left, top, cell, rh],
+                    0 => [left, top, cell - arrow * 2, rh],
+                    1 => [left + cell - arrow * 2, top, arrow, rh],
+                    _ => [left + cell - arrow, top, arrow, rh],
                 };
-                if i % 3 == 2 || i == TOOLS.len() * 3 {
-                    y += rh
-                }
             }
+            y = top + rows * rh;
             out.extend(items);
         } else {
             let page = max * cols as usize;
             let skip = state.cursor / page * page;
             for (i, mut entry) in items.into_iter().enumerate().skip(skip).take(page) {
+                entry.menu_index = Some(i);
                 entry.active = i == state.cursor;
                 entry.bounds = [
                     x + ((i - skip) / max) as u32 * (width / cols),

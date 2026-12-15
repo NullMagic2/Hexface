@@ -43,10 +43,10 @@
   ],
   "implementation_credit_from_source_acquisition_or_testing": 0,
   "current_implementation": {
-    "implemented": 92,
-    "partial": 15,
-    "gap": 9,
-    "implementation_percent": 85.8,
+    "implemented": 98,
+    "partial": 12,
+    "gap": 6,
+    "implementation_percent": 89.7,
     "milestones": "M01–M26",
     "scope": "116 behavior goals, testing excluded"
   },

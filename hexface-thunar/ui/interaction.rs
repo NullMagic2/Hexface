@@ -226,6 +226,20 @@ impl View {
         true
     }
     pub(super) fn pointer_motion(&mut self, point: Point) -> bool {
+        if let Some(state) = &mut self.menu {
+            if let Some(index) = self
+                .controls
+                .iter()
+                .rev()
+                .find(|c| c.popup && inside(c.bounds, point))
+                .and_then(|c| c.menu_index)
+                && state.cursor != index
+            {
+                state.cursor = index;
+                self.dirty = true;
+            }
+            return true;
+        }
         if let Some(mut capture) = self.input.capture.take() {
             self.update_capture(&mut capture, point);
             self.input.capture = Some(capture);

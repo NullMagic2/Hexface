@@ -419,7 +419,7 @@ impl OutputSurfaces {
             .max(CELL_MIN_HEIGHT);
         let mut width = (height * MINIATURE_ASPECT_NUMERATOR / MINIATURE_ASPECT_DENOMINATOR)
             .clamp(CELL_MIN_WIDTH, CELL_MAX_WIDTH);
-        let show_size = self.panel_icon_size(25);
+        let show_size = self.action_icon_size(25);
         let view = &mut self.navigation;
         // Measure the rest of the panel independently of the previous preview
         // size so the strip can grow again when the output or scale changes.

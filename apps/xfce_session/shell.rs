@@ -304,7 +304,15 @@ fn panel_symbol_size(layout: &PanelLayout, row: i32, normal: i32) -> u32 {
     size.clamp(1, (row - 10).max(1)) as u32
 }
 
+// Show Desktop and the launcher group use three quarters of the row.
+const ACTION_ICON_SIZE: i32 = PANEL_ART_HEIGHT * 3 / 4;
+
 impl OutputSurfaces {
+    fn action_icon_size(&self, configured_base: i32) -> u32 {
+        let automatic = self.layout.as_ref().is_none_or(|layout| layout.icon_size == 0);
+        self.panel_icon_size(if automatic { ACTION_ICON_SIZE } else { configured_base })
+    }
+
     fn panel_icon_size(&self, normal: i32) -> u32 {
         self.layout.as_ref().map_or(normal as u32, |layout| {
             panel_symbol_size(layout, self.panel_height, normal)
@@ -393,7 +401,12 @@ impl OutputSurfaces {
         add(&panel_root, OwnedWidget::new(launcher_box.clone()), false)?;
         let workspace_box = WidgetBox::new(BoxOrientation::Horizontal, 0);
         add(&panel_root, OwnedWidget::new(workspace_box.clone()), false)?;
-        let show_desktop = control(Symbol::Desktop, 25, "panel-show-desktop", "Show desktop")?;
+        let show_desktop = control(
+            Symbol::Desktop,
+            ACTION_ICON_SIZE as u32,
+            "panel-show-desktop",
+            "Show desktop",
+        )?;
         show_desktop
             .widget()
             .set_tooltip_text(Some("Show desktop"))?;

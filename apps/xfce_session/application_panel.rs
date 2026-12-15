@@ -265,7 +265,7 @@ impl OutputSurfaces {
             applications.hash(&mut revision);
             entries.push((binding.clone(), settings, ids, applications));
         }
-        let icon_size = self.panel_icon_size(32);
+        let icon_size = self.action_icon_size(DEFAULT_ICON_SIZE);
         icon_size.hash(&mut revision);
         let revision = revision.finish();
         if self.applications_view.launcher_revision == Some(revision) {

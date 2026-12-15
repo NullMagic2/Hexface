@@ -141,6 +141,9 @@ impl Pane {
             reveal_focus: false,
         })
     }
+    pub fn unreadable(&self) -> usize {
+        self.browser.as_ref().map_or(0, |b| b.folder.skipped)
+    }
     pub fn rows(&self) -> &[Entry] {
         if self.query.is_some() {
             &self.results

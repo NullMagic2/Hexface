@@ -72,14 +72,24 @@ impl Editor {
         }
     }
     pub(super) fn visible(&self, width: u32) -> (usize, usize) {
-        let count = (width.saturating_sub(28) / 8).max(1) as usize;
+        let padding = if matches!(self.kind, Edit::Location | Edit::Search) {
+            48
+        } else {
+            28
+        };
+        let count = (width.saturating_sub(padding) / 8).max(1) as usize;
         let pos = self.text[..self.caret].chars().count();
         let first = pos.saturating_sub(count.saturating_sub(1));
         (first, count)
     }
     pub(super) fn offset(&self, x: f64, bounds: [u32; 4]) -> usize {
         let (first, _) = self.visible(bounds[2]);
-        let n = first + ((x - f64::from(bounds[0]) - 8.0) / 8.0).round().max(0.0) as usize;
+        let inset = if matches!(self.kind, Edit::Location | Edit::Search) {
+            28.0
+        } else {
+            8.0
+        };
+        let n = first + ((x - f64::from(bounds[0]) - inset) / 8.0).round().max(0.0) as usize;
         self.text
             .char_indices()
             .nth(n)

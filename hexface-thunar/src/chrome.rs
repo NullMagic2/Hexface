@@ -13,6 +13,18 @@ pub const TOOLS: &[(&str, &str, &str)] = &[
     ("split", "Split view", "◫"),
     ("bookmark", "Add bookmark", "★"),
     ("sidebar", "Sidebar", "☰"),
+    ("zoom-out", "Zoom out", "−"),
+    ("zoom-in", "Zoom in", "+"),
+    ("Icons", "Icon view", "▦"),
+    ("Details", "Detailed list", "☷"),
+    ("Compact", "Compact view", "▤"),
+    ("columns", "Configure columns", "☰"),
+    ("thunar-4", "Show hidden files", "◉"),
+    ("preview", "Preview pane", "▥"),
+    ("new-tab", "New tab", "+"),
+    ("new-window", "New window", "□"),
+    ("undo", "Undo", "↶"),
+    ("redo", "Redo", "↷"),
 ];
 pub const FIELDS: &[&str] = &[
     "Selection totals",
@@ -27,12 +39,16 @@ pub struct Chrome {
     pub order: Vec<usize>,
     pub hidden: Vec<usize>,
     pub fields: [bool; 6],
+    pub breadcrumbs: bool,
 }
 impl Default for Chrome {
     fn default() -> Self {
         Self {
             order: (0..TOOLS.len()).collect(),
-            hidden: Vec::new(),
+            hidden: (0..TOOLS.len())
+                .filter(|id| !matches!(id, 0..=3 | 5 | 6))
+                .collect(),
+            breadcrumbs: false,
             fields: [true, true, true, false, false, true],
         }
     }
@@ -59,8 +75,20 @@ impl Chrome {
             ids
         };
         let mut config = Self::default();
-        config.hidden = ids("hidden");
-        config.order = ids("order");
+        config.breadcrumbs = data["breadcrumbs"].as_bool().unwrap_or(false);
+        if data["order"].is_array() || data["hidden"].is_array() {
+            config.hidden = ids("hidden");
+            config.order = ids("order");
+            // A saved layout predating optional tools must not gain extra buttons.
+            if !data["breadcrumbs"].is_boolean() {
+                config.breadcrumbs = true;
+                for id in 10..TOOLS.len() {
+                    if !config.order.contains(&id) && !config.hidden.contains(&id) {
+                        config.hidden.push(id);
+                    }
+                }
+            }
+        }
         for i in 0..TOOLS.len() {
             if !config.order.contains(&i) {
                 config.order.push(i)
@@ -79,7 +107,7 @@ impl Chrome {
         };
         crate::view::write_json(
             &dir.join("window.json"),
-            &json!({"order":names(&self.order),"hidden":names(&self.hidden),"fields":self.fields}),
+            &json!({"order":names(&self.order),"hidden":names(&self.hidden),"fields":self.fields,"breadcrumbs":self.breadcrumbs}),
         )
     }
 }

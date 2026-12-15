@@ -327,11 +327,11 @@ def check(binary, root, children):
 
     def controls():
         dialog = json.loads(state.read_text())["dialogs"][0]
-        return {w["name"]: w for w in dialog["widgets"]}
+        return {w["name"]: w for w in dialog["controls"]}
 
     def find(label):
         return next((key for key, w in controls().items()
-                     if w["access"]["accessible_name"] == label), None)
+                     if w["label"] == label), None)
 
     def click(name):
         w = wait(lambda: controls().get(name))
@@ -350,8 +350,8 @@ def check(binary, root, children):
         assert find("Off · Offer to run software")
         click(wait(lambda: find("Off · Open mounted folders")))
         def locked():
-            return any("locked" in (w["access"]["accessible_name"] or "").lower()
-                       for w in json.loads(state.read_text())["dialogs"][0]["widgets"])
+            return any("locked" in (w["label"] or "").lower()
+                       for w in json.loads(state.read_text())["dialogs"][0]["controls"])
         wait(locked)
         click("file-Dismiss")
         print("Locked Xfconf policy passed", flush=True)
@@ -364,14 +364,14 @@ def check(binary, root, children):
         click(volume)
         challenge = wait(lambda: disk.challenge)
         assert disk.authorization == [quiet, (True, {})]
-        wait(lambda:any(w["access"]["accessible_name"] == "Mounting TestDisk…"
-                        for w in json.loads(state.read_text())["dialogs"][0]["widgets"]))
+        wait(lambda:any(w["label"] == "Mounting TestDisk…"
+                        for w in json.loads(state.read_text())["dialogs"][0]["controls"]))
         wait(lambda: "file-Dismiss" in controls())
         assert not disk.mounted and not find("inside.txt")
         challenge.return_dbus_error(SERVICE+".Error.NotAuthorizedDismissed", "Cancelled")
         disk.challenge = None
-        wait(lambda: any(w["access"]["accessible_name"] == "Mount cancelled during authorization."
-                         for w in json.loads(state.read_text())["dialogs"][0]["widgets"]))
+        wait(lambda: any(w["label"] == "Mount cancelled during authorization."
+                         for w in json.loads(state.read_text())["dialogs"][0]["controls"]))
         click("file-Dismiss")
         assert find("send.txt") and not disk.mounted
         disk.reject = False
@@ -451,6 +451,9 @@ def check(binary, root, children):
         wait(lambda: find("Connect with GIO") or find("Summer"))
         if find("Connect with GIO"):
             click(find("Connect with GIO"))
+        wait(lambda: find("Summer") and "location" in controls())
+        click("view")
+        click("view-breadcrumbs")
         wait(lambda: find("Summer") and "network-crumb-0" in controls())
         click(find("Summer"))
         wait(lambda: find("preserve.txt") and "network-crumb-1" in controls())
@@ -461,7 +464,7 @@ def check(binary, root, children):
         click("thunar-1")
         wait(lambda: find("Summer"))
         server.offline = True
-        click("thunar-3")
+        sp.check_call(["xdotool", "windowfocus", xid, "key", "F5"])
         wait(lambda: find("Retry listing"))
         click("tab-1")
         wait(lambda: find("send.txt") and not find("Retry listing"))
@@ -512,7 +515,7 @@ def check(binary, root, children):
         assert daemon.wait(timeout=12) == 0
         print("Default automatic mount stayed windowless and saved opt-out prevented remount", flush=True)
     except Exception:
-        print("Calls", disk.requests, "controls", [(n, w["access"]["accessible_name"])
+        print("Calls", disk.requests, "controls", [(n, w["label"])
               for n,w in controls().items()], flush=True)
         raise
 

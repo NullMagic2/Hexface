@@ -117,6 +117,7 @@ pub(crate) fn browser_targets(window: &Window) -> Option<serde_json::Value> {
 
 struct Slot {
     id: FixedChildId,
+    entry: Option<crate::Entry>,
     previous: Vec<Control>,
     part: native::Part,
 }
@@ -244,6 +245,17 @@ fn sync(
     for (index, part) in parts.into_iter().enumerate() {
         let [x, y, _, _] = part.bounds;
         let cells = part.cells(&view);
+        // Keep the native entry and its scroll position across keystrokes.
+        if part.kind == native::Kind::Editor
+            && let Some(slot) = slots.get_mut(index)
+            && slot.part.bounds == part.bounds
+            && let Some(entry) = &slot.entry
+        {
+            native::update_entry(entry, &view, &cells[0])?;
+            slot.previous = cells.to_vec();
+            slot.part = part;
+            continue;
+        }
         if let Some(slot) = slots.get(index)
             && slot.part.start == part.start
             && slot.part.kind == part.kind
@@ -305,6 +317,7 @@ fn sync(
         )?;
         let id = fixed.put(&object, x as i32, y as i32)?;
         let replacement = Slot {
+            entry: object.downcast_ref::<crate::Entry>().cloned(),
             id,
             previous: cells.to_vec(),
             part,

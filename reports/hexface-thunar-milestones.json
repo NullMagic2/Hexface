@@ -1070,18 +1070,18 @@
     },
     "hexface-thunar/ui/x11.rs": {
       "path": "hexface-thunar/ui/x11.rs",
-      "sha256": "7ee1c9d94677df7db9784283fab3a3fbe78e3f3e824a04d225fcaa018aa3ec7a",
+      "sha256": "8e96d62b6b9e396bc1e00c79bbc8cbd1029db5ee4d1b0435aa5d97e1a10c47d0",
       "anchors": [
         {
           "line": 438,
           "text": "pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {"
         },
         {
-          "line": 615,
+          "line": 621,
           "text": "if let Some(child) = view.child() {"
         },
         {
-          "line": 543,
+          "line": 549,
           "text": ".get_clipboard(SelectionTarget::new(\"CLIPBOARD\").ok()?)"
         },
         {
@@ -1113,7 +1113,7 @@
           "text": "} else if let Some((edge, pixels)) = &c.graphic {"
         },
         {
-          "line": 583,
+          "line": 589,
           "text": ".wait_future(native.move_window(x as f64, y as f64), NATIVE_TIMEOUT);"
         }
       ]

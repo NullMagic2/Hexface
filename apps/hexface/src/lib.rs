@@ -1,20 +1,16 @@
 //! Module: hexface
 //! Purpose: Compose the desktop from the installed HexTk SDK and application-owned services.
 //! Created: 2026-12-06
-//! Architecture: hextk resolves only from the installed Cargo directory source. The facade keeps
+//! Architecture: hextk resolves only from the installed prebuilt Cargo package. The facade keeps
 //! existing desktop source imports stable while separating desktop policy from toolkit internals.
 
 extern crate self as hex_toolkit;
 
 pub use hexface_core::local_time;
-pub use hexface_core::ui::controls::{self as menu_button, self as list_box, SpinButton};
 pub use hextk::*;
 pub mod desktop_shell;
 pub mod xpm;
-pub use hexface_core::ui::calendar::Calendar;
 pub mod desktop_notifications;
-pub use hexface_core::ui::layout::{Fixed, FixedChildId, Grid};
-pub use hexface_core::ui::{accessibility, layout as grid, layout as fixed};
 pub use hexface_wm::desktop_snap;
 #[cfg(feature = "native-wayland")]
 pub use hextk_wayland as wayland;
@@ -31,9 +27,7 @@ pub use hexface_core::config as xfconf;
 
 pub mod native_plugins;
 
-pub mod drawing_area;
 pub mod scale_policy;
-pub mod xembed;
 // The session uses the same standalone manager as the X11 command.
 pub mod desktop_wm;
 

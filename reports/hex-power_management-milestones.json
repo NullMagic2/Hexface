@@ -1889,10 +1889,10 @@
     },
     "apps/hexface/tests/session_manager_native.rs": {
       "path": "apps/hexface/tests/session_manager_native.rs",
-      "sha256": "c07efbe57b7cc36848c5f6e13469f1b92333934961a898466c8abca2d70148a8",
+      "sha256": "30e94175cf5d28771ad9f87c48eb59cc4b87bcaa6d7905f3409a6d4745ca807f",
       "anchors": [
         {
-          "line": 9068,
+          "line": 9067,
           "text": "fn managed_manager_alias_holds_its_lease_and_capability_queries_do_not_take_it() {"
         }
       ]

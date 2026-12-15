@@ -4,7 +4,6 @@
 //! Architecture: One SDK caller-thread form consumes the runtime schema/settings worker.
 //! Catalog/codec workers retire stale previews; explicit per-control Apply/Reset never writes
 //! unrelated drafts. Native keyboard/accessibility/scrolling use the installed HexTk SDK.
-use hexface_core::ui::accessibility::WidgetAccessibility as _;
 use super::{
     Result,
     preferences::{self as p, Context, Control, Section},

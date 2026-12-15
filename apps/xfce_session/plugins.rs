@@ -961,6 +961,10 @@ impl App {
         let root = column();
         let calendar = hex_toolkit::Calendar::new()?;
         calendar.widget().set_name(Some("clock-calendar"))?;
+        calendar.set_display_options(hex_toolkit::calendar::CalendarDisplayOptions::from_bits(
+            hex_toolkit::calendar::CalendarDisplayOptions::default().bits()
+                | hex_toolkit::calendar::CalendarDisplayOptions::SHOW_WEEK_NUMBERS.bits(),
+        )?)?;
         calendar.select_month(date.month - 1, u32::try_from(date.year)?)?;
         calendar.select_day(date.day)?;
         calendar.mark_day(date.day)?;

@@ -1,4 +1,4 @@
-use hexface_core::ui::accessibility::{AccessibleRelationType, WidgetAccessibility};
+use hexface_core::ui::accessibility::AccessibleRelationType;
 use hexface_core::{
     ui::{
         Result,
@@ -266,9 +266,9 @@ fn menu_and_toolbar() -> Result<()> {
         .unwrap()
         .item()
         .activate()?;
-    tool.downcast_ref::<hextk::action::ActionProxy>()
+    tool.downcast_ref::<hextk::tool_item::ToolButton>()
         .unwrap()
-        .activate()?;
+        .clicked()?;
     assert_eq!(count.get(), 7);
     drop(actions);
     assert!(!w.activate_accelerator(key)?);
@@ -425,29 +425,35 @@ fn about_and_system() -> Result<()> {
         &hextk::application::ApplicationRuntime::default(),
         &view.window(),
     )?;
-    let credits = view.page("credits").unwrap();
-    assert_eq!(credits.button.label(), first);
-    assert!(credits.label.text().contains(second));
-    credits.button.clicked()?;
-    assert!(credits.scrolled.widget().is_visible());
-    assert!(!view.page("main").unwrap().scrolled.widget().is_visible());
-    for key in ["system", "license"] {
-        let page = view.page(key).unwrap();
-        page.button.clicked()?;
-        assert!(page.scrolled.widget().is_visible());
-        assert!(!credits.scrolled.widget().is_visible());
-        assert!(page.label.line_wrap());
+    let stack = view.content().unwrap().stack.clone();
+    assert_eq!(
+        stack.child_by_name("credits").unwrap().title.as_deref(),
+        Some(first)
+    );
+    assert_eq!(view.get_translator_credits().as_deref(), Some(second));
+    stack.set_visible_child_name("credits")?;
+    assert!(view.credits_initialized());
+    for page in ["system", "license"] {
+        stack.set_visible_child_name(page)?;
+        assert!(
+            stack
+                .child_by_name(page)
+                .unwrap()
+                .object
+                .downcast_ref::<hextk::ScrolledWindow>()
+                .is_some()
+        );
     }
     let domain = languages.textdomain("libxfce4util", &root);
+    assert!(view.get_wrap_license());
     assert_eq!(
-        view.page("license").unwrap().label.text(),
-        License::Lgpl.text(&domain)
+        view.get_license().as_deref(),
+        Some(License::Lgpl.text(&domain).as_str())
     );
     for license in [License::Bsd, License::Gpl, License::Lgpl] {
         assert!(license.text(&domain).len() > 250);
     }
-    view.close()?;
-    assert!(view.window().widget().is_destroyed());
+    view.window().widget().destroy();
     Ok(())
 }
 
@@ -458,7 +464,8 @@ fn live_controls() -> Result<()> {
         layout::{Grid, GridAttachment},
     };
     use hextk::OwnedWidget;
-    let win = Window::new();
+    let surface = hextk::OffscreenWindow::new()?;
+    let win = surface.window();
     win.set_title(Some("Hexface control test"))?;
     let grid = Grid::new();
     let label = Label::new("Save settings");
@@ -481,31 +488,39 @@ fn live_controls() -> Result<()> {
     )?;
     win.set_child(Some(&OwnedWidget::new(grid.clone())))?;
     win.widget().show_all()?;
-    grid.widget().size_allocate(hextk::GdkRectangle {
-        x: 0,
-        y: 0,
-        width: 180,
-        height: 32,
-    })?;
+    // Native focus traversal only visits realized, drawable children.
+    surface.render_at_size(hextk::PixelDimensions::new(380, 64)?)?;
+    // An offscreen display has no seat to deliver keyboard focus events.
+    use hextk::gdk_event::{GdkEvent, GdkEventPayload, GdkEventType};
+    let mut focus_in = GdkEvent::new(GdkEventType::FocusChange);
+    focus_in.set_payload(GdkEventPayload::Focus { in_: true })?;
+    let mut focus_out = GdkEvent::new(GdkEventType::FocusChange);
+    focus_out.set_payload(GdkEventPayload::Focus { in_: false })?;
     assert!(button.widget().allocated_width() > 0);
     assert!(next.widget().allocated_width() > 0);
     button.widget().grab_focus()?;
+    assert!(button.widget().is_focus());
+    button.widget().send_focus_change(&focus_in, true);
     use hextk::widget::WidgetFocusDirection;
     assert!(
         grid.widget()
             .child_focus(WidgetFocusDirection::TabForward)?
     );
     assert!(next.widget().is_focus());
+    button.widget().send_focus_change(&focus_out, true);
+    next.widget().send_focus_change(&focus_in, true);
     assert!(
         grid.widget()
             .child_focus(WidgetFocusDirection::TabBackward)?
     );
     assert!(button.widget().is_focus());
+    next.widget().send_focus_change(&focus_out, true);
+    button.widget().send_focus_change(&focus_in, true);
     let tree = accessibility::snapshot(&win);
     let (id, node) = tree
         .nodes
         .iter()
-        .find(|(_, n)| n.role() == accesskit::Role::Button)
+        .find(|(_, n)| n.role() == accesskit::Role::Button && n.label() == Some("Save settings"))
         .unwrap();
     assert_eq!(tree.focus, *id);
     assert_eq!(node.label(), Some("Save settings"));
@@ -546,11 +561,77 @@ fn live_controls() -> Result<()> {
     grid.remove(label_id)?;
     label.widget().destroy();
     assert!(name.is_defunct());
+    // The SDK retains a weak relation while the test still holds the defunct object.
+    let updated = accessibility::snapshot(&win);
+    assert!(
+        updated
+            .nodes
+            .iter()
+            .find(|(key, _)| key == id)
+            .unwrap()
+            .1
+            .labelled_by()
+            .is_empty()
+    );
+    drop(name);
+    drop(label);
     assert!(
         control
             .relation_targets(AccessibleRelationType::LabelledBy)
             .is_empty()
     );
     win.widget().destroy();
+    Ok(())
+}
+
+#[test]
+fn native_desktop_widgets() -> Result<()> {
+    use hexface_core::ui::{
+        calendar::Calendar,
+        controls::{ListBox, MenuButton, SpinButton},
+        layout::{Fixed, Grid, GridAttachment},
+    };
+    use hextk::{OwnedWidget, SpinType};
+
+    let grid = Grid::new();
+    let spin = SpinButton::with_range(0.0, 10.0, 1.0)?;
+    let id = grid.attach_object(
+        OwnedWidget::new(spin.clone()),
+        GridAttachment::new(0, 0, 2, 1)?,
+    )?;
+    let cell = grid.get_child_at(1, 0).unwrap();
+    cell.object
+        .downcast_ref::<hextk::SpinButton>()
+        .unwrap()
+        .spin(SpinType::StepForward, 1.0)?;
+    assert_eq!(spin.value(), 1.0);
+    grid.remove(id)?;
+    assert!(grid.get_child_at(1, 0).is_none());
+
+    let fixed = Fixed::new();
+    let button = OwnedWidget::new(MenuButton::new());
+    let id = fixed.put(&button, 1, 2)?;
+    fixed.move_child(id, 16, 24)?;
+    assert_eq!(fixed.child_position(id)?, (16, 24));
+    assert!(
+        fixed
+            .remove(id)?
+            .downcast_ref::<hextk::MenuButton>()
+            .is_some()
+    );
+    assert!(fixed.children().is_empty());
+
+    let list = ListBox::new();
+    let row = list.insert(OwnedWidget::new(Label::new("Desktop")), -1)?;
+    list.select_row(Some(&row))?;
+    assert_eq!(list.selected_row().unwrap().index(), 0);
+    list.remove(&row)?;
+    assert!(list.selected_row().is_none());
+
+    let calendar = Calendar::new()?;
+    calendar.select_month(1, 2024)?;
+    calendar.select_day(29)?;
+    calendar.mark_day(29)?;
+    assert!(calendar.day_is_marked(29));
     Ok(())
 }

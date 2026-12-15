@@ -12,8 +12,8 @@ rust-version = "1.85"
 license = "LGPL-2.0-or-later"
 
 [dependencies]
-hextk-wayland = { path = "/usr/share/hextk/rust-vendor/hextk-wayland-0.5.1", version = "=0.5.1" }
-hextk = { package = "hex-toolkit", version = "=0.5.1" }
+hextk-wayland = { path = "/usr/share/hextk/rust-vendor/hextk-wayland-0.6.0", version = "=0.6.0" }
+hextk = { package = "hex-toolkit", version = "=0.6.0" }
 hexface-core = { path = "../hexface-core", default-features = false }
 hexface-display = { path = "../hexface-display" }
 

@@ -1,14 +1,13 @@
 //! Read optional OS and hardware files without executing their contents.
 //! Gather on a worker and pass the owned result to the UI thread.
-use super::accessibility::WidgetAccessibility;
 use super::{Result, notices};
 use crate::utils::{
     locale::{Languages, TextDomain},
     text::{prefix, remove_controls},
 };
 use hextk::{
-    BoxOrientation, Button, Label, OwnedWidget, ScrolledWindow, WidgetBox, Window,
-    dialog::{DialogWindow, ResponseId},
+    Label, OwnedWidget, ScrolledWindow, Window,
+    about_dialog::{AboutDefaults, AboutDialog},
     icon_theme::IconTheme,
 };
 use std::{collections::BTreeMap, fs, io::Read, path::Path};
@@ -189,7 +188,7 @@ impl About {
     pub fn view(
         &self,
         parent: &Window,
-        _theme: Option<&IconTheme>,
+        theme: Option<&IconTheme>,
         languages: &Languages,
         locale_root: &Path,
     ) -> Result<AboutDialog> {
@@ -203,135 +202,70 @@ impl About {
                 s.to_owned()
             }
         };
-        let title = format!("{} {}", tr("About"), self.name);
-        let dialog = DialogWindow::with_environment(Some(&title), false, &parent.environment())?;
-        let window = dialog.window();
+        let defaults = AboutDefaults {
+            program_name: Some(self.name.as_str().into()),
+            ..Default::default()
+        };
+        let about = AboutDialog::new_with_environment(defaults, theme, &parent.environment())?;
+        let window = about.window();
         window.set_transient_for(Some(parent))?;
         window.set_destroy_with_parent(true);
         window.set_position(hextk::window::WindowPosition::CenterOnParent)?;
         window.set_default_size(540, 400)?;
-        window.widget().get_accessible()?.set_name(Some(&title));
-        let content = dialog.get_content_area();
-        let tabs = WidgetBox::new(BoxOrientation::Horizontal, 4);
-        tabs.set_homogeneous(true)?;
-        content.pack_start(OwnedWidget::new(tabs.clone()), false, true, 4)?;
+        window
+            .widget()
+            .get_accessible()?
+            .set_name(Some(&format!("{} {}", tr("About"), self.name)));
+        about.set_version(Some(&self.version))?;
+        about.set_website(Some("https://github.com/NullMagic2/Hexface"))?;
+        about.set_website_label(Some("Hexface on GitHub"))?;
+        about.set_comments(Some(&tr("A desktop environment built with Rust and HexTk")))?;
+        about.set_authors(Some(
+            &self.authors.iter().map(|s| s.as_str()).collect::<Vec<_>>(),
+        ))?;
         let translated = tr("translator-credits");
         let credits = self
             .translators
             .as_deref()
             .or_else(|| (translated != "translator-credits").then_some(translated.as_str()));
-        let mut authors = self.authors.join("\n");
-        if let Some(text) = credits {
-            authors.push_str("\n\n");
-            authors.push_str(text);
+        about.set_translator_credits(credits)?;
+        about.set_wrap_license(true)?;
+        about.set_license(Some(
+            &self
+                .license
+                .text(&languages.textdomain("libxfce4util", locale_root)),
+        ))?;
+        about.synchronize_content()?;
+        let content = about.content().ok_or("About content unavailable")?;
+        let stack = &content.stack;
+        for (key, title) in [("main", "About"), ("credits", "Credits")] {
+            if let Some(page) = stack.child_by_name(key) {
+                stack.set_child_title(page.id, Some(tr(title)))?;
+            }
         }
-        let mut pages = Vec::new();
-        for (key, caption, text) in [
-            (
-                "main",
-                "About",
-                format!(
-                    "{} {}\n\n{}",
-                    self.name,
-                    self.version,
-                    tr("A desktop environment built with Rust and HexTk")
-                ),
-            ),
-            ("credits", "Credits", authors),
+        if let Some(page) = stack.child_by_name("license") {
+            stack.remove(page.id)?;
+        }
+        for (id, title, text) in [
             ("system", "System", self.system.summary(&domain)),
             (
                 "license",
                 "License",
-                self.license
-                    .text(&languages.textdomain("libxfce4util", locale_root)),
+                about.get_license().ok_or("Missing license")?.to_string(),
             ),
         ] {
-            let name = tr(caption);
-            let button = Button::new(&name);
-            button.widget().get_accessible()?.set_name(Some(&name));
-            tabs.pack_start(OwnedWidget::new(button.clone()), true, true, 0)?;
             let label = Label::new(text);
             label.set_line_wrap(true)?;
             label.set_max_width_chars(64)?;
             label.set_selectable(true)?;
             label.set_xalign(0.0)?;
-            label.widget().get_accessible()?.set_name(Some(&name));
+            label.widget().get_accessible()?.set_name(Some(&tr(title)));
             let scrolled = ScrolledWindow::new()?;
             scrolled.set_min_content_height(160)?;
-            scrolled.add_with_viewport(OwnedWidget::new(label.clone()))?;
+            scrolled.add_with_viewport(OwnedWidget::new(label))?;
             scrolled.widget().show_all()?;
-            scrolled.widget().set_no_show_all(true)?;
-            scrolled.widget().set_visible(key == "main")?;
-            content.pack_start(OwnedWidget::new(scrolled.clone()), true, true, 4)?;
-            pages.push(AboutPage {
-                key,
-                button,
-                label,
-                scrolled,
-            });
+            stack.add_titled(OwnedWidget::new(scrolled), id.into(), tr(title))?;
         }
-        for (idx, page) in pages.iter().enumerate() {
-            let widgets: Vec<_> = pages
-                .iter()
-                .map(|p| p.scrolled.widget().downgrade())
-                .collect();
-            page.button.connect_clicked(move |_| {
-                for (i, w) in widgets.iter().enumerate() {
-                    if let Some(w) = w.upgrade() {
-                        let _ = w.set_visible(i == idx);
-                    }
-                }
-            })?;
-        }
-        let site = Label::new("");
-        site.set_markup(
-            r#"<a href="https://github.com/NullMagic2/Hexface">github.com/NullMagic2/Hexface</a>"#,
-        )?;
-        site.widget()
-            .get_accessible()?
-            .set_name(Some("Hexface on GitHub"));
-        site.widget()
-            .get_accessible()?
-            .set_role(super::accessibility::AccessibleRole::LINK);
-        content.pack_start(OwnedWidget::new(site), false, false, 2)?;
-        dialog
-            .add_button(&tr("Close"), ResponseId::CLOSE)?
-            .widget()
-            .get_accessible()?
-            .set_name(Some(&tr("Close")));
-        dialog.set_default_response(ResponseId::CLOSE)?;
-        let weak = dialog.downgrade();
-        dialog.connect_close_phase(false, move |request| {
-            request.stop_emission();
-            if let Some(d) = weak.upgrade() {
-                let _ = d.response(ResponseId::CLOSE);
-            }
-        });
-        dialog.connect_response(|(dialog, _)| dialog.window().widget().destroy());
-        content.widget().show_all()?;
-        Ok(AboutDialog { dialog, pages })
-    }
-}
-
-pub struct AboutDialog {
-    dialog: DialogWindow,
-    pages: Vec<AboutPage>,
-}
-pub struct AboutPage {
-    key: &'static str,
-    pub button: Button,
-    pub label: Label,
-    pub scrolled: ScrolledWindow,
-}
-impl AboutDialog {
-    pub fn close(&self) -> Result<()> {
-        self.dialog.close()?;
-        Ok(())
-    }
-    pub fn window(&self) -> Window {
-        self.dialog.window()
-    }
-    pub fn page(&self, key: &str) -> Option<&AboutPage> {
-        self.pages.iter().find(|p| p.key == key)
+        Ok(about)
     }
 }

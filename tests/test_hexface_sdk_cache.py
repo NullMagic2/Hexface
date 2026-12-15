@@ -15,6 +15,12 @@ class CacheTests(unittest.TestCase):
         self.directory=tempfile.TemporaryDirectory(prefix='hexface-sdk-cache-');self.addCleanup(self.directory.cleanup)
         self.root=Path(self.directory.name);self.manifest=self.root/'Cargo.toml';self.manifest.write_text('version=0.5.0')
         self.checks=self.root/'.cargo-checksum.json';self.checks.write_text('{"files":{"module":"old"}}')
+        for name in ("libhex_toolkit.rlib", "lib.rs", "build.rs", "rustc.txt"):
+            (self.root/name).write_bytes(b"fixture")
+        (self.root/"deps").mkdir()
+        checksum = patch.object(build, "SDK_CHECKSUM", self.checks)
+        checksum.start()
+        self.addCleanup(checksum.stop)
         self.data={'target_directory':str(self.root/'target')}
         self.patcher=patch.object(build,'SDK_MANIFEST',self.manifest);self.patcher.start();self.addCleanup(self.patcher.stop)
 
@@ -33,14 +39,13 @@ class CacheTests(unittest.TestCase):
 
     def test_empty_vendor_file_list_still_detects_sdk_updates(self):
         self.checks.write_text('{"files":{}}')
-        src = self.root / "src"
-        src.mkdir()
-        (src / "lib.rs").write_text("pub const VERSION: u8 = 1;")
         before = build.sdk_inputs()
-        (src / "lib.rs").write_text("pub const VERSION: u8 = 2;")
+        (self.root / "libhex_toolkit.rlib").write_bytes(b"new")
         after = build.sdk_inputs()
         self.assertEqual(before["checksums"], after["checksums"])
         self.assertNotEqual(before["source"], after["source"])
+        (self.root / "deps/libexample.rlib").write_bytes(b"dependency")
+        self.assertNotEqual(after["source"], build.sdk_inputs()["source"])
 
     def test_registry_dependencies_cannot_replace_sdk_dependencies(self):
         packages = [

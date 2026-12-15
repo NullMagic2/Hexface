@@ -3,7 +3,6 @@
 //! Created: 2026-12-09
 //! Architecture: The manager serializes the dialog and rechecks selection. CLI clients pin its
 //! unique D-Bus owner and report admission only; no display, helper or shell fallback runs.
-use hexface_core::ui::accessibility::WidgetAccessibility as _;
 use super::*;
 use crate::application::ApplicationRuntime;
 use crate::desktop_bus::{BusMessageKind, BusValue as B, DesktopBusConnection};

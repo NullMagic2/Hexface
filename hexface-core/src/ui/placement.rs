@@ -3,7 +3,6 @@
 //! Created: 2026-12-08
 //! Architecture: The installed SDK owns window scale, input transforms and popup/IM anchors.
 //! This adapter owns physical workarea limits and logical dialog size intent, never scale policy.
-use super::accessibility::WidgetAccessibility;
 use hextk::gdk_desktop::GdkMonitorSnapshot;
 use hextk::window::WeakWindow;
 use hextk::{GdkNativeDisplay, PixelRect, ScaleFactor, Window};

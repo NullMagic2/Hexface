@@ -1,6 +1,5 @@
 //! A filename change updates the linked button immediately. The one-second
 //! warning is advisory and belongs only to the current edit.
-use super::accessibility::WidgetAccessibility;
 use super::{Result, placement::label_control};
 use hextk::{
     Button, Label, MainLoop, MainSourceId,

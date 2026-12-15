@@ -1471,59 +1471,59 @@
     },
     "hexface-notifications/content.rs": {
       "path": "hexface-notifications/content.rs",
-      "sha256": "dd97a8cf93d3cffa090ede67f657a5983429baac4f655d42b51a214ffde2aec9",
+      "sha256": "300552c80669396fe54582fc31b820dfff1b04d83a01cbc201d9ef070fd54e1c",
       "anchors": [
         {
           "text": "pub fn text_label(app: &Rc<App>, text: &str, rich: bool) -> Result<Label> {",
-          "line": 284
+          "line": 283
         },
         {
           "text": "pub fn action(app: &App, key: &str, caption: &str, icons: bool) -> Result<Button> {",
-          "line": 332
+          "line": 331
         },
         {
           "text": "pub fn visible<'a>(&self, n: &'a Notice, has_icon: bool) -> (&'a str, &'a str) {",
-          "line": 87
+          "line": 86
         },
         {
           "text": "label.widget().get_accessible()?.set_name(Some(&plain));",
-          "line": 318
+          "line": 317
         },
         {
           "text": "fn sanitize(mut body: &str) -> (String, String) {",
-          "line": 163
+          "line": 162
         },
         {
           "text": "fn safe_uri(uri: &str) -> bool {",
-          "line": 109
+          "line": 108
         },
         {
           "text": "pub fn links(app: &Rc<App>, body: &str) -> (Vec<hex_toolkit::Button>, bool) {",
-          "line": 247
+          "line": 246
         },
         {
           "text": "fn open_link(app: &std::rc::Weak<App>, uri: &str) -> bool {",
-          "line": 233
+          "line": 232
         },
         {
           "text": "fn markup_and_alternatives() {",
-          "line": 377
+          "line": 376
         },
         {
           "text": "pub(super) fn gauge(value: i32) -> Result<OwnedWidget> {",
-          "line": 414
+          "line": 413
         },
         {
           "text": "if (n.hints.icon_only && has_icon) || (n.hints.value.is_some() && !self.gauge_text) {",
-          "line": 88
+          "line": 87
         },
         {
           "text": "c.cached(\"/compat/use-override-redirect-windows\"),",
-          "line": 44
+          "line": 43
         },
         {
           "text": "pub(super) fn action_label(&self, index: usize, key: &str, caption: &str) -> String {",
-          "line": 75
+          "line": 74
         }
       ]
     },
@@ -1613,163 +1613,163 @@
     },
     "apps/xfce_session/notifications.rs": {
       "path": "apps/xfce_session/notifications.rs",
-      "sha256": "4f260c54b8bea2d0648b8f8dc2b90530b3b7607cdcef18b45a9d07db4d58bbe5",
+      "sha256": "e8818975fc0758d4090a13f5c5371b88899fd76f8b04ceee741f6a29af37b70a",
       "anchors": [
         {
           "text": "if self.finished() {",
-          "line": 566
+          "line": 565
         },
         {
           "text": "fn drop(&mut self) {",
-          "line": 109
+          "line": 108
         },
         {
           "text": "fn parse(body: &[BusValue]) -> Result<Notice> {",
-          "line": 840
+          "line": 839
         },
         {
           "text": "|| hints.len() > 64",
-          "line": 862
+          "line": 861
         },
         {
           "text": "return Err(\"incorrect notification hint type\".into());",
-          "line": 962
+          "line": 961
         },
         {
           "text": "old.current.set(ticket);",
-          "line": 418
+          "line": 417
         },
         {
           "text": "(\"transient\", _) => normalized.transient = true,",
-          "line": 911
+          "line": 910
         },
         {
           "text": "(\"x-canonical-private-icon-only\", _) => normalized.icon_only = true,",
-          "line": 912
+          "line": 911
         },
         {
           "text": "normalized.image_path = Some(v.clone())",
-          "line": 908
+          "line": 907
         },
         {
           "text": "UiEvent::Appearance(style) => {",
-          "line": 594
+          "line": 593
         },
         {
           "text": "fn notice_image(",
-          "line": 718
+          "line": 717
         },
         {
           "text": "let raw = if *bits == 8",
-          "line": 932
+          "line": 931
         },
         {
           "text": "fn raw_image(image: &NotificationImageData) -> Result<Image> {",
-          "line": 768
+          "line": 767
         },
         {
           "text": "fn named_image(app: &App, icon: &str, scale: hex_toolkit::ScaleFactor) -> Result<Option<Image>> {",
-          "line": 808
+          "line": 807
         },
         {
           "text": "add(&root, content::gauge(value)?, false)?;",
-          "line": 346
+          "line": 345
         },
         {
           "text": "let mut add_button = |button: Button, key: Option<String>| -> Result<()> {",
-          "line": 350
+          "line": 349
         },
         {
           "text": "WidgetEventKind::ButtonRelease,",
-          "line": 449
+          "line": 448
         },
         {
           "text": ".get_preferred_height_for_width(width)?",
-          "line": 395
+          "line": 394
         },
         {
           "text": "let composited = app.display.get_default_screen().is_composited();",
-          "line": 687
+          "line": 686
         },
         {
           "text": "add_button(Button::new(\"Dismiss\"), None)?;",
-          "line": 383
+          "line": 382
         },
         {
           "text": "let binding = hex_toolkit::density_resources::RasterTarget::new(",
-          "line": 142
+          "line": 141
         },
         {
           "text": "&& b.image_scale == output.scale =>",
-          "line": 645
+          "line": 644
         },
         {
           "text": "ctx.wait_future(adapter.set_physical_bounds(Some(rect)), NATIVE_TIMEOUT)??;",
-          "line": 225
+          "line": 224
         },
         {
           "text": "pub(super) fn redraw_color(&self) -> Result<()> {",
-          "line": 295
+          "line": 294
         },
         {
           "text": "if image.has_alpha() { pixel[3] } else { u8::MAX },",
-          "line": 792
+          "line": 791
         },
         {
           "text": "hex_toolkit::color::RgbProfile::Srgb,",
-          "line": 804
+          "line": 803
         },
         {
           "text": "native.set_type_hint(GdkWindowTypeHint::Notification),",
-          "line": 485
+          "line": 484
         },
         {
           "text": ".wait_future(native.set_skip_taskbar_hint(true), NATIVE_TIMEOUT)??;",
-          "line": 493
+          "line": 492
         },
         {
           "text": ".wait_future(native.set_skip_pager_hint(true), NATIVE_TIMEOUT)??;",
-          "line": 496
+          "line": 495
         },
         {
           "text": "let life = lifetime::Life::new(notice.timeout, Instant::now());",
-          "line": 581
+          "line": 580
         },
         {
           "text": "fn animate(&self, app: &App, windows: &mut [Live], pointer: Option<(i64, i64)>) -> Result<()> {",
-          "line": 684
+          "line": 683
         },
         {
           "text": "fn draw_frame(",
-          "line": 160
+          "line": 159
         },
         {
           "text": ".send(Command::Close(w.notice.ticket, REASON_EXPIRED));",
-          "line": 704
+          "line": 703
         },
         {
           "text": "struct Live {",
-          "line": 102
+          "line": 101
         },
         {
           "text": "let home = output.allocate(b.size, layout);",
-          "line": 651
+          "line": 650
         },
         {
           "text": "w.copies.retain(|name, b| {",
-          "line": 630
+          "line": 629
         },
         {
           "text": "fn place(&mut self, app: &App, home: Option<PixelRect>, output: PixelRect) -> Result<()> {",
-          "line": 123
+          "line": 122
         },
         {
           "text": "UiEvent::Focus(ticket) => focus = Some(ticket),",
-          "line": 577
+          "line": 576
         },
         {
           "text": "native.set_override_redirect(appearance.override_redirect),",
-          "line": 481
+          "line": 480
         }
       ]
     },
@@ -2027,47 +2027,47 @@
     },
     "hexface-notifications/indicator/mod.rs": {
       "path": "hexface-notifications/indicator/mod.rs",
-      "sha256": "7b783682a330460c969ed0c255bf34dddac2d4dcd7435ae80898db53b2d06798",
+      "sha256": "c4081773fafa780752505a825ff006cbd5e57f87c68af7c74b428f4762e02af2",
       "anchors": [
         {
           "text": "impl Drop for Indicator {",
-          "line": 68
+          "line": 67
         },
         {
           "text": "pub(super) fn refresh_indicators(&self, app: &Rc<App>) -> Result<()> {",
-          "line": 416
+          "line": 415
         },
         {
           "text": "let visible = !options.hide || state.unread == Some(true) || self.is_open();",
-          "line": 261
+          "line": 260
         },
         {
           "text": "WidgetEventKind::ButtonPress,",
-          "line": 111
+          "line": 110
         },
         {
           "text": "fn quiet_label(options: &Options) -> &'static str {",
-          "line": 402
+          "line": 401
         },
         {
           "text": "fn show(",
-          "line": 271
+          "line": 270
         },
         {
           "text": "\"mark-shown-read\" if count > 0 => Some(Command::Mark(",
-          "line": 372
+          "line": 371
         },
         {
           "text": "pub fn launch_notification_settings() -> Result<()> {",
-          "line": 16
+          "line": 15
         },
         {
           "text": "button.widget().set_can_focus(true)?;",
-          "line": 85
+          "line": 84
         },
         {
           "text": ".and_then(|p| p.acknowledge.take());",
-          "line": 234
+          "line": 233
         }
       ]
     },
@@ -2107,7 +2107,7 @@
     },
     "apps/xfce_session/plugins.rs": {
       "path": "apps/xfce_session/plugins.rs",
-      "sha256": "c42d28f32ff99d1dafb67e7603c34fd7c3827101e1e0d000841637eca6f04293",
+      "sha256": "847bceaeea1daf12869f54cf07709984f0cb604204ac2492edc7ef2644345148",
       "anchors": [
         {
           "text": ".is_some_and(|(item, _)| item.kind == worker.kind)",
@@ -2157,23 +2157,23 @@
     },
     "hexface-notifications/indicator/images.rs": {
       "path": "hexface-notifications/indicator/images.rs",
-      "sha256": "f76d42cfbfd8a38abfc44a3a91396b0976d798edd9e489700ae9161cb2813bde",
+      "sha256": "0a2c30a700843899b9edb1545078ddb2581d263032067f03795210717523daca",
       "anchors": [
         {
           "text": "pub(super) fn paint(app: &App, button: &Button, p: Paint) -> Result<()> {",
-          "line": 69
+          "line": 68
         },
         {
           "text": "fn badge(s: &mut CpuSurface) -> Result<()> {",
-          "line": 42
+          "line": 41
         },
         {
           "text": "fn distinct_fallback_states_at_five_densities() {",
-          "line": 181
+          "line": 180
         },
         {
           "text": "pub(in crate::session_host) fn history_icon(",
-          "line": 135
+          "line": 134
         }
       ]
     },

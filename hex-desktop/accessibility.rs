@@ -3,7 +3,6 @@
 //! Created: 2026-12-10
 //! Architecture: Names/roles and selection notifications describe actual native widgets;
 //! shared settings adapters retain keyboard navigation, fitting and focus revelation.
-use hexface_core::ui::accessibility::WidgetAccessibility as _;
 use super::Result;
 use crate::{
     accessibility::AccessibleRole,

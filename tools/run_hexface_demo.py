@@ -37,9 +37,9 @@ def verify_build():
                 or digest(WAYLAND / "Cargo.lock") != receipt.get("wayland_lock_sha256")):
             raise RuntimeError("Wayland dependencies changed. Rebuild with ./build.sh --wayland")
     if receipt.get("sdk_source_sha256") != sdk_inputs()["source"]:
-        raise RuntimeError("Installed HexTk sources differ from the build receipt. Rebuild with tools/build_hexface.py")
+        raise RuntimeError("Installed HexTk libraries differ from the build receipt. Rebuild with tools/build_hexface.py")
     if digest(Path(receipt["sdk_checksum_manifest"])) != receipt["sdk_checksum_manifest_sha256"]:
-        raise RuntimeError("Installed SDK source changed; rebuild with tools/build_hexface.py")
+        raise RuntimeError("Installed SDK changed; rebuild with tools/build_hexface.py")
     checked = {}
     for name, expected in receipt["binaries"].items():
         binary = BUILD / name
@@ -171,6 +171,8 @@ def main():
                        "XDG_DATA_HOME": str(root / "data"), "XDG_CACHE_HOME": str(root / "cache"),
                        "XDG_STATE_HOME": str(root / "state"), "XDG_RUNTIME_DIR": str(root / "runtime"),
                        "XAUTHORITY": str(root / "no-authority")}
+                if args.headless:
+                    env["HEXTK_GPU"] = "cpu"  # Xvfb lacks DRI3 presentation, even without Mesa.
                 if args.software or (args.headless and lavapipe.is_file()):
                     env.update(HEXTK_GPU="cpu", VK_DRIVER_FILES=str(lavapipe), VK_ICD_FILENAMES=str(lavapipe),
                                LIBGL_ALWAYS_SOFTWARE="1", LP_NUM_THREADS="4")

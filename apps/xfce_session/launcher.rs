@@ -4,7 +4,6 @@
 //! Architecture: Each window filters a shared worker snapshot. Only the native event loop
 //! touches widgets. Clicks are validated against a fresh menu before activation.
 
-use hexface_core::ui::accessibility::WidgetAccessibility as _;
 use super::*;
 #[path = "../../hex-appfinder/launch.rs"]
 pub(super) mod launch;

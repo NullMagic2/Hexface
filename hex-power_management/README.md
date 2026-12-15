@@ -6,7 +6,7 @@ The current library exposes the 42 power settings and 19 screensaver settings na
 
 ## Power service
 
-Build from the repository root with `python3 tools/build_hexface.py`. Cargo uses the installed HexTk development package in `/usr/share/hextk/rust-vendor`. The demo leaves your existing power manager and locker running. No autostart entry is installed.
+Build from the repository root with `python3 tools/build_hexface.py`. Cargo uses the prebuilt system HexTk library in `/usr/lib/x86_64-linux-gnu/hextk`. The demo leaves your existing power manager and locker running. No autostart entry is installed.
 
 In a dedicated test session with its own power services, `target/debug/hex-power-manager --daemon` runs in the foreground. It claims both Xfce and freedesktop power names or exits. It can change the active power profile and request real power actions through the session manager. The screen locker remains separate.
 

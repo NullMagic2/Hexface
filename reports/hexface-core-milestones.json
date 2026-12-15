@@ -902,18 +902,18 @@
     },
     "apps/xfce_session/settings_access.rs": {
       "path": "apps/xfce_session/settings_access.rs",
-      "sha256": "2cf40ce1644caaaaa02ad423a30808201dc6edf0b6e83811e6f494b11dcde8a9",
+      "sha256": "c0ab3c937a2bf55714fb7326cb5bbe2d8ed62aef06efd70b192cefd8f08f9f7e",
       "anchors": [
         {
-          "line": 196,
+          "line": 195,
           "text": "pub fn prepare(window: &Window, root: &WidgetBox) -> Result<()> {"
         },
         {
-          "line": 331,
+          "line": 330,
           "text": "pub fn fit(window: &Window, display: &hex_toolkit::GdkNativeDisplay) -> Result<()> {"
         },
         {
-          "line": 243,
+          "line": 242,
           "text": "hex_toolkit::desktop_ui::follow(main_loop, window, display, context)?;"
         }
       ]
@@ -1332,7 +1332,7 @@
     },
     "hexface-core/Cargo.toml": {
       "path": "hexface-core/Cargo.toml",
-      "sha256": "dcff6cbbbfbeff739819321a9ae76e8a055c91d57c5de92b601adf3fcb165385",
+      "sha256": "2489b2795f4ffa4b9f247fb72d5cd05b92be933845a5c08cad87f2f1c1c11a50",
       "anchors": [
         {
           "line": 2,
@@ -1924,10 +1924,10 @@
     },
     "apps/hexface/src/lib.rs": {
       "path": "apps/hexface/src/lib.rs",
-      "sha256": "34a8d0facf9cdd1867b23d665b656e61486d789eceede79596ce5d02daf255b1",
+      "sha256": "309ecde094ec5abfcf2fe1d5f45ea530a07a448a95fd47d07e8a99962e61f5f0",
       "anchors": [
         {
-          "line": 30,
+          "line": 26,
           "text": "pub use hexface_core::config as xfconf;"
         }
       ]
@@ -1944,10 +1944,10 @@
     },
     "hex-desktop/actions.rs": {
       "path": "hex-desktop/actions.rs",
-      "sha256": "814f748899dd765c925a647f2f696c6eb615d08b608e438f435d2fd2c86d7c4e",
+      "sha256": "57b6295e49aeaed278e54d5b3baa601f3d801d9cabdefc72bef27418610f73cd",
       "anchors": [
         {
-          "line": 818,
+          "line": 817,
           "text": "if let Some(binding) = &self.icon_preference {"
         }
       ]
@@ -2524,39 +2524,39 @@
     },
     "hex-appfinder/launch.rs": {
       "path": "hex-appfinder/launch.rs",
-      "sha256": "8c2b5552113ed4ba1f3b4fc565420e74d7f4e940908293b5e33c3db7defb39ba",
+      "sha256": "8ef94d95a0bb3349fbc2a25319622996d6e234c83829d7fff0260303ed1a16da",
       "anchors": [
         {
-          "line": 362,
+          "line": 361,
           "text": "launch::spawn(cmd, context, feedback)?;"
         }
       ]
     },
     "hexface-core/src/ui/dialogs.rs": {
       "path": "hexface-core/src/ui/dialogs.rs",
-      "sha256": "426e9616374eefcabbce0f3cb4d37d53b450fa740bfde09050a50cf0114c4530",
+      "sha256": "88ef6bb92a56ff4517e94ebeb5358ff9599171a3bfe88caa0c053c0cc321a328",
       "anchors": [
         {
-          "line": 38,
+          "line": 37,
           "text": "pub fn notice("
         },
         {
-          "line": 60,
+          "line": 59,
           "text": "pub fn confirm("
         },
         {
-          "line": 80,
+          "line": 79,
           "text": "pub fn close_tabs("
         },
         {
-          "line": 188,
+          "line": 187,
           "text": "dialog.connect_response(move |(dialog, id)| {"
         }
       ]
     },
     "hexface-core/tests/ui.rs": {
       "path": "hexface-core/tests/ui.rs",
-      "sha256": "1bff5ac7488fe90038557b93312523bca3879e8fd9996d56fe9d11ee8a3ee5d3",
+      "sha256": "5c3913e71e535e4a4c29c488a1b8de846b740b2b8edc6e5eac1be51d84e38cf8",
       "anchors": [
         {
           "line": 55,
@@ -2608,84 +2608,84 @@
     },
     "hexface-core/src/ui/actions.rs": {
       "path": "hexface-core/src/ui/actions.rs",
-      "sha256": "982ab1fbb3e33bdd9b80f5af150f7aa6fefe9f9dc7b3bf7d6b1c953ed743cc43",
+      "sha256": "2082c27a7afdf7977a9f5af250b7b2fe28b358987b90f9575bbdf91e75ac980e",
       "anchors": [
         {
-          "line": 47,
+          "line": 46,
           "text": "pub struct Actions {"
         },
         {
-          "line": 190,
+          "line": 189,
           "text": "pub fn menu_item(&self, id: &str) -> Result<OwnedWidget> {"
         },
         {
-          "line": 193,
+          "line": 192,
           "text": "pub fn tool_button(&self, id: &str) -> Result<OwnedWidget> {"
         },
         {
-          "line": 218,
+          "line": 214,
           "text": "pub fn handle_tab(&self, keyval: u32, modifiers: u32) -> bool {"
         }
       ]
     },
     "hexface-core/src/ui/filename.rs": {
       "path": "hexface-core/src/ui/filename.rs",
-      "sha256": "236a2f4ccc24890aa9cc855f18a369bf3d688fbccae8f47e1982234c64b8678e",
+      "sha256": "d6e46dcf74c59002bbbb29f968f807fcd2f6a16446da3cdee6318d89ee479412",
       "anchors": [
         {
-          "line": 37,
+          "line": 36,
           "text": "pub fn validate(text: &str, maximum: Option<usize>) -> Validity {"
         },
         {
-          "line": 88,
+          "line": 87,
           "text": "fn refresh(self: &Rc<Self>) -> Result<()> {"
         },
         {
-          "line": 160,
+          "line": 159,
           "text": "pub fn with_policy("
         },
         {
-          "line": 237,
+          "line": 236,
           "text": "pub fn undo(&self) -> Result<bool> {"
         }
       ]
     },
     "hexface-core/src/ui/placement.rs": {
       "path": "hexface-core/src/ui/placement.rs",
-      "sha256": "1eebb304c32b431e4ab0fd2b2acf898f35be2f49314f9412cd6ad9de8d2c4171",
+      "sha256": "22e58f943d1792b7d3bbe6749a958c024b440b9081cce28f8c392cf2b8b1ea4a",
       "anchors": [
         {
-          "line": 436,
+          "line": 435,
           "text": "pub fn follow("
         },
         {
-          "line": 392,
+          "line": 391,
           "text": "pub fn label_control("
         },
         {
-          "line": 261,
+          "line": 260,
           "text": "pub async fn refresh(&mut self) -> Result<bool, Box<dyn std::error::Error>> {"
         },
         {
-          "line": 70,
+          "line": 69,
           "text": "pub fn fit_client("
         }
       ]
     },
     "hexface-core/src/ui/about.rs": {
       "path": "hexface-core/src/ui/about.rs",
-      "sha256": "32467477d03a79b42fa468df7ef2555fdaa3256a760a66722eafeffcf282e199",
+      "sha256": "2a0313e97831ee23b9f578330778c30a14eaa6c7a5889d8f875b21fbec69ff68",
       "anchors": [
         {
-          "line": 61,
+          "line": 60,
           "text": "pub fn collect(root: &Path) -> Self {"
         },
         {
-          "line": 189,
+          "line": 188,
           "text": "pub fn view("
         },
         {
-          "line": 160,
+          "line": 159,
           "text": "pub fn text(self, domain: &TextDomain) -> String {"
         }
       ]
@@ -2702,10 +2702,10 @@
     },
     "hexface-thunar/desktop/creation.rs": {
       "path": "hexface-thunar/desktop/creation.rs",
-      "sha256": "0a498818db6388fa8e0f653be071770e91ebbf021d865981896a233f43647946",
+      "sha256": "307a9190a56303202a1f52352cd00e5c2e253ea3edeba738f1b16e070a48355a",
       "anchors": [
         {
-          "line": 680,
+          "line": 679,
           "text": "let input = hexface_core::ui::filename::FilenameInput::with_policy("
         }
       ]

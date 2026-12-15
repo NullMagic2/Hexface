@@ -16,7 +16,7 @@ ROOT = HERE.parents[1]
 VERSION = tomllib.loads((HERE.parent / "Cargo.toml").read_text())["package"]["version"]
 sys.path.insert(0, str(ROOT / "tools"))
 from build_bundle import HOST, SEPARATE, dependencies as bundle_inputs, digest, verify
-from build_hexface import metadata, sdk_inputs
+from build_hexface import SDK_CHECKSUM, VENDOR, metadata, sdk_inputs
 from stage_hexface_login import stage
 
 THUNAR = "hexface-thunar"
@@ -66,12 +66,17 @@ def dependencies(program, target):
 
 
 def notices(dest):
-    # Include both the installed SDK crates and locked application dependencies.
-    for package in metadata(True)["packages"]:
-        source = Path(package["manifest_path"]).parent
-        if package["source"] is None and source.is_relative_to(ROOT):
-            continue
-        crate = package["name"] + "-" + package["version"]
+    # The prebuilt adapter has no Cargo dependencies. Its source package
+    # supplies a separate lockfile and the original license notices.
+    sources = {(p["name"], p["version"]): Path(p["manifest_path"]).parent
+               for p in metadata(True)["packages"]
+               if p["source"] or p["name"] == "hextk-wayland"}
+    sdk_lock = SDK_CHECKSUM.parent / "Cargo.lock"
+    for p in tomllib.loads(sdk_lock.read_text())["package"]:
+        sources[p["name"], p["version"]] = VENDOR / (p["name"] + "-" + p["version"])
+    for (name, version), source in sorted(sources.items()):
+        package = tomllib.loads((source / "Cargo.toml").read_text())["package"]
+        crate = name + "-" + version
         folder = dest / crate
         folder.mkdir(parents=True)
         for item in source.iterdir():
@@ -80,7 +85,7 @@ def notices(dest):
         if package["name"] == "hex-toolkit":
             shutil.copytree(source / "reference", folder / "reference")
         if not any(folder.iterdir()):
-            if "Apache-2.0" in (package["license"] or "").split(" OR "):
+            if "Apache-2.0" in package.get("license", "").split(" OR "):
                 license_file = "/usr/share/common-licenses/Apache-2.0"
             elif package["name"] == "hextk-wayland":
                 license_file = "/usr/share/doc/libhextk-wayland-dev/copyright"

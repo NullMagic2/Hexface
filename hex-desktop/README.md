@@ -892,7 +892,7 @@ Testing never adds implementation credit. XD57–XD64 cover native Wayland deskt
 
 ## Native Wayland desktop and outputs
 
-Install libhextk-dev 0.5.0-1+hexface5 or later. On an admitted layer-shell compositor,
+Install libhextk-dev 0.6.0-4 and libhextk-wayland-dev 0.6.0-1. On an admitted layer-shell compositor,
 the standalone component can run without DISPLAY:
 
 ```sh

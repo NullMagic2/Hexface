@@ -8,6 +8,8 @@ import subprocess
 import tempfile
 import time
 
+from check_hexface_shortcuts import wait_for as wait_for_window
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -55,8 +57,11 @@ def probe(bundle, scale):
             extra = ["--status-file", report] if role == "--panel" else []
             processes.append(subprocess.Popen([host, role, "--config", config, "--duration", "90", *extra]))
         wait_for("panel startup", lambda s: len(s["menu"]) == 4, 30)
-        # Wait for the initial fractional-scale resize and the first native frame.
-        time.sleep(3)
+        # The menu model can be ready while the native dock is still at the
+        # origin. Click only once it has settled at the scaled bottom edge.
+        height = 56 * scale // 100
+        wait_for_window("Hexface Panel — screen", processes,
+                        expected_bounds=(1600, height, 0, 1000 - height))
         pointer(40, 28, click=True)
         wait_for("opening Start", lambda s: s["open"], 10)
         # Cross boundaries after the old submenu has opened. A quick sweep

@@ -6,6 +6,7 @@
 use hexface::application::ApplicationRuntime;
 use hexface::display_scaling::OutputScaleConfig;
 use hexface::menu::{Menu, MenuEnvironment, MenuItem};
+use hexface::scale_policy::{DisplayPolicy, ScalePolicyCommand};
 use hexface::toolkit_init::GtkInitialization;
 use hexface::{MenuButton, OwnedWidget, ScaleFactor, Window};
 use std::io::{BufRead, BufReader};
@@ -21,6 +22,8 @@ struct Server {
 }
 impl Server {
     fn new() -> Self {
+        // Xvfb has no DRI3 presentation. Exercise the same native CPU path as the headless demo.
+        hexface::set_gpu_preference(hexface::GpuPreference::Cpu);
         let root =
             std::env::temp_dir().join(format!("hexface-caption-native-{}", std::process::id()));
         std::fs::create_dir(&root).unwrap();
@@ -199,12 +202,10 @@ fn native_menu_captions_paint_and_follow_map_unmap_at_five_exact_densities() {
         runtime
             .context()
             .wait_future(
-                display.desktop_scale_policy(
-                    hexface::x11::scale_policy::ScalePolicyCommand::Reconcile {
-                        path: path.clone(),
-                        claim: true,
-                    },
-                ),
+                display.desktop_scale_policy(ScalePolicyCommand::Reconcile {
+                    path: path.clone(),
+                    claim: true,
+                }),
                 WAIT,
             )
             .unwrap()
@@ -316,12 +317,10 @@ fn run_native_tooltip_scenario() {
         runtime
             .context()
             .wait_future(
-                display.desktop_scale_policy(
-                    hexface::x11::scale_policy::ScalePolicyCommand::Reconcile {
-                        path: path.clone(),
-                        claim: true,
-                    },
-                ),
+                display.desktop_scale_policy(ScalePolicyCommand::Reconcile {
+                    path: path.clone(),
+                    claim: true,
+                }),
                 WAIT,
             )
             .unwrap()

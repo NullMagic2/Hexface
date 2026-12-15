@@ -34,7 +34,9 @@ Your personal settings and per-user installation remain in your profile.
 
 ## Build from source
 
-Use the tag `hexface-v0.5.0-2` and the system packages `libhextk-dev 0.5.1-3`
+Current sources use the prebuilt `libhextk-dev 0.6.0-4` and the separate
+`libhextk-wayland-dev 0.6.0-1`. To reproduce the older release, use the
+tag `hexface-v0.5.0-2` with `libhextk-dev 0.5.1-3`
 and `libhextk-wayland-dev 0.5.1-1`. The release uses Rust 1.93.1. Install
 Python 3.11 or newer, GNU binutils, dpkg-dev, desktop-file-utils, a C toolchain
 and development libraries for XML, SQLite, OpenSSL, PAM, systemd, GLib, XCB

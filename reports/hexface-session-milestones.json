@@ -870,33 +870,33 @@
     },
     "apps/xfce_session/settings_access.rs": {
       "path": "apps/xfce_session/settings_access.rs",
-      "sha256": "2cf40ce1644caaaaa02ad423a30808201dc6edf0b6e83811e6f494b11dcde8a9",
+      "sha256": "c0ab3c937a2bf55714fb7326cb5bbe2d8ed62aef06efd70b192cefd8f08f9f7e",
       "anchors": [
         {
           "text": "pub fn",
-          "line": 33
+          "line": 32
         },
         {
           "text": "pub fn prepare_controls(",
-          "line": 216
+          "line": 215
         },
         {
           "text": "pub fn install(",
-          "line": 237
+          "line": 236
         },
         {
           "text": "fn visit(",
-          "line": 46
+          "line": 45
         }
       ]
     },
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "6ae3afc28bf7c8c5f2d78917d3c116522a00f7836e86754a90cce057b9d51719",
+      "sha256": "41187f382a23098dab48e604f9f98ca9035bd6100ff97c216ef5827dc609f916",
       "anchors": [
         {
           "text": "pub(super) fn redraw_color(",
-          "line": 339
+          "line": 338
         }
       ]
     },
@@ -1524,523 +1524,523 @@
     },
     "apps/hexface/tests/session_manager_native.rs": {
       "path": "apps/hexface/tests/session_manager_native.rs",
-      "sha256": "c07efbe57b7cc36848c5f6e13469f1b92333934961a898466c8abca2d70148a8",
+      "sha256": "30e94175cf5d28771ad9f87c48eb59cc4b87bcaa6d7905f3409a6d4745ca807f",
       "anchors": [
         {
           "text": "fn admission_observes_locked_preferences_and_rejects_malformed_denied_or_changing_settings_before_authority()",
-          "line": 578
+          "line": 577
         },
         {
           "text": "fn real_cli_keeps_separate_configuration_status_and_bounded_lifetime_without_application_startup()",
-          "line": 895
+          "line": 894
         },
         {
           "text": "fn exclusive_nonqueued_nonreplaceable_owner_retires_without_releasing_a_successor()",
-          "line": 628
+          "line": 627
         },
         {
           "text": "fn stale_unverified_and_nonunicode_inherited_manager_values_never_take_over()",
-          "line": 658
+          "line": 657
         },
         {
           "text": "fn bus_loss_retires_the_connection_without_reconnect_or_authority_reclaim()",
-          "line": 984
+          "line": 983
         },
         {
           "text": "fn independent_clients_observe_exact_queries_signature_errors_unavailable_actions_and_no_reply_calls()",
-          "line": 684
+          "line": 683
         },
         {
           "text": "fn coordinator_state_and_client_events_are_ordered_while_readers_interleave_queries()",
-          "line": 816
+          "line": 815
         },
         {
           "text": "fn live_policy_revisions_recheck_kiosk_settings_locks_and_permission_changes_before_admission()",
-          "line": 1006
+          "line": 1005
         },
         {
           "text": "fn alternate_channel_cannot_override_canonical_locked_preferences()",
-          "line": 1099
+          "line": 1098
         },
         {
           "text": "fn supervised_cli_preserves_argv_environment_and_private_fds_and_propagates_required_exit()",
-          "line": 1167
+          "line": 1166
         },
         {
           "text": "fn absent_bus_bootstrap_uses_an_owned_private_bus_and_cleans_it_on_exit()",
-          "line": 1286
+          "line": 1285
         },
         {
           "text": "fn activation_environment_reaches_bus_launched_children_and_current_user_manager_endpoint()",
-          "line": 1384
+          "line": 1383
         },
         {
           "text": "fn partial_spawn_failure_and_bus_loss_reap_only_owned_direct_children()",
-          "line": 1224
+          "line": 1223
         },
         {
           "text": "fn managed_starter_selects_native_explicitly_and_preserves_default_retained_selection()",
-          "line": 1322
+          "line": 1321
         },
         {
           "text": "fn corrupt_cache_and_invalid_failsafe_fail_recoverably_before_launch_then_retry_succeeds()",
-          "line": 1756
+          "line": 1755
         },
         {
           "text": "fn default_cache_selection_obeys_canonical_locked_startup_commands_and_rejects_racing_records()",
-          "line": 1834
+          "line": 1833
         },
         {
           "text": "fn startup_groups_release_verified_registrations_and_publish_idle_and_inventory_exactly_once()",
-          "line": 1544
+          "line": 1543
         },
         {
           "text": "fn real_cli_saved_startup_times_out_without_registration_keeps_argv_cwd_and_never_executes_inventory()",
-          "line": 1666
+          "line": 1665
         },
         {
           "text": "fn startup_bus_loss_reaps_owned_priority_children_and_preserves_foreign_process()",
-          "line": 1805
+          "line": 1804
         },
         {
           "text": "fn all_eight_hooks_run_literal_argv_once_and_cancellation_does_not_replay_effects()",
-          "line": 1932
+          "line": 1931
         },
         {
           "text": "fn terminal_wrapper_and_startup_notification_use_selected_environment_and_format_eight_messages()",
-          "line": 2014
+          "line": 2013
         },
         {
           "text": "fn manager_action_hooks_recheck_kiosk_and_login_execution_remains_explicitly_enabled()",
-          "line": 2471
+          "line": 2470
         },
         {
           "text": "fn enabled_native_cli_executes_login_once_and_reports_receipts_without_changing_default_login()",
-          "line": 2601
+          "line": 2600
         },
         {
           "text": "fn immediate_crash_loop_is_bounded_and_replacement_spawn_failure_is_retained()",
-          "line": 2293
+          "line": 2292
         },
         {
           "text": "fn replacement_generations_fence_stale_properties_termination_and_shutdown_suppresses_retry()",
-          "line": 2352
+          "line": 2351
         },
         {
           "text": "fn assistive_startup_precedes_clients_waits_for_modern_registry_and_never_duplicates_login_entry()",
-          "line": 2169
+          "line": 2168
         },
         {
           "text": "fn missing_assistive_provider_has_visible_bounded_timeout_then_ordinary_startup_continues()",
-          "line": 2241
+          "line": 2240
         },
         {
           "text": "fn legacy_assistive_root_marker_releases_startup_without_injecting_gtk_modules()",
-          "line": 2548
+          "line": 2547
         },
         {
           "text": "fn real_ssh_agent_reuse_and_cleanup_ignore_inherited_pid_values_and_preserve_foreign_process()",
-          "line": 2735
+          "line": 2734
         },
         {
           "text": "fn real_gpg_standard_socket_is_reused_without_global_shutdown_and_owned_child_is_reaped()",
-          "line": 2766
+          "line": 2765
         },
         {
           "text": "fn agent_helper_pid_output_and_missing_capabilities_cannot_redirect_owned_cleanup()",
-          "line": 2824
+          "line": 2823
         },
         {
           "text": "fn native_cli_agent_environment_reaches_children_and_activation_and_cleans_only_owned_agent()",
-          "line": 3030
+          "line": 3029
         },
         {
           "text": "fn canonical_agent_locks_override_custom_options_and_service_preparation_is_idempotent()",
-          "line": 3071
+          "line": 3070
         },
         {
           "text": "fn malformed_supervised_gpg_output_rolls_back_environment_and_cleans_only_owned_socket_process()",
-          "line": 3211
+          "line": 3210
         },
         {
           "text": "fn startup_plan_failure_after_agent_preparation_reaps_the_owned_agent_and_releases_manager()",
-          "line": 3257
+          "line": 3256
         },
         {
           "text": "fn existing_compatibility_owners_and_foreign_proxy_marker_are_preserved_without_launch()",
-          "line": 2860
+          "line": 2859
         },
         {
           "text": "fn owned_gnome_foreground_and_proxy_cleanup_preserve_successor_owner_and_marker()",
-          "line": 2925
+          "line": 2924
         },
         {
           "text": "fn missing_compatibility_helpers_are_explicit_and_owned_proxy_is_removed_on_partial_startup()",
-          "line": 2964
+          "line": 2963
         },
         {
           "text": "fn owned_kde_launcher_gets_literal_environment_and_conditional_stop_without_global_shutdown()",
-          "line": 2986
+          "line": 2985
         },
         {
           "text": "fn optional_services_start_in_source_order_and_publish_validated_environment_before_clients()",
-          "line": 3114
+          "line": 3113
         },
         {
           "text": "fn malformed_keyring_output_reaps_partial_owned_helper_and_never_signals_reported_foreign_pid()",
-          "line": 3179
+          "line": 3178
         },
         {
           "text": "fn dbus_client_export_precedes_registration_signal_and_unique_owners_isolate_same_pid()",
-          "line": 3359
+          "line": 3358
         },
         {
           "text": "fn dbus_name_loss_removes_only_exact_owner_and_emits_disconnected_before_unexport()",
-          "line": 3428
+          "line": 3427
         },
         {
           "text": "fn duplicate_stale_ids_registration_quotas_and_no_reply_calls_do_not_fabricate_extra_clients()",
-          "line": 3658
+          "line": 3657
         },
         {
           "text": "fn external_client_bus_disconnect_and_manager_retirement_never_kill_borrowed_process()",
-          "line": 3827
+          "line": 3826
         },
         {
           "text": "fn authenticated_owned_startup_client_releases_barrier_and_restart_hint_rebinds_only_new_generation()",
-          "line": 3728
+          "line": 3727
         },
         {
           "text": "fn dbus_sm_properties_roundtrip_exact_variants_atomic_failures_signals_and_defaults()",
-          "line": 3474
+          "line": 3473
         },
         {
           "text": "fn client_objects_keep_frozen_introspection_signatures_and_later_save_calls_explicit()",
-          "line": 3603
+          "line": 3602
         },
         {
           "text": "fn deleting_owned_restart_command_suppresses_immediate_retry_instead_of_running_stale_argv()",
-          "line": 3881
+          "line": 3880
         },
         {
           "text": "fn ice_feature_is_opt_in_tcp_is_explicitly_unsupported_and_environment_never_mutates_parent()",
-          "line": 4168
+          "line": 4167
         },
         {
           "text": "fn real_cli_publishes_ice_endpoint_and_authority_to_child_and_activation_then_cleans_lease()",
-          "line": 4246
+          "line": 4245
         },
         {
           "text": "fn independent_libsm_registers_exchanges_properties_deletes_and_closes_over_authenticated_rust_ice()",
-          "line": 4007
+          "line": 4006
         },
         {
           "text": "fn independent_libsm_restores_an_admitted_previous_id_and_releases_owned_startup_barrier()",
-          "line": 4286
+          "line": 4285
         },
         {
           "text": "fn independent_libsm_unknown_previous_id_receives_bad_value_and_retries_with_fresh_identity()",
-          "line": 4326
+          "line": 4325
         },
         {
           "text": "fn libsm_local_save_interaction_phase_two_and_global_dbus_snapshot_use_shared_coordinator()",
-          "line": 4065
+          "line": 4064
         },
         {
           "text": "fn mixed_dbus_xsmp_shutdown_queries_prepare_without_termination_and_cancel_returns_idle()",
-          "line": 4096
+          "line": 4095
         },
         {
           "text": "fn xsmp_interaction_cancel_drains_old_receipt_and_allows_a_new_checkpoint_without_disconnect()",
-          "line": 4212
+          "line": 4211
         },
         {
           "text": "fn legacy_multiscreen_leaders_are_captured_once_and_unchanged_command_notification_acknowledges()",
-          "line": 4462
+          "line": 4461
         },
         {
           "text": "fn legacy_timeout_disappearance_missing_command_and_late_sm_membership_never_create_restart_duplicates()",
-          "line": 4525
+          "line": 4524
         },
         {
           "text": "fn legacy_snapshot_revalidates_a_late_registered_dbus_pid_before_end_session_commit()",
-          "line": 4581
+          "line": 4580
         },
         {
           "text": "fn enabled_legacy_capture_holds_shared_save_barrier_and_disabled_feature_sends_nothing()",
-          "line": 4606
+          "line": 4605
         },
         {
           "text": "fn legacy_x11_transport_failure_cancels_save_without_losing_dbus_clients_or_manager_authority()",
-          "line": 4965
+          "line": 4964
         },
         {
           "text": "fn dbus_end_session_is_explicit_and_sends_stop_only_after_both_phases_are_accepted()",
-          "line": 4686
+          "line": 4685
         },
         {
           "text": "fn refused_query_or_end_response_preserves_unsaved_clients_and_rejects_foreign_senders()",
-          "line": 4739
+          "line": 4738
         },
         {
           "text": "fn missing_dbus_query_response_times_out_without_end_session_stop_or_process_termination()",
-          "line": 4782
+          "line": 4781
         },
         {
           "text": "fn actual_installed_sdk_application_queries_once_and_unregisters_after_end_session()",
-          "line": 4883
+          "line": 4882
         },
         {
           "text": "fn installed_sdk_application_peer()",
-          "line": 4826
+          "line": 4825
         },
         {
           "text": "fn public_checkpoint_freezes_name_and_membership_rejects_overlap_and_completes_once()",
-          "line": 5009
+          "line": 5008
         },
         {
           "text": "fn public_checkpoint_rejects_invalid_states_names_and_denied_policy_without_admission()",
-          "line": 5124
+          "line": 5123
         },
         {
           "text": "fn two_libsm_interactors_cancel_in_request_order_and_resume_each_transport_once()",
-          "line": 5197
+          "line": 5196
         },
         {
           "text": "fn real_phase_two_checkpoint_preserves_successful_snapshot_when_another_peer_disconnects()",
-          "line": 5279
+          "line": 5278
         },
         {
           "text": "fn completed_checkpoints_are_durable_and_preserve_other_sessions_workspace_and_restart_metadata()",
-          "line": 5387
+          "line": 5386
         },
         {
           "text": "fn checkpoint_store_failure_preserves_old_bytes_and_returns_idle_without_losing_manager_authority()",
-          "line": 5442
+          "line": 5441
         },
         {
           "text": "fn durable_checkpoint_retains_disconnected_restart_anyway_clients_but_not_ordinary_exited_clients()",
-          "line": 5758
+          "line": 5757
         },
         {
           "text": "fn native_cli_import_preserves_source_and_listing_is_read_only_without_launching_commands()",
-          "line": 5706
+          "line": 5705
         },
         {
           "text": "fn installed_sdk_chooser_shows_private_sessions_and_keyboard_activation_retains_exact_observation()",
-          "line": 5638
+          "line": 5637
         },
         {
           "text": "fn restore_selection_rechecks_canonical_name_lock_before_launching_saved_commands()",
-          "line": 5801
+          "line": 5800
         },
         {
           "text": "fn native_store_restore_uses_owned_launch_tickets_and_matches_libsm_previous_id()",
-          "line": 5476
+          "line": 5475
         },
         {
           "text": "fn native_restore_keeps_literal_argv_cwd_fresh_environment_and_bounds_failed_or_missing_registration()",
-          "line": 5525
+          "line": 5524
         },
         {
           "text": "fn stale_selected_record_cannot_launch_replaced_session_and_wrong_xsmp_id_cannot_claim_pending_record()",
-          "line": 5588
+          "line": 5587
         },
         {
           "text": "fn admitted_discard_replacement_runs_old_literal_command_once_and_failed_or_disabled_edits_run_nothing()",
-          "line": 6237
+          "line": 6236
         },
         {
           "text": "fn cancelled_save_does_not_execute_staged_discard_and_committed_named_replacement_releases_old_resource()",
-          "line": 6302
+          "line": 6301
         },
         {
           "text": "fn resign_is_explicit_and_shutdown_cleanup_waits_for_committed_generation_not_cancelled_preparation()",
-          "line": 6385
+          "line": 6384
         },
         {
           "text": "fn lifecycle_queue_resumes_after_owned_jobs_finish_without_another_metadata_event()",
-          "line": 6432
+          "line": 6431
         },
         {
           "text": "fn manager_inhibitors_are_caller_owned_cover_all_flags_and_cleanup_on_unique_owner_death()",
-          "line": 5855
+          "line": 5854
         },
         {
           "text": "fn end_action_checks_new_inhibitors_before_friendly_commit_and_commits_only_once()",
-          "line": 6083
+          "line": 6082
         },
         {
           "text": "fn public_end_actions_serialize_exact_signatures_and_preserve_allow_save_without_claiming_os_execution()",
-          "line": 5932
+          "line": 5931
         },
         {
           "text": "fn end_dialog_cancel_stale_confirmation_and_changed_save_policy_cannot_start_another_operation()",
-          "line": 6005
+          "line": 6004
         },
         {
           "text": "fn inhibited_and_refused_end_requests_leave_existing_clients_alive_and_allow_fresh_retry()",
-          "line": 6136
+          "line": 6135
         },
         {
           "text": "fn system_logout_sends_friendly_stop_waits_for_unregister_and_finalizes_once()",
-          "line": 6506
+          "line": 6505
         },
         {
           "text": "fn system_shutdown_refusal_preserves_clients_and_never_reaches_termination_or_power()",
-          "line": 6540
+          "line": 6539
         },
         {
           "text": "fn xsmp_global_shutdown_receives_die_and_graceful_disconnect_completes_logout()",
-          "line": 6569
+          "line": 6568
         },
         {
           "text": "fn hung_xsmp_and_owned_child_cleanup_waits_grace_and_preserves_foreign_process()",
-          "line": 6590
+          "line": 6589
         },
         {
           "text": "fn real_cli_logout_exits_cleanly_and_releases_manager_authority()",
-          "line": 6871
+          "line": 6870
         },
         {
           "text": "fn power_finalization_rechecks_capability_backend_denial_and_new_inhibitors_without_retry()",
-          "line": 6628
+          "line": 6627
         },
         {
           "text": "fn public_power_and_sleep_capabilities_honor_backend_kiosk_inhibitors_and_missing_service()",
-          "line": 6688
+          "line": 6687
         },
         {
           "text": "fn all_sleep_methods_lock_first_observe_resume_and_keep_client_session_live()",
-          "line": 6757
+          "line": 6756
         },
         {
           "text": "fn failed_locker_backend_and_owner_loss_during_sleep_preserve_live_clients()",
-          "line": 6800
+          "line": 6799
         },
         {
           "text": "fn manager_lock_and_switch_use_selected_endpoints_preserve_clients_and_honor_switch_inhibition()",
-          "line": 7030
+          "line": 7029
         },
         {
           "text": "fn missing_failed_and_replaced_lock_or_switch_services_report_failure_without_ending_clients()",
-          "line": 7075
+          "line": 7074
         },
         {
           "text": "fn panel_frontend_uses_native_lock_switch_update_labels_and_rejects_changed_update_confirmation()",
-          "line": 7442
+          "line": 7441
         },
         {
           "text": "fn prepared_updates_expose_labels_queue_matching_action_and_reboot_before_power_off_after_update()",
-          "line": 7133
+          "line": 7132
         },
         {
           "text": "fn update_state_changes_before_confirmation_cancel_without_saving_hooks_or_power()",
-          "line": 7173
+          "line": 7172
         },
         {
           "text": "fn update_trigger_failures_and_late_state_changes_return_idle_without_power_or_automatic_retry()",
-          "line": 7200
+          "line": 7199
         },
         {
           "text": "fn action_hooks_follow_accepted_sleep_switch_resume_and_failure_once_per_request()",
-          "line": 7249
+          "line": 7248
         },
         {
           "text": "fn end_hooks_wait_for_confirmation_survive_client_cancel_and_are_not_replayed_on_final_failure()",
-          "line": 7316
+          "line": 7315
         },
         {
           "text": "fn real_cli_failed_update_trigger_returns_idle_keeps_authority_and_accepts_fresh_logout()",
-          "line": 7358
+          "line": 7357
         },
         {
           "text": "fn logout_cli_all_long_short_fast_and_default_flags_use_exact_private_manager_methods()",
-          "line": 7513
+          "line": 7512
         },
         {
           "text": "fn logout_cli_information_invalid_conflicts_and_backend_denial_never_dispatch_an_action()",
-          "line": 7579
+          "line": 7578
         },
         {
           "text": "fn manager_logout_picker_serializes_fresh_choices_preserves_fast_and_cancels_stale_updates()",
-          "line": 7610
+          "line": 7609
         },
         {
           "text": "fn manager_logout_picker_cancel_and_live_choice_keep_clients_and_worker_delegates_one_dialog()",
-          "line": 7653
+          "line": 7652
         },
         {
           "text": "fn real_cli_manager_opens_one_native_logout_picker_and_escape_keeps_the_private_session_idle()",
-          "line": 7952
+          "line": 7951
         },
         {
           "text": "fn running_client_editor_changes_only_selected_current_preferences_and_fences_owner_and_replacements()",
-          "line": 7716
+          "line": 7715
         },
         {
           "text": "fn running_client_friendly_stop_requires_confirmation_never_forces_borrowed_process_and_preserves_restart_property()",
-          "line": 7766
+          "line": 7765
         },
         {
           "text": "fn running_client_force_uses_an_owned_restored_libsm_handle_and_never_a_borrowed_pid()",
-          "line": 7814
+          "line": 7813
         },
         {
           "text": "fn installed_sdk_running_editor_keyboard_saves_current_client_and_rejects_removed_selection()",
-          "line": 7863
+          "line": 7862
         },
         {
           "text": "fn workspace_logout_alias_preserves_invocation_name_when_forwarding_to_the_installed_sdk_build()",
-          "line": 8030
+          "line": 8029
         },
         {
           "text": "fn saved_editor_confirmed_selected_and_clear_operations_preserve_imports_and_reject_stale_receipts()",
-          "line": 8077
+          "line": 8076
         },
         {
           "text": "fn saved_editor_next_login_selection_honors_live_locks_and_store_changes()",
-          "line": 8124
+          "line": 8123
         },
         {
           "text": "fn native_saved_editor_cancels_changed_selection_and_reports_durable_current_save()",
-          "line": 8316
+          "line": 8315
         },
         {
           "text": "fn saved_and_general_cli_modes_open_native_forms_against_the_selected_private_manager()",
-          "line": 8794
+          "line": 8793
         },
         {
           "text": "fn general_editor_typed_apply_reset_independent_readback_unknowns_and_fresh_locks()",
-          "line": 8153
+          "line": 8152
         },
         {
           "text": "fn session_settings_editors_fail_closed_on_kiosk_denial_and_manager_replacement()",
-          "line": 8226
+          "line": 8225
         },
         {
           "text": "fn native_general_editor_keyboard_policy_change_and_reset_keep_unrelated_settings()",
-          "line": 8394
+          "line": 8393
         },
         {
           "text": "fn session_forms_follow_five_native_densities_reveal_keyboard_focus_and_preserve_working_color_previews()",
-          "line": 8465
+          "line": 8464
         },
         {
           "text": "fn native_session_viewport_resize_keeps_existing_focused_action_visible()",
-          "line": 8842
+          "line": 8841
         },
         {
           "text": "fn managed_manager_alias_holds_its_lease_and_capability_queries_do_not_take_it()",
-          "line": 9068
+          "line": 9067
         },
         {
           "text": "fn native_capability_manifest_is_typed_side_effect_free_and_shared_with_settings()",
-          "line": 8948
+          "line": 8947
         },
         {
           "text": "fn runtime_manifest_rechecks_optional_services_and_current_policy_without_dispatching_actions()",
-          "line": 9004
+          "line": 9003
         }
       ]
     },
@@ -3879,33 +3879,33 @@
     },
     "hexface-session/end_session_prompt.rs": {
       "path": "hexface-session/end_session_prompt.rs",
-      "sha256": "e9671ce127c0d8478d3feed55d9d48bf71e3e8a0c8b6294d477ac2cea3eceeb4",
+      "sha256": "8d5c9cf0612b0414b0b6aa4f8b67f5b36319c26fcf6989d111b2db838a566312",
       "anchors": [
         {
           "text": "pub fn new(",
-          "line": 45
+          "line": 44
         },
         {
           "text": "pub fn take_result(",
-          "line": 171
+          "line": 170
         },
         {
           "text": "let confirm = Button::new(&intent.caption);",
-          "line": 82
+          "line": 81
         }
       ]
     },
     "apps/hexface/tests/session_end_session_native.rs": {
       "path": "apps/hexface/tests/session_end_session_native.rs",
-      "sha256": "092006e7c1ed27abdd63bc33bb4dd4e4174e683a721e720a85e80cdcff4b35b2",
+      "sha256": "2f30ed7bbc3223f2bb7b611dc7b663553fb0c786ebafedd68ff0b21e5bed805a",
       "anchors": [
         {
           "text": "fn installed_sdk_prompt_confirm_cancel_escape_and_save_checkbox_return_generation_qualified_intent_only()",
-          "line": 74
+          "line": 73
         },
         {
           "text": ".set_caption(update, \"Update and shut down\")",
-          "line": 202
+          "line": 201
         }
       ]
     },
@@ -4143,35 +4143,35 @@
     },
     "hexface-session/logout.rs": {
       "path": "hexface-session/logout.rs",
-      "sha256": "44c4d464ab0c2fd24ab31330a684ae205624baf04c698c59127ed0e94348688c",
+      "sha256": "c36e11b6d28d623e6d9dd4da241c3711557f4b93533e82f0d870455fb67314bf",
       "anchors": [
         {
           "text": "pub struct LogoutOptions",
-          "line": 46
+          "line": 45
         },
         {
           "text": "pub fn parse(",
-          "line": 54
+          "line": 53
         },
         {
           "text": "pub fn request(",
-          "line": 123
+          "line": 122
         },
         {
           "text": "pub fn dispatch(",
-          "line": 134
+          "line": 133
         },
         {
           "text": "pub fn logout_command(",
-          "line": 159
+          "line": 158
         },
         {
           "text": "pub struct LogoutDialog",
-          "line": 194
+          "line": 193
         },
         {
           "text": "pub fn refresh(",
-          "line": 363
+          "line": 362
         }
       ]
     },
@@ -4247,15 +4247,15 @@
     },
     "apps/hexface/tests/session_preferences_native.rs": {
       "path": "apps/hexface/tests/session_preferences_native.rs",
-      "sha256": "8a038afbfcf28439685888f8a691e2c8dcd79ca6a5be077c6c1873f351353e0a",
+      "sha256": "91a6f346bbeb0ae497886fe6e2151bae41f95659bc93176a77ce8973668b3408",
       "anchors": [
         {
           "text": "fn native_logout_keyboard_cancel_disabled_actions_and_fresh_accessible_update_labels_emit_intent_only()",
-          "line": 218
+          "line": 217
         },
         {
           "text": "fn installed_sdk_autostart_keyboard_add_edit_toggle_remove_preserves_system_and_unknown_fields()",
-          "line": 147
+          "line": 146
         }
       ]
     },
@@ -4309,23 +4309,23 @@
     },
     "hexface-session/preferences.rs": {
       "path": "hexface-session/preferences.rs",
-      "sha256": "bcd21304d431313aae5bc9fd51baee1eacd263e531f3c4769a023d0976c76c98",
+      "sha256": "454d983f29dab1c7acdae3d383bc2c36a8590db27602225e87ea0a9d3cc5ceaf",
       "anchors": [
         {
           "text": "pub struct AutostartPreferences",
-          "line": 293
+          "line": 292
         },
         {
           "text": "pub fn preferences_command(",
-          "line": 817
+          "line": 816
         },
         {
           "text": "pub struct RunningPreferences",
-          "line": 613
+          "line": 612
         },
         {
           "text": "fn poll(&self)",
-          "line": 500
+          "line": 499
         }
       ]
     },
@@ -4455,23 +4455,23 @@
     },
     "hexface-session/settings_preferences.rs": {
       "path": "hexface-session/settings_preferences.rs",
-      "sha256": "30fff0164a4dbad3d37d5279aaa21a76cdf7d5cc78317382efeca9e8933e90b6",
+      "sha256": "fffb47a94d42ba2662b27dda67423864f1cad7cdf02370e956f1ba6e746ab7f3",
       "anchors": [
         {
           "text": "pub struct SavedPreferences",
-          "line": 197
+          "line": 196
         },
         {
           "text": "fn progress(&self)",
-          "line": 161
+          "line": 160
         },
         {
           "text": "pub struct GeneralPreferences",
-          "line": 483
+          "line": 482
         },
         {
           "text": "fn poll(&self)",
-          "line": 462
+          "line": 461
         }
       ]
     },
@@ -4495,19 +4495,19 @@
     },
     "hexface-session/ui.rs": {
       "path": "hexface-session/ui.rs",
-      "sha256": "5023d6749cff07c813f601bdc46f68e43d36ec9b40f4841d81a38e362a15c4c6",
+      "sha256": "b8b78bde2cebec5ce611794d009cf11d987e8b78fd0efa0e1983914861d33dd1",
       "anchors": [
         {
           "text": "pub(super) fn attach(",
-          "line": 30
+          "line": 29
         },
         {
           "text": "pub(super) fn preview(",
-          "line": 10
+          "line": 9
         },
         {
           "text": "Preview of",
-          "line": 26
+          "line": 25
         }
       ]
     },
@@ -4653,27 +4653,27 @@
     },
     "hexface-core/src/ui/placement.rs": {
       "path": "hexface-core/src/ui/placement.rs",
-      "sha256": "1eebb304c32b431e4ab0fd2b2acf898f35be2f49314f9412cd6ad9de8d2c4171",
+      "sha256": "22e58f943d1792b7d3bbe6749a958c024b440b9081cce28f8c392cf2b8b1ea4a",
       "anchors": [
         {
           "text": "pub struct DialogFollower",
-          "line": 186
+          "line": 185
         },
         {
           "text": "observed_epoch",
-          "line": 276
+          "line": 275
         },
         {
           "text": "impl Drop for DialogFollower",
-          "line": 381
+          "line": 380
         },
         {
           "text": "last_scale_epoch",
-          "line": 194
+          "line": 193
         },
         {
           "text": "fn observe_window(",
-          "line": 218
+          "line": 217
         }
       ]
     }

@@ -5,7 +5,6 @@
 //! CLI and SDK clients never use the host display, session bus, settings or system services.
 #[path = "support/system_fixture.rs"]
 mod system_fixture;
-use hexface_core::ui::accessibility::WidgetAccessibility as _;
 use hexface::desktop_bus::{
     BUS_NO_REPLY_EXPECTED, BusMessage, BusMessageKind, BusValue as B, DesktopBusConnection,
 };

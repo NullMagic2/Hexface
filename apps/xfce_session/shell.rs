@@ -5,7 +5,6 @@
 //! actions use EWMH; application/file launches use the native desktop-entry registry. Window
 //! identities survive density changes; removed outputs retire their windows and reconnect anew.
 
-use hexface_core::ui::accessibility::WidgetAccessibility as _;
 use super::*;
 use hex_toolkit::panel_navigation::artwork::{self, Symbol};
 
@@ -258,7 +257,7 @@ mod power;
 mod tasks;
 #[path = "tray.rs"]
 pub(super) mod tray;
-use hex_toolkit::{Grid, Image};
+use hex_toolkit::{FlowBox, Grid, Image};
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -296,7 +295,7 @@ pub(super) struct OutputSurfaces {
     application_button: hex_toolkit::widget::WidgetState,
     workspace_box: WidgetBox,
     navigation: navigation::NavigationView,
-    files: Grid,
+    files: FlowBox,
     panel_root: WidgetBox,
     plugins_box: WidgetBox,
     panel_key: String,
@@ -547,8 +546,8 @@ impl OutputSurfaces {
                 }
             },
         )?;
-        let files = Grid::new();
-        files.wrap_columns(DESKTOP_ICON_COLUMNS, 112)?;
+        let files = FlowBox::new();
+        files.set_max_children_per_line(DESKTOP_ICON_COLUMNS)?;
         files.set_column_spacing(MARGIN as u32)?;
         files.set_row_spacing(MARGIN as u32)?;
         let spacer = Label::new("");
@@ -1331,10 +1330,11 @@ impl OutputSurfaces {
         if self.file_names == files {
             return Ok(());
         }
-        for id in self.files.child_ids() {
-            self.files.remove(id)?.widget_state().destroy();
+        for child in self.files.children() {
+            self.files.remove(&child)?;
+            child.widget().destroy();
         }
-        for (index, path) in files.iter().enumerate() {
+        for path in &files {
             let name = path.file_name().unwrap().to_string_lossy();
             let button = Button::new(name.chars().take(TASK_TITLE_CHARACTERS).collect::<String>());
             let icon = Image::new_from_icon_name(
@@ -1360,10 +1360,7 @@ impl OutputSurfaces {
                 }
             })?;
             button.widget().show_all()?;
-            self.files.attach_object(
-                OwnedWidget::new(button),
-                GridAttachment::new(0, index as i32, 1, 1)?,
-            )?;
+            self.files.insert(OwnedWidget::new(button), -1)?;
         }
         self.file_names = files;
         Ok(())

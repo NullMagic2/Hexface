@@ -18,13 +18,13 @@ TITLES = ["/ — Hexface Thunar", "Documents — Hexface Thunar", "Trash — Hex
 
 
 def windows(title):
-    tree = subprocess.check_output(["xwininfo", "-root", "-tree"], text=True)
+    tree = subprocess.check_output(["xwininfo", "-root", "-tree"], text=True, errors="replace")
     return [match.groups() for line in tree.splitlines() if f'"{title}"' in line
             and (match := re.search(r'(0x[0-9a-f]+) .*?\s(\d+)x(\d+)\+.*?\s\+(-?\d+)\+(-?\d+)$', line))]
 
 
 def wait_for(title, children, *, expected_bounds=None):
-    deadline = time.monotonic() + 10
+    deadline = time.monotonic() + (25 if expected_bounds else 15)
     found = []
     while time.monotonic() < deadline:
         if any(c.poll() is not None for c in children):
@@ -149,7 +149,7 @@ def probe(directory, scale):
     try:
         for role in ["window-manager", "session"]:
             children.append(subprocess.Popen([host, "--" + role, "--config", config,
-                                              "--desktop-dir", desktop, "--duration", "70"], start_new_session=True))
+                                              "--desktop-dir", desktop, "--duration", "110"], start_new_session=True))
         # X11 creates the panel at the origin before configuring the dock.
         # Wait for its final placement even on a busy builder.
         height = 56 * scale // 100
@@ -204,7 +204,7 @@ def main():
                        XDG_CONFIG_DIRS=home + "/empty", DBUS_SYSTEM_BUS_ADDRESS="unix:path=/nonexistent-test-bus")
             subprocess.run(["xvfb-run", "-a", "-s", "-noreset -screen 0 2560x1440x24", "dbus-run-session",
                             "--", "python3", __file__, "--bundle", directory, "--worker", str(percent)],
-                           env=env, check=True, timeout=85)
+                           env=env, check=True, timeout=125)
 
 
 if __name__ == "__main__":

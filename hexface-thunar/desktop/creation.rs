@@ -1,6 +1,5 @@
 //! Bounded XDG template discovery, native filename prompts and create-only publication.
 //! Source behavior is application policy over public installed HexTk widgets/file APIs.
-use hexface_core::ui::accessibility::WidgetAccessibility as _;
 use super::{dnd, icon_metadata::Stamp};
 use std::{
     collections::BTreeSet,

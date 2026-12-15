@@ -548,7 +548,7 @@
     },
     "tools/run_hexface_demo.py": {
       "path": "tools/run_hexface_demo.py",
-      "sha256": "c7cf55646f8e8827cc544c2cd12d115af672db7f8da7d2614635c0305aeb7c7d",
+      "sha256": "2ee5591453f57f5f456b42a94aa565a8bf227b1e2014cacc1a8ee9cc1fa052ed",
       "anchors": [
         {
           "line": 67,

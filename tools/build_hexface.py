@@ -15,8 +15,9 @@ ROOT = Path(__file__).resolve().parent.parent
 APPLICATION = ROOT / "apps/hexface"
 VENDOR = Path("/usr/share/hextk/rust-vendor").resolve()
 WAYLAND = ROOT / "hexface-wayland"
-WAYLAND_SDK = VENDOR / "hextk-wayland-0.5.1"
-SDK_MANIFEST = VENDOR / "hex-toolkit-0.5.1/Cargo.toml"
+WAYLAND_SDK = VENDOR / "hextk-wayland-0.6.0"
+SDK_MANIFEST = Path("/usr/lib/x86_64-linux-gnu/hextk/Cargo.toml")
+SDK_CHECKSUM = VENDOR / "hex-toolkit-0.6.0/.cargo-checksum.json"
 CORE_BINARIES = ("hexconf", "hexconfd", "hexface-kiosk-query")
 BINARIES = ("hextk-desktop-session", "hextk-display-scaling", "hexface-session-logout", "hexface-session-settings", "hex-desktop", "hex-desktop-settings", "hex-appfinder", "hexface-notifications", "hexface-notifications-settings", "hexconf", "hexconfd", "hexface-kiosk-query", "hex-power-manager", "hex-screensaver", "hex-screensaver-command", "hex-power-manager-settings", "hex-screensaver-settings", "hexface-thunar", "hexface-platform")
 
@@ -28,8 +29,7 @@ def wayland_inputs():
     if query.returncode or not query.stdout.startswith("install ok installed "):
         raise SystemExit(
             "Wayland requested but libhextk-wayland-dev is not installed. "
-            "Install the Ubuntu amd64 package from "
-            "https://github.com/NullMagic2/HexTk/releases/tag/hextk-wayland-v0.5.1 "
+            "Install libhextk-wayland-dev 0.6.0 alongside libhextk-dev "
             "or run ./build.sh for an X11-only bundle."
         )
     files = subprocess.check_output(["dpkg-query", "-L", package], text=True).splitlines()
@@ -89,7 +89,7 @@ def metadata(wayland=False):
     for package in data["packages"]:
         path = Path(package["manifest_path"]).resolve()
         if package["id"] in system or package["name"].startswith("hextk-"):
-            if not path.is_relative_to(VENDOR):
+            if path != SDK_MANIFEST and not path.is_relative_to(VENDOR):
                 raise SystemExit(f"Expected system toolkit dependency: {path}")
         elif local.get(package["name"]) != path and package["source"] != "registry+https://github.com/rust-lang/crates.io-index":
             raise SystemExit(f"Unexpected application dependency: {path}")
@@ -98,16 +98,18 @@ def metadata(wayland=False):
 
 def sdk_inputs():
     root = SDK_MANIFEST.parent
-    # Some Debian packages ship an empty Cargo file list and preserve mtimes.
-    # Include file names and content even when the version stays the same.
+    # A package can replace a prebuilt library without changing the crate
+    # version. Include the actual link inputs, even if mtimes are preserved.
     source = hashlib.sha256()
-    for path in sorted((root / "src").rglob("*")):
-        if path.is_file():
-            source.update(path.relative_to(root).as_posix().encode() + b"\0")
-            source.update(hashlib.sha256(path.read_bytes()).digest())
+    paths = [root / name for name in ("libhex_toolkit.rlib", "build.rs", "lib.rs", "rustc.txt")]
+    paths.extend(sorted((root / "deps").iterdir()))
+    for path in paths:
+        source.update(path.relative_to(root).as_posix().encode() + b"\0")
+        with path.open("rb") as stream:
+            source.update(hashlib.file_digest(stream, "sha256").digest())
     return {"manifest": hashlib.sha256(SDK_MANIFEST.read_bytes()).hexdigest(),
             "source": source.hexdigest(),
-            "checksums": hashlib.sha256((root / ".cargo-checksum.json").read_bytes()).hexdigest()}
+            "checksums": hashlib.sha256(SDK_CHECKSUM.read_bytes()).hexdigest()}
 
 
 def prepare_sdk_cache(data):
@@ -118,7 +120,7 @@ def prepare_sdk_cache(data):
     except (OSError, ValueError):
         previous = None
     if previous != inputs:
-        print("Installed SDK source changed; invalidating its Cargo artifacts.", flush=True)
+        print("Installed SDK changed. Refreshing the Cargo adapter.", flush=True)
         subprocess.run(["cargo", "clean", "-p", "hex-toolkit"], cwd=APPLICATION, check=True)
         marker.parent.mkdir(parents=True, exist_ok=True)
         temporary = marker.with_suffix(".tmp")
@@ -174,7 +176,7 @@ def main():
         command.append("--workspace")
     if args.release:
         command.append("--release")
-    print("Building against the installed HexTk SDK. After an SDK update, the first build can take several minutes; later launches reuse it.", flush=True)
+    print("Linking the prebuilt system HexTk library.", flush=True)
     project = WAYLAND if args.wayland else APPLICATION
     prepare_wayland_cache(data, addon)
     subprocess.run(command, cwd=project, check=True)
@@ -193,8 +195,8 @@ def main():
         else:
             names = BINARIES
         receipt = {"version": 3, "sdk_source_sha256": inputs["source"], "sdk_manifest": str(SDK_MANIFEST),
-                   "sdk_checksum_manifest": str(SDK_MANIFEST.parent / ".cargo-checksum.json"),
-                   "sdk_checksum_manifest_sha256": hashlib.sha256((SDK_MANIFEST.parent / ".cargo-checksum.json").read_bytes()).hexdigest(),
+                   "sdk_checksum_manifest": str(SDK_CHECKSUM),
+                   "sdk_checksum_manifest_sha256": inputs["checksums"],
                    "sdk_manifest_sha256": hashlib.sha256(SDK_MANIFEST.read_bytes()).hexdigest(),
                    "cargo_lock_sha256": hashlib.sha256((Path(data["workspace_root"]) / "Cargo.lock").read_bytes()).hexdigest(),
                    "binaries": {name: hashlib.sha256((directory / name).read_bytes()).hexdigest() for name in names}}

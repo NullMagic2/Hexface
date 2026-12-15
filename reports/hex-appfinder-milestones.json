@@ -131,163 +131,163 @@
     },
     "apps/xfce_session/launcher.rs": {
       "path": "apps/xfce_session/launcher.rs",
-      "sha256": "b7282056b093dd26175371520ac6af055e263c7dc8bff87d27a5210afdd3e07d",
+      "sha256": "2478035e1f7ee76f9b7e4dcdf1cbe04504706cde09125401d5b427cbc4891374",
       "anchors": [
         {
           "text": "pub(super) fn applications(self: &Rc<Self>, collapsed: bool) -> Result<()> {",
-          "line": 63
+          "line": 62
         },
         {
           "text": "self.start_catalog()?;",
-          "line": 130
+          "line": 129
         },
         {
           "text": "let visible = model.results(&self.selected.borrow(), &query);",
-          "line": 633
+          "line": 632
         },
         {
           "text": "fn filter(&self) {",
-          "line": 374
+          "line": 373
         },
         {
           "text": "let query = self.query.get_text()?;",
-          "line": 630
+          "line": 629
         },
         {
           "text": "let key = id.clone();",
-          "line": 668
+          "line": 667
         },
         {
           "text": "query.editable().connect_text_changed(move |_| {",
-          "line": 290
+          "line": 289
         },
         {
           "text": "self.list.remove(row.slot)?;",
-          "line": 646
+          "line": 645
         },
         {
           "text": "let query = Entry::new(\"\")?;",
-          "line": 124
+          "line": 123
         },
         {
           "text": "let compact = Compact::new(",
-          "line": 216
+          "line": 215
         },
         {
           "text": "let button = self.result_button(",
-          "line": 679
+          "line": 678
         },
         {
           "text": "let viewport = hex_toolkit::ScrolledWindow::new()?;",
-          "line": 151
+          "line": 150
         },
         {
           "text": "self.dispatch_submit(app, model)?;",
-          "line": 586
-        },
-        {
-          "text": "self.dispatch_submit(app, model)?;",
-          "line": 586
-        },
-        {
-          "text": "query.connect_activate(move |_| {",
-          "line": 302
-        },
-        {
-          "text": "launch.connect_clicked(move |_| {",
-          "line": 308
-        },
-        {
-          "text": "self.dispatch_submit(app, model)?;",
-          "line": 586
-        },
-        {
-          "text": "self.dispatch_submit(app, model)?;",
-          "line": 586
-        },
-        {
-          "text": "startup: RefCell::new(startup_id.to_owned()),",
-          "line": 250
-        },
-        {
-          "text": "self.dialog_with_options(&window::title(expanded),",
-          "line": 208
-        },
-        {
-          "text": "pub(super) fn finder_window(",
-          "line": 111
-        },
-        {
-          "text": "pub(super) fn start_catalog(&self) -> Result<()> {",
-          "line": 80
-        },
-        {
-          "text": "pub(super) fn poll_finders(self: &Rc<Self>) -> Result<()> {",
-          "line": 86
-        },
-        {
-          "text": "let end = (start + 32).min(matches.len());",
-          "line": 666
-        },
-        {
-          "text": "self.finish_activation(app, model);",
-          "line": 706
-        },
-        {
-          "text": "self.list.reorder_child(row.slot, index as i32 + 1)?;",
-          "line": 676
-        },
-        {
-          "text": "fn categories(self: &Rc<Self>, app: &Rc<App>, model: &Catalog) -> Result<()> {",
-          "line": 453
-        },
-        {
-          "text": "model.restore((!current.is_empty()).then_some(current.as_str()));",
-          "line": 456
-        },
-        {
-          "text": "self.finish_activation(app, model);",
-          "line": 706
-        },
-        {
-          "text": "self.finish_activation(app, model);",
-          "line": 706
-        },
-        {
-          "text": "self.finish_activation(app, model);",
-          "line": 706
-        },
-        {
-          "text": "fn select(&self, app: &App, model: &Catalog, id: Option<String>) -> Result<()> {",
-          "line": 381
-        },
-        {
-          "text": "query.connect_icon_button(move |e| {",
-          "line": 282
-        },
-        {
-          "text": "self.compact.update(app, model)?;",
           "line": 585
         },
         {
+          "text": "self.dispatch_submit(app, model)?;",
+          "line": 585
+        },
+        {
+          "text": "query.connect_activate(move |_| {",
+          "line": 301
+        },
+        {
+          "text": "launch.connect_clicked(move |_| {",
+          "line": 307
+        },
+        {
+          "text": "self.dispatch_submit(app, model)?;",
+          "line": 585
+        },
+        {
+          "text": "self.dispatch_submit(app, model)?;",
+          "line": 585
+        },
+        {
+          "text": "startup: RefCell::new(startup_id.to_owned()),",
+          "line": 249
+        },
+        {
+          "text": "self.dialog_with_options(&window::title(expanded),",
+          "line": 207
+        },
+        {
+          "text": "pub(super) fn finder_window(",
+          "line": 110
+        },
+        {
+          "text": "pub(super) fn start_catalog(&self) -> Result<()> {",
+          "line": 79
+        },
+        {
+          "text": "pub(super) fn poll_finders(self: &Rc<Self>) -> Result<()> {",
+          "line": 85
+        },
+        {
+          "text": "let end = (start + 32).min(matches.len());",
+          "line": 665
+        },
+        {
+          "text": "self.finish_activation(app, model);",
+          "line": 705
+        },
+        {
+          "text": "self.list.reorder_child(row.slot, index as i32 + 1)?;",
+          "line": 675
+        },
+        {
+          "text": "fn categories(self: &Rc<Self>, app: &Rc<App>, model: &Catalog) -> Result<()> {",
+          "line": 452
+        },
+        {
+          "text": "model.restore((!current.is_empty()).then_some(current.as_str()));",
+          "line": 455
+        },
+        {
+          "text": "self.finish_activation(app, model);",
+          "line": 705
+        },
+        {
+          "text": "self.finish_activation(app, model);",
+          "line": 705
+        },
+        {
+          "text": "self.finish_activation(app, model);",
+          "line": 705
+        },
+        {
+          "text": "fn select(&self, app: &App, model: &Catalog, id: Option<String>) -> Result<()> {",
+          "line": 380
+        },
+        {
+          "text": "query.connect_icon_button(move |e| {",
+          "line": 281
+        },
+        {
+          "text": "self.compact.update(app, model)?;",
+          "line": 584
+        },
+        {
           "text": "self.restore_focus.replace(Some(id.clone()));",
-          "line": 615
+          "line": 614
         },
         {
           "text": "prefs.widget().set_name(Some(\"finder-preferences\"))?;",
-          "line": 164
+          "line": 163
         },
         {
           "text": "fn describe(w: &WidgetState, role: Role, name: &str, help: &str) -> Result<()> {",
-          "line": 38
+          "line": 37
         },
         {
           "text": "fn selected(w: &WidgetState, on: bool) -> Result<()> {",
-          "line": 45
+          "line": 44
         },
         {
           "text": "let _ = theme.rescan_if_needed();",
-          "line": 549
+          "line": 548
         }
       ]
     },
@@ -1676,91 +1676,91 @@
     },
     "hex-appfinder/launch.rs": {
       "path": "hex-appfinder/launch.rs",
-      "sha256": "8c2b5552113ed4ba1f3b4fc565420e74d7f4e940908293b5e33c3db7defb39ba",
+      "sha256": "8ef94d95a0bb3349fbc2a25319622996d6e234c83829d7fff0260303ed1a16da",
       "anchors": [
         {
           "text": "enum Target<'a> {",
-          "line": 21
+          "line": 20
         },
         {
           "text": "pub(super) fn dispatch_submit(&self, app: &Rc<App>, model: &Catalog) -> Result<()> {",
-          "line": 57
+          "line": 56
         },
         {
           "text": "pub(super) fn finish_activation(&self, app: &Rc<App>, model: &Arc<Catalog>) {",
-          "line": 125
+          "line": 124
         },
         {
           "text": "fn desktop(",
-          "line": 292
+          "line": 291
         },
         {
           "text": "wire.begin(&id, name, &cmd.get_program().to_string_lossy())?;",
-          "line": 350
+          "line": 349
         },
         {
           "text": "cmd.env(\"__NV_PRIME_RENDER_OFFLOAD\", \"1\")",
-          "line": 329
+          "line": 328
         },
         {
           "text": "pub(super) fn queue_launch(",
-          "line": 86
+          "line": 85
         },
         {
           "text": "pub(in crate::session_host) fn run_command(",
-          "line": 265
+          "line": 264
         },
         {
           "text": "cmd.envs(assignments).args(&args[n + 1..]);",
-          "line": 285
+          "line": 284
         },
         {
           "text": "fn failed(&self, app: &Rc<App>, message: &str) {",
-          "line": 229
+          "line": 228
         },
         {
           "text": "pub(super) fn clear_error(&self) {",
-          "line": 246
+          "line": 245
         },
         {
           "text": "if dismiss {",
-          "line": 224
+          "line": 223
         },
         {
           "text": "pub(in crate::session_host) fn renew_finder(&self, window: &Window, id: &str) -> Result<()> {",
-          "line": 28
+          "line": 27
         },
         {
           "text": "fn spawn(cmd: &mut Command, display: &str, startup: &str, notify: Option<&str>) -> Result<()> {",
-          "line": 336
+          "line": 335
         },
         {
           "text": ".wait_future(app.display.sync(), NATIVE_TIMEOUT)??;",
-          "line": 192
+          "line": 191
         },
         {
           "text": "Target::Desktop(entry, _) => storage::record(&entry.id, search::now()),",
-          "line": 217
+          "line": 216
         },
         {
           "text": "Target::Typed(text) => storage::save_command(text, save_history),",
-          "line": 218
+          "line": 217
         },
         {
           "text": ".resolve_for_launch(text, &mut save_history)",
-          "line": 175
+          "line": 174
         },
         {
           "text": "run_command(expanded.as_deref().unwrap_or(text), &|key| match key {",
-          "line": 201
+          "line": 200
         },
         {
           "text": "save_history &= save;",
-          "line": 179
+          "line": 178
         },
         {
           "text": "let _ = describe(&self.preview.widget(), Role(2), \"Launch failed\", message);",
-          "line": 231
+          "line": 230
         }
       ]
     },
@@ -1928,39 +1928,39 @@
     },
     "hex-appfinder/preferences.rs": {
       "path": "hex-appfinder/preferences.rs",
-      "sha256": "144eaff780d7fe483c3923c391ccae1e32475f387a6502150f85099576544de0",
+      "sha256": "99d43e37527f9555ba510074c29c5d83ed5adef8e59c7cb6b2ef76af06471bff",
       "anchors": [
         {
           "text": "fn populate(&self) -> Result<()> {",
-          "line": 387
+          "line": 386
         },
         {
           "text": "fn clicked(&self, key: &'static str) -> Result<()> {",
-          "line": 419
+          "line": 418
         },
         {
           "text": "fn poll(&self) -> Result<()> {",
-          "line": 298
+          "line": 297
         },
         {
           "text": "fn sync(&self, reload: bool) -> Result<()> {",
-          "line": 307
+          "line": 306
         },
         {
           "text": "pub(super) fn open_preferences(&self, app: &Rc<App>) -> Result<()> {",
-          "line": 42
+          "line": 41
         },
         {
           "text": "pub(super) fn poll_preferences(&self, app: &App) -> Result<()> {",
-          "line": 54
+          "line": 53
         },
         {
           "text": "fn page(&self, key: &str) -> Result<()> {",
-          "line": 289
+          "line": 288
         },
         {
           "text": "widget.connect_specific_event(Event::KeyPress, move |e| {",
-          "line": 261
+          "line": 260
         }
       ]
     },

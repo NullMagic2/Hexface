@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 
 from test_bundle import smoke_test
-from build_hexface import (APPLICATION, BINARIES as BASE, SDK_MANIFEST, metadata, ROOT,
+from build_hexface import (APPLICATION, BINARIES as BASE, SDK_MANIFEST, SDK_CHECKSUM, metadata, ROOT,
                            WAYLAND, wayland_inputs, prepare_wayland_cache,
                            prepare_sdk_cache, sdk_inputs)
 
@@ -71,7 +71,7 @@ def publish(root, build, locks, inputs):
         if inputs != sdk_inputs():
             raise RuntimeError("SDK changed during build")
         receipt = dict(version=4, sdk_source_sha256=inputs['source'], sdk_manifest=str(SDK_MANIFEST),
-                       sdk_checksum_manifest=str(SDK_MANIFEST.parent / ".cargo-checksum.json"),
+                       sdk_checksum_manifest=str(SDK_CHECKSUM),
                        sdk_checksum_manifest_sha256=inputs["checksums"],
                        sdk_manifest_sha256=inputs["manifest"], **locks,
                        binaries=hashes)

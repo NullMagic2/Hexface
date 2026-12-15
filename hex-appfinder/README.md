@@ -13,7 +13,7 @@ The managed aliases `xfce4-appfinder` and `xfrun4` start the full finder and com
 
 On X11, both panel entries and the finder shortcuts use the same service. The managed installation adds an Application Finder desktop entry and a hidden Run entry. The commands share the session executable. Upgrading preserves user settings and refuses foreign replacements.
 
-On Wayland, use **libhextk-dev 0.5.0-1+hexface6** or later. A Wayland session selects native windows, including when XWayland is also available. Pass `--display "$DISPLAY"` to select X11 explicitly. A different display opens independently.
+On Wayland, use the prebuilt **libhextk-dev 0.6.0-4** with **libhextk-wayland-dev 0.6.0-1**. A Wayland session selects native windows, including when XWayland is also available. Pass `--display "$DISPLAY"` to select X11 explicitly. A different display opens independently.
 
 The native Wayland window supports search, Run, keyboard selection, a completion popup, desktop file drag offers and launching. F2 sends the selected URI to the editor. Activation tokens depend on compositor support. Use `--status-file PATH` to inspect protocol support, focus, scale and color handling. Keep this diagnostic file private because it includes the search text.
 

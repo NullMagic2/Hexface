@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "review_date": "2026-12-14",
-  "hextk_version": "0.5.1-3",
+  "review_date": "2026-12-15",
+  "hextk_version": "0.6.0-4",
   "hextk_git_head": "Unavailable for this Debian build",
   "desktop_name": "Hexface",
-  "scope": "Compatibility with the installed streamlined toolkit. These goals preserve the behavior recorded in the original component matrices.",
+  "scope": "Hexface uses native widgets from the prebuilt system toolkit. These goals track compatibility across desktop components.",
   "baseline": [
     {
       "id": "xfconf",
@@ -125,11 +125,11 @@
     },
     ".cargo/config.toml": {
       "path": ".cargo/config.toml",
-      "sha256": "6f32bc01abea3bcdefda2182d16d57362f56d42ca95e8af590a4ffd35525be2e",
+      "sha256": "386db85030d8f3de7bf6ad8fd35c5b6a5c60a03314e091a3113ddb78caa89dc6",
       "anchors": [
         {
           "text": "hex-toolkit =",
-          "line": 11
+          "line": 2
         }
       ]
     },
@@ -156,17 +156,17 @@
     },
     "Cargo.lock": {
       "path": "Cargo.lock",
-      "sha256": "4df1ba59b3f0407dafb36d496b0447dbcb9f85b014888823aefb0e92ba850d35",
+      "sha256": "24cfab25748d060d1e01697c35aaf92a9882a124f4601102ed5d1c4f81c34e63",
       "anchors": [
         {
           "text": "name = \"serde_json\"",
-          "line": 823
+          "line": 772
         }
       ]
     },
     "tools/build_hexface.py": {
       "path": "tools/build_hexface.py",
-      "sha256": "95e126323ab2018828e8a033c121b1ab70626bef363141392cce26cbbab380b8",
+      "sha256": "97571fb3956ac7037b4753fe1dd1c12075a012b430ce38c7908006068bfad344",
       "anchors": [
         {
           "text": "def sdk_inputs()",
@@ -174,11 +174,11 @@
         },
         {
           "text": "CORE_BINARIES =",
-          "line": 20
+          "line": 21
         },
         {
           "text": "def wayland_inputs(",
-          "line": 24
+          "line": 25
         },
         {
           "text": "def metadata(wayland=False)",
@@ -638,53 +638,23 @@
       "relative_path": "sway/server.c",
       "url": "https://archive.ubuntu.com/ubuntu/pool/universe/s/sway/sway_1.11.orig.tar.gz"
     },
-    "hexface-core/src/ui/layout.rs": {
-      "path": "hexface-core/src/ui/layout.rs",
-      "sha256": "8fd888152ab1f31cec3f28cb7cad6dbc4a162df4df225cf0e1137b048a2776d5",
-      "anchors": [
-        {
-          "text": "fn tracks(",
-          "line": 100
-        },
-        {
-          "text": "pub fn wrap_columns(",
-          "line": 388
-        },
-        {
-          "text": "fn narrow_rtl_hidden_and_moved(",
-          "line": 459
-        },
-        {
-          "text": "fn tracks(",
-          "line": 100
-        },
-        {
-          "text": "pub fn wrap_columns(",
-          "line": 388
-        },
-        {
-          "text": "fn narrow_rtl_hidden_and_moved(",
-          "line": 459
-        }
-      ]
-    },
     "hexface-core/src/ui/actions.rs": {
       "path": "hexface-core/src/ui/actions.rs",
-      "sha256": "982ab1fbb3e33bdd9b80f5af150f7aa6fefe9f9dc7b3bf7d6b1c953ed743cc43",
+      "sha256": "2082c27a7afdf7977a9f5af250b7b2fe28b358987b90f9575bbdf91e75ac980e",
       "anchors": [
         {
           "text": "pub fn tool_button(",
-          "line": 193
+          "line": 192
         },
         {
           "text": "pub fn handle_tab(",
-          "line": 218
+          "line": 214
         }
       ]
     },
     "hexface-core/tests/ui.rs": {
       "path": "hexface-core/tests/ui.rs",
-      "sha256": "1bff5ac7488fe90038557b93312523bca3879e8fd9996d56fe9d11ee8a3ee5d3",
+      "sha256": "5c3913e71e535e4a4c29c488a1b8de846b740b2b8edc6e5eac1be51d84e38cf8",
       "anchors": [
         {
           "text": "fn menu_and_toolbar(",
@@ -704,51 +674,55 @@
         },
         {
           "text": "fn live_controls(",
-          "line": 455
+          "line": 461
+        },
+        {
+          "text": "fn native_desktop_widgets(",
+          "line": 588
         }
       ]
     },
     "hexface-core/src/ui/about.rs": {
       "path": "hexface-core/src/ui/about.rs",
-      "sha256": "32467477d03a79b42fa468df7ef2555fdaa3256a760a66722eafeffcf282e199",
+      "sha256": "2a0313e97831ee23b9f578330778c30a14eaa6c7a5889d8f875b21fbec69ff68",
       "anchors": [
         {
           "text": "pub fn view(",
-          "line": 189
+          "line": 188
         }
       ]
     },
     "hexface-core/src/ui/dialogs.rs": {
       "path": "hexface-core/src/ui/dialogs.rs",
-      "sha256": "426e9616374eefcabbce0f3cb4d37d53b450fa740bfde09050a50cf0114c4530",
+      "sha256": "88ef6bb92a56ff4517e94ebeb5358ff9599171a3bfe88caa0c053c0cc321a328",
       "anchors": [
         {
           "text": "pub fn confirm(",
-          "line": 60
+          "line": 59
         }
       ]
     },
     "hexface-core/src/ui/placement.rs": {
       "path": "hexface-core/src/ui/placement.rs",
-      "sha256": "1eebb304c32b431e4ab0fd2b2acf898f35be2f49314f9412cd6ad9de8d2c4171",
+      "sha256": "22e58f943d1792b7d3bbe6749a958c024b440b9081cce28f8c392cf2b8b1ea4a",
       "anchors": [
         {
           "text": "pub fn follow(",
-          "line": 436
+          "line": 435
         }
       ]
     },
     "hexface-core/src/ui/accessibility.rs": {
       "path": "hexface-core/src/ui/accessibility.rs",
-      "sha256": "395672c6299958b2ad77bad2905274f33135f3404cce87e41cb67eaed4b2125c",
+      "sha256": "f738fba6f013d2d3e41bd236ae4f33f9a21f4f796314734fc97686b0d2daf8d2",
       "anchors": [
         {
           "text": "pub fn snapshot(",
-          "line": 192
+          "line": 85
         },
         {
           "text": "pub fn install(",
-          "line": 322
+          "line": 214
         }
       ]
     },
@@ -972,15 +946,23 @@
     },
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "6ae3afc28bf7c8c5f2d78917d3c116522a00f7836e86754a90cce057b9d51719",
+      "sha256": "41187f382a23098dab48e604f9f98ca9035bd6100ff97c216ef5827dc609f916",
       "anchors": [
         {
           "text": "hexface_display::placement::complete_rows(",
-          "line": 939
+          "line": 938
         },
         {
           "text": "let last_release",
-          "line": 589
+          "line": 588
+        },
+        {
+          "text": "let panel_grid = Grid::new();",
+          "line": 472
+        },
+        {
+          "text": "let files = FlowBox::new();",
+          "line": 549
         }
       ]
     },
@@ -1020,7 +1002,7 @@
     },
     "hexface-wayland/Cargo.toml": {
       "path": "hexface-wayland/Cargo.toml",
-      "sha256": "6daa18cfff7676c374370c253f720d27e889ce9fa2309a6437ca1c391076ec6d",
+      "sha256": "2dc559edbdcf4d2df69b4d2db98cc9c1ea7ed8f964f42f3e26050df98338fbbe",
       "anchors": [
         {
           "text": "hextk-wayland = { path",
@@ -1030,15 +1012,15 @@
     },
     "tests/test_hexface_sdk_cache.py": {
       "path": "tests/test_hexface_sdk_cache.py",
-      "sha256": "ccaef8e49766c6cd3a5e5a90f6120a844ccb8247280973661a92d9c3737f55b6",
+      "sha256": "abe7facb7683b4837b151660583d530a2b5450f2950f042c74a8a76441541d38",
       "anchors": [
         {
           "text": "def test_isolated_system_wayland_resolution(",
-          "line": 75
+          "line": 80
         },
         {
           "text": "def test_addon_is_required_only_on_request(",
-          "line": 67
+          "line": 72
         }
       ]
     },
@@ -1106,7 +1088,7 @@
     },
     "hexface-thunar/ui/x11.rs": {
       "path": "hexface-thunar/ui/x11.rs",
-      "sha256": "7ee1c9d94677df7db9784283fab3a3fbe78e3f3e824a04d225fcaa018aa3ec7a",
+      "sha256": "8e96d62b6b9e396bc1e00c79bbc8cbd1029db5ee4d1b0435aa5d97e1a10c47d0",
       "anchors": [
         {
           "text": "fn open(app:",
@@ -1116,17 +1098,17 @@
     },
     "apps/hexface/src/lib.rs": {
       "path": "apps/hexface/src/lib.rs",
-      "sha256": "34a8d0facf9cdd1867b23d665b656e61486d789eceede79596ce5d02daf255b1",
+      "sha256": "309ecde094ec5abfcf2fe1d5f45ea530a07a448a95fd47d07e8a99962e61f5f0",
       "anchors": [
         {
           "text": "pub fn configure_presentation",
-          "line": 128
+          "line": 122
         }
       ]
     },
     "tools/check_hexface_shortcuts.py": {
       "path": "tools/check_hexface_shortcuts.py",
-      "sha256": "8d37858c0bfdeabfa3283816ca5aba14d4c6ec18b16bbcc2a77c80bc9870e5ff",
+      "sha256": "17838bbdf38c65f6979658f3606574dc8b0cb0873e80af6e24b95cdfa3f19a5e",
       "anchors": [
         {
           "text": "def probe(",
@@ -1190,16 +1172,6 @@
         }
       ]
     },
-    "hexface-core/src/ui/controls.rs": {
-      "path": "hexface-core/src/ui/controls.rs",
-      "sha256": "49266ebf31dd0e69ed75e1d6ff6d6430fdbc06a01b06e34e5a44432bc91cfe9e",
-      "anchors": [
-        {
-          "text": "pub struct SpinButton",
-          "line": 73
-        }
-      ]
-    },
     "hex-appfinder/completion.rs": {
       "path": "hex-appfinder/completion.rs",
       "sha256": "4b5e0b3dab383aed2d57ef91ba0720553a2c281d6f1d5d938ec23e411a92b5de",
@@ -1242,7 +1214,7 @@
     },
     "tools/build_bundle.py": {
       "path": "tools/build_bundle.py",
-      "sha256": "465df869a0a6a6946a962e3272967e1448c826a94ef8f3ff69b3c6892eb60aea",
+      "sha256": "1a549f18ed50783117c7c106924a1ba1e58465861b20284814cc93df05888796",
       "anchors": [
         {
           "text": "def publish(",
@@ -1276,11 +1248,11 @@
     },
     "tools/test_bundle.py": {
       "path": "tools/test_bundle.py",
-      "sha256": "b97de281f57845d683c7732d05f568d136a30cea4e1b1ccf3e29624f28e54d8d",
+      "sha256": "6252ef5184d544a7e0ba51c1887638b56bce8eda4187f6d26aa1adc73151aa69",
       "anchors": [
         {
           "text": "def smoke_test",
-          "line": 12
+          "line": 13
         }
       ]
     },
@@ -1402,11 +1374,21 @@
     },
     "tools/check_hexface_start_menu.py": {
       "path": "tools/check_hexface_start_menu.py",
-      "sha256": "c93d234ec11067255a9cbb4578f33c58730e9aa908c771df86df823bfac88fa5",
+      "sha256": "f164f2fc423bad786b5ee279ff6462c4333e5af10b38fdf0e8da56fce4cf6655",
       "anchors": [
         {
           "text": "def probe(",
-          "line": 14
+          "line": 16
+        }
+      ]
+    },
+    "apps/xfce_session/plugins.rs": {
+      "path": "apps/xfce_session/plugins.rs",
+      "sha256": "847bceaeea1daf12869f54cf07709984f0cb604204ac2492edc7ef2644345148",
+      "anchors": [
+        {
+          "text": "let calendar = hex_toolkit::Calendar::new()?;",
+          "line": 962
         }
       ]
     }
@@ -1419,7 +1401,7 @@
       "status": "existing",
       "priority": "P0",
       "contract_kind": "hextk-extension",
-      "comment": "Resolve HexTk and its dependency tree under /usr/share/hextk. Reject replacement toolkit paths.",
+      "comment": "Cargo links the system HexTk binary. Build checks verify the adapter path and fingerprint the installed libraries.",
       "source_refs": [
         {
           "file": "reference/upstream/xfconf-4.20.0/xfconfd/main.c",
@@ -1435,9 +1417,9 @@
       "test_refs": [],
       "depends_on": [],
       "trigger": "A developer builds Hexface",
-      "expected": "Every toolkit crate resolves to the installed source tree.",
+      "expected": "Both workspaces link the installed prebuilt HexTk package.",
       "edge_cases": "A second local copy has the same version.",
-      "rust_plan": "Verify Cargo metadata for HexTk and walk all of its dependency edges.",
+      "rust_plan": "Read the native compiler contract and hash the installed Rust library, adapter and dependencies.",
       "acceptance": "Try a local toolkit override and verify that the build rejects it before compilation.",
       "verification": "scoped-passed",
       "validation": {
@@ -1491,7 +1473,7 @@
       "status": "existing",
       "priority": "P0",
       "contract_kind": "hextk-extension",
-      "comment": "Hash the installed sources and separate core receipts from desktop receipts, even with an empty Cargo file list.",
+      "comment": "Hash the installed library, its dependencies and the Cargo adapter. Keep separate core and desktop receipts.",
       "source_refs": [
         {
           "file": "reference/upstream/xfconf-4.20.0/xfconfd/main.c",
@@ -1510,9 +1492,9 @@
         "MG02"
       ],
       "trigger": "An SDK update keeps its version",
-      "expected": "A source change invalidates stale binaries.",
+      "expected": "Replacing a system library invalidates stale binaries.",
       "edge_cases": "The package has an empty checksum list or unchanged timestamps.",
-      "rust_plan": "Hash source paths and contents. Record independent receipts for both build targets.",
+      "rust_plan": "Hash the binary inputs and compiler metadata. Record independent receipts for both build targets.",
       "acceptance": "Change a fixture source without changing its version. Check cache invalidation and receipt separation.",
       "verification": "scoped-passed",
       "validation": {
@@ -1638,7 +1620,7 @@
       "status": "existing",
       "priority": "P0",
       "contract_kind": "hextk-extension",
-      "comment": "Grid, fixed and wrapping layouts use native overlays. Toolbar buttons follow action labels and sensitivity.",
+      "comment": "HexTk provides Grid, Fixed, FlowBox and toolbar items. Actions update labels and sensitivity.",
       "source_refs": [
         {
           "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-gtk-extensions.c",
@@ -1647,12 +1629,12 @@
       ],
       "rust_refs": [
         {
-          "file": "hexface-core/src/ui/layout.rs",
-          "anchor": 3
+          "file": "apps/xfce_session/shell.rs",
+          "anchor": 2
         },
         {
-          "file": "hexface-core/src/ui/layout.rs",
-          "anchor": 4
+          "file": "apps/xfce_session/shell.rs",
+          "anchor": 3
         },
         {
           "file": "hexface-core/src/ui/actions.rs",
@@ -1661,7 +1643,7 @@
       ],
       "test_refs": [
         {
-          "file": "hexface-core/src/ui/layout.rs",
+          "file": "hexface-core/tests/ui.rs",
           "anchor": 5
         },
         {
@@ -1675,7 +1657,7 @@
       "trigger": "A toolbar or panel is resized",
       "expected": "Controls stay reachable in logical order.",
       "edge_cases": "Narrow workareas, RTL and hidden children change packing.",
-      "rust_plan": "Hexface allocates visible tracks and spans, mirrors RTL cells, and delegates painting, input and focus to HexTk.",
+      "rust_plan": "Use native grid attachments, fixed coordinates and wrapping children. Create toolbar items from actions.",
       "acceptance": "Check packing, focus order, hit regions, sensitivity and mnemonic activation on a narrow window.",
       "verification": "scoped-passed",
       "validation": {
@@ -1691,7 +1673,7 @@
       "status": "existing",
       "priority": "P0",
       "contract_kind": "hextk-extension",
-      "comment": "About has localized, scrollable pages. Transient prompts share keyboard dismissal and explicit confirmation.",
+      "comment": "The native About dialog presents credits, license and system details. Prompts share keyboard dismissal.",
       "source_refs": [
         {
           "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4ui/xfce-gtk-extensions.c",
@@ -1732,7 +1714,7 @@
       "trigger": "A user opens application information",
       "expected": "Credits, licenses and system details remain readable.",
       "edge_cases": "Large text or missing system metadata must not hide dismissal controls.",
-      "rust_plan": "The dialog uses native page buttons, wrapped labels, a project link and a close response. Settings share the prompt and workarea helpers.",
+      "rust_plan": "Populate HexTk AboutDialog and use shared prompts for explicit confirmation.",
       "acceptance": "Check credits, links, keyboard dismissal, transient ownership and settings apply or cancel behavior.",
       "verification": "scoped-passed",
       "validation": {
@@ -1748,7 +1730,7 @@
       "status": "existing",
       "priority": "P0",
       "contract_kind": "hextk-extension",
-      "comment": "AT-SPI exposes named controls, focus, label relationships and actions. Shortcuts retain conflict detection.",
+      "comment": "AT-SPI exposes native control names, focus, relationships and actions. Shortcuts retain conflict detection.",
       "source_refs": [
         {
           "file": "reference/upstream/libxfce4ui-4.20.2/libxfce4kbd-private/xfce-shortcuts-provider.c",
@@ -1785,7 +1767,7 @@
       "trigger": "A user navigates without a mouse",
       "expected": "Assistive clients identify each focused control and its label.",
       "edge_cases": "Rebuilt controls must discard stale focus and relationships.",
-      "rust_plan": "Weak widget records drop stale relations. The AccessKit adapter forwards focus and activation to live, sensitive controls on the UI thread.",
+      "rust_plan": "Read HexTk accessibility objects. Use weak references and dispatch supported actions on the UI thread.",
       "acceptance": "Inspect the accessibility tree with a real client and navigate all controls without a mouse.",
       "verification": "scoped-passed",
       "validation": {
@@ -2406,7 +2388,7 @@
       "status": "existing",
       "priority": "P0",
       "contract_kind": "hextk-extension",
-      "comment": "Panel tasks, plugin recovery, alerts, App Finder, settings and power services use the installed SDK.",
+      "comment": "Panels use native calendars, spin buttons, menu buttons and drawing areas. Wayland uses its separate SDK.",
       "source_refs": [
         {
           "file": "reference/upstream/xfce4-panel-4.20.8/plugins/tasklist/tasklist-widget.c",
@@ -2431,7 +2413,7 @@
           "anchor": 0
         },
         {
-          "file": "hexface-core/src/ui/controls.rs",
+          "file": "apps/xfce_session/plugins.rs",
           "anchor": 0
         },
         {
@@ -2469,7 +2451,7 @@
       "trigger": "A user starts the desktop",
       "expected": "Interactive services start with the expected settings.",
       "edge_cases": "A failed optional plugin must not terminate the session.",
-      "rust_plan": "Hexface owns clock, menu and service policy. Native Wayland surfaces use the separate add-on. When the X11 queue fills, retry only refused requests within the original deadline.",
+      "rust_plan": "Use system controls for panel plugins and retain Hexface policies for clocks, menus and services.",
       "acceptance": "Check task grouping, plugin restarts, notification placement, settings persistence and power actions in isolation. Hover across open Start submenus in both directions. Escape and an outside click must still dismiss the menu.",
       "verification": "scoped-passed",
       "validation": {
@@ -2669,7 +2651,7 @@
     "testing_counts": false,
     "basis": "Completed work earns 100%, partial work 50% and planned work 0%.",
     "denominator": "All 24 migration goals count equally.",
-    "scope": "This score tracks compatibility with the streamlined system SDK independently of XFCE feature coverage."
+    "scope": "This score tracks compatibility with the system SDK independently of Xfce feature coverage."
   },
   "related_reports": [
     {
@@ -2687,7 +2669,7 @@
   ],
   "guidance": {
     "Current build": [
-      "Run ./build.sh for X11 or ./build.sh --wayland to include native Wayland. Install libhextk-dev 0.5.1 and add libhextk-wayland-dev 0.5.1-1 for the dual build.",
+      "Run ./build.sh for X11 or ./build.sh --wayland to include native Wayland. Install libhextk-dev 0.6.0-4 and add libhextk-wayland-dev 0.6.0-1 for the dual build.",
       "Use ./build.sh --check to verify target/bundle/current. Package maintainers can stage display-manager entries with python3 -B tools/stage_hexface_login.py NEW_DIRECTORY."
     ],
     "Package boundaries": [
@@ -2697,8 +2679,8 @@
       "A completed XFCE port can still need migration. Each row measures implementation on the current system SDK. Expand rows for acceptance checks and source locations."
     ],
     "Recorded checks": [
-      "Xvfb verified fractional scaling. Layout checks covered 3835×2021 and 1280×800. ICC fixtures checked single conversion and straight alpha.",
-      "Private Sway ran without X11. Checks covered mixed scales, reflected output pixels, clipboard, launch tokens and seat and output removal. Physical displays remain unverified.",
+      "HexTk 0.6.0 passed eight core UI tests and AT-SPI button activation. Xvfb checked menu and tooltip pixels at five scales on the CPU renderer.",
+      "The prebuilt desktop bundle passed all 20 command checks. Earlier private Sway checks covered mixed scales and clipboard. Physical displays remain unverified.",
       "Xvfb checked all three Verano wallpapers, four shortcuts and titlebar pointers across five scales. Xephyr kept taskbar icons visible from 980×720 to 3836×2038.",
       "Live panel changes covered 42, 76 and 56 pixels with Thunar open. Private Sway restored Documents and App Finder with SaveOnExit enabled.",
       "X11 demo runs still log occasional frame and stale-window warnings. The session and window manager both exited normally.",
@@ -2744,17 +2726,25 @@
       "bundle_commands": 20,
       "failed_upgrade": 1,
       "start_menu_scales": 3
+    },
+    "native_widgets": {
+      "date": "2026-12-15",
+      "core_ui": 8,
+      "menu_and_tooltip": 2,
+      "menu_scales": 3,
+      "atspi_activation": true,
+      "renderer": "Xvfb CPU"
     }
   },
   "system_build": {
-    "sdk_source_sha256": "a1cf6e058065b08ec0049bb2d0a8ea62045a4ac60acd4ab1d2bcc6457140244a",
-    "sdk_manifest": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.1/Cargo.toml",
-    "sdk_checksum_manifest": "/usr/share/hextk/rust-vendor/hex-toolkit-0.5.1/.cargo-checksum.json",
-    "sdk_checksum_manifest_sha256": "e694c412e0eeba6d96c23b18de240229eb2531947c18b5e661704129bd1ee1d9",
-    "sdk_manifest_sha256": "0faefc30aaf5d0def919f1595eb23c2dc302216f509be2079bd949fb279f93ef",
-    "cargo_lock_sha256": "4df1ba59b3f0407dafb36d496b0447dbcb9f85b014888823aefb0e92ba850d35",
+    "sdk_source_sha256": "030ddf45f90c5119176ce93734d397c0a9831df2b11f863e098e6ddf6689597d",
+    "sdk_manifest": "/usr/lib/x86_64-linux-gnu/hextk/Cargo.toml",
+    "sdk_checksum_manifest": "/usr/share/hextk/rust-vendor/hex-toolkit-0.6.0/.cargo-checksum.json",
+    "sdk_checksum_manifest_sha256": "e90dda8efffb16e104c506b6c37c668b168e7c7c618926a7f04b7f7a6f52192b",
+    "sdk_manifest_sha256": "121b2a70c7b81fd434f4f6431fb0a2a8a48771ca5948838ebb231a251f85f7c3",
+    "cargo_lock_sha256": "24cfab25748d060d1e01697c35aaf92a9882a124f4601102ed5d1c4f81c34e63",
     "package": "libhextk-dev",
-    "package_version": "0.5.1-3",
+    "package_version": "0.6.0-4",
     "artifacts": [
       "hex-appfinder",
       "hex-desktop",
@@ -2779,12 +2769,12 @@
     ],
     "desktop_bundle": true,
     "wayland": {
-      "manifest": "/usr/share/hextk/rust-vendor/hextk-wayland-0.5.1/Cargo.toml",
+      "manifest": "/usr/share/hextk/rust-vendor/hextk-wayland-0.6.0/Cargo.toml",
       "package": "libhextk-wayland-dev",
-      "source": "da33c735faca1e42944c3b1682880b571825502019fcd856c22d930393a0cd5e",
-      "version": "0.5.1-1",
-      "cargo_lock_sha256": "62b995c15b85fdf859a8bd6d83e129003c20edc8b67ce5d4a4dd5fb044a3b437"
+      "source": "46ffea43cc75f4f41f083caae17cf2b048026bd023d2e0d1bd22729bfaa95a23",
+      "version": "0.6.0-1",
+      "cargo_lock_sha256": "deead097882b170f9838432943cdb53b4d9865105784cda09d1273902fa541a2"
     },
-    "bundle_receipt_sha256": "e6981a9acfdbadde2130d5bb625ab9103f7dd1a5cf5dd26769bfcf00ddc68aae"
+    "bundle_receipt_sha256": "d0b5264e5a3cf71f10b67558e9aecb5022e6ca8ad7f2dc3b6774d498053b0811"
   }
 }

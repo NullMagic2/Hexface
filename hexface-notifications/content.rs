@@ -1,5 +1,4 @@
 //! Select the visible content before constructing titles, labels or accessible objects.
-use hexface_core::ui::accessibility::WidgetAccessibility as _;
 use super::*;
 use hex_toolkit::text_markup::{TextMarkup, TextMarkupOptions};
 use hex_toolkit::widget::WidgetState;

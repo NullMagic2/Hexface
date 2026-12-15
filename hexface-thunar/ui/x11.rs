@@ -467,7 +467,13 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
     view.outputs = (0..app.display.get_n_monitors())
         .filter_map(|i| app.display.get_monitor(i).map(|m| m.snapshot().plug_name))
         .collect();
-    window.set_child(Some(&OwnedWidget::new(fixed.clone())))?;
+    // X11 Configure rounds fractional logical extents up. Fixed measures the
+    // trailing edge of every child, so a full-width row or the status bar
+    // would otherwise turn that rounding into a larger window minimum.
+    // Overlay gives the scene the client area without measuring it back.
+    let viewport = crate::overlay::Overlay::new();
+    viewport.add_overlay(&OwnedWidget::new(fixed.clone()))?;
+    window.set_child(Some(&OwnedWidget::new(viewport)))?;
     let theme = app.runtime.window_environment().icon_theme();
     if theme.current_theme().is_some() {
         view.chrome.theme = theme;

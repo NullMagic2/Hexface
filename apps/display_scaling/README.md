@@ -24,7 +24,7 @@ The pin survives an owner crash so a standby cannot silently substitute another 
 Malformed preferences retain the last published state and are retried after repair.
 
 The companion controller shares Hexface's installed-SDK application package at `apps/hexface`.
-It builds offline against `libhextk-dev 0.5.0-1` in `/usr/share/hextk/rust-vendor`, using
+It builds offline against the prebuilt `libhextk-dev 0.6.0-4` in `/usr/lib/x86_64-linux-gnu/hextk`, using
 application-owned settings publication and installation guards over public SDK primitives.
 Build and install for the current user:
 

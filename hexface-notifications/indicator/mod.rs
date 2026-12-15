@@ -1,5 +1,4 @@
 //! Native panel instance. Weak callbacks cannot outlive their indicator.
-use hexface_core::ui::accessibility::WidgetAccessibility as _;
 use super::*;
 use client::{Client, Command, Event, Options, Page, State};
 use hex_toolkit::{

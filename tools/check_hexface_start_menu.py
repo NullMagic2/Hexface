@@ -59,7 +59,7 @@ def probe(bundle, scale):
         wait_for("panel startup", lambda s: len(s["menu"]) == 4, 30)
         # The menu model can be ready while the native dock is still at the
         # origin. Click only once it has settled at the scaled bottom edge.
-        height = 56 * scale // 100
+        height = 64 * scale // 100
         wait_for_window("Hexface Panel — screen", processes,
                         expected_bounds=(1600, height, 0, 1000 - height))
         pointer(40, 28, click=True)
@@ -68,17 +68,17 @@ def probe(bundle, scale):
         # alone can miss the bug because submenus have an opening delay.
         for row, name in [(0, "System"), (1, "Settings"), (2, "Office"),
                           (3, "Development"), (2, "Office"), (1, "Settings"), (0, "System")]:
-            pointer(50, 56 + 22 + row * 36)
+            pointer(50, 64 + 22 + row * 36)
             wait_for(name, lambda s: s["open"] and s["selected"] == name and
                      [i for i, m in enumerate(s["submenus"]) if m["open"]] == [3 - row])
-        pointer(50, 56 + 22 + 4 * 36)
+        pointer(50, 64 + 22 + 4 * 36)
         wait_for("leaving categories", lambda s: s["open"] and s["selected"] == "Log out…"
                  and not any(m["open"] for m in s["submenus"]))
         subprocess.run(["xdotool", "key", "Escape"], check=True)
         wait_for("Escape", lambda s: not s["open"])
         pointer(40, 28, click=True)
         wait_for("reopening Start", lambda s: s["open"])
-        pointer(50, 56 + 22 + 4 * 36)
+        pointer(50, 64 + 22 + 4 * 36)
         wait_for("pointer over reopened Start", lambda s: s["open"] and s["selected"] == "Log out…")
         # Wait out the 500 ms guard against releasing the opening click.
         time.sleep(.6)

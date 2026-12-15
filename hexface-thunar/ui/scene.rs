@@ -129,7 +129,9 @@ impl View {
             ));
         }
         strip(&mut out, [0, 0, w, 30], tabs);
-        let header = 38;
+        let header = if self.settings.compact { 38 } else { 46 };
+        let inset = 10.min(w.saturating_sub(128) / 12);
+        let usable = w - inset;
         let y = 30;
         if let Some(ed) = &self.editor {
             let label = match ed.kind {
@@ -176,12 +178,10 @@ impl View {
                 .iter()
                 .filter(|i| !config.hidden.contains(i))
                 .count() as u32;
-            let tool_width = (w.saturating_sub(128) / count.max(1)).min(if self.settings.compact {
-                32
-            } else {
-                38
-            });
-            let mut x = 0;
+            let button_width = if self.settings.compact { 32 } else { header };
+            let icon = if self.settings.compact { 22 } else { 28 };
+            let tool_width = (usable.saturating_sub(128) / count.max(1)).min(button_width);
+            let mut x = inset;
             let mut path_space = None;
             for &id in &config.order {
                 if config.hidden.contains(&id) {
@@ -228,14 +228,14 @@ impl View {
                 if b.cmd != Cmd::None && !(id == 6 && p.query.is_some()) {
                     b.tool = self
                         .chrome
-                        .icon(id, tool_width.saturating_sub(8).min(22), self.scale);
+                        .icon(id, tool_width.saturating_sub(8).min(icon), self.scale);
                 }
                 b.kind = native::Kind::Tools;
                 b.bounds = [x, y, tool_width, header];
                 out.push(b);
                 x += tool_width;
                 if id == 5 {
-                    let width = w.saturating_sub(count * tool_width);
+                    let width = usable.saturating_sub(count * tool_width);
                     path_space = Some((x, width));
                     x += width;
                 }

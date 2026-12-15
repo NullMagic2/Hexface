@@ -946,23 +946,23 @@
     },
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "030ac8a014cc73ed143f46cb20c03d722e626d9985b606a574a6270defcc6905",
+      "sha256": "6798efd54a9a3b7c78cad4f5db6f3a3552cc6adc1f0bbceb20f4d0b6144922cf",
       "anchors": [
         {
           "text": "hexface_display::placement::complete_rows(",
-          "line": 919
+          "line": 928
         },
         {
           "text": "let last_release",
-          "line": 563
+          "line": 568
         },
         {
           "text": "let panel_grid = Grid::new();",
-          "line": 447
+          "line": 448
         },
         {
           "text": "let files = FlowBox::new();",
-          "line": 524
+          "line": 525
         }
       ]
     },
@@ -1108,7 +1108,7 @@
     },
     "tools/check_hexface_shortcuts.py": {
       "path": "tools/check_hexface_shortcuts.py",
-      "sha256": "17838bbdf38c65f6979658f3606574dc8b0cb0873e80af6e24b95cdfa3f19a5e",
+      "sha256": "0436ea8c9c8eff882285363f0af8e40d70316fadfa7361ba512807fcee0e1cc1",
       "anchors": [
         {
           "text": "def probe(",
@@ -1374,7 +1374,7 @@
     },
     "tools/check_hexface_start_menu.py": {
       "path": "tools/check_hexface_start_menu.py",
-      "sha256": "f164f2fc423bad786b5ee279ff6462c4333e5af10b38fdf0e8da56fce4cf6655",
+      "sha256": "f6486a6c7c229f23b0764738c3d1a785688ebaf2e56a91969ad75738f60bea68",
       "anchors": [
         {
           "text": "def probe(",
@@ -2782,6 +2782,6 @@
       "source": "60fb13f3b63b3fdc347e3fed6147e6702c5350b1eaf827ad9f6d0077af957cc2",
       "version": "0.6.0-2"
     },
-    "bundle_receipt_sha256": "a77940b950930111f71c4edf28f1b16d0fc48c2d6b538d2ff01609fbeb5643ef"
+    "bundle_receipt_sha256": "ec604e1ee20d1f0d062f66940778ace7bc56e623191deae59103b8a364d5deca"
   }
 }

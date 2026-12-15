@@ -7,7 +7,7 @@
 use super::{
     Result,
     file_actions::{self, Operation, Target},
-    icon_grid::{Area, Grid, Metrics},
+    icon_grid::{Area, DESKTOP_EXTRA_LEFT, DESKTOP_ICON_EDGE, Grid, Metrics},
     selection::{Mode, Rect, Selection},
     wayland_scene::render_widget,
     wayland_transfer::NativeTransfers,
@@ -215,11 +215,11 @@ fn icon_cell(
     let icon = if let Some(pixels) = item.and_then(|i| i.custom.as_ref()) {
         let image = crate::Image::new_from_scaled_pixels(
             pixels.clone(),
-            crate::geometry::PixelDimensions::new(48, 48)?,
+            crate::geometry::PixelDimensions::new(DESKTOP_ICON_EDGE, DESKTOP_ICON_EDGE)?,
         )?;
         Some(super::wayland_scene::widget_pixels(
             &OwnedWidget::new(image),
-            [48, 48],
+            [DESKTOP_ICON_EDGE; 2],
             120,
             false,
         )?)
@@ -231,8 +231,8 @@ fn icon_cell(
                     .load(&ImageIconRequest {
                         icon: ImageIcon::Name(name.into()),
                         semantic_size: crate::icon_set::IconSize::MENU,
-                        width: 48,
-                        height: 48,
+                        width: DESKTOP_ICON_EDGE,
+                        height: DESKTOP_ICON_EDGE,
                         use_fallback: true,
                         force_size: true,
                         symbolic: None,
@@ -561,14 +561,15 @@ impl Interaction {
                 continue;
             };
             let ids = self.ids(client, surface);
+            let inset = DESKTOP_EXTRA_LEFT.min(ticket.geometry.logical[0] / 8);
             let grid = Grid::new(
                 Area {
-                    x: 0,
+                    x: inset as i32,
                     y: 0,
-                    width: ticket.geometry.logical[0],
+                    width: ticket.geometry.logical[0] - inset,
                     height: ticket.geometry.logical[1],
                 },
-                Metrics::source(48, 14)?,
+                Metrics::source(DESKTOP_ICON_EDGE, 14)?,
                 0,
             )?
             .ok_or("Empty native icon area")?;

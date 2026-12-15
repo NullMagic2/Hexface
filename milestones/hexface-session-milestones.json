@@ -568,23 +568,23 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "16128e21e7ae9616b127fc5ade7cc126efb40e59908866fab5a64d66f7a16cbf",
+      "sha256": "bc2714588f0c1df13c532d071f0f72cc9c56e232070151a25468ed94714b9e87",
       "anchors": [
         {
           "text": "app.session_application.connect_query_end(move |_| {",
-          "line": 650
-        },
-        {
-          "text": "hex_toolkit::wm_session::request_save(app.display.get_name())",
           "line": 653
         },
         {
+          "text": "hex_toolkit::wm_session::request_save(app.display.get_name())",
+          "line": 656
+        },
+        {
           "text": "--session-backend",
-          "line": 240
+          "line": 243
         },
         {
           "text": "HEXFACE_SESSION_MANAGED",
-          "line": 453
+          "line": 456
         }
       ]
     },
@@ -892,11 +892,11 @@
     },
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "030ac8a014cc73ed143f46cb20c03d722e626d9985b606a574a6270defcc6905",
+      "sha256": "6798efd54a9a3b7c78cad4f5db6f3a3552cc6adc1f0bbceb20f4d0b6144922cf",
       "anchors": [
         {
           "text": "pub(super) fn redraw_color(",
-          "line": 313
+          "line": 314
         }
       ]
     },

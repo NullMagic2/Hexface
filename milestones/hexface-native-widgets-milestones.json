@@ -1487,14 +1487,14 @@
     },
     "hex-desktop/wayland_interaction.rs": {
       "path": "hex-desktop/wayland_interaction.rs",
-      "sha256": "277c426d3891f3968d5ea992a300f14e854bad9ca8fbd6955754f4438bafe7c5",
+      "sha256": "c52df040d56d553bf539b3cfada373f41121f70775d7bf58a58cdc4d71005007",
       "anchors": [
         {
-          "line": 772,
+          "line": 773,
           "text": "fn context_rows("
         },
         {
-          "line": 1836,
+          "line": 1837,
           "text": "pub fn paint("
         },
         {
@@ -1506,11 +1506,11 @@
           "text": "let item = MenuItem::new_with_label"
         },
         {
-          "line": 1071,
+          "line": 1072,
           "text": "item.activate()?;"
         },
         {
-          "line": 1829,
+          "line": 1830,
           "text": "for seat in retired"
         },
         {
@@ -1526,15 +1526,15 @@
           "text": "grid.select_path(&path)?;"
         },
         {
-          "line": 596,
+          "line": 597,
           "text": "let placed = grid.place(&ids, &saved)?;"
         },
         {
           "text": "Shortcut::Settings",
-          "line": 1110
+          "line": 1111
         },
         {
-          "line": 1122,
+          "line": 1123,
           "text": "settings-dashboard-requested"
         }
       ]
@@ -2628,7 +2628,7 @@
     },
     "apps/xfce_session/navigation.rs": {
       "path": "apps/xfce_session/navigation.rs",
-      "sha256": "3f8a00b3fae31d03ac393a51dacfc7248cc2150d65df59ff8affd7452179682b",
+      "sha256": "0423b06ff385bf1d741c00e61a027b191b360f814c203ea52f8bdcb95c2832a7",
       "anchors": [
         {
           "line": 440,

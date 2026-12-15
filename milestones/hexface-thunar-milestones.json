@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "review_date": "2026-12-15",
-  "hextk_version": "0.6.0-4",
+  "hextk_version": "0.6.0-8",
   "hextk_git_head": "System package",
   "implementation_scoring": {
     "status_percent": {
@@ -14,11 +14,11 @@
     "weighting": "equal-per-contract",
     "testing_counts": false,
     "basis": "Full implementation earns 100%, partial implementation 50% and gaps 0%. Inventory, reuse and tests earn no credit.",
-    "denominator": "All 92 goals count equally, including filtered rows.",
-    "scope": "Each U07 goal is assessed against its stated behavior. A shared model alone does not complete a visible interaction."
+    "denominator": "All 116 goals count equally, including filtered rows.",
+    "scope": "Each goal measures its stated behavior. A working file operation alone does not complete the corresponding interface."
   },
   "desktop_name": "hexface-thunar",
-  "scope": "M01–M10 cover the first 60 file and device behaviors. M11–M18 track the Thunar 4.20.7 window, file views, interactions and integration on X11 and Wayland.",
+  "scope": "M01–M18 cover 92 file, media and window behaviors. M19–M26 add 24 goals for matching the interface and interaction defaults of Thunar 4.20.7.",
   "baseline": [
     {
       "id": "thunar",
@@ -329,6 +329,10 @@
         {
           "line": 144,
           "text": "thunar_list_model_set_sort_column_id (GtkTreeSortable *sortable,"
+        },
+        {
+          "line": 1016,
+          "text": "g_value_take_string (value, thunar_g_file_get_free_space_string (g_file, THUNAR_LIST_MODEL (model)->file_size_binary));"
         }
       ],
       "package": "thunar",
@@ -472,6 +476,82 @@
         {
           "line": 2337,
           "text": "thunar_window_configure_event (GtkWidget         *widget,"
+        },
+        {
+          "line": 1026,
+          "text": "window->menubar = gtk_menu_bar_new ();"
+        },
+        {
+          "line": 1160,
+          "text": "window->paned_notebooks = gtk_paned_new (GTK_ORIENTATION_HORIZONTAL);"
+        },
+        {
+          "line": 1268,
+          "text": "window->statusbar = thunar_statusbar_new ();"
+        },
+        {
+          "line": 679,
+          "text": "{ THUNAR_WINDOW_ACTION_SHOW_HIDDEN,                    \"<Actions>/ThunarWindow/show-hidden\",                     \"<Primary>h\",           XFCE_GTK_CHECK_MENU_ITEM, N_ (\"Show _Hidden Files\"),     N_ (\"Toggles the display of hidden files in the current window\"),                    NULL,                      G_CALLBACK (thunar_window_action_show_hidden),        },"
+        },
+        {
+          "line": 681,
+          "text": "{ THUNAR_WINDOW_ACTION_ZOOM_IN,                        \"<Actions>/ThunarWindow/zoom-in\",                         \"<Primary>plus\",        XFCE_GTK_IMAGE_MENU_ITEM, N_ (\"Zoom I_n\"),               N_ (\"Show the contents in more detail\"),                                             \"zoom-in\",                 G_CALLBACK (thunar_window_zoom_in),                   },"
+        },
+        {
+          "line": 6566,
+          "text": "thunar_window_create_toolbar_view_switcher (ThunarWindow *window,"
+        },
+        {
+          "line": 1279,
+          "text": "thunar_window_binding_create (window, THUNAR_STANDARD_VIEW (window->view), \"statusbar-text\", window->statusbar, \"text\", G_BINDING_SYNC_CREATE);"
+        },
+        {
+          "line": 5217,
+          "text": "id = gtk_statusbar_get_context_id (GTK_STATUSBAR (window->statusbar), \"Menu tooltip\");"
+        },
+        {
+          "line": 6725,
+          "text": "gtk_toolbar_set_style (GTK_TOOLBAR (window->location_toolbar), GTK_TOOLBAR_ICONS);"
+        },
+        {
+          "line": 6767,
+          "text": "gtk_tool_item_set_expand (tool_item, TRUE);"
+        },
+        {
+          "line": 6781,
+          "text": "window->location_toolbar_item_search ="
+        },
+        {
+          "line": 2572,
+          "text": "gtk_notebook_set_show_tabs (GTK_NOTEBOOK (window->notebook_left),"
+        },
+        {
+          "line": 2971,
+          "text": "gtk_container_child_set (GTK_CONTAINER (window->notebook_selected), view, \"tab-expand\", TRUE, NULL);"
+        },
+        {
+          "line": 2958,
+          "text": "gtk_button_set_relief (GTK_BUTTON (button), GTK_RELIEF_NONE);"
+        },
+        {
+          "line": 3013,
+          "text": "gtk_notebook_set_scrollable (GTK_NOTEBOOK (notebook), TRUE);"
+        },
+        {
+          "line": 2973,
+          "text": "gtk_notebook_set_tab_detachable (GTK_NOTEBOOK (window->notebook_selected), view, TRUE);"
+        },
+        {
+          "line": 3015,
+          "text": "gtk_notebook_set_group_name (GTK_NOTEBOOK (notebook), \"thunar-tabs\");"
+        },
+        {
+          "line": 2972,
+          "text": "gtk_notebook_set_tab_reorderable (GTK_NOTEBOOK (window->notebook_selected), view, TRUE);"
+        },
+        {
+          "line": 6726,
+          "text": "gtk_toolbar_set_icon_size (GTK_TOOLBAR (window->location_toolbar),"
         }
       ],
       "package": "thunar",
@@ -485,6 +565,10 @@
         {
           "line": 315,
           "text": "thunar_location_entry_open_or_launch (ThunarLocationEntry *location_entry,"
+        },
+        {
+          "line": 187,
+          "text": "location_entry->path_entry = thunar_path_entry_new ();"
         }
       ],
       "package": "thunar",
@@ -527,6 +611,18 @@
         {
           "line": 862,
           "text": "thunar_shortcuts_view_drag_drop (GtkWidget      *widget,"
+        },
+        {
+          "line": 358,
+          "text": "\"weight\", PANGO_WEIGHT_BOLD,"
+        },
+        {
+          "line": 400,
+          "text": "\"ellipsize\", PANGO_ELLIPSIZE_END,"
+        },
+        {
+          "line": 420,
+          "text": "g_object_set (renderer, \"mode\", GTK_CELL_RENDERER_MODE_ACTIVATABLE, \"icon-name\", \"media-eject-symbolic\", NULL);"
         }
       ],
       "package": "thunar",
@@ -569,6 +665,14 @@
         {
           "line": 231,
           "text": "thunar_icon_view_zoom_level_changed (ThunarStandardView *standard_view)"
+        },
+        {
+          "line": 242,
+          "text": "/* determine the \"wrap-width\" depending on the \"zoom-level\" */"
+        },
+        {
+          "line": 267,
+          "text": "g_object_set (G_OBJECT (standard_view->name_renderer), \"wrap-width\", wrap_width, NULL);"
         }
       ],
       "package": "thunar",
@@ -582,6 +686,18 @@
         {
           "line": 75,
           "text": "thunar_compact_view_init (ThunarCompactView *compact_view)"
+        },
+        {
+          "line": 80,
+          "text": "exo_icon_view_set_margin (EXO_ICON_VIEW (gtk_bin_get_child (GTK_BIN (compact_view))), 3);"
+        },
+        {
+          "line": 81,
+          "text": "exo_icon_view_set_layout_mode (EXO_ICON_VIEW (gtk_bin_get_child (GTK_BIN (compact_view))), EXO_ICON_VIEW_LAYOUT_COLS);"
+        },
+        {
+          "line": 82,
+          "text": "exo_icon_view_set_orientation (EXO_ICON_VIEW (gtk_bin_get_child (GTK_BIN (compact_view))), GTK_ORIENTATION_HORIZONTAL);"
         }
       ],
       "package": "thunar",
@@ -611,6 +727,14 @@
         {
           "line": 1231,
           "text": "thunar_details_view_row_activated (GtkTreeView       *tree_view,"
+        },
+        {
+          "line": 371,
+          "text": "gtk_tree_view_column_set_resizable (details_view->columns[column], TRUE);"
+        },
+        {
+          "line": 436,
+          "text": "gtk_tree_view_column_set_fixed_width (details_view->columns[THUNAR_COLUMN_NAME], -1);"
         }
       ],
       "package": "thunar",
@@ -1219,6 +1343,10 @@
         {
           "line": 292,
           "text": "hexface_thunar::integration::fit_window(v.origin, v.initial_size, &areas);"
+        },
+        {
+          "line": 240,
+          "text": "fn paint("
         }
       ]
     },
@@ -1364,7 +1492,7 @@
     },
     "hexface-thunar/ui/scene.rs": {
       "path": "hexface-thunar/ui/scene.rs",
-      "sha256": "15498c45178b2f9a449b542d0c12cab38ae414bf4cc3fa0fd1b4d4003b8f1bfe",
+      "sha256": "c8d0e1342a726d1cb16c8a039b3803a3c496ce2ded5fc42f870fd4f0242292e8",
       "anchors": [
         {
           "line": 500,
@@ -1395,7 +1523,7 @@
           "text": "|| self.name == \"status\""
         },
         {
-          "line": 137,
+          "line": 139,
           "text": "Edit::Location => \"Path\","
         },
         {
@@ -1407,12 +1535,12 @@
           "text": "let sidebar = if self.side == 0 {"
         },
         {
-          "line": 140,
+          "line": 142,
           "text": "Edit::Rename(_) => \"Rename\","
         },
         {
-          "line": 179,
-          "text": "let tool_width = (w.saturating_sub(128) / count.max(1)).min(if self.settings.compact {"
+          "line": 183,
+          "text": "let tool_width = (usable.saturating_sub(128) / count.max(1)).min(button_width);"
         },
         {
           "line": 512,
@@ -1429,6 +1557,46 @@
         {
           "line": 24,
           "text": "pub fn caption(&self) -> String {"
+        },
+        {
+          "line": 98,
+          "text": "fn layout("
+        },
+        {
+          "line": 462,
+          "text": "let footer = 34;"
+        },
+        {
+          "line": 657,
+          "text": "let mut status = vec!"
+        },
+        {
+          "line": 181,
+          "text": "let button_width ="
+        },
+        {
+          "line": 185,
+          "text": "let mut path_space"
+        },
+        {
+          "line": 202,
+          "text": "Cmd::Start(Edit::Search)"
+        },
+        {
+          "line": 545,
+          "text": "let plus ="
+        },
+        {
+          "line": 562,
+          "text": "let total = width.saturating_sub(plus"
+        },
+        {
+          "line": 491,
+          "text": "unwrap_or((w / 5)"
+        },
+        {
+          "line": 132,
+          "text": "let header = if self.settings.compact"
         }
       ]
     },
@@ -1529,6 +1697,30 @@
         {
           "line": 412,
           "text": "pub struct Options {"
+        },
+        {
+          "line": 84,
+          "text": "mode: Mode::Details"
+        },
+        {
+          "line": 123,
+          "text": "pub fn load(dir:"
+        },
+        {
+          "line": 94,
+          "text": "pub fn grid("
+        },
+        {
+          "line": 98,
+          "text": "Mode::Details => (0, 36)"
+        },
+        {
+          "line": 425,
+          "text": "_ => Click::Browse"
+        },
+        {
+          "line": 55,
+          "text": "pub fn utc("
         }
       ]
     },
@@ -1759,6 +1951,10 @@
         {
           "line": 34,
           "text": "pub fn attach(&mut self, controls: &mut [Control], view: &View, scale: u32) {"
+        },
+        {
+          "line": 34,
+          "text": "fn attach("
         }
       ]
     },
@@ -2181,6 +2377,14 @@
         {
           "line": 44,
           "text": "pub fn check_policy(&mut self) {"
+        },
+        {
+          "line": 98,
+          "text": "fn poll_settings("
+        },
+        {
+          "line": 67,
+          "text": "fn locked("
         }
       ]
     },
@@ -2558,10 +2762,10 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "16128e21e7ae9616b127fc5ade7cc126efb40e59908866fab5a64d66f7a16cbf",
+      "sha256": "bc2714588f0c1df13c532d071f0f72cc9c56e232070151a25468ed94714b9e87",
       "anchors": [
         {
-          "line": 829,
+          "line": 832,
           "text": "async fn sync_dialog_display(&self) -> Result<()> {"
         }
       ]
@@ -2611,6 +2815,10 @@
         {
           "line": 1091,
           "text": "thunar_path_entry_match_selected (GtkEntryCompletion *completion,"
+        },
+        {
+          "line": 804,
+          "text": "gtk_entry_set_icon_from_pixbuf (GTK_ENTRY (path_entry),"
         }
       ],
       "package": "thunar",
@@ -2628,6 +2836,26 @@
         {
           "line": 1676,
           "text": "thunar_shortcuts_model_device_changed (ThunarDeviceMonitor  *device_monitor,"
+        },
+        {
+          "line": 1183,
+          "text": "shortcut->group = THUNAR_SHORTCUT_GROUP_PLACES_COMPUTER;"
+        },
+        {
+          "line": 1196,
+          "text": "shortcut->group = THUNAR_SHORTCUT_GROUP_PLACES_RECENT;"
+        },
+        {
+          "line": 1384,
+          "text": "shortcut->group = THUNAR_SHORTCUT_GROUP_PLACES_BOOKMARKS;"
+        },
+        {
+          "line": 1083,
+          "text": "shortcut->group = THUNAR_SHORTCUT_GROUP_NETWORK_DEFAULT;"
+        },
+        {
+          "line": 1613,
+          "text": "shortcut->group = THUNAR_SHORTCUT_GROUP_NETWORK_MOUNTS;"
         }
       ],
       "package": "thunar",
@@ -2775,6 +3003,22 @@
         {
           "line": 89,
           "text": "pub fn raster("
+        },
+        {
+          "line": 279,
+          "text": "fn menu_items("
+        },
+        {
+          "line": 157,
+          "text": "fn status_text("
+        },
+        {
+          "line": 11,
+          "text": "(\"bookmarks\", \"Bookmarks\")"
+        },
+        {
+          "line": 166,
+          "text": "GiB free"
         }
       ]
     },
@@ -2793,6 +3037,22 @@
         {
           "line": 135,
           "text": "pub fn assign(&mut self, i: usize, key: &str) -> Option<usize> {"
+        },
+        {
+          "line": 34,
+          "text": "order: (0..TOOLS.len())"
+        },
+        {
+          "line": 106,
+          "text": "pub const COMMANDS:"
+        },
+        {
+          "line": 74,
+          "text": "pub fn save("
+        },
+        {
+          "line": 5,
+          "text": "pub const TOOLS:"
         }
       ]
     },
@@ -2807,6 +3067,10 @@
         {
           "line": 111,
           "text": "pub(super) fn copy_text(&mut self, cut: bool) {"
+        },
+        {
+          "line": 26,
+          "text": "fn movement("
         }
       ]
     },
@@ -2833,6 +3097,18 @@
         {
           "line": 180,
           "text": "if let Err(e) = move_bookmark(&self.prefs, &marks, &path, &to) {"
+        },
+        {
+          "line": 71,
+          "text": "fn tab_action("
+        },
+        {
+          "line": 49,
+          "text": "fn focus_book("
+        },
+        {
+          "line": 60,
+          "text": "fn split("
         }
       ]
     },
@@ -2859,6 +3135,30 @@
         {
           "line": 361,
           "text": "Popup::Device(v) => {"
+        },
+        {
+          "line": 228,
+          "text": "fn sidebar_layout("
+        },
+        {
+          "line": 69,
+          "text": "fn section_rows("
+        },
+        {
+          "line": 455,
+          "text": "fn sidebar_action("
+        },
+        {
+          "line": 54,
+          "text": "fn section("
+        },
+        {
+          "line": 65,
+          "text": "fn device("
+        },
+        {
+          "line": 242,
+          "text": "(\"places\", \"Places\")"
         }
       ]
     },
@@ -2895,6 +3195,14 @@
         {
           "line": 202,
           "text": "\"Location\".into(),"
+        },
+        {
+          "line": 81,
+          "text": "let cell_h ="
+        },
+        {
+          "line": 87,
+          "text": "let mut first = p.top / rows"
         }
       ]
     },
@@ -2937,6 +3245,10 @@
         {
           "line": 208,
           "text": "Cmd::SideResize => Capture::Side(pt[0], self.split_bounds[0], self.sidebar_width),"
+        },
+        {
+          "line": 153,
+          "text": "fn click_file("
         }
       ]
     },
@@ -3025,8 +3337,177 @@
         {
           "line": 132,
           "text": "fn pixbuf("
+        },
+        {
+          "line": 339,
+          "text": "fn menu("
+        },
+        {
+          "line": 390,
+          "text": "fn tools("
+        },
+        {
+          "line": 298,
+          "text": "fn tabs("
+        },
+        {
+          "line": 241,
+          "text": "fn icons("
+        },
+        {
+          "line": 156,
+          "text": "fn details("
+        },
+        {
+          "line": 214,
+          "text": "fn list_columns("
         }
       ]
+    },
+    "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-util.c": {
+      "path": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-util.c",
+      "sha256": "f04553f98d5d5a65c34e74c31bda8087a5ba6705962d01b78db4a0811891fce8",
+      "anchors": [
+        {
+          "line": 1328,
+          "text": "file_text = g_strdup_printf (ngettext (\"%d file\", \"%d files\", file_count), file_count);"
+        }
+      ],
+      "package": "thunar",
+      "relative_path": "thunar/thunar-util.c",
+      "url": "https://archive.xfce.org/src/xfce/thunar/4.20/thunar-4.20.7.tar.bz2"
+    },
+    "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-preferences.c": {
+      "path": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-preferences.c",
+      "sha256": "4f0c74772cac1109bd11863d0aaf6a4d167c155887f83e20e87bb66afb3c7d0e",
+      "anchors": [
+        {
+          "line": 674,
+          "text": "\"menu:0,back:1,forward:1,open-parent:1,open-home:1,\""
+        },
+        {
+          "line": 678,
+          "text": "\"location-bar:1,reload:0,search:1\","
+        },
+        {
+          "line": 417,
+          "text": "\"ThunarLocationEntry\","
+        },
+        {
+          "line": 687,
+          "text": "g_param_spec_boolean (\"misc-always-show-tabs\","
+        },
+        {
+          "line": 442,
+          "text": "0, G_MAXINT, 170,"
+        },
+        {
+          "line": 220,
+          "text": "g_param_spec_string (\"default-view\","
+        },
+        {
+          "line": 584,
+          "text": "\"ThunarIconView\","
+        },
+        {
+          "line": 403,
+          "text": "THUNAR_ZOOM_LEVEL_100_PERCENT,"
+        },
+        {
+          "line": 374,
+          "text": "g_param_spec_string (\"last-details-view-visible-columns\","
+        },
+        {
+          "line": 939,
+          "text": "g_param_spec_boolean (\"misc-single-click\","
+        },
+        {
+          "line": 942,
+          "text": "FALSE,"
+        },
+        {
+          "line": 845,
+          "text": "g_param_spec_boolean (\"misc-middle-click-in-tab\","
+        },
+        {
+          "line": 979,
+          "text": "g_param_spec_boolean (\"misc-tab-close-middle-click\","
+        },
+        {
+          "line": 671,
+          "text": "g_param_spec_string (\"last-toolbar-items\","
+        },
+        {
+          "line": 414,
+          "text": "g_param_spec_string (\"last-location-bar\","
+        },
+        {
+          "line": 581,
+          "text": "g_param_spec_string (\"last-view\","
+        }
+      ],
+      "package": "thunar",
+      "relative_path": "thunar/thunar-preferences.c",
+      "url": "https://archive.xfce.org/src/xfce/thunar/4.20/thunar-4.20.7.tar.bz2"
+    },
+    "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-location-bar.c": {
+      "path": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-location-bar.c",
+      "sha256": "e015f679ae9d39c4d2433e1f303ac3149d06cbdd225cca3198db06aa65a8d34b",
+      "anchors": [
+        {
+          "line": 410,
+          "text": "thunar_location_entry_cancel_search (THUNAR_LOCATION_ENTRY (bar->locationEntry));"
+        },
+        {
+          "line": 430,
+          "text": "return (entry->locationEntry != NULL) ? thunar_location_entry_get_search_query (THUNAR_LOCATION_ENTRY (entry->locationEntry)) : g_strdup (\"\");"
+        }
+      ],
+      "package": "thunar",
+      "relative_path": "thunar/thunar-location-bar.c",
+      "url": "https://archive.xfce.org/src/xfce/thunar/4.20/thunar-4.20.7.tar.bz2"
+    },
+    "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-icon-factory.c": {
+      "path": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-icon-factory.c",
+      "sha256": "13629da2255064b8fa6e2e63e1c4ae2a39b1fe8815be85e82a1ebc12afaef5ff",
+      "anchors": [
+        {
+          "line": 1074,
+          "text": "thumbnail_path = thunar_file_get_thumbnail_path (file, thunar_icon_size_to_thumbnail_size (icon_size * scale_factor));"
+        },
+        {
+          "line": 1079,
+          "text": "icon = thunar_icon_factory_load_from_file (factory, thumbnail_path, icon_size, scale_factor);"
+        }
+      ],
+      "package": "thunar",
+      "relative_path": "thunar/thunar-icon-factory.c",
+      "url": "https://archive.xfce.org/src/xfce/thunar/4.20/thunar-4.20.7.tar.bz2"
+    },
+    "hexface-thunar/upstream/thunar-4.20.7/po/pt_BR.po": {
+      "path": "hexface-thunar/upstream/thunar-4.20.7/po/pt_BR.po",
+      "sha256": "192ea8867f6da758327b610a61c39357c4f9dd4918c825072e9f5391d1de8223",
+      "anchors": [
+        {
+          "line": 3898,
+          "text": "msgid \"_File\""
+        },
+        {
+          "line": 3316,
+          "text": "msgid \"Places\""
+        },
+        {
+          "line": 3308,
+          "text": "msgid \"Browse Network\""
+        },
+        {
+          "line": 1690,
+          "text": "msgid \"File System\""
+        }
+      ],
+      "package": "thunar",
+      "relative_path": "po/pt_BR.po",
+      "url": "https://archive.xfce.org/src/xfce/thunar/4.20/thunar-4.20.7.tar.bz2"
     }
   },
   "behaviors": [
@@ -8304,6 +8785,1086 @@
           "python3 -B hexface-thunar/test_services.py \"${THUNAR_BIN_DIR:-target/debug}\""
         ]
       }
+    },
+    {
+      "id": "TH93",
+      "area": "M19 · Window layout and command placement",
+      "behavior": "One continuous window layout",
+      "priority": "P0",
+      "status": "partial",
+      "trigger": "Open a folder and resize the window.",
+      "expected": "The full-width menu and navigation rows sit above the sidebar and notebook. The status bar spans the bottom.",
+      "edge_cases": "The preview, split divider and scrollbar must stay inside the client area.",
+      "rust_plan": "Allocate shared horizontal bands once in logical coordinates. Let the file pane absorb spare space.",
+      "acceptance": "Compare the same folder at 800×600 and 1280×800. Toggle preview and split, then maximize and restore.",
+      "comment": "The menu, panes and status exist. Align their edges and carry each bar across the window.",
+      "contract_kind": "upstream-parity",
+      "verification": "not-run",
+      "depends_on": [
+        "TH61",
+        "TH68"
+      ],
+      "source_refs": [
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-window.c",
+          "anchor": 17
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-window.c",
+          "anchor": 18
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-window.c",
+          "anchor": 19
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/ui/scene.rs",
+          "anchor": 16
+        },
+        {
+          "file": "hexface-thunar/ui/native.rs",
+          "anchor": 3
+        }
+      ],
+      "test_refs": []
+    },
+    {
+      "id": "TH94",
+      "area": "M19 · Window layout and command placement",
+      "behavior": "Remove the permanent view strip",
+      "priority": "P0",
+      "status": "gap",
+      "trigger": "Browse a folder in any view.",
+      "expected": "The file area reaches the status bar. Every command from the extra bottom strip stays accessible.",
+      "edge_cases": "Keep contextual Trash and search controls available when applicable.",
+      "rust_plan": "Share the existing action handlers with View, keyboard shortcuts and the toolbar editor. Reclaim the reserved strip height.",
+      "acceptance": "Exercise each former strip command from View, change folders, and check that no blank footer or extra tab stop remains.",
+      "comment": "Move view choices, zoom, columns, hidden files and preview into the View menu and optional toolbar items.",
+      "contract_kind": "upstream-parity",
+      "verification": "not-run",
+      "depends_on": [
+        "TH61",
+        "TH64",
+        "TH93"
+      ],
+      "source_refs": [
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-window.c",
+          "anchor": 20
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-window.c",
+          "anchor": 21
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-window.c",
+          "anchor": 22
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-window.c",
+          "anchor": 19
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/ui/scene.rs",
+          "anchor": 17
+        },
+        {
+          "file": "hexface-thunar/ui/chrome.rs",
+          "anchor": 6
+        }
+      ],
+      "test_refs": []
+    },
+    {
+      "id": "TH95",
+      "area": "M19 · Window layout and command placement",
+      "behavior": "Contextual status line",
+      "priority": "P1",
+      "status": "partial",
+      "trigger": "Select files or highlight a menu command.",
+      "expected": "Show folder totals or selection details, replace them temporarily with command help and restore them on dismissal.",
+      "edge_cases": "Leave unavailable disk space unknown. Ignore results from a previous folder.",
+      "rust_plan": "Bind one native status line to the focused pane and suspend its current text while a menu hint is active.",
+      "acceptance": "Compare no selection, a file, several files and mixed types. Dismiss a menu and switch panes while space updates.",
+      "comment": "Counts and free space exist. Match selection summaries, byte totals and temporary menu hints.",
+      "contract_kind": "upstream-parity",
+      "verification": "not-run",
+      "depends_on": [
+        "TH64",
+        "TH94"
+      ],
+      "source_refs": [
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-window.c",
+          "anchor": 23
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-window.c",
+          "anchor": 24
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-util.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/ui/chrome.rs",
+          "anchor": 7
+        },
+        {
+          "file": "hexface-thunar/ui/scene.rs",
+          "anchor": 18
+        }
+      ],
+      "test_refs": []
+    },
+    {
+      "id": "TH96",
+      "area": "M20 · Toolbar and location entry",
+      "behavior": "Upstream toolbar defaults",
+      "priority": "P0",
+      "status": "gap",
+      "trigger": "Start with a clean profile or reset the toolbar.",
+      "expected": "Match upstream action order and visibility. Disabled arrows keep their icon and expose disabled state without boxed borders.",
+      "edge_cases": "Keep Reload and optional commands available through customization. Preserve explicit order on upgrade.",
+      "rust_plan": "Apply the upstream visibility list on first run. Use native symbolic controls with consistent padding and focus feedback.",
+      "acceptance": "Compare fresh and customized profiles. Navigate back and forward, inspect disabled states, reset and reopen.",
+      "comment": "Use flat Back, Forward, Up and Home icons, then the location field and Search. Keep custom layouts.",
+      "contract_kind": "upstream-parity",
+      "verification": "not-run",
+      "depends_on": [
+        "TH62",
+        "TH63",
+        "TH93"
+      ],
+      "source_refs": [
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-preferences.c",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-preferences.c",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-window.c",
+          "anchor": 25
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/src/chrome.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hexface-thunar/ui/native.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hexface-thunar/ui/scene.rs",
+          "anchor": 19
+        }
+      ],
+      "test_refs": []
+    },
+    {
+      "id": "TH97",
+      "area": "M20 · Toolbar and location entry",
+      "behavior": "Persistent editable address",
+      "priority": "P0",
+      "status": "gap",
+      "trigger": "Open a directory or switch tabs.",
+      "expected": "Show the complete path by default. Ctrl+L selects it in place. Breadcrumbs remain a saved alternative.",
+      "edge_cases": "Long paths scroll inside the entry. Escape restores the previous folder after an invalid edit.",
+      "rust_plan": "Keep a native entry mounted in the expanding toolbar slot. Separate the editing draft from the committed location.",
+      "acceptance": "Type a path with spaces, use completion, press Escape and submit a URI. Switch to breadcrumbs and restart.",
+      "comment": "Keep the path entry visible with a folder icon. Let it fill the space between navigation and Search.",
+      "contract_kind": "upstream-parity",
+      "verification": "not-run",
+      "depends_on": [
+        "TH65",
+        "TH66",
+        "TH96"
+      ],
+      "source_refs": [
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-preferences.c",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-window.c",
+          "anchor": 26
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-location-entry.c",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-path-entry.c",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/ui/scene.rs",
+          "anchor": 20
+        },
+        {
+          "file": "hexface-thunar/ui/address.rs",
+          "anchor": 2
+        }
+      ],
+      "test_refs": []
+    },
+    {
+      "id": "TH98",
+      "area": "M20 · Toolbar and location entry",
+      "behavior": "Search in the location bar",
+      "priority": "P1",
+      "status": "partial",
+      "trigger": "Press Ctrl+F or click Search.",
+      "expected": "Focus the search field without replacing the full toolbar. Cancel restores the prior location, selection and focus.",
+      "edge_cases": "Ignore obsolete results after a tab switch or rapid cancellation.",
+      "rust_plan": "Bind the existing search state to the location control and toggle. Preserve each tab’s query.",
+      "acceptance": "Search in two tabs, cancel one, and verify that navigation buttons remain in place and the other query survives.",
+      "comment": "Search already runs. Keep the search toggle, query and cancel action in the same navigation row.",
+      "contract_kind": "upstream-parity",
+      "verification": "not-run",
+      "depends_on": [
+        "TH79",
+        "TH97"
+      ],
+      "source_refs": [
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-window.c",
+          "anchor": 27
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-location-bar.c",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-location-bar.c",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/ui/scene.rs",
+          "anchor": 21
+        },
+        {
+          "file": "hexface-thunar/ui/chrome.rs",
+          "anchor": 6
+        }
+      ],
+      "test_refs": []
+    },
+    {
+      "id": "TH99",
+      "area": "M21 · Tabs and split panes",
+      "behavior": "Single-tab visibility",
+      "priority": "P0",
+      "status": "gap",
+      "trigger": "Open or close the second tab.",
+      "expected": "Return the unused strip height to the file view and keep New Tab available through the menu and keyboard.",
+      "edge_cases": "Split panes follow the upstream visibility rules, including a single tab on one side.",
+      "rust_plan": "Compute strip visibility from the preference and notebook state. Update file bounds and input together.",
+      "acceptance": "Start with one tab, press Ctrl+T, close the new tab, toggle the preference and relaunch.",
+      "comment": "Hide the tab strip for a single folder unless Always show tabs is enabled.",
+      "contract_kind": "upstream-parity",
+      "verification": "not-run",
+      "depends_on": [
+        "TH67",
+        "TH93"
+      ],
+      "source_refs": [
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-preferences.c",
+          "anchor": 3
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-window.c",
+          "anchor": 28
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/ui/scene.rs",
+          "anchor": 22
+        },
+        {
+          "file": "hexface-thunar/ui/notebook.rs",
+          "anchor": 5
+        }
+      ],
+      "test_refs": []
+    },
+    {
+      "id": "TH100",
+      "area": "M21 · Tabs and split panes",
+      "behavior": "Expanding notebook tabs",
+      "priority": "P0",
+      "status": "partial",
+      "trigger": "Display two or more tabs.",
+      "expected": "Use the pane width for folder names and flat close affordances. Show overflow only when labels no longer fit.",
+      "edge_cases": "Very long and duplicate labels retain distinct full-path tooltips.",
+      "rust_plan": "Use native notebook expansion, accessible close buttons and theme selection colors. Keep tab hit regions synchronized.",
+      "acceptance": "Compare two equal tabs and ten long names. Close a background tab and reorder the active tab at 150% scale.",
+      "comment": "Tabs can close and reorder. Expand them evenly, show the active underline and align each close icon.",
+      "contract_kind": "upstream-parity",
+      "verification": "not-run",
+      "depends_on": [
+        "TH67",
+        "TH99"
+      ],
+      "source_refs": [
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-window.c",
+          "anchor": 29
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-window.c",
+          "anchor": 30
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-window.c",
+          "anchor": 31
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/ui/native.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hexface-thunar/ui/scene.rs",
+          "anchor": 23
+        }
+      ],
+      "test_refs": []
+    },
+    {
+      "id": "TH101",
+      "area": "M21 · Tabs and split panes",
+      "behavior": "Pane and tab focus cues",
+      "priority": "P1",
+      "status": "partial",
+      "trigger": "Change focus, drag a tab or resize a split.",
+      "expected": "The highlighted tab, title, path, action sensitivity and status all follow the same active pane.",
+      "edge_cases": "Cancel a transfer without losing selection or changing pane ownership.",
+      "rust_plan": "Share focus state across the notebook and window controls. Keep the active tab visible through transfer and resize.",
+      "acceptance": "Move a tab between panes, cancel a second drag and close one pane. Compare command targets and keyboard focus.",
+      "comment": "Split panes work. Match the focused pane highlight, tab transfer feedback and divider spacing.",
+      "contract_kind": "upstream-parity",
+      "verification": "not-run",
+      "depends_on": [
+        "TH68",
+        "TH100"
+      ],
+      "source_refs": [
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-window.c",
+          "anchor": 18
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-window.c",
+          "anchor": 32
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-window.c",
+          "anchor": 33
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/ui/notebook.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hexface-thunar/ui/notebook.rs",
+          "anchor": 7
+        }
+      ],
+      "test_refs": []
+    },
+    {
+      "id": "TH102",
+      "area": "M22 · Places, devices and network",
+      "behavior": "Sidebar geometry and headings",
+      "priority": "P0",
+      "status": "partial",
+      "trigger": "Open the shortcuts pane on a fresh profile.",
+      "expected": "Align icons and labels across Places, Devices and Network. Keep disclosure and trailing controls distinct.",
+      "edge_cases": "Ellipsize long labels before they overlap eject buttons and expose the full label on hover.",
+      "rust_plan": "Use separate native heading and location rows. Apply the upstream initial width only when there is no saved width.",
+      "acceptance": "Compare English and Portuguese sidebars, drag the divider, collapse a section and relaunch.",
+      "comment": "Use bold group headings and consistently indented rows. Start at 170 logical pixels and remember manual resizing.",
+      "contract_kind": "upstream-parity",
+      "verification": "not-run",
+      "depends_on": [
+        "TH69",
+        "TH93"
+      ],
+      "source_refs": [
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-preferences.c",
+          "anchor": 4
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-shortcuts-view.c",
+          "anchor": 3
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-shortcuts-view.c",
+          "anchor": 4
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/ui/sidebar.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hexface-thunar/ui/scene.rs",
+          "anchor": 24
+        }
+      ],
+      "test_refs": []
+    },
+    {
+      "id": "TH103",
+      "area": "M22 · Places, devices and network",
+      "behavior": "Computer, Recent and bookmarks",
+      "priority": "P0",
+      "status": "gap",
+      "trigger": "Open Places with a populated user profile.",
+      "expected": "Populate the system places, Trash and configured bookmarks once, with localized labels and appropriate icons.",
+      "edge_cases": "Respect hidden places, disabled history, missing providers and custom bookmark labels.",
+      "rust_plan": "Resolve virtual locations through the file service. Import user bookmarks without creating missing directories.",
+      "acceptance": "Use a temporary home with localized folders, bookmarks and a recent item. Open each destination and return with Back.",
+      "comment": "Add functional Computer and Recent locations where supported. Follow the user’s home name and bookmark order.",
+      "contract_kind": "upstream-parity",
+      "verification": "not-run",
+      "depends_on": [
+        "TH69",
+        "TH102"
+      ],
+      "source_refs": [
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-shortcuts-model.c",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-shortcuts-model.c",
+          "anchor": 3
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-shortcuts-model.c",
+          "anchor": 4
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/ui/sidebar.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hexface-thunar/ui/sidebar.rs",
+          "anchor": 7
+        }
+      ],
+      "test_refs": []
+    },
+    {
+      "id": "TH104",
+      "area": "M22 · Places, devices and network",
+      "behavior": "Device names and network entry",
+      "priority": "P1",
+      "status": "partial",
+      "trigger": "Mount a volume or connect to a share.",
+      "expected": "Show each device or network location once with a suitable icon, progress and an eject action only when supported.",
+      "edge_cases": "Handle duplicate labels, cancelled authorization and a share removed while selected.",
+      "rust_plan": "Group by stable device identity and capabilities. Avoid using translated row text as a device identifier.",
+      "acceptance": "Compare a mounted drive, a disconnected share and duplicate GVfs records. Eject must leave unrelated rows intact.",
+      "comment": "Replace raw drive and GVfs labels with device names, a Browse Network entry and distinct mount actions.",
+      "contract_kind": "upstream-parity",
+      "verification": "not-run",
+      "depends_on": [
+        "TH70",
+        "TH90",
+        "TH102"
+      ],
+      "source_refs": [
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-shortcuts-model.c",
+          "anchor": 5
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-shortcuts-model.c",
+          "anchor": 6
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-shortcuts-view.c",
+          "anchor": 5
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/ui/sidebar.rs",
+          "anchor": 8
+        },
+        {
+          "file": "hexface-thunar/ui/sidebar.rs",
+          "anchor": 9
+        }
+      ],
+      "test_refs": []
+    },
+    {
+      "id": "TH105",
+      "area": "M23 · Icon view and thumbnails",
+      "behavior": "First-run icon view",
+      "priority": "P0",
+      "status": "gap",
+      "trigger": "Open a directory with no saved view.",
+      "expected": "Use the upstream first-run mode. Honor the selected default, last view and folder overrides on later opens.",
+      "edge_cases": "Handle old or malformed preferences without discarding valid overrides.",
+      "rust_plan": "Resolve view preferences before constructing a tab and separate absent preferences from explicit Details.",
+      "acceptance": "Compare clean launches, switch one folder to Details, open a second folder, restart and check both.",
+      "comment": "Start in Icons at 100% zoom on a fresh profile. Preserve explicit folder and session choices.",
+      "contract_kind": "upstream-parity",
+      "verification": "not-run",
+      "depends_on": [
+        "TH75",
+        "TH93"
+      ],
+      "source_refs": [
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-preferences.c",
+          "anchor": 5
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-preferences.c",
+          "anchor": 6
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-preferences.c",
+          "anchor": 7
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/src/view.rs",
+          "anchor": 12
+        },
+        {
+          "file": "hexface-thunar/src/view.rs",
+          "anchor": 13
+        }
+      ],
+      "test_refs": []
+    },
+    {
+      "id": "TH106",
+      "area": "M23 · Icon view and thumbnails",
+      "behavior": "Grid spacing and wrapped filenames",
+      "priority": "P0",
+      "status": "partial",
+      "trigger": "Resize a sparse or crowded icon view.",
+      "expected": "Keep the first row close to the top, align icon baselines and allow multi-line captions without overlaps.",
+      "edge_cases": "Handle long extensions, combining marks, proportional fonts and a single very wide name.",
+      "rust_plan": "Measure labels with native font metrics. Share the resulting cells with hit testing and rubber-band selection.",
+      "acceptance": "Use six mixed items including a long package name. Compare spacing at 100% and 200%, zoom and sweep-select a row.",
+      "comment": "Keep icons and captions centered on a consistent grid. Scale the wrap width with zoom and avoid stretched rows.",
+      "contract_kind": "upstream-parity",
+      "verification": "not-run",
+      "depends_on": [
+        "TH75",
+        "TH105"
+      ],
+      "source_refs": [
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-icon-view.c",
+          "anchor": 3
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-icon-view.c",
+          "anchor": 4
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/ui/native.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hexface-thunar/ui/viewport.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hexface-thunar/src/view.rs",
+          "anchor": 14
+        }
+      ],
+      "test_refs": []
+    },
+    {
+      "id": "TH107",
+      "area": "M23 · Icon view and thumbnails",
+      "behavior": "File artwork and thumbnail quality",
+      "priority": "P1",
+      "status": "partial",
+      "trigger": "Display images, links, archives and ordinary files together.",
+      "expected": "Use recognizable type icons, aspect-preserving previews and consistent overlay alignment at the active icon size.",
+      "edge_cases": "Keep an icon visible while loading and when an image is damaged or thumbnailing is disabled.",
+      "rust_plan": "Request the right physical raster for each scale. Invalidate thumbnails and emblem placement when scale or content changes.",
+      "acceptance": "Compare landscape and portrait images beside a document, package, broken link and corrupt image. Change density and reload.",
+      "comment": "Thumbnails exist. Match their aspect ratio, themed MIME fallbacks, link emblems and sharpness at each density.",
+      "contract_kind": "upstream-parity",
+      "verification": "not-run",
+      "depends_on": [
+        "TH76",
+        "TH106"
+      ],
+      "source_refs": [
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-icon-factory.c",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-icon-factory.c",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/ui/previews.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-thunar/ui/native.rs",
+          "anchor": 2
+        }
+      ],
+      "test_refs": []
+    },
+    {
+      "id": "TH108",
+      "area": "M24 · Details and compact views",
+      "behavior": "Detailed list geometry",
+      "priority": "P1",
+      "status": "partial",
+      "trigger": "Switch to Details or drag a column boundary.",
+      "expected": "Align cells under their headings with restrained separators, consistent icon gutters and visible sort indicators.",
+      "edge_cases": "Preserve column order and horizontal scroll with a narrow pane or long date format.",
+      "rust_plan": "Apply the column model to the native list including alignment, sizing and user overrides.",
+      "acceptance": "Resize and reorder two columns, reverse sorting and reopen. Compare headers, text and pointer targets at 125%.",
+      "comment": "Match the header, divider, numeric alignment and row spacing. Give spare width to the Name column.",
+      "contract_kind": "upstream-parity",
+      "verification": "not-run",
+      "depends_on": [
+        "TH74",
+        "TH93"
+      ],
+      "source_refs": [
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-details-view.c",
+          "anchor": 5
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-details-view.c",
+          "anchor": 6
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-preferences.c",
+          "anchor": 8
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/ui/native.rs",
+          "anchor": 7
+        },
+        {
+          "file": "hexface-thunar/src/view.rs",
+          "anchor": 15
+        }
+      ],
+      "test_refs": []
+    },
+    {
+      "id": "TH109",
+      "area": "M24 · Details and compact views",
+      "behavior": "Compact column flow",
+      "priority": "P1",
+      "status": "partial",
+      "trigger": "Switch from Details to Compact.",
+      "expected": "Pack entries vertically into columns sized from visible content. Preserve a stable first visible file on resize.",
+      "edge_cases": "Check partial last columns and an unusually wide item.",
+      "rust_plan": "Use the same text measurement and column extents for painting, keyboard movement and scrolling.",
+      "acceptance": "Compare 30 entries in a short window, arrow between columns, resize and scroll back to the first item.",
+      "comment": "Match compact column widths and top-to-bottom reading order while keeping icons beside names.",
+      "contract_kind": "upstream-parity",
+      "verification": "not-run",
+      "depends_on": [
+        "TH75",
+        "TH108"
+      ],
+      "source_refs": [
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-compact-view.c",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-compact-view.c",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-compact-view.c",
+          "anchor": 3
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/ui/viewport.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hexface-thunar/ui/native.rs",
+          "anchor": 8
+        }
+      ],
+      "test_refs": []
+    },
+    {
+      "id": "TH110",
+      "area": "M24 · Details and compact views",
+      "behavior": "Original view commands and accelerators",
+      "priority": "P1",
+      "status": "partial",
+      "trigger": "Use View and its keyboard accelerators in each pane.",
+      "expected": "Reflect the current view, hidden-file state, preview and zoom in all controls without duplicating commands.",
+      "edge_cases": "An active text editor consumes editing keys before window accelerators.",
+      "rust_plan": "Bind menu and optional toolbar actions to the same current-pane state and sensitivity rules.",
+      "acceptance": "Change view by keyboard, open View, compare checked items, reset zoom and switch panes.",
+      "comment": "Expose consistent view choices, checkmarks, zoom limits and shortcut hints through native menu actions.",
+      "contract_kind": "upstream-parity",
+      "verification": "not-run",
+      "depends_on": [
+        "TH61",
+        "TH94",
+        "TH105"
+      ],
+      "source_refs": [
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-window.c",
+          "anchor": 20
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-window.c",
+          "anchor": 21
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-window.c",
+          "anchor": 22
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/ui/chrome.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hexface-thunar/src/chrome.rs",
+          "anchor": 4
+        }
+      ],
+      "test_refs": []
+    },
+    {
+      "id": "TH111",
+      "area": "M25 · Input and saved preferences",
+      "behavior": "Selection and activation defaults",
+      "priority": "P0",
+      "status": "gap",
+      "trigger": "Click a folder once, twice or with a modifier.",
+      "expected": "One click selects. Double-click or Enter opens once. Keep the desktop shortcut click policy independent.",
+      "edge_cases": "Dragging, Ctrl and Shift selection and slow second clicks must not launch a folder.",
+      "rust_plan": "Change only the file manager fallback and preserve saved single-click, folder-only and hover options.",
+      "acceptance": "Compare mouse and keyboard in all three views. Reopen with an explicit single-click preference and verify desktop behavior.",
+      "comment": "Use double-click activation for files and folders in fresh Thunar profiles. Preserve explicit click preferences.",
+      "contract_kind": "upstream-parity",
+      "verification": "not-run",
+      "depends_on": [
+        "TH77",
+        "TH105"
+      ],
+      "source_refs": [
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-preferences.c",
+          "anchor": 9
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-preferences.c",
+          "anchor": 10
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/src/view.rs",
+          "anchor": 16
+        },
+        {
+          "file": "hexface-thunar/ui/interaction.rs",
+          "anchor": 9
+        }
+      ],
+      "test_refs": []
+    },
+    {
+      "id": "TH112",
+      "area": "M25 · Input and saved preferences",
+      "behavior": "Tab opening and closing preferences",
+      "priority": "P1",
+      "status": "partial",
+      "trigger": "Middle-click a folder or tab and switch active panes.",
+      "expected": "Respect tab versus window selection, middle-click close and tab activation preferences across every open window.",
+      "edge_cases": "Keep modified clicks distinct from selection and prevent accidental final-tab closure.",
+      "rust_plan": "Route native notebook gestures through the existing tab actions and persist policy changes once.",
+      "acceptance": "Toggle each option, test foreground and background tabs and confirm that an open second window observes the change.",
+      "comment": "Follow saved middle-click and close policies on folder rows, tabs and empty notebook space.",
+      "contract_kind": "upstream-parity",
+      "verification": "not-run",
+      "depends_on": [
+        "TH67",
+        "TH100"
+      ],
+      "source_refs": [
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-preferences.c",
+          "anchor": 11
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-preferences.c",
+          "anchor": 12
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-window.c",
+          "anchor": 34
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/ui/notebook.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hexface-thunar/ui/preferences.rs",
+          "anchor": 5
+        }
+      ],
+      "test_refs": []
+    },
+    {
+      "id": "TH113",
+      "area": "M25 · Input and saved preferences",
+      "behavior": "Preference and reset behavior",
+      "priority": "P1",
+      "status": "partial",
+      "trigger": "Reset toolbar, navigation, view or behavior preferences.",
+      "expected": "The affected controls change together, with a stable fallback on missing settings and no unrelated preference loss.",
+      "edge_cases": "Read-only settings remain insensitive. Failed writes restore the prior state.",
+      "rust_plan": "Centralize defaults and map the existing profile keys to the upstream options. Keep runtime saves reversible.",
+      "acceptance": "Change one value in each section, reset a single section and compare both windows after restart.",
+      "comment": "Restore upstream defaults by section while retaining user-defined bookmarks, folder views and locked settings.",
+      "contract_kind": "upstream-parity",
+      "verification": "not-run",
+      "depends_on": [
+        "TH87",
+        "TH96",
+        "TH97",
+        "TH111"
+      ],
+      "source_refs": [
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-preferences.c",
+          "anchor": 13
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-preferences.c",
+          "anchor": 14
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-preferences.c",
+          "anchor": 15
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/ui/preferences.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hexface-thunar/ui/preferences.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hexface-thunar/src/chrome.rs",
+          "anchor": 5
+        }
+      ],
+      "test_refs": []
+    },
+    {
+      "id": "TH114",
+      "area": "M26 · Localization and display scaling",
+      "behavior": "Brazilian Portuguese controls",
+      "priority": "P0",
+      "status": "gap",
+      "trigger": "Launch under pt_BR.UTF-8 or an unsupported locale.",
+      "expected": "Use the upstream Portuguese terms and mnemonics with an English fallback for missing messages.",
+      "edge_cases": "Handle long text and keyboard mnemonic collisions. Do not translate paths or custom device names.",
+      "rust_plan": "Use stable action IDs with translated display labels. Expose matching accessible names through HexTk.",
+      "acceptance": "Compare Arquivo, Editar, Ver, Ir, Favoritos, Ajuda and all sidebar groups to the Ubuntu reference. Repeat in English.",
+      "comment": "Translate menus, toolbar help, places, dialogs and accessible names. Preserve filenames and user labels.",
+      "contract_kind": "upstream-parity",
+      "verification": "not-run",
+      "depends_on": [
+        "TH61",
+        "TH102"
+      ],
+      "source_refs": [
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/po/pt_BR.po",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/po/pt_BR.po",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/po/pt_BR.po",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/ui/chrome.rs",
+          "anchor": 8
+        },
+        {
+          "file": "hexface-thunar/ui/sidebar.rs",
+          "anchor": 10
+        },
+        {
+          "file": "hexface-thunar/src/chrome.rs",
+          "anchor": 6
+        }
+      ],
+      "test_refs": []
+    },
+    {
+      "id": "TH115",
+      "area": "M26 · Localization and display scaling",
+      "behavior": "Locale-aware file metadata",
+      "priority": "P1",
+      "status": "gap",
+      "trigger": "Change locale or select a different number of items.",
+      "expected": "Use localized text and formats in the status bar, Details and properties without changing sort keys.",
+      "edge_cases": "Cover zero, one, several, unavailable sizes and time zone boundaries.",
+      "rust_plan": "Apply shared locale formatting to display strings. Keep raw counts and times for sorting and file operations.",
+      "acceptance": "Compare the same folder in pt_BR and English with binary units on and off. Sort dates and sizes in both locales.",
+      "comment": "Format plurals, byte totals, decimal separators, dates and free space using locale and user preferences.",
+      "contract_kind": "upstream-parity",
+      "verification": "not-run",
+      "depends_on": [
+        "TH95",
+        "TH108",
+        "TH114"
+      ],
+      "source_refs": [
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-util.c",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-list-model.c",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/po/pt_BR.po",
+          "anchor": 3
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/ui/chrome.rs",
+          "anchor": 9
+        },
+        {
+          "file": "hexface-thunar/src/view.rs",
+          "anchor": 17
+        }
+      ],
+      "test_refs": []
+    },
+    {
+      "id": "TH116",
+      "area": "M26 · Localization and display scaling",
+      "behavior": "Theme and density across both backends",
+      "priority": "P0",
+      "status": "partial",
+      "trigger": "Move the window between displays or switch themes.",
+      "expected": "Preserve logical spacing, native focus outlines and icon sharpness. Keep pointer targets on the controls they activate.",
+      "edge_cases": "Check compact mode, long translations and a maximized window restored on a smaller output.",
+      "rust_plan": "Recompute text and icon metrics from the system HexTk theme. Use one logical layout for X11 and Wayland.",
+      "acceptance": "Compare matching folders and preferences at 100%, 125%, 150%, 175% and 200% on both backends. Inspect clicks near each edge.",
+      "comment": "Keep toolbar, tabs, sidebar, files and status visually consistent across fractional scaling and theme changes.",
+      "contract_kind": "upstream-parity",
+      "verification": "not-run",
+      "depends_on": [
+        "TH91",
+        "TH97",
+        "TH100",
+        "TH106",
+        "TH108",
+        "TH114"
+      ],
+      "source_refs": [
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-window.c",
+          "anchor": 35
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-icon-factory.c",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-shortcuts-view.c",
+          "anchor": 3
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/ui/scene.rs",
+          "anchor": 25
+        },
+        {
+          "file": "hexface-thunar/ui/native.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hexface-thunar/ui/wayland.rs",
+          "anchor": 10
+        }
+      ],
+      "test_refs": []
     }
   ],
   "related_reports": [
@@ -8323,15 +9884,23 @@
   "presentation": {
     "title": "hexface-thunar milestones",
     "browser_title": "hexface-thunar · U07 milestones",
-    "subtitle": "Thunar 4.20.7 and thunar-volman 4.20.0 in Rust with HexTk. All 92 tracked behaviors are implemented. Verification is recorded separately.",
+    "subtitle": "Thunar 4.20.7 and thunar-volman 4.20.0 in Rust with system HexTk. M19–M26 track the remaining differences in layout, defaults and interaction.",
     "summary_heading": "Implementation by milestone",
     "section_label": "Milestone",
     "search_placeholder": "Try TH07, tabs, Trash, permissions, mount…",
-    "scoring_note": "The first 60 goals track file and device behavior. The next 32 cover the window and desktop experience. Testing earns no implementation credit.",
+    "scoring_note": "The original 92 goals and 24 interface comparisons carry equal weight per goal. Tests and screenshots earn no implementation credit.",
     "focus_cards": [
       {
-        "area": "M18 · Desktop and display integration",
-        "description": "Review network browsing, fractional scaling, focus and session recovery across X11 and Wayland."
+        "area": "M19 · Window layout and command placement",
+        "description": "Align the main window and move view commands out of the permanent bottom strip."
+      },
+      {
+        "area": "M20 · Toolbar and location entry",
+        "description": "Match the default buttons, editable address field and search behavior."
+      },
+      {
+        "area": "M23 · Icon view and thumbnails",
+        "description": "Open a fresh profile in icon view with wrapped filenames and correctly scaled thumbnails."
       }
     ]
   },
@@ -8339,7 +9908,8 @@
     "Implementation order": [
       "Keep M01–M10 as the functional baseline for file operations and media policy.",
       "M11–M15 cover navigation, scrolling, previews, selection and search.",
-      "M16–M18 cover actions, transfers, network folders, display scaling and session recovery."
+      "M16–M18 cover actions, transfers, network folders, display scaling and session recovery.",
+      "M19–M22 align the window, toolbar, tabs and sidebar. M23–M26 cover views, input, preferences, localization and scaling."
     ],
     "Boundaries": [
       "Compare visible behavior with the downloaded Thunar 4.20.7 source. Implement the interface in Rust using the system HexTk SDK on X11 and Wayland.",
@@ -8349,6 +9919,14 @@
     "Evidence": [
       "Open Details for upstream source, Rust references and acceptance scenarios. M01–M10 retain their original scoped checks.",
       "A completed operation does not imply that its corresponding window, menu or gesture is finished."
+    ],
+    "Comparison with Ubuntu Thunar": [
+      "Open the same folder in both applications with matching window size, display scale, view, sidebar, locale and thumbnail settings. Use the Ubuntu screenshot for layout and the downloaded source for defaults.",
+      "Compare fresh profiles first. Check icon view, an editable location entry, hidden tabs for a single folder and double-click file activation. Preserve saved overrides and independent desktop shortcut settings.",
+      "Check English and Brazilian Portuguese on X11 and Wayland at 100%, 125%, 150%, 175% and 200%. Compare focus, pointer targets and keyboard actions alongside visible spacing."
+    ],
+    "Toolbar sizing": [
+      "The standard toolbar is 46 logical pixels high with icons up to 28 pixels and a 10-pixel left inset. Compact mode retains a 38-pixel toolbar with 22-pixel icons. Narrow windows reserve space for the path."
     ]
   },
   "validation_summary": {

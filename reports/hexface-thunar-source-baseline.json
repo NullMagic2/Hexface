@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "review_date": "2026-12-13",
+  "review_date": "2026-12-15",
   "component": "hexface-thunar",
   "overview_id": "U07",
   "baseline": [
@@ -43,12 +43,12 @@
   ],
   "implementation_credit_from_source_acquisition_or_testing": 0,
   "current_implementation": {
-    "implemented": 61,
-    "partial": 27,
-    "gap": 4,
-    "implementation_percent": 81.0,
-    "milestones": "M01–M18",
-    "scope": "92 behavior goals, testing excluded"
+    "implemented": 92,
+    "partial": 15,
+    "gap": 9,
+    "implementation_percent": 85.8,
+    "milestones": "M01–M26",
+    "scope": "116 behavior goals, testing excluded"
   },
   "files": [
     {

@@ -415,7 +415,7 @@ impl OutputSurfaces {
         let count = (snapshot.workspace_names.len() as u32).max(1);
         let rows = settings.rows.clamp(1, count);
         let cell_height = row_size / rows as i32;
-        let height = ((cell_height * MINIATURE_HEIGHT + PANEL_HEIGHT / 2) / PANEL_HEIGHT)
+        let height = ((cell_height * MINIATURE_HEIGHT + PANEL_ART_HEIGHT / 2) / PANEL_ART_HEIGHT)
             .max(CELL_MIN_HEIGHT);
         let mut width = (height * MINIATURE_ASPECT_NUMERATOR / MINIATURE_ASPECT_DENOMINATOR)
             .clamp(CELL_MIN_WIDTH, CELL_MAX_WIDTH);
@@ -441,7 +441,9 @@ impl OutputSurfaces {
             } else {
                 0
             };
-            let budget = (length - i64::from(other) - reserve) / cells - i64::from(CELL_SPACING);
+            let inset = if horizontal { i64::from(PANEL_START_INSET) } else { 0 };
+            let budget =
+                (length - i64::from(other) - reserve - inset) / cells - i64::from(CELL_SPACING);
             width = budget.clamp(i64::from(CELL_MIN_WIDTH), i64::from(width)) as i32;
         }
         let height = height.min(

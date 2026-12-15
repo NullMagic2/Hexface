@@ -37,19 +37,19 @@
   "evidence": {
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "030ac8a014cc73ed143f46cb20c03d722e626d9985b606a574a6270defcc6905",
+      "sha256": "6798efd54a9a3b7c78cad4f5db6f3a3552cc6adc1f0bbceb20f4d0b6144922cf",
       "anchors": [
         {
           "text": "fn surface(",
-          "line": 1813
+          "line": 1822
         },
         {
           "text": "fn refresh_files(",
-          "line": 1282
+          "line": 1291
         },
         {
           "text": "pub(super) fn open_file(",
-          "line": 1538
+          "line": 1547
         }
       ]
     },
@@ -3453,31 +3453,31 @@
     },
     "hex-desktop/icon_grid.rs": {
       "path": "hex-desktop/icon_grid.rs",
-      "sha256": "bee2448408ee4d6c726b92fb29904bbdec9c308f247872ced40526cac7cfd1c4",
+      "sha256": "111bb2fc61f8e29f922a85a8158e8a3c0579cd8395fd03c7994f4f2c5a7eaf1e",
       "anchors": [
         {
           "text": "pub struct Metrics",
-          "line": 23
+          "line": 27
         },
         {
           "text": "pub fn slot(",
-          "line": 43
+          "line": 47
         },
         {
           "text": "pub struct Grid",
-          "line": 57
+          "line": 61
         },
         {
           "text": "pub fn new(",
-          "line": 74
+          "line": 78
         },
         {
           "text": "pub fn cells(",
-          "line": 110
+          "line": 114
         },
         {
           "text": "pub fn place(",
-          "line": 131
+          "line": 135
         }
       ]
     },
@@ -5786,7 +5786,7 @@
     },
     "hex-desktop/wayland_interaction.rs": {
       "path": "hex-desktop/wayland_interaction.rs",
-      "sha256": "277c426d3891f3968d5ea992a300f14e854bad9ca8fbd6955754f4438bafe7c5",
+      "sha256": "c52df040d56d553bf539b3cfada373f41121f70775d7bf58a58cdc4d71005007",
       "anchors": [
         {
           "text": "pub struct Interaction",
@@ -5794,11 +5794,11 @@
         },
         {
           "text": "fn window_rows(",
-          "line": 720
+          "line": 721
         },
         {
           "text": "pub fn reconcile(",
-          "line": 1925
+          "line": 1926
         }
       ]
     },

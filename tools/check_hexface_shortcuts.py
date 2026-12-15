@@ -59,7 +59,7 @@ def check_wallpaper(theme, scale):
         matches = sum(max(abs(a - b) for a, b in zip(screen.getpixel(p), expected.getpixel(p))) < 18
                       for p in points)
         # Sample the left inset of Computer as well as the open desktop.
-        inset = (16 * scale // 100, 60 * scale // 100)
+        inset = (28 * scale // 100, 60 * scale // 100)
         transparent = max(abs(a - b) for a, b in zip(screen.getpixel(inset),
                                                      expected.getpixel(inset))) < 18
         if matches >= 16 and transparent:
@@ -109,7 +109,7 @@ def check_panel_resize(config, children):
     def saturated(pixel):
         return max(pixel) - min(pixel) > 60
 
-    for height in (42, 76, 56):
+    for height in (42, 76, 56, 64):
         settings = dict(version=1, panel_height=height, desktop_color="#253b53",
                         desktop_directory=None)
         tmp = config.with_suffix(".tmp")
@@ -125,7 +125,7 @@ def check_panel_resize(config, children):
             spans = [(xs[0], len(xs)) for _, group in itertools.groupby(
                 enumerate(columns), key=lambda pair: pair[0] - pair[1])
                      if (xs := [x for _, x in group])]
-            logo = any(x < 25 and width >= height * .38 for x, width in spans)
+            logo = any(10 <= x < 33 and width >= height * .38 for x, width in spans)
             previews = sum(width > height * .75 for x, width in spans if 90 <= x < 420)
             if logo and previews >= 3:
                 break
@@ -152,15 +152,15 @@ def probe(directory, scale):
                                               "--desktop-dir", desktop, "--duration", "110"], start_new_session=True))
         # X11 creates the panel at the origin before configuring the dock.
         # Wait for its final placement even on a busy builder.
-        height = 56 * scale // 100
+        height = 64 * scale // 100
         panel_top = 1440 - height
         _, w, h, x, y = wait_for("Hexface Panel — screen", children,
                                  expected_bounds=(2560, height, 0, panel_top))
         print(scale, "panel", w, h, x, y, flush=True)
         check_wallpaper(theme, scale)
         for i, title in enumerate(TITLES):
-            subprocess.run(["xdotool", "mousemove", str(55 * scale // 100),
-                            str((65 + 88 * i) * scale // 100), "click", "--repeat", "2",
+            subprocess.run(["xdotool", "mousemove", str(76 * scale // 100),
+                            str((62 + 98 * i) * scale // 100), "click", "--repeat", "2",
                             "--delay", "75", "1"], check=True)
             wid, w, h, x, y = wait_for(title, children)
             print(scale, title, w, h, x, y, flush=True)

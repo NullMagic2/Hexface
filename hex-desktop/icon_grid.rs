@@ -3,6 +3,10 @@
 //! Created: 2026-12-09
 //! Architecture: Logical workarea coordinates come from the native WM. Overflow uses scrollable
 //! pages rather than dropping items; saved out-of-range coordinates remain recoverable hints.
+/// Logical pixels shared by both desktop hosts before output scaling.
+pub const DESKTOP_ICON_EDGE: u32 = 56;
+pub const DESKTOP_EXTRA_LEFT: u32 = 12;
+
 use std::{
     collections::{BTreeMap, BTreeSet},
     io,

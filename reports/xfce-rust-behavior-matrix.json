@@ -406,47 +406,47 @@
     },
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "030ac8a014cc73ed143f46cb20c03d722e626d9985b606a574a6270defcc6905",
+      "sha256": "6798efd54a9a3b7c78cad4f5db6f3a3552cc6adc1f0bbceb20f4d0b6144922cf",
       "anchors": [
         {
           "text": "pub(super) struct OutputSurfaces",
-          "line": 245
+          "line": 246
         },
         {
           "text": "surface.refresh_launchers(self)?",
-          "line": 1467
+          "line": 1476
         },
         {
           "text": "self.extensions.borrow_mut().refresh(self, &bindings)?;",
-          "line": 1435
+          "line": 1444
         },
         {
           "text": "fn refresh_visibility(",
-          "line": 935
+          "line": 944
         },
         {
           "text": "let panel_grid = Grid::new();",
-          "line": 447
+          "line": 448
         },
         {
           "text": "let child = plugins::separator_widget(",
-          "line": 1255
+          "line": 1264
         },
         {
           "text": "let binding_changed = self.resource_epoch.bind(binding)?;",
-          "line": 825
+          "line": 834
         },
         {
           "text": "self.refresh_item_preview()?;",
-          "line": 1490
+          "line": 1499
         },
         {
           "text": "self.tray_view.detach_roots()?;",
-          "line": 1159
+          "line": 1168
         },
         {
           "text": "pub(super) fn dialog_status(",
-          "line": 1572
+          "line": 1581
         }
       ]
     },
@@ -1904,27 +1904,27 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "16128e21e7ae9616b127fc5ade7cc126efb40e59908866fab5a64d66f7a16cbf",
+      "sha256": "bc2714588f0c1df13c532d071f0f72cc9c56e232070151a25468ed94714b9e87",
       "anchors": [
         {
           "text": "if app.restart.get()",
-          "line": 806
+          "line": 809
         },
         {
           "text": "if role == \"settings-daemon\"",
-          "line": 383
+          "line": 386
         },
         {
           "text": "fn dialog(",
-          "line": 901
+          "line": 904
         },
         {
           "text": "\"--wm-session\" =>",
-          "line": 283
+          "line": 286
         },
         {
           "text": "connect_query_end",
-          "line": 650
+          "line": 653
         },
         {
           "text": "fn matches_status_role(",
@@ -1932,14 +1932,14 @@
         },
         {
           "text": "fn refresh_color_policy(",
-          "line": 842
+          "line": 845
         },
         {
           "text": "let notifications = notifications::NotificationHost::new(role, activation)?;",
-          "line": 527
+          "line": 530
         },
         {
-          "line": 829,
+          "line": 832,
           "text": "async fn sync_dialog_display(&self) -> Result<()> {"
         }
       ]
@@ -3400,7 +3400,7 @@
     },
     "apps/xfce_session/navigation.rs": {
       "path": "apps/xfce_session/navigation.rs",
-      "sha256": "3f8a00b3fae31d03ac393a51dacfc7248cc2150d65df59ff8affd7452179682b",
+      "sha256": "0423b06ff385bf1d741c00e61a027b191b360f814c203ea52f8bdcb95c2832a7",
       "anchors": [
         {
           "text": "pub(super) fn refresh_navigation(",
@@ -3420,7 +3420,7 @@
         },
         {
           "text": "fn retire_navigation(",
-          "line": 701
+          "line": 703
         },
         {
           "text": "let row_size = self.panel_height.saturating_mul(span as i32);",
@@ -7368,7 +7368,7 @@
     },
     "milestones/hexface-session-milestones.json": {
       "path": "milestones/hexface-session-milestones.json",
-      "sha256": "9be0f7765061d3f9296be6a30fc75bbffc6eed63f91aa464bb4198c56c6c3c68",
+      "sha256": "8a27f8b445ed44cd0de47715acae6bce30a71d1cf20bf82465d268d774f195fe",
       "anchors": [
         {
           "text": "\"id\": \"SM01\"",
@@ -7938,7 +7938,7 @@
     },
     "milestones/hex-desktop-milestones.json": {
       "path": "milestones/hex-desktop-milestones.json",
-      "sha256": "140d59b5145913683a5b5eff6a4d2ed7b2fe8f77402c308a01b2d654c9010364",
+      "sha256": "ad978826ea4851058ff28dc4c6dae7bae5fc57f50addf2b469301faf7e2c196f",
       "anchors": [
         {
           "text": "\"scope\":",
@@ -8065,7 +8065,7 @@
     },
     "milestones/hex-appfinder-milestones.json": {
       "path": "milestones/hex-appfinder-milestones.json",
-      "sha256": "6b45ef0759c54a358ee27f1c2dc4af09f0e3ab2cbc4cdd75cd3df72a59cbeaf5",
+      "sha256": "9b12a3ec9dac26cf445f9ac9bbbec192028ad548416803e59f28ccc45c2a23f5",
       "anchors": [
         {
           "text": "\"desktop_name\": \"hex-appfinder\",",
@@ -8336,7 +8336,7 @@
     },
     "milestones/hexface-notifications-milestones.json": {
       "path": "milestones/hexface-notifications-milestones.json",
-      "sha256": "38c00f1af4933ade060b35d12068649e3edba1a393eef9b36f22266517e8be99",
+      "sha256": "3298ecd3ec49e9d2429941a91255f27ab338772a72b3782534d2f12a4e07bebe",
       "anchors": [
         {
           "text": "\"desktop_name\": \"hexface-notifications\",",
@@ -9729,7 +9729,7 @@
     },
     "hexface-thunar/ui/scene.rs": {
       "path": "hexface-thunar/ui/scene.rs",
-      "sha256": "15498c45178b2f9a449b542d0c12cab38ae414bf4cc3fa0fd1b4d4003b8f1bfe",
+      "sha256": "c8d0e1342a726d1cb16c8a039b3803a3c496ce2ded5fc42f870fd4f0242292e8",
       "anchors": [
         {
           "line": 647,
@@ -19879,9 +19879,9 @@
       "trigger": "Browse files or connect removable media",
       "expected": "Manage files and removable devices with Thunar-style navigation, views, menus and dialogs on X11 and Wayland.",
       "edge_cases": "Eligible drives mount without opening a window. Manual mounts can request authorization. Software always requires approval.",
-      "status": "existing",
+      "status": "partial",
       "priority": "P1",
-      "rust_plan": "The Rust browser shares navigation, display controls and session state across X11 and Wayland.",
+      "rust_plan": "Align the toolbar, tabs, sidebar and file views with Thunar. Preserve user preferences and share layout and input behavior across X11 and Wayland.",
       "rust_refs": [
         {
           "file": "hexface-thunar/src/lib.rs",
@@ -20072,7 +20072,7 @@
           "anchor": 2
         }
       ],
-      "acceptance": "Compare file management, device handling and Thunar window behavior against the linked M01–M18 scenarios on both display backends.",
+      "acceptance": "Compare the linked M01–M26 scenarios on both backends, including matched folder views, fresh profiles, localization and scaling.",
       "test_refs": [
         {
           "file": "hexface-thunar/tests/browsing.rs",
@@ -20176,7 +20176,7 @@
       ],
       "contract_kind": "upstream-parity",
       "verification": "not-run",
-      "comment": "M01–M18 cover all 92 tracked behaviors, including network tabs, fractional scaling and session recovery."
+      "comment": "M01–M18 cover 92 goals. M19–M26 add 24 comparisons with Thunar’s interface and interaction defaults."
     },
     {
       "id": "U08",

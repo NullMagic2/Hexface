@@ -119,8 +119,9 @@ fn shortcut_feedback(button: &Button, icon: &Image, name: &'static str) -> Resul
     Ok(())
 }
 
-const PLACE_WIDTH: u32 = 96;
-const PLACE_HEIGHT: u32 = 82;
+use hex_toolkit::hex_desktop::icon_grid::{DESKTOP_EXTRA_LEFT, DESKTOP_ICON_EDGE};
+const PLACE_WIDTH: u32 = DESKTOP_ICON_EDGE + 52;
+const PLACE_HEIGHT: u32 = DESKTOP_ICON_EDGE + 36;
 
 // The focus cue belongs to the last shortcut, independently of the
 // transient blue press. Alternate light and dark dashes for busy wallpaper.
@@ -296,7 +297,7 @@ pub(super) struct OutputSurfaces {
 // icon preferences while allowing automatic icons to follow the row height.
 fn panel_symbol_size(layout: &PanelLayout, row: i32, normal: i32) -> u32 {
     let size = if layout.icon_size == 0 {
-        (normal * row + PANEL_HEIGHT / 2) / PANEL_HEIGHT
+        (normal * row + PANEL_ART_HEIGHT / 2) / PANEL_ART_HEIGHT
     } else {
         layout.effective_icon_size(row) * normal / DEFAULT_ICON_SIZE
     };
@@ -530,6 +531,10 @@ impl OutputSurfaces {
         add(&icons, OwnedWidget::new(spacer.clone()), false)?;
         let mut outlines = BTreeMap::new();
         let desktop_row = WidgetBox::new(BoxOrientation::Horizontal, MARGIN);
+        desktop_row.widget().set_margins(hex_toolkit::widget_layout::WidgetMargins {
+            left: DESKTOP_EXTRA_LEFT as i16,
+            ..Default::default()
+        })?;
         let places = Grid::new();
         let mut shortcuts = Vec::new();
         if matches!(app.role, "session" | "desktop") {
@@ -548,7 +553,7 @@ impl OutputSurfaces {
                     hex_toolkit::icon_set::IconSize::DIALOG,
                     Rc::new(app.runtime.window_environment().icon_theme()),
                 )?;
-                icon.set_pixel_size(48)?;
+                icon.set_pixel_size(DESKTOP_ICON_EDGE as i32)?;
                 shortcut_background(&button, &desktop_root, &wallpaper)?;
                 shortcut_feedback(&button, &icon, icon_name)?;
                 let content = WidgetBox::new(BoxOrientation::Vertical, 3);
@@ -772,6 +777,10 @@ impl OutputSurfaces {
             ] {
                 container.set_orientation(orientation)?;
             }
+            self.panel_grid.widget().set_margins(hex_toolkit::widget_layout::WidgetMargins {
+                left: if horizontal { PANEL_START_INSET } else { 0 },
+                ..Default::default()
+            })?;
             // Gaps belong on the long axis. Each row consumes its full
             // share of the reserved panel thickness on the other axis.
             self.panel_grid

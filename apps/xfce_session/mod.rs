@@ -90,7 +90,10 @@ fn matches_status_role(role: &str) -> bool {
             | "desktop-preferences"
     )
 }
-const PANEL_HEIGHT: i32 = 56;
+// Preserve the original artwork proportions even on explicitly sized panels.
+const PANEL_ART_HEIGHT: i32 = 56;
+const PANEL_HEIGHT: i32 = 64;
+const PANEL_START_INSET: i16 = 10;
 const DEFAULT_ICON_SIZE: i32 = 32;
 const DIALOG_MAX_EDGE: i64 = 480;
 const SPACING: i16 = 6;

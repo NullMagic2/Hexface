@@ -133,7 +133,7 @@ fn named(
     widgets: &mut BTreeMap<String, crate::widget::WidgetState>,
 ) -> Result<()> {
     w.set_name(Some(id))?;
-    w.get_accessible()?.set_name(Some(label));
+    w.desktop_accessible()?.set_name(Some(label));
     widgets.insert(id.into(), w);
     Ok(())
 }
@@ -1234,7 +1234,7 @@ impl State {
                                 (d.height() * PREVIEW_EDGE / longest).max(1),
                             )?;
                             let image = crate::Image::new_from_scaled_pixels(pixels, logical)?;
-                            image.widget().get_accessible()?.set_name(Some(&format!(
+                            image.widget().desktop_accessible()?.set_name(Some(&format!(
                                 "Wallpaper preview: {}",
                                 self.preview_path.as_ref().unwrap().display()
                             )));

@@ -104,7 +104,7 @@ fn installed_sdk_prompt_confirm_cancel_escape_and_save_checkbox_return_generatio
     prompt.show().unwrap();
     assert!(prompt.window.take_native_error().is_none());
     assert_eq!(
-        prompt.confirm.widget().get_accessible().unwrap().get_name(),
+        prompt.confirm.widget().desktop_accessible().unwrap().get_name(),
         Some("Log out".into())
     );
     assert!(prompt.save.is_active());
@@ -203,7 +203,7 @@ fn installed_sdk_prompt_confirm_cancel_escape_and_save_checkbox_return_generatio
         .unwrap();
     let prompt = EndSessionPrompt::new(&runtime, coordinator.current().unwrap()).unwrap();
     assert_eq!(
-        prompt.confirm.widget().get_accessible().unwrap().get_name(),
+        prompt.confirm.widget().desktop_accessible().unwrap().get_name(),
         Some("Update and shut down".into())
     );
     assert_eq!(coordinator.value()["os_action_completed"], false);

@@ -1552,7 +1552,7 @@ impl Actions {
                         crate::accessibility::AccessibleRole::ICON,
                     )?;
                     cell.widget()
-                        .get_accessible()?
+                        .desktop_accessible()?
                         .set_description(Some(&item.tooltip));
                     cell.widget().set_size_request(
                         placement.bounds.width as i32,

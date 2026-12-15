@@ -166,7 +166,7 @@ fn installed_sdk_autostart_keyboard_add_edit_toggle_remove_preserves_system_and_
     assert!(text.contains("RunHook=4"));
     assert!(text.contains("Name=Keyboard fixture"));
     assert_eq!(
-        view.name.widget().get_accessible().unwrap().get_name(),
+        view.name.widget().desktop_accessible().unwrap().get_name(),
         Some("Name".into())
     );
     view.list.widget().grab_focus().unwrap();
@@ -249,7 +249,7 @@ fn native_logout_keyboard_cancel_disabled_actions_and_fresh_accessible_update_la
         .unwrap()
         .1;
     assert_eq!(
-        restart.widget().get_accessible().unwrap().get_name(),
+        restart.widget().desktop_accessible().unwrap().get_name(),
         Some("Restart and update".into())
     );
     restart.widget().grab_focus().unwrap();

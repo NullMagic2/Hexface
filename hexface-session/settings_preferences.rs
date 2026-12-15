@@ -223,7 +223,7 @@ impl SavedPreferences {
         choices.widget().set_name(Some("saved-session-choice"))?;
         choices
             .widget()
-            .get_accessible()?
+            .desktop_accessible()?
             .set_name(Some("Saved session"));
         pack(&root, OwnedWidget::new(choices.clone()))?;
         let details = Label::new("");
@@ -504,7 +504,7 @@ impl GeneralPreferences {
         let choices = ComboBoxText::new()?;
         choices
             .widget()
-            .get_accessible()?
+            .desktop_accessible()?
             .set_name(Some("Session preference"));
         choices.widget().set_name(Some("session-general-choice"))?;
         pack(&root, OwnedWidget::new(choices.clone()))?;

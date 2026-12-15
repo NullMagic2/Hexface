@@ -6,7 +6,7 @@
 members = ["apps/hexface", "hexface-core", "hex-power_management", "hexface-thunar", "hexface-wm", "hexface-display"]
 default-members = ["apps/hexface", "hexface-core", "hex-power_management", "hexface-thunar", "hexface-wm", "hexface-display"]
 resolver = "3"
-exclude = ["hexface-wayland"]
+exclude = ["hexface-wayland", "hextk-wayland"]
 
 [profile.dev]
 debug = 0

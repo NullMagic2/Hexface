@@ -395,9 +395,9 @@ pub fn label_control(
 ) -> super::Result<()> {
     use super::accessibility::AccessibleRelationType::{LabelFor, LabelledBy};
     label.set_mnemonic_widget(Some(control))?;
-    let a = label.widget().get_accessible()?;
+    let a = label.widget().desktop_accessible()?;
     a.set_name(Some(&label.text()));
-    let b = control.get_accessible()?;
+    let b = control.desktop_accessible()?;
     a.add_relationship(LabelFor, &b);
     b.add_relationship(LabelledBy, &a);
     if b.explicit_name().is_none() {

@@ -74,7 +74,7 @@ impl State {
         self.hint.set_text(message)?;
         self.entry
             .widget()
-            .get_accessible()?
+            .desktop_accessible()?
             .set_description((!message.is_empty()).then_some(message));
         let icon = match status {
             Validity::Whitespace => Some("dialog-warning"),

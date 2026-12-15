@@ -229,7 +229,7 @@ impl View {
     fn failed(&self, app: &Rc<App>, message: &str) {
         self.error.set(true);
         let _ = describe(&self.preview.widget(), Role(2), "Launch failed", message);
-        if let Ok(a) = self.query.widget().get_accessible() {
+        if let Ok(a) = self.query.widget().desktop_accessible() {
             a.set_description(Some(message));
         }
         let _ = self.preview.set_text("Launch failed");
@@ -251,7 +251,7 @@ impl View {
                 "Selection",
                 "Current application or command",
             );
-            if let Ok(a) = self.query.widget().get_accessible() {
+            if let Ok(a) = self.query.widget().desktop_accessible() {
                 a.set_description(Some("Ctrl+L selects text. Enter launches. Escape closes."));
             }
             let _ = self.preview.set_text("");

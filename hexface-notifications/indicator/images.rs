@@ -128,7 +128,7 @@ pub(super) fn paint(app: &App, button: &Button, p: Paint) -> Result<()> {
             None => "History unavailable",
         }
     );
-    button.widget().get_accessible()?.set_name(Some(&name));
+    button.widget().desktop_accessible()?.set_name(Some(&name));
     button.widget().set_tooltip_text(Some(&name))?;
     Ok(())
 }

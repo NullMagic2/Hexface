@@ -183,7 +183,7 @@ impl Actions {
         let action = self.item(id)?;
         action.set_label(Some(label))?;
         for widget in action.get_proxy_widgets() {
-            widget.get_accessible()?.set_name(Some(label));
+            widget.desktop_accessible()?.set_name(Some(label));
         }
         Ok(())
     }
@@ -206,12 +206,12 @@ impl Actions {
         if tool {
             proxy
                 .widget_state()
-                .get_accessible()?
+                .desktop_accessible()?
                 .set_role(super::accessibility::AccessibleRole::PUSH_BUTTON);
         }
         proxy
             .widget_state()
-            .get_accessible()?
+            .desktop_accessible()?
             .set_name(action.get_label().as_deref());
         Ok(proxy)
     }

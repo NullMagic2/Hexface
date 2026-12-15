@@ -694,7 +694,7 @@ impl Prompt {
         entry.widget().set_name(Some("hex-desktop-create-name"))?;
         entry
             .widget()
-            .get_accessible()?
+            .desktop_accessible()?
             .set_name(Some("File or folder name"));
         content.pack_start(OwnedWidget::new(entry.clone()), false, true, 6)?;
         let error = input.hint().clone();

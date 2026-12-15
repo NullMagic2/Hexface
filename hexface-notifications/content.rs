@@ -315,7 +315,7 @@ pub fn text_label(app: &Rc<App>, text: &str, rich: bool) -> Result<Label> {
             label.set_text(&plain)?;
         }
     }
-    label.widget().get_accessible()?.set_name(Some(&plain));
+    label.widget().desktop_accessible()?.set_name(Some(&plain));
     label.set_xalign(0.)?;
     label.set_line_wrap(true)?;
     label.set_ellipsize(hex_toolkit::TextEllipsizeMode::End)?;
@@ -359,7 +359,7 @@ pub fn action(app: &App, key: &str, caption: &str, icons: bool) -> Result<Button
     } else {
         Button::new(name)
     };
-    button.widget().get_accessible()?.set_name(Some(name));
+    button.widget().desktop_accessible()?.set_name(Some(name));
     Ok(button)
 }
 
@@ -422,7 +422,7 @@ pub(super) fn gauge(value: i32) -> Result<OwnedWidget> {
     bar.set_window_policy(DrawingAreaWindowPolicy::ParentWindow)?;
     bar.widget().set_size_request(100, 20)?;
     bar.widget()
-        .get_accessible()?
+        .desktop_accessible()?
         .set_name(Some(&format!("{percent}%")));
     let track = ProfiledColor::new([0.70, 0.75, 0.82], 1., RgbProfile::Srgb)?;
     let fill = ProfiledColor::new([0.02, 0.37, 0.77], 1., RgbProfile::Srgb)?;

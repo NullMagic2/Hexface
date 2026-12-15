@@ -89,15 +89,15 @@ impl EndSessionPrompt {
         window.set_default_button(Some(&confirm))?;
         window
             .widget()
-            .get_accessible()?
+            .desktop_accessible()?
             .set_name(Some("Hexface end session"));
         confirm
             .widget()
-            .get_accessible()?
+            .desktop_accessible()?
             .set_name(Some(&intent.caption));
-        cancel.widget().get_accessible()?.set_name(Some("Cancel"));
+        cancel.widget().desktop_accessible()?.set_name(Some("Cancel"));
         save.widget()
-            .get_accessible()?
+            .desktop_accessible()?
             .set_name(Some("Save session for the next login"));
         let weak = Rc::downgrade(&state);
         let selected_save = save.clone();

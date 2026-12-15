@@ -85,7 +85,7 @@ impl Indicator {
         button.widget().set_can_focus(true)?;
         button
             .widget()
-            .get_accessible()?
+            .desktop_accessible()?
             .set_role(hex_toolkit::accessibility::AccessibleRole::PUSH_BUTTON);
         let this = Rc::new(Self {
             button,
@@ -239,7 +239,7 @@ impl Indicator {
             let text = quiet_label(options);
             if p.quiet.get_label()?.as_deref() != Some(text) {
                 p.quiet.set_label(text)?;
-                p.quiet.widget().get_accessible()?.set_name(Some(text));
+                p.quiet.widget().desktop_accessible()?.set_name(Some(text));
             }
         }
         if let Some((token, page)) = response
@@ -306,7 +306,7 @@ impl Indicator {
                 let item = entry.item();
                 let detail = format!("{} · {}\n{}\n{}", row.app, stamp, row.summary, row.body);
                 item.widget().set_tooltip_text(Some(&detail))?;
-                item.widget().get_accessible()?.set_name(Some(&detail));
+                item.widget().desktop_accessible()?.set_name(Some(&detail));
                 menu.shell().append(&item)?;
             }
             count = page.rows.len();
@@ -388,7 +388,7 @@ impl Indicator {
         action: impl Fn(&Rc<Self>, &Rc<App>) -> Result<()> + 'static,
     ) -> Result<MenuItem> {
         let item = MenuItem::new_with_label(title)?;
-        item.widget().get_accessible()?.set_name(Some(title));
+        item.widget().desktop_accessible()?.set_name(Some(title));
         let (weak, host) = (Rc::downgrade(self), Rc::downgrade(app));
         item.connect_activate(move |_| {
             if let (Some(this), Some(app)) = (weak.upgrade(), host.upgrade()) {

@@ -102,7 +102,7 @@ pub(super) fn field(root: &WidgetBox, label: &str, name: &str) -> Result<Entry, 
     pack(root, OwnedWidget::new(Label::new(label)))?;
     let entry = Entry::new("")?;
     entry.widget().set_name(Some(name))?;
-    entry.widget().get_accessible()?.set_name(Some(label));
+    entry.widget().desktop_accessible()?.set_name(Some(label));
     pack(root, OwnedWidget::new(entry.clone()))?;
     Ok(entry)
 }
@@ -121,7 +121,7 @@ pub(super) fn choice(
     pack(root, OwnedWidget::new(Label::new(label)))?;
     let combo = ComboBoxText::new()?;
     combo.widget().set_name(Some(name))?;
-    combo.widget().get_accessible()?.set_name(Some(label));
+    combo.widget().desktop_accessible()?.set_name(Some(label));
     for (i, text) in values.iter().enumerate() {
         combo.append(Some(&i.to_string()), text)?;
     }
@@ -321,7 +321,7 @@ impl AutostartPreferences {
         list.widget().set_can_focus(true)?;
         list.widget().set_name(Some("autostart-entries"))?;
         list.widget()
-            .get_accessible()?
+            .desktop_accessible()?
             .set_name(Some("Autostart entries"));
         pack(&root, OwnedWidget::new(list.clone()))?;
         let filename = field(&root, "User filename", "autostart-filename")?;
@@ -636,7 +636,7 @@ impl RunningPreferences {
         list.widget().set_can_focus(true)?;
         list.widget().set_name(Some("running-clients"))?;
         list.widget()
-            .get_accessible()?
+            .desktop_accessible()?
             .set_name(Some("Running applications"));
         pack(&root, OwnedWidget::new(list.clone()))?;
         pack(&root, OwnedWidget::new(Label::new("Startup priority")))?;
@@ -644,7 +644,7 @@ impl RunningPreferences {
         priority.widget().set_name(Some("running-priority"))?;
         priority
             .widget()
-            .get_accessible()?
+            .desktop_accessible()?
             .set_name(Some("Startup priority"));
         pack(&root, OwnedWidget::new(priority.clone()))?;
         let restart = choice(&root, "Restart policy", "running-restart", RESTART_CAPTIONS)?;

@@ -54,11 +54,11 @@ thread_local! {
     static NODES:RefCell<Vec<Accessible>>=const {RefCell::new(Vec::new())};
 }
 pub trait WidgetAccessibility {
-    fn get_accessible(&self) -> Result<Accessible, WidgetError>;
-    fn peek_accessible(&self) -> Option<Accessible>;
+    fn desktop_accessible(&self) -> Result<Accessible, WidgetError>;
+    fn peek_desktop_accessible(&self) -> Option<Accessible>;
 }
 impl WidgetAccessibility for WidgetState {
-    fn peek_accessible(&self) -> Option<Accessible> {
+    fn peek_desktop_accessible(&self) -> Option<Accessible> {
         let key = WidgetParentCapture::capture(self);
         NODES.with(|all| {
             let mut all = all.borrow_mut();
@@ -75,11 +75,11 @@ impl WidgetAccessibility for WidgetState {
                 .cloned()
         })
     }
-    fn get_accessible(&self) -> Result<Accessible, WidgetError> {
+    fn desktop_accessible(&self) -> Result<Accessible, WidgetError> {
         if self.is_destroyed() {
             return Err(WidgetError::Destroyed);
         }
-        if let Some(n) = self.peek_accessible() {
+        if let Some(n) = self.peek_desktop_accessible() {
             return Ok(n);
         }
         let n = Accessible(Rc::new(Record {
@@ -203,7 +203,7 @@ pub fn snapshot(window: &Window) -> TreeUpdate {
         if !w.is_effectively_visible() {
             continue;
         }
-        if w.can_focus() && w.peek_accessible().is_none() {
+        if w.can_focus() && w.peek_desktop_accessible().is_none() {
             let caption = object
                 .downcast_ref::<hextk::Button>()
                 .map(hextk::Button::label)
@@ -212,7 +212,7 @@ pub fn snapshot(window: &Window) -> TreeUpdate {
                         .downcast_ref::<hextk::CheckButton>()
                         .map(hextk::CheckButton::label)
                 });
-            if let Ok(item) = w.get_accessible() {
+            if let Ok(item) = w.desktop_accessible() {
                 item.set_name(caption.as_deref());
             }
         }
@@ -320,7 +320,7 @@ impl accesskit::ActionHandler for Requests {
     }
 }
 pub fn install(main: &hextk::MainLoop, window: &Window) -> super::Result<()> {
-    let record = window.widget().get_accessible()?;
+    let record = window.widget().desktop_accessible()?;
     if record.0.installed.get() {
         return Ok(());
     }

@@ -210,7 +210,7 @@ impl About {
         window.set_destroy_with_parent(true);
         window.set_position(hextk::window::WindowPosition::CenterOnParent)?;
         window.set_default_size(540, 400)?;
-        window.widget().get_accessible()?.set_name(Some(&title));
+        window.widget().desktop_accessible()?.set_name(Some(&title));
         let content = dialog.get_content_area();
         let tabs = WidgetBox::new(BoxOrientation::Horizontal, 4);
         tabs.set_homogeneous(true)?;
@@ -248,14 +248,14 @@ impl About {
         ] {
             let name = tr(caption);
             let button = Button::new(&name);
-            button.widget().get_accessible()?.set_name(Some(&name));
+            button.widget().desktop_accessible()?.set_name(Some(&name));
             tabs.pack_start(OwnedWidget::new(button.clone()), true, true, 0)?;
             let label = Label::new(text);
             label.set_line_wrap(true)?;
             label.set_max_width_chars(64)?;
             label.set_selectable(true)?;
             label.set_xalign(0.0)?;
-            label.widget().get_accessible()?.set_name(Some(&name));
+            label.widget().desktop_accessible()?.set_name(Some(&name));
             let scrolled = ScrolledWindow::new()?;
             scrolled.set_min_content_height(160)?;
             scrolled.add_with_viewport(OwnedWidget::new(label.clone()))?;
@@ -288,16 +288,16 @@ impl About {
             r#"<a href="https://github.com/NullMagic2/Hexface">github.com/NullMagic2/Hexface</a>"#,
         )?;
         site.widget()
-            .get_accessible()?
+            .desktop_accessible()?
             .set_name(Some("Hexface on GitHub"));
         site.widget()
-            .get_accessible()?
+            .desktop_accessible()?
             .set_role(super::accessibility::AccessibleRole::LINK);
         content.pack_start(OwnedWidget::new(site), false, false, 2)?;
         dialog
             .add_button(&tr("Close"), ResponseId::CLOSE)?
             .widget()
-            .get_accessible()?
+            .desktop_accessible()?
             .set_name(Some(&tr("Close")));
         dialog.set_default_response(ResponseId::CLOSE)?;
         let weak = dialog.downgrade();

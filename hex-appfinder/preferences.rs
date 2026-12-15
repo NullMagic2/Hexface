@@ -412,7 +412,7 @@ impl Dialog {
         })?;
         for key in ["type", "history"] {
             let b = &self.controls[key];
-            b.widget().get_accessible()?.set_name(Some(&b.label()));
+            b.widget().desktop_accessible()?.set_name(Some(&b.label()));
         }
         Ok(())
     }

@@ -37,16 +37,14 @@ See the [installation and source build guide](hexface-thunar/packaging/README.md
 
 ## Build
 
-The [system HexTk migration](reports/hexface-migration-milestones.html) tracks
-which components build with the streamlined `libhextk-dev` 0.5.1.
-Revision `0.5.1-3` includes the
-[submenu navigation fix](patches/hextk-0.5.0-submenu-navigation.patch).
-The fix lets a menu switch categories without closing its parent.
+Use the [HexTk 0.6.0 development package](https://github.com/NullMagic2/HexTk/releases)
+and Rust 1.88 or newer. The [migration report](reports/hexface-migration-milestones.html)
+describes the earlier 0.5.1 preview.
 After building the bundle, run `python3 -B tools/check_hexface_start_menu.py`
 to exercise pointer navigation on a private X11 display.
 
 Hexface uses the toolkit installed in `/usr/share/hextk/rust-vendor`.
-Cargo resolves application dependencies, including `serde_json` and `indexmap`,
+Cargo resolves application dependencies, such as `indexmap`,
 from the local registry cache using the workspace lockfile. On a new machine
 with network access, run `cargo fetch --locked` once to populate the cache.
 
@@ -75,9 +73,11 @@ Run `./target/system/debug/hexface-display` to list X11 connectors and their
 scale ratios. Use `--set CONNECTOR 5/4` for 125% or `--set CONNECTOR auto` to
 clear the live override. The `--apply FILE` option reads saved preferences.
 
+[HexTk-Wayland](hextk-wayland/) is the independent protocol library.
+[Hexface-Wayland](hexface-wayland/) builds the desktop roles against its installed SDK.
 Native Wayland support uses the separate system package
-[`libhextk-wayland-dev 0.5.1-1`](https://github.com/NullMagic2/HexTk/releases/tag/hextk-wayland-v0.5.1).
-Install it alongside the matching 0.5.1 base package before running
+[`libhextk-wayland-dev 0.6.0-2`](https://github.com/NullMagic2/Hexface/releases/tag/hextk-wayland-v0.6.0).
+Install it alongside the matching 0.6.0 base package before running
 `./build.sh --wayland`. Its independent workspace keeps the X11 build
 usable on machines with only the base SDK. On a Wayland session, run
 

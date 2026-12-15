@@ -22,7 +22,7 @@ pub(super) fn preview(
     let image = crate::Image::new_from_scaled_pixels(std::sync::Arc::new(pixels), logical)?;
     image
         .widget()
-        .get_accessible()?
+        .desktop_accessible()?
         .set_name(Some(&format!("Preview of {name}")));
     Ok(image)
 }
@@ -37,7 +37,7 @@ pub(super) fn attach(
     window.set_child(Some(&OwnedWidget::new(scroll)))?;
     window
         .widget()
-        .get_accessible()?
+        .desktop_accessible()?
         .set_name(window.title().as_deref());
     crate::settings_access::prepare_controls(window)?;
     if let Some(display) = runtime.display_manager().get_default_display() {

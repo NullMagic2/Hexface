@@ -38,7 +38,7 @@ pub fn text(source: &str) -> String {
 }
 
 pub fn name(widget: &hex_toolkit::widget::WidgetState, label: &str) -> Result<()> {
-    let accessible = widget.get_accessible()?;
+    let accessible = widget.desktop_accessible()?;
     accessible.set_name(Some(label));
     Ok(())
 }
@@ -50,7 +50,7 @@ fn visit(object: &OwnedWidget, budget: &mut usize, context: Option<String>) -> R
     *budget += 1;
     let context = object
         .widget_state()
-        .peek_accessible()
+        .peek_desktop_accessible()
         .and_then(|a| a.explicit_name())
         .or(context);
     let mut previous = None::<Label>;
@@ -75,20 +75,20 @@ fn visit(object: &OwnedWidget, budget: &mut usize, context: Option<String>) -> R
                 .or_else(|| previous.as_ref().map(Label::text))
                 .or_else(|| state.get_tooltip_text())
                 .or_else(|| context.clone());
-            let accessible = state.get_accessible()?;
+            let accessible = state.desktop_accessible()?;
             if accessible.explicit_name().is_none() {
                 if let Some(label) = visible {
                     accessible.set_name(Some(&label));
                 }
             }
             if let Some(label) = previous.as_ref().filter(|_| !has_caption) {
-                let target = label.widget().get_accessible()?;
+                let target = label.widget().desktop_accessible()?;
                 accessible.add_relationship(AccessibleRelationType::LabelledBy, &target);
                 target.add_relationship(AccessibleRelationType::LabelFor, &accessible);
             }
         }
         let inherited = state
-            .peek_accessible()
+            .peek_desktop_accessible()
             .and_then(|a| a.explicit_name())
             .or_else(|| context.clone());
         visit(&child, budget, inherited)?;

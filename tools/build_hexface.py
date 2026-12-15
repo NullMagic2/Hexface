@@ -15,8 +15,8 @@ ROOT = Path(__file__).resolve().parent.parent
 APPLICATION = ROOT / "apps/hexface"
 VENDOR = Path("/usr/share/hextk/rust-vendor").resolve()
 WAYLAND = ROOT / "hexface-wayland"
-WAYLAND_SDK = VENDOR / "hextk-wayland-0.5.1"
-SDK_MANIFEST = VENDOR / "hex-toolkit-0.5.1/Cargo.toml"
+WAYLAND_SDK = VENDOR / "hextk-wayland-0.6.0"
+SDK_MANIFEST = VENDOR / "hex-toolkit-0.6.0/Cargo.toml"
 CORE_BINARIES = ("hexconf", "hexconfd", "hexface-kiosk-query")
 BINARIES = ("hextk-desktop-session", "hextk-display-scaling", "hexface-session-logout", "hexface-session-settings", "hex-desktop", "hex-desktop-settings", "hex-appfinder", "hexface-notifications", "hexface-notifications-settings", "hexconf", "hexconfd", "hexface-kiosk-query", "hex-power-manager", "hex-screensaver", "hex-screensaver-command", "hex-power-manager-settings", "hex-screensaver-settings", "hexface-thunar", "hexface-platform")
 
@@ -29,7 +29,7 @@ def wayland_inputs():
         raise SystemExit(
             "Wayland requested but libhextk-wayland-dev is not installed. "
             "Install the Ubuntu amd64 package from "
-            "https://github.com/NullMagic2/HexTk/releases/tag/hextk-wayland-v0.5.1 "
+            "https://github.com/NullMagic2/Hexface/releases/tag/hextk-wayland-v0.6.0 "
             "or run ./build.sh for an X11-only bundle."
         )
     files = subprocess.check_output(["dpkg-query", "-L", package], text=True).splitlines()
@@ -86,10 +86,12 @@ def metadata(wayland=False):
         if key not in system:
             system.add(key)
             pending.extend(graph[key])
+    # The SDK links Ubuntu's Rust sources into its vendor directory.
     for package in data["packages"]:
         path = Path(package["manifest_path"]).resolve()
         if package["id"] in system or package["name"].startswith("hextk-"):
-            if not path.is_relative_to(VENDOR):
+            shipped = VENDOR / f"{package['name']}-{package['version']}" / "Cargo.toml"
+            if path != shipped.resolve() or not shipped.is_file():
                 raise SystemExit(f"Expected system toolkit dependency: {path}")
         elif local.get(package["name"]) != path and package["source"] != "registry+https://github.com/rust-lang/crates.io-index":
             raise SystemExit(f"Unexpected application dependency: {path}")

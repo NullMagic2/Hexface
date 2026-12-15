@@ -8592,7 +8592,7 @@ fn session_forms_follow_five_native_densities_reveal_keyboard_focus_and_preserve
             assert!(
                 focus
                     .widget_state()
-                    .get_accessible()
+                    .desktop_accessible()
                     .unwrap()
                     .explicit_name()
                     .is_some(),
@@ -8929,7 +8929,7 @@ fn native_session_viewport_resize_keeps_existing_focused_action_visible() {
         view.window.widget().allocation(),
         view.window.get_focus().map(|w| (
             w.widget_state().name(),
-            w.widget_state().get_accessible().unwrap().explicit_name(),
+            w.widget_state().desktop_accessible().unwrap().explicit_name(),
             w.widget_state().allocation()
         )),
         view.refresh.widget().is_focus()

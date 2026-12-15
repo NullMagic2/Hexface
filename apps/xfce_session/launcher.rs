@@ -36,7 +36,7 @@ const LIST_ITEM: Role = Role(31);
 const ENTRY: Role = Role(77);
 const COMBO: Role = Role(11);
 fn describe(w: &WidgetState, role: Role, name: &str, help: &str) -> Result<()> {
-    let a = w.get_accessible()?;
+    let a = w.desktop_accessible()?;
     a.set_role(role);
     a.set_name(Some(name));
     a.set_description(Some(help));
@@ -658,7 +658,7 @@ impl View {
         if self.status.widget().is_visible() {
             self.status
                 .widget()
-                .get_accessible()?
+                .desktop_accessible()?
                 .set_description(Some(&self.status.text()));
         }
         let matches = self.matches.borrow();

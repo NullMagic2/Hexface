@@ -156,19 +156,19 @@ impl Prompt {
         } else {
             WindowPosition::Center
         })?;
-        let accessible = window.widget().get_accessible()?;
+        let accessible = window.widget().desktop_accessible()?;
         accessible.set_name(Some(primary));
         accessible.set_description(Some(detail));
         let mut buttons = vec![];
         for &(label, id, response) in actions {
             let button = dialog.add_button(label, id)?;
-            button.widget().get_accessible()?.set_name(Some(label));
+            button.widget().desktop_accessible()?.set_name(Some(label));
             buttons.push((id, response));
         }
         let check = if let Some((label, checked)) = option {
             let toggle = CheckButton::new_with_label(label);
             toggle.set_active(checked)?;
-            toggle.widget().get_accessible()?.set_name(Some(label));
+            toggle.widget().desktop_accessible()?.set_name(Some(label));
             dialog.get_content_area().pack_start(
                 OwnedWidget::new(toggle.clone()),
                 false,

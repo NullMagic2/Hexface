@@ -61,7 +61,7 @@ fn accessible_names_roles_live_selection_and_retirement_use_sdk_objects() {
     let events = std::rc::Rc::new(std::cell::RefCell::new(vec![]));
     let e = events.clone();
     widget
-        .get_accessible()
+        .desktop_accessible()
         .unwrap()
         .connect_selected_changed(move |v| e.borrow_mut().push(v.selected));
     for value in [true, true, false] {

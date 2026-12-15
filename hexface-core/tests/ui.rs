@@ -58,7 +58,7 @@ fn confirmation_routes() -> Result<()> {
         let p = Prompt::notice(Some(&parent), severity, "Notice", "Primary", "Details")?;
         let w = p.dialog().window();
         assert_eq!(
-            w.widget().get_accessible()?.get_name().as_deref(),
+            w.widget().desktop_accessible()?.get_name().as_deref(),
             Some("Primary")
         );
         assert_eq!(w.get_default_button().unwrap().label(), "Close");
@@ -185,7 +185,7 @@ fn help_redirect_and_preference() -> Result<()> {
                 .dialog()
                 .window()
                 .widget()
-                .get_accessible()?
+                .desktop_accessible()?
                 .get_name()
                 .unwrap()
                 .contains("manual")
@@ -234,7 +234,7 @@ fn menu_and_toolbar() -> Result<()> {
     let mut menu = actions.menu_item("open")?;
     for proxy in [&menu, &tool] {
         assert_eq!(
-            proxy.widget_state().get_accessible()?.get_name().as_deref(),
+            proxy.widget_state().desktop_accessible()?.get_name().as_deref(),
             Some("Open")
         );
     }
@@ -253,7 +253,7 @@ fn menu_and_toolbar() -> Result<()> {
     }
     actions.set_label("open", "Open file")?;
     assert_eq!(
-        tool.widget_state().get_accessible()?.get_name().as_deref(),
+        tool.widget_state().desktop_accessible()?.get_name().as_deref(),
         Some("Open file")
     );
     assert!(actions.handle_tab(0xfe20, ACCEL_CONTROL));
@@ -291,7 +291,7 @@ fn filename_edits() -> Result<()> {
     assert_eq!(
         entry
             .widget()
-            .get_accessible()?
+            .desktop_accessible()?
             .relation_targets(AccessibleRelationType::LabelledBy)
             .len(),
         1
@@ -464,8 +464,8 @@ fn live_controls() -> Result<()> {
     let label = Label::new("Save settings");
     let button = Button::new("Apply");
     label_control(&label, &button.widget())?;
-    let name = label.widget().get_accessible()?;
-    let control = button.widget().get_accessible()?;
+    let name = label.widget().desktop_accessible()?;
+    let control = button.widget().desktop_accessible()?;
     let label_id = grid.attach_object(
         OwnedWidget::new(label.clone()),
         GridAttachment::new(0, 0, 1, 1)?,

@@ -349,7 +349,7 @@ impl NotificationHost {
         let mut buttons = Vec::new();
         let mut add_button = |button: Button, key: Option<String>| -> Result<()> {
             let sender = self.sender.clone();
-            let accessible = button.widget().get_accessible()?;
+            let accessible = button.widget().desktop_accessible()?;
             accessible.set_role(crate::accessibility::AccessibleRole::PUSH_BUTTON);
             if key.is_none() {
                 accessible.set_name(Some("Dismiss"));
@@ -508,7 +508,7 @@ impl NotificationHost {
         };
         // ATK_ROLE_NOTIFICATION is the stable ATK role 99. Expose only
         // the same redacted content as the rendered title and body.
-        let accessible = window.widget().get_accessible()?;
+        let accessible = window.widget().desktop_accessible()?;
         accessible.set_role(crate::accessibility::AccessibleRole(99));
         accessible.set_name(Some(if summary.is_empty() {
             "Notification"

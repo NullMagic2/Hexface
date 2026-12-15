@@ -495,7 +495,7 @@ impl Viewport {
             .iter()
             .find(|(id, _)| Some(id.as_str()) == cursor)
             .and_then(|(_, w)| w.upgrade())
-            .and_then(|w| w.get_accessible().ok());
+            .and_then(|w| w.desktop_accessible().ok());
         let same = match (&state.accessible_cursor, &descendant) {
             (Some(a), Some(b)) => a.same_object(b),
             (None, None) => true,
@@ -506,7 +506,7 @@ impl Viewport {
                 .accessible_root
                 .as_ref()
                 .and_then(|w| w.upgrade())
-                .and_then(|w| w.get_accessible().ok())
+                .and_then(|w| w.desktop_accessible().ok())
             {
                 root.notify_active_descendant(descendant.as_ref());
             }

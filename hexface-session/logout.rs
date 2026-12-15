@@ -365,7 +365,7 @@ impl LogoutDialog {
             let row = &capabilities[action_key(*action)];
             let label = row["label"].as_str().unwrap_or(action.caption());
             button.set_label(label)?;
-            button.widget().get_accessible()?.set_name(Some(label));
+            button.widget().desktop_accessible()?.set_name(Some(label));
             button.widget().set_sensitive(row["available"] == true)?;
         }
         *self.state.capabilities.borrow_mut() = capabilities;

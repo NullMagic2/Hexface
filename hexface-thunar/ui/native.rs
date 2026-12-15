@@ -183,13 +183,18 @@ fn details(cells: &[Control], activate: Activate) -> Result<OwnedWidget> {
         col.set_fixed_width(c.bounds[2].max(1) as i32)?;
         if c.inline_icon.is_some() {
             let icon = crate::CellRendererPixbuf::new().renderer();
-            icon.set_fixed_size(22, 18)?;
+            let edge = c.artwork.map_or(18, |a| a.1) as i32;
+            icon.set_fixed_size(edge + 6, edge)?;
+            icon.set_alignment(0.5, 0.5)?;
             col.pack_start(&icon, false)?;
             col.add_attribute(&icon, "pixbuf", cols)?;
         }
         let text = crate::CellRendererText::new().renderer();
         text.set_fixed_size(-1, c.bounds[3].saturating_sub(2).max(1) as i32)?;
         text.set_padding(4, 0)?;
+        if c.numeric {
+            text.set_alignment(1., 0.5)?;
+        }
         col.pack_start(&text, true)?;
         col.add_attribute(&text, "text", i)?;
         tree.append_column(&col)?;
@@ -209,9 +214,9 @@ fn details(cells: &[Control], activate: Activate) -> Result<OwnedWidget> {
     });
     Ok(OwnedWidget::new(tree))
 }
-// HexTk 0.6 TreeView requires native bin/header windows. The offscreen
-// Wayland host has no such hierarchy, so use ListBox with the same columns.
-#[cfg(any(feature = "native-wayland", test))]
+// The offscreen host lacks TreeView's bin windows. At higher densities
+// its pixbuf cells also split raster rows. Native ListBox with Image
+// retains logical column positions and the complete physical artwork.
 fn list_columns(cells: &[Control]) -> Result<OwnedWidget> {
     let cols = cells
         .iter()
@@ -225,9 +230,14 @@ fn list_columns(cells: &[Control]) -> Result<OwnedWidget> {
             let [_, _, w, h] = c.bounds;
             let cell = crate::WidgetBox::new(BoxOrientation::Horizontal, 4);
             if let Some(icon) = image(c)? {
+                icon.widget().set_margin_start(4)?;
                 cell.add(OwnedWidget::new(icon))?;
             }
-            cell.add(OwnedWidget::new(label(&c.caption())?))?;
+            let text = label(&c.label)?;
+            if c.numeric {
+                text.set_xalign(1.)?;
+            }
+            cell.pack_start(OwnedWidget::new(text), true, true, 4)?;
             cell.widget().set_size_request(w as i32, h as i32)?;
             line.add(OwnedWidget::new(cell))?;
         }
@@ -239,40 +249,38 @@ fn list_columns(cells: &[Control]) -> Result<OwnedWidget> {
     }
     Ok(OwnedWidget::new(list))
 }
+// One FlowBox per visible row. Unlike the pixbuf cell, native Image can
+// retain the source density independently of its logical allocation.
 fn icons(cells: &[Control], activate: Activate) -> Result<OwnedWidget> {
-    let store = crate::ColumnListStore::new(&[
-        ColumnType::String,
-        ColumnType::Boxed(TypeId::of::<Pixels>()),
-    ])?;
-    for c in cells {
-        store.insert_with_values(
-            -1,
-            &[
-                (0, ColumnValue::String(Some(c.label.clone()))),
-                (1, pixbuf(c)),
-            ],
-        )?;
-    }
-    let grid = crate::IconView::new()?;
-    grid.set_model(Some(store.model()))?;
-    grid.set_text_column(0)?;
-    grid.set_pixbuf_column(1)?;
+    let grid = crate::FlowBox::new();
     grid.set_selection_mode(ListSelectionMode::Multiple)?;
-    grid.set_margin(0)?;
-    grid.set_item_padding(0)?;
+    grid.set_homogeneous(true)?;
+    grid.set_max_children_per_line(cells.len() as u32)?;
+    grid.set_min_children_per_line(cells.len() as u32)?;
     grid.set_column_spacing(0)?;
     grid.set_row_spacing(0)?;
-    // HexTk doubles the text wrap width when a pixbuf column is present.
-    grid.set_item_width((cells[0].bounds[2] / 2).max(1) as i32)?;
-    grid.set_columns(cells.len() as i32)?;
-    for (i, c) in cells.iter().enumerate() {
+    for c in cells {
+        let [_, _, w, h] = c.bounds;
+        let tile = crate::WidgetBox::new(BoxOrientation::Vertical, 4);
+        if let Some(icon) = image(c)? {
+            icon.widget().set_margin_top(6)?;
+            tile.pack_start(OwnedWidget::new(icon), false, true, 0)?;
+        }
+        let name = crate::Label::new(&c.label);
+        name.set_xalign(0.5)?;
+        name.set_justify(crate::LabelJustification::Center)?;
+        tile.pack_start(OwnedWidget::new(name), false, true, 0)?;
+        tile.widget()
+            .set_size_request(w.saturating_sub(1) as i32, h as i32)?;
+        let child = grid.insert(OwnedWidget::new(tile), -1)?;
+        identify(&child.widget(), c)?;
         if c.active {
-            grid.select_path(&TreePath::from_indices(&[i as i32])?)?;
+            grid.select_child(&child)?;
         }
     }
-    grid.connect_item_activated(move |ev| {
-        if let Some(&i) = ev.path.indices().first() {
-            activate(i as usize)
+    grid.connect_child_activated(move |child| {
+        if let Ok(i) = usize::try_from(child.index()) {
+            activate(i);
         }
     });
     Ok(OwnedWidget::new(grid))
@@ -356,7 +364,7 @@ fn menu(cells: &[Control], vertical: bool, activate: Activate) -> Result<OwnedWi
     for (i, c) in cells.iter().enumerate() {
         let item = if let Some(checked) = c.checked {
             let check = crate::CheckMenuItem::new_with_label(&c.label)?;
-            check.set_draw_as_radio(matches!(c.cmd, Cmd::View(_)))?;
+            check.set_draw_as_radio(matches!(c.cmd, Cmd::View(_) | Cmd::DefaultView(_)))?;
             check.set_active(checked)?;
             check.item().clone()
         } else {
@@ -501,15 +509,13 @@ pub(super) fn update_entry(entry: &crate::Entry, v: &View, c: &Control) -> Resul
 }
 
 pub(super) fn build(part: &Part, v: &View, activate: Option<Activate>) -> Result<OwnedWidget> {
-    #[cfg(any(feature = "native-wayland", test))]
     let offscreen = activate.is_none();
     let activate = activate.unwrap_or_else(|| Rc::new(|_| {}));
     let cells = part.cells(v);
     let c = &cells[0];
     let [_, _, w, h] = part.bounds;
     let object = match part.kind {
-        #[cfg(any(feature = "native-wayland", test))]
-        Kind::Details(_) | Kind::Compact(_) if offscreen => list_columns(cells)?,
+        Kind::Details(_) | Kind::Compact(_) if offscreen || v.scale != 120 => list_columns(cells)?,
         Kind::Details(_) | Kind::Compact(_) => details(cells, activate)?,
         Kind::Icons(_) => icons(cells, activate)?,
         Kind::Heading => {
@@ -597,6 +603,9 @@ pub(super) fn build(part: &Part, v: &View, activate: Option<Activate>) -> Result
         }
         Kind::Command => {
             let button = Button::new(c.caption());
+            if c.name.starts_with("sort-") || c.name.starts_with("location-") {
+                button.set_xalign(if c.numeric { 1. } else { 0. })?;
+            }
             button.set_relief(crate::ButtonRelief::None)?;
             if let Some(icon) = image(c)? {
                 button.set_image(Some(&icon))?;
@@ -636,13 +645,22 @@ pub(super) fn build(part: &Part, v: &View, activate: Option<Activate>) -> Result
             style.add_class("target")?;
         }
     }
+    if matches!(c.cmd, Cmd::Resize(..)) {
+        widget.set_margin_start(2)?;
+        widget.set_margin_end(2)?;
+    }
     if part.kind == Kind::Grip || c.name == "menu-border" {
         style.add_class("grip")?;
     }
     if c.name.starts_with("rubber-") {
         style.add_class("band")?;
     }
-    widget.set_size_request(w.max(1) as i32, h.max(1) as i32)?;
+    let width = if matches!(c.cmd, Cmd::Resize(..)) {
+        w.saturating_sub(4)
+    } else {
+        w
+    };
+    widget.set_size_request(width.max(1) as i32, h.max(1) as i32)?;
     widget.show_all()?;
     Ok(object)
 }
@@ -715,6 +733,7 @@ mod tests {
         }
         let mut v = View::new(Tab::single(pane), root, prefs);
         for mode in [Mode::Details, Mode::Icons, Mode::Compact] {
+            v.scale = 120;
             v.handle(Cmd::View(mode), 0);
             v.layout(1060, 610);
             let mut count = 0;
@@ -722,7 +741,7 @@ mod tests {
                 let widget = build(&part, &v, Some(Rc::new(|_| {})))?;
                 match part.kind {
                     Kind::Icons(_) => {
-                        assert!(widget.downcast_ref::<crate::IconView>().is_some());
+                        assert!(widget.downcast_ref::<crate::FlowBox>().is_some());
                         count += part.count;
                     }
                     Kind::Details(_) | Kind::Compact(_) => {

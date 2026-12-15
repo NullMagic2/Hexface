@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "review_date": "2026-12-15",
-  "hextk_version": "0.6.0-9",
+  "hextk_version": "0.6.0-10",
   "hextk_git_head": "Unavailable for this Debian build",
   "desktop_name": "Hexface",
   "scope": "Hexface uses native widgets from the prebuilt system toolkit. These goals track compatibility across desktop components.",
@@ -1088,11 +1088,11 @@
     },
     "hexface-thunar/ui/x11.rs": {
       "path": "hexface-thunar/ui/x11.rs",
-      "sha256": "67bd8b1e54ea0bcbbb0b0f40868d4d086ec0cb6489ef5df75d37c96dc09a4dc5",
+      "sha256": "54f3210604d621d837975f35fe14547d743c0baae05f303dcf287b35ed8af12f",
       "anchors": [
         {
           "text": "fn open(app:",
-          "line": 366
+          "line": 368
         }
       ]
     },
@@ -2677,7 +2677,7 @@
   ],
   "guidance": {
     "Current build": [
-      "Run ./build.sh for X11 or ./build.sh --wayland to include native Wayland. Install libhextk-dev 0.6.0-9 and add libhextk-wayland-dev 0.6.0-2 for the dual build.",
+      "Run ./build.sh for X11 or ./build.sh --wayland to include native Wayland. Install libhextk-dev 0.6.0-10 and add libhextk-wayland-dev 0.6.0-2 for the dual build.",
       "Use ./build.sh --check to verify target/bundle/current. Package maintainers can stage display-manager entries with python3 -B tools/stage_hexface_login.py NEW_DIRECTORY."
     ],
     "Package boundaries": [
@@ -2745,14 +2745,14 @@
     }
   },
   "system_build": {
-    "sdk_source_sha256": "40bce1b13685ee874eb779d1189499a4862037ddf309a8b486dcf50a7572af30",
+    "sdk_source_sha256": "2e09395e577490ed378de517a8c98740a75d1369f4e3552df6f43d1ff209fdb8",
     "sdk_manifest": "/usr/lib/x86_64-linux-gnu/hextk/Cargo.toml",
     "sdk_checksum_manifest": "/usr/share/hextk/rust-vendor/hex-toolkit-0.6.0/.cargo-checksum.json",
-    "sdk_checksum_manifest_sha256": "267c59678f6ef06f5de02f66ed5cbe77f2c243a95deba5a1da9a4066ca930763",
+    "sdk_checksum_manifest_sha256": "95abb3f80477afbb0aecb0b3987b2f7a0f9cfca55d46c5bc49759a5b932e4add",
     "sdk_manifest_sha256": "121b2a70c7b81fd434f4f6431fb0a2a8a48771ca5948838ebb231a251f85f7c3",
     "cargo_lock_sha256": "24cfab25748d060d1e01697c35aaf92a9882a124f4601102ed5d1c4f81c34e63",
     "package": "libhextk-dev",
-    "package_version": "0.6.0-9",
+    "package_version": "0.6.0-10",
     "artifacts": [
       "hex-appfinder",
       "hex-desktop",
@@ -2782,6 +2782,6 @@
       "source": "60fb13f3b63b3fdc347e3fed6147e6702c5350b1eaf827ad9f6d0077af957cc2",
       "version": "0.6.0-2"
     },
-    "bundle_receipt_sha256": "a22c56bb9f1d65b786857a117c3406826fbf3253383c88b2299396fc1b99e793"
+    "bundle_receipt_sha256": "b76865ffa70f1b91f89a42f11e0f6bba3efd198e3059c95849dc4ca2ec3f459e"
   }
 }

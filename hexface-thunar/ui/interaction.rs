@@ -25,7 +25,7 @@ enum Capture {
     Band(Band),
     Thumb(usize, bool, Rail, f64),
     Header(Field, Point),
-    Width(Field, f64, u32),
+    Width(Field, f64, u32, u32, bool),
     Preview(f64, u32),
     Side(f64, u32, Option<u32>),
 }
@@ -200,7 +200,19 @@ impl View {
                 else {
                     return true;
                 };
-                Capture::Width(f, pt[0], *width)
+                let layout = &self.work.pane().layout;
+                let rendered = if f == Field::Name && !layout.fixed_name {
+                    let total = layout.columns.iter().map(|v| v.1).sum::<u32>()
+                        + if self.work.pane().query.is_some() {
+                            230
+                        } else {
+                            0
+                        };
+                    *width + self.ports[s].bounds[2].saturating_sub(total)
+                } else {
+                    *width
+                };
+                Capture::Width(f, pt[0], rendered, *width, layout.fixed_name)
             }
             Cmd::Sort(f) => Capture::Header(f, pt),
             Cmd::SideResize => Capture::Side(pt[0], self.split_bounds[0], self.sidebar_width),
@@ -280,7 +292,10 @@ impl View {
                     p.reveal_focus = false;
                 }
             }
-            Capture::Width(f, start, old) => {
+            Capture::Width(f, start, old, ..) => {
+                if *f == Field::Name {
+                    self.work.pane_mut().layout.fixed_name = true;
+                }
                 if let Some((_, w)) = self
                     .work
                     .pane_mut()
@@ -289,7 +304,7 @@ impl View {
                     .iter_mut()
                     .find(|(g, _)| g == f)
                 {
-                    *w = (*old as f64 + (point[0] - *start) * dx).clamp(64., 640.) as u32
+                    *w = (*old as f64 + (point[0] - *start) * dx).clamp(64., 4096.) as u32
                 }
             }
             Capture::Side(start, width, _) => {
@@ -352,7 +367,7 @@ impl View {
         let [_, y, _, h] = v.bounds.map(f64::from);
         let end = self.column_at(b.side, point);
         let p = self.work.pane_mut();
-        let cell_h = (h / v.rows as f64).floor().max(1.);
+        let cell_h = f64::from(p.layout.cell_size().1).min(h).max(1.);
         let indices = |pt: Point, dx: usize, top: usize| {
             let dy = (((pt[1] - y).clamp(0., h - 0.01) / cell_h) as usize).min(v.rows - 1);
             if v.compact {
@@ -436,7 +451,8 @@ impl View {
                 p.selection = b.prior;
                 p.top = b.top;
             }
-            Capture::Width(f, _, old) => {
+            Capture::Width(f, _, _, old, fixed) => {
+                self.work.pane_mut().layout.fixed_name = fixed;
                 if let Some((_, w)) = self
                     .work
                     .pane_mut()
@@ -526,7 +542,12 @@ impl View {
             }
             let axis = usize::from(!v.compact);
             let delta = b.top as f64 - self.work.pane().top as f64;
-            origin[axis] += delta * v.bounds[axis + 2] as f64 / (v.rows * v.cols).max(1) as f64;
+            let stride = if v.compact {
+                w as f64 / v.cols.max(1) as f64
+            } else {
+                f64::from(self.work.pane().layout.cell_size().1)
+            };
+            origin[axis] += delta * stride / v.stride() as f64;
             let [a, c] = origin.map(|x| x.max(0.) as u32);
             let [d, e] = target.map(|x| x.max(0.) as u32);
             let left = a.min(d).clamp(x, x + w);

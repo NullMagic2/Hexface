@@ -204,6 +204,8 @@ enum Cmd {
     MoveMark(usize, bool),
     View(Mode),
     Zoom(bool),
+    ResetZoom,
+    DefaultView(Option<Mode>),
     Columns,
     Field(Field),
     Width(bool),
@@ -838,16 +840,19 @@ impl View {
                 }
             }
             Field(f) => self.column = Some(f),
-            View(_) | Zoom(_) | Sort(_) | First | Toggle | Reorder | Width(_) => {
+            Zoom(_) | ResetZoom | View(_) if !self.enabled(&c) => return Ok(()),
+            DefaultView(mode) => Mode::set_preferred(&self.prefs, mode)?,
+            View(_) | Zoom(_) | ResetZoom | Sort(_) | First | Toggle | Reorder | Width(_) => {
                 let p = self.work.pane_mut();
                 let l = &mut p.layout;
                 match c {
                     View(mode) => p.change_mode(mode),
+                    ResetZoom => l.zoom = 100,
                     Zoom(up) => {
                         l.zoom = if up {
-                            (l.zoom + 25).min(175)
+                            (l.zoom + 25).min(hexface_thunar::view::Layout::MAX_ZOOM)
                         } else {
-                            (l.zoom - 25).max(75)
+                            (l.zoom - 25).max(hexface_thunar::view::Layout::MIN_ZOOM)
                         }
                     }
                     Sort(f) => l.change_sort(f),
@@ -862,9 +867,16 @@ impl View {
                                 match c {
                                     Reorder => l.columns.swap(i, (i + 1) % count),
                                     Width(up) => {
+                                        if f == hexface_thunar::view::Field::Name && !l.fixed_name {
+                                            let total = l.columns.iter().map(|v| v.1).sum::<u32>()
+                                                + if p.query.is_some() { 230 } else { 0 };
+                                            l.columns[i].1 +=
+                                                self.ports[active].bounds[2].saturating_sub(total);
+                                            l.fixed_name = true;
+                                        }
                                         let w = &mut l.columns[i].1;
                                         *w = if up {
-                                            (*w + 32).min(640)
+                                            (*w + 32).min(4096)
                                         } else {
                                             (*w - 32).max(64)
                                         }
@@ -1011,6 +1023,7 @@ impl View {
             return;
         }
         let c = match key {
+            "0" | "KP_0" if ctrl => Cmd::ResetZoom,
             "1" | "KP_1" if ctrl => Cmd::View(Mode::Icons),
             "2" | "KP_2" if ctrl => Cmd::View(Mode::Details),
             "3" | "KP_3" if ctrl => Cmd::View(Mode::Compact),

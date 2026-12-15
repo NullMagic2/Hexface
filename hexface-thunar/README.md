@@ -44,9 +44,10 @@ operations, desktop integration and the browser interface to Thunar 4.20.7.
 The [native widget milestones](../milestones/hexface-thunar-native-widgets-milestones.html)
 cover the file manager interface. HexTk supplies the widgets. Thunar owns the
 file operations, keyboard shortcuts, drag handling and logical hit targets.
-Details and Compact use TreeView on X11. The Wayland host renders ListBox
-rows offscreen because the system TreeView requires native child windows.
-Both hosts use IconView for the icon grid.
+Details and Compact use TreeView on X11 at 100%. Scaled X11 and offscreen
+Wayland use ListBox rows with native images to keep column geometry and
+pixel density independent. Both hosts use FlowBox rows for the icon grid.
+Each file has a centered image, a wrapped label and a single selection target.
 
 ## Navigation and views
 
@@ -62,6 +63,8 @@ Both hosts use IconView for the icon grid.
 | Places | Ctrl+D bookmarks the current folder. Drag bookmarks into order or use the menu beside a bookmark to rename, move or remove it. |
 | Tree | Use arrows to move and expand branches. Pause over a folder during a drag to expand it. |
 | Trash | Choose Trash in Places to see original paths and deletion dates in the active pane. Use Back to return to the previous folder. |
+| First launch | New profiles start in Icons at 100% zoom. View → File views → Default for new folders selects a fixed view or the last view used. A saved folder choice takes precedence. |
+| Zoom | Ctrl++ and Ctrl+− change the zoom from 75% to 175%. Ctrl+0 resets it to 100%. F12 toggles the preview pane. |
 | View settings | Choose View → File views or press Ctrl+1 for Icons, Ctrl+2 for Details or Ctrl+3 for Compact. Click a heading to sort. View → Configure columns changes visibility, relative width and order. Name stays visible. Modified times are UTC. |
 | Selection | Ctrl+click toggles an item. Shift extends a range. View → Multiple selection lets you toggle items without a keyboard. Ctrl+A selects all, Ctrl+I inverts and Ctrl+S accepts a pattern with `*` and `?`. |
 | Search | Ctrl+F turns the address field into a search field for the current tab. Enter searches recursively by filename. Select a result to reveal it in its parent or press Escape to return to the folder. The search skips linked folders and stays on the starting filesystem. |
@@ -318,6 +321,7 @@ cargo test --offline --locked -p hexface-thunar
 python3 -B hexface-thunar/test_browser.py target/debug
 python3 -B hexface-thunar/test_browser.py target/debug --chrome
 python3 -B hexface-thunar/test_browser.py target/debug --views
+/usr/bin/python3 -B hexface-thunar/test_view_pixels.py target/debug
 python3 -B hexface-thunar/test_browser.py target/debug --dialogs
 python3 -B hexface-thunar/test_browser.py target/debug --queue
 python3 -B hexface-thunar/test_browser.py target/debug --preferences

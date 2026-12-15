@@ -51,6 +51,7 @@ def check_x11(window, path, env):
         sp.check_call(["xdotool", *args], env=env)
 
     state = wait_for(window, path, lambda s: "Photos" in label(s, 7))
+    assert widget(state,7)["bounds"][3] > 50 and widget(state,8)["bounds"][1] == widget(state,7)["bounds"][1]
     # The hierarchy is independent of the logical targets used by both hosts.
     assert any(w["name"]=="thunar-7" and "Photos" in (w["access"]["accessible_name"] or "")
                for w in state["dialogs"][0]["widgets"])
@@ -72,13 +73,17 @@ def check_x11(window, path, env):
     control("view")
     control("view-hidden")
     wait_for(window, path, lambda s: ".hidden" in widget(s, 8)["label"])
-    # Wheel input moves one row and reverses without paging.
+    # Exercise one-entry wheel steps in a short Details viewport.
+    xid = str(state["dialogs"][0]["id"])
+    xdo("key", "ctrl+2")
+    xdo("windowsize", xid, "1060", "420")
     state = wait_for(window,path,lambda s: widget(s,"scroll-0-v-thumb"))
     x,y,w,h=widget(state,8)["bounds"]
     xdo("mousemove","--window",str(state["dialogs"][0]["id"]),str(x+w//2),str(y+h//2),"click","5")
     wait_for(window,path,lambda s: ".hidden" in label(s,7))
     xdo("click","4")
     wait_for(window,path,lambda s: "Photos" in label(s,7))
+    xdo("windowsize", xid, "1060", "610")
     xdo("key", "ctrl+t")
     wait_for(window, path, lambda s: widget(s, "tab-1"))
     control("view")
@@ -354,6 +359,20 @@ def check_chrome(window, path, env):
 
     if "--views" in sys.argv:
         folder = path.parent / "Local #1"
+        x, y, w, h = has("thunar-7")["bounds"]
+        assert h > 50 and has("thunar-9")["bounds"][1] == y
+        run("mousemove", "--window", xid, x-5, y+h//3, "mousedown", 1,
+            "mousemove", "--window", xid, *center("thunar-9"))
+        until(lambda c: "rubber-0" in c and "3 selected" in title(c,"status"))
+        run("key", "Escape", "mouseup", 1)
+        until(lambda c: "rubber-0" not in c and "selected" not in title(c,"status"))
+        click("view")
+        click("views")
+        click("default-views")
+        click("default-view-3")
+        prefs = path.parent / "config/hexface/thunar/views.json"
+        assert json.loads(prefs.read_text())["default"] == 2
+        run("key","ctrl+2")
         x,y = center("resize-0-Name")
         width = has("sort-0-Name")["bounds"][2]
         drag("resize-0-Name", (x+32,y))
@@ -388,7 +407,8 @@ def check_chrome(window, path, env):
         run("key","Down")
         until(lambda c:"item03" in title(c,"status"))
         run("key","ctrl+minus")
-        run("key","ctrl+minus")
+        run("key","ctrl+0")
+        until(lambda c:"100%" in title(c,"status"))
         run("key","ctrl+2")
         run("key","Home")
         click("view")
@@ -482,7 +502,7 @@ def check_chrome(window, path, env):
         until(lambda c: str(original) in title(c,"trash-item-0-1") and "-" in title(c,"trash-item-0-2"))
         run("key", "Left")
         until(lambda c: "item00" in title(c, "thunar-7"))
-        run("key", "Right")
+        run("key", "alt+Right")
         until(lambda c:"trash:///" in title(c,"location"))
         run("key", "ctrl+shift+n")
         until(lambda c: "editor" not in c and "trash-item-0-0" in c)
@@ -702,6 +722,11 @@ def check_wayland(window, path, root):
         assert json.loads((path.parent/"config/hexface/thunar/interaction.json").read_text())["click"]=="single"
         print("Wayland locked preference and click mode passed",flush=True)
         return
+    wait_for(window,path,lambda s:s["mode"]=="Icons" and s["previews"]==1)
+    click("view")
+    click("views")
+    click("choose-Details")
+    wait_for(window,path,lambda s:s["mode"]=="Details")
     click("section-places")
     wait_for(window,path,lambda s:"place-trash" not in s["controls"])
     click("section-places")
@@ -820,7 +845,7 @@ def check_wayland(window, path, root):
     click("file-Restore(0)")
     wait_for(window,path,lambda s:(folder/"Photos/item00.png").exists() and "file-Dismiss" in s["controls"])
     click("file-Dismiss")
-    key(105)
+    click("thunar-0")
     wait_for(window,path,lambda s:s["path"]==str(folder))
     state=wait_for(window,path,lambda s:"thunar-9" in s["controls"])
     for op,name in [("move","thunar-9"),("press","thunar-9"),("move","thunar-7"),("release","thunar-7")]:
@@ -862,6 +887,9 @@ def run(home, children):
                XDG_CACHE_HOME=str(home / "cache"), XDG_DATA_HOME=str(home / "data"))
     data = json.loads(sp.check_output([binary, "--list", folder.as_uri()], env=env))
     assert len(data["items"]) == 13 and data["items"][0]["directory"]
+    if "--views" in sys.argv:
+        for i in range(12, 30):
+            (folder / f"item{i:02}").touch()
     wayland = "--wayland" in sys.argv
     if wayland:
         assert env.get("HEXTK_WAYLAND_PRIVATE") == "1" and "DISPLAY" not in env

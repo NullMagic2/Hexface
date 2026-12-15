@@ -10,6 +10,8 @@ pub(super) struct Control {
     pub active: bool,
     pub cursor: bool,
     pub icon: Option<bool>,
+    pub artwork: Option<(&'static str, u32, bool)>,
+    pub numeric: bool,
     pub inline_icon: Option<&'static str>,
     pub toolbar: bool,
     pub tip: Option<String>,
@@ -56,6 +58,8 @@ pub(super) fn button(name: &str, label: &str, cmd: Cmd, active: bool) -> Control
         active,
         cursor: false,
         icon: None,
+        artwork: None,
+        numeric: false,
         inline_icon: None,
         toolbar: false,
         tip: None,
@@ -267,7 +271,9 @@ impl View {
                 );
                 // The native ToolButton measures its raster in logical units.
                 // The host scales it at paint time, just like the entry icon.
-                b.tool = self.chrome.icon(id, tool_width.saturating_sub(8).min(icon), 120);
+                b.tool = self
+                    .chrome
+                    .icon(id, tool_width.saturating_sub(8).min(icon), 120);
                 b.kind = native::Kind::Tools;
                 b.bounds = [x, y, tool_width, header];
                 out.push(b);
@@ -515,9 +521,7 @@ impl View {
         let sidebar = if self.side == 0 {
             0
         } else {
-            self.sidebar_width
-                .unwrap_or(170)
-                .min(w / 2)
+            self.sidebar_width.unwrap_or(170).min(w / 2)
         };
         if sidebar > 6 {
             self.sidebar_layout(&mut out, [0, top, sidebar - 5, height]);
@@ -595,7 +599,9 @@ impl View {
         let pane = self.work.pane();
         if let Some(address) = &pane.retry {
             for (label, connect) in [("Retry listing", false), ("Connect with GIO", true)] {
-                if connect && hexface_thunar::remote::is_virtual(address) {continue}
+                if connect && hexface_thunar::remote::is_virtual(address) {
+                    continue;
+                }
                 status.push(button(
                     label,
                     label,
@@ -604,7 +610,10 @@ impl View {
                 ));
             }
         }
-        if pane.remote().is_some_and(|f|!hexface_thunar::remote::is_virtual(&f.address)) {
+        if pane
+            .remote()
+            .is_some_and(|f| !hexface_thunar::remote::is_virtual(&f.address))
+        {
             status.push(button(
                 "network-actions",
                 "Network actions…",

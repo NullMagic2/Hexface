@@ -72,6 +72,7 @@ pub fn utc(s: u64) -> String {
 pub struct Layout {
     pub mode: Mode,
     pub zoom: u32,
+    pub fixed_name: bool,
     pub columns: Vec<(Field, u32)>,
     pub sort: Field,
     pub descending: bool,
@@ -81,8 +82,9 @@ const FIELDS: [Field; 4] = [Field::Name, Field::Size, Field::Kind, Field::Modifi
 impl Default for Layout {
     fn default() -> Self {
         Self {
-            mode: Mode::Details,
+            mode: Mode::Icons,
             zoom: 100,
+            fixed_name: false,
             columns: FIELDS.into_iter().zip([260, 105, 100, 166]).collect(),
             sort: Field::Name,
             descending: false,
@@ -90,20 +92,47 @@ impl Default for Layout {
         }
     }
 }
+impl Mode {
+    fn decode(value: &Value) -> Option<Self> {
+        match value.as_u64() {
+            Some(0) => Some(Self::Details),
+            Some(1) => Some(Self::Icons),
+            Some(2) => Some(Self::Compact),
+            _ => None,
+        }
+    }
+    pub fn preferred(dir: &Path) -> Option<Self> {
+        Self::decode(&read_json(&dir.join("views.json"))["default"])
+    }
+    pub fn set_preferred(dir: &Path, mode: Option<Self>) -> io::Result<()> {
+        let file = dir.join("views.json");
+        let mut db = read_json(&file);
+        if !db.is_object() {
+            db = json!({});
+        }
+        db["default"] = json!(mode.map(|v| v as u8));
+        write_json(&file, &db)
+    }
+}
 impl Layout {
+    pub const MIN_ZOOM: u32 = 75;
+    pub const MAX_ZOOM: u32 = 175;
+    pub fn icon_edge(&self) -> u32 {
+        let size = if self.mode == Mode::Icons { 56 } else { 18 };
+        (size * self.zoom + 50) / 100
+    }
+    pub fn cell_size(&self) -> (u32, u32) {
+        let icon = self.icon_edge();
+        match self.mode {
+            Mode::Icons => ((134 * self.zoom / 100).clamp(104, 210), icon + 94),
+            Mode::Compact => (132, icon + 10),
+            Mode::Details => (0, icon + 10),
+        }
+    }
     pub fn grid(&self, width: u32, height: u32) -> (usize, usize) {
-        let (w, h) = match self.mode {
-            Mode::Icons => (124, 106),
-            Mode::Compact => (175, 33),
-            Mode::Details => (0, 36),
-        };
-        let cols = if w == 0 {
-            1
-        } else {
-            (width / (w * self.zoom / 100)).clamp(1, 10)
-        };
-        let rows = (height / (h * self.zoom / 100))
-            .clamp(1, if self.mode == Mode::Icons { 32 } else { 48 });
+        let (w, h) = self.cell_size();
+        let cols = width.checked_div(w).unwrap_or(1).clamp(1, 32);
+        let rows = (height / h).clamp(1, 64);
         (cols as usize, rows as usize)
     }
     pub fn change_sort(&mut self, f: Field) {
@@ -125,15 +154,16 @@ impl Layout {
             return Self::default();
         };
         let v = read_json(&dir.join("views.json"));
+        let fallback = Mode::decode(&v["default"]).or_else(|| Mode::decode(&v["last"]));
         let v = &v[key];
         let field = |v: &Value| FIELDS.get(v.as_u64()? as usize).copied();
         let mut out = Self::default();
-        out.mode = match v["mode"].as_u64() {
-            Some(1) => Mode::Icons,
-            Some(2) => Mode::Compact,
-            _ => Mode::Details,
-        };
-        out.zoom = v["zoom"].as_u64().unwrap_or(100).clamp(75, 175) as u32;
+        out.mode = Mode::decode(&v["mode"]).or(fallback).unwrap_or(Mode::Icons);
+        out.zoom = v["zoom"]
+            .as_u64()
+            .unwrap_or(100)
+            .clamp(Self::MIN_ZOOM.into(), Self::MAX_ZOOM.into()) as u32;
+        out.fixed_name = v["fixed_name"].as_bool().unwrap_or(false);
         out.sort = field(&v["sort"]).unwrap_or(Field::Name);
         out.folders_first = v["first"].as_bool().unwrap_or(true);
         out.descending = v["desc"].as_bool().unwrap_or(false);
@@ -142,7 +172,7 @@ impl Layout {
             for col in cols {
                 if let Some(f) = field(&col[0]) {
                     if !valid.iter().any(|&(k, _)| k == f) {
-                        valid.push((f, col[1].as_u64().unwrap_or(120).clamp(64, 640) as u32))
+                        valid.push((f, col[1].as_u64().unwrap_or(120).clamp(64, 4096) as u32))
                     }
                 }
             }
@@ -158,7 +188,8 @@ impl Layout {
         if !db.is_object() {
             db = json!({});
         }
-        db[uri(path)?] = json!({"mode":self.mode as u8,"zoom":self.zoom,"sort":self.sort as u8,"desc":self.descending,"first":self.folders_first,"columns":self.columns.iter().map(|(f,w)|[(*f as u32),*w]).collect::<Vec<_>>()});
+        db["last"] = json!(self.mode as u8);
+        db[uri(path)?] = json!({"fixed_name":self.fixed_name,"mode":self.mode as u8,"zoom":self.zoom,"sort":self.sort as u8,"desc":self.descending,"first":self.folders_first,"columns":self.columns.iter().map(|(f,w)|[(*f as u32),*w]).collect::<Vec<_>>()});
         write_json(&file, &db)
     }
     pub fn order(&self, rows: &[Entry]) -> Vec<usize> {

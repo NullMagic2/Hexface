@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "review_date": "2026-12-15",
-  "hextk_version": "0.6.0-9",
+  "hextk_version": "0.6.0-10",
   "hextk_git_head": "Unavailable for this Debian build",
   "scope": "U01–U07 cover the first seven components, including the Thunar browser and volume services. U08 tracks platforms and plugins.",
   "baseline": [
@@ -9612,14 +9612,14 @@
     },
     "hexface-thunar/test_browser.py": {
       "path": "hexface-thunar/test_browser.py",
-      "sha256": "c2060cbac96ba9dcf24b9a4594524cd5b8b4787fa1c310bd5071579547a9ae78",
+      "sha256": "173f8864304cb4ed0baa24067556745da94b184e2cb8b765c87da4d9b7972e45",
       "anchors": [
         {
           "line": 29,
           "text": "def check_x11(window, path, env):"
         },
         {
-          "line": 674,
+          "line": 694,
           "text": "def check_wayland(window, path, root):"
         }
       ]
@@ -9665,17 +9665,17 @@
     },
     "hexface-thunar/ui/x11.rs": {
       "path": "hexface-thunar/ui/x11.rs",
-      "sha256": "67bd8b1e54ea0bcbbb0b0f40868d4d086ec0cb6489ef5df75d37c96dc09a4dc5",
+      "sha256": "54f3210604d621d837975f35fe14547d743c0baae05f303dcf287b35ed8af12f",
       "anchors": [
         {
-          "line": 366,
+          "line": 368,
           "text": "pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {"
         }
       ]
     },
     "hexface-thunar/ui/mod.rs": {
       "path": "hexface-thunar/ui/mod.rs",
-      "sha256": "dcc94b13fdaf29c1bfb4b404157c89481f7bba25270905b2d122e7bddbc85e4c",
+      "sha256": "c939ebba688f6a9f8f508fd3cd8c412e2cd8f5ebe86d666d6f9aa9abc86564eb",
       "anchors": [
         {
           "line": 58,
@@ -9709,10 +9709,10 @@
     },
     "hexface-thunar/src/view.rs": {
       "path": "hexface-thunar/src/view.rs",
-      "sha256": "62cc34b1b7c74790efd1af6a4de6b775211e7bf6b68ca03b087b80ced169bbec",
+      "sha256": "86577c3625a7b669bd0eabea63898ede3cca4dadaf6ca6c153517b1bb9ca8bf8",
       "anchors": [
         {
-          "line": 164,
+          "line": 195,
           "text": "pub fn order(&self, rows: &[Entry]) -> Vec<usize> {"
         }
       ]
@@ -9729,17 +9729,17 @@
     },
     "hexface-thunar/ui/scene.rs": {
       "path": "hexface-thunar/ui/scene.rs",
-      "sha256": "e3d7bbc5b2303750bddd100dc9287301ffa68aba51dd0b6a7dea1b31926d5b5d",
+      "sha256": "b29cadc1366e9bf872535ac81e1739c603d60788d7e34403fdf49b87749586b1",
       "anchors": [
         {
-          "line": 579,
+          "line": 583,
           "text": "let (capacity, port) = viewport::grid("
         }
       ]
     },
     "hexface-thunar/tests/workspace.rs": {
       "path": "hexface-thunar/tests/workspace.rs",
-      "sha256": "90b9d8a785fc6ce8aa6938d92c04a21ba74202789de71904cd81beba87d9c23c",
+      "sha256": "014ba7463ca183ac275517969210b45645be33cc5c6de08b69d7f6d9f7e9f262",
       "anchors": [
         {
           "line": 48,
@@ -9763,7 +9763,7 @@
     },
     "hexface-thunar/src/preview.rs": {
       "path": "hexface-thunar/src/preview.rs",
-      "sha256": "db6de4fec0b1430acbd7860977b5755f762a728f3674f947a7018b30dd369893",
+      "sha256": "95661d355294e07b3821c33b23ce9f4247245dd7088433c5c9821739e288909d",
       "anchors": [
         {
           "line": 93,
@@ -9801,7 +9801,7 @@
     },
     "hexface-thunar/tests/files.rs": {
       "path": "hexface-thunar/tests/files.rs",
-      "sha256": "b5bda3677e3d49da40baa52b99208e3ef13b1d5886ddf7b570a79931f06eebf8",
+      "sha256": "8e0bcdea85ed1b46515428d2ea797e8febdf46acedd937d7b3eb33c500e9a901",
       "anchors": [
         {
           "line": 434,
@@ -9889,10 +9889,10 @@
     },
     "hexface-thunar/ui/preferences.rs": {
       "path": "hexface-thunar/ui/preferences.rs",
-      "sha256": "aa4913d6aaff21ca2b11fe37659dbb4e9181cd7013866a57c9cba5ce6c02b5ea",
+      "sha256": "84007c680ef217833d0b1f83f62ce5acd59d42c37f080c3870a9afe388341bc1",
       "anchors": [
         {
-          "line": 264,
+          "line": 246,
           "text": "pub(super) fn traverse(&mut self, key: &str, shift: bool) -> bool {"
         }
       ]
@@ -10278,20 +10278,20 @@
     },
     "hexface-thunar/ui/viewport.rs": {
       "path": "hexface-thunar/ui/viewport.rs",
-      "sha256": "fd36b3cca2da269af13f311ce7d43974b0bdf502a4c8665b9bac76247bbba4d7",
+      "sha256": "0d80cfbdadf7f6afbb8f5a2466443a359f6c62484e7ac26e6d8bc0419000f9c5",
       "anchors": [
         {
-          "line": 46,
+          "line": 152,
           "text": "pub(super) fn grid("
         }
       ]
     },
     "hexface-thunar/ui/interaction.rs": {
       "path": "hexface-thunar/ui/interaction.rs",
-      "sha256": "3910059a93b388f316c624c6653f735069de13d447071f2e9a9204ef8084d090",
+      "sha256": "f445bd0b9af1fa5c8af6f3f082c0159e630fb29570925019f8b4f797b9b96c62",
       "anchors": [
         {
-          "line": 347,
+          "line": 362,
           "text": "fn update_band(&mut self, b: &Band, point: Point) {"
         }
       ]
@@ -10318,10 +10318,10 @@
     },
     "hexface-thunar/ui/chrome.rs": {
       "path": "hexface-thunar/ui/chrome.rs",
-      "sha256": "741d4f04a3efb08a1282d0803989ce9b49ef7e798aebceb081936684fa5dbdd6",
+      "sha256": "e02099c1542e1f623158e4934e1ed1af5bf4c62fda0d073cef5c0ea6011194dc",
       "anchors": [
         {
-          "line": 144,
+          "line": 194,
           "text": "pub fn raster("
         }
       ]
@@ -19881,7 +19881,7 @@
       "edge_cases": "Eligible drives mount without opening a window. Manual mounts can request authorization. Software always requires approval.",
       "status": "partial",
       "priority": "P1",
-      "rust_plan": "Align file views, input, saved preferences, localization and scaling with Thunar.",
+      "rust_plan": "Complete selection and tab defaults, preference resets, localized metadata and desktop-wide density comparisons.",
       "rust_refs": [
         {
           "file": "hexface-thunar/src/lib.rs",
@@ -20176,7 +20176,7 @@
       ],
       "contract_kind": "upstream-parity",
       "verification": "not-run",
-      "comment": "M01–M22 cover 104 goals. M23–M26 cover file views, input, preferences, localization and scaling."
+      "comment": "M01–M24 cover 110 goals, including all three file views. M25 and M26 cover input, preferences, locale and scaling."
     },
     {
       "id": "U08",

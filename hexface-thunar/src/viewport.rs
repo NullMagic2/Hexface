@@ -48,6 +48,15 @@ impl Viewport {
         offset.min(self.max) * self.stride()
     }
     pub fn step(self, top: usize, delta: isize) -> usize {
+        if self.compact {
+            // A resize can leave the first visible file between column boundaries.
+            let next = top.saturating_add_signed(delta.saturating_mul(self.stride() as isize));
+            return if next / self.stride() > self.max {
+                self.max * self.stride()
+            } else {
+                next
+            };
+        }
         (top / self.stride())
             .saturating_add_signed(delta)
             .min(self.max)

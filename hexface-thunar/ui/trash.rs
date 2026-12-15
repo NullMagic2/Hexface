@@ -142,6 +142,7 @@ impl View {
                     | Cmd::View(_)
                     | Cmd::Columns
                     | Cmd::Zoom(_)
+                    | Cmd::ResetZoom
                     | Cmd::Sort(_)
                     | Cmd::First
                     | Cmd::All

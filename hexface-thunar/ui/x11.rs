@@ -309,6 +309,8 @@ fn sync(
                         (Some((i, a)), Some((j, b))) => i == j && std::sync::Arc::ptr_eq(a, b),
                         _ => false,
                     }
+                    && old.artwork == c.artwork
+                    && old.numeric == c.numeric
                     && old.icon == c.icon
                     && old.inline_icon == c.inline_icon
                     && old.toolbar == c.toolbar

@@ -16,7 +16,7 @@
   },
   "desktop_name": "Hexface",
   "review_date": "2026-12-15",
-  "hextk_version": "0.6.0-9",
+  "hextk_version": "0.6.0-10",
   "hextk_git_head": "System package",
   "scope": "Native HexTk controls and the Wayland settings dashboard across ten milestones.",
   "baseline": [
@@ -104,22 +104,22 @@
     },
     "hexface-thunar/ui/native.rs": {
       "path": "hexface-thunar/ui/native.rs",
-      "sha256": "505e4ce383429dc05cc4e3a24ae2234e1f8d45cffefab2bd1e143ea01bf02860",
+      "sha256": "d568505781e1b55bc56de375c4aff04d4aa8e5a2356ccd4ca4c7141b42df6e4a",
       "anchors": [
         {
-          "line": 358,
+          "line": 366,
           "text": "crate::CheckMenuItem::new_with_label"
         },
         {
-          "line": 695,
+          "line": 713,
           "text": "fn native_folder_views()"
         },
         {
-          "line": 571,
+          "line": 577,
           "text": "check.set_inconsistent"
         },
         {
-          "line": 307,
+          "line": 315,
           "text": "let dialog = cells"
         }
       ]
@@ -4484,7 +4484,7 @@
       "Thunar’s Open With dialog selects an application. It remains outside the file and folder selection work."
     ],
     "System libraries": [
-      "Link the prebuilt system libhextk-dev 0.6.0-9. Wayland also uses the separate libhextk-wayland-dev 0.6.0-2. Keep the X11 build independent of that add-on."
+      "Link the prebuilt system libhextk-dev 0.6.0-10. Wayland also uses the separate libhextk-wayland-dev 0.6.0-2. Keep the X11 build independent of that add-on."
     ],
     "Verification": [
       "Check pointer and keyboard input, focus, accessibility, resizing and fractional scaling on each applicable backend. Verification is tracked separately."

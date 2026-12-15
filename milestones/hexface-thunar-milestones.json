@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "review_date": "2026-12-15",
-  "hextk_version": "0.6.0-9",
+  "hextk_version": "0.6.0-10",
   "hextk_git_head": "System package",
   "implementation_scoring": {
     "status_percent": {
@@ -114,131 +114,135 @@
     },
     "hexface-thunar/test_browser.py": {
       "path": "hexface-thunar/test_browser.py",
-      "sha256": "c2060cbac96ba9dcf24b9a4594524cd5b8b4787fa1c310bd5071579547a9ae78",
+      "sha256": "173f8864304cb4ed0baa24067556745da94b184e2cb8b765c87da4d9b7972e45",
       "anchors": [
         {
           "line": 29,
           "text": "def check_x11(window, path, env):"
         },
         {
-          "line": 674,
+          "line": 694,
           "text": "def check_wayland(window, path, root):"
         },
         {
-          "line": 203,
+          "line": 208,
           "text": "def check_chrome(window, path, env):"
         },
         {
-          "line": 439,
+          "line": 459,
           "text": "if \"--sidebar\" in sys.argv:"
         },
         {
-          "line": 446,
+          "line": 466,
           "text": "click(\"section-devices\")"
         },
         {
-          "line": 464,
+          "line": 484,
           "text": "drag(\"place-2\", center(\"place-3\"))"
         },
         {
-          "line": 512,
+          "line": 532,
           "text": "def hover(expand):"
         },
         {
-          "line": 489,
+          "line": 509,
           "text": "click(\"trash-item-0-0\",3)"
         },
         {
-          "line": 368,
+          "line": 387,
           "text": "drag(\"scroll-0-v-thumb\",(x,y+140))"
         },
         {
-          "line": 359,
+          "line": 378,
           "text": "drag(\"resize-0-Name\", (x+32,y))"
         },
         {
-          "line": 387,
+          "line": 406,
           "text": "run(\"key\",\"ctrl+3\")"
         },
         {
-          "line": 376,
+          "line": 395,
           "text": "drag(\"preview-divider\",(x-25,y))"
         },
         {
-          "line": 411,
+          "line": 431,
           "text": "click(\"click-mode\")"
         },
         {
-          "line": 419,
+          "line": 439,
           "text": "until(lambda c:\"rubber-0\" in c and \"selected\" in title(c,\"status\"))"
         },
         {
-          "line": 427,
+          "line": 447,
           "text": "click(\"search-close\")"
         },
         {
-          "line": 402,
+          "line": 422,
           "text": "until(lambda c:\"Link\" in title(c,\"drag-badge\"))"
         },
         {
-          "line": 306,
+          "line": 311,
           "text": "click(\"selection-more\")"
         },
         {
-          "line": 327,
+          "line": 332,
           "text": "click(\"file-Remember\")"
         },
         {
-          "line": 313,
+          "line": 318,
           "text": "click(\"file-Permission(64)\")"
         },
         {
-          "line": 321,
+          "line": 326,
           "text": "until(lambda c:\"already\" in title(c,\"validation\"))"
         },
         {
-          "line": 281,
+          "line": 286,
           "text": "switch(\"Transfers\")"
         },
         {
-          "line": 293,
+          "line": 298,
           "text": "action(\"Apply to all\")"
         },
         {
-          "line": 262,
+          "line": 267,
           "text": "click(\"file-Swap(true)\")"
         },
         {
-          "line": 703,
+          "line": 723,
           "text": "print(\"Wayland locked preference and click mode passed\",flush=True)"
         },
         {
-          "line": 340,
+          "line": 345,
           "text": "drag(\"file-Candidate(2)\",center(\"file-Row(0)\"))"
         },
         {
-          "line": 770,
+          "line": 795,
           "text": "for factor,units in ((\"1.25\",150),(\"2\",240),(\"1.5\",180)):"
         },
         {
           "text": "def check_chrome(",
-          "line": 203
+          "line": 208
         },
         {
           "text": "def check_wayland(",
-          "line": 674
+          "line": 694
         },
         {
           "text": "def check_wayland(",
-          "line": 674
+          "line": 694
         },
         {
           "text": "def check_chrome(",
-          "line": 203
+          "line": 208
         },
         {
           "text": "if \"--sidebar\" in sys.argv:",
-          "line": 439
+          "line": 459
+        },
+        {
+          "text": "if \"--views\" in sys.argv:",
+          "line": 360
         }
       ]
     },
@@ -1214,18 +1218,18 @@
     },
     "hexface-thunar/ui/x11.rs": {
       "path": "hexface-thunar/ui/x11.rs",
-      "sha256": "67bd8b1e54ea0bcbbb0b0f40868d4d086ec0cb6489ef5df75d37c96dc09a4dc5",
+      "sha256": "54f3210604d621d837975f35fe14547d743c0baae05f303dcf287b35ed8af12f",
       "anchors": [
         {
-          "line": 366,
+          "line": 368,
           "text": "pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {"
         },
         {
-          "line": 560,
+          "line": 562,
           "text": "if let Some(child) = view.child() {"
         },
         {
-          "line": 481,
+          "line": 483,
           "text": ".get_clipboard(SelectionTarget::new(\"CLIPBOARD\").ok()?)"
         },
         {
@@ -1233,7 +1237,7 @@
           "text": "fn sync("
         },
         {
-          "line": 329,
+          "line": 331,
           "text": "native::build("
         },
         {
@@ -1241,11 +1245,11 @@
           "text": "fn request("
         },
         {
-          "line": 393,
+          "line": 395,
           "text": ".wait_future(window.set_startup_id(Some(&view.token)), NATIVE_TIMEOUT)??;"
         },
         {
-          "line": 329,
+          "line": 331,
           "text": "native::build("
         },
         {
@@ -1257,11 +1261,11 @@
           "text": "old.graphic"
         },
         {
-          "line": 521,
+          "line": 523,
           "text": ".wait_future(native.move_window(x as f64, y as f64), NATIVE_TIMEOUT);"
         },
         {
-          "line": 648,
+          "line": 650,
           "text": "fn tab_drag_uses_the_client_scale_even_on_an_offset_output"
         },
         {
@@ -1272,34 +1276,34 @@
     },
     "hexface-thunar/ui/mod.rs": {
       "path": "hexface-thunar/ui/mod.rs",
-      "sha256": "dcc94b13fdaf29c1bfb4b404157c89481f7bba25270905b2d122e7bddbc85e4c",
+      "sha256": "c939ebba688f6a9f8f508fd3cd8c412e2cd8f5ebe86d666d6f9aa9abc86564eb",
       "anchors": [
         {
           "line": 58,
           "text": "pub fn command(args: impl Iterator<Item = OsString>) -> Result<()> {"
         },
         {
-          "line": 355,
+          "line": 357,
           "text": "fn child(&mut self) -> Option<Self> {"
         },
         {
-          "line": 639,
+          "line": 641,
           "text": "Focus(i) => self.focus_book(i),"
         },
         {
-          "line": 727,
+          "line": 729,
           "text": "Complete => {"
         },
         {
-          "line": 672,
+          "line": 674,
           "text": "CrumbBack => {"
         },
         {
-          "line": 366,
+          "line": 368,
           "text": "fn refresh_places(&mut self) {"
         },
         {
-          "line": 863,
+          "line": 868,
           "text": "Reorder => l.columns.swap(i, (i + 1) % count),"
         },
         {
@@ -1307,7 +1311,7 @@
           "text": "fn show_trash() -> Result<()> {"
         },
         {
-          "line": 704,
+          "line": 706,
           "text": "Edit::Search => p.query.clone().unwrap_or_default(),"
         },
         {
@@ -1315,16 +1319,20 @@
           "text": "pub fn desktop_entry(args: &[String]) -> Option<Result<()>> {"
         },
         {
-          "line": 752,
+          "line": 754,
           "text": "Edit::Location => {"
         },
         {
-          "line": 759,
+          "line": 761,
           "text": "if let Err(e) = local_path(&p.path, ed.text.as_ref())"
         },
         {
-          "line": 337,
+          "line": 339,
           "text": "fn window_title(&self) -> String {"
+        },
+        {
+          "line": 1026,
+          "text": "\"0\" | \"KP_0\" if ctrl"
         }
       ]
     },
@@ -1438,7 +1446,7 @@
     },
     "hexface-thunar/tests/workspace.rs": {
       "path": "hexface-thunar/tests/workspace.rs",
-      "sha256": "90b9d8a785fc6ce8aa6938d92c04a21ba74202789de71904cd81beba87d9c23c",
+      "sha256": "014ba7463ca183ac275517969210b45645be33cc5c6de08b69d7f6d9f7e9f262",
       "anchors": [
         {
           "line": 48,
@@ -1519,124 +1527,132 @@
         {
           "text": "fn xdg_places_preserve_bookmarks_and_filter_gvfs_and_duplicate_shares",
           "line": 492
+        },
+        {
+          "text": "fn first_view_respects_folder_default_last_and_legacy_details",
+          "line": 533
         }
       ]
     },
     "hexface-thunar/ui/scene.rs": {
       "path": "hexface-thunar/ui/scene.rs",
-      "sha256": "e3d7bbc5b2303750bddd100dc9287301ffa68aba51dd0b6a7dea1b31926d5b5d",
+      "sha256": "b29cadc1366e9bf872535ac81e1739c603d60788d7e34403fdf49b87749586b1",
       "anchors": [
         {
-          "line": 528,
+          "line": 532,
           "text": "let split = self.other.is_some();"
         },
         {
-          "line": 328,
+          "line": 334,
           "text": "let paths = crumbs(&p.path);"
         },
         {
-          "line": 579,
+          "line": 583,
           "text": "let (capacity, port) = viewport::grid("
         },
         {
-          "line": 587,
+          "line": 591,
           "text": "self.ports[i] = port;"
         },
         {
-          "line": 523,
+          "line": 527,
           "text": "self.sidebar_layout(&mut out, [0, top, sidebar - 5, height]);"
         },
         {
-          "line": 85,
+          "line": 89,
           "text": "fn strip(out: &mut Vec<Control>, [x, y, w, h]: [u32; 4], items: Vec<Control>) {"
         },
         {
-          "line": 46,
+          "line": 48,
           "text": "|| self.name == \"status\""
         },
         {
-          "line": 151,
+          "line": 155,
           "text": "Edit::Location => \"Path\","
         },
         {
-          "line": 128,
+          "line": 132,
           "text": "let mut tabs = vec!["
         },
         {
-          "line": 515,
+          "line": 521,
           "text": "let sidebar = if self.side == 0 {"
         },
         {
-          "line": 154,
+          "line": 158,
           "text": "Edit::Rename(_) => \"Rename\","
         },
         {
-          "line": 196,
+          "line": 200,
           "text": "let tool_width = (usable.saturating_sub(128) / count.max(1)).min(button_width);"
         },
         {
-          "line": 540,
+          "line": 544,
           "text": "vec![button(\"preview-divider\", \"\", Cmd::PreviewResize, false)],"
         },
         {
-          "line": 493,
+          "line": 499,
           "text": "\"search-stop\","
         },
         {
-          "line": 398,
+          "line": 404,
           "text": "&format!(\"network-crumb-{i}\"),"
         },
         {
-          "line": 25,
+          "line": 27,
           "text": "pub fn caption(&self) -> String {"
         },
         {
-          "line": 106,
+          "line": 110,
           "text": "fn layout("
         },
         {
-          "line": 510,
+          "line": 516,
           "text": "let footer = if tools.is_empty() { 0 } else { 34 };"
         },
         {
-          "line": 589,
+          "line": 593,
           "text": "let mut status = vec!"
         },
         {
-          "line": 194,
+          "line": 198,
           "text": "let button_width ="
         },
         {
-          "line": 198,
+          "line": 202,
           "text": "let mut path_space"
         },
         {
-          "line": 228,
+          "line": 232,
           "text": "Cmd::Start(Edit::Search)"
         },
         {
-          "line": 571,
+          "line": 575,
           "text": "let strip = self.notebook_header("
         },
         {
-          "line": 570,
+          "line": 574,
           "text": "let width = if i == 0 { left } else { available - left };"
         },
         {
-          "line": 519,
+          "line": 524,
           "text": "unwrap_or(170)"
         },
         {
-          "line": 140,
+          "line": 144,
           "text": "let header = if self.settings.compact"
         },
         {
-          "line": 106,
+          "line": 110,
           "text": "fn layout("
         },
         {
-          "line": 184,
+          "line": 188,
           "text": "let searching = address"
+        },
+        {
+          "line": 250,
+          "text": "Cmd::View(mode) =>"
         }
       ]
     },
@@ -1700,10 +1716,10 @@
     },
     "hexface-thunar/src/view.rs": {
       "path": "hexface-thunar/src/view.rs",
-      "sha256": "62cc34b1b7c74790efd1af6a4de6b775211e7bf6b68ca03b087b80ced169bbec",
+      "sha256": "86577c3625a7b669bd0eabea63898ede3cca4dadaf6ca6c153517b1bb9ca8bf8",
       "anchors": [
         {
-          "line": 94,
+          "line": 132,
           "text": "pub fn grid(&self, width: u32, height: u32) -> (usize, usize) {"
         },
         {
@@ -1711,74 +1727,78 @@
           "text": "pub fn value(self, e: &Entry) -> String {"
         },
         {
-          "line": 261,
+          "line": 292,
           "text": "fn natural(locale: &Locale, name: &OsStr) -> Vec<Part> {"
         },
         {
-          "line": 164,
+          "line": 195,
           "text": "pub fn order(&self, rows: &[Entry]) -> Vec<usize> {"
         },
         {
-          "line": 155,
+          "line": 185,
           "text": "pub fn save(&self, dir: &Path, path: &Path) -> io::Result<()> {"
         },
         {
-          "line": 123,
+          "line": 152,
           "text": "pub fn load(dir: &Path, path: &Path) -> Self {"
         },
         {
-          "line": 290,
+          "line": 321,
           "text": "pub fn pick("
         },
         {
-          "line": 331,
+          "line": 362,
           "text": "pub fn invert(&mut self, rows: &[Entry]) {"
         },
         {
-          "line": 381,
+          "line": 412,
           "text": "fn matches_pattern(pattern: &str, s: &str) -> bool {"
         },
         {
-          "line": 338,
+          "line": 369,
           "text": "pub fn reconcile(&mut self, old: &[Entry], new: &[Entry]) {"
         },
         {
-          "line": 109,
+          "line": 138,
           "text": "pub fn change_sort(&mut self, f: Field) {"
         },
         {
-          "line": 412,
+          "line": 443,
           "text": "pub struct Options {"
         },
         {
-          "line": 84,
-          "text": "mode: Mode::Details"
+          "line": 85,
+          "text": "mode: Mode::Icons"
         },
         {
-          "line": 123,
+          "line": 152,
           "text": "pub fn load(dir:"
         },
         {
-          "line": 94,
+          "line": 132,
           "text": "pub fn grid("
         },
         {
-          "line": 98,
-          "text": "Mode::Details => (0, 36)"
+          "line": 129,
+          "text": "Mode::Details => (0, icon + 10)"
         },
         {
-          "line": 425,
+          "line": 456,
           "text": "_ => Click::Browse"
         },
         {
           "line": 55,
           "text": "pub fn utc("
+        },
+        {
+          "line": 107,
+          "text": "pub fn set_preferred("
         }
       ]
     },
     "hexface-thunar/tests/files.rs": {
       "path": "hexface-thunar/tests/files.rs",
-      "sha256": "b5bda3677e3d49da40baa52b99208e3ef13b1d5886ddf7b570a79931f06eebf8",
+      "sha256": "8e0bcdea85ed1b46515428d2ea797e8febdf46acedd937d7b3eb33c500e9a901",
       "anchors": [
         {
           "line": 434,
@@ -1871,6 +1891,14 @@
         {
           "line": 740,
           "text": "fn individual_queue_controls_keep_stable_ids() {"
+        },
+        {
+          "text": "fn preview_preserves_portrait_landscape_and_alpha",
+          "line": 785
+        },
+        {
+          "text": "fn preview_revision_and_scale(",
+          "line": 364
         }
       ]
     },
@@ -1984,7 +2012,7 @@
     },
     "hexface-thunar/src/preview.rs": {
       "path": "hexface-thunar/src/preview.rs",
-      "sha256": "db6de4fec0b1430acbd7860977b5755f762a728f3674f947a7018b30dd369893",
+      "sha256": "95661d355294e07b3821c33b23ce9f4247245dd7088433c5c9821739e288909d",
       "anchors": [
         {
           "line": 93,
@@ -1993,12 +2021,16 @@
         {
           "line": 66,
           "text": "pub fn current(&self) -> bool {"
+        },
+        {
+          "line": 93,
+          "text": "pub fn decode("
         }
       ]
     },
     "hexface-thunar/ui/previews.rs": {
       "path": "hexface-thunar/ui/previews.rs",
-      "sha256": "f73dcff3ae0c2c3b65cf1fd9f73510177a9504b0dd35daacb6b3408384a1abd8",
+      "sha256": "ec1f313695f56ac242551e3da094f80dc3adc94224bd8b434e7e462730e6abed",
       "anchors": [
         {
           "line": 34,
@@ -2408,7 +2440,7 @@
     },
     "hexface-thunar/ui/preferences.rs": {
       "path": "hexface-thunar/ui/preferences.rs",
-      "sha256": "aa4913d6aaff21ca2b11fe37659dbb4e9181cd7013866a57c9cba5ce6c02b5ea",
+      "sha256": "84007c680ef217833d0b1f83f62ce5acd59d42c37f080c3870a9afe388341bc1",
       "anchors": [
         {
           "line": 98,
@@ -2419,7 +2451,7 @@
           "text": "pub(super) fn poll_settings(&mut self) {"
         },
         {
-          "line": 264,
+          "line": 246,
           "text": "pub(super) fn traverse(&mut self, key: &str, shift: bool) -> bool {"
         },
         {
@@ -3042,38 +3074,38 @@
     },
     "hexface-thunar/ui/chrome.rs": {
       "path": "hexface-thunar/ui/chrome.rs",
-      "sha256": "741d4f04a3efb08a1282d0803989ce9b49ef7e798aebceb081936684fa5dbdd6",
+      "sha256": "e02099c1542e1f623158e4934e1ed1af5bf4c62fda0d073cef5c0ea6011194dc",
       "anchors": [
         {
-          "line": 704,
+          "line": 792,
           "text": "pub(super) fn menu_key(&mut self, key: &str, mods: u32) -> bool {"
         },
         {
-          "line": 774,
+          "line": 862,
           "text": "pub(super) fn paint_menu(&self, out: &mut Vec<Control>, w: u32, h: u32) {"
         },
         {
-          "line": 363,
+          "line": 413,
           "text": "pub(super) fn edit_chrome(&mut self, cmd: Cmd) -> io::Result<()> {"
         },
         {
-          "line": 269,
+          "line": 319,
           "text": "pub(super) fn status_text(&self) -> String {"
         },
         {
-          "line": 406,
+          "line": 456,
           "text": "pub(super) fn chrome_context(&mut self, i: usize) -> bool {"
         },
         {
-          "line": 144,
+          "line": 194,
           "text": "pub fn raster("
         },
         {
-          "line": 448,
+          "line": 498,
           "text": "fn menu_items("
         },
         {
-          "line": 269,
+          "line": 319,
           "text": "fn status_text("
         },
         {
@@ -3081,24 +3113,36 @@
           "text": "(\"bookmarks\", \"Bookmarks\")"
         },
         {
-          "line": 329,
+          "line": 379,
           "text": "GiB free"
         },
         {
-          "line": 448,
+          "line": 498,
           "text": "fn menu_items("
         },
         {
-          "line": 177,
+          "line": 227,
           "text": "fn command_help("
         },
         {
-          "line": 66,
+          "line": 69,
           "text": "fn center_icon("
         },
         {
-          "line": 874,
+          "line": 962,
           "text": "fn rectangular_icons_retain_their_pixels_and_centered_transparency"
+        },
+        {
+          "line": 659,
+          "text": "Menu::DefaultViews =>"
+        },
+        {
+          "line": 147,
+          "text": "pub fn file_icon("
+        },
+        {
+          "line": 776,
+          "text": "fn enabled("
         }
       ]
     },
@@ -3260,62 +3304,82 @@
     },
     "hexface-thunar/ui/trash.rs": {
       "path": "hexface-thunar/ui/trash.rs",
-      "sha256": "807bc972fc8ffc327ea4ac86c6e0776de47c41f620d49191fe0b735470b9ac9b",
+      "sha256": "9e844a6f54e0ddd81c04a0023573991c82363724287a5752129a0eecaf4d790a",
       "anchors": [
         {
           "line": 28,
           "text": "pub(super) fn grid("
         },
         {
-          "line": 189,
+          "line": 190,
           "text": "pub(super) fn trash_action(&mut self, c: Command) -> io::Result<()> {"
         }
       ]
     },
     "hexface-thunar/ui/viewport.rs": {
       "path": "hexface-thunar/ui/viewport.rs",
-      "sha256": "fd36b3cca2da269af13f311ce7d43974b0bdf502a4c8665b9bac76247bbba4d7",
+      "sha256": "0d80cfbdadf7f6afbb8f5a2466443a359f6c62484e7ac26e6d8bc0419000f9c5",
       "anchors": [
         {
-          "line": 46,
+          "line": 152,
           "text": "pub(super) fn grid("
         },
         {
-          "line": 162,
+          "line": 267,
           "text": "let mut columns = vec![];"
         },
         {
-          "line": 82,
+          "line": 189,
           "text": "let mut widths = vec![];"
         },
         {
-          "line": 202,
+          "line": 310,
           "text": "\"Location\".into(),"
         },
         {
-          "line": 81,
+          "line": 188,
           "text": "let cell_h ="
         },
         {
-          "line": 87,
-          "text": "let mut first = p.top / rows"
+          "line": 194,
+          "text": "let mut start = p.top.min(count.saturating_sub(1));"
+        },
+        {
+          "line": 464,
+          "text": "fn compact_resize_and_view_commands("
+        },
+        {
+          "line": 451,
+          "text": "fn captions_use_font_metrics_and_keep_clusters("
+        },
+        {
+          "line": 35,
+          "text": "fn caption("
+        },
+        {
+          "line": 86,
+          "text": "fn artwork("
+        },
+        {
+          "line": 8,
+          "text": "fn text_width("
         }
       ]
     },
     "hexface-thunar/ui/interaction.rs": {
       "path": "hexface-thunar/ui/interaction.rs",
-      "sha256": "3910059a93b388f316c624c6653f735069de13d447071f2e9a9204ef8084d090",
+      "sha256": "f445bd0b9af1fa5c8af6f3f082c0159e630fb29570925019f8b4f797b9b96c62",
       "anchors": [
         {
           "line": 97,
           "text": "pub(super) fn scroll_by(&mut self, side: usize, horiz: bool, delta: isize, page: bool) {"
         },
         {
-          "line": 267,
+          "line": 279,
           "text": "fn update_capture(&mut self, capture: &mut Capture, point: Point) {"
         },
         {
-          "line": 386,
+          "line": 401,
           "text": "pub(super) fn end_pointer(&mut self) -> bool {"
         },
         {
@@ -3327,38 +3391,50 @@
           "text": "pub(super) fn move_cursor(&mut self, key: &str, ctrl: bool, shift: bool) {"
         },
         {
-          "line": 347,
+          "line": 362,
           "text": "fn update_band(&mut self, b: &Band, point: Point) {"
         },
         {
-          "line": 462,
+          "line": 478,
           "text": "pub(super) fn input_tick(&mut self) {"
         },
         {
-          "line": 428,
+          "line": 443,
           "text": "pub(super) fn cancel_pointer(&mut self) -> bool {"
         },
         {
-          "line": 206,
+          "line": 218,
           "text": "Cmd::SideResize => Capture::Side(pt[0], self.split_bounds[0], self.sidebar_width),"
         },
         {
           "line": 151,
           "text": "fn click_file("
+        },
+        {
+          "line": 362,
+          "text": "fn update_band("
+        },
+        {
+          "line": 279,
+          "text": "fn update_capture("
         }
       ]
     },
     "hexface-thunar/src/viewport.rs": {
       "path": "hexface-thunar/src/viewport.rs",
-      "sha256": "327292c53d5158b8518974205e43985d82e8b65086a0780f00c2d884f56f03df",
+      "sha256": "2c49edcb53a068457a0ecdf894d01cd31547da53276034758437bcb08d0a9290",
       "anchors": [
         {
-          "line": 106,
+          "line": 115,
           "text": "pub fn wrapped(name: &str, width: usize) -> String {"
         },
         {
-          "line": 56,
+          "line": 65,
           "text": "pub fn movement(self, key: &str, focus: usize, last: usize) -> usize {"
+        },
+        {
+          "line": 50,
+          "text": "pub fn step("
         }
       ]
     },
@@ -3420,7 +3496,7 @@
     },
     "hexface-thunar/ui/native.rs": {
       "path": "hexface-thunar/ui/native.rs",
-      "sha256": "505e4ce383429dc05cc4e3a24ae2234e1f8d45cffefab2bd1e143ea01bf02860",
+      "sha256": "d568505781e1b55bc56de375c4aff04d4aa8e5a2356ccd4ca4c7141b42df6e4a",
       "anchors": [
         {
           "line": 119,
@@ -3435,19 +3511,19 @@
           "text": "fn pixbuf("
         },
         {
-          "line": 349,
+          "line": 357,
           "text": "fn menu("
         },
         {
-          "line": 425,
+          "line": 433,
           "text": "fn tools("
         },
         {
-          "line": 302,
+          "line": 310,
           "text": "fn tabs("
         },
         {
-          "line": 242,
+          "line": 254,
           "text": "fn icons("
         },
         {
@@ -3455,28 +3531,36 @@
           "text": "fn details("
         },
         {
-          "line": 215,
+          "line": 220,
           "text": "fn list_columns("
         },
         {
-          "line": 906,
+          "line": 925,
           "text": "fn toolbar_location_and_status_follow_the_active_folder"
         },
         {
-          "line": 462,
+          "line": 470,
           "text": "fn update_entry("
         },
         {
-          "line": 822,
+          "line": 841,
           "text": "fn tabs_reclaim_space_and_transfer_with_their_selection"
         },
         {
-          "line": 695,
+          "line": 713,
           "text": "fn native_folder_views("
         },
         {
-          "line": 280,
+          "line": 288,
           "text": "fn places("
+        },
+        {
+          "line": 713,
+          "text": "fn native_folder_views("
+        },
+        {
+          "line": 220,
+          "text": "fn list_columns("
         }
       ]
     },
@@ -3624,6 +3708,16 @@
       "package": "thunar",
       "relative_path": "po/pt_BR.po",
       "url": "https://archive.xfce.org/src/xfce/thunar/4.20/thunar-4.20.7.tar.bz2"
+    },
+    "hexface-thunar/test_view_pixels.py": {
+      "path": "hexface-thunar/test_view_pixels.py",
+      "sha256": "c8dee6f30dfe7625ec0daf149b961197bc681c9609aefcd7300b3a59c41ebaf4",
+      "anchors": [
+        {
+          "text": "def check_view(",
+          "line": 27
+        }
+      ]
     }
   },
   "behaviors": [
@@ -9753,15 +9847,15 @@
       "area": "M23 · Icon view and thumbnails",
       "behavior": "First-run icon view",
       "priority": "P0",
-      "status": "gap",
+      "status": "existing",
       "trigger": "Open a directory with no saved view.",
       "expected": "Use the upstream first-run mode. Honor the selected default, last view and folder overrides on later opens.",
       "edge_cases": "Handle old or malformed preferences without discarding valid overrides.",
-      "rust_plan": "Resolve view preferences before constructing a tab and separate absent preferences from explicit Details.",
+      "rust_plan": "Distinguish missing view settings from saved Details. Preserve valid preferences when one field is malformed.",
       "acceptance": "Compare clean launches, switch one folder to Details, open a second folder, restart and check both.",
-      "comment": "Start in Icons at 100% zoom on a fresh profile. Preserve explicit folder and session choices.",
+      "comment": "Fresh profiles use Icons at 100%. Folder and session choices override a fixed default or the last used view.",
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
+      "verification": "scoped-passed",
       "depends_on": [
         "TH75",
         "TH93"
@@ -9788,24 +9882,49 @@
         {
           "file": "hexface-thunar/src/view.rs",
           "anchor": 13
+        },
+        {
+          "file": "hexface-thunar/src/view.rs",
+          "anchor": 18
+        },
+        {
+          "file": "hexface-thunar/ui/chrome.rs",
+          "anchor": 14
         }
       ],
-      "test_refs": []
+      "test_refs": [
+        {
+          "file": "hexface-thunar/tests/workspace.rs",
+          "anchor": 20
+        },
+        {
+          "file": "hexface-thunar/test_browser.py",
+          "anchor": 31
+        }
+      ],
+      "validation": {
+        "scope": "Native file-view layout and input tests, isolated X11 interaction and thumbnail checks.",
+        "commands": [
+          "cargo test --locked --offline -p hexface --lib thunar:: -- --test-threads=1",
+          "cargo test --locked --offline -p hexface-thunar -- --test-threads=1",
+          "python3 -B hexface-thunar/test_browser.py target/bundle/current --views"
+        ]
+      }
     },
     {
       "id": "TH106",
       "area": "M23 · Icon view and thumbnails",
       "behavior": "Grid spacing and wrapped filenames",
       "priority": "P0",
-      "status": "partial",
+      "status": "existing",
       "trigger": "Resize a sparse or crowded icon view.",
       "expected": "Keep the first row close to the top, align icon baselines and allow multi-line captions without overlaps.",
       "edge_cases": "Handle long extensions, combining marks, proportional fonts and a single very wide name.",
-      "rust_plan": "Measure labels with native font metrics. Share the resulting cells with hit testing and rubber-band selection.",
+      "rust_plan": "Measure file names with the HexTk font and wrap at cursor boundaries. Share cell bounds with keyboard and drag selection.",
       "acceptance": "Use six mixed items including a long package name. Compare spacing at 100% and 200%, zoom and sweep-select a row.",
-      "comment": "Keep icons and captions centered on a consistent grid. Scale the wrap width with zoom and avoid stretched rows.",
+      "comment": "Native cells center artwork above up to four lines of text. Long names keep their full tooltip.",
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
+      "verification": "scoped-passed",
       "depends_on": [
         "TH75",
         "TH105"
@@ -9832,24 +9951,58 @@
         {
           "file": "hexface-thunar/src/view.rs",
           "anchor": 14
+        },
+        {
+          "file": "hexface-thunar/ui/viewport.rs",
+          "anchor": 8
+        },
+        {
+          "file": "hexface-thunar/ui/interaction.rs",
+          "anchor": 10
         }
       ],
-      "test_refs": []
+      "test_refs": [
+        {
+          "file": "hexface-thunar/ui/viewport.rs",
+          "anchor": 7
+        },
+        {
+          "file": "hexface-thunar/ui/native.rs",
+          "anchor": 14
+        },
+        {
+          "file": "hexface-thunar/test_browser.py",
+          "anchor": 31
+        },
+        {
+          "file": "hexface-thunar/test_view_pixels.py",
+          "anchor": 0
+        }
+      ],
+      "validation": {
+        "scope": "Native file-view layout and input tests, isolated X11 interaction and thumbnail checks.",
+        "commands": [
+          "cargo test --locked --offline -p hexface --lib thunar:: -- --test-threads=1",
+          "cargo test --locked --offline -p hexface-thunar -- --test-threads=1",
+          "python3 -B hexface-thunar/test_browser.py target/bundle/current --views",
+          "/usr/bin/python3 -B hexface-thunar/test_view_pixels.py target/bundle/current"
+        ]
+      }
     },
     {
       "id": "TH107",
       "area": "M23 · Icon view and thumbnails",
       "behavior": "File artwork and thumbnail quality",
       "priority": "P1",
-      "status": "partial",
+      "status": "existing",
       "trigger": "Display images, links, archives and ordinary files together.",
       "expected": "Use recognizable type icons, aspect-preserving previews and consistent overlay alignment at the active icon size.",
       "edge_cases": "Keep an icon visible while loading and when an image is damaged or thumbnailing is disabled.",
-      "rust_plan": "Request the right physical raster for each scale. Invalidate thumbnails and emblem placement when scale or content changes.",
+      "rust_plan": "Scale by output density, reject stale results and position link emblems on the themed file artwork.",
       "acceptance": "Compare landscape and portrait images beside a document, package, broken link and corrupt image. Change density and reload.",
-      "comment": "Thumbnails exist. Match their aspect ratio, themed MIME fallbacks, link emblems and sharpness at each density.",
+      "comment": "Image previews preserve aspect and alpha. Files retain themed icons while loading or on decode failure.",
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
+      "verification": "scoped-passed",
       "depends_on": [
         "TH76",
         "TH106"
@@ -9872,24 +10025,62 @@
         {
           "file": "hexface-thunar/ui/native.rs",
           "anchor": 2
+        },
+        {
+          "file": "hexface-thunar/src/preview.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-thunar/ui/chrome.rs",
+          "anchor": 15
+        },
+        {
+          "file": "hexface-thunar/ui/viewport.rs",
+          "anchor": 9
         }
       ],
-      "test_refs": []
+      "test_refs": [
+        {
+          "file": "hexface-thunar/tests/files.rs",
+          "anchor": 23
+        },
+        {
+          "file": "hexface-thunar/tests/files.rs",
+          "anchor": 24
+        },
+        {
+          "file": "hexface-thunar/ui/native.rs",
+          "anchor": 14
+        },
+        {
+          "file": "hexface-thunar/test_view_pixels.py",
+          "anchor": 0
+        }
+      ],
+      "validation": {
+        "scope": "Native file-view layout and input tests, isolated X11 interaction and thumbnail checks.",
+        "commands": [
+          "cargo test --locked --offline -p hexface --lib thunar:: -- --test-threads=1",
+          "cargo test --locked --offline -p hexface-thunar -- --test-threads=1",
+          "python3 -B hexface-thunar/test_browser.py target/bundle/current --views",
+          "/usr/bin/python3 -B hexface-thunar/test_view_pixels.py target/bundle/current"
+        ]
+      }
     },
     {
       "id": "TH108",
       "area": "M24 · Details and compact views",
       "behavior": "Detailed list geometry",
       "priority": "P1",
-      "status": "partial",
+      "status": "existing",
       "trigger": "Switch to Details or drag a column boundary.",
       "expected": "Align cells under their headings with restrained separators, consistent icon gutters and visible sort indicators.",
       "edge_cases": "Preserve column order and horizontal scroll with a narrow pane or long date format.",
-      "rust_plan": "Apply the column model to the native list including alignment, sizing and user overrides.",
+      "rust_plan": "Use shared widths for headers and rows. Save manual widths, sort direction and column order.",
       "acceptance": "Resize and reorder two columns, reverse sorting and reopen. Compare headers, text and pointer targets at 125%.",
-      "comment": "Match the header, divider, numeric alignment and row spacing. Give spare width to the Name column.",
+      "comment": "Name takes spare space until resized. Size aligns right and narrow dividers retain a wider drag target.",
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
+      "verification": "scoped-passed",
       "depends_on": [
         "TH74",
         "TH93"
@@ -9916,24 +10107,58 @@
         {
           "file": "hexface-thunar/src/view.rs",
           "anchor": 15
+        },
+        {
+          "file": "hexface-thunar/ui/interaction.rs",
+          "anchor": 11
+        },
+        {
+          "file": "hexface-thunar/ui/native.rs",
+          "anchor": 15
         }
       ],
-      "test_refs": []
+      "test_refs": [
+        {
+          "file": "hexface-thunar/tests/workspace.rs",
+          "anchor": 20
+        },
+        {
+          "file": "hexface-thunar/ui/viewport.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hexface-thunar/test_browser.py",
+          "anchor": 31
+        },
+        {
+          "file": "hexface-thunar/test_view_pixels.py",
+          "anchor": 0
+        }
+      ],
+      "validation": {
+        "scope": "Native file-view layout and input tests, isolated X11 interaction and thumbnail checks.",
+        "commands": [
+          "cargo test --locked --offline -p hexface --lib thunar:: -- --test-threads=1",
+          "cargo test --locked --offline -p hexface-thunar -- --test-threads=1",
+          "python3 -B hexface-thunar/test_browser.py target/bundle/current --views",
+          "/usr/bin/python3 -B hexface-thunar/test_view_pixels.py target/bundle/current"
+        ]
+      }
     },
     {
       "id": "TH109",
       "area": "M24 · Details and compact views",
       "behavior": "Compact column flow",
       "priority": "P1",
-      "status": "partial",
+      "status": "existing",
       "trigger": "Switch from Details to Compact.",
       "expected": "Pack entries vertically into columns sized from visible content. Preserve a stable first visible file on resize.",
       "edge_cases": "Check partial last columns and an unusually wide item.",
-      "rust_plan": "Use the same text measurement and column extents for painting, keyboard movement and scrolling.",
+      "rust_plan": "Bound unusually wide columns and use the same visible rows for arrows, scrolling, selection and reflow.",
       "acceptance": "Compare 30 entries in a short window, arrow between columns, resize and scroll back to the first item.",
-      "comment": "Match compact column widths and top-to-bottom reading order while keeping icons beside names.",
+      "comment": "Compact fills columns from top to bottom. Measured filenames set column widths and resizing keeps the first file.",
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
+      "verification": "scoped-passed",
       "depends_on": [
         "TH75",
         "TH108"
@@ -9960,24 +10185,54 @@
         {
           "file": "hexface-thunar/ui/native.rs",
           "anchor": 8
+        },
+        {
+          "file": "hexface-thunar/ui/viewport.rs",
+          "anchor": 10
+        },
+        {
+          "file": "hexface-thunar/src/viewport.rs",
+          "anchor": 2
         }
       ],
-      "test_refs": []
+      "test_refs": [
+        {
+          "file": "hexface-thunar/ui/viewport.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hexface-thunar/test_browser.py",
+          "anchor": 31
+        },
+        {
+          "file": "hexface-thunar/test_view_pixels.py",
+          "anchor": 0
+        }
+      ],
+      "validation": {
+        "scope": "Native file-view layout and input tests, isolated X11 interaction and thumbnail checks.",
+        "commands": [
+          "cargo test --locked --offline -p hexface --lib thunar:: -- --test-threads=1",
+          "cargo test --locked --offline -p hexface-thunar -- --test-threads=1",
+          "python3 -B hexface-thunar/test_browser.py target/bundle/current --views",
+          "/usr/bin/python3 -B hexface-thunar/test_view_pixels.py target/bundle/current"
+        ]
+      }
     },
     {
       "id": "TH110",
       "area": "M24 · Details and compact views",
       "behavior": "Original view commands and accelerators",
       "priority": "P1",
-      "status": "partial",
+      "status": "existing",
       "trigger": "Use View and its keyboard accelerators in each pane.",
       "expected": "Reflect the current view, hidden-file state, preview and zoom in all controls without duplicating commands.",
       "edge_cases": "An active text editor consumes editing keys before window accelerators.",
-      "rust_plan": "Bind menu and optional toolbar actions to the same current-pane state and sensitivity rules.",
+      "rust_plan": "Use one command model for shortcuts, checked items and zoom limits. Let an open editor consume text shortcuts first.",
       "acceptance": "Change view by keyboard, open View, compare checked items, reset zoom and switch panes.",
-      "comment": "Expose consistent view choices, checkmarks, zoom limits and shortcut hints through native menu actions.",
+      "comment": "Ctrl+1/2/3 changes view and Ctrl+0 resets zoom. Menus and toolbar follow the focused pane.",
       "contract_kind": "upstream-parity",
-      "verification": "not-run",
+      "verification": "scoped-passed",
       "depends_on": [
         "TH61",
         "TH94",
@@ -10005,9 +10260,38 @@
         {
           "file": "hexface-thunar/src/chrome.rs",
           "anchor": 4
+        },
+        {
+          "file": "hexface-thunar/ui/mod.rs",
+          "anchor": 13
+        },
+        {
+          "file": "hexface-thunar/ui/chrome.rs",
+          "anchor": 16
+        },
+        {
+          "file": "hexface-thunar/ui/scene.rs",
+          "anchor": 28
         }
       ],
-      "test_refs": []
+      "test_refs": [
+        {
+          "file": "hexface-thunar/ui/viewport.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hexface-thunar/test_browser.py",
+          "anchor": 31
+        }
+      ],
+      "validation": {
+        "scope": "Native file-view layout and input tests, isolated X11 interaction and thumbnail checks.",
+        "commands": [
+          "cargo test --locked --offline -p hexface --lib thunar:: -- --test-threads=1",
+          "cargo test --locked --offline -p hexface-thunar -- --test-threads=1",
+          "python3 -B hexface-thunar/test_browser.py target/bundle/current --views"
+        ]
+      }
     },
     {
       "id": "TH111",
@@ -10313,16 +10597,12 @@
     "scoring_note": "The original 92 goals and 24 interface comparisons carry equal weight per goal. Tests and screenshots earn no implementation credit.",
     "focus_cards": [
       {
-        "area": "M23 · Icon view and thumbnails",
-        "description": "Open a fresh profile in icon view with wrapped filenames and correctly scaled thumbnails."
-      },
-      {
-        "area": "M24 · Details and compact views",
-        "description": "Align detail columns, sorting and compact view spacing."
-      },
-      {
         "area": "M25 · Input and saved preferences",
-        "description": "Match file activation and keyboard behavior while respecting saved preferences."
+        "description": "Align selection, tab behavior and preference resets with upstream defaults."
+      },
+      {
+        "area": "M26 · Localization and display scaling",
+        "description": "Compare translations, metadata formatting and display density on both backends."
       }
     ]
   },
@@ -10358,6 +10638,10 @@
     "Tab and sidebar checks": [
       "Check single-tab visibility, overflow, inactive close and dragging between split panes. Verify saved widths and bookmark order.",
       "X11 checks cover tab transfer at 100% and 150%, Brazilian Portuguese places, GIO locations and simulated storage. Physical USB checks remain separate."
+    ],
+    "File views": [
+      "New profiles start in Icons. View → File views → Default for new folders can use Icons, Details, Compact or the last view. Folder overrides win.",
+      "Ctrl+1/2/3 switches views. Ctrl+0 resets zoom. Compare the same portrait and landscape previews at 100%, 125%, 150%, 175% and 200%."
     ]
   },
   "validation_summary": {

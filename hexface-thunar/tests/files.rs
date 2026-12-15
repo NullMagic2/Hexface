@@ -780,3 +780,41 @@ fn explicit_application_arguments_are_literal() {
     fs::write(&input, b"replacement data").unwrap();
     assert!(c.once(&["/usr/bin/true".into()]).is_err());
 }
+
+#[test]
+fn preview_preserves_portrait_landscape_and_alpha() {
+    use hextk::{
+        color::RgbProfile, geometry::PixelDimensions, png::encode_png_rgba, surface::RgbaPixel,
+    };
+    let d = Fixture::new();
+    for (w, h) in [(40, 80), (80, 40)] {
+        let ink = RgbaPixel::new(12, 32, 80, 180);
+        let png = encode_png_rgba(
+            PixelDimensions::new(w, h).unwrap(),
+            &vec![ink; (w * h) as usize],
+            RgbProfile::Srgb,
+            Default::default(),
+        )
+        .unwrap();
+        fs::write(d.0.join("image.png"), png.bytes()).unwrap();
+        let rows = Folder::read(&d.0, false).unwrap();
+        for edge in [28, 56, 70, 84, 98, 112] {
+            let pixels = Key::for_row(&d.0, &rows.entries[0], edge)
+                .unwrap()
+                .decode()
+                .unwrap();
+            let (width, height) = (w * edge / 80, h * edge / 80);
+            let (x, y) = ((edge - width) / 2, (edge - height) / 2);
+            for r in 0..edge {
+                for c in 0..edge {
+                    let alpha = if (x..x + width).contains(&c) && (y..y + height).contains(&r) {
+                        180
+                    } else {
+                        0
+                    };
+                    assert_eq!(pixels.surface().pixel(c, r).unwrap().alpha, alpha);
+                }
+            }
+        }
+    }
+}

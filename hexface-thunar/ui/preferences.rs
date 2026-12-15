@@ -177,35 +177,17 @@ impl View {
         for c in &mut controls {
             let [_, _, w, h] = c.bounds;
             if c.preview.is_none() {
-                let raster = if let Some(folder) = c.icon {
-                    Some((
-                        if folder { "folder" } else { "text-x-generic" },
-                        h.saturating_sub(44).clamp(18, 84),
-                    ))
-                } else {
-                    c.inline_icon.map(|name| {
-                        (
-                            name,
-                            if c.kind == native::Kind::Places {
-                                22
-                            } else {
-                                18
-                            },
-                        )
-                    })
-                };
-                if let Some((name, size)) = raster {
-                    // CellRendererPixbuf measures its source in logical pixels.
-                    // Image, used by the other controls, takes an explicit logical size.
-                    let scale = match c.kind {
-                        native::Kind::Details(_)
-                        | native::Kind::Compact(_)
-                        | native::Kind::Icons(_) => 120,
-                        _ => self.scale,
+                if let Some((name, edge, link)) = c.artwork {
+                    c.graphic = self.chrome.file_icon(name, edge, self.scale, link);
+                } else if let Some(name) = c.inline_icon {
+                    let size = if c.kind == native::Kind::Places {
+                        22
+                    } else {
+                        18
                     };
                     c.graphic =
                         self.chrome
-                            .raster(name, size.min(w.saturating_sub(4)).min(h), scale)
+                            .raster(name, size.min(w.saturating_sub(4)).min(h), self.scale);
                 }
             }
             if self.settings.rtl {

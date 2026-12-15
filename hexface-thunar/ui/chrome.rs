@@ -24,6 +24,7 @@ pub(super) enum Menu {
     Crumb(PathBuf),
     About,
     Views,
+    DefaultViews,
 }
 pub(super) struct MenuState {
     pub menu: Menu,
@@ -33,6 +34,7 @@ pub(super) struct MenuState {
 pub(super) struct ChromeState {
     pub theme: crate::icon_theme::IconTheme,
     icons: BTreeMap<(&'static str, u32), Option<std::sync::Arc<crate::image::ImagePixels>>>,
+    links: BTreeMap<(&'static str, u32), std::sync::Arc<crate::image::ImagePixels>>,
     pub config: Chrome,
     checked: Instant,
     path: PathBuf,
@@ -52,6 +54,7 @@ impl ChromeState {
         Self {
             theme,
             icons: BTreeMap::new(),
+            links: BTreeMap::new(),
             config: Chrome::load(dir),
             checked: Instant::now(),
             path: PathBuf::new(),
@@ -140,6 +143,53 @@ impl ChromeState {
         };
         self.raster(symbolic, size, scale)
             .or_else(|| self.raster(name, size, scale))
+    }
+    pub fn file_icon(
+        &mut self,
+        name: &'static str,
+        size: u32,
+        scale: u32,
+        link: bool,
+    ) -> Option<(u32, std::sync::Arc<crate::image::ImagePixels>)> {
+        let (_, pixels) = self
+            .raster(name, size, scale)
+            .or_else(|| match name {
+                "application-x-deb" => self.raster("package-x-generic", size, scale),
+                "text-x-patch" => self.raster("text-x-script", size, scale),
+                _ => None,
+            })
+            .or_else(|| self.raster("text-x-generic", size, scale))?;
+        if !link {
+            return Some((size, pixels));
+        }
+        let side = pixels.dimensions().width();
+        if let Some(icon) = self.links.get(&(name, side)) {
+            return Some((size, icon.clone()));
+        }
+        let Some((_, badge)) =
+            self.raster("emblem-symbolic-link", (side * 2 / 5).max(9).min(side), 120)
+        else {
+            return Some((size, pixels));
+        };
+        let mut surface = pixels.surface().clone();
+        let y = side.saturating_sub(badge.dimensions().height());
+        if surface
+            .blit(
+                badge.surface(),
+                badge.dimensions().bounds(),
+                0,
+                i64::from(y),
+            )
+            .is_err()
+        {
+            return Some((size, pixels));
+        }
+        let marked = std::sync::Arc::new(crate::image::ImagePixels::new(surface, pixels.profile()));
+        if self.links.len() >= 64 {
+            self.links.clear();
+        }
+        self.links.insert((name, side), marked.clone());
+        Some((size, marked))
     }
     pub fn raster(
         &mut self,
@@ -532,13 +582,18 @@ impl View {
                     "Tree    Ctrl+E",
                     Cmd::Sidebar(sidebar::Command::Show(2)),
                 ),
-                item("view-hidden", "Show hidden files", Cmd::Nav(Action::Hidden)),
-                item("view-zoom-in", "Zoom in", Cmd::Zoom(true)),
-                item("view-zoom-out", "Zoom out", Cmd::Zoom(false)),
+                item(
+                    "view-hidden",
+                    "Show hidden files    Ctrl+H",
+                    Cmd::Nav(Action::Hidden),
+                ),
+                item("view-zoom-in", "Zoom in    Ctrl++", Cmd::Zoom(true)),
+                item("view-zoom-out", "Zoom out    Ctrl+−", Cmd::Zoom(false)),
+                item("view-zoom-reset", "Normal size    Ctrl+0", Cmd::ResetZoom),
                 item("view-first", "Folders first", Cmd::First),
                 item("view-multi", "Multiple selection", Cmd::Multi),
                 item("view-columns", "Configure columns…", Cmd::Columns),
-                item("view-preview", "Preview pane", Cmd::Preview),
+                item("view-preview", "Preview pane    F12", Cmd::Preview),
                 item("click-mode", self.input.options.caption(), Cmd::ClickMode),
                 item("hover-select", "Select on hover", Cmd::Hover),
             ],
@@ -583,17 +638,46 @@ impl View {
                     Cmd::None,
                 ),
             ],
-            Menu::Views => [Mode::Details, Mode::Icons, Mode::Compact]
+            Menu::Views => vec![
+                item("choose-Icons", "Icons    Ctrl+1", Cmd::View(Mode::Icons)),
+                item(
+                    "choose-Details",
+                    "Detailed list    Ctrl+2",
+                    Cmd::View(Mode::Details),
+                ),
+                item(
+                    "choose-Compact",
+                    "Compact list    Ctrl+3",
+                    Cmd::View(Mode::Compact),
+                ),
+                item(
+                    "default-views",
+                    "Default for new folders    ›",
+                    Cmd::Menu(Menu::DefaultViews),
+                ),
+            ],
+            Menu::DefaultViews => {
+                let current = Mode::preferred(&self.prefs);
+                [
+                    ("Last used view", None),
+                    ("Icons", Some(Mode::Icons)),
+                    ("Detailed list", Some(Mode::Details)),
+                    ("Compact list", Some(Mode::Compact)),
+                ]
                 .into_iter()
-                .map(|mode| {
-                    button(
-                        &format!("choose-{mode:?}"),
-                        &format!("{mode:?}"),
-                        Cmd::View(mode),
-                        p.layout.mode == mode,
-                    )
+                .enumerate()
+                .map(|(i, (label, mode))| {
+                    let mut c = button(
+                        &format!("default-view-{i}"),
+                        label,
+                        Cmd::DefaultView(mode),
+                        false,
+                    );
+                    c.checked = Some(current == mode);
+                    c
                 })
-                .collect(),
+                .collect()
+            }
             Menu::Tab(side, i) => {
                 let action = |name, label, act| item(name, label, Cmd::Notebook(*side, *i, act));
                 let mut rows = vec![
@@ -672,6 +756,7 @@ impl View {
                 Cmd::FieldToggle(i) => self.chrome.config.fields.get(*i).copied(),
                 Cmd::Tool(id, 0) => Some(!self.chrome.config.hidden.contains(id)),
                 Cmd::View(mode) => Some(p.layout.mode == *mode),
+                Cmd::DefaultView(_) => c.checked,
                 _ => None,
             };
             for (i, old) in ["F5", "F2", "F3", "F9", "F12"].into_iter().enumerate() {
@@ -695,6 +780,9 @@ impl View {
         let p = self.work.pane();
         match c {
             Cmd::Nav(a) => p.can_navigate(*a),
+            Cmd::Zoom(true) => p.layout.zoom < hexface_thunar::view::Layout::MAX_ZOOM,
+            Cmd::Zoom(false) => p.layout.zoom > hexface_thunar::view::Layout::MIN_ZOOM,
+            Cmd::ResetZoom => p.layout.zoom != 100,
             Cmd::File(
                 Op::Copy(_) | Op::Open(_) | Op::Trash | Op::Bulk | Op::Edit(Form::Rename),
             ) => !p.selection.names.is_empty(),
@@ -884,7 +972,10 @@ fn rectangular_icons_retain_their_pixels_and_centered_transparency() {
         let original = Arc::new(ImagePixels::new(surface, RgbProfile::Srgb));
         let result = center_icon(original.clone()).unwrap();
         let side = w.max(h);
-        assert_eq!(result.dimensions(), PixelDimensions::new(side, side).unwrap());
+        assert_eq!(
+            result.dimensions(),
+            PixelDimensions::new(side, side).unwrap()
+        );
         assert_eq!(Arc::ptr_eq(&original, &result), w == h);
         let left = (side - w) / 2;
         let top = (side - h) / 2;

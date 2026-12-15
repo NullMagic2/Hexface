@@ -94,16 +94,44 @@ impl Key {
         let image = self.original()?;
         let (w, h) = (image.dimensions().width(), image.dimensions().height());
         let n = self.edge.clamp(1, 1024);
-        let width = (u64::from(w) * u64::from(n) / u64::from(w.max(h))).max(1) as u32;
-        let height = (u64::from(h) * u64::from(n) / u64::from(w.max(h))).max(1) as u32;
+        let side = u64::from(w.max(h));
+        let extent = |v: u32| ((u64::from(v) * u64::from(n) + side / 2) / side).max(1) as u32;
+        let (width, height) = (extent(w), extent(h));
+        // Sample across each source footprint with bounded work even for
+        // large photos. Accumulate premultiplied color to avoid dark edges.
+        let samples = w.max(h).div_ceil(n).clamp(1, 4);
+        let coordinate = |pos: u32, i: u32, src: u32, dst: u32| {
+            ((u64::from(2 * (pos * samples + i) + 1) * u64::from(src))
+                / u64::from(2 * dst * samples)) as u32
+        };
         let mut surface =
             CpuSurface::new(PixelDimensions::new(n, n).ok()?, RgbaPixel::TRANSPARENT).ok()?;
         for y in 0..height {
             for x in 0..width {
-                let pixel = image.surface().pixel(
-                    (x as u64 * w as u64 / width as u64) as u32,
-                    (y as u64 * h as u64 / height as u64) as u32,
-                )?;
+                let mut sum = [0u32; 4];
+                for j in 0..samples {
+                    for i in 0..samples {
+                        let px = image
+                            .surface()
+                            .pixel(coordinate(x, i, w, width), coordinate(y, j, h, height))?;
+                        let alpha = u32::from(px.alpha);
+                        sum[0] += u32::from(px.red) * alpha;
+                        sum[1] += u32::from(px.green) * alpha;
+                        sum[2] += u32::from(px.blue) * alpha;
+                        sum[3] += alpha;
+                    }
+                }
+                if sum[3] == 0 {
+                    continue;
+                }
+                let channel = |v: u32| ((v + sum[3] / 2) / sum[3]) as u8;
+                let count = samples * samples;
+                let pixel = RgbaPixel::new(
+                    channel(sum[0]),
+                    channel(sum[1]),
+                    channel(sum[2]),
+                    ((sum[3] + count / 2) / count) as u8,
+                );
                 let color = ProfiledColor::from_pixel(pixel, image.profile())
                     .convert(RgbProfile::Srgb)
                     .color

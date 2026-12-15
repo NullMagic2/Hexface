@@ -528,3 +528,34 @@ XDG_DOCUMENTS_DIR="$HOME/Missing"
     assert_eq!(prefs.width, Some(235));
     assert!(prefs.hidden.contains("recent") && prefs.collapsed.contains("network"));
 }
+
+#[test]
+fn first_view_respects_folder_default_last_and_legacy_details() {
+    let f = Fixture::new();
+    let dir = &f.0;
+    let a = dir.join("first");
+    let b = dir.join("other");
+    let mut layout = Layout::load(dir, &a);
+    assert_eq!((layout.mode, layout.zoom), (Mode::Icons, 100));
+    layout.mode = Mode::Details;
+    layout.fixed_name = true;
+    layout.columns[0].1 = 537;
+    layout.change_sort(Field::Size);
+    layout.change_sort(Field::Size);
+    layout.columns.swap(1, 2);
+    layout.save(dir, &a).unwrap();
+    assert_eq!(Layout::load(dir, &b).mode, Mode::Details);
+    Mode::set_preferred(dir, Some(Mode::Compact)).unwrap();
+    assert_eq!(Layout::load(dir, &b).mode, Mode::Compact);
+    assert_eq!(Layout::load(dir, &a), layout);
+    Mode::set_preferred(dir, None).unwrap();
+    let file = dir.join("views.json");
+    let mut json: serde_json::Value = serde_json::from_slice(&fs::read(&file).unwrap()).unwrap();
+    json["last"] = serde_json::json!(90);
+    json[uri(&b).unwrap()] = serde_json::json!({"mode":-1,"zoom":125});
+    json[uri(&a).unwrap()] = serde_json::json!({"mode":0});
+    fs::write(file, json.to_string()).unwrap();
+    assert_eq!(Layout::load(dir, &a).mode, Mode::Details);
+    let other = Layout::load(dir, &b);
+    assert_eq!((other.mode, other.zoom), (Mode::Icons, 125));
+}

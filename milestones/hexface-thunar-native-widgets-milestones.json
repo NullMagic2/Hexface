@@ -36,7 +36,7 @@
     "scope": "This report tracks the native user interface separately from the U07 file operation contracts."
   },
   "review_date": "2026-12-15",
-  "hextk_version": "0.6.0-4",
+  "hextk_version": "0.6.0-10",
   "hextk_git_head": "System package",
   "scope": "Native HexTk controls in the Hexface Thunar file manager on X11 and Wayland.",
   "evidence": {
@@ -63,7 +63,7 @@
     },
     "hexface-thunar/ui/x11.rs": {
       "path": "hexface-thunar/ui/x11.rs",
-      "sha256": "67bd8b1e54ea0bcbbb0b0f40868d4d086ec0cb6489ef5df75d37c96dc09a4dc5",
+      "sha256": "54f3210604d621d837975f35fe14547d743c0baae05f303dcf287b35ed8af12f",
       "anchors": [
         {
           "line": 257,
@@ -122,30 +122,30 @@
     },
     "hexface-thunar/ui/native.rs": {
       "path": "hexface-thunar/ui/native.rs",
-      "sha256": "505e4ce383429dc05cc4e3a24ae2234e1f8d45cffefab2bd1e143ea01bf02860",
+      "sha256": "d568505781e1b55bc56de375c4aff04d4aa8e5a2356ccd4ca4c7141b42df6e4a",
       "anchors": [
         {
-          "line": 651,
+          "line": 669,
           "text": "fn raster("
         },
         {
-          "line": 349,
+          "line": 357,
           "text": "fn menu("
         },
         {
-          "line": 425,
+          "line": 433,
           "text": "fn tools("
         },
         {
-          "line": 557,
+          "line": 563,
           "text": "Kind::Editor =>"
         },
         {
-          "line": 302,
+          "line": 310,
           "text": "fn tabs("
         },
         {
-          "line": 280,
+          "line": 288,
           "text": "fn places("
         },
         {
@@ -153,19 +153,19 @@
           "text": "fn details("
         },
         {
-          "line": 242,
+          "line": 254,
           "text": "fn icons("
         },
         {
-          "line": 541,
+          "line": 547,
           "text": "Kind::Scroll(horizontal, r) =>"
         },
         {
-          "line": 536,
+          "line": 542,
           "text": "Kind::Status =>"
         },
         {
-          "line": 563,
+          "line": 569,
           "text": "Kind::Toggle | Kind::Mixed =>"
         },
         {
@@ -173,19 +173,19 @@
           "text": "fn image("
         },
         {
-          "line": 503,
+          "line": 511,
           "text": "fn build("
         },
         {
-          "line": 695,
+          "line": 713,
           "text": "fn native_folder_views("
         },
         {
-          "line": 215,
+          "line": 220,
           "text": "fn list_columns("
         },
         {
-          "line": 528,
+          "line": 534,
           "text": "Kind::Progress =>"
         }
       ]
@@ -353,10 +353,10 @@
     },
     "hexface-thunar/ui/viewport.rs": {
       "path": "hexface-thunar/ui/viewport.rs",
-      "sha256": "fd36b3cca2da269af13f311ce7d43974b0bdf502a4c8665b9bac76247bbba4d7",
+      "sha256": "0d80cfbdadf7f6afbb8f5a2466443a359f6c62484e7ac26e6d8bc0419000f9c5",
       "anchors": [
         {
-          "line": 278,
+          "line": 386,
           "text": "native::Kind::Compact("
         }
       ]
@@ -682,13 +682,13 @@
       "id": "NW08",
       "area": "M03 · File models",
       "behavior": "Details and Trash",
-      "comment": "Use TreeView on X11 and native ListBox columns on Wayland, where TreeView requires unavailable child windows.",
+      "comment": "Use TreeView at 100% on X11 and native ListBox rows on scaled X11 and Wayland.",
       "contract_kind": "hextk-extension",
       "priority": "P0",
       "trigger": "Browse a folder",
       "expected": "File metadata lines up with its headers, and each Trash entry keeps its restore action.",
       "edge_cases": "An empty folder has no selectable file rows.",
-      "rust_plan": "Use TreeView on X11 and native ListBox columns on Wayland, where TreeView requires unavailable child windows.",
+      "rust_plan": "Use TreeView at 100% on X11 and native ListBox rows on scaled X11 and Wayland.",
       "acceptance": "Select files, resize a column and check Trash metadata.",
       "status": "existing",
       "source_refs": [
@@ -727,13 +727,13 @@
       "id": "NW09",
       "area": "M03 · File models",
       "behavior": "Icon view",
-      "comment": "Provide pixbuf and text columns to IconView. Keep wrapped names attached to their file.",
+      "comment": "Native FlowBox rows keep each file’s scaled Image and wrapped Label together in one selectable cell.",
       "contract_kind": "hextk-extension",
       "priority": "P0",
       "trigger": "Browse a folder",
       "expected": "Each file has one selectable icon and caption.",
       "edge_cases": "A wrapped name or a leading check mark remains part of the filename.",
-      "rust_plan": "Provide pixbuf and text columns to IconView. Keep wrapped names attached to their file.",
+      "rust_plan": "Native FlowBox rows keep each file’s scaled Image and wrapped Label together in one selectable cell.",
       "acceptance": "Switch to Icons and select a file using its caption.",
       "status": "existing",
       "source_refs": [

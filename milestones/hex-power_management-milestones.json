@@ -1956,52 +1956,52 @@
     },
     "hex-power_management/ui/wayland.rs": {
       "path": "hex-power_management/ui/wayland.rs",
-      "sha256": "eb1fa709d142ba7ab683a829bb8883e74a3bdc4f642e6dc9f8f2c6ebc392ad16",
+      "sha256": "153ccc21d41626f8bee2f40076e8768e8e54d129b14abca8b7e3c56b07dfb367",
       "anchors": [
         {
-          "line": 348,
+          "line": 431,
           "text": "fn settings(&self, [w, h]: [u32; 2], saver: bool) -> Result<View> {"
         },
         {
-          "line": 337,
+          "line": 420,
           "text": "fn check_device(&mut self) {"
         },
         {
-          "line": 105,
+          "line": 107,
           "text": "fn receive(&self) -> Option<(Option<String>, String)> {"
         },
         {
-          "line": 591,
+          "line": 690,
           "text": "if self.page == \"Themes\" {"
         },
         {
-          "line": 1202,
+          "line": 1432,
           "text": "if let (Some([x, y, w, h]), Some(visual)) = (view.preview_area, &mut self.state.preview) {"
         },
         {
-          "line": 666,
+          "line": 765,
           "text": "fn badge(&self, [w, h]: [u32; 2]) -> View {"
         },
         {
-          "line": 848,
+          "line": 955,
           "text": "fn output(&mut self, c: &mut Display) -> Result<()> {"
         },
         {
-          "line": 716,
-          "text": "fn menu(&self, [w, h]: [u32; 2]) -> View {"
+          "line": 818,
+          "text": "fn menu(&self, [w, h]: [u32; 2], pending:"
         },
         {
-          "line": 998,
+          "line": 1185,
           "text": "fn input(&mut self, c: &mut Display, e: Input) -> Result<()> {"
         }
       ]
     },
     "hex-power_management/test_wayland_ui.py": {
       "path": "hex-power_management/test_wayland_ui.py",
-      "sha256": "2b4c16ddb9706304190f366dd647591132f9d52811795546fe8f4d0843bc8764",
+      "sha256": "ab17351039ea84ec9458d6ceb71693eadab01a19398f47ff5b65be164f77951f",
       "anchors": [
         {
-          "line": 77,
+          "line": 78,
           "text": "click(\"number-\"+prop)"
         },
         {
@@ -2009,27 +2009,27 @@
           "text": "f.devices[f.other]=battery(75)"
         },
         {
-          "line": 144,
-          "text": "click(\"more-/lock/sleep-activation\")"
+          "line": 180,
+          "text": "toggle=\"toggle-/lock/sleep-activation\""
         },
         {
-          "line": 109,
+          "line": 145,
           "text": "assert frame()!=first"
         },
         {
-          "line": 182,
+          "line": 227,
           "text": "wait(lambda:read(path).get(\"controls\")=={})"
         },
         {
-          "line": 163,
+          "line": 208,
           "text": "click(\"profile-power-saver\",(0,0))"
         },
         {
-          "line": 118,
+          "line": 154,
           "text": "count=\"/screensavers/floaters/count\""
         },
         {
-          "line": 135,
+          "line": 171,
           "text": "click(\"preview-hexface-floaters\")"
         }
       ]
@@ -5093,7 +5093,7 @@
       ],
       "contract_kind": "hextk-extension",
       "verification": "scoped-passed",
-      "comment": "Native power settings share X11 policy fields, timer validation and Xfconf locks. Type a value or use the step buttons.",
+      "comment": "Wayland uses HexTk buttons, checkboxes, numeric fields and sliders. It shares field limits and Xfconf locks with X11.",
       "source_refs": [
         {
           "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/settings/xfpm-settings.c",

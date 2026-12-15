@@ -9,12 +9,14 @@ use hex_power_management::manager::{
     saver,
 };
 use hex_toolkit::{
+    Adjustment, Button, CheckButton, OwnedWidget, RangeAction, Scale, SpinButton, SpinType,
     hex_desktop::{
         backdrop::ImageStyle,
         selection::Rect,
         wayland_color::{WorkingFrame, render},
-        wayland_scene::{PaintItem, Painter, fill},
+        wayland_scene::{PaintItem, Painter, fill, render_widget},
     },
+    spin_button::SpinButtonPanel,
     surface::RgbaPixel,
     wayland::{
         Client as Display, Configure, Event,
@@ -115,13 +117,14 @@ enum Op {
     Device(String),
     Edit(String, Option<V>),
     Adjust(String, V),
-    Number(String, u32, u32),
+    Number(String, SpinButton),
+    Toggle(String, CheckButton),
     Path(String),
     Preview(String),
     Launch(Option<String>),
-    Presentation(bool),
+    Presentation(CheckButton),
     Profile(String),
-    Slider(u32),
+    Slider(Option<String>, Scale),
     Badge,
     Scroll(i32),
     Close,
@@ -130,6 +133,56 @@ struct Control {
     name: String,
     bounds: Bounds,
     op: Op,
+    action: Option<Button>,
+    title: String,
+    active: bool,
+}
+impl Control {
+    fn native(&self) -> Option<OwnedWidget> {
+        Some(match &self.op {
+            Op::Toggle(_, b) | Op::Presentation(b) => OwnedWidget::new(b.clone()),
+            Op::Number(_, b) => OwnedWidget::new(b.clone()),
+            Op::Slider(_, b) => OwnedWidget::new(b.clone()),
+            _ => OwnedWidget::new(self.action.clone()?),
+        })
+    }
+    fn kind(&self) -> &'static str {
+        match &self.op {
+            Op::Toggle(..) | Op::Presentation(_) => "CheckButton",
+            Op::Number(..) => "SpinButton",
+            Op::Slider(..) => "Scale",
+            Op::Badge => "Indicator",
+            _ => "Button",
+        }
+    }
+    fn panel(&self, panel: SpinButtonPanel) -> Option<Bounds> {
+        let Op::Number(_, spin) = &self.op else {
+            return None;
+        };
+        let r = spin.panel_allocation(panel)?;
+        Some([
+            self.bounds[0] + r.x.max(0) as u32,
+            self.bounds[1] + r.y.max(0) as u32,
+            r.width.max(0) as u32,
+            r.height.max(0) as u32,
+        ])
+    }
+}
+fn slider(low: u32, high: u32, value: u32) -> Result<Scale> {
+    let adjustment = Adjustment::new(value.into(), low.into(), high.into(), 1., 10., 0.)?;
+    let scale = Scale::horizontal(Some(adjustment))?;
+    // A bare offscreen Scale has transparent subnodes in the system SDK.
+    let css = hex_toolkit::css::CssProvider::new();
+    css.load_from_data("scale trough { background-color: #becddd; min-height: 6px; border-radius: 8px; }
+        scale highlight { background-color: #145593; border-radius: 8px; }
+        scale slider { background-color: #a82059; min-width: 16px; min-height: 16px; border-radius: 8px; }",701)?;
+    scale
+        .widget()
+        .get_style_context()?
+        .add_css_provider(&css, 701);
+    scale.set_digits(0)?;
+    scale.set_draw_value(false)?;
+    Ok(scale)
 }
 #[derive(Default)]
 struct View {
@@ -157,14 +210,18 @@ impl View {
         if b[2] == 0 || b[3] == 0 {
             return;
         }
-        self.blocks
-            .push((b, if active { 0xffd9e7 } else { 0xe6ebf3 }));
-        self.text(b, title, active, true);
+        let action = match &op {
+            Op::Toggle(..) | Op::Presentation(_) | Op::Number(..) | Op::Slider(..) => None,
+            _ => Some(Button::new(title)),
+        };
         self.buttons.push(Control {
             name: name.into(),
             bounds: b,
             op,
-        })
+            action,
+            title: title.into(),
+            active,
+        });
     }
     fn hit(&self, x: u32, y: u32) -> Option<usize> {
         self.buttons.iter().position(|c| {
@@ -200,6 +257,32 @@ impl View {
             fill(t, &mut frame, rect(b), rgb(c))?
         }
         painter.paint(t, &mut frame, &self.labels, true)?;
+        let style = hex_toolkit::css::CssProvider::new();
+        style.load_from_data("button { background-color: #e6ebf3; color: #182d4b; }
+            checkbutton check { min-width: 16px; min-height: 16px; background-color: #dae6f4; color: #182d4b; }
+            spinbutton { background-color: #ffffff; color: #182d4b; }
+            spinbutton button { background-color: #dae6f4; color: #182d4b; }",700)?;
+        let selected = hex_toolkit::css::CssProvider::new();
+        selected.load_from_data("button { background-color: #ffd9e7; color: #821a4c; }", 701)?;
+        for (i, c) in self.buttons.iter().enumerate() {
+            if let Some(widget) = c.native() {
+                widget
+                    .widget_state()
+                    .get_style_context()?
+                    .add_css_provider(&style, 700);
+                if c.active && c.action.is_some() {
+                    widget
+                        .widget_state()
+                        .get_style_context()?
+                        .add_css_provider(&selected, 701);
+                }
+                widget
+                    .widget_state()
+                    .get_accessible()?
+                    .set_name(Some(&c.title));
+                render_widget(t, &mut frame, &widget, c.bounds, focus == Some(i))?;
+            }
+        }
         if let Some(control) = focus.and_then(|i| self.buttons.get(i)) {
             let [x, y, w, h] = control.bounds;
             fill(
@@ -271,7 +354,7 @@ struct State {
     page: &'static str,
     device: Option<String>,
     draft: BTreeMap<String, V>,
-    typing: Option<(String, u32, u32, String)>,
+    typing: Option<(String, String)>,
     top: usize,
     preview: Option<visual::Visual>,
     editing_path: Option<String>,
@@ -314,7 +397,7 @@ impl State {
         {
             self.navigate("General")
         }
-        if self.data.settings != snap.settings {
+        if self.data.settings != snap.settings || self.data.live.owner != snap.live.owner {
             self.typing = None;
             self.editing_path = None;
             self.draft.clear();
@@ -474,28 +557,24 @@ impl State {
                 };
                 let (value, left, current, right) = values(field, self.draft.get(&key).or(old));
                 let signed = saver || key.ends_with("show-panel-label");
-                let narrow = w < 590;
-                let controls = if narrow { 216 } else { 318 };
-                let x = w.saturating_sub(controls + 8);
-                let label = if narrow {
-                    format!("{title} • {value}")
-                } else {
-                    title.to_string()
-                };
-                if locked || !is_path && (!narrow || numeric.is_none()) {
-                    v.text([0, y, x, 32], label, false, !locked);
-                }
+                let end = w - 8;
+                let action = if w < 590 { 56 } else { 70 };
+                let right_edge = end - 2 * action - 4;
+                let editor = if w < 590 { 110 } else { 172 };
+                let x = right_edge.saturating_sub(editor);
+                let area = [x, y, editor, 32];
                 if locked {
+                    v.text([0, y, x, 32], title, false, false);
                     v.text(
-                        [x, y, controls, 32],
+                        [x, y, end - x, 32],
                         format!("Locked  ·  {value}"),
                         false,
                         false,
                     );
                 } else {
-                    let end = w.saturating_sub(8);
-                    let action = if narrow { 67 } else { 70 };
-                    let plus = end - 2 * action - 36;
+                    if !is_path && !matches!(current, V::Bool(_)) {
+                        v.text([0, y, x, 32], title, false, true);
+                    }
                     if is_path {
                         let active = self.editing_path.as_ref() == Some(&key);
                         let title = if active {
@@ -522,41 +601,61 @@ impl State {
                             Op::Path(key.clone()),
                             active,
                         );
+                    } else if let V::Bool(on) = current {
+                        let check = CheckButton::new(title);
+                        check.set_active(on)?;
+                        v.button(
+                            format!("toggle-{key}"),
+                            [6, y, right_edge - 6, 32],
+                            title,
+                            Op::Toggle(key.clone(), check),
+                            on,
+                        );
+                    } else if let Some((low, high)) = numeric {
+                        let n = uint(Some(&current), low);
+                        if key.contains("/brightness-level-on-") {
+                            let scale = slider(low, high, n)?;
+                            v.text([right_edge - 48, y, 48, 32], format!("{n}%"), false, true);
+                            v.button(
+                                format!("scale-{key}"),
+                                [x, y, editor - 48, 32],
+                                title,
+                                Op::Slider(Some(key.clone()), scale),
+                                false,
+                            );
+                        } else {
+                            let spin = SpinButton::with_range(low.into(), high.into(), 1.)?;
+                            spin.entry().set_width_chars(5);
+                            spin.set_value(n.into())?;
+                            if let Some((_, digits)) = self
+                                .typing
+                                .as_ref()
+                                .filter(|(k, text)| k == &key && !text.is_empty())
+                            {
+                                spin.entry().set_text(digits)?;
+                                spin.entry().editable().set_position(None);
+                            }
+                            v.button(
+                                format!("number-{key}"),
+                                area,
+                                title,
+                                Op::Number(key.clone(), spin),
+                                false,
+                            );
+                        }
                     } else {
+                        let step = 30;
                         v.button(
                             format!("less-{key}"),
-                            [x, y, 34, 32],
+                            [x, y, step, 32],
                             "−",
                             Op::Adjust(key.clone(), left),
                             false,
                         );
-                        if let Some((low, high)) = numeric {
-                            let input = self.typing.as_ref().filter(|(k, ..)| k == &key);
-                            let shown =
-                                input.map_or(value, |(_, _, _, digits)| format!("{digits}▏"));
-                            let area = if narrow {
-                                [0, y, x, 32]
-                            } else {
-                                [x + 35, y, plus - x - 35, 32]
-                            };
-                            let text = if narrow {
-                                format!("{shown} • {title}")
-                            } else {
-                                shown
-                            };
-                            v.button(
-                                format!("number-{key}"),
-                                area,
-                                &text,
-                                Op::Number(key.clone(), low, high),
-                                input.is_some(),
-                            )
-                        } else if !narrow {
-                            v.text([x + 35, y, plus - x - 35, 32], value, false, true)
-                        }
+                        v.text([x + step, y, editor - 2 * step, 32], value, false, true);
                         v.button(
                             format!("more-{key}"),
-                            [plus, y, 34, 32],
+                            [right_edge - step, y, step, 32],
                             "+",
                             Op::Adjust(key.clone(), right),
                             false,
@@ -710,40 +809,48 @@ impl State {
             name: "indicator".into(),
             bounds: [x, y, width, 36],
             op: Op::Badge,
+            action: None,
+            title: String::new(),
+            active: false,
         });
         v
     }
-    fn menu(&self, [w, h]: [u32; 2]) -> View {
+    fn menu(&self, [w, h]: [u32; 2], pending: Option<u32>) -> Result<View> {
         let mut v = View::default();
         let l = &self.data.live;
         v.visible = (h.saturating_sub(40) / ROW).max(1) as usize;
         let width = w.saturating_sub(12);
-        if let Some((level, max)) = l.brightness {
+        if let Some((level, max)) = l.brightness.filter(|(_, max)| *max > 0) {
             if let Some(y) = v.row(self.top, 6) {
-                let pct = (100_i64 * i64::from(level) / i64::from(max)).clamp(0, 100) as u32;
+                let max = max as u32;
+                let n = pending.unwrap_or(level.max(0) as u32).min(max);
+                let pct = (100 * u64::from(n)) / u64::from(max);
+                let label = width.min(124);
+                v.text([6, y, label, 32], format!("Brightness {pct}%"), false, true);
                 v.button(
                     "brightness",
-                    [6, y, width, 33],
-                    &format!("Brightness   {pct}%"),
-                    Op::Slider(max as u32),
+                    [6 + label, y, width - label, 32],
+                    "Brightness",
+                    Op::Slider(None, slider(0, max, n)?),
                     false,
                 );
-                v.blocks
-                    .push(([6, y + 30, (width * pct / 100).max(1), 3], 0xb51f62))
             }
         }
         if let Some(y) = v.row(self.top, 6) {
+            let title = if l.presentation {
+                "End presentation mode"
+            } else {
+                "Enable presentation mode"
+            };
+            let check = CheckButton::new(title);
+            check.set_active(l.presentation)?;
             v.button(
                 "presentation",
                 [6, y, width, 33],
-                if l.presentation {
-                    "End presentation mode"
-                } else {
-                    "Enable presentation mode"
-                },
-                Op::Presentation(!l.presentation),
+                title,
+                Op::Presentation(check),
                 l.presentation,
-            )
+            );
         }
         let key = format!(
             "{PREFIX}profile-on-{}",
@@ -810,7 +917,7 @@ impl State {
             true,
         );
         v.footer(w, h, self.top);
-        v
+        Ok(v)
     }
 }
 struct Host {
@@ -828,7 +935,7 @@ struct Host {
     dirty: bool,
     quit: bool,
     token: String,
-    drag: Option<(u32, u32, Bounds)>,
+    drag: Option<(u32, u32, String)>,
     pending: Option<(Instant, u32)>,
 }
 impl Host {
@@ -875,6 +982,7 @@ impl Host {
     }
     fn scroll(&mut self, delta: i32) {
         self.state.typing = None;
+        self.drag = None;
         self.state.top = self
             .state
             .top
@@ -883,12 +991,67 @@ impl Host {
         self.state.focus = None;
         self.dirty = true;
     }
-    fn slide(&mut self, x: u32, max: u32, b: Bounds) {
-        let position = x.saturating_sub(b[0]).min(b[2]);
-        let value = (u64::from(max) * u64::from(position) / u64::from(b[2])) as u32;
-        self.pending = Some((Instant::now(), value));
-        self.state.message = format!("Brightness   {}%", position * 100 / b[2]);
+    fn slide(&mut self, index: usize, x: Option<u32>, key: Option<&str>) -> Result<()> {
+        let Some(Control {
+            op: Op::Slider(property, scale),
+            bounds: [start, _, width, _],
+            ..
+        }) = self.view.buttons.get(index)
+        else {
+            return Ok(());
+        };
+        let (low, high) = (
+            scale.adjustment().get_lower(),
+            scale.adjustment().get_upper(),
+        );
+        if let Some(x) = x {
+            // HexTk places the thumb center along the full trough width.
+            let fraction = f64::from(x.saturating_sub(*start)) / f64::from(*width);
+            scale.input_value((low + (high - low) * fraction.clamp(0., 1.)).round())?;
+        } else {
+            scale.move_slider(match key {
+                Some("Left" | "Down") => RangeAction::StepBackward,
+                Some("Right" | "Up") => RangeAction::StepForward,
+                Some("Home") => RangeAction::Start,
+                Some("End") => RangeAction::End,
+                _ => return Ok(()),
+            })?;
+        }
+        let n = scale.value().round() as u32;
+        if let Some(k) = property {
+            if self.state.data.settings.locked.contains(k) {
+                return Ok(());
+            }
+            self.state.draft.insert(k.clone(), V::U32(n));
+            self.state.message = "Apply to save this change".into();
+        } else if self
+            .state
+            .data
+            .live
+            .brightness
+            .is_some_and(|(_, max)| max > 0 && max as f64 == high)
+        {
+            self.pending = Some((Instant::now(), n));
+        }
         self.dirty = true;
+        Ok(())
+    }
+    fn step_number(&mut self, key: String, spin: &SpinButton, up: bool) -> Result<()> {
+        spin.spin(
+            if up {
+                SpinType::StepForward
+            } else {
+                SpinType::StepBackward
+            },
+            0.,
+        )?;
+        self.state
+            .draft
+            .insert(key, V::U32(spin.value_as_int()? as u32));
+        self.state.typing = None;
+        self.state.message = "Apply to save this change".into();
+        self.dirty = true;
+        Ok(())
     }
     fn perform(
         &mut self,
@@ -902,25 +1065,36 @@ impl Host {
         let bounds = button.bounds;
         let op = button.op.clone();
         self.dirty = true;
+        self.state.focus = Some(index);
         let owner = &self.state.data.live.owner;
-        if let Some((key, lo, hi, digits)) = self.state.typing.take() {
-            if matches!(&op,Op::Edit(k,Some(_)) if k==&key)
-                && !digits.is_empty()
-                && !digits.parse::<u32>().is_ok_and(|n| (lo..=hi).contains(&n))
-            {
-                self.state.message = format!("Enter a value from {lo} to {hi}");
-                return Ok(());
-            }
+        if let Some(action) = &button.action {
+            action.clicked()?;
         }
+        self.state.typing = None;
         self.state.editing_path = None;
         match op {
             Op::Path(k) => {
                 self.state.editing_path = Some(k);
                 self.state.message = "Type an absolute path, then Apply".into();
             }
-            Op::Number(key, low, high) => {
-                self.state.typing = Some((key, low, high, String::new()));
+            Op::Number(key, spin) => {
+                if let Some((_, x)) = press {
+                    for panel in [SpinButtonPanel::Down, SpinButtonPanel::Up] {
+                        if let Some([start, _, width, _]) = button.panel(panel)
+                            && (start..start + width).contains(&x)
+                        {
+                            return self.step_number(key, &spin, panel == SpinButtonPanel::Up);
+                        }
+                    }
+                }
+                self.state.typing = Some((key, String::new()));
+                let (low, high) = spin.range();
                 self.state.message = format!("Enter {low}–{high}, then Apply");
+            }
+            Op::Toggle(key, check) => {
+                check.button().clicked()?;
+                self.state.draft.insert(key, V::Bool(check.is_active()));
+                self.state.message = "Apply to save this change".into();
             }
             Op::Page(page) => self.state.navigate(page),
             Op::Device(path) => {
@@ -932,6 +1106,15 @@ impl Host {
                 self.state.message = "Apply to save this change".into()
             }
             Op::Edit(key, val) => {
+                let settings = &self.state.data.settings;
+                if settings.owner.is_empty() || settings.locked.contains(&key) {
+                    return Ok(());
+                }
+                // Multiple key and pointer events can arrive before the next frame.
+                let val = val.map(|shown| match self.state.draft.get(&key) {
+                    Some(v) => number_like(v.clone(), Some(&shown), self.saver),
+                    None => shown,
+                });
                 self.client.send(
                     owner,
                     Action::Edit(self.state.data.settings.clone(), key.clone(), val),
@@ -960,11 +1143,15 @@ impl Host {
                     name,
                 ),
             )?,
-            Op::Presentation(on) => self.client.send(owner, Action::Presentation(on))?,
-            Op::Slider(max) => {
+            Op::Presentation(check) => {
+                check.button().clicked()?;
+                self.client
+                    .send(owner, Action::Presentation(check.is_active()))?;
+            }
+            Op::Slider(..) => {
                 if let Some((receipt, x)) = press {
-                    self.drag = Some((receipt.seat(), max, bounds));
-                    self.slide(x, max, bounds);
+                    self.drag = Some((receipt.seat(), receipt.surface(), button.name.clone()));
+                    self.slide(index, Some(x), None)?;
                 }
             }
             Op::Launch(device) => {
@@ -1010,15 +1197,17 @@ impl Host {
             } => {
                 let [x, y] = Input::logical(position).map(|v| v as u32);
                 self.pointer.insert(seat, (surface, x, y));
-                if let Some((s, max, b)) = self.drag {
-                    if seat == s && Some(surface) == self.popup {
-                        self.slide(x, max, b)
-                    }
+                if let Some((s, id, name)) = &self.drag
+                    && seat == *s
+                    && *id == surface
+                    && let Some(index) = self.view.buttons.iter().position(|b| &b.name == name)
+                {
+                    self.slide(index, Some(x), None)?;
                 }
             }
             Input::Leave { seat, .. } | Input::Removed(seat) => {
                 self.pointer.remove(&seat);
-                if self.drag.is_some_and(|d| d.0 == seat) {
+                if self.drag.as_ref().is_some_and(|d| d.0 == seat) {
                     self.drag = None
                 }
             }
@@ -1028,7 +1217,7 @@ impl Host {
                 pressed: false,
                 ..
             } => {
-                if self.drag.is_some_and(|d| d.0 == seat) {
+                if self.drag.as_ref().is_some_and(|d| d.0 == seat) {
                     self.drag = None
                 }
             }
@@ -1113,36 +1302,60 @@ impl Host {
                     }
                     return Ok(());
                 }
-                if let Some((k, lo, hi, digits)) = &mut self.state.typing {
-                    self.dirty = true;
-                    if key == "Escape" {
-                        self.state.draft.remove(k);
-                        self.state.typing = None;
-                        self.state.message.clear();
-                        return Ok(());
+                let key = key.strip_prefix("KP_").unwrap_or(&key);
+                if let Some(i) = self.state.focus
+                    && let Some(button) = self.view.buttons.get(i)
+                {
+                    if matches!(key, "Left" | "Right" | "Up" | "Down" | "Home" | "End")
+                        && matches!(button.op, Op::Slider(..))
+                    {
+                        return self.slide(i, None, Some(key));
                     }
-                    let key = key.strip_prefix("KP_").unwrap_or(&key);
-                    if key == "BackSpace" {
-                        digits.pop();
-                    } else if key.len() == 1 && key.as_bytes()[0].is_ascii_digit() {
-                        if digits.len() < hi.to_string().len() {
-                            digits.push_str(key)
+                    if let Op::Number(k, spin) = button.op.clone() {
+                        if matches!(key, "Up" | "Down") {
+                            return self.step_number(k, &spin, key == "Up");
                         }
-                    } else {
-                        self.state.typing = None;
-                        self.state.focus = None;
-                        return Ok(());
-                    }
-                    self.state.draft.remove(k);
-                    if let Ok(n) = digits.parse::<u32>() {
-                        if (*lo..=*hi).contains(&n) {
-                            self.state.draft.insert(k.clone(), V::U32(n));
+                        if key == "Escape"
+                            && (self.state.typing.is_some() || self.state.draft.contains_key(&k))
+                        {
+                            self.state.draft.remove(&k);
+                            self.state.typing = None;
+                            self.state.message.clear();
+                            self.dirty = true;
+                            return Ok(());
+                        }
+                        if key == "BackSpace"
+                            || key.len() == 1 && key.as_bytes()[0].is_ascii_digit()
+                        {
+                            let (_, digits) = self
+                                .state
+                                .typing
+                                .get_or_insert_with(|| (k.clone(), String::new()));
+                            if key == "BackSpace" {
+                                digits.pop();
+                            } else if digits.len() < 10 {
+                                digits.push_str(key)
+                            }
+                            self.state.draft.remove(&k);
+                            if !digits.is_empty() {
+                                spin.entry().set_text(digits)?;
+                                spin.update()?;
+                                self.state
+                                    .draft
+                                    .insert(k, V::U32(spin.value_as_int()? as u32));
+                            }
+                            self.dirty = true;
+                            return Ok(());
+                        }
+                        if self.state.typing.take().is_some() && key == "Return" {
+                            self.state.message = "Apply to save this change".into();
+                            self.dirty = true;
+                            return Ok(());
                         }
                     }
-                    return Ok(());
                 }
                 let n = self.view.buttons.len();
-                match key.as_str() {
+                match key {
                     "Escape" => {
                         if self.panel {
                             self.dismiss(c)?
@@ -1153,7 +1366,7 @@ impl Host {
                     "Page_Down" => self.scroll(self.view.visible as i32),
                     "Page_Up" => self.scroll(-(self.view.visible as i32)),
                     "Tab" | "Down" | "ISO_Left_Tab" | "Up" if n > 0 => {
-                        let back = matches!(key.as_str(), "ISO_Left_Tab" | "Up");
+                        let back = matches!(key, "ISO_Left_Tab" | "Up");
                         self.state.focus =
                             Some(self.state.focus.map_or(if back { n - 1 } else { 0 }, |i| {
                                 if back { (i + n - 1) % n } else { (i + 1) % n }
@@ -1186,17 +1399,34 @@ impl Host {
         let mut view = if badge {
             self.state.badge(size)
         } else if self.panel {
-            self.state.menu(size)
+            self.state.menu(size, self.pending.map(|p| p.1))?
         } else {
             self.state.settings(size, self.saver)?
         };
         if self.state.top > view.rows.saturating_sub(view.visible) {
             self.state.top = view.rows.saturating_sub(view.visible);
             view = if self.panel {
-                self.state.menu(size)
+                self.state.menu(size, self.pending.map(|p| p.1))?
             } else {
                 self.state.settings(size, self.saver)?
             };
+        }
+        // A hotplug or resize can insert rows ahead of the focused control.
+        // Never transfer a keyboard action to its new numeric neighbor.
+        self.state.focus = self
+            .state
+            .focus
+            .and_then(|i| self.view.buttons.get(i))
+            .and_then(|old| view.buttons.iter().position(|b| b.name == old.name));
+        if self.state.focus.is_none() {
+            self.state.typing = None;
+        }
+        if self
+            .drag
+            .as_ref()
+            .is_some_and(|(_, _, name)| !view.buttons.iter().any(|b| &b.name == name))
+        {
+            self.drag = None;
         }
         let mut frame = view.paint(painter, &t, self.state.focus, badge)?;
         if let (Some([x, y, w, h]), Some(visual)) = (view.preview_area, &mut self.state.preview) {
@@ -1233,14 +1463,47 @@ impl Host {
             c.activate_toplevel(t.surface, &std::mem::take(&mut self.token))?;
         }
         if let Some(path) = status {
-            let controls: BTreeMap<_, _> =
-                view.buttons.iter().map(|b| (&b.name, b.bounds)).collect();
-            let labels: Vec<_> = view.labels.iter().map(|p| &p.label).collect();
+            let mut controls: BTreeMap<_, _> = view
+                .buttons
+                .iter()
+                .map(|b| (b.name.clone(), b.bounds))
+                .collect();
+            let mut values = BTreeMap::new();
+            for b in &view.buttons {
+                match &b.op {
+                    Op::Number(k, spin) => {
+                        values.insert(&b.name, json!(spin.value_as_int()?));
+                        for (prefix, panel) in [
+                            ("less", SpinButtonPanel::Down),
+                            ("more", SpinButtonPanel::Up),
+                        ] {
+                            if let Some(r) = b.panel(panel) {
+                                controls.insert(format!("{prefix}-{k}"), r);
+                            }
+                        }
+                    }
+                    Op::Slider(_, scale) => {
+                        values.insert(&b.name, json!(scale.value()));
+                    }
+                    Op::Toggle(_, check) | Op::Presentation(check) => {
+                        values.insert(&b.name, json!(check.is_active()));
+                    }
+                    _ => (),
+                }
+            }
+            let kinds: BTreeMap<_, _> = view.buttons.iter().map(|b| (&b.name, b.kind())).collect();
+            let labels: Vec<_> = view
+                .labels
+                .iter()
+                .map(|p| &p.label)
+                .chain(view.buttons.iter().map(|c| &c.title))
+                .collect();
             let pos = c.popup(t.surface).map(|p| p.position);
             let info = json!({
                 "backend":"wayland", "page":self.state.page,"device":self.state.device,
                 "popup":pos,"output":t.output,"size":size,"scale":t.geometry.scale_120,
-                "controls":controls,"labels":labels,"preview":self.state.preview.is_some(),
+                "controls":controls,"labels":labels,"widgets":kinds,"values":values,
+                "focus":self.state.focus.and_then(|i|view.buttons.get(i)).map(|b|&b.name),"preview":self.state.preview.is_some(),
                 "rows":view.rows,"top":self.state.top,
             });
             fs::write(path, serde_json::to_vec(&info)?)?;
@@ -1349,6 +1612,11 @@ pub(super) fn run(
                             != host.state.data.live.brightness.map(|v| v.1))
                 {
                     host.dismiss(&mut c)?
+                }
+                if snap.settings != host.state.data.settings
+                    || snap.live.owner != host.state.data.live.owner
+                {
+                    host.drag = None;
                 }
                 host.state.update(snap, msg);
                 host.dirty = true;

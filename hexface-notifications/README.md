@@ -2,6 +2,8 @@
 
 Hexface shows application alerts as native HexTk windows. You can dismiss a bubble, use its action buttons or let it expire. The standalone service and the [session host](../apps/xfce_session/notifications.rs) share the same X11 renderer and notification IDs within a running provider.
 
+The X11 and Wayland hosts use the same HexTk progress bar. An empty track remains visible at zero. On Wayland, action and Dismiss buttons follow the current notification revision across outputs.
+
 ## Try it in isolation
 
 Build against the installed HexTk development package, SQLite 3.38 or later and OpenSSL libcrypto. On Debian-based systems the additional development packages are `libsqlite3-dev` and `libssl-dev`. The X11 tests use a disposable X server, temporary user directories and private session buses. The platform checks also use xmessage and the AT-SPI registry. It requires Xvfb, xauth, xwininfo, xwd, xdotool, D-Bus, Xfconf and Python with PyGObject and Pillow.

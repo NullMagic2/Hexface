@@ -71,6 +71,7 @@ def exercise(b):
         wait(lambda:read(path).get("device") is None and "no longer" in str(read(path).get("labels")))
         click("page-AC")
         prop=PREFIX+"brightness-on-ac"
+        assert read(path)["widgets"]["number-"+prop]=="SpinButton"
         click("more-"+prop)
         click("apply-"+prop)
         wait(lambda:call(bus,XFCONF,"GetProperty","ss",PWR,prop)==(10,))
@@ -79,8 +80,43 @@ def exercise(b):
         send("key",key=3)
         click("apply-"+prop)
         wait(lambda:call(bus,XFCONF,"GetProperty","ss",PWR,prop)==(12,))
+        click("number-"+prop)
+        for _ in range(5):
+            send("key",key=3)  # 22222 > 3600
+        send("key",key=28)
+        wait(lambda:read(path)["values"]["number-"+prop]==3600)
+        send("key",key=1)
+        wait(lambda:read(path)["values"]["number-"+prop]==12)
+        assert call(bus,XFCONF,"GetProperty","ss",PWR,prop)==(12,)
+        click("number-"+prop)
+        send("key",key=2)  # 1 < 9
+        click("apply-"+prop)
+        wait(lambda:call(bus,XFCONF,"GetProperty","ss",PWR,prop)==(9,))
         click("reset-"+prop)
         wait(lambda:not call(bus,XFCONF,"PropertyExists","ss",PWR,prop)[0])
+        dim=PREFIX+"brightness-level-on-ac"
+        scale="scale-"+dim
+        assert read(path)["widgets"][scale]=="Scale"
+        x,y,w,h=read(path)["controls"][scale]
+        send("press",x=x+2+w//4,y=y+25+h//2)
+        send("move",x=x+2+3*w//4,y=y+25+h//2)
+        send("release",x=x+2+3*w//4,y=y+25+h//2)
+        wait(lambda:read(path)["focus"]==scale and read(path)["values"][scale]==75)
+        # Check visible native track, fill and thumb, in addition to the adjustment.
+        import io
+        from PIL import Image
+        def assert_scale():
+            pixels=Image.open(io.BytesIO(sp.check_output([os.environ["HEXTK_GRIM"],"-o","HEADLESS-1","-"]))).convert("RGB")
+            row=[pixels.getpixel((x+2+i,y+25+h//2)) for i in range(w)]
+            assert (20,85,147) in row and (190,205,221) in row, set(row)
+            thumb=[i for i,c in enumerate(row) if c==(168,32,89)]
+            assert thumb and abs(sum(thumb)/len(thumb)-(3*w//4))<=2,thumb
+        assert_scale()
+        send("key",key=106)
+        wait(lambda:read(path)["values"][scale]==76)
+        click("apply-"+dim)
+        wait(lambda:call(bus,XFCONF,"GetProperty","ss",PWR,dim)==(76,))
+        print("SpinButton bounds, Escape and Scale drag, arrow and persistence passed.",flush=True)
         click("page-Battery")
         wait(lambda:"apply-"+PREFIX+"critical-power-level" in read(path).get("controls",{}))
         f.up.close_sync(None)
@@ -141,7 +177,14 @@ def exercise(b):
         wait(lambda:"Locked" in str(read(path).get("labels")))
         assert not read(path)["preview"]
         assert "apply-/lock/saver-activation/delay" not in read(path)["controls"]
-        click("more-/lock/sleep-activation")
+        toggle="toggle-/lock/sleep-activation"
+        assert read(path)["widgets"][toggle]=="CheckButton"
+        click(toggle)
+        wait(lambda:read(path)["focus"]==toggle and not read(path)["values"][toggle])
+        send("key",key=28)
+        wait(lambda:read(path)["values"][toggle])
+        send("key",key=28)
+        wait(lambda:not read(path)["values"][toggle])
         click("apply-/lock/sleep-activation")
         wait(lambda:call(bus,XFCONF,"GetProperty","ss",SAVER,"/lock/sleep-activation")== (False,))
         stop(tool)
@@ -160,6 +203,8 @@ def exercise(b):
         check("brightness")
         click("brightness",(0,0))
         wait(lambda:int(level.read_text())==50)
+        send("key",key=106)
+        wait(lambda:int(level.read_text())==51 and read(path)["values"]["brightness"]==51)
         click("profile-power-saver",(0,0))
         wait(lambda:f.profile=="power-saver")
         click("presentation",(0,0))

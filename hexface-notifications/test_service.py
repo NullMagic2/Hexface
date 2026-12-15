@@ -444,15 +444,21 @@ def check_bubbles():
         wait_for(lambda:has_color((255,0,0)))
         assert not window_id("Hidden")
         update("Missing",hints=flag)
-        for percent in [-10,0,50,150]:
-            notify(replace=ident,summary="Level",hints={"value":v("i",percent)})
-            def filled():
-                image=capture(xid)
-                row=[image.getpixel((x,16)) for x in range(10,image.width-10)]
-                width=round(len(row)*max(0,min(percent,100))/100)
-                return row.count((5,94,196))==width and row.count((179,191,209))==len(row)-width
-            wait_for(filled)
-            assert not window_id("Level")
+        for theme,fill,track in [("Fixture",(135,214,255),(80,100,124)),("Default",(5,94,196),(179,191,209))]:
+            setting("theme",theme,"string")
+            for percent in [-10,0,50,100,150]:
+                notify(replace=ident,summary="Level",hints={"value":v("i",percent)})
+                def filled():
+                    image=capture(xid)
+                    row=[image.getpixel((x,16)) for x in range(10,image.width-10)]
+                    width=round(len(row)*max(0,min(percent,100))/100)
+                    return row==[fill]*width+[track]*(len(row)-width)
+                try:
+                    wait_for(filled)
+                except Exception:
+                    print(theme,percent,capture(xid).getcolors(1000000)[:12],flush=True)
+                    raise
+                assert not window_id("Level")
         setting("show-text-with-gauge",True)
         wait_for(lambda:window_id("Level")==xid)
         print("NT15/NT16 passed image precedence, bad stride, alpha, icon only and gauge pixels",flush=True)

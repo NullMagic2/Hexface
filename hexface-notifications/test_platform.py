@@ -152,6 +152,26 @@ def native():
                 f.close(ident)
                 f.wait_for(lambda: not views() and not read().get("keyboard_focus"))
                 print("NT44 explicit keyboard selection and dismissal passed",flush=True)
+                for bg,fill,track in [("181818",(135,214,255),(80,100,124)),("eeeeee",(5,94,196),(179,191,209))]:
+                    colors(bg)
+                    ident=0
+                    for percent in (0,50,100):
+                        ident=f.notify(replace=ident,body="",hints={"value":GLib.Variant("i",percent)})
+                        def matches():
+                            if not views() or len(frame().get("targets",[]))!=2:
+                                return False
+                            x,y,w,_=frame()["targets"][1]["bounds"]
+                            image=capture()
+                            sx,sy=[a/b for a,b in zip(image.size,frame()["logical_size"])]
+                            row=[image.getpixel((round((x+w*k)*sx),round((y-10)*sy))) for k in (.25,.75)]
+                            return row==[fill if percent>k else track for k in (25,75)]
+                        f.wait_for(matches)
+                    point("press",1)
+                    point("release",1)
+                    f.expect_signal(ident,2)
+                    f.wait_for(lambda: not views())
+                    assert f.events.count(("NotificationClosed",(ident,2)))==1
+                print("Native light and dark progress tracks and single dismissal passed",flush=True)
                 bad=home/"bad.png"
                 Image.new("RGBA",(48,48),(255,0,0,255)).save(bad,icc_profile=b"invalid ICC")
                 ident=f.notify(icon=str(bad))

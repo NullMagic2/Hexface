@@ -727,19 +727,55 @@
     },
     "hex-power_management/ui/wayland.rs": {
       "path": "hex-power_management/ui/wayland.rs",
-      "sha256": "eb1fa709d142ba7ab683a829bb8883e74a3bdc4f642e6dc9f8f2c6ebc392ad16",
+      "sha256": "153ccc21d41626f8bee2f40076e8768e8e54d129b14abca8b7e3c56b07dfb367",
       "anchors": [
         {
-          "line": 156,
+          "line": 209,
           "text": "fn button(&mut self"
         },
         {
-          "line": 548,
+          "line": 639,
           "text": "format!(\"number-{key}\")"
         },
         {
-          "line": 530,
+          "line": 652,
           "text": "Op::Adjust(key.clone(), left)"
+        },
+        {
+          "line": 215,
+          "text": "Some(Button::new(title))"
+        },
+        {
+          "line": 605,
+          "text": "let check = CheckButton::new(title);"
+        },
+        {
+          "line": 1095,
+          "text": "check.button().clicked()?;"
+        },
+        {
+          "line": 627,
+          "text": "let spin = SpinButton::with_range("
+        },
+        {
+          "line": 1342,
+          "text": "spin.update()?;"
+        },
+        {
+          "line": 1039,
+          "text": "fn step_number("
+        },
+        {
+          "line": 172,
+          "text": "let adjustment = Adjustment::new("
+        },
+        {
+          "line": 1012,
+          "text": "scale.move_slider("
+        },
+        {
+          "line": 834,
+          "text": "Op::Slider(None, slider(0, max, n)?)"
         }
       ]
     },
@@ -1147,25 +1183,49 @@
     },
     "hexface-notifications/content.rs": {
       "path": "hexface-notifications/content.rs",
-      "sha256": "300552c80669396fe54582fc31b820dfff1b04d83a01cbc201d9ef070fd54e1c",
+      "sha256": "72f5a48afac6e5e867e872aec34024f4dedf1fee15807ff538716446b6d3f6b1",
       "anchors": [
         {
-          "line": 413,
+          "line": 419,
           "text": "fn gauge("
+        },
+        {
+          "line": 421,
+          "text": "let bar = hex_toolkit::ProgressBar::new();"
         }
       ]
     },
     "hexface-notifications/wayland.rs": {
       "path": "hexface-notifications/wayland.rs",
-      "sha256": "bca0728319b49ee252b9ef1c17b2b5c13cba4e7901985edf748a7024334c1b47",
+      "sha256": "61d22cb57dc79160980b4cdb691ac3584cd72229586ba8a89b85c3b2a07ca502",
       "anchors": [
         {
-          "line": 316,
+          "line": 339,
           "text": "if let Some(v) = n.hints.value"
         },
         {
-          "line": 232,
+          "line": 252,
           "text": "fn paint_entry("
+        },
+        {
+          "line": 342,
+          "text": "let bar = content::gauge("
+        },
+        {
+          "line": 18,
+          "text": "fn action_button("
+        },
+        {
+          "line": 581,
+          "text": "t.ticket == hit.ticket"
+        },
+        {
+          "line": 416,
+          "text": "self.choices[index].clicked()"
+        },
+        {
+          "line": 586,
+          "text": "if let Err(error) = button.clicked()"
         }
       ]
     },
@@ -1616,6 +1676,104 @@
         {
           "line": 245,
           "text": "state()[\"popup\"] is None"
+        }
+      ]
+    },
+    "hex-desktop/wayland_scene.rs": {
+      "path": "hex-desktop/wayland_scene.rs",
+      "sha256": "0fbda71c826c4699c335162e714cc41e2be352db08f5784f97ae36ab782472a2",
+      "anchors": [
+        {
+          "line": 283,
+          "text": "pub(crate) fn render_widget("
+        }
+      ]
+    },
+    "hex-power_management/test_wayland_ui.py": {
+      "path": "hex-power_management/test_wayland_ui.py",
+      "sha256": "ab17351039ea84ec9458d6ceb71693eadab01a19398f47ff5b65be164f77951f",
+      "anchors": [
+        {
+          "line": 180,
+          "text": "toggle=\"toggle-/lock/sleep-activation\""
+        },
+        {
+          "line": 179,
+          "text": "assert \"apply-/lock/saver-activation/delay\" not in"
+        },
+        {
+          "line": 85,
+          "text": "# 22222 > 3600"
+        },
+        {
+          "line": 92,
+          "text": "# 1 < 9"
+        },
+        {
+          "line": 108,
+          "text": "def assert_scale():"
+        },
+        {
+          "line": 207,
+          "text": "wait(lambda:int(level.read_text())==51"
+        }
+      ]
+    },
+    "hexface-notifications/theme.rs": {
+      "path": "hexface-notifications/theme.rs",
+      "sha256": "0a9f243fb2ed0f413834422d45ef32a967d1ed7bc7570d89e1f4d3995ba30553",
+      "anchors": [
+        {
+          "line": 117,
+          "text": "#notification-progress trough progress"
+        }
+      ]
+    },
+    "apps/xfce_session/notifications.rs": {
+      "path": "apps/xfce_session/notifications.rs",
+      "sha256": "6e39188c8e9dcf51b5430cc6df4989ec8b937e435f660c3b047f57364efb018b",
+      "anchors": [
+        {
+          "line": 345,
+          "text": "content::gauge(value, &provider)?"
+        }
+      ]
+    },
+    "hexface-notifications/test_service.py": {
+      "path": "hexface-notifications/test_service.py",
+      "sha256": "f979e80fa14c448e1bcb3667feefd575586baf63bdff42db3bfab548795668a5",
+      "anchors": [
+        {
+          "line": 449,
+          "text": "for percent in [-10,0,50,100,150]:"
+        }
+      ]
+    },
+    "hexface-notifications/test_platform.py": {
+      "path": "hexface-notifications/test_platform.py",
+      "sha256": "884ed3ad2a74938ab40c4fd32800992a01c87054e3398784699b64147e842838",
+      "anchors": [
+        {
+          "line": 158,
+          "text": "for percent in (0,50,100):"
+        },
+        {
+          "line": 136,
+          "text": "stale replacement release"
+        },
+        {
+          "line": 174,
+          "text": "single dismissal passed"
+        }
+      ]
+    },
+    "hexface-notifications/test_lifetime.py": {
+      "path": "hexface-notifications/test_lifetime.py",
+      "sha256": "7dd0e2a43c072aef6e8a0500807a77dba763ae9aaeaed12c2d6ab0dc1cbc69dc",
+      "anchors": [
+        {
+          "line": 44,
+          "text": "def check_timeout():"
         }
       ]
     }
@@ -2131,15 +2289,15 @@
       "id": "GW10",
       "area": "M03 · Power management",
       "behavior": "Wayland buttons and toggles",
-      "comment": "Replace painted action and toggle targets with Button and CheckButton. Preserve policy locks and service state.",
+      "comment": "Button and CheckButton follow Wayland device changes. Locked settings stay read-only.",
       "contract_kind": "hextk-extension",
       "priority": "P1",
       "trigger": "Change a switch in power settings",
-      "expected": "Replace painted action and toggle targets with Button and CheckButton. Preserve policy locks and service state.",
+      "expected": "Button and CheckButton follow Wayland device changes. Locked settings stay read-only.",
       "edge_cases": "Respect locked keys, absent devices and service updates.",
-      "rust_plan": "Replace painted action and toggle targets with Button and CheckButton. Preserve policy locks and service state.",
+      "rust_plan": "Button and CheckButton follow Wayland device changes. Locked settings stay read-only.",
       "acceptance": "Check focus, toggle a setting and confirm locked options remain disabled.",
-      "status": "gap",
+      "status": "existing",
       "source_refs": [
         {
           "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/settings/xfpm-settings.c",
@@ -2149,26 +2307,52 @@
       "rust_refs": [
         {
           "file": "hex-power_management/ui/wayland.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hex-power_management/ui/wayland.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hex-power_management/ui/wayland.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hex-desktop/wayland_scene.rs",
           "anchor": 0
         }
       ],
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_wayland_ui.py",
+          "anchor": 0
+        },
+        {
+          "file": "hex-power_management/test_wayland_ui.py",
+          "anchor": 1
+        }
+      ],
       "depends_on": [],
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "HEXTK_GPU=cpu python3 -B tools/run_wayland_fixture.py --sway \"$(realpath ../xd57-audit/compositor/root/usr/bin/sway)\" --library-dir \"$(realpath ../xd57-audit/compositor/root/usr/lib/x86_64-linux-gnu)\" --grim \"$(realpath ../xd57-audit/compositor/root/usr/bin/grim)\" -- /usr/bin/python3 -B hex-power_management/test_wayland_ui.py target/bundle/current"
+        ]
+      }
     },
     {
       "id": "GW11",
       "area": "M03 · Power management",
       "behavior": "Wayland numeric settings",
-      "comment": "Use SpinButton for bounded numeric settings. Apply the existing units, bounds and saved values.",
+      "comment": "SpinButton uses the configured limits and units. Apply saves the bounded value and Escape restores the saved number.",
       "contract_kind": "hextk-extension",
       "priority": "P1",
       "trigger": "Edit a timeout or limit in power settings",
-      "expected": "Use SpinButton for bounded numeric settings. Apply the existing units, bounds and saved values.",
+      "expected": "SpinButton uses the configured limits and units. Apply saves the bounded value and Escape restores the saved number.",
       "edge_cases": "Use the configured bounds and units. Escape restores the saved value.",
-      "rust_plan": "Use SpinButton for bounded numeric settings. Apply the existing units, bounds and saved values.",
+      "rust_plan": "SpinButton uses the configured limits and units. Apply saves the bounded value and Escape restores the saved number.",
       "acceptance": "Type an out-of-range timeout and verify clamping, cancellation and persistence.",
-      "status": "gap",
+      "status": "existing",
       "source_refs": [
         {
           "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/settings/xfpm-settings.c",
@@ -2178,26 +2362,48 @@
       "rust_refs": [
         {
           "file": "hex-power_management/ui/wayland.rs",
-          "anchor": 1
+          "anchor": 6
+        },
+        {
+          "file": "hex-power_management/ui/wayland.rs",
+          "anchor": 7
+        },
+        {
+          "file": "hex-power_management/ui/wayland.rs",
+          "anchor": 8
         }
       ],
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_wayland_ui.py",
+          "anchor": 2
+        },
+        {
+          "file": "hex-power_management/test_wayland_ui.py",
+          "anchor": 3
+        }
+      ],
       "depends_on": [],
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "HEXTK_GPU=cpu python3 -B tools/run_wayland_fixture.py --sway \"$(realpath ../xd57-audit/compositor/root/usr/bin/sway)\" --library-dir \"$(realpath ../xd57-audit/compositor/root/usr/lib/x86_64-linux-gnu)\" --grim \"$(realpath ../xd57-audit/compositor/root/usr/bin/grim)\" -- /usr/bin/python3 -B hex-power_management/test_wayland_ui.py target/bundle/current"
+        ]
+      }
     },
     {
       "id": "GW12",
       "area": "M03 · Power management",
       "behavior": "Wayland sliders",
-      "comment": "Use Scale with an Adjustment for continuous values. Keep discrete choices separate.",
+      "comment": "Scale and Adjustment control dim levels and live brightness. Dragging and arrow keys update the same value.",
       "contract_kind": "hextk-extension",
       "priority": "P1",
       "trigger": "Drag a continuous power setting",
-      "expected": "Use Scale with an Adjustment for continuous values. Keep discrete choices separate.",
+      "expected": "Scale and Adjustment control dim levels and live brightness. Dragging and arrow keys update the same value.",
       "edge_cases": "Avoid updates to disconnected devices or locked properties.",
-      "rust_plan": "Use Scale with an Adjustment for continuous values. Keep discrete choices separate.",
+      "rust_plan": "Scale and Adjustment control dim levels and live brightness. Dragging and arrow keys update the same value.",
       "acceptance": "Use arrow keys and pointer dragging. Verify the displayed and stored values agree.",
-      "status": "gap",
+      "status": "existing",
       "source_refs": [
         {
           "file": "hex-power_management/upstream/xfce4-power-manager-4.20.1/settings/xfpm-settings.c",
@@ -2207,26 +2413,48 @@
       "rust_refs": [
         {
           "file": "hex-power_management/ui/wayland.rs",
-          "anchor": 2
+          "anchor": 9
+        },
+        {
+          "file": "hex-power_management/ui/wayland.rs",
+          "anchor": 10
+        },
+        {
+          "file": "hex-power_management/ui/wayland.rs",
+          "anchor": 11
         }
       ],
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hex-power_management/test_wayland_ui.py",
+          "anchor": 4
+        },
+        {
+          "file": "hex-power_management/test_wayland_ui.py",
+          "anchor": 5
+        }
+      ],
       "depends_on": [],
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "HEXTK_GPU=cpu python3 -B tools/run_wayland_fixture.py --sway \"$(realpath ../xd57-audit/compositor/root/usr/bin/sway)\" --library-dir \"$(realpath ../xd57-audit/compositor/root/usr/lib/x86_64-linux-gnu)\" --grim \"$(realpath ../xd57-audit/compositor/root/usr/bin/grim)\" -- /usr/bin/python3 -B hex-power_management/test_wayland_ui.py target/bundle/current"
+        ]
+      }
     },
     {
       "id": "GW13",
       "area": "M04 · Notifications",
       "behavior": "Progress indicators",
-      "comment": "Use ProgressBar on both hosts once the fill is legible in each theme. Preserve the visible empty track.",
+      "comment": "Both hosts use ProgressBar with separate light and dark colors for the track and fill. Values are limited to 0–100%.",
       "contract_kind": "hextk-extension",
       "priority": "P1",
       "trigger": "Display a progress notification",
-      "expected": "Use ProgressBar on both hosts once the fill is legible in each theme. Preserve the visible empty track.",
+      "expected": "Both hosts use ProgressBar with separate light and dark colors for the track and fill. Values are limited to 0–100%.",
       "edge_cases": "Clamp values, preserve the empty state and check fill contrast in each theme.",
-      "rust_plan": "Use ProgressBar on both hosts once the fill is legible in each theme. Preserve the visible empty track.",
+      "rust_plan": "Both hosts use ProgressBar with separate light and dark colors for the track and fill. Values are limited to 0–100%.",
       "acceptance": "Compare 0%, 50% and 100% in light and dark themes on both hosts.",
-      "status": "gap",
+      "status": "existing",
       "source_refs": [
         {
           "file": "reference/upstream/xfce4-notifyd-0.9.7/xfce4-notifyd/xfce-notify-daemon.c",
@@ -2252,30 +2480,53 @@
       "rust_refs": [
         {
           "file": "hexface-notifications/content.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-notifications/theme.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/xfce_session/notifications.rs",
           "anchor": 0
         },
         {
           "file": "hexface-notifications/wayland.rs",
+          "anchor": 2
+        }
+      ],
+      "test_refs": [
+        {
+          "file": "hexface-notifications/test_service.py",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-notifications/test_platform.py",
           "anchor": 0
         }
       ],
-      "test_refs": [],
       "depends_on": [],
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "/usr/bin/python3 -B hexface-notifications/test_service.py target/debug/hexface-notifications",
+          "HEXTK_GPU=cpu python3 -B tools/run_wayland_fixture.py --sway \"$(realpath ../xd57-audit/compositor/root/usr/bin/sway)\" --library-dir \"$(realpath ../xd57-audit/compositor/root/usr/lib/x86_64-linux-gnu)\" --grim \"$(realpath ../xd57-audit/compositor/root/usr/bin/grim)\" -- /usr/bin/python3 -B hexface-notifications/test_platform.py target/bundle/current/hexface-notifications --wayland"
+        ]
+      }
     },
     {
       "id": "GW14",
       "area": "M04 · Notifications",
       "behavior": "Wayland actions and dismissal",
-      "comment": "Use native Button controls for notification actions and Dismiss. Preserve action IDs and timeout handling.",
+      "comment": "Native buttons handle actions and dismissal on Wayland. A press belongs to one surface and one notification revision.",
       "contract_kind": "hextk-extension",
       "priority": "P1",
       "trigger": "Click an action or dismiss a notification",
-      "expected": "Use native Button controls for notification actions and Dismiss. Preserve action IDs and timeout handling.",
+      "expected": "Native buttons handle actions and dismissal on Wayland. A press belongs to one surface and one notification revision.",
       "edge_cases": "Discard stale events after a notice is replaced or closed on another output.",
-      "rust_plan": "Use native Button controls for notification actions and Dismiss. Preserve action IDs and timeout handling.",
+      "rust_plan": "Native buttons handle actions and dismissal on Wayland. A press belongs to one surface and one notification revision.",
       "acceptance": "Resize or replace a notice, then verify activation or dismissal emits a single event.",
-      "status": "gap",
+      "status": "existing",
       "source_refs": [
         {
           "file": "reference/upstream/xfce4-notifyd-0.9.7/xfce4-notifyd/xfce-notify-daemon.c",
@@ -2301,12 +2552,44 @@
       "rust_refs": [
         {
           "file": "hexface-notifications/wayland.rs",
-          "anchor": 1
+          "anchor": 3
+        },
+        {
+          "file": "hexface-notifications/wayland.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hexface-notifications/wayland.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hexface-notifications/wayland.rs",
+          "anchor": 6
         }
       ],
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hexface-notifications/test_platform.py",
+          "anchor": 1
+        },
+        {
+          "file": "hexface-notifications/test_platform.py",
+          "anchor": 2
+        },
+        {
+          "file": "hexface-notifications/test_lifetime.py",
+          "anchor": 0
+        }
+      ],
       "depends_on": [],
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "HEXTK_GPU=cpu python3 -B tools/run_wayland_fixture.py --sway \"$(realpath ../xd57-audit/compositor/root/usr/bin/sway)\" --library-dir \"$(realpath ../xd57-audit/compositor/root/usr/lib/x86_64-linux-gnu)\" --grim \"$(realpath ../xd57-audit/compositor/root/usr/bin/grim)\" -- /usr/bin/python3 -B hexface-notifications/test_platform.py target/bundle/current/hexface-notifications --wayland",
+          "/usr/bin/python3 -B hexface-notifications/test_service.py target/debug/hexface-notifications",
+          "/usr/bin/python3 -B hexface-notifications/test_lifetime.py target/debug/hexface-notifications"
+        ]
+      }
     },
     {
       "id": "GW15",
@@ -2488,7 +2771,9 @@
   "guidance": {
     "Checks on 15 December 2026": [
       "Thunar passed native widget checks, X11 menus, dialogs and preferences, and Wayland navigation. One X11 menu run logged a worker backpressure warning and completed.",
-      "App Finder passed five X11 suites. Panel integration logged two drawing warnings during launch and reopen. Wayland passed at 100–200% scale, including Unicode editing and Run completion. Nested XWayland also passed."
+      "App Finder passed five X11 suites. Panel integration logged two drawing warnings during launch and reopen. Wayland passed at 100–200% scale, including Unicode editing and Run completion. Nested XWayland also passed.",
+      "Power checks used simulated devices and private services. They covered locks, timeout bounds, slider pixels, keyboard input and device removal.",
+      "Notification checks covered light and dark tracks, replacement during a click, keyboard dismissal and expiry. X11 logged drawing warnings during the service suite."
     ],
     "Scope": [
       "These milestones track the remaining control replacements. The Thunar report covers the earlier file browser work.",

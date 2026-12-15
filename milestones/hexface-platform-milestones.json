@@ -703,14 +703,14 @@
     },
     "hex-power_management/ui/wayland.rs": {
       "path": "hex-power_management/ui/wayland.rs",
-      "sha256": "eb1fa709d142ba7ab683a829bb8883e74a3bdc4f642e6dc9f8f2c6ebc392ad16",
+      "sha256": "153ccc21d41626f8bee2f40076e8768e8e54d129b14abca8b7e3c56b07dfb367",
       "anchors": [
         {
-          "line": 710,
+          "line": 809,
           "text": "name: \"indicator\".into(),"
         },
         {
-          "line": 1254,
+          "line": 1517,
           "text": "pub(super) fn run("
         }
       ]

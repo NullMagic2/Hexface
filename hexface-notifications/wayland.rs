@@ -7,7 +7,7 @@ use crate::{
         backdrop::ImageStyle,
         selection::Rect,
         wayland_color::{self, WorkingFrame},
-        wayland_scene::{PaintItem, Painter},
+        wayland_scene::{PaintItem, Painter, render_widget},
     },
     surface::RgbaPixel,
     wayland::{Client, Configure, Event, input::InputEvent as Input},
@@ -15,8 +15,28 @@ use crate::{
 use serde_json::json;
 use std::{path::Path, sync::Arc};
 
-#[derive(Clone, PartialEq)]
+fn action_button(
+    caption: &str,
+    action: Option<String>,
+    ticket: Ticket,
+    sender: &Sender<Command>,
+) -> Result<Button> {
+    let button = Button::new(caption);
+    button.widget().set_name(Some("notification-action"))?;
+    button.widget().get_accessible()?.set_name(Some(caption));
+    let sender = sender.clone();
+    button.connect_clicked(move |_| {
+        let _ = sender.send(match &action {
+            Some(id) => Command::Action(ticket, id.clone()),
+            None => Command::Close(ticket, REASON_DISMISSED),
+        });
+    })?;
+    Ok(button)
+}
+
+#[derive(Clone)]
 struct Target {
+    button: Option<Button>,
     rect: PixelRect,
     ticket: Ticket,
     action: Option<String>,
@@ -230,6 +250,7 @@ fn actions(n: &Notice, style: &content::Appearance) -> Vec<(Option<String>, Stri
     actions
 }
 fn paint_entry(
+    sender: &Sender<Command>,
     painter: &mut Painter,
     t: &Configure,
     frame: &mut WorkingFrame,
@@ -271,6 +292,7 @@ fn paint_entry(
     }
     regions.push([b.x() as u32, b.y() as u32, b.width(), b.height()]);
     targets.push(Target {
+        button: None,
         ticket: n.ticket,
         rect: b,
         action: None,
@@ -313,17 +335,23 @@ fn paint_entry(
     for (i, text) in text_lines.iter().enumerate() {
         line(32 + i as i64 * 22, text)?;
     }
+    let provider = theme::provider_for(assets.palette.map(|c| format!("{c:06x}")))?;
     if let Some(v) = n.hints.value
         && top <= b.height()
     {
-        let bar = rect(b.x() + 8, b.y() + i64::from(top) - 14, b.width() - 16, 8)?;
-        pixels(t, frame, bar, |_, x, _| {
-            if x * 100 < (v.clamp(0, 100) as u32) * 65536 {
-                0xff000000 | assets.palette[1]
-            } else {
-                0xff000000 | assets.palette[2]
-            }
-        })?;
+        let bar = content::gauge(v, &provider)?;
+        render_widget(
+            t,
+            frame,
+            &bar,
+            [
+                b.x() as u32 + 8,
+                b.y() as u32 + top - 16,
+                b.width() - 16,
+                12,
+            ],
+            false,
+        )?;
     }
     for (i, (action, caption)) in actions.into_iter().enumerate() {
         let at = top + i as u32 * 36;
@@ -331,8 +359,17 @@ fn paint_entry(
             break;
         }
         let r = rect(b.x() + 8, b.y() + i64::from(at), b.width() - 16, 32)?;
-        items.push(label(r, caption, true));
+        let button = action_button(&caption, action.clone(), n.ticket, sender)?;
+        content::apply(&button.widget(), &provider)?;
+        render_widget(
+            t,
+            frame,
+            &OwnedWidget::new(button.clone()),
+            [r.x() as u32, r.y() as u32, r.width(), r.height()],
+            false,
+        )?;
         targets.push(Target {
+            button: Some(button),
             ticket: n.ticket,
             rect: r,
             action,
@@ -354,13 +391,13 @@ fn paint_entry(
 struct Keyboard {
     surface: u32,
     ticket: Ticket,
-    choices: Vec<(Option<String>, String)>,
+    choices: Vec<Button>,
     cursor: usize,
     dirty: bool,
     done: bool,
 }
 impl Keyboard {
-    fn key(&mut self, key: &str, host: &NotificationHost) {
+    fn key(&mut self, key: &str) {
         if self.done {
             return;
         }
@@ -371,15 +408,15 @@ impl Keyboard {
             "Home" => self.cursor = 0,
             "End" => self.cursor = count - 1,
             "Return" | "KP_Enter" | "space" | "Escape" => {
-                let action = if key == "Escape" {
-                    None
+                let index = if key == "Escape" {
+                    count - 1
                 } else {
-                    self.choices[self.cursor].0.clone()
+                    self.cursor
                 };
-                let _ = host.sender.send(match action {
-                    Some(id) => Command::Action(self.ticket, id),
-                    None => Command::Close(self.ticket, REASON_DISMISSED),
-                });
+                if let Err(error) = self.choices[index].clicked() {
+                    eprintln!("Could not activate notification button: {error}");
+                    return;
+                }
                 self.done = true;
             }
             _ => return,
@@ -402,17 +439,31 @@ impl Keyboard {
         )?;
         let slots = (h.saturating_sub(42) / 36).max(1) as usize;
         let start = (self.cursor + 1).saturating_sub(slots);
-        let mut items = vec![label(
+        let items = vec![label(
             rect(0, 0, w, 32)?,
             "Choose an action · Esc to dismiss".into(),
             false,
         )];
-        for (i, (_, title)) in self.choices.iter().enumerate().skip(start).take(slots) {
-            items.push(label(
-                rect(0, 36 + (i - start) as i64 * 36, w, 32)?,
-                title.clone(),
-                i == self.cursor,
-            ));
+        for (i, button) in self.choices.iter().enumerate().skip(start).take(slots) {
+            let focused = i == self.cursor;
+            let colors = if focused {
+                ["f8fafc", "172b40", "1864b4", "ffffff"]
+            } else {
+                ["f8fafc", "172b40", "dae6f4", "172b40"]
+            };
+            let provider = theme::provider_for(colors.map(str::to_string))?;
+            content::apply(&button.widget(), &provider)?;
+            render_widget(
+                &t,
+                &mut frame,
+                &OwnedWidget::new(button.clone()),
+                [0, 36 + (i - start) as u32 * 36, w, 32],
+                focused,
+            )?;
+            button
+                .widget()
+                .get_style_context()?
+                .remove_css_provider(&provider);
         }
         painter.set_colors([0x172b40, 0x1864b4, 0xffffff]);
         painter.paint(&t, &mut frame, &items, true)?;
@@ -426,7 +477,7 @@ impl Keyboard {
     }
 }
 impl Scene {
-    fn update_keyboard(&mut self, client: &mut Client) -> Result<()> {
+    fn update_keyboard(&mut self, client: &mut Client, host: &NotificationHost) -> Result<()> {
         if self.keyboard.as_ref().is_some_and(|k| {
             k.done
                 || self.request.is_some()
@@ -438,7 +489,10 @@ impl Scene {
         if let Some(ticket) = self.request.take()
             && let Some(e) = self.entries.iter().find(|e| e.notice.ticket == ticket)
         {
-            let choices = actions(&e.notice, &self.style);
+            let choices = actions(&e.notice, &self.style)
+                .into_iter()
+                .map(|(action, caption)| action_button(&caption, action, ticket, &host.sender))
+                .collect::<Result<Vec<_>>>()?;
             if let Ok(surface) = client.create_toplevel(
                 "Notification actions",
                 "org.hexface.Notifications",
@@ -522,14 +576,21 @@ impl Scene {
                 };
                 if pressed {
                     self.pressed.insert(seat, (surface, hit));
-                } else if armed
-                    .as_ref()
-                    .is_some_and(|(s, t)| *s == surface && *t == hit)
-                {
-                    let _ = host.sender.send(match hit.action {
-                        Some(id) => Command::Action(hit.ticket, id),
-                        None => Command::Close(hit.ticket, REASON_DISMISSED),
-                    });
+                } else if armed.as_ref().is_some_and(|(s, t)| {
+                    *s == surface
+                        && t.ticket == hit.ticket
+                        && t.rect == hit.rect
+                        && t.action == hit.action
+                }) {
+                    if let Some(button) = hit.button {
+                        if let Err(error) = button.clicked() {
+                            eprintln!("Could not activate notification button: {error}");
+                        }
+                    } else {
+                        let _ = host
+                            .sender
+                            .send(Command::Close(hit.ticket, REASON_DISMISSED));
+                    }
                 }
             }
             _ => (),
@@ -545,7 +606,7 @@ impl Scene {
                         symbol: Some(key),
                         ..
                     }) if *surface == k.surface => {
-                        k.key(key, host);
+                        k.key(key);
                         continue;
                     }
                     Event::Closed(id) if *id == k.surface => {
@@ -614,7 +675,13 @@ impl Scene {
                     if let Some(k) = self.keyboard.as_mut()
                         && let Some(e) = self.entries.iter().find(|e| e.notice.ticket == k.ticket)
                     {
-                        k.choices = actions(&e.notice, &style);
+                        k.choices = actions(&e.notice, &style)
+                            .into_iter()
+                            .map(|(action, caption)| {
+                                action_button(&caption, action, k.ticket, &host.sender)
+                            })
+                            .collect::<Result<Vec<_>>>()?;
+                        k.cursor = k.cursor.min(k.choices.len() - 1);
                         k.dirty = true;
                     }
                     self.assets.next = now;
@@ -632,7 +699,7 @@ impl Scene {
                 &host.sender,
             )
         }
-        self.update_keyboard(client)?;
+        self.update_keyboard(client, host)?;
         if self.entries.is_empty() {
             for v in std::mem::take(&mut self.views).into_values() {
                 client.retire_surface(v.surface)?;
@@ -756,6 +823,7 @@ impl Scene {
                     continue;
                 }
                 paint_entry(
+                    &host.sender,
                     &mut self.painter,
                     t,
                     &mut frame,

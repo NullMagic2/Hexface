@@ -342,7 +342,7 @@ impl NotificationHost {
             add(&root, OwnedWidget::new(link.clone()), false)?;
         }
         if let Some(value) = notice.hints.value {
-            add(&root, content::gauge(value)?, false)?;
+            add(&root, content::gauge(value, &provider)?, false)?;
         }
         let actions = WidgetBox::new(BoxOrientation::Vertical, SPACING);
         let mut buttons = Vec::new();

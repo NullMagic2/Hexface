@@ -1231,7 +1231,7 @@
     },
     "hexface-notifications/test_service.py": {
       "path": "hexface-notifications/test_service.py",
-      "sha256": "8bdc7f02db606ab63be52cb82a259037ab71a6e8e1eb36662b33bc2b3138a7cf",
+      "sha256": "f979e80fa14c448e1bcb3667feefd575586baf63bdff42db3bfab548795668a5",
       "anchors": [
         {
           "text": "def check_startup():",
@@ -1255,7 +1255,7 @@
         },
         {
           "text": "def disconnect():",
-          "line": 486
+          "line": 492
         },
         {
           "text": "def check_protocol():",
@@ -1291,7 +1291,7 @@
         },
         {
           "text": "assert events[-2:]==[(\"ActionInvoked\",(ident,\"save\")),(\"NotificationClosed\",(ident,2))],events",
-          "line": 464
+          "line": 470
         },
         {
           "text": "for key in [\"desktop-entry\",\"desktop_entry\"]:",
@@ -1327,7 +1327,7 @@
         },
         {
           "text": "assert opened.read_text()==\"https://example.invalid/\"",
-          "line": 479
+          "line": 485
         },
         {
           "text": "update(\"Raw\",hints={\"image_data\":red,\"image-path\":v(\"s\",str(icon))})",
@@ -1342,16 +1342,16 @@
           "line": 440
         },
         {
-          "text": "for percent in [-10,0,50,150]:",
-          "line": 447
+          "text": "for percent in [-10,0,50,100,150]:",
+          "line": 449
         },
         {
           "text": "setting(\"show-text-with-gauge\",True)",
-          "line": 456
+          "line": 462
         },
         {
           "text": "print(\"NT17 passed action identity, resident dismissal, surface and signal order\",flush=True)",
-          "line": 472
+          "line": 478
         },
         {
           "text": "print(\"NT13/NT18 passed live privacy, theme colors, minimum width and long text\",flush=True)",
@@ -1471,15 +1471,15 @@
     },
     "hexface-notifications/content.rs": {
       "path": "hexface-notifications/content.rs",
-      "sha256": "300552c80669396fe54582fc31b820dfff1b04d83a01cbc201d9ef070fd54e1c",
+      "sha256": "72f5a48afac6e5e867e872aec34024f4dedf1fee15807ff538716446b6d3f6b1",
       "anchors": [
         {
           "text": "pub fn text_label(app: &Rc<App>, text: &str, rich: bool) -> Result<Label> {",
-          "line": 283
+          "line": 290
         },
         {
           "text": "pub fn action(app: &App, key: &str, caption: &str, icons: bool) -> Result<Button> {",
-          "line": 331
+          "line": 338
         },
         {
           "text": "pub fn visible<'a>(&self, n: &'a Notice, has_icon: bool) -> (&'a str, &'a str) {",
@@ -1487,7 +1487,7 @@
         },
         {
           "text": "label.widget().get_accessible()?.set_name(Some(&plain));",
-          "line": 317
+          "line": 324
         },
         {
           "text": "fn sanitize(mut body: &str) -> (String, String) {",
@@ -1507,11 +1507,11 @@
         },
         {
           "text": "fn markup_and_alternatives() {",
-          "line": 376
+          "line": 383
         },
         {
-          "text": "pub(super) fn gauge(value: i32) -> Result<OwnedWidget> {",
-          "line": 413
+          "text": "pub(super) fn gauge(value: i32, provider:",
+          "line": 419
         },
         {
           "text": "if (n.hints.icon_only && has_icon) || (n.hints.value.is_some() && !self.gauge_text) {",
@@ -1591,7 +1591,7 @@
     },
     "hexface-notifications/theme.rs": {
       "path": "hexface-notifications/theme.rs",
-      "sha256": "47bd58bb1dee05b6cd9ba82dee6377ef3b1cc5a9adac5b70f69a4dbaf59fa3d4",
+      "sha256": "0a9f243fb2ed0f413834422d45ef32a967d1ed7bc7570d89e1f4d3995ba30553",
       "anchors": [
         {
           "text": "pub(super) fn provider(theme: &str, dirs: &DesktopDirectories) -> Result<CssProvider> {",
@@ -1603,7 +1603,7 @@
         },
         {
           "text": "fn colors_are_scoped_and_readable() {",
-          "line": 115
+          "line": 126
         },
         {
           "text": "pub(super) fn palette(theme: &str, dirs: &DesktopDirectories) -> [String; 4] {",
@@ -1613,7 +1613,7 @@
     },
     "apps/xfce_session/notifications.rs": {
       "path": "apps/xfce_session/notifications.rs",
-      "sha256": "e8818975fc0758d4090a13f5c5371b88899fd76f8b04ceee741f6a29af37b70a",
+      "sha256": "6e39188c8e9dcf51b5430cc6df4989ec8b937e435f660c3b047f57364efb018b",
       "anchors": [
         {
           "text": "if self.finished() {",
@@ -1672,7 +1672,7 @@
           "line": 807
         },
         {
-          "text": "add(&root, content::gauge(value)?, false)?;",
+          "text": "add(&root, content::gauge(value, &provider)?, false)?;",
           "line": 345
         },
         {
@@ -2245,55 +2245,55 @@
     },
     "hexface-notifications/wayland.rs": {
       "path": "hexface-notifications/wayland.rs",
-      "sha256": "bca0728319b49ee252b9ef1c17b2b5c13cba4e7901985edf748a7024334c1b47",
+      "sha256": "61d22cb57dc79160980b4cdb691ac3584cd72229586ba8a89b85c3b2a07ca502",
       "anchors": [
         {
           "text": "fn tick(&mut self, client: &mut Client, host: &NotificationHost) -> Result<()> {",
-          "line": 538
+          "line": 599
         },
         {
           "text": "wayland_color::render(t, RgbaPixel::TRANSPARENT, None, ImageStyle::Zoomed)?;",
-          "line": 751
+          "line": 818
         },
         {
           "text": "pub(in crate::session_host) fn run(args: &[String]) -> Result<()> {",
-          "line": 791
+          "line": 859
         },
         {
           "text": "fn input(&mut self, event: Input, host: &NotificationHost) {",
-          "line": 490
+          "line": 544
         },
         {
-          "text": "fn update_keyboard(&mut self, client: &mut Client) -> Result<()> {",
-          "line": 429
+          "text": "fn update_keyboard(&mut self, client: &mut Client, host:",
+          "line": 480
         },
         {
           "text": "fn icon(&self, n: &Notice, units: u32) -> Option<Arc<crate::image::ImagePixels>> {",
-          "line": 124
+          "line": 144
         },
         {
           "text": "fn paint_entry(",
-          "line": 232
+          "line": 252
         },
         {
           "text": "fn paint_icon(",
-          "line": 193
+          "line": 213
         },
         {
           "text": "match client.present_color(&t, &color, frame.pixels()) {",
-          "line": 420
+          "line": 471
         },
         {
           "text": "surface: client.create_overlay(output.global, \"hexface-notifications\")?,",
-          "line": 737
+          "line": 804
         },
         {
           "text": "client.set_overlay_input(t, &regions)?;",
-          "line": 770
+          "line": 838
         },
         {
           "text": "fn drop_surface(&mut self, surface: u32) {",
-          "line": 471
+          "line": 525
         }
       ]
     },
@@ -2523,15 +2523,15 @@
     },
     "hexface-notifications/test_platform.py": {
       "path": "hexface-notifications/test_platform.py",
-      "sha256": "4e3aa311cc94be13c23e484dbfa822e5d8bcf2bc9b290b6e54cea90f2175ea73",
+      "sha256": "884ed3ad2a74938ab40c4fd32800992a01c87054e3398784699b64147e842838",
       "anchors": [
         {
           "text": "def accessible():",
-          "line": 205
+          "line": 225
         },
         {
           "text": "assert announced==[\"Mail\"],announced",
-          "line": 232
+          "line": 252
         },
         {
           "text": "device(\"key\",key=108)",
@@ -2547,15 +2547,15 @@
         },
         {
           "text": "Image.new(\"RGBA\",(48,48),(255,0,0,255)).save(bad,icc_profile=b\"invalid ICC\")",
-          "line": 156
+          "line": 176
         },
         {
           "text": "def xwayland(stack):",
-          "line": 191
+          "line": 211
         },
         {
           "text": "def x11(nested):",
-          "line": 240
+          "line": 260
         },
         {
           "text": "def native():",
@@ -2563,7 +2563,7 @@
         },
         {
           "text": "sway(\"output\",\"HEADLESS-1\",\"unplug\")",
-          "line": 165
+          "line": 185
         },
         {
           "text": "assert f.events.count((\"ActionInvoked\",(ident,\"open\")))==1,f.events",
@@ -3737,7 +3737,7 @@
       "trigger": "Display a level indicator or an icon-only alert",
       "expected": "Switch between normal, icon-only and gauge layouts. Honor the setting for text beside a gauge.",
       "edge_cases": "Missing icons and extreme gauge values must leave usable content.",
-      "rust_plan": "Use the HexTk drawing area for empty and filled tracks. Recompute text and action visibility on replacement.",
+      "rust_plan": "Use the same HexTk ProgressBar on X11 and Wayland. Apply theme colors to the empty track and fill, then update text and actions on replacement.",
       "acceptance": "Replace a text notice with a gauge at several levels and switch back with and without an icon.",
       "status": "existing",
       "test_refs": [
@@ -6307,7 +6307,7 @@
       "trigger": "Deliver notifications without DISPLAY",
       "expected": "Use native layer-shell overlays with output-specific placement and responsive action buttons.",
       "edge_cases": "Test without XWayland. Surface retirement must invalidate stale input and pending redraws.",
-      "rust_plan": "Use HexTk +hexface7 layer-shell regions. Retire stale input on replacement, reconfiguration and unplug.",
+      "rust_plan": "Use the separate system Wayland SDK for layer surfaces. Bind each native button to its notification revision and discard stale input on output changes.",
       "acceptance": "Use a private compositor for scale, per-output copies, pointer actions, dismissal and removal. Repeat without layer-shell.",
       "status": "existing",
       "test_refs": [

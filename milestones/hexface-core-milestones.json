@@ -1964,10 +1964,10 @@
     },
     "hexface-notifications/wayland.rs": {
       "path": "hexface-notifications/wayland.rs",
-      "sha256": "bca0728319b49ee252b9ef1c17b2b5c13cba4e7901985edf748a7024334c1b47",
+      "sha256": "61d22cb57dc79160980b4cdb691ac3584cd72229586ba8a89b85c3b2a07ca502",
       "anchors": [
         {
-          "line": 68,
+          "line": 88,
           "text": "settings: crate::xfconf::Channel::shared(\"xsettings\").ok(),"
         }
       ]

@@ -101,9 +101,20 @@ pub(super) fn palette(theme: &str, dirs: &DesktopDirectories) -> [String; 4] {
 
 pub(super) fn provider(theme: &str, dirs: &DesktopDirectories) -> Result<CssProvider> {
     let [bg, fg, button, caption] = palette(theme, dirs);
+    provider_for([bg, fg, button, caption])
+}
+
+pub(super) fn provider_for([bg, fg, button, caption]: [String; 4]) -> Result<CssProvider> {
+    let (track, fill) = if luminance(&bg) < 0.179 {
+        ("50647c", "87d6ff")
+    } else {
+        ("b3bfd1", "055ec4")
+    };
     let p = CssProvider::new();
     p.load_from_data(&format!("#notification-window, #notification-viewport, #notification-content, #notification-summary, #notification-body {{ background-color: #{bg}; color: #{fg}; }}
 #notification-summary {{ font-weight: bold; }}
+#notification-progress trough {{ background-color: #{track}; min-height: 12px; }}
+#notification-progress trough progress {{ background-color: #{fill}; min-height: 12px; }}
 #notification-action {{ background-color: #{button}; color: #{caption}; }}"),STYLE_PRIORITY+1)?;
     Ok(p)
 }

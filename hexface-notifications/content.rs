@@ -269,10 +269,17 @@ pub fn links(app: &Rc<App>, body: &str) -> (Vec<hex_toolkit::Button>, bool) {
             .unwrap_or(&l.uri);
         let caption = title.chars().take(72).collect::<String>();
         {
-            let button=hex_toolkit::Button::new(caption);
-            let uri=l.uri.clone();
+            let button = hex_toolkit::Button::new(caption);
+            let uri = l.uri.clone();
             let weak = Rc::downgrade(app);
-            if button.connect_clicked(move |_|{open_link(&weak,&uri);}).is_err(){continue;}
+            if button
+                .connect_clicked(move |_| {
+                    open_link(&weak, &uri);
+                })
+                .is_err()
+            {
+                continue;
+            }
             standalone = l.bytes.start == 0 && l.bytes.end == plain.len();
             links.push(button);
         }
@@ -408,36 +415,16 @@ mod tests {
     }
 }
 
-// The installed SDK's progress widget has no filled trough with all themes.
-// Paint both tracks in logical coordinates, including a visible empty state.
-pub(super) fn gauge(value: i32) -> Result<OwnedWidget> {
-    use hex_toolkit::{
-        color::{ProfiledColor, RgbProfile},
-        drawing_area::{DrawingArea, DrawingAreaDrawControl, DrawingAreaWindowPolicy},
-        vector_render::VectorClipRect,
-    };
+// Both window hosts use the same determinate widget and scoped theme.
+pub(super) fn gauge(value: i32, provider: &hex_toolkit::css::CssProvider) -> Result<OwnedWidget> {
     let percent = value.clamp(0, 100);
-    let bar = DrawingArea::new();
-    bar.set_window_policy(DrawingAreaWindowPolicy::ParentWindow)?;
-    bar.widget().set_size_request(100, 20)?;
+    let bar = hex_toolkit::ProgressBar::new();
+    bar.widget().set_name(Some("notification-progress"))?;
+    apply(&bar.widget(), provider)?;
+    bar.widget().set_size_request(100, 12)?;
+    bar.set_fraction(f64::from(percent) / 100.)?;
     bar.widget()
         .get_accessible()?
         .set_name(Some(&format!("{percent}%")));
-    let track = ProfiledColor::new([0.70, 0.75, 0.82], 1., RgbProfile::Srgb)?;
-    let fill = ProfiledColor::new([0.02, 0.37, 0.77], 1., RgbProfile::Srgb)?;
-    bar.connect_draw(move |ctx, canvas| {
-        let width = f64::from(ctx.local_bounds.width());
-        let height = f64::from(ctx.local_bounds.height());
-        if width > 0. && height > 0. {
-            canvas.fill_rectangle(VectorClipRect::new(0., 0., width, height)?, track)?;
-            if percent > 0 {
-                canvas.fill_rectangle(
-                    VectorClipRect::new(0., 0., width * f64::from(percent) / 100., height)?,
-                    fill,
-                )?;
-            }
-        }
-        Ok(DrawingAreaDrawControl::Handled)
-    });
     Ok(OwnedWidget::new(bar))
 }

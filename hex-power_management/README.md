@@ -43,7 +43,7 @@ The X11 panel shows a single power indicator per panel when the power service is
 
 ### Native Wayland controls
 
-Both settings commands use native Wayland windows in a Wayland session. An explicit `--display DISPLAY` selects X11. Select a number and type a value, or use the step buttons, then choose **Apply**. A second device link selects that device in the existing window. Use **Page Up** and **Page Down** to scroll.
+Both settings commands use native Wayland windows in a Wayland session. An explicit `--display DISPLAY` selects X11. Select a number and type a value, or use its step buttons. Enter limits the value to its allowed range, Escape restores the saved number and **Apply** saves the change. Drag the dim level slider or use the arrow keys to adjust it. A second device link selects that device in the existing window. Use **Page Up** and **Page Down** to scroll.
 
 Managed Wayland logins with the power services selected start a small indicator at the bottom right. This layer uses only the visible badge for pointer input and reserves no work area. The remaining Hexface panel plugins still need the full DP07 host. Swaybar continues to provide the workspace bar in dedicated logins.
 

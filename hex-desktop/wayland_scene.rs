@@ -245,7 +245,12 @@ fn surface_size(ticket: &Configure) -> [u32; 2] {
     size
 }
 
-pub(crate) fn fill(ticket: &Configure, frame: &mut WorkingFrame, b: Rect, color: RgbaPixel) -> Result<()> {
+pub(crate) fn fill(
+    ticket: &Configure,
+    frame: &mut WorkingFrame,
+    b: Rect,
+    color: RgbaPixel,
+) -> Result<()> {
     if [b.x, b.y, b.width, b.height].iter().any(|v| !v.is_finite())
         || b.width <= 0.0
         || b.height <= 0.0
@@ -270,13 +275,54 @@ pub(crate) fn blit(
     image: &ImagePixels,
     position: [f64; 2],
 ) -> Result<()> {
+    blit_clipped(ticket, frame, image, position, surface_size(ticket))
+}
+
+/// Render the actual HexTk control at the output scale. Clip natural sizes
+/// that exceed the allocated slot so drawing cannot overlap adjacent targets.
+pub(crate) fn render_widget(
+    ticket: &Configure,
+    frame: &mut WorkingFrame,
+    control: &crate::OwnedWidget,
+    [x, y, w, h]: [u32; 4],
+    focused: bool,
+) -> Result<()> {
+    if w == 0 || h == 0 {
+        return Ok(());
+    }
+    let layer = crate::OffscreenWindow::new()?;
+    control
+        .widget_state()
+        .set_size_request(w as i32, h as i32)?;
+    layer.set_child(Some(control))?;
+    layer.widget().show_all()?;
+    if focused {
+        layer.window().set_focus(Some(control))?;
+    }
+    let units = ticket.geometry.scale_120;
+    layer.render_at_scale(ScaleFactor::new(units, 120)?)?;
+    let image = layer.get_pixbuf()?.ok_or("Empty native control")?;
+    layer.set_child(None)?;
+    layer.widget().destroy();
+    let right = edge((x + w) as f64, units);
+    let bottom = edge((y + h) as f64, units);
+    blit_clipped(ticket, frame, &image, [x as f64, y as f64], [right, bottom])
+}
+
+fn blit_clipped(
+    ticket: &Configure,
+    frame: &mut WorkingFrame,
+    image: &ImagePixels,
+    position: [f64; 2],
+    limit: [u32; 2],
+) -> Result<()> {
     let size = surface_size(ticket);
     let origin = position.map(|v| edge(v, ticket.geometry.scale_120));
     for y in 0..image.dimensions().height() {
         for x in 0..image.dimensions().width() {
             let sx = origin[0] + x;
             let sy = origin[1] + y;
-            if sx >= size[0] || sy >= size[1] {
+            if sx >= size[0].min(limit[0]) || sy >= size[1].min(limit[1]) {
                 continue;
             }
             let Some(source) = image.surface().pixel(x, y) else {

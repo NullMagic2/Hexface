@@ -7938,7 +7938,7 @@
     },
     "milestones/hex-desktop-milestones.json": {
       "path": "milestones/hex-desktop-milestones.json",
-      "sha256": "8dbec1c7a5141e70fbac8689f308773635dac4c4aa7682987d1951412a241350",
+      "sha256": "b862ddf64b16727485b67d8761e29d7411f93493ce2c3663d1b81cdb710245cf",
       "anchors": [
         {
           "text": "\"scope\":",
@@ -8336,7 +8336,7 @@
     },
     "milestones/hexface-notifications-milestones.json": {
       "path": "milestones/hexface-notifications-milestones.json",
-      "sha256": "76cfb10bacce511f1bd6f2ef13182be0b22a6d2070431bfb9c4e2313e8ba5664",
+      "sha256": "887a87471093d1b2e7a5b5d9ebbd6dad7a4f6bf1c814f625dc223f3d8e7cef73",
       "anchors": [
         {
           "text": "\"desktop_name\": \"hexface-notifications\",",
@@ -8380,7 +8380,7 @@
     },
     "hexface-notifications/test_service.py": {
       "path": "hexface-notifications/test_service.py",
-      "sha256": "8bdc7f02db606ab63be52cb82a259037ab71a6e8e1eb36662b33bc2b3138a7cf",
+      "sha256": "f979e80fa14c448e1bcb3667feefd575586baf63bdff42db3bfab548795668a5",
       "anchors": [
         {
           "text": "def check_activation():",
@@ -8400,7 +8400,7 @@
     },
     "hexface-notifications/content.rs": {
       "path": "hexface-notifications/content.rs",
-      "sha256": "300552c80669396fe54582fc31b820dfff1b04d83a01cbc201d9ef070fd54e1c",
+      "sha256": "72f5a48afac6e5e867e872aec34024f4dedf1fee15807ff538716446b6d3f6b1",
       "anchors": [
         {
           "text": "pub fn visible<'a>(&self, n: &'a Notice, has_icon: bool) -> (&'a str, &'a str) {",
@@ -8420,7 +8420,7 @@
     },
     "apps/xfce_session/notifications.rs": {
       "path": "apps/xfce_session/notifications.rs",
-      "sha256": "e8818975fc0758d4090a13f5c5371b88899fd76f8b04ceee741f6a29af37b70a",
+      "sha256": "6e39188c8e9dcf51b5430cc6df4989ec8b937e435f660c3b047f57364efb018b",
       "anchors": [
         {
           "text": "if self.resource_epoch.bind(binding)? {",
@@ -8490,15 +8490,15 @@
     },
     "hexface-notifications/wayland.rs": {
       "path": "hexface-notifications/wayland.rs",
-      "sha256": "bca0728319b49ee252b9ef1c17b2b5c13cba4e7901985edf748a7024334c1b47",
+      "sha256": "61d22cb57dc79160980b4cdb691ac3584cd72229586ba8a89b85c3b2a07ca502",
       "anchors": [
         {
           "text": "fn tick(&mut self, client: &mut Client, host: &NotificationHost) -> Result<()> {",
-          "line": 538
+          "line": 599
         },
         {
           "text": "surface: client.create_overlay(output.global, \"hexface-notifications\")?,",
-          "line": 737
+          "line": 804
         }
       ]
     },
@@ -8534,7 +8534,7 @@
     },
     "hexface-notifications/test_platform.py": {
       "path": "hexface-notifications/test_platform.py",
-      "sha256": "4e3aa311cc94be13c23e484dbfa822e5d8bcf2bc9b290b6e54cea90f2175ea73",
+      "sha256": "884ed3ad2a74938ab40c4fd32800992a01c87054e3398784699b64147e842838",
       "anchors": [
         {
           "text": "def native():",
@@ -8542,7 +8542,7 @@
         },
         {
           "text": "def accessible():",
-          "line": 205
+          "line": 225
         }
       ]
     },
@@ -9486,21 +9486,21 @@
     },
     "hex-power_management/ui/wayland.rs": {
       "path": "hex-power_management/ui/wayland.rs",
-      "sha256": "eb1fa709d142ba7ab683a829bb8883e74a3bdc4f642e6dc9f8f2c6ebc392ad16",
+      "sha256": "153ccc21d41626f8bee2f40076e8768e8e54d129b14abca8b7e3c56b07dfb367",
       "anchors": [
         {
-          "line": 348,
+          "line": 431,
           "text": "fn settings(&self, [w, h]: [u32; 2], saver: bool) -> Result<View> {"
         },
         {
-          "line": 716,
-          "text": "fn menu(&self, [w, h]: [u32; 2]) -> View {"
+          "line": 818,
+          "text": "fn menu(&self, [w, h]: [u32; 2], pending:"
         }
       ]
     },
     "hex-power_management/test_wayland_ui.py": {
       "path": "hex-power_management/test_wayland_ui.py",
-      "sha256": "2b4c16ddb9706304190f366dd647591132f9d52811795546fe8f4d0843bc8764",
+      "sha256": "ab17351039ea84ec9458d6ceb71693eadab01a19398f47ff5b65be164f77951f",
       "anchors": [
         {
           "line": 21,

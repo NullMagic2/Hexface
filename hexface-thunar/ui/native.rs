@@ -413,8 +413,10 @@ fn apply_style(widget: &crate::widget::WidgetState) -> Result<()> {
              button { border: 0px solid transparent; padding: 2px 5px; border-radius: 0; }
              button:hover, menuitem:hover { background-color: #d6e6fa; }
              .toolbar, toolbar, menubar, statusbar { background-color: #f4f6f9; }
-             button.flat { border: 0px solid transparent; border-radius: 0; background-color: #f4f6f9; }
+             button.flat { border: 0px solid transparent; border-radius: 5px; background-color: #f4f6f9; }
              button.flat:hover, button.flat:focus { background-color: #d6e6fa; }
+             button.flat:active { background-color: #bdd5f2; }
+             button.flat.window-close:hover, button.flat.window-close:active { background-color: #ffb9b9; }
              button.flat.chosen, .chosen, menuitem.chosen { background-color: #dce9fa; color: #173f77; }
              button.tab-close { padding: 0; border: 0px solid transparent; border-radius: 0; background-color: transparent; }
              button.tab-close:hover { background-color: #d6e6fa; }
@@ -444,6 +446,10 @@ fn tools(cells: &[Control], activate: Activate) -> Result<OwnedWidget> {
         let button = tool.button();
         let widget = button.widget();
         widget.get_style_context()?.add_class("flat")?;
+        if c.name == "window-close" {
+            widget.get_style_context()?.add_class("window-close")?;
+        }
+        settings_access::name(widget, c.tip.as_deref().unwrap_or(&c.label))?;
         apply_style(widget)?;
         tool.button().widget().set_sensitive(c.cmd != Cmd::None)?;
         if c.cmd == Cmd::None {
@@ -483,7 +489,7 @@ pub(super) fn update_entry(entry: &crate::Entry, v: &View, c: &Control) -> Resul
             entry.set_text(&ed.text)?;
         }
         if ed.kind == Edit::Search {
-            entry.set_placeholder_text(Some("Search in this folder"))?;
+            entry.set_placeholder_text(Some(v.settings.lang.tr("Search in this folder")))?;
         } else {
             entry.set_placeholder_text(None)?;
         }
@@ -921,6 +927,55 @@ mod tests {
         assert!(has(&v, "tabs-back") && has(&v, "tab-9") && !has(&v, "tab-0"));
         Ok(())
     }
+    #[test]
+    fn behavior_reset_and_single_click_are_scoped() -> Result<()> {
+        use hexface_thunar::view::{Click, Options};
+        let root = std::env::temp_dir().join(format!("hexface-click-{}", std::process::id()));
+        fs::create_dir(&root)?;
+        struct Folder(PathBuf);
+        impl Drop for Folder {
+            fn drop(&mut self) {
+                let _ = fs::remove_dir_all(&self.0);
+            }
+        }
+        let _scratch = Folder(root.clone());
+        let prefs = root.join(".prefs");
+        fs::create_dir_all(root.join("Photos/New"))?;
+        let options = Options {
+            click: Click::Double,
+            hover: true,
+            binary: false,
+            width: 312,
+            ..Options::default()
+        };
+        options.save(&prefs)?;
+        let pane = Pane::new(root.clone(), false, prefs.clone())?;
+        let mut view = View::new(Tab::single(pane), root.clone(), prefs.clone());
+        view.settings.checking = None;
+        view.settings.locks = vec!["/hover-select".into()];
+        view.reset_section(preferences::Section::Behavior)?;
+        assert_eq!(
+            Options::load(&prefs),
+            Options {
+                click: Click::Single,
+                ..options
+            }
+        );
+        let start = Instant::now();
+        for path in [root.clone(), root.join("Photos")] {
+            while view.work.pane().pending() {
+                view.work.pane_mut().poll()?;
+                assert!(start.elapsed().as_secs() < 5);
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            assert_eq!(view.work.pane().path, path);
+            view.click_file(0, 0)?;
+        }
+        assert!(!view.work.pane().pending());
+        assert_eq!(view.work.pane().path, root.join("Photos"));
+        Ok(())
+    }
+
     #[test]
     fn toolbar_location_and_status_follow_the_active_folder() -> Result<()> {
         let dir = std::env::temp_dir().join(format!("hexface location {}", std::process::id()));

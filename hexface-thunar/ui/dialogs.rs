@@ -52,15 +52,25 @@ impl Files {
             }
         }
     }
-    pub(super) fn properties_rows(&self, d: &Properties, rows: &mut Vec<Vec<Control>>) {
+    pub(super) fn properties_rows(
+        &self,
+        d: &Properties,
+        rows: &mut Vec<Vec<Control>>,
+        lang: &locale::Locale,
+        binary: bool,
+    ) {
         rows.push(self.tabs(&["General", "Permissions", "Providers"]));
         let a = self.access;
         match self.tab {
             1 => {
                 let owner = |n: Option<u32>| n.map_or("Mixed".into(), |v| v.to_string());
                 rows.push(vec![
-                    info(&format!("Owner {}", owner(d.owner))),
-                    info(&format!("Group {}", owner(a.group.or(d.group)))),
+                    info(&format!("{} {}", lang.tr("Owner"), owner(d.owner))),
+                    info(&format!(
+                        "{} {}",
+                        lang.tr("Group"),
+                        owner(a.group.or(d.group))
+                    )),
                 ]);
                 for (i, who) in ["Owner", "Group", "Others"].iter().enumerate() {
                     let mut line = vec![info(who)];
@@ -101,14 +111,27 @@ impl Files {
                     rows.push(vec![info(&display(self.items[0].path.as_os_str()))])
                 }
                 rows.push(vec![info(&format!(
-                    "{} selected · {} items · {} bytes · {} unreadable",
-                    self.items.len(),
-                    d.count,
-                    d.bytes,
-                    d.skipped
+                    "{} · {} · {} · {} {}",
+                    lang.selected(self.items.len()),
+                    lang.count(d.count, "item", "items"),
+                    lang.size(d.bytes, binary, true),
+                    d.skipped,
+                    lang.tr("unreadable")
                 ))]);
                 for line in &d.lines {
-                    rows.push(vec![info(line)])
+                    if lang.pt && line.starts_with("Owner ") {
+                        rows.push(vec![info(
+                            &line
+                                .replace("Owner ", "Proprietário ")
+                                .replace("Group ", "Grupo ")
+                                .replace("Mode ", "Modo "),
+                        )])
+                    } else {
+                        rows.push(vec![info(line)])
+                    }
+                }
+                for &(name, t) in &d.dates {
+                    rows.push(vec![info(&format!("{} {}", lang.tr(name), lang.date(t)))])
                 }
             }
         }
@@ -347,6 +370,9 @@ impl Files {
             }
             cell
         };
+        use preferences::Section::*;
+        let reset =
+            |name: &str, label: &str, section| button(name, label, Cmd::Reset(section), false);
         let toggle = |name: &str, on: bool| format!("{} {name}", if on { "✓" } else { "□" });
         match self.tab {
             0 => {
@@ -370,6 +396,19 @@ impl Files {
                         options.preview,
                     ),
                 )]);
+                rows.push(vec![guarded(
+                    "/misc-file-size-binary",
+                    button(
+                        "pref-binary",
+                        &toggle("Use binary file sizes", options.binary),
+                        Cmd::Binary,
+                        false,
+                    ),
+                )]);
+                rows.push(vec![
+                    reset("reset-display", "Reset display", Display),
+                    reset("reset-toolbar", "Reset toolbar", Toolbar),
+                ]);
             }
             1 => {
                 for (i, label) in ["Hidden", "Places and devices", "Folder tree"]
@@ -380,6 +419,11 @@ impl Files {
                     cell.active = i as u8 == side;
                     rows.push(vec![guarded("/side-pane", cell)])
                 }
+                rows.push(vec![reset(
+                    "reset-navigation",
+                    "Reset navigation",
+                    Navigation,
+                )]);
             }
             2 => {
                 rows.push(vec![guarded(
@@ -395,6 +439,35 @@ impl Files {
                         false,
                     ),
                 )]);
+                for (key, id, label, on, cmd) in [
+                    (
+                        "/misc-middle-click-in-tab",
+                        "pref-middle",
+                        "Middle-click opens folders in tabs",
+                        options.middle_tab,
+                        Cmd::MiddleTab,
+                    ),
+                    (
+                        "/misc-tab-close-middle-click",
+                        "pref-close",
+                        "Middle-click closes tabs",
+                        options.close_middle,
+                        Cmd::CloseMiddle,
+                    ),
+                    (
+                        "/misc-switch-to-new-tab",
+                        "pref-activate",
+                        "Switch to newly opened folders",
+                        options.activate_tab,
+                        Cmd::ActivateTab,
+                    ),
+                ] {
+                    rows.push(vec![guarded(
+                        key,
+                        button(id, &toggle(label, on), cmd, false),
+                    )]);
+                }
+                rows.push(vec![reset("reset-behavior", "Reset behavior", Behavior)]);
             }
             3 => {
                 rows.push(vec![op(
@@ -437,6 +510,12 @@ impl Files {
                     }
                 }
             }
+        }
+        if self.tab == 4 {
+            rows.push(vec![guarded(
+                "/shortcuts/bindings",
+                reset("reset-shortcuts", "Reset shortcuts", Shortcuts),
+            )]);
         }
         if !settings.notice.is_empty() {
             rows.push(vec![info(&settings.notice)])

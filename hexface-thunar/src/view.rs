@@ -226,6 +226,12 @@ pub(crate) fn write_json(file: &Path, v: &Value) -> io::Result<()> {
     let dir = file
         .parent()
         .ok_or_else(|| io::Error::other("No preference directory"))?;
+    if file.metadata().is_ok_and(|m| m.permissions().readonly()) {
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "Read-only settings",
+        ));
+    }
     fs::create_dir_all(dir)?;
     let tmp = file.with_extension(format!("{}.tmp", std::process::id()));
     let mut stream = fs::OpenOptions::new()
@@ -441,23 +447,49 @@ pub enum Click {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Options {
+    pub middle_tab: bool,
+    pub close_middle: bool,
+    pub activate_tab: bool,
+    pub binary: bool,
     pub click: Click,
     pub hover: bool,
     pub preview: bool,
     pub width: u32,
 }
+impl Default for Options {
+    fn default() -> Self {
+        Self {
+            click: Click::Single,
+            hover: false,
+            preview: false,
+            width: 236,
+            middle_tab: false,
+            close_middle: true,
+            activate_tab: true,
+            binary: true,
+        }
+    }
+}
 impl Options {
     pub fn load(dir: &Path) -> Self {
         let v = read_json(&dir.join("interaction.json"));
+        let defaults = Self::default();
         Self {
+            middle_tab: v["middle_tab"].as_bool().unwrap_or(defaults.middle_tab),
+            close_middle: v["close_middle"].as_bool().unwrap_or(defaults.close_middle),
+            activate_tab: v["activate_tab"].as_bool().unwrap_or(defaults.activate_tab),
+            binary: v["binary"].as_bool().unwrap_or(defaults.binary),
             click: match v["click"].as_str() {
                 Some("single") => Click::Single,
                 Some("double") => Click::Double,
-                _ => Click::Browse,
+                Some("browse") => Click::Browse,
+                _ => defaults.click,
             },
-            hover: v["hover"].as_bool().unwrap_or(false),
-            preview: v["preview"].as_bool().unwrap_or(false),
-            width: v["width"].as_u64().unwrap_or(236).clamp(110, 560) as u32,
+            hover: v["hover"].as_bool().unwrap_or(defaults.hover),
+            preview: v["preview"].as_bool().unwrap_or(defaults.preview),
+            width: v["width"]
+                .as_u64()
+                .map_or(defaults.width, |n| n.clamp(110, 560) as u32),
         }
     }
     pub fn save(self, dir: &Path) -> io::Result<()> {
@@ -466,10 +498,20 @@ impl Options {
             Click::Double => "double",
             Click::Browse => "browse",
         };
-        write_json(
-            &dir.join("interaction.json"),
-            &json!({"click":click,"hover":self.hover,"preview":self.preview,"width":self.width}),
-        )
+        let path = dir.join("interaction.json");
+        let mut data = read_json(&path);
+        if !data.is_object() {
+            data = json!({});
+        }
+        data["click"] = json!(click);
+        data["hover"] = json!(self.hover);
+        data["preview"] = json!(self.preview);
+        data["width"] = json!(self.width);
+        data["middle_tab"] = json!(self.middle_tab);
+        data["close_middle"] = json!(self.close_middle);
+        data["activate_tab"] = json!(self.activate_tab);
+        data["binary"] = json!(self.binary);
+        write_json(&path, &data)
     }
     pub fn caption(self) -> &'static str {
         match self.click {

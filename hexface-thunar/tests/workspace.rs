@@ -483,6 +483,7 @@ fn scrolling_and_keyboard_follow_grid_orientation() {
         hover: true,
         preview: true,
         width: 310,
+        ..Options::default()
     };
     opts.save(&f.0).unwrap();
     assert_eq!(Options::load(&f.0), opts);

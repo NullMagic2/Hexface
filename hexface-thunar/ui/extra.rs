@@ -345,6 +345,8 @@ impl View {
         self.context_point(i, [x + w / 2, y + h / 2])
     }
     pub(in super::super) fn context_point(&mut self, i: usize, mut anchor: [u32; 2]) {
+        self.input.last = None;
+        self.leave_item();
         if self.files.showing() || self.editor.is_some() {
             return;
         }
@@ -478,6 +480,7 @@ impl View {
             }
             Op::Preferences => {
                 self.files.extra.providers = providers(&self.prefs);
+                self.settings.check_local(&self.prefs);
                 self.settings.check_policy();
                 self.files.show(Sheet::Preferences)
             }
@@ -494,9 +497,8 @@ impl View {
                 if let Err(e) = self.settings.write("/side-pane", &mode.to_string()) {
                     self.settings.notice = e.to_string()
                 } else {
-                    self.side = mode;
-                    self.side_top = 0;
-                    self.follow = None;
+                    // Apply the side only after the channel confirms the write.
+                    self.settings.side_pending();
                 }
             }
             Op::Previews | Op::Compact => {

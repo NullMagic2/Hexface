@@ -87,7 +87,7 @@ pub(super) fn row(out: &mut Vec<Control>, [x, y, w, h]: [u32; 4], items: Vec<Con
 // Keep commands at their natural width on large screens. When space runs
 // short, shrink each allocation proportionally, using shared pixel edges.
 fn strip(out: &mut Vec<Control>, [x, y, w, h]: [u32; 4], items: Vec<Control>) {
-    let width = |c: &Control| (c.label.chars().count().min(21) as u32 * 8 + 28).max(40);
+    let width = |c: &Control| (viewport::text_width(&c.label).min(196) + 32).max(44);
     let total = items.iter().map(width).sum::<u32>().max(1);
     let used = w.min(total);
     let mut offset = 0;
@@ -133,14 +133,69 @@ impl View {
         for (i, (id, title)) in chrome::MENUS.iter().enumerate() {
             tabs.push(button(
                 id,
-                if i == 0 { self.files.title() } else { title },
+                self.settings
+                    .lang
+                    .tr(if i == 0 { self.files.title() } else { title }),
                 Cmd::Menu(Menu::Main(i)),
                 self.menu
                     .as_ref()
                     .is_some_and(|state| state.menu == Menu::Main(i)),
             ));
         }
-        strip(&mut out, [0, 0, w, 30], tabs);
+        let edge = if self.own_controls { 38.min(w / 7) } else { 0 };
+        strip(&mut out, [0, 0, w - edge * 3, 30], tabs);
+        if edge > 0 {
+            use crate::WindowControlRequest::*;
+            let middle = if self.maximized {
+                (
+                    "restore",
+                    "Restore",
+                    "window-restore-symbolic",
+                    "❐",
+                    Restore,
+                )
+            } else {
+                (
+                    "maximize",
+                    "Maximize",
+                    "window-maximize-symbolic",
+                    "□",
+                    Maximize,
+                )
+            };
+            for (i, (id, tip, icon, fallback, action)) in [
+                (
+                    "minimize",
+                    "Minimize",
+                    "window-minimize-symbolic",
+                    "−",
+                    Minimize,
+                ),
+                middle,
+                ("close", "Close", "window-close-symbolic", "×", Close),
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                let mut c = button(
+                    &format!("window-{id}"),
+                    fallback,
+                    Cmd::WindowControl(action),
+                    false,
+                );
+                c.tool = self.chrome.raster(icon, 22, 120);
+                c.tip = Some(tip.into());
+                c.kind = native::Kind::Tools;
+                c.toolbar = true;
+                c.bounds = [w - (3 - i as u32) * edge, 0, edge, 30];
+                out.push(c);
+            }
+        }
+        // A rolled-up X11 client has room for only its menu and window buttons.
+        if self.own_controls && h <= 30 {
+            self.finish_layout(out, w);
+            return;
+        }
         let header = if self.settings.compact { 38 } else { 46 };
         let inset = 10.min(w.saturating_sub(128) / 12);
         let usable = w - inset;
@@ -580,9 +635,17 @@ impl View {
                     .focus()
                     .is_some_and(|n| (p.top..p.top + capacity).contains(&n));
             }
+            let binary = self.input.options.binary;
+            let book = if i == self.focus_side {
+                &mut self.work
+            } else {
+                self.other.as_mut().unwrap()
+            };
             let (capacity, port) = viewport::grid(
                 &mut out,
-                self.book_mut(i).unwrap().pane_mut(),
+                book.pane_mut(),
+                &self.settings.lang,
+                binary,
                 i,
                 active,
                 [x, top + strip, width, height.saturating_sub(strip)],

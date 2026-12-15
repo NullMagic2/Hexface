@@ -215,7 +215,9 @@ fn bind(window: &Window, target: &crate::EventBox, model: &Rc<RefCell<View>>) ->
                 }
                 ButtonPress => {
                     let Some(i) = hit else { return false };
-                    if ev.event.get_button() == Some(3) {
+                    if ev.event.get_button() == Some(2) {
+                        v.middle_click(i, mods)
+                    } else if ev.event.get_button() == Some(3) {
                         v.context_point(i, point.map(|p| p as u32));
                     } else if ev.event.get_button() == Some(1) {
                         let c = &v.controls[i];
@@ -409,8 +411,22 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
     window.set_child(Some(&OwnedWidget::new(input.clone())))?;
     let theme = app.runtime.window_environment().icon_theme();
     if theme.current_theme().is_some() {
+        view.chrome.icon_settings = None;
         view.chrome.theme = theme;
     }
+    // Let an EWMH window manager supply the frame once. An unmanaged
+    // display (e.g. a standalone X server) gets client-side buttons.
+    let root = app.display.get_default_screen().get_root_window();
+    view.own_controls = !matches!(
+        app.runtime.context().wait_future(
+            app.display
+                .window_manager_supports(root, b"_NET_CLIENT_LIST"),
+            NATIVE_TIMEOUT
+        ),
+        Ok(Ok(true))
+    );
+    let mut normal = None;
+    let mut rolled_up = None;
     view.layout(width, height);
     // A Fixed child's minimum size can exceed the native client area.
     // Feeding that allocation back into the grid grows it on each refresh.
@@ -559,6 +575,68 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
                 return false;
             };
             let mut view = model.borrow_mut();
+            if let Some(action) = view.window_action.take() {
+                use crate::WindowControlRequest::*;
+                drop(view);
+                if action == Close {
+                    if let Some(runtime) = app.runtime.event_runtime() {
+                        let _ = window.close(&runtime);
+                    }
+                } else if let Some(native) = window.native_adapter() {
+                    let current = client.get();
+                    let origin = position.get().unwrap_or([0, 0]);
+                    let areas = (0..app.display.get_n_monitors())
+                        .filter_map(|i| app.display.get_monitor(i))
+                        .map(|m| {
+                            let r = m.get_workarea();
+                            [r.x as i32, r.y as i32, r.width as i32, r.height as i32]
+                        })
+                        .collect::<Vec<_>>();
+                    let area = areas
+                        .iter()
+                        .find(|a| {
+                            origin[0] >= a[0]
+                                && origin[1] >= a[1]
+                                && origin[0] < a[0] + a[2]
+                                && origin[1] < a[1] + a[3]
+                        })
+                        .or_else(|| areas.first());
+                    // With no task switcher, minimize to a reversible title strip.
+                    let (pos, size) = match action {
+                        Minimize => (
+                            Some(origin),
+                            rolled_up.take().unwrap_or_else(|| {
+                                rolled_up = Some(current);
+                                [current[0], 30]
+                            }),
+                        ),
+                        Maximize if area.is_some() => {
+                            normal = Some((origin, rolled_up.take().unwrap_or(current)));
+                            let [x, y, w, h] = *area.unwrap();
+                            (Some([x, y]), [w.max(1) as u32, h.max(1) as u32])
+                        }
+                        _ => {
+                            rolled_up = None;
+                            let (pos, size) = normal.take().unwrap_or((origin, current));
+                            hexface_thunar::integration::fit_window(Some(pos), size, &areas)
+                        }
+                    };
+                    let _ = app.runtime.context().wait_future(
+                        native.resize(size[0] as f64, size[1] as f64),
+                        NATIVE_TIMEOUT,
+                    );
+                    if let Some([x, y]) = pos {
+                        let _ = app
+                            .runtime
+                            .context()
+                            .wait_future(native.move_window(x as f64, y as f64), NATIVE_TIMEOUT);
+                    }
+                    let mut view = model.borrow_mut();
+                    view.maximized = normal.is_some();
+                    view.dirty = true;
+                }
+                return true;
+            }
             if let Some(child) = view.child() {
                 if let Err(e) = open(&app, child) {
                     view.work.pane_mut().message = e.to_string()

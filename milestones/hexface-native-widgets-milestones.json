@@ -104,18 +104,18 @@
     },
     "hexface-thunar/ui/native.rs": {
       "path": "hexface-thunar/ui/native.rs",
-      "sha256": "d568505781e1b55bc56de375c4aff04d4aa8e5a2356ccd4ca4c7141b42df6e4a",
+      "sha256": "538c4cc3eba185b3bc6aa38d6819d7a0f8ceb06532f7896b698c940374a4b264",
       "anchors": [
         {
           "line": 366,
           "text": "crate::CheckMenuItem::new_with_label"
         },
         {
-          "line": 713,
+          "line": 719,
           "text": "fn native_folder_views()"
         },
         {
-          "line": 577,
+          "line": 583,
           "text": "check.set_inconsistent"
         },
         {

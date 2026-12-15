@@ -1,7 +1,53 @@
 //! The shared channel owns writes, locks and change notifications.
 use super::*;
 use crate::xfconf::{Channel, EditResult};
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(super) enum Section {
+    Toolbar,
+    Navigation,
+    Display,
+    Behavior,
+    Shortcuts,
+}
+const INTERACTION: &[&str] = &[
+    "/preview-pane",
+    "/click-mode",
+    "/hover-select",
+    "/misc-middle-click-in-tab",
+    "/misc-tab-close-middle-click",
+    "/misc-switch-to-new-tab",
+    "/misc-file-size-binary",
+];
+const WINDOW: &[&str] = &[
+    "/toolbar",
+    "/breadcrumbs",
+    "/always-show-tabs",
+    "/status-fields",
+];
+
+#[derive(Default)]
+struct Undo {
+    options: Option<hexface_thunar::view::Options>,
+    window: Option<hexface_thunar::chrome::Chrome>,
+    preferred: Option<Option<Mode>>,
+}
+impl Undo {
+    fn restore(self, dir: &Path) -> io::Result<()> {
+        if let Some(o) = self.options {
+            o.save(dir)?;
+        }
+        if let Some(c) = self.window {
+            c.save(dir)?;
+        }
+        if let Some(m) = self.preferred {
+            Mode::set_preferred(dir, m)?;
+        }
+        Ok(())
+    }
+}
 pub(super) struct Settings {
+    undo: Option<Undo>,
+    readonly: Vec<&'static str>,
     channel: Option<Channel>,
     edit: Option<EditResult>,
     pub compact: bool,
@@ -14,6 +60,7 @@ pub(super) struct Settings {
     side: Option<String>,
     pub rtl: bool,
     locale: String,
+    pub lang: locale::Locale,
 }
 impl Default for Settings {
     fn default() -> Self {
@@ -24,6 +71,8 @@ impl Default for Settings {
         Self {
             channel: Channel::shared("hexface-thunar").ok(),
             edit: None,
+            undo: None,
+            readonly: vec![],
             compact: false,
             previews: true,
             keys: Default::default(),
@@ -37,32 +86,33 @@ impl Default for Settings {
                 Some("ar" | "he" | "fa" | "ur")
             ),
             locale,
+            lang: locale::Locale::current(),
         }
     }
 }
 impl Settings {
     pub fn sidebar_label(&self, s: &str) -> String {
-        if !self.locale.starts_with("pt") {
-            return s.to_owned();
+        self.lang.caption(s)
+    }
+    pub fn check_local(&mut self, dir: &Path) {
+        self.readonly.clear();
+        let readonly = |p: &Path| {
+            p.metadata()
+                .is_ok_and(|m| m.permissions().readonly() || (!m.is_dir() && p == dir))
+        };
+        for (file, keys) in [
+            ("window.json", WINDOW),
+            ("interaction.json", INTERACTION),
+            ("views.json", &["/default-view"][..]),
+        ] {
+            let p = dir.join(file);
+            if readonly(dir) || readonly(&p) || p.is_dir() {
+                self.readonly.extend_from_slice(keys)
+            }
         }
-        match s {
-            "Computer" => "Computador",
-            "Places" => "Locais",
-            "Devices" => "Dispositivos",
-            "Network" => "Rede",
-            "File system" => "Sistema de arquivos",
-            "Browse Network" => "Navegar na rede",
-            "Connect to server…" => "Conectar ao servidor…",
-            "Recent" => "Recentes",
-            "Trash" => "Lixeira",
-            "Desktop" => "Área de trabalho",
-            "Documents" => "Documentos",
-            "Pictures" => "Imagens",
-            "Music" => "Músicas",
-            "Videos" => "Vídeos",
-            _ => s,
-        }
-        .to_owned()
+    }
+    pub fn side_pending(&mut self) {
+        self.side = Some("pending".into());
     }
     pub fn check_policy(&mut self) {
         self.swap = None;
@@ -81,6 +131,8 @@ impl Settings {
                 "/preview-pane",
             ]
             .into_iter()
+            .chain(INTERACTION.iter().chain(WINDOW).copied())
+            .chain(["/default-view"])
             .filter(|path| c.is_locked(path).unwrap_or(true))
             .map(str::to_owned)
             .collect())
@@ -88,9 +140,11 @@ impl Settings {
         .ok()
     }
     pub fn locked(&self, key: &str) -> bool {
-        self.locks
-            .iter()
-            .any(|k| k == key || key == "/shortcuts/bindings" && k == "/shortcuts/reload")
+        self.readonly.contains(&key)
+            || self
+                .locks
+                .iter()
+                .any(|k| k == key || key == "/shortcuts/bindings" && k == "/shortcuts/reload")
     }
     pub fn save_keys(&mut self, keys: hexface_thunar::chrome::Keys) -> io::Result<()> {
         self.write("/shortcuts/bindings", &keys.0.join(","))
@@ -118,6 +172,121 @@ impl Settings {
     }
 }
 impl View {
+    pub(super) fn reset_section(&mut self, section: Section) -> io::Result<()> {
+        use Section::*;
+        use hexface_thunar::{chrome::Chrome, view::Options};
+        self.settings.check_local(&self.prefs);
+        let s = &mut self.settings;
+        if s.edit.is_some() || s.checking.is_some() {
+            return Err(io::Error::other("Waiting for settings"));
+        }
+        let mut undo = Undo::default();
+        let mut opts = Options::load(&self.prefs);
+        let mut window = Chrome::load(&self.prefs);
+        let defaults = Chrome::default();
+        let input = Options::default();
+        let mut service = None;
+        let mut reset_default = false;
+        match section {
+            Toolbar => {
+                if !s.locked("/toolbar") {
+                    window.order = defaults.order;
+                    window.hidden = defaults.hidden;
+                }
+                if s.compact {
+                    service = Some(("/compact-toolbar", "false"))
+                }
+            }
+            Navigation => {
+                if !s.locked("/breadcrumbs") {
+                    window.breadcrumbs = defaults.breadcrumbs;
+                }
+                if !s.locked("/always-show-tabs") {
+                    window.always_show_tabs = defaults.always_show_tabs;
+                }
+                if self.side != 1 || s.side.as_deref().is_some_and(|v| v != "1" && !v.is_empty()) {
+                    service = Some(("/side-pane", "1"))
+                }
+            }
+            Display => {
+                if !s.locked("/preview-pane") {
+                    opts.preview = input.preview;
+                    opts.width = input.width;
+                }
+                if !s.locked("/misc-file-size-binary") {
+                    opts.binary = input.binary;
+                }
+                if !s.locked("/status-fields") {
+                    window.fields = defaults.fields;
+                }
+                reset_default = !s.locked("/default-view");
+                if !s.previews {
+                    service = Some(("/previews", "true"))
+                }
+            }
+            Behavior => {
+                if !s.locked("/click-mode") {
+                    opts.click = input.click;
+                }
+                if !s.locked("/hover-select") {
+                    opts.hover = input.hover;
+                }
+                if !s.locked("/misc-middle-click-in-tab") {
+                    opts.middle_tab = input.middle_tab;
+                }
+                if !s.locked("/misc-tab-close-middle-click") {
+                    opts.close_middle = input.close_middle;
+                }
+                if !s.locked("/misc-switch-to-new-tab") {
+                    opts.activate_tab = input.activate_tab;
+                }
+            }
+            Shortcuts => {
+                s.swap = None;
+                if !s.locked("/shortcuts/bindings") {
+                    s.save_keys(Default::default())?;
+                }
+            }
+        }
+        let dir = &self.prefs;
+        let result = (|| -> io::Result<()> {
+            let old = Options::load(dir);
+            if opts != old {
+                opts.save(dir)?;
+                undo.options = Some(old);
+            }
+            let old = Chrome::load(dir);
+            if window != old {
+                window.save(dir)?;
+                undo.window = Some(old);
+            }
+            if reset_default && let Some(m) = Mode::preferred(dir) {
+                Mode::set_preferred(dir, None)?;
+                undo.preferred = Some(Some(m));
+            }
+            if let Some((key, value)) = service
+                && !s.locked(key)
+            {
+                s.write(key, value)?;
+                if key == "/side-pane" {
+                    s.side_pending()
+                }
+            }
+            Ok(())
+        })();
+        if let Err(e) = result {
+            undo.restore(dir)?;
+            return Err(e);
+        }
+        if s.edit.is_some() {
+            s.undo = Some(undo);
+        } else {
+            s.notice = "Preferences saved".into();
+        }
+        self.chrome.config = window;
+        self.reload_options();
+        Ok(())
+    }
     pub(super) fn poll_settings(&mut self) {
         let s = &mut self.settings;
         if let Some(reply) = s.checking.as_ref().and_then(|t| t.rx.try_recv().ok()) {
@@ -136,6 +305,20 @@ impl View {
             _ => None,
         }) {
             s.edit = None;
+            if result.is_err() && s.side.as_deref() == Some("pending") {
+                s.side = None
+            }
+            if let Some(undo) = s.undo.take()
+                && result.is_err()
+            {
+                if let Err(e) = undo.restore(&self.prefs) {
+                    s.notice = e.to_string();
+                    self.dirty = true;
+                    return;
+                }
+                self.chrome.config = hexface_thunar::chrome::Chrome::load(&self.prefs);
+                self.input.options = hexface_thunar::view::Options::load(&self.prefs);
+            }
             s.notice = result.err().unwrap_or_else(|| "Preferences saved".into());
             self.work.pane_mut().message = s.notice.clone();
             self.dirty = true
@@ -154,7 +337,7 @@ impl View {
                 ),
             );
             let side = c.get_or("/side-pane", String::new()).unwrap_or_default();
-            if Some(&side) != s.side.as_ref() {
+            if s.edit.is_none() && Some(&side) != s.side.as_ref() {
                 if let Ok(mode @ 0..=2) = side.parse::<u8>()
                     && (s.side.is_some() || self.side == 1)
                 {
@@ -172,7 +355,7 @@ impl View {
         }
     }
     pub(super) fn finish_layout(&mut self, mut controls: Vec<Control>, width: u32) {
-        let pt = self.settings.locale.starts_with("pt");
+        let lang = &self.settings.lang;
         let ar = self.settings.locale.starts_with("ar");
         for c in &mut controls {
             let [_, _, w, h] = c.bounds;
@@ -193,7 +376,49 @@ impl View {
             if self.settings.rtl {
                 c.bounds[0] = width.saturating_sub(c.bounds[0].saturating_add(c.bounds[2]))
             }
-            if !(pt || ar)
+            // A path or bookmark can have the same name as an action.
+            // Only pass application-owned messages to the catalog.
+            if lang.pt {
+                if c.kind == native::Kind::Tools
+                    || c.kind == native::Kind::Editor
+                    || c.name.ends_with("-new")
+                {
+                    if let Some(tip) = &mut c.tip {
+                        *tip = lang.caption(tip);
+                    }
+                }
+                if c.name.contains("tab-close-")
+                    && let Some(tip) = &mut c.tip
+                {
+                    *tip = tip.replacen("Close tab ·", "Fechar aba ·", 1);
+                }
+                if !matches!(
+                    c.kind,
+                    native::Kind::Tabs(_)
+                        | native::Kind::Editor
+                        | native::Kind::Places
+                        | native::Kind::Details(_)
+                        | native::Kind::Icons(_)
+                        | native::Kind::Compact(_)
+                        | native::Kind::Status
+                ) && !matches!(
+                    c.cmd,
+                    Cmd::Pick(..)
+                        | Cmd::Completion(_)
+                        | Cmd::File(Op::Action(_) | Op::Launch(_) | Op::Candidate(_) | Op::Row(_))
+                ) && (!matches!(c.cmd, Cmd::Open(_)) || c.name == "go-home")
+                    && !c.name.starts_with("place-")
+                    && !c.name.starts_with("mark-")
+                    && !c.name.starts_with("visibility-")
+                    && c.name != "editor"
+                    && c.name != "query"
+                    && c.name != "location"
+                {
+                    c.label = lang.caption(&c.label);
+                }
+                continue;
+            }
+            if !ar
                 || matches!(
                     c.cmd,
                     Cmd::Pick(..) | Cmd::Open(_) | Cmd::Tab(_) | Cmd::None

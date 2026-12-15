@@ -18,6 +18,7 @@ struct Surface {
     source: Option<u32>,
     deferred: Option<exchange::Files>,
     incoming: Option<(Transfer, String, exchange::Destination)>,
+    mapped_title: String,
     view: View,
     pointer: BTreeMap<u32, [f64; 2]>,
     press: BTreeMap<u32, (String, Cmd)>,
@@ -31,6 +32,7 @@ impl Surface {
             source: None,
             deferred: None,
             incoming: None,
+            mapped_title: view.window_title(),
             view,
             pointer: BTreeMap::new(),
             press: BTreeMap::new(),
@@ -55,7 +57,7 @@ impl Surface {
             }
             Input::Button {
                 seat,
-                button: 273,
+                button: button @ (273 | 274),
                 pressed: true,
                 ..
             } => {
@@ -64,7 +66,11 @@ impl Surface {
                         let [a, b, w, h] = c.bounds.map(f64::from);
                         x >= a && y >= b && x < a + w && y < b + h
                     }) {
-                        v.context_point(i, [x as u32, y as u32])
+                        if button == 274 {
+                            v.middle_click(i, self.mods)
+                        } else {
+                            v.context_point(i, [x as u32, y as u32])
+                        }
                     }
                 }
             }
@@ -291,6 +297,7 @@ pub(super) fn run(view: View, duration: Option<u64>, status: Option<PathBuf>) ->
             (_, v.initial_size) =
                 hexface_thunar::integration::fit_window(v.origin, v.initial_size, &areas);
             v.origin = None;
+            v.own_controls = true;
             let id =
                 client.create_toplevel(&v.window_title(), "org.hexface.Thunar", v.initial_size)?;
             if !v.token.is_empty() {
@@ -375,6 +382,52 @@ pub(super) fn run(view: View, duration: Option<u64>, status: Option<PathBuf>) ->
         }
         let mut closed = vec![];
         for (&id, win) in &mut windows {
+            if let Some(action) = win.view.window_action.take() {
+                use crate::WindowControlRequest::*;
+                use crate::wayland::desktop_protocols::ToplevelAction as Action;
+                if action == Close {
+                    if !win.view.files.progress_window() || !files::transfers::busy() {
+                        if let Some(child) = win.view.progress_child(true) {
+                            create.push(child)
+                        }
+                        closed.push(id);
+                        continue;
+                    }
+                } else {
+                    // The prebuilt SDK exposes state changes via compositor receipts.
+                    // Only use the focused matching application, never a title alone.
+                    let result = (|| -> io::Result<()> {
+                        let mut matching = client.toplevels().into_iter().filter(|t| {
+                            t.app_id == "org.hexface.Thunar"
+                                && t.title == win.mapped_title
+                                && t.states.contains(&2)
+                        });
+                        let Some(t) = matching.next().filter(|_| matching.next().is_none()) else {
+                            return Err(io::Error::other("Use the compositor window controls"));
+                        };
+                        let act = match action {
+                            Minimize => Action::Minimize,
+                            _ if t.states.contains(&0) => Action::Unmaximize,
+                            _ => Action::Maximize,
+                        };
+                        client.request_toplevel(&t.receipt, act, None)
+                    })();
+                    if let Err(e) = result {
+                        win.view.work.pane_mut().message = e.to_string();
+                    }
+                }
+            }
+            if let Some(t) = client.toplevels().iter().find(|t| {
+                t.app_id == "org.hexface.Thunar"
+                    && t.title == win.mapped_title
+                    && t.states.contains(&2)
+            }) {
+                let maximized = t.states.contains(&0);
+                if win.view.maximized != maximized {
+                    win.view.maximized = maximized;
+                    win.view.dirty = true;
+                }
+            }
             if let Some(child) = win.view.child() {
                 create.push(child)
             }

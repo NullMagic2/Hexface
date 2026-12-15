@@ -1088,11 +1088,11 @@
     },
     "hexface-thunar/ui/x11.rs": {
       "path": "hexface-thunar/ui/x11.rs",
-      "sha256": "54f3210604d621d837975f35fe14547d743c0baae05f303dcf287b35ed8af12f",
+      "sha256": "13688b165df55ec1818cb07a8b1c5102b155a915fc3da4c9df71af766429fdc2",
       "anchors": [
         {
           "text": "fn open(app:",
-          "line": 368
+          "line": 370
         }
       ]
     },
@@ -2782,6 +2782,6 @@
       "source": "60fb13f3b63b3fdc347e3fed6147e6702c5350b1eaf827ad9f6d0077af957cc2",
       "version": "0.6.0-2"
     },
-    "bundle_receipt_sha256": "b76865ffa70f1b91f89a42f11e0f6bba3efd198e3059c95849dc4ca2ec3f459e"
+    "bundle_receipt_sha256": "e415b1b3a5b30be1951c482b318f600c81aab65241253942ea0e4038db7feb76"
   }
 }

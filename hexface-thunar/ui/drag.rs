@@ -202,6 +202,7 @@ impl View {
         if !d.moved && (d.start[0] - point[0]).hypot(d.start[1] - point[1]) < 6. {
             return;
         }
+        self.input.last = None;
         let hit = self.hit(point);
         let Some(d) = self.drag.as_mut() else { return };
         d.tree = hit.as_ref().is_some_and(|row| row.3);

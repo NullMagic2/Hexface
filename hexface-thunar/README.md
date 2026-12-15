@@ -15,9 +15,25 @@ python3 tools/build_hexface.py
 Pass paths or local file URIs, or omit them for the current directory. Files
 in the same folder appear together in a tab. Invalid arguments produce warnings
 when other locations are valid. Use `--` before a name beginning with a dash.
-By default, click a folder to enter it or double-click a file to open it.
-Use View to change the click policy or enable selection on hover. Ctrl toggles
-items, Shift extends a range and Enter opens the selection.
+On a new profile, left-click once to open a file or folder. Right-click for
+the context menu. Ctrl toggles selection, Shift extends a range and Enter
+opens the selection. Existing profiles keep their saved click mode.
+
+Preferences → Behavior lets you choose single-click, double-click or
+single-click for folders only. Middle-click opens a folder in a new window
+by default. Ctrl+middle-click reverses the tab or window preference.
+Choose whether to switch to new tabs and close tabs with the middle button.
+Resetting one section leaves the other sections and locked values alone.
+
+The toolbar uses native Back, Forward, Up, Home and Search buttons. On X11
+the desktop window manager supplies the frame. Without a window manager,
+Thunar provides its own controls and Minimize folds the window to a strip.
+Click Minimize again to unfold it. On Wayland, minimize and maximize depend
+on the compositor accepting window management requests.
+
+Brazilian Portuguese translations follow the message locale, with English
+as the fallback. The numeric and time locales control decimal separators
+and date order. Display preferences switch between binary and decimal sizes.
 
 Scroll with the wheel, scrollbar, Page Up or Page Down. Back and Forward
 remember the first visible file per view. Drag a column edge to resize it
@@ -65,7 +81,7 @@ Each file has a centered image, a wrapped label and a single selection target.
 | Trash | Choose Trash in Places to see original paths and deletion dates in the active pane. Use Back to return to the previous folder. |
 | First launch | New profiles start in Icons at 100% zoom. View → File views → Default for new folders selects a fixed view or the last view used. A saved folder choice takes precedence. |
 | Zoom | Ctrl++ and Ctrl+− change the zoom from 75% to 175%. Ctrl+0 resets it to 100%. F12 toggles the preview pane. |
-| View settings | Choose View → File views or press Ctrl+1 for Icons, Ctrl+2 for Details or Ctrl+3 for Compact. Click a heading to sort. View → Configure columns changes visibility, relative width and order. Name stays visible. Modified times are UTC. |
+| View settings | Choose View → File views or press Ctrl+1 for Icons, Ctrl+2 for Details or Ctrl+3 for Compact. Click a heading to sort. View → Configure columns changes visibility, relative width and order. Name stays visible. Modified times use the local time zone. |
 | Selection | Ctrl+click toggles an item. Shift extends a range. View → Multiple selection lets you toggle items without a keyboard. Ctrl+A selects all, Ctrl+I inverts and Ctrl+S accepts a pattern with `*` and `?`. |
 | Search | Ctrl+F turns the address field into a search field for the current tab. Enter searches recursively by filename. Select a result to reveal it in its parent or press Escape to return to the folder. The search skips linked folders and stays on the starting filesystem. |
 
@@ -319,6 +335,8 @@ for X11 worker queue errors. No physical drive is mounted or powered off.
 ```sh
 cargo test --offline --locked -p hexface-thunar
 python3 -B hexface-thunar/test_browser.py target/debug
+python3 -B hexface-thunar/test_browser.py target/debug --input
+python3 -B hexface-thunar/test_browser.py target/debug --locale
 python3 -B hexface-thunar/test_browser.py target/debug --chrome
 python3 -B hexface-thunar/test_browser.py target/debug --views
 /usr/bin/python3 -B hexface-thunar/test_view_pixels.py target/debug

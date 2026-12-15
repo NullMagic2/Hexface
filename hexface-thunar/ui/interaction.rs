@@ -7,7 +7,7 @@ use std::time::Duration;
 type Point = [f64; 2];
 
 #[derive(Clone, PartialEq)]
-struct Item {
+pub(super) struct Item {
     side: usize,
     path: PathBuf,
     identity: Option<(u64, u64)>,
@@ -34,7 +34,7 @@ pub(super) struct Input {
     pub cancelled: bool,
     pub retarget: bool,
     pub mods: u32,
-    last: Option<(Item, Instant)>,
+    pub(super) last: Option<(Item, Instant, Point)>,
     hover: Option<(Item, Instant)>,
     capture: Option<Capture>,
     tick: Instant,
@@ -66,24 +66,116 @@ impl View {
         };
         (0..=usize::from(self.other.is_some())).find(|&i| inside(self.ports[i].bounds, point))
     }
+    pub(super) fn reload_options(&mut self) {
+        if matches!(self.input.capture, Some(Capture::Preview(..))) {
+            return;
+        }
+        let next = Options::load(&self.prefs);
+        if next != self.input.options {
+            self.input.options = next;
+            self.input.last = None;
+            self.input.hover = None;
+            self.dirty = true;
+        }
+    }
+
+    pub(super) fn insert_folder_tab(&mut self, tab: Tab) {
+        let at = self.work.active + 1;
+        self.work.tabs.insert(at, tab);
+        if self.input.options.activate_tab {
+            self.work.active = at;
+        }
+    }
+
+    pub(super) fn middle_click(&mut self, index: usize, mods: u32) {
+        self.input.last = None;
+        self.input.hover = None;
+        if self.menu.is_some() || self.files.showing() || self.drag.is_some() {
+            return;
+        }
+        self.reload_options();
+        let Some(c) = self.controls.get(index) else {
+            return;
+        };
+        let window = self.input.options.middle_tab == (mods & 4 != 0);
+        match c.cmd.clone() {
+            Cmd::Notebook(s, i, _)
+                if self.input.options.close_middle
+                    && self.book(s).is_some_and(|b| b.tabs.len() > 1)
+                    && !c.name.contains("tabs-") =>
+            {
+                self.handle(Cmd::Notebook(s, i, TabAction::Close), 0)
+            }
+            Cmd::NewAt(s) => self.handle(Cmd::NewAt(s), 0),
+            Cmd::Open(path) => self.handle(Cmd::OpenTab(path, window), 0),
+            Cmd::Pick(side, i) => {
+                let Some(pane) = self.book(side).map(|b| b.pane()) else {
+                    return;
+                };
+                let Some(&row) = pane.order.get(i) else {
+                    return;
+                };
+                if !pane.rows()[row].directory {
+                    return;
+                }
+                let Some(item) = self.item(side, i) else {
+                    return;
+                };
+                let remote = pane.remote().is_some();
+                let previous = self.focus_side;
+                self.focus_book(side);
+                if remote {
+                    let created = Pane::new(
+                        self.home.clone(),
+                        self.work.pane().hidden,
+                        self.prefs.clone(),
+                    )
+                    .and_then(|mut p| {
+                        p.route(Route::Network(display(item.path.as_os_str()), false))?;
+                        Ok(Tab::single(p))
+                    });
+                    match created {
+                        Ok(tab) if window => self.spawn = Some(tab),
+                        Ok(tab) => self.insert_folder_tab(tab),
+                        Err(e) => self.work.pane_mut().message = e.to_string(),
+                    }
+                    self.dirty = true;
+                } else {
+                    self.handle(Cmd::OpenTab(item.path, window), 0);
+                }
+                if window || !self.input.options.activate_tab {
+                    self.focus_book(previous)
+                }
+            }
+            _ => (),
+        }
+    }
     pub(super) fn configure_view(&mut self, c: Cmd) -> io::Result<()> {
         let property = match c {
             Cmd::Preview => "/preview-pane",
             Cmd::Hover => "/hover-select",
+            Cmd::MiddleTab => "/misc-middle-click-in-tab",
+            Cmd::CloseMiddle => "/misc-tab-close-middle-click",
+            Cmd::ActivateTab => "/misc-switch-to-new-tab",
+            Cmd::Binary => "/misc-file-size-binary",
             _ => "/click-mode",
         };
         if self.settings.locked(property) {
             return Err(io::Error::other("Preference locked"));
         }
-        let mut next = self.input.options;
+        let mut next = Options::load(&self.prefs);
         match c {
             Cmd::Preview => next.preview = !next.preview,
             Cmd::Hover => next.hover = !next.hover,
+            Cmd::MiddleTab => next.middle_tab = !next.middle_tab,
+            Cmd::CloseMiddle => next.close_middle = !next.close_middle,
+            Cmd::ActivateTab => next.activate_tab = !next.activate_tab,
+            Cmd::Binary => next.binary = !next.binary,
             Cmd::ClickMode => {
                 next.click = match next.click {
-                    Click::Browse => Click::Double,
-                    Click::Double => Click::Single,
-                    Click::Single => Click::Browse,
+                    Click::Single => Click::Double,
+                    Click::Double => Click::Browse,
+                    Click::Browse => Click::Single,
                 }
             }
             _ => return Ok(()),
@@ -152,26 +244,43 @@ impl View {
         let Some(item) = self.item(self.focus_side, i) else {
             return Ok(());
         };
-        let double = self
+        let last = self
             .input
             .last
             .take()
-            .is_some_and(|(old, t)| old == item && t.elapsed() < Duration::from_millis(450));
+            .filter(|(_, t, _)| t.elapsed() < Duration::from_millis(450));
+        let single = self.input.options.click == Click::Single;
         let p = self.work.pane_mut();
-        if mods & 5 != 0 || self.multi {
+        if mods & 13 != 0 || self.multi {
             p.pick(i, mods & 1 != 0, mods & 4 != 0 || self.multi);
             return Ok(());
         }
+        if p.pending() {
+            return Ok(());
+        }
+        // A quick second release can land on a different file after navigation.
+        // Ignore it only within the original double-click radius.
+        if single
+            && last.as_ref().is_some_and(|(_, _, [x, y])| {
+                (self.drag_point[0] - x).hypot(self.drag_point[1] - y) < 6.
+            })
+        {
+            return Ok(());
+        }
+        let double = last.is_some_and(|(old, _, _)| old == item);
         let dir = p.rows()[p.order[i]].directory;
         p.pick(i, false, false);
+        if single {
+            self.input.last = Some((item.clone(), Instant::now(), self.drag_point));
+        }
         if !double && self.input.options.click == Click::Double {
-            self.input.last = Some((item, Instant::now()));
+            self.input.last = Some((item, Instant::now(), self.drag_point));
         } else if dir || p.query.is_some() {
             p.activate(i, false)?;
         } else if self.input.options.click == Click::Single || double {
             self.operation(Op::Open(false))?;
         } else {
-            self.input.last = Some((item, Instant::now()));
+            self.input.last = Some((item, Instant::now(), self.drag_point));
         }
         Ok(())
     }
@@ -216,6 +325,7 @@ impl View {
             }
             Cmd::Sort(f) => Capture::Header(f, pt),
             Cmd::SideResize => Capture::Side(pt[0], self.split_bounds[0], self.sidebar_width),
+            Cmd::PreviewResize if !self.enabled(&cmd) => return true,
             Cmd::PreviewResize => Capture::Preview(pt[0], self.input.options.width),
             Cmd::Blank(s) => {
                 self.focus_book(s);
@@ -411,7 +521,15 @@ impl View {
             Capture::Thumb(..) => return true,
             Capture::Side(..) => SidebarPrefs::resize(&self.prefs, self.sidebar_width),
             Capture::Band(b) => return b.moved,
-            Capture::Preview(..) => self.input.options.save(&self.prefs),
+            Capture::Preview(_, old) => {
+                let mut current = Options::load(&self.prefs);
+                current.width = self.input.options.width;
+                let result = current.save(&self.prefs);
+                if result.is_err() {
+                    self.input.options.width = old
+                }
+                result
+            }
             Capture::Width(..) => self.work.pane_mut().save_view(),
             Capture::Header(f, start) => {
                 if (self.drag_point[0] - start[0]).abs() < 5. {

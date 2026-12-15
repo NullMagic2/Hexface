@@ -16,6 +16,7 @@ pub(super) enum Menu {
     Main(usize),
     Selection(bool),
     Background,
+    Virtual,
     Sidebar(sidebar::Popup),
     Trash(usize, Option<trash::Identity>),
     Tools,
@@ -33,6 +34,9 @@ pub(super) struct MenuState {
 }
 pub(super) struct ChromeState {
     pub theme: crate::icon_theme::IconTheme,
+    pub icon_settings: Option<crate::xfconf::Binding<String>>,
+    revision: u64,
+    scale: u32,
     icons: BTreeMap<(&'static str, u32), Option<std::sync::Arc<crate::image::ImagePixels>>>,
     links: BTreeMap<(&'static str, u32), std::sync::Arc<crate::image::ImagePixels>>,
     pub config: Chrome,
@@ -52,6 +56,9 @@ impl ChromeState {
         }
         let _ = theme.set_custom_theme(Some("Adwaita"));
         Self {
+            icon_settings: crate::xfconf::Binding::icon_theme(theme.clone()).ok(),
+            revision: theme.revision(),
+            scale: 120,
             theme,
             icons: BTreeMap::new(),
             links: BTreeMap::new(),
@@ -224,7 +231,7 @@ impl ChromeState {
         image.as_ref().map(|p| (size, p.clone()))
     }
 }
-fn command_help(c: &Control) -> String {
+fn command_help(c: &Control, lang: &locale::Locale) -> String {
     let text = match &c.cmd {
         Cmd::Nav(Action::Back) => "Return to the previous folder",
         Cmd::Nav(Action::Forward) => "Go to the next folder in history",
@@ -248,20 +255,27 @@ fn command_help(c: &Control) -> String {
         Cmd::Tool(id, delta) => {
             return format!(
                 "{} {}",
-                match delta {
+                lang.tr(match delta {
                     -1 => "Move earlier ·",
                     1 => "Move later ·",
                     _ => "Show or hide ·",
-                },
-                TOOLS[*id].1
+                }),
+                lang.tr(TOOLS[*id].1)
             );
         }
         Cmd::FieldToggle(i) => {
+            if lang.pt {
+                return format!(
+                    "Mostrar ou ocultar {} na barra de status",
+                    lang.tr(FIELDS[*i]).to_lowercase()
+                );
+            }
             return format!(
                 "Show or hide {} in the status bar",
                 FIELDS[*i].to_lowercase()
             );
         }
+        Cmd::None if lang.pt => return format!("{} indisponível aqui", lang.tr(&c.label)),
         Cmd::None => return format!("{} is unavailable here", c.label),
         _ => {
             return c
@@ -280,9 +294,25 @@ fn item(name: &str, label: &str, cmd: Cmd) -> Control {
 }
 impl View {
     pub(super) fn poll_chrome(&mut self) {
+        let chrome = &mut self.chrome;
+        if let Some(binding) = &chrome.icon_settings {
+            binding.sync();
+        }
+        if chrome.revision != chrome.theme.revision() || chrome.scale != self.scale {
+            chrome.icons.clear();
+            chrome.links.clear();
+            chrome.revision = chrome.theme.revision();
+            chrome.scale = self.scale;
+            viewport::clear_widths();
+            self.dirty = true;
+        }
+        if self.chrome.checked.elapsed() >= Duration::from_millis(300) {
+            self.reload_options();
+        }
         let state = &mut self.chrome;
         if state.checked.elapsed() >= Duration::from_millis(300) {
             state.checked = Instant::now();
+            self.settings.check_local(&self.prefs);
             let next = Chrome::load(&self.prefs);
             if state.config != next {
                 state.config = next;
@@ -321,14 +351,44 @@ impl View {
         if let Some(state) = &self.menu {
             let items = self.menu_items(&state.menu);
             if let Some(c) = items.get(state.cursor) {
-                return command_help(c);
+                return self
+                    .settings
+                    .lang
+                    .caption(&command_help(c, &self.settings.lang));
             }
         }
+        let lang = &self.settings.lang;
+        let binary = self.input.options.binary;
         let fields = self.chrome.config.fields;
         let mut parts = vec![];
         if fields[0] || p.pending() || !p.message.is_empty() || p.query.is_some() {
             if p.pending() || !p.message.is_empty() || p.in_trash() || p.query.is_some() {
-                parts.push(p.status())
+                if p.message.is_empty() && p.pending() {
+                    parts.push(lang.tr("Reading folder…").into());
+                } else if p.message.is_empty() && (p.in_trash() || p.query.is_some()) {
+                    if let Some(list) = p.trash() {
+                        parts.push(lang.tr("Trash").into());
+                        parts.push(lang.count(list.items.len(), "item", "items"));
+                        if !list.errors.is_empty() {
+                            parts.push(format!("{} {}", list.errors.len(), lang.tr("unreadable")));
+                        }
+                    } else if let Some(q) = &p.query {
+                        parts.push(format!(
+                            "{} “{q}”",
+                            lang.tr(if p.searching() {
+                                "Searching"
+                            } else {
+                                "Results for"
+                            })
+                        ));
+                        parts.push(lang.count(p.order.len(), "item", "items"));
+                    }
+                    if !p.selection.names.is_empty() {
+                        parts.push(lang.selected(p.selection.names.len()));
+                    }
+                } else {
+                    parts.push(lang.caption(&p.status()));
+                }
             } else {
                 let selected = &p.selection.names;
                 let mut folders = 0;
@@ -351,32 +411,33 @@ impl View {
                     if selected.len() == 1 {
                         parts.push(display(selected.iter().next().unwrap()));
                     }
-                    parts.push(format!("{} selected", selected.len()));
+                    parts.push(lang.selected(selected.len()));
                 }
                 if folders > 0 {
-                    parts.push(format!(
-                        "{} folder{}",
-                        folders,
-                        if folders == 1 { "" } else { "s" }
-                    ));
+                    parts.push(lang.count(folders, "folder", "folders"));
                 }
                 if files > 0 {
-                    let mut totals = format!("{} file{}", files, if files == 1 { "" } else { "s" });
+                    let mut totals = lang.count(files, "file", "files");
                     if let Some(n) = bytes {
-                        totals.push_str(&format!(" ({} byte{})", n, if n == 1 { "" } else { "s" }));
+                        totals.push_str(&format!(" ({})", lang.size(n, binary, true)));
                     }
                     parts.push(totals);
                 } else if folders == 0 {
-                    parts.push("0 items".into());
+                    parts.push(lang.count(0, "item", "items"));
                 }
                 if p.unreadable() > 0 {
-                    parts.push(format!("{} unreadable", p.unreadable()));
+                    parts.push(format!("{} {}", p.unreadable(), lang.tr("unreadable")));
                 }
             }
         }
         if fields[1] && !p.in_trash() && p.remote().is_none() && self.chrome.path == p.path {
             if let Some(bytes) = self.chrome.space {
-                parts.push(format!("{:.1} GiB free", bytes as f64 / 1073741824.0))
+                let space = lang.size(bytes.into(), binary, false);
+                parts.push(if lang.pt {
+                    format!("Espaço livre: {space}")
+                } else {
+                    format!("{space} free")
+                })
             }
         }
         if p.selection.names.len() == 1 {
@@ -386,18 +447,20 @@ impl View {
                 .find(|e| p.selection.names.contains(&e.name))
             {
                 if fields[2] {
-                    parts.push(Field::Kind.value(entry))
+                    parts.push(lang.field(Field::Kind, entry, binary))
                 }
                 if fields[3] {
-                    parts.push(Field::Modified.value(entry))
+                    parts.push(lang.field(Field::Modified, entry, binary))
                 }
             }
         }
         if fields[4] {
-            parts.push(format!(
-                "{} hidden shown",
-                p.rows().iter().filter(|e| e.hidden).count()
-            ))
+            let n = p.rows().iter().filter(|e| e.hidden).count();
+            parts.push(if lang.pt {
+                format!("{n} ocultos exibidos")
+            } else {
+                format!("{n} hidden shown")
+            })
         }
         if fields[5] {
             parts.push(format!("{}%", p.layout.zoom))
@@ -411,6 +474,9 @@ impl View {
         self.files.status() + &parts.join("   ·   ")
     }
     pub(super) fn edit_chrome(&mut self, cmd: Cmd) -> io::Result<()> {
+        if !self.enabled(&cmd) {
+            return Ok(());
+        }
         let mut next = Chrome::load(&self.prefs);
         match cmd {
             Cmd::Tool(id, delta) => {
@@ -510,6 +576,7 @@ impl View {
                 item("background-view", "View   ›", Cmd::Menu(Menu::Views)),
                 op("Preferences", Op::Preferences),
             ],
+            Menu::Virtual => vec![op("Open", Op::Open(false))],
             Menu::Selection(more) => self.files.selection_menu(*more),
             Menu::Sidebar(popup) => self.sidebar_menu(popup),
             Menu::Trash(side, entry) => self.trash_menu(*side, entry),
@@ -767,6 +834,12 @@ impl View {
                     break;
                 }
             }
+            if !matches!(c.cmd, Cmd::Open(_) | Cmd::File(Op::Action(_)))
+                && !c.name.starts_with("visibility-")
+                && !c.name.starts_with("mark-")
+            {
+                c.label = self.settings.lang.caption(&c.label);
+            }
             if !self.enabled(&c.cmd) {
                 c.cmd = Cmd::None
             }
@@ -780,6 +853,14 @@ impl View {
         let p = self.work.pane();
         match c {
             Cmd::Nav(a) => p.can_navigate(*a),
+            Cmd::DefaultView(_) => !self.settings.locked("/default-view"),
+            Cmd::ResetTools | Cmd::Tool(..) => !self.settings.locked("/toolbar"),
+            Cmd::Breadcrumbs => !self.settings.locked("/breadcrumbs"),
+            Cmd::AlwaysShowTabs => !self.settings.locked("/always-show-tabs"),
+            Cmd::FieldToggle(_) => !self.settings.locked("/status-fields"),
+            Cmd::Preview | Cmd::PreviewResize => !self.settings.locked("/preview-pane"),
+            Cmd::Hover => !self.settings.locked("/hover-select"),
+            Cmd::ClickMode => !self.settings.locked("/click-mode"),
             Cmd::Zoom(true) => p.layout.zoom < hexface_thunar::view::Layout::MAX_ZOOM,
             Cmd::Zoom(false) => p.layout.zoom > hexface_thunar::view::Layout::MIN_ZOOM,
             Cmd::ResetZoom => p.layout.zoom != 100,
@@ -791,10 +872,12 @@ impl View {
     }
     pub(super) fn menu_key(&mut self, key: &str, mods: u32) -> bool {
         if mods & 8 != 0 {
-            if let Some(i) = ["f", "e", "v", "g", "b", "h"]
-                .iter()
-                .position(|k| key.eq_ignore_ascii_case(k))
-            {
+            let mnemonics = if self.settings.lang.pt {
+                ["a", "e", "v", "i", "f", "j"]
+            } else {
+                ["f", "e", "v", "g", "b", "h"]
+            };
+            if let Some(i) = mnemonics.iter().position(|k| key.eq_ignore_ascii_case(k)) {
                 self.handle(Cmd::Menu(Menu::Main(i)), 0);
                 return true;
             }
@@ -890,7 +973,14 @@ impl View {
             1
         };
         let cols = if tools { tool_cols } else { cols };
-        let width = (cols * 256).min(w);
+        let cell_width = items
+            .iter()
+            .map(|c| viewport::text_width(&c.label))
+            .max()
+            .unwrap_or(0)
+            .saturating_add(if tools { 112 } else { 56 })
+            .clamp(256, 460);
+        let width = (cols * cell_width).min(w);
         let [ax, ay] = self.context_anchor.unwrap_or([start, 30]);
         let x = ax.min(w - width);
         let top = if self.context_anchor.is_some() {

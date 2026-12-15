@@ -429,7 +429,7 @@ impl Files {
                 "Details"
             }
             Sheet::Info(data) => {
-                self.properties_rows(data, &mut rows);
+                self.properties_rows(data, &mut rows, &settings.lang, options.binary);
                 "Properties"
             }
             Sheet::Apps(choice) => {
@@ -669,10 +669,14 @@ impl View {
                 .remote()
                 .filter(|f| hexface_thunar::remote::is_virtual(&f.address))
             {
-                if matches!(action, Op::Context | Op::Open(_)) {
+                if action == Op::Context {
+                    self.open_menu(Menu::Virtual);
+                    return Ok(());
+                }
+                if matches!(action, Op::Open(_)) {
                     let Some(i) = index else { return Ok(()) };
                     let entry = &folder.entries[i];
-                    if entry.directory || matches!(action, Op::Context) {
+                    if entry.directory {
                         return self.work.pane_mut().route(Route::Go(Action::Enter(i)));
                     }
                     let path = local_path(Path::new("/"), entry.uri.as_ref())?;

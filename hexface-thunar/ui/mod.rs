@@ -20,6 +20,7 @@ use chrome::{Menu, MenuState};
 use notebook::{Gesture, TabAction};
 mod files;
 mod host;
+mod locale;
 mod preferences;
 use files::Clipboard;
 use files::{Files, Form, Op};
@@ -156,6 +157,7 @@ enum Cmd {
     DismissMenu,
     Tool(usize, i8),
     ResetTools,
+    WindowControl(crate::WindowControlRequest),
     Breadcrumbs,
     AlwaysShowTabs,
     FieldToggle(usize),
@@ -180,6 +182,11 @@ enum Cmd {
     Network(String, bool),
     NetworkActions,
     ClickMode,
+    MiddleTab,
+    CloseMiddle,
+    ActivateTab,
+    Binary,
+    Reset(preferences::Section),
     Hover,
     CancelSearch,
     Tab(usize),
@@ -230,6 +237,9 @@ struct Editor {
     caret: usize,
 }
 struct View {
+    own_controls: bool,
+    maximized: bool,
+    window_action: Option<crate::WindowControlRequest>,
     registration: host::Registration,
     additional: std::collections::VecDeque<Self>,
     initial_size: [u32; 2],
@@ -283,6 +293,9 @@ impl View {
     fn new(tab: Tab, home: PathBuf, prefs: PathBuf) -> Self {
         let sidebar = sidebar::Sidebar::new(&prefs);
         let mut v = Self {
+            own_controls: false,
+            maximized: false,
+            window_action: None,
             input: interaction::Input::new(&prefs),
             ports: [Viewport::default(); 2],
             registration: host::Registration::new(),
@@ -332,23 +345,24 @@ impl View {
             previews: Default::default(),
             drag: None,
         };
+        v.settings.check_local(&v.prefs);
         v.settings.check_policy();
         v.refresh_places();
         v
     }
     fn window_title(&self) -> String {
         if self.files.renaming() {
-            return "Bulk rename — Hexface Thunar".into();
+            return format!("{} — Hexface Thunar", self.settings.lang.tr("Bulk rename"));
         }
         if self.files.progress_window() {
-            return "Transfers — Hexface Thunar".into();
+            return format!("{} — Hexface Thunar", self.settings.lang.tr("Transfers"));
         }
         let pane = self.work.pane();
         let name = if let Some(f) = pane.remote() {
             hexface_thunar::remote::virtual_label(&f.address)
                 .map_or_else(|| f.address.clone(), |s| self.settings.sidebar_label(s))
         } else if pane.in_trash() {
-            "Trash".to_owned()
+            self.settings.sidebar_label("Trash")
         } else {
             caption(&pane.path)
         };
@@ -529,6 +543,9 @@ impl View {
         if self.work.tabs.is_empty() {
             return;
         }
+        if !matches!(c, Cmd::Pick(..)) {
+            self.input.last = None;
+        }
         self.dirty = true;
         self.keyboard = None;
         self.sidebar.cursor = None;
@@ -589,6 +606,7 @@ impl View {
         }
         match c {
             _ if self.trash_blocks(&c) || self.network_blocks(&c) => (),
+            WindowControl(action) => self.window_action = Some(action),
             Trash(cmd) => self.trash_action(cmd)?,
             Sidebar(cmd) => self.sidebar_action(cmd)?,
             File(op) => self.operation(op)?,
@@ -610,8 +628,7 @@ impl View {
                 if window {
                     self.spawn = Some(t)
                 } else {
-                    self.work.active = self.work.tabs.len();
-                    self.work.tabs.push(t)
+                    self.insert_folder_tab(t)
                 }
             }
             CopyPath(path) => {
@@ -639,7 +656,10 @@ impl View {
             Tab(i) if i < self.work.tabs.len() => self.work.active = i,
             Split => self.split()?,
             Focus(i) => self.focus_book(i),
-            Preview | ClickMode | Hover => self.configure_view(c)?,
+            Preview | ClickMode | Hover | MiddleTab | CloseMiddle | ActivateTab | Binary => {
+                self.configure_view(c)?
+            }
+            Reset(section) => self.reset_section(section)?,
             CancelSearch => self.work.pane_mut().cancel_search(),
             Scroll(side, horiz, dir, _) => self.scroll_by(side, horiz, dir as isize, true),
             Blank(side) => {
@@ -841,7 +861,8 @@ impl View {
             }
             Field(f) => self.column = Some(f),
             Zoom(_) | ResetZoom | View(_) if !self.enabled(&c) => return Ok(()),
-            DefaultView(mode) => Mode::set_preferred(&self.prefs, mode)?,
+            DefaultView(mode) if self.enabled(&c) => Mode::set_preferred(&self.prefs, mode)?,
+            DefaultView(_) => (),
             View(_) | Zoom(_) | ResetZoom | Sort(_) | First | Toggle | Reorder | Width(_) => {
                 let p = self.work.pane_mut();
                 let l = &mut p.layout;
@@ -894,6 +915,7 @@ impl View {
         Ok(())
     }
     fn key(&mut self, key: &str, mods: u32) {
+        self.input.last = None;
         if self.work.tabs.is_empty() {
             return;
         }

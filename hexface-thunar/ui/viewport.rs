@@ -5,10 +5,13 @@ use scene::{button, row};
 
 // Measure with HexTk's own label font. Keep a bounded cache for repeated
 // pointer and selection updates rather than measuring the directory.
-fn text_width(text: &str) -> u32 {
-    thread_local! {
+thread_local! {
         static WIDTHS: RefCell<BTreeMap<String,u32>> = RefCell::new(BTreeMap::new());
-    }
+}
+pub(super) fn clear_widths() {
+    WIDTHS.with(|cache| cache.borrow_mut().clear());
+}
+pub(super) fn text_width(text: &str) -> u32 {
     WIDTHS.with(|cache| {
         if let Some(width) = cache.borrow().get(text) {
             return *width;
@@ -152,6 +155,8 @@ fn space(out: &mut Vec<Control>, side: usize, bounds: [u32; 4]) {
 pub(super) fn grid(
     out: &mut Vec<Control>,
     p: &mut Pane,
+    lang: &locale::Locale,
+    binary: bool,
     side: usize,
     active: bool,
     [x, y, w, h]: [u32; 4],
@@ -297,7 +302,7 @@ pub(super) fn grid(
                 };
                 (
                     format!("sort-{side}-{f:?}"),
-                    format!("{}{suffix}", f.label()),
+                    format!("{}{suffix}", lang.tr(f.label())),
                     if active {
                         Cmd::Sort(f)
                     } else {
@@ -357,7 +362,7 @@ pub(super) fn grid(
             for &(f, left, width) in &columns {
                 let (key, label) = match f {
                     Some(Field::Name) => (id.clone(), display(&e.name)),
-                    Some(field) => (format!("{id}-{field:?}"), field.value(e)),
+                    Some(field) => (format!("{id}-{field:?}"), lang.field(field, e, binary)),
                     None => (
                         format!("{id}-Location"),
                         display(p.path.join(&e.name).parent().unwrap_or(&p.path).as_os_str()),

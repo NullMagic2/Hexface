@@ -37,6 +37,14 @@ def check_view(image, controls, mode, factor):
         l, t, r, b = bounds
         assert min(l, t, tile.width - r, tile.height - b) >= 7 * factor, (name, bounds)
 
+    for name in ("window-minimize", "window-maximize", "window-close"):
+        tile = box(name)
+        bounds = tile.convert("L").point(lambda v: 255 if v < 200 else 0).getbbox()
+        assert bounds, name
+        l, t, r, b = bounds
+        assert min(l, t, tile.width - r, tile.height - b) >= 2 * factor, (name, bounds)
+        assert r - l >= 8 * factor, (name, bounds)
+
     for i in range(7, 19):
         name = f"thunar-{i}"
         if mode == "icons":

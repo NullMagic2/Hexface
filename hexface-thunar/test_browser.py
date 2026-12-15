@@ -184,7 +184,7 @@ def check_x11(window, path, env):
     control("file-Drop(Copy)")
     wait_for(window,path,lambda s:(folder/"Photos/item00.png").is_file())
     # Native clipboard handoff to another process on the same private X server.
-    control(9)
+    xdo("key","Home","key","Down","key","Down")
     xdo("key","ctrl+c")
     time.sleep(.45)
     other=path.parent/"other folder"
@@ -245,6 +245,122 @@ def check_chrome(window, path, env):
         xid=str(state["dialogs"][dialog]["id"])
         run("windowfocus",xid)
 
+    if "--locale" in sys.argv:
+        c = entries(state)
+        for name, expected in zip(("file","edit","view","go-menu","bookmarks","help"),
+                                  ("Arquivo","Editar","Ver","Ir","Favoritos","Ajuda")):
+            assert title(c,name)==expected, (name,title(c,name))
+        assert c["home"]["tooltip"]=="Pasta pessoal"
+        assert "Locais" in title(c,"section-places")
+        assert "Dispositivos" in title(c,"section-devices")
+        assert "Rede" in title(c,"section-network")
+        until(lambda c:"Espaço livre" in title(c,"status") and "12 arquivos" in title(c,"status"))
+        run("key","alt+a")
+        until(lambda c:"Nova aba" in title(c,"new-tab"))
+        run("key","Escape")
+        run("key","ctrl+2")
+        until(lambda c:"Nome" in title(c,"sort-0-Name") and "Pasta"==title(c,"thunar-7-Kind")
+              and "/" in title(c,"thunar-7-Modified"))
+        click("file")
+        click("file-Preferences")
+        until(lambda c:"binárias" in title(c,"pref-binary"))
+        click("pref-binary")
+        click("file-Dismiss")
+        until(lambda c:any(" "+unit in title(c,"status") for unit in ("MB","GB","TB","PB")))
+        def edge(name, right):
+            x,y,w,h=has(name)["bounds"]
+            run("mousemove","--window",xid,x+(w-3 if right else 2),y+h//2,"click",1)
+        edge("thunar-2", False)
+        until(lambda c:title(c,"location").rstrip("/")==str(path.parent))
+        edge("thunar-0", True)
+        until(lambda c:"Photos" in title(c,"thunar-7"))
+        edge("thunar-1", False)
+        until(lambda c:title(c,"location").rstrip("/")==str(path.parent))
+        click("thunar-0")
+        until(lambda c:"Photos" in title(c,"thunar-7"))
+        edge("home", True)
+        until(lambda c:title(c,"location").rstrip("/")==str(path.parent))
+        edge("search", True)
+        has("editor")
+        run("key","Escape")
+        click("window-maximize")
+        has("window-restore")
+        click("window-restore")
+        has("window-maximize")
+        click("window-minimize")
+        until(lambda c:"thunar-7" not in c)
+        click("window-minimize")
+        has("thunar-7")
+        click("window-close")
+        assert window.wait(timeout=8)==0
+        print("Portuguese controls, metadata, units and window actions passed",flush=True)
+        return
+    if "--input" in sys.argv:
+        saved = path.parent / "config/hexface/thunar/interaction.json"
+        # A harmless empty executable must prompt once and never run on right-click.
+        assert "item01" in title(entries(state),"thunar-9")
+        click("thunar-9",3)
+        has("file-Open(false)")
+        run("key","Escape")
+        click("thunar-9")
+        has("file-Run")
+        click("file-Next")
+        has("thunar-7")
+        for mode in (1,2,3):
+            run("key",f"ctrl+{mode}")
+            run("keydown","ctrl","mousemove","--window",xid,*center("thunar-7"),"click",1,"keyup","ctrl")
+            until(lambda c:"Photos" in title(c,"thunar-7"))
+            click("thunar-7",3)
+            has("file-Open(false)")
+            run("key","Escape")
+            click("thunar-7")
+            until(lambda c:"beach.jpg" in title(c,"thunar-7"))
+            run("key","alt+Left")
+            until(lambda c:"Photos" in title(c,"thunar-7"))
+        def behavior():
+            click("file")
+            click("file-Preferences")
+            click("file-Page(2)")
+        behavior()
+        click("pref-middle")
+        click("pref-activate")
+        click("pref-click")
+        click("file-Dismiss")
+        for _ in range(2):
+            click("thunar-7")
+            time.sleep(.55)
+            until(lambda c:"Photos" in title(c,"thunar-7") and "1 selected" in title(c,"status"))
+        run("mousemove","--window",xid,*center("thunar-7"),"click","--repeat",2,"--delay",130,1)
+        until(lambda c:"beach.jpg" in title(c,"thunar-7"))
+        run("key","alt+Left")
+        until(lambda c:"Photos" in title(c,"thunar-7"))
+        click("thunar-7",2)
+        until(lambda c:"Photos" in title(c,"tab-1") and "Photos" in title(c,"thunar-7"))
+        behavior()
+        click("pref-close")
+        click("file-Dismiss")
+        click("tab-1",2)
+        has("tab-1")
+        run("key","ctrl+n")
+        wait_for(window,path,lambda s:len(s["dialogs"])==2)
+        old=xid
+        dialog=1
+        xid=str(wait_for(window,path,lambda s:len(s["dialogs"])==2)["dialogs"][1]["id"])
+        run("windowfocus",xid)
+        behavior()
+        until(lambda c:"double" in title(c,"pref-click"))
+        click("reset-behavior")
+        click("file-Dismiss")
+        dialog=0
+        xid=old
+        run("windowraise",xid,"windowfocus",xid)
+        click("tab-1",2)
+        until(lambda c:"tab-1" not in c)
+        assert json.loads(saved.read_text())["click"]=="single"
+        run("keydown","ctrl","mousemove","--window",xid,*center("thunar-7"),"click",2,"keyup","ctrl")
+        until(lambda c:"beach.jpg" in title(c,"thunar-7") and "tab-1" in c)
+        print("Single click, context menu, double click, tab policies and live reset passed",flush=True)
+        return
     if "--preferences" in sys.argv:
         def preferences():
             click("file")
@@ -278,7 +394,7 @@ def check_chrome(window, path, env):
         folder = path.parent / "Local #1"
         dest=folder/"Photos/item00.png"
         dest.write_text("original")
-        click("thunar-8")
+        run("key","Home","key","Right")
         run("key","ctrl+c")
         click("thunar-7")
         until(lambda c:"beach.jpg" in title(c,"thunar-7"))
@@ -335,7 +451,7 @@ def check_chrome(window, path, env):
         click("file-Dismiss")
         assert not (path.parent/"config/mimeapps.list").exists()
         print("Anchored menus, permission cancellation, extension editing and chooser cancellation passed",flush=True)
-        run("key","shift+Down")
+        run("key","shift+Right")  # Adjacent files in the default icon grid
         until(lambda c:"2 selected" in title(c,"status"))
         run("key","F2")
         switch("Bulk rename")
@@ -388,13 +504,13 @@ def check_chrome(window, path, env):
         until(lambda c:"Photos" not in title(c,"thunar-7"))
         run("key","Home")
         until(lambda c:"Photos" in title(c,"thunar-7"))
-        click("thunar-8")
+        run("key","Down")
         run("key","F12")
         until(lambda c:"item00.png" in title(c,"preview-pane"))
         x,y=center("preview-divider")
         drag("preview-divider",(x-25,y))
         until(lambda c:c["preview-divider"]["bounds"][0]<x-15)
-        click("thunar-9")
+        run("key","Down")
         until(lambda c:"item00.png" not in title(c,"preview-pane"))
         run("key","F12")
         print("Headers, scroll thumb and resizable image preview passed",flush=True)
@@ -711,7 +827,7 @@ def check_wayland(window, path, root):
 
     wait_for(window, path, lambda s: "Photos" in s["rows"][0])
     if "--preferences" in sys.argv:
-        for _ in range(2):
+        for _ in range(3):
             click("file")
             click("file-Preferences")
             wait_for(window,path,lambda s:"file-Previews" in s["controls"])
@@ -792,7 +908,7 @@ def check_wayland(window, path, root):
     sp.check_call([os.environ["HEXTK_SWAYMSG"], "move container to output HEADLESS-2"])
     wait_for(window, path, lambda s: s["scale"] == 180 and s["mode"] == "Icons" and s["selected"] == 0)
     sp.check_call([os.environ["HEXTK_SWAYMSG"], "focus output HEADLESS-2"])
-    for factor,units in (("1.25",150),("2",240),("1.5",180)):
+    for factor,units in (("1.25",150),("1.75",210),("2",240),("1.5",180)):
         sp.check_call([os.environ["HEXTK_SWAYMSG"],"output HEADLESS-2 scale "+factor])
         wait_for(window,path,lambda s:s["scale"]==units and s["keyboard_focus"]==focus
                  and s["selected"]==0 and s["icons"]>0 and "thunar-7" in s["controls"])
@@ -818,7 +934,9 @@ def check_wayland(window, path, root):
     click("file")
     click("file-Undo")
     wait_for(window, path, lambda s: not (folder / "1").exists() and s["rows"][0] == "Photos")
-    click("thunar-8")
+    key(102)
+    time.sleep(.2)
+    key(106)
     wait_for(window,path,lambda s:s["selected"]==1)
     click("file")
     click("file-Copy(false)")
@@ -858,6 +976,13 @@ def check_wayland(window, path, root):
     click("root")
     wait_for(window, path, lambda s: s["path"] == "/")
     click("file")
+    if "--locale" in sys.argv:
+        key(1)
+        wait_for(window, path, lambda s: "detach" not in s["controls"])
+        click("window-close")
+        assert window.wait(timeout=8)==0
+        print("Wayland localized navigation, scaling and close passed",flush=True)
+        return
     click("detach")
     wait_for(window, path, lambda s: len(s["windows"]) == 2)
     time.sleep(.7)
@@ -872,6 +997,8 @@ def run(home, children):
     (folder / ".hidden").touch()
     for i in range(12):
         (folder / f"item{i:02}").touch()
+    if "--input" in sys.argv:
+        (folder / "item01").chmod(0o700)
     # A real one-pixel RGBA PNG plus the malformed JPEG in Photos.
     import struct
     import zlib
@@ -885,6 +1012,7 @@ def run(home, children):
     args = [binary, "--standalone", "--duration", "85", "--status-file", status, folder.as_uri()]
     env = dict(os.environ, HOME=str(home), XDG_CONFIG_HOME=str(home / "config"),
                XDG_CACHE_HOME=str(home / "cache"), XDG_DATA_HOME=str(home / "data"))
+    env["LC_ALL"]="pt_BR.UTF-8" if "--locale" in sys.argv else "C.UTF-8"
     data = json.loads(sp.check_output([binary, "--list", folder.as_uri()], env=env))
     assert len(data["items"]) == 13 and data["items"][0]["directory"]
     if "--views" in sys.argv:
@@ -929,7 +1057,7 @@ def run(home, children):
     children.append(window)
     if wayland:
         check_wayland(window, status, root)
-    elif any(opt in sys.argv for opt in ("--chrome","--sidebar","--views","--dialogs","--queue","--preferences")):
+    elif any(opt in sys.argv for opt in ("--input","--locale","--chrome","--sidebar","--views","--dialogs","--queue","--preferences")):
         check_chrome(window, status, env)
     else:
         check_x11(window, status, env)

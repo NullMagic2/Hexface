@@ -63,10 +63,10 @@
     },
     "hexface-thunar/ui/x11.rs": {
       "path": "hexface-thunar/ui/x11.rs",
-      "sha256": "54f3210604d621d837975f35fe14547d743c0baae05f303dcf287b35ed8af12f",
+      "sha256": "13688b165df55ec1818cb07a8b1c5102b155a915fc3da4c9df71af766429fdc2",
       "anchors": [
         {
-          "line": 257,
+          "line": 259,
           "text": "fn sync("
         }
       ]
@@ -122,10 +122,10 @@
     },
     "hexface-thunar/ui/native.rs": {
       "path": "hexface-thunar/ui/native.rs",
-      "sha256": "d568505781e1b55bc56de375c4aff04d4aa8e5a2356ccd4ca4c7141b42df6e4a",
+      "sha256": "538c4cc3eba185b3bc6aa38d6819d7a0f8ceb06532f7896b698c940374a4b264",
       "anchors": [
         {
-          "line": 669,
+          "line": 675,
           "text": "fn raster("
         },
         {
@@ -133,11 +133,11 @@
           "text": "fn menu("
         },
         {
-          "line": 433,
+          "line": 435,
           "text": "fn tools("
         },
         {
-          "line": 563,
+          "line": 569,
           "text": "Kind::Editor =>"
         },
         {
@@ -157,15 +157,15 @@
           "text": "fn icons("
         },
         {
-          "line": 547,
+          "line": 553,
           "text": "Kind::Scroll(horizontal, r) =>"
         },
         {
-          "line": 542,
+          "line": 548,
           "text": "Kind::Status =>"
         },
         {
-          "line": 569,
+          "line": 575,
           "text": "Kind::Toggle | Kind::Mixed =>"
         },
         {
@@ -173,11 +173,11 @@
           "text": "fn image("
         },
         {
-          "line": 511,
+          "line": 517,
           "text": "fn build("
         },
         {
-          "line": 713,
+          "line": 719,
           "text": "fn native_folder_views("
         },
         {
@@ -185,7 +185,7 @@
           "text": "fn list_columns("
         },
         {
-          "line": 534,
+          "line": 540,
           "text": "Kind::Progress =>"
         }
       ]
@@ -353,10 +353,10 @@
     },
     "hexface-thunar/ui/viewport.rs": {
       "path": "hexface-thunar/ui/viewport.rs",
-      "sha256": "0d80cfbdadf7f6afbb8f5a2466443a359f6c62484e7ac26e6d8bc0419000f9c5",
+      "sha256": "367ba2510d1325b83b6ea0369bf506ef56323a7e2fbb0e15f60adc4b6c880af8",
       "anchors": [
         {
-          "line": 386,
+          "line": 391,
           "text": "native::Kind::Compact("
         }
       ]

@@ -5,7 +5,7 @@ use hextk::uri_launcher::{DesktopAppRegistry, DesktopDirectories, query_file_con
 use std::{
     collections::{BTreeMap, HashSet},
     process::{Command, Stdio},
-    time::UNIX_EPOCH,
+    time::SystemTime,
 };
 
 #[derive(Clone, Debug)]
@@ -287,6 +287,7 @@ pub struct Properties {
     pub owner: Option<u32>,
     pub group: Option<u32>,
     pub lines: Vec<String>,
+    pub dates: Vec<(&'static str, SystemTime)>,
 }
 pub fn properties(items: &[Target], stop: &AtomicBool) -> io::Result<Properties> {
     let mut data = Properties::default();
@@ -328,9 +329,8 @@ pub fn properties(items: &[Target], stop: &AtomicBool) -> io::Result<Properties>
                 ("Accessed", m.accessed()),
                 ("Created", m.created()),
             ] {
-                if let Some(d) = t.ok().and_then(|v| v.duration_since(UNIX_EPOCH).ok()) {
-                    data.lines
-                        .push(format!("{name} {} UTC", view::utc(d.as_secs())))
+                if let Ok(d) = t {
+                    data.dates.push((name, d));
                 }
             }
         }

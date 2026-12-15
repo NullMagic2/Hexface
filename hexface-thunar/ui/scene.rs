@@ -2,6 +2,7 @@
 use super::*;
 #[derive(Clone)]
 pub(super) struct Control {
+    pub kind: native::Kind,
     pub name: String,
     pub label: String,
     pub bounds: [u32; 4],
@@ -44,6 +45,7 @@ impl Control {
 }
 pub(super) fn button(name: &str, label: &str, cmd: Cmd, active: bool) -> Control {
     Control {
+        kind: native::Kind::for_action(&cmd, name),
         name: name.into(),
         label: label.into(),
         bounds: [0; 4],
@@ -225,6 +227,7 @@ impl View {
                         .chrome
                         .icon(id, tool_width.saturating_sub(8).min(22), self.scale);
                 }
+                b.kind = native::Kind::Tools;
                 b.bounds = [x, y, tool_width, header];
                 out.push(b);
                 x += tool_width;

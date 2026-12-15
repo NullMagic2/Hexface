@@ -22,6 +22,7 @@ class QualificationTests(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
         (self.root / "reports").mkdir()
+        (self.root / "milestones").mkdir()
         (self.root / "evidence.rs").write_text("source and implementation and acceptance\n")
         self.matrix = {
             "implementation_scoring": {"testing_counts": False},
@@ -46,7 +47,7 @@ class QualificationTests(unittest.TestCase):
         (self.root / path).write_text(json.dumps(value))
 
     def flush(self):
-        self.write("reports/hex-desktop-milestones.json", self.matrix)
+        self.write("milestones/hex-desktop-milestones.json", self.matrix)
         self.traces.write_text(json.dumps(self.receipt))
 
     def test_inventory_keeps_implementation_test_reference_and_release_boundaries_separate(self):

@@ -4,7 +4,7 @@ Hexface composes desktop behavior in Rust over the installed HexTk development
 SDK. The root Cargo workspace builds the `apps/hexface` package; the build
 wrapper checks that HexTk and its transitive dependencies resolve under
 `/usr/share/hextk/rust-vendor`. Application dependencies use the locked
-Cargo registry cache. The [migration report](reports/hexface-migration-milestones.html)
+Cargo registry cache. The [migration report](milestones/hexface-migration-milestones.html)
 tracks the move from the previous SDK to the streamlined system package.
 
 ## Component boundaries

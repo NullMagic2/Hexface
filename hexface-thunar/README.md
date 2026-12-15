@@ -39,8 +39,14 @@ The host registers the command target in `apps/hexface/Cargo.toml`.
 The desktop shortcuts and `hexface-thunar` share one launch path. Use `--show-trash` to open the recovery view. Existing
 settings, session data and opt-in D-Bus names stay compatible.
 
-The [porting report](../reports/hexface-thunar-milestones.html) maps file
+The [porting report](../milestones/hexface-thunar-milestones.html) maps file
 operations, desktop integration and the browser interface to Thunar 4.20.7.
+The [native widget milestones](../milestones/hexface-thunar-native-widgets-milestones.html)
+cover the file manager interface. HexTk supplies the widgets. Thunar owns the
+file operations, keyboard shortcuts, drag handling and logical hit targets.
+Details and Compact use TreeView on X11. The Wayland host renders ListBox
+rows offscreen because the system TreeView requires native child windows.
+Both hosts use IconView for the icon grid.
 
 ## Navigation and views
 
@@ -75,7 +81,7 @@ The JSON listing uses escaped URIs to preserve raw names. Display text alone
 may be ambiguous. The browser follows directory links to their physical paths,
 keeps up to 100 history entries and limits each snapshot to 100,000 visible
 entries. See the
-[U07 milestone report](../reports/hexface-thunar-milestones.html).
+[U07 milestone report](../milestones/hexface-thunar-milestones.html).
 
 ## Volumes and network folders
 

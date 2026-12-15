@@ -13,7 +13,7 @@ HERE = Path(__file__).resolve().parent
 
 
 def catalog():
-    report = json.loads((ROOT / "reports/hexface-platform-milestones.json").read_text())
+    report = json.loads((ROOT / "milestones/hexface-platform-milestones.json").read_text())
     plugins, protocols, packages = {}, {}, {}
     for package in report["baseline"]:
         key = package["id"]

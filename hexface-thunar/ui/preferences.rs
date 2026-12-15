@@ -163,9 +163,17 @@ impl View {
                     c.inline_icon.map(|name| (name, 18))
                 };
                 if let Some((name, size)) = raster {
+                    // CellRendererPixbuf measures its source in logical pixels.
+                    // Image, used by the other controls, takes an explicit logical size.
+                    let scale = match c.kind {
+                        native::Kind::Details(_)
+                        | native::Kind::Compact(_)
+                        | native::Kind::Icons(_) => 120,
+                        _ => self.scale,
+                    };
                     c.graphic =
                         self.chrome
-                            .raster(name, size.min(w.saturating_sub(4)).min(h), self.scale)
+                            .raster(name, size.min(w.saturating_sub(4)).min(h), scale)
                 }
             }
             if self.settings.rtl {

@@ -27,7 +27,7 @@ def load(path):
 
 
 def inventory(root, traces):
-    matrix = load(root / "reports/hex-desktop-milestones.json")
+    matrix = load(root / "milestones/hex-desktop-milestones.json")
     baseline = load(root / "reports/hex-desktop-source-baseline.json")
     rows = matrix["behaviors"]
     if [r["id"] for r in rows] != [f"XD{i:02}" for i in range(1, 65)]:

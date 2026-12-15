@@ -461,7 +461,7 @@
     },
     "hexface-platform/catalog.py": {
       "path": "hexface-platform/catalog.py",
-      "sha256": "60b743aab5d024e88884aebf4cb253068c65e5eb25ca52df09c3f7d49c084bf3",
+      "sha256": "6b47161c569069d71f8336f430e749038cc82deb177b60d1ab6e079cb3b18f48",
       "anchors": [
         {
           "line": 15,

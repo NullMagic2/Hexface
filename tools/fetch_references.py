@@ -23,7 +23,7 @@ MAX_TOTAL_BYTES = 128 * 1024 * 1024
 def main():
     packages = {}
     for name in ["xfce-rust-behavior-matrix", "hexface-session-milestones", "hexface-platform-milestones"]:
-        data = json.loads((ROOT / "reports" / f"{name}.json").read_text())
+        data = json.loads((ROOT / ("milestones" if name.endswith("-milestones") else "reports") / f"{name}.json").read_text())
         for package in data["baseline"]:
             previous = packages.setdefault(package["id"], package)
             if previous["archive_sha256"] != package["archive_sha256"]:

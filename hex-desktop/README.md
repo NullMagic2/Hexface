@@ -81,7 +81,7 @@ when only workspace selection changes. Native Wayland workspace groups remain se
 
 The bounded `scales.hex-desktop.json` native action profile remains the fallback for actions
 without an explicit Xfconf override. `scales.json` remains the separate exact-scale profile;
-the desktop does not rewrite it. See the [milestone report](../reports/hex-desktop-milestones.html).
+the desktop does not rewrite it. See the [milestone report](../milestones/hex-desktop-milestones.html).
 
 
 ## Background rendering

@@ -406,7 +406,7 @@
     },
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "41187f382a23098dab48e604f9f98ca9035bd6100ff97c216ef5827dc609f916",
+      "sha256": "e527f395fa707169a4b3e8bebb8e313b956d5d1f350666253fa4dca63d74a7d5",
       "anchors": [
         {
           "text": "pub(super) struct OutputSurfaces",
@@ -6175,7 +6175,7 @@
     },
     "docs/porting-notes.md": {
       "path": "docs/porting-notes.md",
-      "sha256": "cbde1982bc08f66d43362b2a23c4db933bb9c4506102d2f87fa437818ee26e90",
+      "sha256": "5cb4b24a1037108fd9b1d233d0bc66383d46bda53338e0854ab9363520bbc012",
       "anchors": [
         {
           "text": "## Window checkpoints and response protocols",
@@ -7366,9 +7366,9 @@
       "relative_path": "xfce4-session/sm-layer.c",
       "url": "https://archive.xfce.org/src/xfce/xfce4-session/4.20/xfce4-session-4.20.4.tar.bz2"
     },
-    "reports/hexface-session-milestones.json": {
-      "path": "reports/hexface-session-milestones.json",
-      "sha256": "71feba461d60d6513aa04123c615efecb9f288a007823d5c4e4c6a6c9b3c2967",
+    "milestones/hexface-session-milestones.json": {
+      "path": "milestones/hexface-session-milestones.json",
+      "sha256": "a9230c6a6d82fe9a6f605876dbc99d2b98d2caad572795c7ba67e258240be21f",
       "anchors": [
         {
           "text": "\"id\": \"SM01\"",
@@ -7936,9 +7936,9 @@
         }
       ]
     },
-    "reports/hex-desktop-milestones.json": {
-      "path": "reports/hex-desktop-milestones.json",
-      "sha256": "354218e744bacee2d38c62536617252e19a5033b64fe2494097df9e752b63aec",
+    "milestones/hex-desktop-milestones.json": {
+      "path": "milestones/hex-desktop-milestones.json",
+      "sha256": "38fdebc712db4c91d04a7566addd1e35676fc17d41718b15e86c0c8cbe2f6fba",
       "anchors": [
         {
           "text": "\"scope\":",
@@ -8063,8 +8063,8 @@
         }
       ]
     },
-    "reports/hex-appfinder-milestones.json": {
-      "path": "reports/hex-appfinder-milestones.json",
+    "milestones/hex-appfinder-milestones.json": {
+      "path": "milestones/hex-appfinder-milestones.json",
       "sha256": "2429c470f45619b6cecb89a7c68f73aa0d26d2017386215c7e9e150249b1dc7f",
       "anchors": [
         {
@@ -8334,8 +8334,8 @@
         }
       ]
     },
-    "reports/hexface-notifications-milestones.json": {
-      "path": "reports/hexface-notifications-milestones.json",
+    "milestones/hexface-notifications-milestones.json": {
+      "path": "milestones/hexface-notifications-milestones.json",
       "sha256": "76cfb10bacce511f1bd6f2ef13182be0b22a6d2070431bfb9c4e2313e8ba5664",
       "anchors": [
         {
@@ -9612,14 +9612,14 @@
     },
     "hexface-thunar/test_browser.py": {
       "path": "hexface-thunar/test_browser.py",
-      "sha256": "059437a337e14f424532d973b6f853f9626e66f178357787862f784c3e1ca581",
+      "sha256": "0ca47d5f6f46960f324a02972082cc3bc5b2f888369b75a00c29364eca6610ce",
       "anchors": [
         {
           "line": 29,
           "text": "def check_x11(window, path, env):"
         },
         {
-          "line": 627,
+          "line": 630,
           "text": "def check_wayland(window, path, root):"
         }
       ]
@@ -9665,34 +9665,34 @@
     },
     "hexface-thunar/ui/x11.rs": {
       "path": "hexface-thunar/ui/x11.rs",
-      "sha256": "8e96d62b6b9e396bc1e00c79bbc8cbd1029db5ee4d1b0435aa5d97e1a10c47d0",
+      "sha256": "d734d6e1caa799e23d97af14ffa9a37efa018538a2625ab32b0b1626f2800d7a",
       "anchors": [
         {
-          "line": 438,
+          "line": 325,
           "text": "pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {"
         }
       ]
     },
     "hexface-thunar/ui/mod.rs": {
       "path": "hexface-thunar/ui/mod.rs",
-      "sha256": "97f487b1c1bacbe8f7e19dc23e4fa64a78df95a1c42455193597a2ee5264651c",
+      "sha256": "2edaf805e967e85064f9c6af8eb547e5225769fc137cf4bc699ba1df640d1788",
       "anchors": [
         {
-          "line": 56,
+          "line": 58,
           "text": "pub fn command(args: impl Iterator<Item = OsString>) -> Result<()> {"
         },
         {
-          "line": 41,
+          "line": 43,
           "text": "pub fn desktop_entry(args: &[String]) -> Option<Result<()>> {"
         }
       ]
     },
     "hexface-thunar/ui/wayland.rs": {
       "path": "hexface-thunar/ui/wayland.rs",
-      "sha256": "f819b4ab860122e7c4f7d946049683308328b42f6af779e2fb7b3b43379e3b0c",
+      "sha256": "a2cdf800e42da3390846e862c1ccb3c189e3230ec3d6eec40fbbbb474c1f0067",
       "anchors": [
         {
-          "line": 394,
+          "line": 269,
           "text": "pub(super) fn run(view: View, duration: Option<u64>, status: Option<PathBuf>) -> Result<()> {"
         }
       ]
@@ -9729,10 +9729,10 @@
     },
     "hexface-thunar/ui/scene.rs": {
       "path": "hexface-thunar/ui/scene.rs",
-      "sha256": "63ae344bd4fdc241758443c542f4ac3f92be6e08cde1850b386cf6eb3758ca29",
+      "sha256": "080def66578055512c717daa6ddbf5f9496f308a2306a48d83afef3d4712c5ef",
       "anchors": [
         {
-          "line": 641,
+          "line": 644,
           "text": "let (capacity, port) = viewport::grid("
         }
       ]
@@ -9889,10 +9889,10 @@
     },
     "hexface-thunar/ui/preferences.rs": {
       "path": "hexface-thunar/ui/preferences.rs",
-      "sha256": "257d1fdad8837d4ab9c5d8a441914551649a67f5d1478eacd503b6a7c4cdfffe",
+      "sha256": "0b4f1589ddc9fd06f65a306218de546c070492dc4125b3a6df4f773d0b3ab3e7",
       "anchors": [
         {
-          "line": 224,
+          "line": 232,
           "text": "pub(super) fn traverse(&mut self, key: &str, shift: bool) -> bool {"
         }
       ]
@@ -10278,7 +10278,7 @@
     },
     "hexface-thunar/ui/viewport.rs": {
       "path": "hexface-thunar/ui/viewport.rs",
-      "sha256": "8350dc720653716c608b55245928103550b5d96925c3f00822ff27c9d1ac1a07",
+      "sha256": "fd36b3cca2da269af13f311ce7d43974b0bdf502a4c8665b9bac76247bbba4d7",
       "anchors": [
         {
           "line": 46,
@@ -10308,10 +10308,10 @@
     },
     "hexface-thunar/ui/transfers.rs": {
       "path": "hexface-thunar/ui/transfers.rs",
-      "sha256": "63dbdb6cf5bb2db934fcc07174e195ee14e5b714254387be2569ab5bd5a5a3b0",
+      "sha256": "d7d782e77de65cb412bb59ae99729776f87da08862723a1318a51f761f1040a9",
       "anchors": [
         {
-          "line": 255,
+          "line": 257,
           "text": "pub(in super::super) fn progress_child(&mut self, closing: bool) -> Option<Self> {"
         }
       ]
@@ -18802,7 +18802,7 @@
           "anchor": 0
         },
         {
-          "file": "reports/hexface-session-milestones.json",
+          "file": "milestones/hexface-session-milestones.json",
           "anchor": 0
         },
         {
@@ -18898,7 +18898,7 @@
           "PATH=/usr/bin:/bin python3 tools/build_hexface.py --check",
           "PATH=/usr/bin:/bin python3 tools/build_hexface.py",
           "cd apps/hexface && cargo fmt --all -- --check",
-          "python3 tools/xfce_behavior_matrix.py --data reports/hexface-session-milestones.json --output reports/hexface-session-milestones.html --check",
+          "python3 tools/xfce_behavior_matrix.py --data milestones/hexface-session-milestones.json --output milestones/hexface-session-milestones.html --check",
           "python3 tools/xfce_behavior_matrix.py --check"
         ],
         "result": "All 46 linked contracts implemented; 354 unique scoped acceptance/regression checks passed. Testing excluded from implementation credit."
@@ -18947,7 +18947,7 @@
           "anchor": 0
         },
         {
-          "file": "reports/hex-desktop-milestones.json",
+          "file": "milestones/hex-desktop-milestones.json",
           "anchor": 0
         },
         {
@@ -19018,7 +19018,7 @@
           "anchor": 0
         },
         {
-          "file": "reports/hex-appfinder-milestones.json",
+          "file": "milestones/hex-appfinder-milestones.json",
           "anchor": 0
         },
         {
@@ -19214,7 +19214,7 @@
           "anchor": 0
         },
         {
-          "file": "reports/hexface-notifications-milestones.json",
+          "file": "milestones/hexface-notifications-milestones.json",
           "anchor": 0
         },
         {
@@ -20460,48 +20460,52 @@
   "sdk_baseline": "reports/hexface-sdk-baseline.json",
   "related_reports": [
     {
-      "path": "reports/hexface-migration-milestones.html",
+      "path": "milestones/hexface-migration-milestones.html",
       "label": "System HexTk migration ↗"
     },
     {
-      "path": "reports/hexface-session-milestones.html",
+      "path": "milestones/hexface-session-milestones.html",
       "label": "hexface-session",
       "component_id": "U01"
     },
     {
-      "path": "reports/hex-desktop-milestones.html",
+      "path": "milestones/hex-desktop-milestones.html",
       "label": "hex-desktop",
       "component_id": "U02"
     },
     {
-      "path": "reports/hex-appfinder-milestones.html",
+      "path": "milestones/hex-appfinder-milestones.html",
       "label": "hex-appfinder",
       "component_id": "U03"
     },
     {
-      "path": "reports/hexface-notifications-milestones.html",
+      "path": "milestones/hexface-notifications-milestones.html",
       "label": "hexface-notifications",
       "component_id": "U04"
     },
     {
-      "path": "reports/hexface-core-milestones.html",
+      "path": "milestones/hexface-core-milestones.html",
       "label": "hexface-core",
       "component_id": "U05"
     },
     {
-      "path": "reports/hex-power_management-milestones.html",
+      "path": "milestones/hex-power_management-milestones.html",
       "label": "hex-power_management",
       "component_id": "U06"
     },
     {
-      "path": "reports/hexface-thunar-milestones.html",
+      "path": "milestones/hexface-thunar-milestones.html",
       "label": "hexface-thunar",
       "component_id": "U07"
     },
     {
-      "path": "reports/hexface-platform-milestones.html",
+      "path": "milestones/hexface-platform-milestones.html",
       "label": "hexface-platform",
       "component_id": "U08"
+    },
+    {
+      "path": "milestones/hexface-thunar-native-widgets-milestones.html",
+      "label": "Thunar native widgets ↗"
     }
   ],
   "presentation": {

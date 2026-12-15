@@ -258,6 +258,7 @@ pub(super) fn grid(
                     ),
                 };
                 let mut b = button(&key, &label, cmd.clone(), selected);
+                b.kind = native::Kind::Details(side);
                 if f == Some(Field::Name) && width >= 80 {
                     b.inline_icon = Some(icon);
                 }
@@ -273,6 +274,11 @@ pub(super) fn grid(
             };
             let name = display(&e.name);
             let mut b = button(&id, &name, cmd, selected);
+            b.kind = if compact {
+                native::Kind::Compact(side)
+            } else {
+                native::Kind::Icons(side)
+            };
             b.cursor = active && p.selection.focus.as_ref() == Some(&e.name);
             if compact {
                 b.inline_icon = Some(icon)
@@ -283,21 +289,8 @@ pub(super) fn grid(
                     b.icon = Some(e.directory)
                 }
             }
-            // Both native hosts paint one caption per control. Keep the
-            // second line clickable with the same row identity.
-            if let Some((first, second)) = b.label.split_once('\n')
-                && cell_h >= 76
-            {
-                let mut more = button(&format!("{id}-caption"), second, b.cmd.clone(), selected);
-                more.tip = b.tip.clone();
-                more.cursor = b.cursor;
-                b.label = first.to_owned();
-                row(out, [left, cy, width, cell_h - 22], vec![b]);
-                row(out, [left, cy + cell_h - 22, width, 22], vec![more]);
-            } else {
-                b.label = b.label.replace('\n', "");
-                row(out, [left, cy, width, cell_h], vec![b])
-            }
+            // IconView owns wrapping and the whole item has one identity.
+            row(out, [left, cy, width, cell_h], vec![b]);
         }
     }
     if compact {

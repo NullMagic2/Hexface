@@ -128,7 +128,7 @@ The GSettings integration test builds the original Xfconf 4.20.0 module in a tem
 
 The private client test needs dbus-run-session, Python 3 and libxfconf. It checks controls, typed reads and a daemon restart with an edit pending. The interoperability check needs Python with PyGObject, dbus-daemon, xfconf-query and xfconfd. Set `XFCONFD` if the reference daemon is installed outside the default Debian amd64 path. The check launches separate private buses and temporary profiles. The suites compare the interface and errors, race providers, observe two subscribers, reopen XML with xfconfd and exercise retry and shutdown. Rust tests advance the idle clock and inject write and rename failures.
 
-See the [Core milestones](../reports/hexface-core-milestones.html) for implementation coverage and verification scope.
+See the [Core milestones](../milestones/hexface-core-milestones.html) for implementation coverage and verification scope.
 
 ## Desktop services
 

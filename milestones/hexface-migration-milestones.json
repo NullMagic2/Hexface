@@ -946,7 +946,7 @@
     },
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "41187f382a23098dab48e604f9f98ca9035bd6100ff97c216ef5827dc609f916",
+      "sha256": "e527f395fa707169a4b3e8bebb8e313b956d5d1f350666253fa4dca63d74a7d5",
       "anchors": [
         {
           "text": "hexface_display::placement::complete_rows(",
@@ -1088,11 +1088,11 @@
     },
     "hexface-thunar/ui/x11.rs": {
       "path": "hexface-thunar/ui/x11.rs",
-      "sha256": "8e96d62b6b9e396bc1e00c79bbc8cbd1029db5ee4d1b0435aa5d97e1a10c47d0",
+      "sha256": "d734d6e1caa799e23d97af14ffa9a37efa018538a2625ab32b0b1626f2800d7a",
       "anchors": [
         {
           "text": "fn open(app:",
-          "line": 438
+          "line": 325
         }
       ]
     },
@@ -2659,12 +2659,16 @@
       "label": "XFCE behavior matrix ↗"
     },
     {
-      "path": "reports/hexface-core-milestones.html",
+      "path": "milestones/hexface-core-milestones.html",
       "label": "Core ↗"
     },
     {
-      "path": "reports/hexface-platform-milestones.html",
+      "path": "milestones/hexface-platform-milestones.html",
       "label": "Platforms ↗"
+    },
+    {
+      "path": "milestones/hexface-thunar-native-widgets-milestones.html",
+      "label": "Thunar native widgets ↗"
     }
   ],
   "guidance": {
@@ -2775,6 +2779,6 @@
       "version": "0.6.0-1",
       "cargo_lock_sha256": "deead097882b170f9838432943cdb53b4d9865105784cda09d1273902fa541a2"
     },
-    "bundle_receipt_sha256": "d0b5264e5a3cf71f10b67558e9aecb5022e6ca8ad7f2dc3b6774d498053b0811"
+    "bundle_receipt_sha256": "f47866d9d4c92e6f11610b12b155922f1e0ba937e7a01774f50d01c246b6c15b"
   }
 }

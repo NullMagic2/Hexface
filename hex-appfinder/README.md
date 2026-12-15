@@ -133,7 +133,7 @@ From the Hexface repository root, restore the reference files and verify the rep
 
 ```sh
 python3 tools/fetch_references.py
-python3 tools/xfce_behavior_matrix.py --data reports/hex-appfinder-milestones.json --output reports/hex-appfinder-milestones.html --check
+python3 tools/xfce_behavior_matrix.py --data milestones/hex-appfinder-milestones.json --output milestones/hex-appfinder-milestones.html --check
 ```
 
-Edit the [milestone data](../reports/hex-appfinder-milestones.json) and use `--render` to regenerate the HTML. Keep the overview's evidence hashes and anchors current when changing the milestone data. Testing and source discovery earn no implementation credit.
+Edit the [milestone data](../milestones/hex-appfinder-milestones.json) and use `--render` to regenerate the HTML. Keep the overview's evidence hashes and anchors current when changing the milestone data. Testing and source discovery earn no implementation credit.

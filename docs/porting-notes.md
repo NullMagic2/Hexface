@@ -1668,7 +1668,7 @@ It checks initial locked admission, denial/malformed/changed settings, owner exc
 replacement preservation, bus loss, stale/non-Unicode inherited authority, all frozen method
 signatures, no-reply/oversized/unsupported calls, ordered events with concurrent readers,
 and the real CLI's separate config/status/duration behavior. The detailed source-backed
-milestones are in `reports/hexface-session-milestones.html`; testing adds no implementation
+milestones are in `milestones/hexface-session-milestones.html`; testing adds no implementation
 credit.
 
 ## Live session policy, environment and lifetime (SM04–SM06)

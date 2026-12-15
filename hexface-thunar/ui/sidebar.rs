@@ -315,6 +315,8 @@ impl View {
                 (lines[i].main.clone(), std::mem::take(&mut lines[i].buttons))
             };
             let width = (buttons.len() as u32 * 29).min(w / 2);
+            let mut main = main;
+            main.kind = native::Kind::Places;
             row(out, [0, y, w - width, 32], vec![main]);
             if width > 0 {
                 row(out, [w - width, y, width, 32], buttons)

@@ -95,7 +95,7 @@ impl Previews {
             let edge = (control.bounds[3].saturating_sub(44))
                 .clamp(18, 84)
                 .min(control.bounds[2].saturating_sub(4));
-            let Some(key) = Key::for_row(&pane.path, item, (edge * scale + 60) / 120) else {
+            let Some(key) = Key::for_row(&pane.path, item, edge) else {
                 continue;
             };
             if let Some(Some(pixels)) = self.cache.get(&key) {

@@ -3144,7 +3144,7 @@
     },
     "hexface-core/README.md": {
       "path": "hexface-core/README.md",
-      "sha256": "3a4d71b57cf30a330359d3180bbf182149f9055d5a68cff259513c076914d21f",
+      "sha256": "c8cb0260eadefded37878a7285b637b60db74eb235c8e3791c32d08ace915541",
       "anchors": [
         {
           "line": 141,
@@ -7452,7 +7452,7 @@
       "label": "Source inventory ↗"
     },
     {
-      "path": "reports/hexface-migration-milestones.html",
+      "path": "milestones/hexface-migration-milestones.html",
       "label": "System HexTk migration ↗"
     }
   ],

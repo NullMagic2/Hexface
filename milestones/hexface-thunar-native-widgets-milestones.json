@@ -1,0 +1,1021 @@
+{
+  "schema_version": 1,
+  "desktop_name": "hexface-thunar",
+  "baseline": [
+    {
+      "id": "thunar",
+      "version": "4.20.7",
+      "directory": "thunar-4.20.7",
+      "root": "hexface-thunar/upstream/thunar-4.20.7",
+      "archive": "reference/downloads/thunar-4.20.7.tar.bz2",
+      "archive_sha256": "e0dfbb732c3d7c9174d1c0216dd6177f1d4e9297e623dbced32efd3f3e8682e5",
+      "url": "https://archive.xfce.org/src/xfce/thunar/4.20/thunar-4.20.7.tar.bz2"
+    },
+    {
+      "id": "thunar-volman",
+      "version": "4.20.0",
+      "directory": "thunar-volman-4.20.0",
+      "root": "hexface-thunar/upstream/thunar-volman-4.20.0",
+      "archive": "reference/downloads/thunar-volman-4.20.0.tar.bz2",
+      "archive_sha256": "b0dad852959b515b8fbfd1ed552e362340347d26d5246e7f1b973027131eb1da",
+      "url": "https://archive.xfce.org/src/xfce/thunar-volman/4.20/thunar-volman-4.20.0.tar.bz2"
+    }
+  ],
+  "implementation_scoring": {
+    "status_percent": {
+      "existing": 100,
+      "partial": 50,
+      "gap": 0,
+      "retained": 0,
+      "source-needed": 0
+    },
+    "weighting": "equal-per-contract",
+    "testing_counts": false,
+    "basis": "Full implementation earns 100%, partial implementation 50% and gaps 0%. Inventory, reuse and tests earn no credit.",
+    "denominator": "Every listed widget contract counts once.",
+    "scope": "This report tracks the native user interface separately from the U07 file operation contracts."
+  },
+  "review_date": "2026-12-15",
+  "hextk_version": "0.6.0-4",
+  "hextk_git_head": "System package",
+  "scope": "Native HexTk controls in the Hexface Thunar file manager on X11 and Wayland.",
+  "evidence": {
+    "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-application.c": {
+      "path": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-application.c",
+      "sha256": "04b3d9bea2e4fb98a991ec7b3f59288a4e2b2e70986922b7e89b7b9932e80350",
+      "anchors": [
+        {
+          "line": 211,
+          "text": "thunar_application_process_files (ThunarApplication *application);"
+        },
+        {
+          "line": 2755,
+          "text": "thunar_application_empty_trash (ThunarApplication *application,"
+        },
+        {
+          "line": 1771,
+          "text": "thunar_application_process_files (ThunarApplication *application)"
+        }
+      ],
+      "package": "thunar",
+      "relative_path": "thunar/thunar-application.c",
+      "url": "https://archive.xfce.org/src/xfce/thunar/4.20/thunar-4.20.7.tar.bz2"
+    },
+    "hexface-thunar/ui/x11.rs": {
+      "path": "hexface-thunar/ui/x11.rs",
+      "sha256": "d734d6e1caa799e23d97af14ffa9a37efa018538a2625ab32b0b1626f2800d7a",
+      "anchors": [
+        {
+          "line": 230,
+          "text": "fn sync("
+        }
+      ]
+    },
+    "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-standard-view.c": {
+      "path": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-standard-view.c",
+      "sha256": "7cef3986915a4a40364a0326e901ce3fb4ff714d5a5a959cc4d3df702e45c140",
+      "anchors": [
+        {
+          "line": 185,
+          "text": "thunar_standard_view_reload (ThunarView *view,"
+        },
+        {
+          "line": 224,
+          "text": "thunar_standard_view_select_by_pattern (ThunarView *view);"
+        },
+        {
+          "line": 135,
+          "text": "thunar_standard_view_scale_changed (GObject    *object,"
+        },
+        {
+          "line": 1602,
+          "text": "thunar_standard_view_scroll_position_save (ThunarStandardView *standard_view)"
+        },
+        {
+          "line": 4348,
+          "text": "thunar_standard_view_selection_changed (ThunarStandardView *standard_view)"
+        },
+        {
+          "line": 313,
+          "text": "thunar_standard_view_search_done (ThunarStandardViewModel *model,"
+        },
+        {
+          "line": 3906,
+          "text": "thunar_standard_view_search_done (ThunarStandardViewModel *model,"
+        },
+        {
+          "line": 321,
+          "text": "thunar_standard_view_drag_scroll_timer (gpointer user_data);"
+        },
+        {
+          "line": 3993,
+          "text": "thunar_standard_view_drag_scroll_timer (gpointer user_data)"
+        },
+        {
+          "line": 1378,
+          "text": "thunar_standard_view_scale_changed (GObject    *object,"
+        }
+      ],
+      "package": "thunar",
+      "relative_path": "thunar/thunar-standard-view.c",
+      "url": "https://archive.xfce.org/src/xfce/thunar/4.20/thunar-4.20.7.tar.bz2"
+    },
+    "hexface-thunar/ui/native.rs": {
+      "path": "hexface-thunar/ui/native.rs",
+      "sha256": "58cff12cc1187dbe7ca0516a17eae53ddf36d9d1db3597fcc6d975703a9aca5d",
+      "anchors": [
+        {
+          "line": 528,
+          "text": "fn raster("
+        },
+        {
+          "line": 327,
+          "text": "fn menu("
+        },
+        {
+          "line": 362,
+          "text": "fn tools("
+        },
+        {
+          "line": 428,
+          "text": "Kind::Editor =>"
+        },
+        {
+          "line": 293,
+          "text": "fn tabs("
+        },
+        {
+          "line": 274,
+          "text": "fn places("
+        },
+        {
+          "line": 151,
+          "text": "fn details("
+        },
+        {
+          "line": 236,
+          "text": "fn icons("
+        },
+        {
+          "line": 412,
+          "text": "Kind::Scroll(horizontal, r) =>"
+        },
+        {
+          "line": 407,
+          "text": "Kind::Status =>"
+        },
+        {
+          "line": 442,
+          "text": "Kind::Toggle =>"
+        },
+        {
+          "line": 113,
+          "text": "fn image("
+        },
+        {
+          "line": 383,
+          "text": "fn build("
+        },
+        {
+          "line": 572,
+          "text": "fn native_folder_views("
+        },
+        {
+          "line": 209,
+          "text": "fn list_columns("
+        },
+        {
+          "line": 399,
+          "text": "Kind::Progress =>"
+        }
+      ]
+    },
+    "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-window.c": {
+      "path": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-window.c",
+      "sha256": "bfd605bf8d8a2dd992b609e7357986d59ada8d798b78ace79e7f2ef93ac77000",
+      "anchors": [
+        {
+          "line": 224,
+          "text": "thunar_window_action_open_new_tab (ThunarWindow *window,"
+        },
+        {
+          "line": 254,
+          "text": "thunar_window_action_toggle_split_view (ThunarWindow *window);"
+        },
+        {
+          "line": 245,
+          "text": "thunar_window_action_redo (ThunarWindow *window,"
+        },
+        {
+          "line": 372,
+          "text": "thunar_window_create_menu (ThunarWindow      *window,"
+        },
+        {
+          "line": 1456,
+          "text": "thunar_window_create_menu (ThunarWindow      *window,"
+        },
+        {
+          "line": 469,
+          "text": "thunar_window_location_toolbar_create (ThunarWindow *window);"
+        },
+        {
+          "line": 6711,
+          "text": "thunar_window_location_toolbar_create (ThunarWindow *window)"
+        },
+        {
+          "line": 183,
+          "text": "thunar_window_notebook_popup_menu (GtkWidget    *notebook,"
+        },
+        {
+          "line": 2758,
+          "text": "thunar_window_notebook_popup_menu (GtkWidget    *notebook,"
+        },
+        {
+          "line": 206,
+          "text": "thunar_window_paned_notebooks_indicate_focus (ThunarWindow *window,"
+        },
+        {
+          "line": 3080,
+          "text": "thunar_window_paned_notebooks_indicate_focus (ThunarWindow *window,"
+        },
+        {
+          "line": 511,
+          "text": "thunar_window_image_preview_mode_changed (ThunarWindow *window);"
+        },
+        {
+          "line": 4162,
+          "text": "thunar_window_image_preview_mode_changed (ThunarWindow *window)"
+        },
+        {
+          "line": 315,
+          "text": "thunar_window_action_open_location (ThunarWindow *window);"
+        },
+        {
+          "line": 4997,
+          "text": "thunar_window_action_open_location (ThunarWindow *window)"
+        },
+        {
+          "line": 161,
+          "text": "thunar_window_configure_event (GtkWidget         *widget,"
+        },
+        {
+          "line": 2337,
+          "text": "thunar_window_configure_event (GtkWidget         *widget,"
+        }
+      ],
+      "package": "thunar",
+      "relative_path": "thunar/thunar-window.c",
+      "url": "https://archive.xfce.org/src/xfce/thunar/4.20/thunar-4.20.7.tar.bz2"
+    },
+    "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-path-entry.c": {
+      "path": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-path-entry.c",
+      "sha256": "46c4672ee9c6976d1519c56e7c8c79b76db4781563ba4064c5dfb6dbce4b54cd",
+      "anchors": [
+        {
+          "line": 129,
+          "text": "thunar_path_entry_match_selected (GtkEntryCompletion *completion,"
+        },
+        {
+          "line": 1091,
+          "text": "thunar_path_entry_match_selected (GtkEntryCompletion *completion,"
+        }
+      ],
+      "package": "thunar",
+      "relative_path": "thunar/thunar-path-entry.c",
+      "url": "https://archive.xfce.org/src/xfce/thunar/4.20/thunar-4.20.7.tar.bz2"
+    },
+    "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-shortcuts-model.c": {
+      "path": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-shortcuts-model.c",
+      "sha256": "e433096c85597fc93835434dc50e3a50e520a161411ef7b47c2b326f226fa489",
+      "anchors": [
+        {
+          "line": 174,
+          "text": "thunar_shortcuts_model_device_changed (ThunarDeviceMonitor  *device_monitor,"
+        },
+        {
+          "line": 1676,
+          "text": "thunar_shortcuts_model_device_changed (ThunarDeviceMonitor  *device_monitor,"
+        }
+      ],
+      "package": "thunar",
+      "relative_path": "thunar/thunar-shortcuts-model.c",
+      "url": "https://archive.xfce.org/src/xfce/thunar/4.20/thunar-4.20.7.tar.bz2"
+    },
+    "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-details-view.c": {
+      "path": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-details-view.c",
+      "sha256": "5c6a64563036c9f33e749dfa9c5c2e07ba9460e8e5533caed813a39dded0fbcd",
+      "anchors": [
+        {
+          "line": 286,
+          "text": "thunar_details_view_init (ThunarDetailsView *details_view)"
+        },
+        {
+          "line": 102,
+          "text": "thunar_details_view_column_header_clicked (ThunarDetailsView *details_view,"
+        },
+        {
+          "line": 778,
+          "text": "thunar_details_view_column_header_clicked (ThunarDetailsView *details_view,"
+        },
+        {
+          "line": 113,
+          "text": "thunar_details_view_row_activated (GtkTreeView       *tree_view,"
+        },
+        {
+          "line": 1231,
+          "text": "thunar_details_view_row_activated (GtkTreeView       *tree_view,"
+        }
+      ],
+      "package": "thunar",
+      "relative_path": "thunar/thunar-details-view.c",
+      "url": "https://archive.xfce.org/src/xfce/thunar/4.20/thunar-4.20.7.tar.bz2"
+    },
+    "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-icon-view.c": {
+      "path": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-icon-view.c",
+      "sha256": "80dff8344c3ee8c34118de83573f7dbd27c139de491322e7bbe30ac896baadcd",
+      "anchors": [
+        {
+          "line": 106,
+          "text": "thunar_icon_view_init (ThunarIconView *icon_view)"
+        },
+        {
+          "line": 51,
+          "text": "thunar_icon_view_zoom_level_changed (ThunarStandardView *standard_view);"
+        },
+        {
+          "line": 231,
+          "text": "thunar_icon_view_zoom_level_changed (ThunarStandardView *standard_view)"
+        }
+      ],
+      "package": "thunar",
+      "relative_path": "thunar/thunar-icon-view.c",
+      "url": "https://archive.xfce.org/src/xfce/thunar/4.20/thunar-4.20.7.tar.bz2"
+    },
+    "hexface-thunar/ui/viewport.rs": {
+      "path": "hexface-thunar/ui/viewport.rs",
+      "sha256": "fd36b3cca2da269af13f311ce7d43974b0bdf502a4c8665b9bac76247bbba4d7",
+      "anchors": [
+        {
+          "line": 278,
+          "text": "native::Kind::Compact("
+        }
+      ]
+    },
+    "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-statusbar.c": {
+      "path": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-statusbar.c",
+      "sha256": "30093bbacc3f0c283f1a581b400d1bfba9015d2e186bdbff644cfb0ee52bf2c9",
+      "anchors": [
+        {
+          "line": 58,
+          "text": "thunar_statusbar_context_menu (ThunarStatusbar *statusbar);"
+        },
+        {
+          "line": 254,
+          "text": "thunar_statusbar_context_menu (ThunarStatusbar *statusbar)"
+        }
+      ],
+      "package": "thunar",
+      "relative_path": "thunar/thunar-statusbar.c",
+      "url": "https://archive.xfce.org/src/xfce/thunar/4.20/thunar-4.20.7.tar.bz2"
+    },
+    "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-preferences-dialog.c": {
+      "path": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-preferences-dialog.c",
+      "sha256": "c1794f6419aafe34e9baec7cd4bcc6a1bcfc3a24d06f72a14fbbf5ad818ee855",
+      "anchors": [
+        {
+          "line": 244,
+          "text": "thunar_preferences_dialog_init (ThunarPreferencesDialog *dialog)"
+        }
+      ],
+      "package": "thunar",
+      "relative_path": "thunar/thunar-preferences-dialog.c",
+      "url": "https://archive.xfce.org/src/xfce/thunar/4.20/thunar-4.20.7.tar.bz2"
+    },
+    "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-dialogs.c": {
+      "path": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-dialogs.c",
+      "sha256": "a7c174a6b7b6800b702f59331ce614995049c6993247672041c0c295ab290d46",
+      "anchors": [
+        {
+          "line": 221,
+          "text": "thunar_dialogs_show_rename_file (gpointer               parent,"
+        },
+        {
+          "line": 763,
+          "text": "thunar_dialogs_show_job_ask_replace (GtkWindow  *parent,"
+        }
+      ],
+      "package": "thunar",
+      "relative_path": "thunar/thunar-dialogs.c",
+      "url": "https://archive.xfce.org/src/xfce/thunar/4.20/thunar-4.20.7.tar.bz2"
+    }
+  },
+  "behaviors": [
+    {
+      "id": "NW01",
+      "area": "M01 · Native window hosts",
+      "behavior": "X11 widget hierarchy",
+      "comment": "Use a native Fixed layout, an Overlay viewport and a window-level controller for drag capture.",
+      "contract_kind": "hextk-extension",
+      "priority": "P0",
+      "trigger": "Launch or restore the file manager",
+      "expected": "Clicking a row acts on that file, even after scrolling.",
+      "edge_cases": "A folder refresh during a drag must preserve the gesture.",
+      "rust_plan": "Use a native Fixed layout, an Overlay viewport and a window-level controller for drag capture.",
+      "acceptance": "Open Documents, shrink the window and activate a file.",
+      "status": "existing",
+      "source_refs": [
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-application.c",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/ui/x11.rs",
+          "anchor": 0
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [],
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "python3 -B hexface-thunar/test_browser.py target/bundle/current"
+        ]
+      }
+    },
+    {
+      "id": "NW02",
+      "area": "M01 · Native window hosts",
+      "behavior": "Wayland widget frames",
+      "comment": "Render HexTk controls at the requested density and apply the output transform when presenting the buffer.",
+      "contract_kind": "hextk-extension",
+      "priority": "P0",
+      "trigger": "Launch or restore the file manager",
+      "expected": "File names, menus and controls remain aligned with the pointer as density changes.",
+      "edge_cases": "Fractional scaling and output rotation must each be applied once.",
+      "rust_plan": "Render HexTk controls at the requested density and apply the output transform when presenting the buffer.",
+      "acceptance": "Compare glyphs and pointer hits at 100%, 125% and 200%.",
+      "status": "existing",
+      "source_refs": [
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-standard-view.c",
+          "anchor": 9
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/ui/native.rs",
+          "anchor": 0
+        }
+      ],
+      "test_refs": [
+        {
+          "file": "hexface-thunar/ui/native.rs",
+          "anchor": 13
+        }
+      ],
+      "depends_on": [],
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked -p hexface --lib native::tests::native_folder_views",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- /usr/bin/python3 -B hexface-thunar/test_browser.py target/bundle/current --wayland"
+        ]
+      }
+    },
+    {
+      "id": "NW03",
+      "area": "M02 · Navigation",
+      "behavior": "Application menus",
+      "comment": "Render the menu bar and popup rows with native menu items. Keep command routing and mnemonics in Thunar.",
+      "contract_kind": "hextk-extension",
+      "priority": "P0",
+      "trigger": "Open the main window",
+      "expected": "Menu entries appear above the sidebar and select the command under the pointer.",
+      "edge_cases": "Dismissal leaves the underlying folder unchanged.",
+      "rust_plan": "Render the menu bar and popup rows with native menu items. Keep command routing and mnemonics in Thunar.",
+      "acceptance": "Open File, move through the menu and close with Escape.",
+      "status": "existing",
+      "source_refs": [
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-window.c",
+          "anchor": 4
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/ui/native.rs",
+          "anchor": 1
+        }
+      ],
+      "test_refs": [
+        {
+          "file": "hexface-thunar/ui/native.rs",
+          "anchor": 13
+        }
+      ],
+      "depends_on": [],
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked -p hexface --lib native::tests::native_folder_views",
+          "python3 -B hexface-thunar/test_browser.py target/bundle/current --chrome"
+        ]
+      }
+    },
+    {
+      "id": "NW04",
+      "area": "M02 · Navigation",
+      "behavior": "Navigation toolbar",
+      "comment": "Create ToolButtons with themed images, help text and disabled states.",
+      "contract_kind": "hextk-extension",
+      "priority": "P0",
+      "trigger": "Open the main window",
+      "expected": "Navigation respects history and exposes the available actions.",
+      "edge_cases": "Disabled tools cannot launch commands. Hidden tools remain configurable.",
+      "rust_plan": "Create ToolButtons with themed images, help text and disabled states.",
+      "acceptance": "Use Back, Forward, Up and Reload, then hide a tool.",
+      "status": "existing",
+      "source_refs": [
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-window.c",
+          "anchor": 6
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/ui/native.rs",
+          "anchor": 2
+        }
+      ],
+      "test_refs": [
+        {
+          "file": "hexface-thunar/ui/native.rs",
+          "anchor": 13
+        }
+      ],
+      "depends_on": [],
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked -p hexface --lib native::tests::native_folder_views",
+          "python3 -B hexface-thunar/test_browser.py target/bundle/current --chrome"
+        ]
+      }
+    },
+    {
+      "id": "NW05",
+      "area": "M02 · Navigation",
+      "behavior": "Editable paths and search",
+      "comment": "Use Entry for text, selection and cursor display. Keep path and search completion in the browser.",
+      "contract_kind": "hextk-extension",
+      "priority": "P0",
+      "trigger": "Navigate between folders",
+      "expected": "The entry shows the active path, search or filename and the selected text.",
+      "edge_cases": "Cancelling a Unicode edit leaves the original file intact.",
+      "rust_plan": "Use Entry for text, selection and cursor display. Keep path and search completion in the browser.",
+      "acceptance": "Edit a Unicode filename, select text and cancel the edit.",
+      "status": "existing",
+      "source_refs": [
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-path-entry.c",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/ui/native.rs",
+          "anchor": 3
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [],
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "python3 -B hexface-thunar/test_browser.py target/bundle/current --chrome"
+        ]
+      }
+    },
+    {
+      "id": "NW06",
+      "area": "M02 · Navigation",
+      "behavior": "Notebook tabs",
+      "comment": "Use a Notebook for each visible tab strip, with close controls and active page selection.",
+      "contract_kind": "hextk-extension",
+      "priority": "P0",
+      "trigger": "Navigate between folders",
+      "expected": "The active folder has a visible caption and a working close button.",
+      "edge_cases": "The two panes retain independent active tabs.",
+      "rust_plan": "Use a Notebook for each visible tab strip, with close controls and active page selection.",
+      "acceptance": "Open a tab, switch panes, reorder and close a tab.",
+      "status": "existing",
+      "source_refs": [
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-window.c",
+          "anchor": 8
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/ui/native.rs",
+          "anchor": 4
+        }
+      ],
+      "test_refs": [
+        {
+          "file": "hexface-thunar/ui/native.rs",
+          "anchor": 13
+        }
+      ],
+      "depends_on": [],
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked -p hexface --lib native::tests::native_folder_views",
+          "python3 -B hexface-thunar/test_browser.py target/bundle/current --chrome"
+        ]
+      }
+    },
+    {
+      "id": "NW07",
+      "area": "M02 · Navigation",
+      "behavior": "Places and devices",
+      "comment": "Use ListBox rows with labels and images for shortcuts, folders and drives.",
+      "contract_kind": "hextk-extension",
+      "priority": "P0",
+      "trigger": "Use the sidebar",
+      "expected": "Choosing a place or a mounted volume opens the selected destination.",
+      "edge_cases": "A disconnected volume must not redirect a click to a different row.",
+      "rust_plan": "Use ListBox rows with labels and images for shortcuts, folders and drives.",
+      "acceptance": "Select a device and navigate between Places and Trash.",
+      "status": "existing",
+      "source_refs": [
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-shortcuts-model.c",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/ui/native.rs",
+          "anchor": 5
+        }
+      ],
+      "test_refs": [
+        {
+          "file": "hexface-thunar/ui/native.rs",
+          "anchor": 13
+        }
+      ],
+      "depends_on": [],
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked -p hexface --lib native::tests::native_folder_views",
+          "python3 -B hexface-thunar/test_browser.py target/bundle/current --sidebar"
+        ]
+      }
+    },
+    {
+      "id": "NW08",
+      "area": "M03 · File models",
+      "behavior": "Details and Trash",
+      "comment": "Use TreeView on X11 and native ListBox columns on Wayland, where TreeView requires unavailable child windows.",
+      "contract_kind": "hextk-extension",
+      "priority": "P0",
+      "trigger": "Browse a folder",
+      "expected": "File metadata lines up with its headers, and each Trash entry keeps its restore action.",
+      "edge_cases": "An empty folder has no selectable file rows.",
+      "rust_plan": "Use TreeView on X11 and native ListBox columns on Wayland, where TreeView requires unavailable child windows.",
+      "acceptance": "Select files, resize a column and check Trash metadata.",
+      "status": "existing",
+      "source_refs": [
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-details-view.c",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/ui/native.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hexface-thunar/ui/native.rs",
+          "anchor": 14
+        }
+      ],
+      "test_refs": [
+        {
+          "file": "hexface-thunar/ui/native.rs",
+          "anchor": 13
+        }
+      ],
+      "depends_on": [],
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked -p hexface --lib native::tests::native_folder_views",
+          "python3 -B hexface-thunar/test_browser.py target/bundle/current --sidebar",
+          "python3 -B hexface-thunar/test_browser.py target/bundle/current --views"
+        ]
+      }
+    },
+    {
+      "id": "NW09",
+      "area": "M03 · File models",
+      "behavior": "Icon view",
+      "comment": "Provide pixbuf and text columns to IconView. Keep wrapped names attached to their file.",
+      "contract_kind": "hextk-extension",
+      "priority": "P0",
+      "trigger": "Browse a folder",
+      "expected": "Each file has one selectable icon and caption.",
+      "edge_cases": "A wrapped name or a leading check mark remains part of the filename.",
+      "rust_plan": "Provide pixbuf and text columns to IconView. Keep wrapped names attached to their file.",
+      "acceptance": "Switch to Icons and select a file using its caption.",
+      "status": "existing",
+      "source_refs": [
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-icon-view.c",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/ui/native.rs",
+          "anchor": 7
+        }
+      ],
+      "test_refs": [
+        {
+          "file": "hexface-thunar/ui/native.rs",
+          "anchor": 13
+        }
+      ],
+      "depends_on": [],
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked -p hexface --lib native::tests::native_folder_views",
+          "python3 -B hexface-thunar/test_browser.py target/bundle/current --views"
+        ]
+      }
+    },
+    {
+      "id": "NW10",
+      "area": "M03 · File models",
+      "behavior": "Compact lists",
+      "comment": "Bind visible columns to compact native file lists and retain column-first navigation.",
+      "contract_kind": "hextk-extension",
+      "priority": "P0",
+      "trigger": "Browse a folder",
+      "expected": "Compact columns fill from top to bottom before moving to the next column.",
+      "edge_cases": "The last column stays usable when only partially filled.",
+      "rust_plan": "Bind visible columns to compact native file lists and retain column-first navigation.",
+      "acceptance": "Scroll a large folder and compare focus with filename order.",
+      "status": "existing",
+      "source_refs": [
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-icon-view.c",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/ui/viewport.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hexface-thunar/ui/native.rs",
+          "anchor": 14
+        }
+      ],
+      "test_refs": [
+        {
+          "file": "hexface-thunar/ui/native.rs",
+          "anchor": 13
+        }
+      ],
+      "depends_on": [],
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked -p hexface --lib native::tests::native_folder_views",
+          "python3 -B hexface-thunar/test_browser.py target/bundle/current --views"
+        ]
+      }
+    },
+    {
+      "id": "NW11",
+      "area": "M03 · File models",
+      "behavior": "Scroll and resize",
+      "comment": "Use Scrollbar adjustments for visible rails and native separators for drag handles.",
+      "contract_kind": "hextk-extension",
+      "priority": "P0",
+      "trigger": "Browse a folder",
+      "expected": "Scrollbar position follows the visible range. Dragging a divider resizes the intended pane.",
+      "edge_cases": "A rail with no scroll range cannot move outside its bounds.",
+      "rust_plan": "Use Scrollbar adjustments for visible rails and native separators for drag handles.",
+      "acceptance": "Drag both axes and resize the split view.",
+      "status": "existing",
+      "source_refs": [
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-standard-view.c",
+          "anchor": 3
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/ui/native.rs",
+          "anchor": 8
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [],
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "python3 -B hexface-thunar/test_browser.py target/bundle/current --views"
+        ]
+      }
+    },
+    {
+      "id": "NW12",
+      "area": "M04 · Forms and feedback",
+      "behavior": "Folder status",
+      "comment": "Use a native Statusbar for the current location and selection summary.",
+      "contract_kind": "hextk-extension",
+      "priority": "P1",
+      "trigger": "Open the main window",
+      "expected": "Changing the selection updates its summary without displacing the view.",
+      "edge_cases": "Empty folders and unavailable free space have meaningful summaries.",
+      "rust_plan": "Use a native Statusbar for the current location and selection summary.",
+      "acceptance": "Change selection and inspect the folder summary.",
+      "status": "existing",
+      "source_refs": [
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-statusbar.c",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/ui/native.rs",
+          "anchor": 9
+        }
+      ],
+      "test_refs": [
+        {
+          "file": "hexface-thunar/ui/native.rs",
+          "anchor": 13
+        }
+      ],
+      "depends_on": [],
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --offline --locked -p hexface --lib native::tests::native_folder_views",
+          "python3 -B hexface-thunar/test_browser.py target/bundle/current --chrome"
+        ]
+      }
+    },
+    {
+      "id": "NW13",
+      "area": "M04 · Forms and feedback",
+      "behavior": "Preferences and toggles",
+      "comment": "Use CheckButton for boolean options. Retain existing preferences and command bindings.",
+      "contract_kind": "hextk-extension",
+      "priority": "P1",
+      "trigger": "Manage jobs or preferences",
+      "expected": "Changing an unlocked setting updates the corresponding control.",
+      "edge_cases": "Locked values and cancelled edits remain unchanged.",
+      "rust_plan": "Use CheckButton for boolean options. Retain existing preferences and command bindings.",
+      "acceptance": "Enable hidden files, then change and reopen preferences.",
+      "status": "existing",
+      "source_refs": [
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-preferences-dialog.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/ui/native.rs",
+          "anchor": 10
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [],
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "python3 -B hexface-thunar/test_browser.py target/bundle/current --preferences"
+        ]
+      }
+    },
+    {
+      "id": "NW14",
+      "area": "M04 · Forms and feedback",
+      "behavior": "Images and previews",
+      "comment": "Use native images for thumbnails and comparison previews. Keep labels and artwork in the same container.",
+      "contract_kind": "hextk-extension",
+      "priority": "P1",
+      "trigger": "Browse a folder",
+      "expected": "The preview follows the selected file and shows the current thumbnail.",
+      "edge_cases": "Late results for a previous folder must not replace newer images.",
+      "rust_plan": "Use native images for thumbnails and comparison previews. Keep labels and artwork in the same container.",
+      "acceptance": "Preview a supported file and switch back to a folder.",
+      "status": "existing",
+      "source_refs": [
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-window.c",
+          "anchor": 12
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/ui/native.rs",
+          "anchor": 11
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [],
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "python3 -B hexface-thunar/test_browser.py target/bundle/current --views"
+        ]
+      }
+    },
+    {
+      "id": "NW15",
+      "area": "M04 · Forms and feedback",
+      "behavior": "Prompts and operations",
+      "comment": "Use native entries, buttons and labels for prompts and a ProgressBar for active transfers.",
+      "contract_kind": "hextk-extension",
+      "priority": "P1",
+      "trigger": "Open a file action",
+      "expected": "Transfer progress and conflict decisions stay available when the source tab closes.",
+      "edge_cases": "An unknown total must not display a made-up percentage.",
+      "rust_plan": "Use native entries, buttons and labels for prompts and a ProgressBar for active transfers.",
+      "acceptance": "Rename a temporary file and cancel a second operation.",
+      "status": "existing",
+      "source_refs": [
+        {
+          "file": "hexface-thunar/upstream/thunar-4.20.7/thunar/thunar-dialogs.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hexface-thunar/ui/native.rs",
+          "anchor": 12
+        },
+        {
+          "file": "hexface-thunar/ui/native.rs",
+          "anchor": 15
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [],
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "python3 -B hexface-thunar/test_browser.py target/bundle/current --queue",
+          "python3 -B hexface-thunar/test_browser.py target/bundle/current --dialogs"
+        ]
+      }
+    }
+  ],
+  "related_reports": [
+    {
+      "path": "milestones/hexface-thunar-milestones.html",
+      "label": "Thunar behavior report ↗"
+    },
+    {
+      "path": "reports/xfce-rust-behavior-matrix.html",
+      "label": "XFCE overview ↗"
+    }
+  ],
+  "guidance": {
+    "Implementation scope": [
+      "Each row describes a visible control or interaction. Hexface owns file operations, selection and command policy. HexTk supplies the widgets.",
+      "Wayland presents the HexTk widget tree through the separate system Wayland package. X11 attaches native controls to the application window."
+    ],
+    "Verification": [
+      "Exercise both hosts with temporary folders. Verify mouse, keyboard, focus, selection, scaling and resize separately. Tests carry no implementation credit."
+    ]
+  },
+  "presentation": {
+    "title": "Thunar native widgets",
+    "browser_title": "Hexface Thunar · Native HexTk controls",
+    "subtitle": "Track the move to the prebuilt system HexTk library for the file browser, menus and dialogs.",
+    "summary_heading": "Implementation by milestone",
+    "section_label": "Milestone",
+    "search_placeholder": "Find a control or milestone",
+    "scoring_note": "Every row counts equally. Implementation excludes testing.",
+    "focus_cards": []
+  }
+}

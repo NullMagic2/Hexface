@@ -25,6 +25,7 @@ use files::Clipboard;
 use files::{Files, Form, Op};
 use hexface_thunar::exchange;
 mod interaction;
+mod native;
 mod previews;
 mod scene;
 mod viewport;
@@ -35,6 +36,7 @@ mod trash;
 mod wayland;
 mod x11;
 use scene::Control;
+pub(crate) use x11::browser_targets;
 /// A managed desktop installation may have only the session executable.
 /// Send shortcut requests through the same parser as the standalone command.
 /// Leave calls with display, scale or diagnostic options to the session host.

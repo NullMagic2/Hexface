@@ -38,8 +38,8 @@
   "total_regular_files": 940,
   "configuration": "System libhextk-dev with offline Cargo source replacement",
   "artifacts": [
-    "reports/hexface-thunar-milestones.html",
-    "reports/hexface-thunar-milestones.json"
+    "milestones/hexface-thunar-milestones.html",
+    "milestones/hexface-thunar-milestones.json"
   ],
   "implementation_credit_from_source_acquisition_or_testing": 0,
   "current_implementation": {

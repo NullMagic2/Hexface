@@ -8,4 +8,4 @@ The code in this folder is the `session_manager` module of the Hexface applicati
 
 Use `hextk-desktop-session --session-capabilities` for build/configuration support, or `--session-manager-capabilities` for a running manager's observations. Session settings are available through `hexface-session-settings` and the desktop settings dashboard.
 
-The [milestone report](../reports/hexface-session-milestones.html) records the implementation scope, source provenance, and separate acceptance gates. The [project introduction](../README.md) covers the SDK, building, and managed session selection.
+The [milestone report](../milestones/hexface-session-milestones.html) records the implementation scope, source provenance, and separate acceptance gates. The [project introduction](../README.md) covers the SDK, building, and managed session selection.

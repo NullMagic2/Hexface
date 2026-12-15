@@ -1,0 +1,657 @@
+//! Translate the visible slice of the file model to native HexTk widgets.
+//! Shared by the X11 window and Wayland's scaled, offscreen widget pass.
+use super::*;
+use crate::{BoxOrientation, ColumnType, ColumnValue, ListSelectionMode, TreePath};
+use std::{any::TypeId, sync::Arc};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Kind {
+    Command,
+    Menu,
+    Popup,
+    Tools,
+    Places,
+    Tabs(usize),
+    Details(usize),
+    Compact(usize),
+    Icons(usize),
+    Scroll(bool, Rail),
+    Editor,
+    Toggle,
+    Text,
+    Status,
+    Progress,
+    Grip,
+    Blank,
+    Preview,
+}
+
+impl Kind {
+    pub(super) fn for_action(cmd: &Cmd, name: &str) -> Self {
+        match cmd {
+            _ if name == "status" => Self::Status,
+            _ if name == "preview-pane" => Self::Preview,
+            _ if name.contains("trash-item-") => Self::Details(2),
+            Cmd::Menu(Menu::Main(_)) => Self::Menu,
+            Cmd::EditPoint => Self::Editor,
+            Cmd::Notebook(side, _, _) if !name.contains("tabs-") => Self::Tabs(*side),
+            Cmd::Scroll(_, horizontal, _, r) => Self::Scroll(*horizontal, *r),
+            Cmd::Divider | Cmd::PreviewResize | Cmd::SideResize | Cmd::Resize(..) => Self::Grip,
+            Cmd::Blank(_) => Self::Blank,
+            Cmd::Toggle | Cmd::Nav(Action::Hidden) | Cmd::Hover | Cmd::First | Cmd::Multi => {
+                Self::Toggle
+            }
+            Cmd::None => Self::Text,
+            _ => Self::Command,
+        }
+    }
+}
+#[derive(Clone)]
+pub(super) struct Part {
+    pub kind: Kind,
+    pub bounds: [u32; 4],
+    pub start: usize,
+    pub count: usize,
+}
+impl Part {
+    pub fn cells<'a>(&self, v: &'a View) -> &'a [Control] {
+        &v.controls[self.start..self.start + self.count]
+    }
+}
+pub(super) fn parts(v: &View) -> Vec<Part> {
+    let mut result: Vec<Part> = vec![];
+    for (i, c) in v.controls.iter().enumerate() {
+        let [x, y, w, h] = c.bounds;
+        let kind = if c.popup && c.name != "menu-border" {
+            Kind::Popup
+        } else if c.name == "menu-border" || c.name.starts_with("rubber-") {
+            Kind::Blank
+        } else if matches!(c.kind, Kind::Command)
+            && (c.label.starts_with("✓ ") || c.label.starts_with("□ "))
+        {
+            Kind::Toggle
+        } else {
+            c.kind
+        };
+        if let Some(prev) = result.last_mut()
+            && prev.kind == kind
+        {
+            let [a, b, u, z] = prev.bounds;
+            let contiguous = match kind {
+                Kind::Tabs(_) | Kind::Tools | Kind::Menu | Kind::Icons(_) => {
+                    b == y && (x + w == a || a + u == x)
+                }
+                Kind::Scroll(..) => true,
+                Kind::Places | Kind::Compact(_) | Kind::Popup => x == a && w == u && y == b + z,
+                Kind::Details(_) => y < b + z || (y == b + z && x >= a && x < a + u),
+                _ => false,
+            };
+            if contiguous {
+                prev.bounds = [
+                    x.min(a),
+                    y.min(b),
+                    (x + w).max(a + u) - x.min(a),
+                    (y + h).max(b + z) - y.min(b),
+                ];
+                prev.count += 1;
+                continue;
+            }
+        }
+        result.push(Part {
+            kind,
+            bounds: c.bounds,
+            start: i,
+            count: 1,
+        });
+    }
+    result
+}
+
+type Pixels = Arc<crate::image::ImagePixels>;
+type Activate = Rc<dyn Fn(usize)>;
+
+fn image(c: &Control) -> Result<Option<crate::Image>> {
+    let Some((edge, pixels)) = c
+        .tool
+        .as_ref()
+        .or(c.preview.as_ref())
+        .or(c.graphic.as_ref())
+    else {
+        return Ok(None);
+    };
+    Ok(Some(crate::Image::new_from_scaled_pixels(
+        pixels.clone(),
+        crate::geometry::PixelDimensions::new(*edge, *edge)?,
+    )?))
+}
+fn pixbuf(c: &Control) -> ColumnValue {
+    if let Some((_, pixels)) = c.preview.as_ref().or(c.graphic.as_ref()) {
+        ColumnValue::boxed(pixels.clone())
+    } else {
+        ColumnValue::Boxed {
+            type_: TypeId::of::<Pixels>(),
+            value: None,
+        }
+    }
+}
+fn label(text: &str) -> Result<crate::Label> {
+    let l = crate::Label::new(text);
+    l.set_xalign(0.0)?;
+    l.set_single_line_mode(true)?;
+    l.set_ellipsize(crate::text_layout::TextEllipsizeMode::End)?;
+    Ok(l)
+}
+fn identify(w: &crate::widget::WidgetState, c: &Control) -> Result<()> {
+    w.set_name(Some(&c.name))?;
+    settings_access::name(w, c.tip.as_deref().unwrap_or(&c.label))?;
+    w.set_tooltip_text(c.tip.as_deref())?;
+    Ok(())
+}
+
+fn details(cells: &[Control], activate: Activate) -> Result<OwnedWidget> {
+    let cols = cells
+        .iter()
+        .take_while(|c| c.bounds[1] == cells[0].bounds[1])
+        .count();
+    let mut types = vec![ColumnType::String; cols];
+    types.push(ColumnType::Boxed(TypeId::of::<Pixels>()));
+    let store = crate::ColumnListStore::new(&types)?;
+    for row in cells.chunks(cols) {
+        let mut values: Vec<_> = row
+            .iter()
+            .enumerate()
+            .map(|(i, c)| (i, ColumnValue::String(Some(c.label.clone()))))
+            .collect();
+        if let Some(c) = row.iter().find(|c| c.inline_icon.is_some()) {
+            values.push((cols, pixbuf(c)))
+        }
+        store.insert_with_values(-1, &values)?;
+    }
+    let tree = crate::TreeView::new()?;
+    tree.set_headers_visible(false)?;
+    tree.set_show_expanders(false)?;
+    tree.set_enable_tree_lines(false)?;
+    for (i, c) in cells[..cols].iter().enumerate() {
+        let col = crate::TreeViewColumn::new()?;
+        col.set_sizing(crate::TreeColumnSizing::Fixed)?;
+        col.set_fixed_width(c.bounds[2].max(1) as i32)?;
+        if c.inline_icon.is_some() {
+            let icon = crate::CellRendererPixbuf::new().renderer();
+            icon.set_fixed_size(22, 18)?;
+            col.pack_start(&icon, false)?;
+            col.add_attribute(&icon, "pixbuf", cols)?;
+        }
+        let text = crate::CellRendererText::new().renderer();
+        text.set_fixed_size(-1, c.bounds[3].saturating_sub(2).max(1) as i32)?;
+        text.set_padding(4, 0)?;
+        col.pack_start(&text, true)?;
+        col.add_attribute(&text, "text", i)?;
+        tree.append_column(&col)?;
+    }
+    tree.set_model(Some(store.model()))?;
+    let selection = tree.get_selection();
+    selection.set_mode(ListSelectionMode::Multiple)?;
+    for (i, row) in cells.chunks(cols).enumerate() {
+        if row[0].active {
+            selection.select_path(&TreePath::from_indices(&[i as i32])?)?;
+        }
+    }
+    tree.connect_row_activated(move |ev| {
+        if let Some(&i) = ev.path.indices().first() {
+            activate(i as usize * cols)
+        }
+    });
+    Ok(OwnedWidget::new(tree))
+}
+// HexTk 0.6 TreeView requires native bin/header windows. The offscreen
+// Wayland host has no such hierarchy, so use ListBox with the same columns.
+#[cfg(any(feature = "native-wayland", test))]
+fn list_columns(cells: &[Control]) -> Result<OwnedWidget> {
+    let cols = cells
+        .iter()
+        .take_while(|c| c.bounds[1] == cells[0].bounds[1])
+        .count();
+    let list = crate::ListBox::new();
+    list.set_selection_mode(ListSelectionMode::Multiple)?;
+    for row in cells.chunks(cols) {
+        let line = crate::WidgetBox::new(BoxOrientation::Horizontal, 0);
+        for c in row {
+            let [_, _, w, h] = c.bounds;
+            let cell = crate::WidgetBox::new(BoxOrientation::Horizontal, 4);
+            if let Some(icon) = image(c)? {
+                cell.add(OwnedWidget::new(icon))?;
+            }
+            cell.add(OwnedWidget::new(label(&c.caption())?))?;
+            cell.widget().set_size_request(w as i32, h as i32)?;
+            line.add(OwnedWidget::new(cell))?;
+        }
+        let item = list.insert(OwnedWidget::new(line), -1)?;
+        identify(&item.widget(), &row[0])?;
+        if row[0].active {
+            list.select_row(Some(&item))?;
+        }
+    }
+    Ok(OwnedWidget::new(list))
+}
+fn icons(cells: &[Control], activate: Activate) -> Result<OwnedWidget> {
+    let store = crate::ColumnListStore::new(&[
+        ColumnType::String,
+        ColumnType::Boxed(TypeId::of::<Pixels>()),
+    ])?;
+    for c in cells {
+        store.insert_with_values(
+            -1,
+            &[
+                (0, ColumnValue::String(Some(c.label.clone()))),
+                (1, pixbuf(c)),
+            ],
+        )?;
+    }
+    let grid = crate::IconView::new()?;
+    grid.set_model(Some(store.model()))?;
+    grid.set_text_column(0)?;
+    grid.set_pixbuf_column(1)?;
+    grid.set_selection_mode(ListSelectionMode::Multiple)?;
+    grid.set_margin(0)?;
+    grid.set_item_padding(0)?;
+    grid.set_column_spacing(0)?;
+    grid.set_row_spacing(0)?;
+    // HexTk doubles the text wrap width when a pixbuf column is present.
+    grid.set_item_width((cells[0].bounds[2] / 2).max(1) as i32)?;
+    grid.set_columns(cells.len() as i32)?;
+    for (i, c) in cells.iter().enumerate() {
+        if c.active {
+            grid.select_path(&TreePath::from_indices(&[i as i32])?)?;
+        }
+    }
+    grid.connect_item_activated(move |ev| {
+        if let Some(&i) = ev.path.indices().first() {
+            activate(i as usize)
+        }
+    });
+    Ok(OwnedWidget::new(grid))
+}
+fn places(cells: &[Control], activate: Activate) -> Result<OwnedWidget> {
+    let list = crate::ListBox::new();
+    for c in cells {
+        let line = crate::WidgetBox::new(BoxOrientation::Horizontal, 6);
+        if let Some(icon) = image(c)? {
+            line.add(OwnedWidget::new(icon))?;
+        }
+        line.add(OwnedWidget::new(label(&c.label)?))?;
+        let row = list.insert(OwnedWidget::new(line), -1)?;
+        row.widget().set_size_request(-1, c.bounds[3] as i32)?;
+        identify(&row.widget(), c)?;
+        if c.active {
+            list.select_row(Some(&row))?;
+        }
+    }
+    list.connect_row_activated(move |row| activate(row.index() as usize));
+    Ok(OwnedWidget::new(list))
+}
+
+fn tabs(cells: &[Control], activate: Activate) -> Result<OwnedWidget> {
+    let notebook = crate::Notebook::new();
+    notebook.set_show_border(false)?;
+    let mut current = 0;
+    for (i, pair) in cells.chunks(2).enumerate() {
+        let c = &pair[0];
+        let tab = crate::WidgetBox::new(BoxOrientation::Horizontal, 2);
+        let caption = label(&c.caption())?;
+        caption
+            .widget()
+            .set_size_request(c.bounds[2].saturating_sub(22) as i32, 18)?;
+        tab.add(OwnedWidget::new(caption))?;
+        if let Some(close) = pair.get(1) {
+            let b = Button::new("×");
+            b.set_relief(crate::ButtonRelief::None)?;
+            identify(&b.widget(), close)?;
+            let act = activate.clone();
+            b.connect_clicked(move |_| act(i * 2 + 1))?;
+            tab.add(OwnedWidget::new(b))?;
+        }
+        tab.widget().show_all()?;
+        let body = crate::WidgetBox::new(BoxOrientation::Vertical, 0);
+        body.widget().show()?;
+        let page = notebook.append_page(&OwnedWidget::new(body), &OwnedWidget::new(tab))?;
+        notebook.set_tab_packing(page, true, true)?;
+        if !c.toolbar {
+            current = i;
+        }
+    }
+    notebook.set_current_page(current as i32)?;
+    notebook.connect_switch_page(move |ev| activate(ev.index * 2));
+    Ok(OwnedWidget::new(notebook))
+}
+
+fn menu(cells: &[Control], vertical: bool, activate: Activate) -> Result<OwnedWidget> {
+    let bar = crate::MenuBar::new(&crate::menu::MenuEnvironment::default());
+    let popup = crate::ListBox::new();
+    for (i, c) in cells.iter().enumerate() {
+        let item = crate::menu::MenuItem::new_with_label(&c.label)?;
+        identify(&item.widget(), c)?;
+        item.widget()
+            .set_size_request(c.bounds[2] as i32, c.bounds[3] as i32)?;
+        item.widget().set_sensitive(c.cmd != Cmd::None)?;
+        if c.active {
+            item.widget().get_style_context()?.add_class("chosen")?;
+        }
+        let act = activate.clone();
+        item.connect_activate(move |_| act(i));
+        if vertical {
+            let slot = crate::overlay::Overlay::new();
+            slot.widget()
+                .set_size_request(c.bounds[2] as i32, c.bounds[3] as i32)?;
+            slot.add_overlay(&OwnedWidget::new(item))?;
+            let row = popup.insert(OwnedWidget::new(slot), -1)?;
+            row.widget().set_size_request(-1, c.bounds[3] as i32)?;
+            if c.active {
+                popup.select_row(Some(&row))?;
+            }
+        } else {
+            bar.shell().append(&item)?;
+        }
+    }
+    if vertical {
+        Ok(OwnedWidget::new(popup))
+    } else {
+        Ok(OwnedWidget::new(bar))
+    }
+}
+
+fn tools(cells: &[Control], activate: Activate) -> Result<OwnedWidget> {
+    let env = crate::ToolEnvironment::default();
+    let bar = crate::Toolbar::new(&env);
+    bar.set_show_arrow(false)?;
+    bar.set_style(crate::ToolbarStyle::BothHorizontal)?;
+    for (i, c) in cells.iter().enumerate() {
+        let icon = image(c)?.map(OwnedWidget::new);
+        let name = icon.is_none().then_some(c.label.as_str());
+        let tool = crate::ToolButton::new(&env, icon, name)?;
+        identify(&tool.item().widget(), c)?;
+        tool.item()
+            .widget()
+            .set_size_request(c.bounds[2] as i32, c.bounds[3] as i32)?;
+        tool.item().widget().set_sensitive(c.cmd != Cmd::None)?;
+        let act = activate.clone();
+        tool.connect_clicked(move |_| act(i));
+        bar.insert(tool.item(), -1)?;
+    }
+    Ok(OwnedWidget::new(bar))
+}
+
+pub(super) fn build(part: &Part, v: &View, activate: Option<Activate>) -> Result<OwnedWidget> {
+    #[cfg(any(feature = "native-wayland", test))]
+    let offscreen = activate.is_none();
+    let activate = activate.unwrap_or_else(|| Rc::new(|_| {}));
+    let cells = part.cells(v);
+    let c = &cells[0];
+    let [_, _, w, h] = part.bounds;
+    let object = match part.kind {
+        #[cfg(any(feature = "native-wayland", test))]
+        Kind::Details(_) | Kind::Compact(_) if offscreen => list_columns(cells)?,
+        Kind::Details(_) | Kind::Compact(_) => details(cells, activate)?,
+        Kind::Icons(_) => icons(cells, activate)?,
+        Kind::Places => places(cells, activate)?,
+        Kind::Tabs(_) => tabs(cells, activate)?,
+        Kind::Popup | Kind::Menu => menu(cells, part.kind == Kind::Popup, activate)?,
+        Kind::Tools => tools(cells, activate)?,
+        Kind::Progress => {
+            let bar = crate::ProgressBar::new();
+            bar.set_show_text(true)?;
+            bar.set_text(Some(&c.label))?;
+            // The widget is not attached to its frame clock until parenting.
+            bar.pulse(0)?;
+            OwnedWidget::new(bar)
+        }
+        Kind::Status => {
+            let status = crate::Statusbar::new()?;
+            status.push(status.get_context_id("folder")?, &c.label)?;
+            OwnedWidget::new(status)
+        }
+        Kind::Scroll(horizontal, r) => {
+            let axis = if horizontal {
+                BoxOrientation::Horizontal
+            } else {
+                BoxOrientation::Vertical
+            };
+            let adjustment = crate::Adjustment::new(
+                (r.position - r.start) as f64,
+                0.,
+                r.span as f64,
+                1.,
+                r.length as f64,
+                r.length as f64,
+            )?;
+            OwnedWidget::new(crate::Scrollbar::new(axis, Some(adjustment))?)
+        }
+        Kind::Editor => {
+            let ed = v.editor.as_ref().ok_or("Missing active editor")?;
+            let entry = crate::Entry::new(&ed.text)?;
+            entry.set_width_chars(1);
+            let caret = ed.text[..ed.caret].chars().count();
+            if let Some(a) = ed.anchor {
+                entry
+                    .editable()
+                    .select_region(ed.text[..a].chars().count(), Some(caret))
+            } else {
+                entry.editable().set_position(Some(caret))
+            }
+            OwnedWidget::new(entry)
+        }
+        Kind::Toggle => {
+            let text = c
+                .label
+                .strip_prefix("✓ ")
+                .or_else(|| c.label.strip_prefix("□ "))
+                .unwrap_or(&c.label);
+            let check = crate::CheckButton::new(text);
+            check.set_active(c.label.starts_with("✓ ") || c.active)?;
+            check.connect_toggled(move |_| activate(0))?;
+            OwnedWidget::new(check)
+        }
+        Kind::Grip => OwnedWidget::new(crate::Separator::new(BoxOrientation::Vertical)),
+        Kind::Blank => OwnedWidget::new(crate::WidgetBox::new(BoxOrientation::Horizontal, 0)),
+        Kind::Text | Kind::Preview => {
+            if let Some(icon) = image(c)? {
+                let line = crate::WidgetBox::new(
+                    if c.name.starts_with("comparison-") {
+                        BoxOrientation::Horizontal
+                    } else {
+                        BoxOrientation::Vertical
+                    },
+                    2,
+                );
+                line.add(OwnedWidget::new(icon))?;
+                line.add(OwnedWidget::new(label(&c.label)?))?;
+                OwnedWidget::new(line)
+            } else {
+                OwnedWidget::new(label(&c.label)?)
+            }
+        }
+        Kind::Command => {
+            let button = Button::new(c.caption());
+            button.set_relief(crate::ButtonRelief::None)?;
+            if let Some(icon) = image(c)? {
+                button.set_image(Some(&icon))?;
+                button.set_always_show_image(true)?;
+                button.set_image_position(if v.settings.rtl {
+                    crate::ButtonImagePosition::Right
+                } else {
+                    crate::ButtonImagePosition::Left
+                })?;
+            }
+            button.connect_clicked(move |_| activate(0))?;
+            OwnedWidget::new(button)
+        }
+    };
+    let widget = object.widget_state();
+    if v.settings.rtl {
+        widget.set_direction(Some(crate::WidgetLayoutDirection::RightToLeft))?;
+    }
+    identify(&widget, c)?;
+    let style = widget.get_style_context()?;
+    thread_local! {
+        static STYLE: Result<Arc<crate::css::CssStylesheet>> = crate::css::CssStylesheet::parse(
+            "* { color: #192d45; background-color: #ffffff; }
+             button { border: 0px solid transparent; padding: 2px 5px; border-radius: 0; }
+             button:hover, menuitem:hover { background-color: #d6e6fa; }
+             .toolbar, toolbar, menubar, statusbar { background-color: #f4f6f9; }
+             .chosen, menuitem.chosen { background-color: #dce9fa; color: #173f77; }
+             .grip { background-color: #cad6e0; }
+             .band { background-color: #388ae5; }
+             .cursor { border: 1px solid #4883ba; }
+             *:disabled { color: #8d9bad; }",650).map(Arc::new).map_err(Into::into);
+    }
+    style.add_provider(STYLE.with(|s| s.as_ref().cloned().map_err(|e| e.to_string()))?);
+    if c.tinted() {
+        style.add_class("toolbar")?;
+    }
+    if c.active && cells.len() == 1 {
+        style.add_class("chosen")?;
+    }
+    if c.cursor && cells.len() == 1 {
+        style.add_class("cursor")?;
+    }
+    if part.kind == Kind::Grip || c.name == "menu-border" {
+        style.add_class("grip")?;
+    }
+    if c.name.starts_with("rubber-") {
+        style.add_class("band")?;
+    }
+    widget.set_size_request(w.max(1) as i32, h.max(1) as i32)?;
+    widget.show_all()?;
+    Ok(object)
+}
+
+#[cfg(any(feature = "native-wayland", test))]
+pub(super) fn raster(v: &View, w: u32, h: u32, scale: u32) -> Result<Pixels> {
+    let surface = crate::OffscreenWindow::new()?;
+    let fixed = crate::Fixed::new();
+    for part in parts(v) {
+        let [x, y, width, height] = part.bounds;
+        let mut widget = build(&part, v, None)?;
+        // Native subwindows lay out children relative to their own origin.
+        // Render them locally before placing the scaled result on the host.
+        if widget.widget_state().get_has_window() {
+            let layer = crate::OffscreenWindow::new()?;
+            layer.set_child(Some(&widget))?;
+            layer.widget().show_all()?;
+            layer.render_at_scale(crate::ScaleFactor::new(scale, 120)?)?;
+            let img = layer.get_pixbuf()?.ok_or("Empty native child window")?;
+            layer.widget().destroy();
+            widget = OwnedWidget::new(crate::Image::new_from_scaled_pixels(
+                img,
+                crate::geometry::PixelDimensions::new(width, height)?,
+            )?);
+        }
+        fixed.put(&widget, x as i32, y as i32)?;
+    }
+    let overlay = crate::overlay::Overlay::new();
+    overlay.add_overlay(&OwnedWidget::new(fixed.clone()))?;
+    surface.set_child(Some(&OwnedWidget::new(overlay)))?;
+    surface.widget().set_size_request(w as i32, h as i32)?;
+    surface.window().set_default_size(w as i32, h as i32)?;
+    surface.widget().show_all()?;
+    surface.render_at_scale(crate::ScaleFactor::new(scale, 120)?)?;
+    if let Some(error) = fixed.take_class_error() {
+        return Err(error.into());
+    }
+    let pixels = surface
+        .get_pixbuf()?
+        .ok_or("HexTk returned an empty Thunar frame")?;
+    surface.widget().destroy();
+    Ok(pixels)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn native_folder_views() -> Result<()> {
+        let root = std::env::temp_dir().join(format!("hexface-widgets-{}", std::process::id()));
+        fs::create_dir(&root)?;
+        struct Folder(PathBuf);
+        impl Drop for Folder {
+            fn drop(&mut self) {
+                let _ = fs::remove_dir_all(&self.0);
+            }
+        }
+        let _folder = Folder(root.clone());
+        for name in ["Documents", "Downloads", "Music", "Pictures", "✓ example"] {
+            fs::create_dir(root.join(name))?;
+        }
+        let prefs = root.join(".prefs");
+        let mut pane = Pane::new(root.clone(), false, prefs.clone())?;
+        let start = Instant::now();
+        while pane.order.len() != 5 {
+            pane.poll()?;
+            assert!(start.elapsed().as_secs() < 5);
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        let mut v = View::new(Tab::single(pane), root, prefs);
+        for mode in [Mode::Details, Mode::Icons, Mode::Compact] {
+            v.handle(Cmd::View(mode), 0);
+            v.layout(1060, 610);
+            let mut count = 0;
+            for part in parts(&v) {
+                let widget = build(&part, &v, Some(Rc::new(|_| {})))?;
+                match part.kind {
+                    Kind::Icons(_) => {
+                        assert!(widget.downcast_ref::<crate::IconView>().is_some());
+                        count += part.count;
+                    }
+                    Kind::Details(_) | Kind::Compact(_) => {
+                        assert!(widget.downcast_ref::<crate::TreeView>().is_some());
+                        count += part
+                            .cells(&v)
+                            .iter()
+                            .filter(|c| c.bounds[0] == part.bounds[0])
+                            .count();
+                    }
+                    Kind::Places => assert!(widget.downcast_ref::<crate::ListBox>().is_some()),
+                    Kind::Tabs(_) => assert!(widget.downcast_ref::<crate::Notebook>().is_some()),
+                    Kind::Tools => assert!(widget.downcast_ref::<crate::Toolbar>().is_some()),
+                    Kind::Status => assert!(widget.downcast_ref::<crate::Statusbar>().is_some()),
+                    _ => {}
+                }
+            }
+            assert_eq!(count, 5);
+            for scale in [120, 150, 240] {
+                v.scale = scale;
+                v.layout(1060, 610);
+                let pixels = raster(&v, 1060, 610, scale)?;
+                let edge = |n: u32| n * scale / 120;
+                assert_eq!(pixels.dimensions().width(), edge(1060));
+                assert_eq!(pixels.dimensions().height(), (610 * scale).div_ceil(120));
+                for part in parts(&v) {
+                    if !matches!(
+                        part.kind,
+                        Kind::Details(_)
+                            | Kind::Icons(_)
+                            | Kind::Compact(_)
+                            | Kind::Menu
+                            | Kind::Places
+                            | Kind::Tabs(_)
+                            | Kind::Status
+                    ) {
+                        continue;
+                    }
+                    let [x, y, w, h] = part.bounds;
+                    let ink = (edge(y)..edge(y + h))
+                        .flat_map(|j| (edge(x)..edge(x + w)).map(move |i| (i, j)))
+                        .filter(|&(i, j)| {
+                            pixels
+                                .surface()
+                                .pixel(i, j)
+                                .is_some_and(|p| p.alpha > 100 && p.red < 120 && p.green < 120)
+                        })
+                        .count();
+                    assert!(ink > 10, "{:?} {:?} was empty", part.kind, part.bounds);
+                }
+            }
+        }
+        Ok(())
+    }
+}

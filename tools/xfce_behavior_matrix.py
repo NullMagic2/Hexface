@@ -7,6 +7,7 @@ archive provenance, then renders a standalone HTML report without running deskto
 """
 
 import argparse
+import os
 from collections import Counter
 import hashlib
 from html import escape
@@ -32,7 +33,7 @@ def platform_targets(data):
         path = Path(item["path"])
         if path.name.endswith("-milestones.html"):
             inventory = json.loads((ROOT / path.with_suffix(".json")).read_text())
-            targets.update({row["id"]: path.name for row in inventory["behaviors"]})
+            targets.update({row["id"]: os.path.relpath(ROOT / path, DOCUMENT.parent) for row in inventory["behaviors"]})
     return targets
 
 
@@ -171,7 +172,7 @@ def render(data, data_path=DATA, document_path=DOCUMENT):
             github = (f' · <a href="https://github.com/NullMagic2/Hexface/tree/main/{esc(package)}" '
                       f'aria-label="{esc(package)} on GitHub">GitHub ↗</a>')
         component_links[key] = (
-            f'<div class="component-links"><a href="{esc(report.name)}">'
+            f'<div class="component-links"><a href="{esc(os.path.relpath(report, document_path.parent))}">'
             f'{complete}/{len(goals)} goals · {score:g}%</a>{github}</div>'
         )
 
@@ -335,9 +336,9 @@ def render(data, data_path=DATA, document_path=DOCUMENT):
         "DATA_NAME": esc(data_path.name), "DATA_PATH": esc(data_path.relative_to(ROOT)),
         "COMMAND": esc(command),
         "RELATED_REPORTS": ''.join(
-            f'<a href="{esc((ROOT / item["path"]).relative_to(document_path.parent))}">{esc(report_labels.get(item["path"], item["label"]))}</a>'
+            f'<a href="{esc(os.path.relpath(ROOT / item["path"], document_path.parent))}">{esc(report_labels.get(item["path"], item["label"]))}</a>'
             for item in data.get("related_reports", [])) + (
-                '<a href="xfce-rust-behavior-matrix.html#platform-roadmap">X11 and Wayland ↗</a>'
+                '<a href="../reports/xfce-rust-behavior-matrix.html#platform-roadmap">X11 and Wayland ↗</a>'
                 if any(item["path"] == "reports/xfce-rust-behavior-matrix.html"
                        for item in data.get("related_reports", [])) else ""),
         "DATE": esc(data["review_date"]), "VERSION": esc(data["hextk_version"]),

@@ -40,7 +40,7 @@ See the [installation and source build guide](hexface-thunar/packaging/README.md
 Hexface links the prebuilt amd64 library from `libhextk-dev 0.6.0-4`.
 Use the compiler recorded in `/usr/lib/x86_64-linux-gnu/hextk/rustc.txt`
 (Rust 1.93.1 for this package). Cargo uses the system package's adapter
-in that directory. The [system HexTk migration](reports/hexface-migration-milestones.html)
+in that directory. The [system HexTk migration](milestones/hexface-migration-milestones.html)
 tracks the native controls and desktop integration. After building the bundle,
 run `python3 -B tools/check_hexface_start_menu.py` to exercise pointer
 navigation on a private X11 display.
@@ -262,9 +262,9 @@ These views cover session preferences, saved sessions, application autostart, an
 | Folder | Responsibility |
 | --- | --- |
 | `hex-appfinder/` | Application finder, compact Run mode and session bus service |
-| [`hex-power_management/`](hex-power_management/README.md) | Opt-in power and screensaver services, brightness control, display sleep and presentation mode. The [U06 milestones](reports/hex-power_management-milestones.html) track the service ports. |
-| [`hexface-thunar/`](hexface-thunar/README.md) | Browse, preview, open and manage local files on X11 and Wayland. See the [U07 milestones](reports/hexface-thunar-milestones.html). |
-| [`hexface-platform/`](hexface-platform/README.md) | Inspect display capabilities and additional panel plugins. Follow the [U08 milestones](reports/hexface-platform-milestones.html). |
+| [`hex-power_management/`](hex-power_management/README.md) | Opt-in power and screensaver services, brightness control, display sleep and presentation mode. The [U06 milestones](milestones/hex-power_management-milestones.html) track the service ports. |
+| [`hexface-thunar/`](hexface-thunar/README.md) | Browse, preview, open and manage local files on X11 and Wayland. See the [U07 milestones](milestones/hexface-thunar-milestones.html). |
+| [`hexface-platform/`](hexface-platform/README.md) | Inspect display capabilities and additional panel plugins. Follow the [U08 milestones](milestones/hexface-platform-milestones.html). |
 | [`hexface-core/`](hexface-core/README.md) | Shared Rust library, Xfconf XML service and headless settings reader |
 | [`hexface-notifications/`](hexface-notifications/README.md) | X11 and Wayland alerts, notification history, settings and panel indicator |
 | `hex-desktop/` | Desktop-only process, command service, X11 ownership and native Wayland background/output adapters |
@@ -278,7 +278,9 @@ These views cover session preferences, saved sessions, application autostart, an
 
 The [X11 and Wayland roadmap](reports/xfce-rust-behavior-matrix.html#platform-roadmap) tracks the two backends independently. Wayland is the long-term primary target. X11 remains a supported login choice. XWayland compatibility has its own checks.
 
-Read the [session milestone report](reports/hexface-session-milestones.html) and [desktop behavior matrix](reports/xfce-rust-behavior-matrix.html) for the current scope. The [hex-desktop milestones](reports/hex-desktop-milestones.html) map the xfdesktop replacement and native Wayland prerequisites. The [hex-appfinder milestones](reports/hex-appfinder-milestones.html) cover application search, Run mode and custom actions. The [notification milestones](reports/hexface-notifications-milestones.html) cover delivery, quiet mode, history and the panel indicator. The [Core milestones](reports/hexface-core-milestones.html) cover configuration, shared UI, desktop services and managed provider selection. Open the HTML reports locally to use their filters.
+Browse [all milestones](milestones/README.md) or open the [Thunar native widget report](milestones/hexface-thunar-native-widgets-milestones.html).
+
+Read the [session milestone report](milestones/hexface-session-milestones.html) and [desktop behavior matrix](reports/xfce-rust-behavior-matrix.html) for the current scope. The [hex-desktop milestones](milestones/hex-desktop-milestones.html) map the xfdesktop replacement and native Wayland prerequisites. The [hex-appfinder milestones](milestones/hex-appfinder-milestones.html) cover application search, Run mode and custom actions. The [notification milestones](milestones/hexface-notifications-milestones.html) cover delivery, quiet mode, history and the panel indicator. The [Core milestones](milestones/hexface-core-milestones.html) cover configuration, shared UI, desktop services and managed provider selection. Open the HTML reports locally to use their filters.
 
 ## License
 

@@ -21,24 +21,24 @@ def wait_for(window, path, condition):
             pass
         time.sleep(.05)
     if "dialogs" in state:
-        print([(w["name"],w["access"]["accessible_name"]) for w in state["dialogs"][0]["widgets"] if w["name"]=="status" or w["name"].startswith(("thunar-","file-","extra-","place-","section-"))],flush=True)
+        print([(w["name"],w["label"]) for w in state["dialogs"][0]["controls"] if w["name"]=="status" or w["name"].startswith(("thunar-","file-","extra-","place-","section-"))],flush=True)
     print(state.get("status"),state.get("icons"),state.get("scale"),state.get("keyboard_focus"),flush=True)
     raise AssertionError((window.poll(), str(state)[:1200]))
 
 
 def check_x11(window, path, env):
     def widget(state, index):
-        return {w["name"]: w for w in state["dialogs"][0]["widgets"]}[f"thunar-{index}" if isinstance(index, int) else index]
+        return {w["name"]: w for w in state["dialogs"][0]["controls"]}[f"thunar-{index}" if isinstance(index, int) else index]
 
     def click(index, wanted):
-        state = wait_for(window, path, lambda s: wanted in widget(s, 7)["access"]["accessible_name"])
+        state = wait_for(window, path, lambda s: wanted in widget(s, 7)["label"])
         x, y, w, h = widget(state, index)["bounds"]
         assert min(w, h) > 0
         sp.check_call(["xdotool", "mousemove", "--window", str(state["dialogs"][0]["id"]),
                        str(x + w // 2), str(y + h // 2), "sleep", "0.1", "click", "1"], env=env)
 
     def label(state, index):
-        return widget(state, index)["access"]["accessible_name"]
+        return widget(state, index)["label"]
 
     def control(index):
         state = wait_for(window, path, lambda s: widget(s, index))
@@ -51,10 +51,13 @@ def check_x11(window, path, env):
         sp.check_call(["xdotool", *args], env=env)
 
     state = wait_for(window, path, lambda s: "Photos" in label(s, 7))
+    # The hierarchy is independent of the logical targets used by both hosts.
+    assert any(w["name"]=="thunar-7" and "Photos" in (w["access"]["accessible_name"] or "")
+               for w in state["dialogs"][0]["widgets"])
     xdo("windowfocus", str(state["dialogs"][0]["id"]))
     def focused(s):
-        return next((w["name"] for w in s["dialogs"][0]["widgets"]
-                     if (w["access"]["accessible_name"] or "").startswith("› ")), None)
+        return next((w["name"] for w in s["dialogs"][0]["controls"]
+                     if (w["label"] or "").startswith("› ")), None)
 
     xdo("key", "Tab")
     first = focused(wait_for(window, path, focused))
@@ -67,7 +70,7 @@ def check_x11(window, path, env):
     click(7, "Photos")
     click(0, "beach.jpg")
     click(4, "Photos")
-    wait_for(window, path, lambda s: ".hidden" in widget(s, 8)["access"]["accessible_name"])
+    wait_for(window, path, lambda s: ".hidden" in widget(s, 8)["label"])
     # Wheel input moves one row and reverses without paging.
     state = wait_for(window,path,lambda s: widget(s,"scroll-0-v-thumb"))
     x,y,w,h=widget(state,8)["bounds"]
@@ -110,7 +113,7 @@ def check_x11(window, path, env):
     control("bookmark")
     wait_for(window, path, lambda s: widget(s, "extra-2"))
     control("sidebar")
-    wait_for(window, path, lambda s: any(w["name"].startswith("extra-") and w["access"]["accessible_name"] == "−" for w in s["dialogs"][0]["widgets"]))
+    wait_for(window, path, lambda s: any(w["name"].startswith("extra-") and w["label"] == "−" for w in s["dialogs"][0]["controls"]))
     folder = path.parent / "Local #1"
     control("file")
     control("file-Edit(File)")
@@ -127,7 +130,7 @@ def check_x11(window, path, env):
     xdo("key", "Return")
     def revealed(name):
         wait_for(window, path, lambda s: (folder / name).exists() and any(
-            name in (w["access"]["accessible_name"] or "") for w in s["dialogs"][0]["widgets"]
+            name in (w["label"] or "") for w in s["dialogs"][0]["controls"]
             if w["name"].startswith("thunar-")))
     # Wait for each asynchronous reveal before invoking the next action.
     revealed("revised.txt")
@@ -136,7 +139,7 @@ def check_x11(window, path, env):
     xdo("key", "ctrl+y")
     revealed("revised.txt")
     xdo("key", "ctrl+x")
-    wait_for(window, path, lambda s: any("Cut · revised.txt" in (w["access"]["accessible_name"] or "") for w in s["dialogs"][0]["widgets"]))
+    wait_for(window, path, lambda s: any("Cut · revised.txt" in (w["label"] or "") for w in s["dialogs"][0]["controls"]))
     xdo("key","Home")
     wait_for(window,path,lambda s: "Photos" in label(s,7))
     control(7)
@@ -153,7 +156,7 @@ def check_x11(window, path, env):
     control("file")
     control("file-Bin")
     control("file-Restore(0)")
-    wait_for(window, path, lambda s: moved.exists() and "file-Dismiss" in {w["name"] for w in s["dialogs"][0]["widgets"]})
+    wait_for(window, path, lambda s: moved.exists() and "file-Dismiss" in {w["name"] for w in s["dialogs"][0]["controls"]})
     control("file-Dismiss")
     control(0)
     state = wait_for(window, path, lambda s: "Photos" in label(s,7))
@@ -188,7 +191,7 @@ def check_chrome(window, path, env):
     """Click the actual controls. Exercise real keyboard and transfer ownership."""
     dialog=0
     def entries(s):
-        return {w["name"]: w for w in s["dialogs"][dialog]["widgets"]}
+        return {w["name"]: w for w in s["dialogs"][dialog]["controls"]}
 
     def until(condition):
         return entries(wait_for(window, path, lambda s: condition(entries(s))))
@@ -197,7 +200,7 @@ def check_chrome(window, path, env):
         return until(lambda controls: name in controls)[name]
 
     def title(controls, name):
-        return controls[name]["access"]["accessible_name"] or ""
+        return controls[name]["label"] or ""
 
     def run(*args):
         sp.check_call(["xdotool", *map(str, args)], env=env)

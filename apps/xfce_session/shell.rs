@@ -1698,7 +1698,11 @@ pub(super) fn dialog_status(window: &Window) -> serde_json::Value {
         }
         None
     });
-    serde_json::json!({"title":window.title().map(|s|s.to_string()),"id":window.widget().get_window().map(|w|w.native_window().id()),"scale":window.widget().get_window().map(|w|serde_json::json!({"numerator":w.get_scale_factor().numerator(),"denominator":w.get_scale_factor().denominator()})),"focus":window.get_focus().map(|w|w.widget_state().get_name().to_string()),"focus_owner":focus_owner,"widgets":widgets})
+    let mut status = serde_json::json!({"title":window.title().map(|s|s.to_string()),"id":window.widget().get_window().map(|w|w.native_window().id()),"scale":window.widget().get_window().map(|w|serde_json::json!({"numerator":w.get_scale_factor().numerator(),"denominator":w.get_scale_factor().denominator()})),"focus":window.get_focus().map(|w|w.widget_state().get_name().to_string()),"focus_owner":focus_owner,"widgets":widgets});
+    if file_browser && let Some(targets) = super::thunar::browser_targets(window) {
+        status["controls"] = targets;
+    }
+    status
 }
 
 fn report_window_errors(window: &Window) -> Result<()> {

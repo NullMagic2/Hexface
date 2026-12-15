@@ -1,4 +1,4 @@
-//! Retain native buttons between updates so focus and accessibility names survive refreshes.
+//! Retain native widgets between updates so focus and accessibility names survive refreshes.
 use super::*;
 use crate::selection_data::{SelectionData, SelectionFormat};
 use crate::{Fixed, FixedChildId, selection_data::SelectionTarget, widget::WidgetEventKind};
@@ -93,345 +93,232 @@ fn request(
         Ok(Answer::Claim(offer, items, active))
     })
 }
-struct Slot {
-    button: Button,
-    id: FixedChildId,
-    previous: Option<Control>,
+// A view can contain hundreds of addressable cells but only one native
+// TreeView. Keep logical input targets separate from the widget inventory.
+thread_local! {
+    static BROWSERS:RefCell<std::collections::BTreeMap<u64,std::rc::Weak<RefCell<View>>>>=RefCell::new(Default::default());
 }
-fn sync(fixed: &Fixed, slots: &mut Vec<Slot>, model: &Rc<RefCell<View>>) -> Result<()> {
-    let controls = model.borrow().controls.clone();
-    while slots.len() > controls.len() {
-        if let Some(slot) = slots.pop() {
-            fixed.remove(slot.id)?;
-        }
-    }
-    for (i, c) in controls.into_iter().enumerate() {
-        let [x, y, w, h] = c.bounds;
-        if i == slots.len() {
-            let button = Button::new("");
-            button.set_relief(crate::ButtonRelief::None)?;
-            button
-                .widget()
-                .get_style_context()?
-                .add_provider(std::sync::Arc::new(crate::css::CssStylesheet::parse(
-                    "button { background-color: #ffffff; color: #192d45; border: 0px solid transparent; padding: 3px 8px; border-radius: 0; }
-                 button.toolbar { background-color: #f4f6f9; padding: 1px 2px; }
-                 button.navigation { font-size: 21px; padding: 0; }
-                 button.popup { background-color: #f7f9fc; padding: 1px 10px; }
-                 button.menu-border { background-color: #a6b6c9; padding: 0; }
-                 button:disabled { color: #8d9bad; }
-                 button.tabs { background-color: #fafbfc; }
-                 button.chosen { background-color: #dce9fa; color: #173f77; }
-                 button.cursor { border: 1px solid #4883ba; }
-                 button.rail { padding: 0; font-size: 1px; }
-                 button.grip { background-color: #cad6e0; }
-                 button.thumb { background-color: #92a8be; padding: 0; border-radius: 4px; }
-                 button.band { background-color: #388ae5; padding: 0; }
-                 button:hover { background-color: #d6e6fa; }",
-                    650,
-                )?));
-            let state = Rc::downgrade(model);
-            let mods = Rc::new(Cell::new(0));
-            let flag = mods.clone();
-            let pressed = state.clone();
-            let down = Rc::new(RefCell::new(None));
-            let identity = down.clone();
-            let scroll = state.clone();
-            use crate::gdk_event::{GdkEventMask, GdkScrollDirection};
-            button.widget().set_events(
-                button
-                    .widget()
-                    .get_events()
-                    .union(GdkEventMask::POINTER_MOTION)
-                    .union(GdkEventMask::BUTTON_MOTION)
-                    .union(GdkEventMask::BUTTON1_MOTION)
-                    .union(GdkEventMask::SCROLL)
-                    .union(GdkEventMask::SMOOTH_SCROLL),
-            )?;
-            button
-                .widget()
-                .connect_specific_event(WidgetEventKind::Scroll, move |event| {
-                    let forward = match event.event.get_scroll_direction() {
-                        Some(GdkScrollDirection::Up) => Some(false),
-                        Some(GdkScrollDirection::Down) => Some(true),
-                        Some(GdkScrollDirection::Left) => Some(false),
-                        Some(GdkScrollDirection::Right) => Some(true),
-                        Some(_) => None,
-                        None => event
+pub(crate) fn browser_targets(window: &Window) -> Option<serde_json::Value> {
+    let id = window.widget().get_window()?.native_window().id() as u64;
+    let model = BROWSERS.with(|map| map.borrow().get(&id)?.upgrade())?;
+    let v = model.try_borrow().ok()?;
+    let targets = v
+        .controls
+        .iter()
+        .map(|c| {
+            serde_json::json!({
+                "name": c.name, "bounds": c.bounds, "label": c.label,
+                "tooltip": c.tip, "sensitive": c.cmd != Cmd::None,
+            })
+        })
+        .collect();
+    Some(serde_json::Value::Array(targets))
+}
+
+struct Slot {
+    id: FixedChildId,
+    previous: Vec<Control>,
+    part: native::Part,
+}
+
+fn target_at(view: &View, point: [f64; 2]) -> Option<usize> {
+    view.controls.iter().rposition(|c| {
+        let [x, y, w, h] = c.bounds.map(f64::from);
+        point[0] >= x && point[0] < x + w && point[1] >= y && point[1] < y + h
+    })
+}
+
+// The window owns the gesture, even if a refresh replaces the row under
+// the pointer. Both hosts deliver client-relative logical coordinates.
+fn bind(target: &crate::EventBox, model: &Rc<RefCell<View>>) -> Result<()> {
+    use crate::gdk_event::{GdkEventMask as Mask, GdkScrollDirection as Dir};
+    use WidgetEventKind::*;
+    target.set_above_child(true)?;
+    let widget = target.widget();
+    widget.set_events(
+        widget
+            .get_events()
+            .union(Mask::BUTTON_PRESS)
+            .union(Mask::BUTTON_RELEASE)
+            .union(Mask::POINTER_MOTION)
+            .union(Mask::BUTTON_MOTION)
+            .union(Mask::BUTTON1_MOTION)
+            .union(Mask::SCROLL)
+            .union(Mask::SMOOTH_SCROLL),
+    )?;
+    let press = Rc::new(RefCell::new(None));
+    for kind in [ButtonPress, ButtonRelease, Motion, Leave, Scroll] {
+        let weak = Rc::downgrade(model);
+        let press = press.clone();
+        widget.connect_specific_event(kind, move |ev| {
+            let Some(model) = weak.upgrade() else {
+                return false;
+            };
+            let Ok(mut v) = model.try_borrow_mut() else {
+                return false;
+            };
+            if kind == Leave {
+                v.leave_item();
+                return false;
+            }
+            let mods = ev.event.get_state().unwrap_or(0);
+            let Some(pt) = ev.event.get_coords() else {
+                return false;
+            };
+            let mut point = [pt.x, pt.y];
+            if kind != ButtonPress
+                && let Some(([dx, dy], root)) = v.input.offset.zip(ev.event.get_root_coords())
+            {
+                point = [root.x - dx, root.y - dy];
+            }
+            let hit = target_at(&v, point);
+            match kind {
+                Scroll => {
+                    let d = ev.event.get_scroll_direction();
+                    let forward = match d {
+                        Some(Dir::Up | Dir::Left) => Some(false),
+                        Some(Dir::Down | Dir::Right) => Some(true),
+                        _ => ev
                             .event
                             .get_scroll_deltas()
                             .and_then(|d| (d.y != 0.).then_some(d.y > 0.)),
                     };
-                    if let (Some(v), Some(dir)) = (scroll.upgrade(), forward) {
-                        let mut v = v.borrow_mut();
-                        if let Some(c) = v.controls.get(i) {
-                            let [x, y, _, _] = c.bounds;
-                            let horizontal = event.event.get_state().unwrap_or(0) & 1 != 0
-                                || matches!(
-                                    event.event.get_scroll_direction(),
-                                    Some(GdkScrollDirection::Left | GdkScrollDirection::Right)
-                                );
-                            v.scroll([x.into(), y.into()], dir, horizontal);
-                            return true;
-                        }
+                    if let Some(forward) = forward {
+                        v.scroll(
+                            point,
+                            forward,
+                            mods & 1 != 0 || matches!(d, Some(Dir::Left | Dir::Right)),
+                        );
                     }
-                    false
-                })?;
-            let leave = state.clone();
-            button
-                .widget()
-                .connect_specific_event(WidgetEventKind::Leave, move |_| {
-                    if let Some(v) = leave.upgrade()
-                        && let Ok(mut view) = v.try_borrow_mut()
-                    {
-                        view.leave_item();
-                    }
-                    false
-                })?;
-            let suppress = Rc::new(Cell::new(false));
-            let reset = suppress.clone();
-            button
-                .widget()
-                .connect_specific_event(WidgetEventKind::ButtonPress, move |ev| {
-                    reset.set(false);
+                }
+                ButtonPress => {
+                    let Some(i) = hit else { return false };
                     if ev.event.get_button() == Some(3) {
-                        if let Some(v) = pressed.upgrade() {
-                            let mut view = v.borrow_mut();
-                            if let Some(pt) = ev.event.get_coords()
-                                && let Some(c) = view.controls.get(i)
-                            {
-                                let [x, y, _, _] = c.bounds;
-                                view.context_point(i, [x + pt.x as u32, y + pt.y as u32])
-                            } else {
-                                view.context_at(i)
-                            }
-                        }
-                        return true;
+                        v.context_point(i, point.map(|p| p as u32));
+                    } else if ev.event.get_button() == Some(1) {
+                        let c = &v.controls[i];
+                        press.replace(Some((c.name.clone(), c.cmd.clone())));
+                        v.input.offset = ev
+                            .event
+                            .get_root_coords()
+                            .map(|r| [r.x - point[0], r.y - point[1]]);
+                        v.begin_drag(i, point, mods);
                     }
-                    if ev.event.get_button() == Some(1) {
-                        if let (Some(v), Some(pt)) = (pressed.upgrade(), ev.event.get_coords()) {
-                            let mut v = v.borrow_mut();
-                            if let Some(c) = v.controls.get(i) {
-                                let [x, y, _, _] = c.bounds;
-                                *identity.borrow_mut() = Some(c.cmd.clone());
-                                v.input.offset = ev.event.get_root_coords().map(|root| {
-                                    [root.x - f64::from(x) - pt.x, root.y - f64::from(y) - pt.y]
-                                });
-                                v.begin_drag(
-                                    i,
-                                    [f64::from(x) + pt.x, f64::from(y) + pt.y],
-                                    ev.event.get_state().unwrap_or(0),
-                                );
-                            }
-                        }
+                }
+                Motion => {
+                    v.input.mods = mods;
+                    v.motion(point);
+                }
+                ButtonRelease if ev.event.get_button() == Some(1) => {
+                    v.input.offset = None;
+                    let old = press.take();
+                    if !v.release_drag(mods)
+                        && let Some((name, cmd)) = old
+                        && hit
+                            .is_some_and(|i| v.controls[i].name == name && v.controls[i].cmd == cmd)
+                    {
+                        v.handle(cmd, mods);
                     }
-                    flag.set(ev.event.get_state().unwrap_or(0));
-                    false
-                })?;
-            for kind in [WidgetEventKind::Motion, WidgetEventKind::ButtonRelease] {
-                let source = state.clone();
-                let skip = suppress.clone();
-                button.widget().connect_specific_event(kind, move |ev| {
-                    if let Some(v) = source.upgrade() {
-                        let mut v = v.borrow_mut();
-                        if let Some(pt) = ev.event.get_coords() {
-                            v.input.mods = ev.event.get_state().unwrap_or(0);
-                            if let Some(([x, y], root)) =
-                                v.input.offset.zip(ev.event.get_root_coords())
-                            {
-                                v.motion([root.x - x, root.y - y]);
-                            } else if let Some(c) = v.controls.get(i) {
-                                let [x, y, _, _] = c.bounds;
-                                v.motion([f64::from(x) + pt.x, f64::from(y) + pt.y]);
-                            }
-                        }
-                        if kind == WidgetEventKind::ButtonRelease {
-                            v.input.offset = None;
-                        }
-                        if kind == WidgetEventKind::ButtonRelease
-                            && v.release_drag(ev.event.get_state().unwrap_or(0))
-                        {
-                            skip.set(true);
-                        }
-                    }
-                    false
-                })?;
+                }
+                _ => return false,
             }
-            button.connect_clicked(move |_| {
-                if suppress.replace(false) {
-                    return;
-                }
-                if let Some(state) = state.upgrade() {
-                    let mut v = state.borrow_mut();
-                    if let Some(c) = v.controls.get(i).cloned() {
-                        if down.borrow_mut().take().is_none_or(|cmd| cmd == c.cmd) {
-                            v.handle(c.cmd, mods.replace(0));
-                        }
-                    }
-                }
-            })?;
-            let id = fixed.put(&OwnedWidget::new(button.clone()), x as i32, y as i32)?;
-            slots.push(Slot {
-                button,
-                id,
-                previous: None,
-            });
+            true
+        })?;
+    }
+    Ok(())
+}
+fn sync(
+    fixed: &Fixed,
+    input: &crate::EventBox,
+    slots: &mut Vec<Slot>,
+    model: &Rc<RefCell<View>>,
+) -> Result<()> {
+    let view = model.borrow();
+    let parts = native::parts(&view);
+    let mut changed = false;
+    while slots.len() > parts.len() {
+        if let Some(slot) = slots.pop() {
+            fixed.remove(slot.id)?.widget_state().destroy();
         }
-        let slot = &mut slots[i];
-        if slot.previous.as_ref().is_some_and(|old| {
-            old.bounds == c.bounds
-                && old.name == c.name
-                && old.label == c.label
-                && old.active == c.active
-                && old.cursor == c.cursor
-                && old.tip == c.tip
-                && old.cmd == c.cmd
-                && old.popup == c.popup
-                && match (&old.tool, &c.tool) {
-                    (None, None) => true,
-                    (Some((_, a)), Some((_, b))) => std::sync::Arc::ptr_eq(a, b),
-                    _ => false,
-                }
-                && match (&old.graphic, &c.graphic) {
-                    (None, None) => true,
-                    (Some((i, a)), Some((j, b))) => i == j && std::sync::Arc::ptr_eq(a, b),
-                    _ => false,
-                }
-                && old.icon == c.icon
-                && old.inline_icon == c.inline_icon
-                && old.toolbar == c.toolbar
-                && match (&old.preview, &c.preview) {
-                    (None, None) => true,
-                    (Some((a, left)), Some((b, right))) => {
-                        a == b && std::sync::Arc::ptr_eq(left, right)
+    }
+    for (index, part) in parts.into_iter().enumerate() {
+        let [x, y, _, _] = part.bounds;
+        let cells = part.cells(&view);
+        if let Some(slot) = slots.get(index)
+            && slot.part.start == part.start
+            && slot.part.kind == part.kind
+            && !(changed && cells[0].popup)
+            && part.kind != native::Kind::Editor
+            && slot.previous.len() == cells.len()
+            && slot.previous.iter().zip(cells).all(|(old, c)| {
+                old.bounds == c.bounds
+                    && old.name == c.name
+                    && old.label == c.label
+                    && old.active == c.active
+                    && old.cursor == c.cursor
+                    && old.tip == c.tip
+                    && old.cmd == c.cmd
+                    && old.popup == c.popup
+                    && match (&old.tool, &c.tool) {
+                        (None, None) => true,
+                        (Some((_, a)), Some((_, b))) => std::sync::Arc::ptr_eq(a, b),
+                        _ => false,
                     }
-                    _ => false,
-                }
-        }) {
+                    && match (&old.graphic, &c.graphic) {
+                        (None, None) => true,
+                        (Some((i, a)), Some((j, b))) => i == j && std::sync::Arc::ptr_eq(a, b),
+                        _ => false,
+                    }
+                    && old.icon == c.icon
+                    && old.inline_icon == c.inline_icon
+                    && old.toolbar == c.toolbar
+                    && match (&old.preview, &c.preview) {
+                        (None, None) => true,
+                        (Some((a, left)), Some((b, right))) => {
+                            a == b && std::sync::Arc::ptr_eq(left, right)
+                        }
+                        _ => false,
+                    }
+            })
+        {
             continue;
         }
-        let b = &slot.button;
-        let widget = b.widget();
-        widget.set_name(Some(&c.name))?;
-        widget.set_sensitive(
-            !matches!(c.cmd, Cmd::None) || !c.toolbar && model.borrow().menu.is_none(),
+        let weak = Rc::downgrade(model);
+        let actions: Vec<_> = cells.iter().map(|c| c.cmd.clone()).collect();
+        let start = part.start;
+        let object = native::build(
+            &part,
+            &view,
+            Some(Rc::new(move |offset| {
+                if let Some(model) = weak.upgrade()
+                    && let Ok(mut v) = model.try_borrow_mut()
+                    && let Some(action) = actions.get(offset)
+                    && v.controls
+                        .get(start + offset)
+                        .is_some_and(|c| c.cmd == *action)
+                {
+                    v.handle(action.clone(), 0);
+                }
+            })),
         )?;
-        let style = widget.get_style_context()?;
-        for (class, on) in [
-            ("toolbar", c.tinted()),
-            (
-                "navigation",
-                c.toolbar
-                    && c.tip.is_some()
-                    && !c.name.starts_with("section-")
-                    && !c.name.contains("tab-"),
-            ),
-            ("popup", c.popup),
-            ("menu-border", c.name == "menu-border"),
-            ("tabs", y == 0),
-            ("chosen", c.active),
-            ("cursor", c.cursor),
-            (
-                "rail",
-                matches!(
-                    c.cmd,
-                    Cmd::Scroll(..)
-                        | Cmd::Blank(_)
-                        | Cmd::Resize(..)
-                        | Cmd::PreviewResize
-                        | Cmd::SideResize
-                ) || c.name.starts_with("rubber-"),
-            ),
-            (
-                "grip",
-                matches!(
-                    c.cmd,
-                    Cmd::Resize(..) | Cmd::PreviewResize | Cmd::SideResize
-                ),
-            ),
-            ("thumb", matches!(c.cmd, Cmd::Scroll(_, _, 0, _))),
-            ("band", c.name.starts_with("rubber-")),
-        ] {
-            if on {
-                style.add_class(class)?
-            } else {
-                style.remove_class(class)
-            }
-        }
-        let mut label = c.caption();
-        widget.set_tooltip_text(
-            c.tip
-                .as_deref()
-                .or_else(|| (label != c.label).then_some(c.label.as_str())),
-        )?;
-        if let Some((edge, pixels)) = &c.tool {
-            let image = crate::Image::new_from_scaled_pixels(
-                pixels.clone(),
-                crate::geometry::PixelDimensions::new(*edge, *edge)?,
-            )?;
-            b.set_image(Some(&image))?;
-            b.set_always_show_image(true)?;
-            b.set_image_position(crate::ButtonImagePosition::Left)?;
-            label.clear();
-        } else if let Some((edge, pixels)) = &c.preview {
-            let image = crate::Image::new_from_scaled_pixels(
-                pixels.clone(),
-                crate::geometry::PixelDimensions::new(*edge, *edge)?,
-            )?;
-            b.set_image(Some(&image))?;
-            b.set_always_show_image(true)?;
-            b.set_image_position(if c.name.starts_with("comparison-") {
-                crate::ButtonImagePosition::Left
-            } else {
-                crate::ButtonImagePosition::Top
-            })?;
-        } else if let Some((edge, pixels)) = &c.graphic {
-            let image = crate::Image::new_from_scaled_pixels(
-                pixels.clone(),
-                crate::geometry::PixelDimensions::new(*edge, *edge)?,
-            )?;
-            b.set_image(Some(&image))?;
-            b.set_always_show_image(true)?;
-            b.set_image_position(if c.icon.is_some() {
-                crate::ButtonImagePosition::Top
-            } else if model.borrow().settings.rtl {
-                crate::ButtonImagePosition::Right
-            } else {
-                crate::ButtonImagePosition::Left
-            })?;
-        } else if slot.previous.as_ref().is_some_and(|old| {
-            old.tool.is_some()
-                || old.icon.is_some()
-                || old.inline_icon.is_some()
-                || old.preview.is_some()
-        }) {
-            b.set_image(None)?
-        }
-        if c.inline_icon.is_some() {
-            label.insert(0, ' ');
-        }
-        b.set_label(label)?;
-        b.set_xalign(
-            if c.icon.is_none()
-                && !c.name.ends_with("-caption")
-                && c.name != "preview-pane"
-                && !c.toolbar
-                && y > 0
-            {
-                0.0
-            } else {
-                0.5
-            },
-        )?;
-        if let Some(tip) = &c.tip {
-            settings_access::name(&widget, tip)?
+        let id = fixed.put(&object, x as i32, y as i32)?;
+        let replacement = Slot {
+            id,
+            previous: cells.to_vec(),
+            part,
+        };
+        if let Some(slot) = slots.get_mut(index) {
+            let old = std::mem::replace(slot, replacement);
+            fixed.remove(old.id)?.widget_state().destroy();
         } else {
-            settings_access::name(&widget, &c.label)?;
+            slots.push(replacement);
         }
-        widget.set_size_request(w.max(1) as i32, h.max(1) as i32)?;
-        fixed.move_child(slot.id, x as i32, y as i32)?;
-        widget.show_all()?;
-        slot.previous = Some(c);
+        changed = true;
+    }
+    // New TreeView, ListBox and Entry child windows can cover the input layer.
+    if changed && input.widget().get_realized() {
+        input.set_above_child(false)?;
+        input.set_above_child(true)?;
     }
     Ok(())
 }
@@ -473,7 +360,10 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
     // Overlay gives the scene the client area without measuring it back.
     let viewport = crate::overlay::Overlay::new();
     viewport.add_overlay(&OwnedWidget::new(fixed.clone()))?;
-    window.set_child(Some(&OwnedWidget::new(viewport)))?;
+    let input = crate::EventBox::new();
+    input.set_visible_window(false)?;
+    input.add(&OwnedWidget::new(viewport))?;
+    window.set_child(Some(&OwnedWidget::new(input.clone())))?;
     let theme = app.runtime.window_environment().icon_theme();
     if theme.current_theme().is_some() {
         view.chrome.theme = theme;
@@ -514,8 +404,9 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
             }
             false
         })?;
+    bind(&input, &model)?;
     let mut slots = vec![];
-    sync(&fixed, &mut slots, &model)?;
+    sync(&fixed, &input, &mut slots, &model)?;
     let weak = Rc::downgrade(&model);
     let w = window.downgrade();
     window
@@ -606,6 +497,13 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
         .ok();
     let mut pending: Option<Request> = None;
     let mut alive = Rc::new(Cell::new(false));
+    if let Some(native) = window.widget().get_window() {
+        BROWSERS.with(|map| {
+            let mut map = map.borrow_mut();
+            map.retain(|_, weak| weak.strong_count() > 0);
+            map.insert(native.native_window().id() as u64, Rc::downgrade(&model));
+        });
+    }
     app.dialogs.borrow_mut().push(window.clone());
     let weak = Rc::downgrade(app);
     app.session_application
@@ -692,7 +590,7 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
                 }
                 view.layout(size[0], size[1]);
                 drop(view);
-                if let Err(e) = sync(&fixed, &mut slots, &model) {
+                if let Err(e) = sync(&fixed, &input, &mut slots, &model) {
                     eprintln!("Thunar layout failed: {e}")
                 }
             }

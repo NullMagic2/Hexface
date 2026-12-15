@@ -114,7 +114,7 @@ cargo test --offline --locked -p hex-power_management
 /usr/bin/python3 -B hex-power_management/test_preferences.py target/debug
 /usr/bin/python3 -B hex-power_management/test_sleep.py target/debug
 /usr/bin/python3 -B hex-power_management/test_coordination.py target/debug
-python3 tools/xfce_behavior_matrix.py --data reports/hex-power_management-milestones.json --output reports/hex-power_management-milestones.html --check
+python3 tools/xfce_behavior_matrix.py --data milestones/hex-power_management-milestones.json --output milestones/hex-power_management-milestones.html --check
 ```
 
 The integration checks use Python Gio, private buses, temporary settings and simulated power devices. The controls check runs as a normal user with Xvfb, xset, xdotool and a local Wayland protocol fixture. It sets `HEXFACE_POWER_SYSFS` to a temporary device tree, which disables logind brightness writes. Run the ignored `private_compositor` test only under `tools/run_wayland_fixture.py` with its two headless Sway outputs.
@@ -134,7 +134,7 @@ The restoration tool verifies the archives before extracting the original source
 | [xfce4-power-manager 4.20.1](https://archive.xfce.org/src/xfce/xfce4-power-manager/4.20/) | Power daemon, device policy, settings and panel plugin |
 | [xfce4-screensaver 4.20.2](https://archive.xfce.org/src/apps/xfce4-screensaver/4.20/) | Idle handling, themes, screen locking and authentication |
 
-See the [milestones](../reports/hex-power_management-milestones.html) and [source inventory](../reports/hex-power_management-source-baseline.json) for scope, checksums and per-file provenance.
+See the [milestones](../milestones/hex-power_management-milestones.html) and [source inventory](../reports/hex-power_management-source-baseline.json) for scope, checksums and per-file provenance.
 
 
 The private compositor checks use virtual input, two headless displays and simulated hardware. The coordination check runs a second managed login with a recording logind service and temporary backlights. Run as an ordinary user so it can exercise denied firmware writes.

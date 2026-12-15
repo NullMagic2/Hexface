@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "review_date": "2026-12-14",
-  "hextk_version": "0.5.0",
-  "hextk_git_head": "01a02d4ae0ebed9f44dfbe9918bf593cb1c1e4d1",
+  "review_date": "2026-12-15",
+  "hextk_version": "0.6.0-4",
+  "hextk_git_head": "System package",
   "implementation_scoring": {
     "status_percent": {
       "existing": 100,
@@ -114,110 +114,110 @@
     },
     "hexface-thunar/test_browser.py": {
       "path": "hexface-thunar/test_browser.py",
-      "sha256": "059437a337e14f424532d973b6f853f9626e66f178357787862f784c3e1ca581",
+      "sha256": "0ca47d5f6f46960f324a02972082cc3bc5b2f888369b75a00c29364eca6610ce",
       "anchors": [
         {
           "line": 29,
           "text": "def check_x11(window, path, env):"
         },
         {
-          "line": 627,
+          "line": 630,
           "text": "def check_wayland(window, path, root):"
         },
         {
-          "line": 187,
+          "line": 190,
           "text": "def check_chrome(window, path, env):"
         },
         {
-          "line": 421,
+          "line": 424,
           "text": "if \"--sidebar\" in sys.argv:"
         },
         {
-          "line": 424,
+          "line": 427,
           "text": "click(\"section-devices\")"
         },
         {
-          "line": 441,
+          "line": 444,
           "text": "drag(\"place-2\", center(\"place-3\"))"
         },
         {
-          "line": 487,
+          "line": 490,
           "text": "def hover(expand):"
         },
         {
-          "line": 464,
+          "line": 467,
           "text": "click(\"trash-item-0-0\",3)"
         },
         {
-          "line": 352,
+          "line": 355,
           "text": "drag(\"scroll-0-v-thumb\",(x,y+140))"
         },
         {
-          "line": 343,
+          "line": 346,
           "text": "drag(\"resize-0-Name\", (x+32,y))"
         },
         {
-          "line": 371,
+          "line": 374,
           "text": "click(\"Compact\")"
         },
         {
-          "line": 360,
+          "line": 363,
           "text": "drag(\"preview-divider\",(x-25,y))"
         },
         {
-          "line": 393,
+          "line": 396,
           "text": "click(\"click-mode\")"
         },
         {
-          "line": 401,
+          "line": 404,
           "text": "until(lambda c:\"rubber-0\" in c and \"selected\" in title(c,\"status\"))"
         },
         {
-          "line": 409,
+          "line": 412,
           "text": "click(\"search-close\")"
         },
         {
-          "line": 385,
+          "line": 388,
           "text": "until(lambda c:\"Link\" in title(c,\"drag-badge\"))"
         },
         {
-          "line": 290,
+          "line": 293,
           "text": "click(\"selection-more\")"
         },
         {
-          "line": 311,
+          "line": 314,
           "text": "click(\"file-Remember\")"
         },
         {
-          "line": 297,
+          "line": 300,
           "text": "click(\"file-Permission(64)\")"
         },
         {
-          "line": 305,
+          "line": 308,
           "text": "until(lambda c:\"already\" in title(c,\"validation\"))"
         },
         {
-          "line": 265,
+          "line": 268,
           "text": "switch(\"Transfers\")"
         },
         {
-          "line": 277,
+          "line": 280,
           "text": "action(\"Apply to all\")"
         },
         {
-          "line": 246,
+          "line": 249,
           "text": "click(\"file-Swap(true)\")"
         },
         {
-          "line": 656,
+          "line": 659,
           "text": "print(\"Wayland locked preference and click mode passed\",flush=True)"
         },
         {
-          "line": 324,
+          "line": 327,
           "text": "drag(\"file-Candidate(2)\",center(\"file-Row(0)\"))"
         },
         {
-          "line": 718,
+          "line": 721,
           "text": "for factor,units in ((\"1.25\",150),(\"2\",240),(\"1.5\",180)):"
         }
       ]
@@ -1070,154 +1070,154 @@
     },
     "hexface-thunar/ui/x11.rs": {
       "path": "hexface-thunar/ui/x11.rs",
-      "sha256": "8e96d62b6b9e396bc1e00c79bbc8cbd1029db5ee4d1b0435aa5d97e1a10c47d0",
+      "sha256": "d734d6e1caa799e23d97af14ffa9a37efa018538a2625ab32b0b1626f2800d7a",
       "anchors": [
         {
-          "line": 438,
+          "line": 325,
           "text": "pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {"
         },
         {
-          "line": 621,
+          "line": 519,
           "text": "if let Some(child) = view.child() {"
         },
         {
-          "line": 549,
+          "line": 440,
           "text": ".get_clipboard(SelectionTarget::new(\"CLIPBOARD\").ok()?)"
         },
         {
-          "line": 101,
-          "text": "fn sync(fixed: &Fixed,"
+          "line": 230,
+          "text": "fn sync("
         },
         {
-          "line": 368,
-          "text": "let image = crate::Image::new_from_scaled_pixels("
+          "line": 289,
+          "text": "native::build("
         },
         {
           "line": 17,
           "text": "fn request("
         },
         {
-          "line": 465,
+          "line": 352,
           "text": ".wait_future(window.set_startup_id(Some(&view.token)), NATIVE_TIMEOUT)??;"
         },
         {
-          "line": 429,
-          "text": "settings_access::name(&widget, &c.label)?;"
+          "line": 289,
+          "text": "native::build("
         },
         {
-          "line": 147,
-          "text": ".union(GdkEventMask::BUTTON1_MOTION)"
+          "line": 145,
+          "text": ".union(Mask::BUTTON1_MOTION)"
         },
         {
-          "line": 388,
-          "text": "} else if let Some((edge, pixels)) = &c.graphic {"
+          "line": 267,
+          "text": "old.graphic"
         },
         {
-          "line": 589,
+          "line": 480,
           "text": ".wait_future(native.move_window(x as f64, y as f64), NATIVE_TIMEOUT);"
         }
       ]
     },
     "hexface-thunar/ui/mod.rs": {
       "path": "hexface-thunar/ui/mod.rs",
-      "sha256": "97f487b1c1bacbe8f7e19dc23e4fa64a78df95a1c42455193597a2ee5264651c",
+      "sha256": "2edaf805e967e85064f9c6af8eb547e5225769fc137cf4bc699ba1df640d1788",
       "anchors": [
         {
-          "line": 56,
+          "line": 58,
           "text": "pub fn command(args: impl Iterator<Item = OsString>) -> Result<()> {"
         },
         {
-          "line": 350,
+          "line": 352,
           "text": "fn child(&mut self) -> Option<Self> {"
         },
         {
-          "line": 600,
+          "line": 602,
           "text": "Focus(i) => self.focus_book(i),"
         },
         {
-          "line": 695,
+          "line": 697,
           "text": "Complete => {"
         },
         {
-          "line": 633,
+          "line": 635,
           "text": "CrumbBack => {"
         },
         {
-          "line": 361,
+          "line": 363,
           "text": "fn refresh_places(&mut self) {"
         },
         {
-          "line": 831,
+          "line": 833,
           "text": "Reorder => l.columns.swap(i, (i + 1) % count),"
         },
         {
-          "line": 93,
+          "line": 95,
           "text": "fn show_trash() -> Result<()> {"
         },
         {
-          "line": 672,
+          "line": 674,
           "text": "Edit::Search => p.query.clone().unwrap_or_default(),"
         },
         {
-          "line": 41,
+          "line": 43,
           "text": "pub fn desktop_entry(args: &[String]) -> Option<Result<()>> {"
         },
         {
-          "line": 720,
+          "line": 722,
           "text": "Edit::Location => {"
         },
         {
-          "line": 727,
+          "line": 729,
           "text": "if let Err(e) = local_path(&p.path, ed.text.as_ref())"
         },
         {
-          "line": 333,
+          "line": 335,
           "text": "fn window_title(&self) -> String {"
         }
       ]
     },
     "hexface-thunar/ui/wayland.rs": {
       "path": "hexface-thunar/ui/wayland.rs",
-      "sha256": "f819b4ab860122e7c4f7d946049683308328b42f6af779e2fb7b3b43379e3b0c",
+      "sha256": "a2cdf800e42da3390846e862c1ccb3c189e3230ec3d6eec40fbbbb474c1f0067",
       "anchors": [
         {
-          "line": 394,
+          "line": 269,
           "text": "pub(super) fn run(view: View, duration: Option<u64>, status: Option<PathBuf>) -> Result<()> {"
         },
         {
-          "line": 405,
+          "line": 280,
           "text": "for mut v in create.drain(..) {"
         },
         {
-          "line": 146,
+          "line": 131,
           "text": "self.paste = client.selection_offer(seat).and_then(|offer| {"
         },
         {
-          "line": 255,
+          "line": 240,
           "text": "fn paint(&mut self, client: &mut Client, id: u32) -> Result<()> {"
         },
         {
-          "line": 329,
-          "text": "crate::hex_desktop::wayland_scene::blit("
+          "line": 252,
+          "text": "blit(&t,"
         },
         {
-          "line": 161,
+          "line": 146,
           "text": "fn clipboard(&mut self, client: &mut Client) -> io::Result<()> {"
         },
         {
-          "line": 242,
+          "line": 227,
           "text": "fn publish_remaining(&mut self, client: &mut Client, o: exchange::Files) -> io::Result<()> {"
         },
         {
-          "line": 422,
+          "line": 297,
           "text": "let _ = client.activate_toplevel(id, &std::mem::take(&mut v.token));"
         },
         {
-          "line": 339,
-          "text": "if let Some((edge, pixels)) = &c.graphic {"
+          "line": 251,
+          "text": "native::raster("
         },
         {
-          "line": 417,
+          "line": 292,
           "text": "hexface_thunar::integration::fit_window(v.origin, v.initial_size, &areas);"
         }
       ]
@@ -1364,70 +1364,70 @@
     },
     "hexface-thunar/ui/scene.rs": {
       "path": "hexface-thunar/ui/scene.rs",
-      "sha256": "63ae344bd4fdc241758443c542f4ac3f92be6e08cde1850b386cf6eb3758ca29",
+      "sha256": "080def66578055512c717daa6ddbf5f9496f308a2306a48d83afef3d4712c5ef",
       "anchors": [
         {
-          "line": 494,
+          "line": 497,
           "text": "let split = self.other.is_some();"
         },
         {
-          "line": 238,
+          "line": 241,
           "text": "let paths = crumbs(&p.path);"
         },
         {
-          "line": 641,
+          "line": 644,
           "text": "let (capacity, port) = viewport::grid("
         },
         {
-          "line": 649,
+          "line": 652,
           "text": "self.ports[i] = port;"
         },
         {
-          "line": 489,
+          "line": 492,
           "text": "self.sidebar_layout(&mut out, [0, top, sidebar - 6, height]);"
         },
         {
-          "line": 78,
+          "line": 80,
           "text": "fn strip(out: &mut Vec<Control>, [x, y, w, h]: [u32; 4], items: Vec<Control>) {"
         },
         {
-          "line": 42,
+          "line": 43,
           "text": "|| self.name == \"status\""
         },
         {
-          "line": 132,
+          "line": 134,
           "text": "Edit::Location => \"Path\","
         },
         {
-          "line": 115,
+          "line": 117,
           "text": "let mut tabs = vec!["
         },
         {
-          "line": 481,
+          "line": 484,
           "text": "let sidebar = if self.side == 0 {"
         },
         {
-          "line": 135,
+          "line": 137,
           "text": "Edit::Rename(_) => \"Rename\","
         },
         {
-          "line": 174,
+          "line": 176,
           "text": "let tool_width = (w.saturating_sub(128) / count.max(1)).min(if self.settings.compact {"
         },
         {
-          "line": 506,
+          "line": 509,
           "text": "vec![button(\"preview-divider\", \"\", Cmd::PreviewResize, false)],"
         },
         {
-          "line": 439,
+          "line": 442,
           "text": "\"search-stop\","
         },
         {
-          "line": 308,
+          "line": 311,
           "text": "&format!(\"network-crumb-{i}\"),"
         },
         {
-          "line": 21,
+          "line": 22,
           "text": "pub fn caption(&self) -> String {"
         }
       ]
@@ -1754,7 +1754,7 @@
     },
     "hexface-thunar/ui/previews.rs": {
       "path": "hexface-thunar/ui/previews.rs",
-      "sha256": "36aab9caae5a4d1ef93159376a99d1fdc23e883a185d24f38056b5380ff91c10",
+      "sha256": "f73dcff3ae0c2c3b65cf1fd9f73510177a9504b0dd35daacb6b3408384a1abd8",
       "anchors": [
         {
           "line": 34,
@@ -2160,7 +2160,7 @@
     },
     "hexface-thunar/ui/preferences.rs": {
       "path": "hexface-thunar/ui/preferences.rs",
-      "sha256": "257d1fdad8837d4ab9c5d8a441914551649a67f5d1478eacd503b6a7c4cdfffe",
+      "sha256": "0b4f1589ddc9fd06f65a306218de546c070492dc4125b3a6df4f773d0b3ab3e7",
       "anchors": [
         {
           "line": 75,
@@ -2171,7 +2171,7 @@
           "text": "pub(super) fn poll_settings(&mut self) {"
         },
         {
-          "line": 224,
+          "line": 232,
           "text": "pub(super) fn traverse(&mut self, key: &str, shift: bool) -> bool {"
         },
         {
@@ -2838,7 +2838,7 @@
     },
     "hexface-thunar/ui/sidebar.rs": {
       "path": "hexface-thunar/ui/sidebar.rs",
-      "sha256": "b6de47e62fd5cc23e4b17f228bd34ca36947bf59beeaf9c71b7f1592c152cc43",
+      "sha256": "82a30d8212b0a9d84626048f20627ca1173e4506f6a9ee1d9cd7aace80500c56",
       "anchors": [
         {
           "line": 150,
@@ -2849,15 +2849,15 @@
           "text": "fn section_rows(&self, group: &str) -> Vec<Line> {"
         },
         {
-          "line": 453,
+          "line": 455,
           "text": "pub(super) fn sidebar_action(&mut self, c: Command) -> io::Result<()> {"
         },
         {
-          "line": 500,
+          "line": 502,
           "text": "pub(super) fn sidebar_key(&mut self, key: &str) -> bool {"
         },
         {
-          "line": 359,
+          "line": 361,
           "text": "Popup::Device(v) => {"
         }
       ]
@@ -2878,7 +2878,7 @@
     },
     "hexface-thunar/ui/viewport.rs": {
       "path": "hexface-thunar/ui/viewport.rs",
-      "sha256": "8350dc720653716c608b55245928103550b5d96925c3f00822ff27c9d1ac1a07",
+      "sha256": "fd36b3cca2da269af13f311ce7d43974b0bdf502a4c8665b9bac76247bbba4d7",
       "anchors": [
         {
           "line": 46,
@@ -2994,19 +2994,37 @@
     },
     "hexface-thunar/ui/transfers.rs": {
       "path": "hexface-thunar/ui/transfers.rs",
-      "sha256": "63dbdb6cf5bb2db934fcc07174e195ee14e5b714254387be2569ab5bd5a5a3b0",
+      "sha256": "d7d782e77de65cb412bb59ae99729776f87da08862723a1318a51f761f1040a9",
       "anchors": [
         {
-          "line": 255,
+          "line": 257,
           "text": "pub(in super::super) fn progress_child(&mut self, closing: bool) -> Option<Self> {"
         },
         {
-          "line": 280,
+          "line": 282,
           "text": "pub(in super::super) fn poll_progress(&mut self) {"
         },
         {
           "line": 126,
           "text": "fn comparison(&mut self, rows: &mut Vec<Vec<Control>>, id: u64, c: &Conflict) {"
+        }
+      ]
+    },
+    "hexface-thunar/ui/native.rs": {
+      "path": "hexface-thunar/ui/native.rs",
+      "sha256": "58cff12cc1187dbe7ca0516a17eae53ddf36d9d1db3597fcc6d975703a9aca5d",
+      "anchors": [
+        {
+          "line": 113,
+          "text": "fn image("
+        },
+        {
+          "line": 144,
+          "text": "fn identify("
+        },
+        {
+          "line": 127,
+          "text": "fn pixbuf("
         }
       ]
     }
@@ -4220,8 +4238,8 @@
           "anchor": 4
         },
         {
-          "file": "hexface-thunar/ui/x11.rs",
-          "anchor": 4
+          "file": "hexface-thunar/ui/native.rs",
+          "anchor": 0
         }
       ],
       "acceptance": "Replace an image during preview and inspect the refreshed row.",
@@ -5391,8 +5409,8 @@
           "anchor": 3
         },
         {
-          "file": "hexface-thunar/ui/x11.rs",
-          "anchor": 7
+          "file": "hexface-thunar/ui/native.rs",
+          "anchor": 1
         },
         {
           "file": "hexface-thunar/ui/wayland.rs",
@@ -8182,8 +8200,8 @@
           "anchor": 8
         },
         {
-          "file": "hexface-thunar/ui/x11.rs",
-          "anchor": 9
+          "file": "hexface-thunar/ui/native.rs",
+          "anchor": 2
         }
       ],
       "acceptance": "Move between 100%, 125%, 150% and 200% outputs with long RTL labels. Check menus, icons, selection and focus.",
@@ -8296,6 +8314,10 @@
     {
       "path": "reports/hexface-thunar-source-baseline.json",
       "label": "Source inventory ↗"
+    },
+    {
+      "path": "milestones/hexface-thunar-native-widgets-milestones.html",
+      "label": "Thunar native widgets ↗"
     }
   ],
   "presentation": {

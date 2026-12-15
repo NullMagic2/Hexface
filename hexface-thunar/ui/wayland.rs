@@ -1,24 +1,11 @@
 //! Native xdg-shell window. Hit targets and pixels share logical coordinates.
 use super::*;
 use crate::{
-    hex_desktop::{
-        backdrop::ImageStyle,
-        selection::Rect,
-        wayland_color,
-        wayland_scene::{PaintItem, Painter, fill},
-    },
+    hex_desktop::{backdrop::ImageStyle, wayland_color, wayland_scene::blit},
     surface::RgbaPixel,
     wayland::{Client, Event, input::InputEvent as Input},
 };
 use std::time::Instant;
-fn rect(x: u32, y: u32, w: u32, h: u32) -> Rect {
-    Rect {
-        x: x.into(),
-        y: y.into(),
-        width: w.into(),
-        height: h.into(),
-    }
-}
 fn rgb(r: u8, g: u8, b: u8) -> RgbaPixel {
     RgbaPixel::new(r, g, b, 255)
 }
@@ -32,7 +19,6 @@ struct Surface {
     deferred: Option<exchange::Files>,
     incoming: Option<(Transfer, String, exchange::Destination)>,
     view: View,
-    painter: Painter,
     pointer: BTreeMap<u32, [f64; 2]>,
     press: BTreeMap<u32, (String, Cmd)>,
     paste: Option<crate::wayland::data_device::Transfer>,
@@ -46,7 +32,6 @@ impl Surface {
             deferred: None,
             incoming: None,
             view,
-            painter: Painter::default(),
             pointer: BTreeMap::new(),
             press: BTreeMap::new(),
             paste: None,
@@ -261,120 +246,10 @@ impl Surface {
         self.view.outputs = client.outputs().into_iter().map(|o| o.name).collect();
         self.view.layout(w, h);
         let mut frame = wayland_color::render(&t, rgb(255, 255, 255), None, ImageStyle::None)?;
-        for popup in [false, true] {
-            let mut items = Vec::new();
-            for c in self.view.controls.iter().filter(|c| c.popup == popup) {
-                let [x, y, width, height] = c.bounds;
-                let b = rect(x, y, width, height);
-                let bg = if matches!(c.cmd, Cmd::Scroll(_, _, 0, _)) {
-                    rgb(146, 168, 190)
-                } else if matches!(
-                    c.cmd,
-                    Cmd::PreviewResize | Cmd::SideResize | Cmd::Resize(..)
-                ) {
-                    rgb(202, 214, 224)
-                } else if c.name.starts_with("rubber-") {
-                    rgb(56, 138, 229)
-                } else if c.name == "menu-border" {
-                    rgb(166, 182, 201)
-                } else if c.popup {
-                    rgb(247, 249, 252)
-                } else if y == 0 {
-                    rgb(250, 251, 252)
-                } else if c.tinted() {
-                    rgb(244, 246, 249)
-                } else {
-                    rgb(255, 255, 255)
-                };
-                fill(&t, &mut frame, b, bg)?;
-                if c.cursor {
-                    fill(&t, &mut frame, rect(x, y, 2, height), rgb(72, 131, 186))?;
-                }
-                if c.name == "menu-border" || c.label.is_empty() && c.icon.is_none() {
-                    continue;
-                }
-                let bounds = if c.inline_icon.is_some() && c.graphic.is_some() {
-                    let inset = if self.view.settings.rtl { 0 } else { 22 };
-                    rect(x + inset, y, width.saturating_sub(22).max(1), height)
-                } else if c.name.starts_with("comparison-") && c.preview.is_some() {
-                    rect(x + 30, y, width.saturating_sub(30).max(1), height)
-                } else if let Some((edge, _)) = c.preview.as_ref().or(c.graphic.as_ref()) {
-                    rect(
-                        x,
-                        y + *edge + 5,
-                        width,
-                        height.saturating_sub(*edge + 5).max(1),
-                    )
-                } else {
-                    b
-                };
-                items.push(PaintItem {
-                    bounds,
-                    label: if c.tool.is_some() {
-                        String::new()
-                    } else {
-                        c.caption()
-                    },
-                    enabled: !matches!(c.cmd, Cmd::None),
-                    selected: c.active,
-                    marker: None,
-                });
-            }
-            for chunk in items.chunks(1024) {
-                self.painter.paint(&t, &mut frame, chunk, true)?;
-            }
-            for c in self.view.controls.iter().filter(|c| c.popup == popup) {
-                if let Some((edge, pixels)) = &c.tool {
-                    let [x, y, w, h] = c.bounds;
-                    crate::hex_desktop::wayland_scene::blit(
-                        &t,
-                        &mut frame,
-                        pixels,
-                        [
-                            (x + w.saturating_sub(*edge) / 2) as f64,
-                            (y + h.saturating_sub(*edge) / 2) as f64,
-                        ],
-                    )?;
-                }
-                if let Some((edge, pixels)) = &c.graphic {
-                    let [x, y, w, h] = c.bounds;
-                    let [dx, dy] = if c.icon.is_some() {
-                        [w.saturating_sub(*edge) / 2, 3]
-                    } else {
-                        [
-                            if self.view.settings.rtl {
-                                w.saturating_sub(*edge + 3)
-                            } else {
-                                3
-                            },
-                            h.saturating_sub(*edge) / 2,
-                        ]
-                    };
-                    crate::hex_desktop::wayland_scene::blit(
-                        &t,
-                        &mut frame,
-                        pixels,
-                        [(x + dx) as f64, (y + dy) as f64],
-                    )?;
-                }
-                if let Some((edge, pixels)) = &c.preview {
-                    let [x, y, w, _] = c.bounds;
-                    crate::hex_desktop::wayland_scene::blit(
-                        &t,
-                        &mut frame,
-                        pixels,
-                        [
-                            if c.name.starts_with("comparison-") {
-                                x as f64
-                            } else {
-                                (x + w.saturating_sub(*edge) / 2) as f64
-                            },
-                            (y + 3) as f64,
-                        ],
-                    )?;
-                }
-            }
-        }
+        // The compositor owns the output transform. HexTk lays out and draws
+        // exactly the same widget types as the X11 host at the requested scale.
+        let pixels = native::raster(&self.view, w, h, t.geometry.scale_120)?;
+        blit(&t, &mut frame, &pixels, [0., 0.])?;
         client.present(&t, frame.pixels())?;
         Ok(())
     }

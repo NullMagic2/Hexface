@@ -37,11 +37,11 @@
   "evidence": {
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "41187f382a23098dab48e604f9f98ca9035bd6100ff97c216ef5827dc609f916",
+      "sha256": "e527f395fa707169a4b3e8bebb8e313b956d5d1f350666253fa4dca63d74a7d5",
       "anchors": [
         {
           "text": "fn surface(",
-          "line": 1737
+          "line": 1741
         },
         {
           "text": "fn refresh_files(",
@@ -5614,7 +5614,7 @@
     },
     "tools/qualify_hex_desktop.py": {
       "path": "tools/qualify_hex_desktop.py",
-      "sha256": "650a3f0d50b7d1f1e0bed31706a6b263ec3b7080ef98f39759ea65d5ed96eb71",
+      "sha256": "d0e40ce138d41b65b03531f6e6048699fa0c82cde6a2eaffca70f272a466e3ed",
       "anchors": [
         {
           "text": "def inventory(",
@@ -5636,7 +5636,7 @@
     },
     "tests/test_hex_desktop_qualification.py": {
       "path": "tests/test_hex_desktop_qualification.py",
-      "sha256": "dd739a7de596249ea14ab66fcaf2a077d0e4e491d31842c0398a6a15e1cdb5ea",
+      "sha256": "9389faa2e5b752b415f84b67d0f190e9f13155526e25da262a8ad3ee1d4250de",
       "anchors": [
         {
           "text": "class QualificationTests",
@@ -5644,19 +5644,19 @@
         },
         {
           "text": "def test_inventory_",
-          "line": 52
+          "line": 53
         },
         {
           "text": "def test_missing_contract_",
-          "line": 59
+          "line": 60
         },
         {
           "text": "def test_changed_evidence_",
-          "line": 69
+          "line": 70
         },
         {
           "text": "def test_incomplete_engine_",
-          "line": 78
+          "line": 79
         }
       ]
     },
@@ -13576,7 +13576,7 @@
       "label": "Hexface desktop behavior matrix"
     },
     {
-      "path": "reports/hexface-session-milestones.html",
+      "path": "milestones/hexface-session-milestones.html",
       "label": "Session milestones"
     },
     {

@@ -17,7 +17,7 @@ target/debug/hexface-platform plugins
 | `xwayland` | Requires an X server advertising XWAYLAND. This check covers guest detection only. |
 | `wayland` | Lists registry versions, outputs and managed login blockers. Returns a failure status if the required protocols, seat or data device are unavailable. |
 
-The managed Wayland login and the probe use the same checks in `protocols.rs`. The current dedicated login uses Sway and Swaybar. The [U08 milestones](../reports/hexface-platform-milestones.html) track the Rust compositor, window management, optional guest integration and the 23 additional plugin ports independently.
+The managed Wayland login and the probe use the same checks in `protocols.rs`. The current dedicated login uses Sway and Swaybar. The [U08 milestones](../milestones/hexface-platform-milestones.html) track the Rust compositor, window management, optional guest integration and the 23 additional plugin ports independently.
 
 ## Reproduce the catalog
 

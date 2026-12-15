@@ -77,7 +77,7 @@ Before launching the dedicated session bus, set `XDG_CONFIG_HOME` to the profile
 
 The provider owns `org.freedesktop.Notifications` and `org.xfce.Notifyd` together. The latter exposes `Quit` at `/org/xfce/Notifyd` and on the legacy public object. In an embedded session, Quit leaves the desktop running. Standalone shutdown also accepts SIGQUIT.
 
-The [milestones](../reports/hexface-notifications-milestones.html) track delivery policy, history, settings, the panel indicator and platform support. The [overview](../reports/xfce-rust-behavior-matrix.html#U04) scores notifications as one component.
+The [milestones](../milestones/hexface-notifications-milestones.html) track delivery policy, history, settings, the panel indicator and platform support. The [overview](../reports/xfce-rust-behavior-matrix.html#U04) scores notifications as one component.
 
 ## Reference source
 
@@ -87,7 +87,7 @@ Run these commands from the Hexface repository root to restore the references an
 
 ```sh
 python3 tools/fetch_references.py
-python3 tools/xfce_behavior_matrix.py --data reports/hexface-notifications-milestones.json --output reports/hexface-notifications-milestones.html --check
+python3 tools/xfce_behavior_matrix.py --data milestones/hexface-notifications-milestones.json --output milestones/hexface-notifications-milestones.html --check
 ```
 
-Edit the [milestone data](../reports/hexface-notifications-milestones.json) and use `--render` to regenerate the HTML. Update the overview evidence when changing the report data. Tests and source discovery earn no implementation credit.
+Edit the [milestone data](../milestones/hexface-notifications-milestones.json) and use `--render` to regenerate the HTML. Update the overview evidence when changing the report data. Tests and source discovery earn no implementation credit.

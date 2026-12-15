@@ -201,12 +201,14 @@ impl Board {
                 action("Cancel", Action::Cancel),
             ]);
             if j.running {
-                rows.push(vec![info(&format!(
+                let mut summary = info(&format!(
                     "{} items   ·   {} bytes   ·   {} KiB/s",
                     p.items,
                     p.bytes,
                     j.rate / 1024
-                ))]);
+                ));
+                summary.kind = super::super::native::Kind::Progress;
+                rows.push(vec![summary]);
                 if expanded {
                     rows.push(vec![info(&display(p.current.as_os_str()))]);
                 }

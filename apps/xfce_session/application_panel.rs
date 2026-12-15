@@ -89,7 +89,7 @@ impl OutputSurfaces {
         app: &Rc<App>,
         pointer: Option<(i64, i64, u16)>,
     ) -> Result<()> {
-        let settings = app
+        let mut settings = app
             .customization
             .borrow()
             .store
@@ -97,6 +97,13 @@ impl OutputSurfaces {
             .get(&self.panel_key)
             .map(|p| p.applications.clone())
             .unwrap_or_default();
+        // A wide Start caption would widen every homogeneous column and
+        // push plugins off a vertical panel. Keep the saved preference intact.
+        if self.layout.as_ref().is_some_and(|l| !l.mode.horizontal())
+            && !settings.button_icon.is_empty()
+        {
+            settings.show_title = false;
+        }
         let start_size = self.panel_icon_size(START_SIZE);
         let view = &mut self.applications_view;
         if let Some((image, previous, previous_size)) = &mut view.start {

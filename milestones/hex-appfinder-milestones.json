@@ -329,59 +329,59 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "a2fbddcb41f304023d3a38c57418d326c79068a7241982527fac321532c39a09",
+      "sha256": "16128e21e7ae9616b127fc5ade7cc126efb40e59908866fab5a64d66f7a16cbf",
       "anchors": [
         {
           "text": "role = \"applications\";",
-          "line": 214
+          "line": 216
         },
         {
           "text": "app.report(app.poll_finders());",
-          "line": 693
+          "line": 702
         },
         {
           "text": "fn error_dialog(self: &Rc<Self>, message: &str) {",
-          "line": 864
+          "line": 873
         },
         {
           "text": "window.set_startup_id(Some(startup_id))",
-          "line": 912
+          "line": 921
         },
         {
           "text": "settings_access::prepare(&window, root)?;",
-          "line": 920
+          "line": 929
         },
         {
           "text": "let window = Window::with_environment(&self.runtime.window_environment())?;",
-          "line": 903
-        },
-        {
-          "text": "settings_access::fit(&window, &self.display)?;",
-          "line": 905
-        },
-        {
-          "text": ".wait_future(window.set_startup_id(Some(startup_id)), NATIVE_TIMEOUT)??;",
           "line": 912
         },
         {
+          "text": "settings_access::fit(&window, &self.display)?;",
+          "line": 914
+        },
+        {
+          "text": ".wait_future(window.set_startup_id(Some(startup_id)), NATIVE_TIMEOUT)??;",
+          "line": 921
+        },
+        {
           "text": "match host.tick(&app) {",
-          "line": 742
+          "line": 751
         },
         {
           "text": "fn error_for(self: &Rc<Self>, message: &str, parent: Option<&Window>) {",
-          "line": 868
+          "line": 877
         },
         {
           "text": ".finder-selected { background-color: @active; color: #102440; border-color: @focus; }",
-          "line": 114
+          "line": 116
         },
         {
           "text": "tooltip { background-color: @menu; color: #17202e; font-size: 14px; border: 1px solid #c9d1dc; padding: 6px 8px; }",
-          "line": 134
+          "line": 136
         },
         {
           "text": "(\"Run Program…\", \"run-program\"),",
-          "line": 965
+          "line": 974
         }
       ]
     },
@@ -1232,7 +1232,7 @@
     },
     "hex-appfinder/mod.rs": {
       "path": "hex-appfinder/mod.rs",
-      "sha256": "dd6307044b95687bd6327a4a949d71be3318b4c87a52c439ae14d7abd188de3c",
+      "sha256": "b48e775b42557b80e866c6e321f47ae428b315ddfbb5e3284c4ac592e2ab2b67",
       "anchors": [
         {
           "text": "pub fn command(name: Option<&str>, args: impl Iterator<Item = String>) -> Result<()> {",
@@ -1410,7 +1410,7 @@
     },
     "apps/hexface/src/panel_applications.rs": {
       "path": "apps/hexface/src/panel_applications.rs",
-      "sha256": "d2fc81788438a96551a60f5a8bf604b0ed388ad789fd1291b11d748165b84cee",
+      "sha256": "022b4b1085c7d5ae3c05aca4ba6e8091a2d4e83305414eda445cd48271a7c5c3",
       "anchors": [
         {
           "text": "pub(crate) fn finder(",
@@ -1434,7 +1434,7 @@
         },
         {
           "text": "pub(crate) fn parse_arguments(",
-          "line": 1498
+          "line": 1510
         },
         {
           "text": "pub(crate) fn desktop_path(roots: &[PathBuf], id: &str) -> io::Result<Option<PathBuf>> {",
@@ -2002,7 +2002,7 @@
     },
     "hex-appfinder/wayland.rs": {
       "path": "hex-appfinder/wayland.rs",
-      "sha256": "df91b3236c1d89c08f265011d0895fa143658408bfa969243c8c8ebb481c6974",
+      "sha256": "1ca988be1d7bd93f7f8e069187f3b1be0e751f976e8929ea1a033932b77a8b67",
       "anchors": [
         {
           "text": "fn paint(&mut self, c: &mut Client, m: &Catalog)",

@@ -954,6 +954,196 @@ fn native_inventory_has_readable_nested_menus_clipboard_and_postcondition_fenced
         )
         .unwrap();
     }
+    peer.command(json!({"op":"retire-layer"}));
+    // Activate the actual desktop icon on whichever output owns special places.
+    let desktop = app.until(|s| {
+        s["interaction"]["views"].as_array().is_some_and(|views| {
+            views.iter().any(|v| {
+                v["items"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|i| i["id"] == "settings")
+            })
+        })
+    });
+    let (surface, bounds) = desktop["interaction"]["views"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find_map(|v| {
+            v["items"]
+                .as_array()?
+                .iter()
+                .find(|i| i["id"] == "settings")
+                .map(|i| (&v["surface"], &i["bounds"]))
+        })
+        .unwrap();
+    let ticket = desktop["surfaces"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| t["id"] == *surface)
+        .unwrap();
+    let output = desktop["outputs"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|o| o["id"] == ticket["output"])
+        .unwrap()["name"]
+        .as_str()
+        .unwrap();
+    let size = serde_json::from_value(ticket["logical_size"].clone()).unwrap();
+    let point =
+        [0, 1].map(|i| (bounds[i].as_f64().unwrap() + bounds[i + 2].as_f64().unwrap() / 2.) as u32);
+    for _ in 0..2 {
+        peer.pointer("press", output, point, size, 272);
+        peer.pointer("release", output, point, size, 272);
+    }
+    app.until(|s| s["interaction"]["last_request"] == "settings-dashboard-requested");
+    wait_window("org.hexface.Settings", true);
+    // Escape clears a live search first. Only the second Escape should close it.
+    peer.key(25, 0);
+    peer.key(1, 0);
+    std::thread::sleep(Duration::from_millis(350));
+    assert!(compositor(&["-t", "get_tree"]).contains("org.hexface.Settings"));
+    peer.key(1, 0);
+    wait_window("org.hexface.Settings", false);
     app.quit();
-    assert_eq!(app.state()["lifecycle"]["owned_shutdown"], true);
+    let stopped = app.state();
+    assert_eq!(stopped["lifecycle"]["owned_shutdown"], true);
+    // A new toplevel can reuse a destroyed clipboard offer's Wayland ID.
+    // A managed restart would otherwise make the session appear healthy.
+    assert_eq!(
+        stopped["managed_session"]["generation"],
+        desktop["managed_session"]["generation"],
+        "desktop restarted while launching Settings: {}",
+        fs::read_to_string(app.root.join("desktop.log")).unwrap()
+    );
+    assert_eq!(stopped["process_id"], desktop["process_id"]);
+}
+
+fn compositor(args: &[&str]) -> String {
+    let result = Command::new(std::env::var_os("HEXTK_SWAYMSG").unwrap())
+        .args(args)
+        .output()
+        .unwrap();
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    String::from_utf8(result.stdout).unwrap()
+}
+fn wait_window(id: &str, visible: bool) {
+    let until = Instant::now() + WAIT;
+    while compositor(&["-t", "get_tree"]).contains(id) != visible {
+        assert!(Instant::now() < until, "Expected {id} visible={visible}");
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
+#[test]
+#[ignore = "requires private headless Sway and virtual input with DISPLAY unset"]
+fn settings_dashboard_filters_launches_and_rejects_retired_rows() {
+    let runtime = root();
+    let mut peer = Peer::new();
+    let data = PathBuf::from(std::env::var_os("XDG_DATA_HOME").unwrap()).join("applications");
+    fs::create_dir_all(&data).unwrap();
+    let path = data.join("probe.desktop");
+    let receipt = runtime.join("launched");
+    let probe = runtime.join("probe");
+    fs::write(
+        &probe,
+        format!(
+            "#!/bin/sh\ntest -z \"$DISPLAY\" || exit 2\necho ok >> '{}'\n",
+            receipt.display()
+        ),
+    )
+    .unwrap();
+    use std::os::unix::fs::PermissionsExt;
+    fs::set_permissions(&probe, fs::Permissions::from_mode(0o700)).unwrap();
+    fs::write(&path,format!("[Desktop Entry]\nType=Application\nName=Probe\nCategories=Settings;X-XFCE-HardwareSettings;\nKeywords=zebra;\nExec={}\n",probe.display())).unwrap();
+    fs::write(data.join("invalid.desktop"),"[Desktop Entry]\nType=Application\nName=Failed test\nCategories=Settings;\nExec=/usr/bin/false\nKeywords=quail;\n").unwrap();
+    compositor(&["focus", "output", "HEADLESS-1"]);
+    compositor(&["output", "HEADLESS-1", "scale", "1.25"]);
+    let status = runtime.join("dashboard.json");
+    let mut child = Command::new(env!("CARGO_BIN_EXE_hextk-desktop-session"))
+        .args(["--settings-manager", "--duration", "55", "--status-file"])
+        .arg(&status)
+        .spawn()
+        .unwrap();
+    let until = |condition: fn(&Value) -> bool| {
+        let end = Instant::now() + WAIT;
+        loop {
+            let s = read(&status);
+            if s.is_object() && condition(&s) {
+                return s;
+            }
+            assert!(Instant::now() < end, "settings timeout {s}");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    };
+    until(|s| s["scale"] == 150 && s["focus"] == "Search");
+    wait_window("org.hexface.Settings", true);
+    if let Ok(path) = std::env::var("HEXTK_WAYLAND_EVIDENCE") {
+        capture(&PathBuf::from(path).join("settings-125.png"), 1.25);
+    }
+    peer.key(15, 0);
+    peer.key(108, 0);
+    until(|s| s["category"] == "Desktop" && s["focus"] == "Category");
+    peer.key(15, 0);
+    peer.key(108, 0);
+    peer.key(28, 0);
+    until(|s| s["message"].as_str().is_some_and(|m| m.contains("X11")) && s["launches"] == 0);
+    peer.key(15, 1);
+    peer.key(102, 0);
+    peer.key(15, 1);
+    until(|s| s["focus"] == "Search" && s["category"] == "");
+    // Search for a native module, open it and return to the same selected row.
+    for code in [25, 24, 17, 18, 19] {
+        peer.key(code, 0);
+    }
+    until(|s| s["selected"] == "hexface-native-power-settings");
+    peer.key(28, 0);
+    wait_window("org.hexface.PowerSettings", true);
+    compositor(&["[app_id=\"org.hexface.PowerSettings\"]", "kill"]);
+    wait_window("org.hexface.PowerSettings", false);
+    until(|s| {
+        s["focus"] == "Modules"
+            && s["selected"] == "hexface-native-power-settings"
+            && s["launches"] == 1
+    });
+    peer.key(1, 0);
+    for code in [44, 18, 48, 19, 30] {
+        peer.key(code, 0);
+    }
+    until(|s| s["selected"] == "probe.desktop" && s["count"] == 1);
+    peer.key(28, 0);
+    until(|s| s["launches"] == 2);
+    let end = Instant::now() + WAIT;
+    while !receipt.exists() {
+        assert!(Instant::now() < end);
+        std::thread::sleep(Duration::from_millis(15));
+    }
+    fs::remove_file(path).unwrap();
+    peer.key(28, 0);
+    until(|s| s["count"] == 0 && s["launches"] == 2 && s["selected"].is_null());
+    assert_eq!(fs::read_to_string(receipt).unwrap(), "ok\n");
+    peer.key(1, 0);
+    for code in [16, 22, 30, 23, 38] {
+        peer.key(code, 0);
+    }
+    until(|s| s["selected"] == "invalid.desktop");
+    peer.key(28, 0);
+    until(|s| s["message"].as_str().is_some_and(|m| m.contains("failed")));
+    peer.key(1, 0);
+    peer.key(107, 0);
+    compositor(&["output", "HEADLESS-1", "scale", "1.5"]);
+    until(|s| {
+        s["scale"] == 180
+            && s["focus_bounds"][1].as_u64().unwrap() + 36 <= s["size"][1].as_u64().unwrap()
+    });
+    peer.key(1, 0);
+    assert!(child.wait().unwrap().success());
 }

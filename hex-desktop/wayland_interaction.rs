@@ -537,13 +537,6 @@ impl Interaction {
             2 => self
                 .items
                 .iter()
-                // The full settings dashboard still needs a native Wayland frontend.
-                .filter(|i| {
-                    !matches!(
-                        i.kind,
-                        super::icon_policy::Kind::Shortcut(super::shortcuts::Shortcut::Settings)
-                    )
-                })
                 .filter(|i| super::icon_policy::Visibility::default().accepts(&i.kind, i.available))
                 .filter(|i| {
                     i.assigned
@@ -647,7 +640,7 @@ impl Interaction {
         };
         let item = self.items.iter().find(|i| i.identity_key() == id)?;
         match item.kind {
-            Kind::Shortcut(Shortcut::Documents) => Some(Shortcut::Documents),
+            Kind::Shortcut(shortcut) => Some(shortcut),
             Kind::Filesystem if !self.actions.status().available() => Some(Shortcut::Computer),
             Kind::Trash if !self.actions.status().available() => Some(Shortcut::Trash),
             _ => None,
@@ -1114,7 +1107,22 @@ impl Interaction {
                 if self.shortcut(surface) != Some(shortcut) {
                     return Err("Desktop shortcut changed".into());
                 }
-                shortcut.open()?;
+                if shortcut == super::shortcuts::Shortcut::Settings {
+                    let mut command = std::process::Command::new(
+                        std::env::current_exe()?.with_file_name("hextk-desktop-session"),
+                    );
+                    command
+                        .arg("--settings-manager")
+                        .env("XDG_SESSION_TYPE", "wayland");
+                    hexface_core::utils::launch::spawn(
+                        &mut command,
+                        hexface_core::utils::launch::Startup::Wayland { token: None },
+                        None,
+                    )?;
+                    self.request = "settings-dashboard-requested".into();
+                } else {
+                    shortcut.open()?;
+                }
             }
             Command::File(operation, targets) => {
                 let status = self.actions.status();
@@ -1347,6 +1355,13 @@ impl Interaction {
                 receipt,
                 ..
             } => {
+                // A key release carries the mask from before the compositor's
+                // modifier update. Button events have no mask of their own.
+                let modifiers = match (pressed, symbol.as_deref()) {
+                    (false, Some("Control_L" | "Control_R")) => modifiers & !4,
+                    (false, Some("Shift_L" | "Shift_R")) => modifiers & !SHIFT,
+                    _ => modifiers,
+                };
                 self.modifiers.insert(seat, modifiers);
                 if !pressed {
                     return Ok(());
@@ -1415,6 +1430,12 @@ impl Interaction {
                 }
             }
             InputEvent::PopupDone(_) => self.menus.retain(|id, _| client.popup(*id).is_some()),
+            InputEvent::Focus {
+                seat,
+                surface: None,
+            } => {
+                self.modifiers.remove(&seat);
+            }
             InputEvent::Removed(seat) => {
                 self.positions.remove(&seat);
                 self.grants.remove(&seat);

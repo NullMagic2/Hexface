@@ -1302,19 +1302,29 @@ pub fn execute_plan_with_context(
     display: &str,
     time: Option<u32>,
 ) -> io::Result<()> {
-    execute_plan_platform(plan, Some(display), time)
+    execute_plan_platform(plan, Some(display), time, None).map(drop)
 }
 
 /// A native launch inherits the Wayland session and supplies no fabricated X11 identity.
 pub fn execute_plan_wayland(plan: LaunchPlan) -> io::Result<()> {
-    execute_plan_platform(plan, None, None)
+    execute_plan_platform(plan, None, None, None).map(drop)
+}
+
+#[cfg(feature = "native-wayland")]
+pub(crate) fn watch_wayland(
+    plan: LaunchPlan,
+    token: Option<String>,
+) -> io::Result<Vec<hexface_core::utils::launch::Watch>> {
+    execute_plan_platform(plan, None, None, token)
 }
 
 fn execute_plan_platform(
     plan: LaunchPlan,
     display: Option<&str>,
     time: Option<u32>,
-) -> io::Result<()> {
+    mut token: Option<String>,
+) -> io::Result<Vec<hexface_core::utils::launch::Watch>> {
+    let mut children = Vec::new();
     match plan {
         LaunchPlan::Commands(commands) => {
             for plan in commands {
@@ -1329,9 +1339,11 @@ fn execute_plan_platform(
                         display: display.into(),
                         id: time.map(|t| format!("_TIME{t}")),
                     },
-                    None => Startup::Wayland { token: None },
+                    None => Startup::Wayland {
+                        token: token.take(),
+                    },
                 };
-                launch::spawn(&mut command, context, None)?;
+                children.push(launch::spawn(&mut command, context, None)?);
             }
         }
         LaunchPlan::Bus { name, uris, action } => {
@@ -1377,7 +1389,7 @@ fn execute_plan_platform(
                 .map_err(io::Error::other)?;
         }
     }
-    Ok(())
+    Ok(children)
 }
 
 pub fn read_bounded(path: &Path, maximum: usize) -> io::Result<Vec<u8>> {

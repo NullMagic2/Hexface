@@ -90,6 +90,16 @@ impl Default for TaskView {
 }
 
 impl TaskView {
+    // The viewport minimum already reserves the overflow menu. Give the
+    // first task a chance to fit before sizing the workspace previews.
+    pub(super) fn first_task_space(&self) -> i64 {
+        match self.row_lengths.as_slice() {
+            [] => 0,
+            [only] => i64::from(only.saturating_sub(self.control_length)),
+            [first, ..] => i64::from(*first) + i64::from(SPACING),
+        }
+    }
+
     pub(super) fn status(&self, panel: Option<&Window>) -> serde_json::Value {
         let bounds = |w: WidgetState| {
             let b = w.allocation();
@@ -1190,14 +1200,36 @@ impl App {
             add(&root, OwnedWidget::new(button), false)?;
         }
         add(&root, OwnedWidget::new(Label::new("Sort order:")), false)?;
-        for sort in TaskSort::ALL {
-            let button = Button::new(sort.key());
+        let order = crate::settings_controls::sorting(settings.sort)?;
+        let group = Rc::new(
+            order
+                .iter()
+                .map(|(sort, button)| (*sort, button.downgrade()))
+                .collect::<Vec<_>>(),
+        );
+        for (sort, button) in order {
             let weak = Rc::downgrade(self);
-            let home = home.to_owned();
+            let target = home.to_owned();
             let expected = baseline.clone();
-            button.connect_clicked(move |_| {
-                if let Some(app) = weak.upgrade() {
-                    app.report(app.edit_task_settings(&home, &expected, |s| s.sort = sort));
+            let peers = group.clone();
+            button.connect_toggled(move |change| {
+                if !change.current {
+                    return;
+                }
+                let previous = expected.borrow().sort;
+                if previous != sort
+                    && let Some(app) = weak.upgrade()
+                    && let Err(error) =
+                        app.edit_task_settings(&target, &expected, |s| s.sort = sort)
+                {
+                    if let Some(old) = peers
+                        .iter()
+                        .find(|(s, _)| *s == previous)
+                        .and_then(|(_, b)| b.upgrade())
+                    {
+                        let _ = old.set_active(true);
+                    }
+                    app.report(Err(error));
                 }
             })?;
             add(&root, OwnedWidget::new(button), false)?;

@@ -7,15 +7,15 @@
 use super::*;
 use hex_toolkit::display_modes::*;
 use hex_toolkit::display_transaction::DisplayController;
-use hex_toolkit::{CheckButton, ComboBoxText, Entry};
+use hex_toolkit::{CheckButton, ComboBoxText, Entry, SpinButton};
 const ESCAPE_KEY: u32 = 0xff1b;
 const WINDOW_PAD: u32 = 10;
 #[derive(Clone)]
 struct OutputControls {
     id: u32,
     mode: ComboBoxText,
-    x: Entry,
-    y: Entry,
+    x: SpinButton,
+    y: SpinButton,
     rotation: ComboBoxText,
     reflect_x: CheckButton,
     reflect_y: CheckButton,
@@ -32,8 +32,8 @@ fn selected(rows: &[OutputControls], primary: &ComboBoxText) -> Result<Vec<Choic
                     .filter(|s| s != "off")
                     .map(|s| s.parse())
                     .transpose()?,
-                x: row.x.get_text()?.parse()?,
-                y: row.y.get_text()?.parse()?,
+                x: crate::settings_controls::coordinate(&row.x)?,
+                y: crate::settings_controls::coordinate(&row.y)?,
                 rotation: row
                     .rotation
                     .get_active_id()
@@ -244,8 +244,8 @@ impl App {
                     .ok_or("No common supported mirror mode")?;
                 for row in enabled {
                     row.mode.set_active_id(Some(&mode.to_string()))?;
-                    row.x.set_text("0")?;
-                    row.y.set_text("0")?;
+                    row.x.set_value(0.0)?;
+                    row.y.set_value(0.0)?;
                     row.rotation
                         .set_active_id(Some(&ROTATE_NORMAL.to_string()))?;
                     row.reflect_x.set_active(false)?;
@@ -275,8 +275,11 @@ impl App {
                             .modes
                             .get(&mode.parse()?)
                             .ok_or("Mode disappeared")?;
-                        row.x.set_text(&x.to_string())?;
-                        row.y.set_text("0")?;
+                        if f64::from(x) > row.x.range().1 {
+                            return Err("Extended layout exceeds display limits".into());
+                        }
+                        row.x.set_value(f64::from(x))?;
+                        row.y.set_value(0.0)?;
                         let rotation = row
                             .rotation
                             .get_active_id()
@@ -400,7 +403,7 @@ impl App {
                             let _ = controller.revert();
                         } else {
                             let text = format!(
-                                "Keep these display settings?\nReverting in {} seconds.",
+                                "Reverting in {} seconds unless you keep these settings.",
                                 state.remaining
                             );
                             if dialog.message.text() != text {
@@ -479,9 +482,9 @@ fn display_confirmation(
         .clamp(1, HEIGHT);
     window.set_default_size(logical_width as i32, logical_height as i32)?;
     let root = column();
-    let message =
-        Label::new("Keep these display settings?\nReverting automatically in ten seconds.");
+    let message = Label::new("Reverting in 10 seconds unless you keep these settings.");
     message.widget().set_name(Some("display-confirm-status"))?;
+    message.set_line_wrap(true)?;
     add(&root, OwnedWidget::new(message.clone()), false)?;
     let keep = Button::new("Keep these settings");
     keep.widget().set_name(Some("display-modes-keep"))?;
@@ -534,11 +537,11 @@ fn display_confirmation(
         .runtime
         .context()
         .wait_future(adapter.set_physical_bounds(Some(bounds)), NATIVE_TIMEOUT)
-        .map_err(Into::into)
-        .and_then(|r| r.map_err(Into::into))
+        .map_err(Box::<dyn std::error::Error>::from)
+        .and_then(|r| r.map_err(Box::<dyn std::error::Error>::from))
     {
         window.widget().destroy();
-        return Err(error);
+        return Err(format!("Unable to place display confirmation: {error}").into());
     }
     app.dialogs
         .borrow_mut()
@@ -590,8 +593,10 @@ fn build_outputs(
                 .unwrap_or_else(|| "off".into()),
         ))?;
         add(fields, OwnedWidget::new(mode.clone()), false)?;
-        let x = Entry::new(&current.map_or(0, |c| c.x).to_string())?;
-        let y = Entry::new(&current.map_or(0, |c| c.y).to_string())?;
+        let x =
+            crate::settings_controls::position(snapshot.maximum[0], current.map_or(0, |c| c.x))?;
+        let y =
+            crate::settings_controls::position(snapshot.maximum[1], current.map_or(0, |c| c.y))?;
         for (axis, entry) in [("X", &x), ("Y", &y)] {
             entry
                 .widget()

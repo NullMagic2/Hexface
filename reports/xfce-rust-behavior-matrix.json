@@ -406,7 +406,7 @@
     },
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "6f6c46d4508ff35ad4175a232c037d010bd9d709d8e94ee4f7f115b146f8040c",
+      "sha256": "030ac8a014cc73ed143f46cb20c03d722e626d9985b606a574a6270defcc6905",
       "anchors": [
         {
           "text": "pub(super) struct OutputSurfaces",
@@ -414,15 +414,15 @@
         },
         {
           "text": "surface.refresh_launchers(self)?",
-          "line": 1461
+          "line": 1467
         },
         {
           "text": "self.extensions.borrow_mut().refresh(self, &bindings)?;",
-          "line": 1429
+          "line": 1435
         },
         {
           "text": "fn refresh_visibility(",
-          "line": 929
+          "line": 935
         },
         {
           "text": "let panel_grid = Grid::new();",
@@ -430,23 +430,23 @@
         },
         {
           "text": "let child = plugins::separator_widget(",
-          "line": 1249
+          "line": 1255
         },
         {
           "text": "let binding_changed = self.resource_epoch.bind(binding)?;",
-          "line": 819
+          "line": 825
         },
         {
           "text": "self.refresh_item_preview()?;",
-          "line": 1484
+          "line": 1490
         },
         {
           "text": "self.tray_view.detach_roots()?;",
-          "line": 1153
+          "line": 1159
         },
         {
           "text": "pub(super) fn dialog_status(",
-          "line": 1566
+          "line": 1572
         }
       ]
     },
@@ -1854,7 +1854,7 @@
     },
     "apps/xfce_session/panel.rs": {
       "path": "apps/xfce_session/panel.rs",
-      "sha256": "4c34a9d45ff96eeb0cf1632973236293afba1b8443486d4ab487b070784c4182",
+      "sha256": "e8d0bfd3ee925dc6e34c69c6a5d1ac05d5aa75610aa49a7c6b7057b45de682ef",
       "anchors": [
         {
           "text": "pub(super) fn poll_panel(",
@@ -1862,7 +1862,7 @@
         },
         {
           "text": "fn panel_items_dialog(",
-          "line": 1036
+          "line": 1025
         },
         {
           "text": "if plugin == \"applicationsmenu\" && name == \"popup\"",
@@ -1904,42 +1904,42 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "a2fbddcb41f304023d3a38c57418d326c79068a7241982527fac321532c39a09",
+      "sha256": "16128e21e7ae9616b127fc5ade7cc126efb40e59908866fab5a64d66f7a16cbf",
       "anchors": [
         {
           "text": "if app.restart.get()",
-          "line": 797
+          "line": 806
         },
         {
           "text": "if role == \"settings-daemon\"",
-          "line": 381
+          "line": 383
         },
         {
           "text": "fn dialog(",
-          "line": 892
+          "line": 901
         },
         {
           "text": "\"--wm-session\" =>",
-          "line": 281
+          "line": 283
         },
         {
           "text": "connect_query_end",
-          "line": 641
+          "line": 650
         },
         {
           "text": "fn matches_status_role(",
-          "line": 66
+          "line": 68
         },
         {
           "text": "fn refresh_color_policy(",
-          "line": 833
+          "line": 842
         },
         {
           "text": "let notifications = notifications::NotificationHost::new(role, activation)?;",
-          "line": 518
+          "line": 527
         },
         {
-          "line": 820,
+          "line": 829,
           "text": "async fn sync_dialog_display(&self) -> Result<()> {"
         }
       ]
@@ -1972,7 +1972,7 @@
     },
     "apps/hexface/src/lib.rs": {
       "path": "apps/hexface/src/lib.rs",
-      "sha256": "34f8c6065663811906911b1d046180214973832d0be1afc134d5ef072cf9038e",
+      "sha256": "b12cc51b120d50192c4294d69ab03489040b460f20b0f51acc84221c50590060",
       "anchors": [
         {
           "text": "pub use hextk::*;",
@@ -1992,7 +1992,7 @@
     },
     "apps/xfce_session/plugins.rs": {
       "path": "apps/xfce_session/plugins.rs",
-      "sha256": "60a2b71f8d0818f52949925767dfcbef787d3d4181e4be046e7647d4a4ba5586",
+      "sha256": "4c9661882857a44abefa94f462bf785ceaa1f3bea2872a6897f80b46e2cc04dc",
       "anchors": [
         {
           "text": "pub(super) fn add_native_plugin(",
@@ -2012,7 +2012,7 @@
         },
         {
           "text": "pub(super) fn plugin_calendar(",
-          "line": 964
+          "line": 977
         },
         {
           "text": "pub(super) fn native_plugin_event(",
@@ -2020,11 +2020,11 @@
         },
         {
           "text": "pub(super) fn paint_clock(",
-          "line": 841
+          "line": 854
         },
         {
           "text": "pub(super) fn refresh_clock_calendars(",
-          "line": 888
+          "line": 901
         },
         {
           "text": "PluginSettings::Directory(settings) =>",
@@ -2032,7 +2032,7 @@
         },
         {
           "text": "pub(super) fn separator_widget(",
-          "line": 1088
+          "line": 1101
         }
       ]
     },
@@ -2138,7 +2138,7 @@
     },
     "tools/build_hexface.py": {
       "path": "tools/build_hexface.py",
-      "sha256": "97571fb3956ac7037b4753fe1dd1c12075a012b430ce38c7908006068bfad344",
+      "sha256": "f0dc8ecb7f38fd2e816d38e4c2a4414470265a9e9f3720c020b717bb93b111ec",
       "anchors": [
         {
           "text": "def metadata(wayland=False):",
@@ -2332,7 +2332,7 @@
     },
     "apps/hexface/src/panel_plugins.rs": {
       "path": "apps/hexface/src/panel_plugins.rs",
-      "sha256": "b9425300a35e817f0fd966050c142bffa7b4d3b059c54065c32b4b70a5aed382",
+      "sha256": "18ed81ce55394882ec640f91984f9cabafc145c547944e1baf471dfced3fea98",
       "anchors": [
         {
           "text": "pub struct PanelPluginRegistry",
@@ -2972,7 +2972,7 @@
     },
     "apps/hexface/tests/panel_customization_native.rs": {
       "path": "apps/hexface/tests/panel_customization_native.rs",
-      "sha256": "23d7822cde41b9b90035c9b0576b7379f31f625f7df0cdd5bb69be03c8ecd89e",
+      "sha256": "1c7bac551f3fbf0ef54784cb3330456eb91c1d9df63af6734b23cd095445e369",
       "anchors": [
         {
           "text": "fn native_background_color_image_and_compositor_ownership_update_live_without_leaking_to_other_panels(",
@@ -3012,75 +3012,75 @@
         },
         {
           "text": "fn native_task_overflow_at_double_density_supports_wheel_bounds_disable_and_keyboard_menu(",
-          "line": 1382
+          "line": 1388
         },
         {
           "text": "fn native_foreign_drag_dwell_activates_once_and_cancels_removed_or_reconfigured_targets(",
-          "line": 1493
+          "line": 1499
         },
         {
           "text": "fn native_manual_task_control_drag_persists_order_across_panel_exec(",
-          "line": 1592
+          "line": 1598
         },
         {
           "text": "fn native_navigation_pager_updates_multicolumn_names_count_modes_scale_and_scroll_policy(",
-          "line": 1745
+          "line": 1751
         },
         {
           "text": "fn native_navigation_show_desktop_restores_exact_set_focus_and_cancels_for_new_clients(",
-          "line": 1853
+          "line": 1859
         },
         {
           "text": "fn native_navigation_middle_click_shades_without_minimizing_or_corrupting_geometry(",
-          "line": 1940
+          "line": 1946
         },
         {
           "text": "fn native_navigation_hover_and_foreign_drag_obey_dwell_leave_and_adoption(",
-          "line": 1981
+          "line": 1987
         },
         {
           "text": "fn native_applications_menu_tracks_custom_tree_live_visibility_and_remote_keyboard_launch(",
-          "line": 2100
+          "line": 2106
         },
         {
           "text": "fn native_launcher_group_menu_promotes_selected_entry_and_real_xdnd_preserves_file_arguments(",
-          "line": 2186
+          "line": 2192
         },
         {
           "text": "fn native_clock_modes_paint_faces_live_preserve_provider_and_toggle_calendar(",
-          "line": 2477
+          "line": 2483
         },
         {
           "text": "fn native_xembed_tray_docks_validated_clients_rejects_conflicts_and_reconnects_after_restart_and_scale(",
-          "line": 2612
+          "line": 2618
         },
         {
           "text": "fn native_notifier_registers_both_forms_renders_argb_actions_menus_live_status_and_owner_loss(",
-          "line": 2970
+          "line": 2976
         },
         {
           "text": "fn native_session_actions_gate_capabilities_require_confirmation_and_report_rejection(",
-          "line": 3131
+          "line": 3137
         },
         {
           "text": "fn native_directory_and_window_menus_dispatch_and_revalidate_mutating_members(",
-          "line": 3232
+          "line": 3238
         },
         {
           "text": "fn native_separator_styles_negotiate_spans_visibility_and_fractional_orientations(",
-          "line": 3350
+          "line": 3356
         },
         {
           "text": "fn native_notifier_selects_physical_variants_at_fractional_density_and_keeps_logical_allocation()",
-          "line": 3515
+          "line": 3521
         },
         {
           "text": "fn native_stationary_item_drag_rebinds_marker_density_and_output_removal_retires_it()",
-          "line": 3588
+          "line": 3594
         },
         {
           "text": "fn native_xembed_tray_docks_validated_clients_rejects_conflicts_and_reconnects_after_restart_and_scale()",
-          "line": 2612
+          "line": 2618
         }
       ]
     },
@@ -3344,35 +3344,35 @@
     },
     "apps/xfce_session/tasks.rs": {
       "path": "apps/xfce_session/tasks.rs",
-      "sha256": "4aa3cc35f5358f335588ee40055629e0346cf6dac21b93d46705e62b95c759f5",
+      "sha256": "bd34841b77934670c004eb7a1fe641c4d7d4d8891896f4e0b55bc65845742a26",
       "anchors": [
         {
           "text": "pub(super) fn observe_task_metadata(",
-          "line": 133
+          "line": 143
         },
         {
           "text": "pub(in super::super) fn task_controls(",
-          "line": 1095
+          "line": 1105
         },
         {
           "text": "pub(super) fn refresh_tasks(",
-          "line": 541
+          "line": 551
         },
         {
           "text": "fn refresh_task_dwell(",
-          "line": 1274
+          "line": 1306
         },
         {
           "text": "fn finish_task_reorder(",
-          "line": 1041
+          "line": 1051
         },
         {
           "text": "fn perform_task_for(",
-          "line": 292
+          "line": 302
         },
         {
           "text": "fn caption(",
-          "line": 336
+          "line": 346
         }
       ]
     },
@@ -3400,7 +3400,7 @@
     },
     "apps/xfce_session/navigation.rs": {
       "path": "apps/xfce_session/navigation.rs",
-      "sha256": "4a1bc8c5b464a676df845f3de47f4ca8f01f59d4b1bbc00d9bf6a08b0d988a1e",
+      "sha256": "3f8a00b3fae31d03ac393a51dacfc7248cc2150d65df59ff8affd7452179682b",
       "anchors": [
         {
           "text": "pub(super) fn refresh_navigation(",
@@ -3420,7 +3420,7 @@
         },
         {
           "text": "fn retire_navigation(",
-          "line": 696
+          "line": 701
         },
         {
           "text": "let row_size = self.panel_height.saturating_mul(span as i32);",
@@ -3506,7 +3506,7 @@
     },
     "apps/hexface/src/panel_applications.rs": {
       "path": "apps/hexface/src/panel_applications.rs",
-      "sha256": "d2fc81788438a96551a60f5a8bf604b0ed388ad789fd1291b11d748165b84cee",
+      "sha256": "022b4b1085c7d5ae3c05aca4ba6e8091a2d4e83305414eda445cd48271a7c5c3",
       "anchors": [
         {
           "text": "impl MenuInventory {",
@@ -3532,7 +3532,7 @@
     },
     "apps/xfce_session/application_panel.rs": {
       "path": "apps/xfce_session/application_panel.rs",
-      "sha256": "f35a62428b1ada1b94fb9e6f27ba2b5bca111c5cb5c3acf343812ad12863ec0e",
+      "sha256": "fcdd68b89cc3dfec9d9e092af49805b2a6f1b7d97158a45ea730d50615b47e6e",
       "anchors": [
         {
           "text": "pub(super) fn refresh_applications(",
@@ -3540,27 +3540,27 @@
         },
         {
           "text": "fn append_application_nodes(",
-          "line": 518
+          "line": 525
         },
         {
           "text": "fn application_preferences(",
-          "line": 793
+          "line": 800
         },
         {
           "text": "pub(super) fn refresh_launchers(",
-          "line": 202
+          "line": 209
         },
         {
           "text": "fn activate_launcher(",
-          "line": 634
+          "line": 641
         },
         {
           "text": "fn connect_launcher_drop(",
-          "line": 692
+          "line": 699
         },
         {
           "text": "fn launcher_preferences(",
-          "line": 884
+          "line": 891
         }
       ]
     },
@@ -3942,15 +3942,15 @@
     },
     "apps/hexface/src/settings_catalog.rs": {
       "path": "apps/hexface/src/settings_catalog.rs",
-      "sha256": "53b2da9a0adb80adc1bf87e37b1f253405648ea16e64549ddc1feec2f13b0af9",
+      "sha256": "3febeb982d6eda2665c5272c8c4cdcea1f3443209c89e0106479a31ba2f5c566",
       "anchors": [
         {
           "text": "impl SettingsCatalog",
-          "line": 182
+          "line": 187
         },
         {
           "text": "pub fn revalidate(",
-          "line": 280
+          "line": 311
         },
         {
           "text": "\"Default Applications\",",
@@ -3964,19 +3964,19 @@
     },
     "apps/xfce_session/settings_dashboard.rs": {
       "path": "apps/xfce_session/settings_dashboard.rs",
-      "sha256": "b26a12759d2ceb9ae73ec2f60d831f9e5f668a47db738b33588b7185bbb6a141",
+      "sha256": "714f23d76260febd791e32cc238b4e4c35f490cd3d98a05293a641a2d4f99a1d",
       "anchors": [
         {
           "text": "pub(super) fn settings_manager(",
-          "line": 33
+          "line": 16
         },
         {
           "text": "fn launch_settings_module(",
-          "line": 193
+          "line": 176
         },
         {
           "text": "\"color-settings\" => self.color_settings(),",
-          "line": 204
+          "line": 186
         }
       ]
     },
@@ -4074,7 +4074,7 @@
     },
     "apps/xfce_session/display_settings.rs": {
       "path": "apps/xfce_session/display_settings.rs",
-      "sha256": "d7fe00ef320cd2c471cfcf0674e088e90e671fff7d2199d466071375d391e6f2",
+      "sha256": "159b152a8d5aabe824dffd51d7d7aa82718e90f1baba716d5f5b48fb111964fb",
       "anchors": [
         {
           "text": "pub(super) fn display_modes_dialog(",
@@ -4082,15 +4082,15 @@
         },
         {
           "text": "fn build_outputs(",
-          "line": 554
+          "line": 557
         },
         {
           "text": "keep.connect_clicked(",
-          "line": 489
+          "line": 492
         },
         {
           "text": "revert.connect_clicked(",
-          "line": 495
+          "line": 498
         },
         {
           "text": "let profile_box = column();",
@@ -7368,7 +7368,7 @@
     },
     "milestones/hexface-session-milestones.json": {
       "path": "milestones/hexface-session-milestones.json",
-      "sha256": "ce70634fdec6b280195f3fcc31c592e49d622817e70e321aad452d9b1f7f44ef",
+      "sha256": "9be0f7765061d3f9296be6a30fc75bbffc6eed63f91aa464bb4198c56c6c3c68",
       "anchors": [
         {
           "text": "\"id\": \"SM01\"",
@@ -7938,7 +7938,7 @@
     },
     "milestones/hex-desktop-milestones.json": {
       "path": "milestones/hex-desktop-milestones.json",
-      "sha256": "0a65bf4fc1ad8656a8ee6c8d2cc1e4bd2b9c41ac31bc8b8b21c8353f42550015",
+      "sha256": "140d59b5145913683a5b5eff6a4d2ed7b2fe8f77402c308a01b2d654c9010364",
       "anchors": [
         {
           "text": "\"scope\":",
@@ -8065,7 +8065,7 @@
     },
     "milestones/hex-appfinder-milestones.json": {
       "path": "milestones/hex-appfinder-milestones.json",
-      "sha256": "29add48a9274783434d70a73558ac5faf6a9c33d227c3808db50e4a8d8968d66",
+      "sha256": "6b45ef0759c54a358ee27f1c2dc4af09f0e3ab2cbc4cdd75cd3df72a59cbeaf5",
       "anchors": [
         {
           "text": "\"desktop_name\": \"hex-appfinder\",",
@@ -8075,7 +8075,7 @@
     },
     "hex-appfinder/mod.rs": {
       "path": "hex-appfinder/mod.rs",
-      "sha256": "dd6307044b95687bd6327a4a949d71be3318b4c87a52c439ae14d7abd188de3c",
+      "sha256": "b48e775b42557b80e866c6e321f47ae428b315ddfbb5e3284c4ac592e2ab2b67",
       "anchors": [
         {
           "text": "pub fn command(name: Option<&str>, args: impl Iterator<Item = String>) -> Result<()> {",
@@ -8237,7 +8237,7 @@
     },
     "hex-appfinder/wayland.rs": {
       "path": "hex-appfinder/wayland.rs",
-      "sha256": "df91b3236c1d89c08f265011d0895fa143658408bfa969243c8c8ebb481c6974",
+      "sha256": "1ca988be1d7bd93f7f8e069187f3b1be0e751f976e8929ea1a033932b77a8b67",
       "anchors": [
         {
           "text": "fn activate(&mut self, i: usize, edit: bool, receipt: Option<&InputReceipt>) -> Result<bool> {",
@@ -8336,7 +8336,7 @@
     },
     "milestones/hexface-notifications-milestones.json": {
       "path": "milestones/hexface-notifications-milestones.json",
-      "sha256": "598dc309f824606166aeda843e7573d66e0f2f20a222f097b364887fb59e41c7",
+      "sha256": "38c00f1af4933ade060b35d12068649e3edba1a393eef9b36f22266517e8be99",
       "anchors": [
         {
           "text": "\"desktop_name\": \"hexface-notifications\",",

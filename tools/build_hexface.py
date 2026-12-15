@@ -112,6 +112,14 @@ def sdk_inputs():
             "checksums": hashlib.sha256(SDK_CHECKSUM.read_bytes()).hexdigest()}
 
 
+def clean_sdk_crate(project, package):
+    # Cargo defaults to the debug profile even with -p. The bundle can
+    # otherwise keep linking a previous Debian revision of the same crate.
+    for flags in ([], ["--release"]):
+        subprocess.run(["cargo", "clean", "--offline", "-p", package, *flags],
+                       cwd=project, check=True)
+
+
 def prepare_sdk_cache(data):
     inputs = sdk_inputs()
     marker = Path(data["target_directory"]) / "hexface-installed-sdk.json"
@@ -121,7 +129,7 @@ def prepare_sdk_cache(data):
         previous = None
     if previous != inputs:
         print("Installed SDK changed. Refreshing the Cargo adapter.", flush=True)
-        subprocess.run(["cargo", "clean", "-p", "hex-toolkit"], cwd=APPLICATION, check=True)
+        clean_sdk_crate(APPLICATION, "hex-toolkit")
         marker.parent.mkdir(parents=True, exist_ok=True)
         temporary = marker.with_suffix(".tmp")
         temporary.write_text(json.dumps(inputs) + "\n")
@@ -143,9 +151,9 @@ def retain_core_library(directory, variant):
 def prepare_wayland_cache(data, addon):
     if addon:
         marker = Path(data["target_directory"]) / "hexface-wayland-sdk.json"
-        stamp = json.dumps(addon, sort_keys=True)
+        stamp = json.dumps({"profiles": ["debug", "release"], "addon": addon}, sort_keys=True)
         if not marker.exists() or marker.read_text() != stamp:
-            subprocess.run(["cargo", "clean", "-p", "hextk-wayland"], cwd=WAYLAND, check=True)
+            clean_sdk_crate(WAYLAND, "hextk-wayland")
             marker.write_text(stamp)
 
 

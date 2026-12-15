@@ -11,7 +11,7 @@ mod service;
 pub(super) mod settings;
 pub(super) mod storage;
 #[cfg(hextk_xdg_toplevel)]
-mod wayland;
+pub(super) mod wayland;
 use super::{App, NATIVE_TIMEOUT, Result, Window, closed_window};
 use hex_toolkit::xfconf::{XfconfChannel, XfconfValue};
 use service::{Service, Startup};

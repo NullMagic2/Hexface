@@ -36,6 +36,8 @@ mod roles;
 mod scaling_settings;
 mod settings_access;
 mod settings_dashboard;
+#[cfg(feature = "native-wayland")]
+mod settings_wayland;
 mod shell;
 #[path = "../../hexface-thunar/ui/mod.rs"]
 pub mod thunar;
@@ -391,7 +393,7 @@ fn run_host(
     if display.is_none()
         && matches!(
             role,
-            "power-settings" | "saver-settings" | "panel" | "files"
+            "power-settings" | "saver-settings" | "panel" | "files" | "settings-manager"
         )
         && std::env::var_os("WAYLAND_DISPLAY").is_some_and(|s| !s.is_empty())
         && (std::env::var_os("DISPLAY").is_none()
@@ -411,6 +413,13 @@ fn run_host(
             "Wayland is unavailable in the X11-only build. Install the Hexface Wayland bundle."
                 .into(),
         );
+        #[cfg(feature = "native-wayland")]
+        if role == "settings-manager" {
+            return settings_wayland::run(
+                duration.map(Duration::from_secs),
+                status_file.as_deref(),
+            );
+        }
         #[cfg(feature = "native-wayland")]
         return power_wayland::run(
             role,

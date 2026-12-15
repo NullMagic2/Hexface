@@ -772,6 +772,12 @@ impl OutputSurfaces {
             ] {
                 container.set_orientation(orientation)?;
             }
+            // Gaps belong on the long axis. Each row consumes its full
+            // share of the reserved panel thickness on the other axis.
+            self.panel_grid
+                .set_column_spacing(if horizontal { SPACING as u32 } else { 0 })?;
+            self.panel_grid
+                .set_row_spacing(if horizontal { 0 } else { SPACING as u32 })?;
             self.panel_grid.set_row_homogeneous(horizontal);
             self.panel_grid.set_column_homogeneous(!horizontal);
             self.panel_grid.widget().set_size_request(
@@ -1591,6 +1597,23 @@ pub(super) fn dialog_status(window: &Window) -> serde_json::Value {
                 .downcast_ref::<Button>()
                 .map(Button::label)
                 .or_else(|| widget.downcast_ref::<Label>().map(Label::text))
+        } else if w.get_name().starts_with("panel-task-sort-")
+            || w.get_name().starts_with("separator-style-")
+        {
+            widget
+                .downcast_ref::<crate::RadioButton>()
+                .map(|b| b.is_active().to_string())
+        } else if w.get_name().starts_with("display-position-") {
+            widget
+                .downcast_ref::<crate::SpinButton>()
+                .and_then(|spin| spin.entry().get_text().ok())
+        } else if matches!(
+            w.get_name().as_ref(),
+            "panel-edge" | "panel-mode" | "panel-autohide-mode"
+        ) {
+            widget
+                .downcast_ref::<crate::ComboBoxText>()
+                .and_then(|c| c.get_active_id())
         } else if w.get_name().as_ref() == "color-file"
             || w.get_name().as_ref() == "panel-profile-path"
             || w.get_name().starts_with("settings-manager-")
@@ -1598,7 +1621,6 @@ pub(super) fn dialog_status(window: &Window) -> serde_json::Value {
             || w.get_name().starts_with("default-applications-mime")
             || w.get_name().starts_with("configuration-")
                 && widget.downcast_ref::<hex_toolkit::Entry>().is_some()
-            || w.get_name().starts_with("display-position-")
             || w.get_name().starts_with("workspace-name-")
             || w.get_name().as_ref() == "workspace-new-name"
             || w.get_name().as_ref() == "application-search"

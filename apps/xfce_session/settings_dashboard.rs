@@ -6,28 +6,11 @@
 
 use super::*;
 use hex_toolkit::Entry;
-use hex_toolkit::settings_catalog::{SettingsCatalog, SettingsLaunch, SettingsModule};
+use hex_toolkit::settings_catalog::{SettingsAction, SettingsCatalog, SettingsModule};
 const RELOAD_MS: u64 = 1000;
 impl App {
     fn settings_catalog(&self) -> Result<SettingsCatalog> {
-        let roots = self
-            .directories
-            .data
-            .iter()
-            .map(|p| p.join("applications"))
-            .collect::<Vec<_>>();
-        let languages = std::env::var("LANGUAGE")
-            .or_else(|_| std::env::var("LC_MESSAGES"))
-            .or_else(|_| std::env::var("LANG"))
-            .unwrap_or_default()
-            .split(':')
-            .map(|s| s.split('.').next().unwrap_or(s).to_owned())
-            .collect::<Vec<_>>();
-        Ok(SettingsCatalog::load(
-            &roots,
-            &self.directories.desktops,
-            &languages,
-        )?)
+        Ok(SettingsCatalog::discover(&self.directories)?)
     }
 
     pub(super) fn settings_manager(self: &Rc<Self>) -> Result<()> {
@@ -192,9 +175,8 @@ impl App {
 
     fn launch_settings_module(self: &Rc<Self>, module: &SettingsModule) -> Result<()> {
         let fresh = self.settings_catalog()?;
-        fresh.revalidate(module)?;
-        match &module.launch {
-            SettingsLaunch::Native(role) => match role.as_str() {
+        match fresh.resolve(module)? {
+            SettingsAction::Native(role) => match role {
                 "accessibility-settings" => self.accessibility_settings(),
                 "power-settings" | "saver-settings" => {
                     power_settings::open(self, role == "saver-settings", None)
@@ -217,8 +199,8 @@ impl App {
                 "desktop" => self.preferences_dialog(false),
                 _ => self.logout_dialog(),
             },
-            SettingsLaunch::Desktop(entry) => Ok(hex_toolkit::panel_applications::execute_plan(
-                hex_toolkit::panel_applications::launch_plan(entry, &[], None)?,
+            SettingsAction::Desktop(plan) => Ok(hex_toolkit::panel_applications::execute_plan(
+                plan,
                 &self.display.get_name(),
             )?),
         }

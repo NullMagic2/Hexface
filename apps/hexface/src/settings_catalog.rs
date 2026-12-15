@@ -179,7 +179,38 @@ fn native_module(entry: &ApplicationEntry) -> bool {
         .is_some_and(|p| p == "hextk-desktop-session" || p == "hextk-display-scaling")
 }
 
+pub enum SettingsAction<'a> {
+    Native(&'a str),
+    Desktop(crate::panel_applications::LaunchPlan),
+}
+
 impl SettingsCatalog {
+    pub fn discover(directories: &crate::uri_launcher::DesktopDirectories) -> io::Result<Self> {
+        let roots = directories
+            .data
+            .iter()
+            .map(|p| p.join("applications"))
+            .collect::<Vec<_>>();
+        let languages = std::env::var("LANGUAGE")
+            .or_else(|_| std::env::var("LC_MESSAGES"))
+            .or_else(|_| std::env::var("LANG"))
+            .unwrap_or_default()
+            .split(':')
+            .map(|s| s.split('.').next().unwrap_or(s).to_owned())
+            .collect::<Vec<_>>();
+        Self::load(&roots, &directories.desktops, &languages)
+    }
+
+    /// Both backends resolve the original row against freshly read launchers.
+    pub fn resolve(&self, module: &SettingsModule) -> io::Result<SettingsAction<'_>> {
+        Ok(match &self.revalidate(module)?.launch {
+            SettingsLaunch::Native(role) => SettingsAction::Native(role),
+            SettingsLaunch::Desktop(entry) => {
+                SettingsAction::Desktop(crate::panel_applications::launch_plan(entry, &[], None)?)
+            }
+        })
+    }
+
     pub fn load(roots: &[PathBuf], desktops: &[String], languages: &[String]) -> io::Result<Self> {
         let catalog = ApplicationCatalog::load(roots, desktops, languages)?;
         let mut modules = Vec::new();

@@ -86,8 +86,16 @@ try:
         pointer=new('virtual_pointer');send(bound['zwlr_virtual_pointer_manager_v1'],2,W(bound['wl_seat'],output,pointer));pointer_ids[name]=pointer
     keyboard=new('virtual_keyboard');send(bound['zwp_virtual_keyboard_manager_v1'],0,W(bound['wl_seat'],keyboard))
     keymap=b'xkb_keymap { xkb_keycodes "test" { minimum=8; maximum=255; <TAB>=23; <ESC>=9; <AE01>=10; <AE02>=11; <RTRN>=36; <UP>=111; <DOWN>=116; <RIGHT>=114; <LEFT>=113; <HOME>=110; <END>=115; <COPY>=54; <CUT>=53; <PASTE>=55; }; xkb_types "test" { type "ONE_LEVEL" { modifiers=none; map[None]=Level1; }; }; xkb_compatibility "test" {}; xkb_symbols "test" { key <TAB> { type="ONE_LEVEL", [ Tab ] }; key <AE01> { type="ONE_LEVEL", [ 1 ] }; key <AE02> { type="ONE_LEVEL", [ 2 ] }; key <ESC> { type="ONE_LEVEL", [ Escape ] }; key <RTRN> { type="ONE_LEVEL", [ Return ] }; key <UP> { type="ONE_LEVEL", [ Up ] }; key <DOWN> { type="ONE_LEVEL", [ Down ] }; key <RIGHT> { type="ONE_LEVEL", [ Right ] }; key <LEFT> { type="ONE_LEVEL", [ Left ] }; key <HOME> { type="ONE_LEVEL", [ Home ] }; key <END> { type="ONE_LEVEL", [ End ] }; key <COPY> { type="ONE_LEVEL", [ c ] }; key <CUT> { type="ONE_LEVEL", [ x ] }; key <PASTE> { type="ONE_LEVEL", [ v ] }; }; };\0'
-    keymap=keymap.replace(b"maximum=255;", b"maximum=255; <AC11>=48;")
-    keymap=keymap.replace(b"key <AE01>", b'key <AC11> { type="ONE_LEVEL", [ eacute ] }; key <AE01>')
+    keymap=keymap.replace(b"maximum=255;", b"maximum=255; <AC11>=48; <LCTL>=37; <LFSH>=50;")
+    keymap=keymap.replace(b"key <AE01>", b'key <LCTL> { type="ONE_LEVEL", [ Control_L ] }; key <LFSH> { type="ONE_LEVEL", [ Shift_L ] }; key <AC11> { type="ONE_LEVEL", [ eacute ] }; key <AE01>')
+    # Physical letter keys for native setting searches. Preserve the existing
+    # clipboard key definitions and the independent accented key.
+    for first, row in [(16,"qwertyuiop"),(30,"asdfghjkl"),(44,"zxcvbnm")]:
+        for number, symbol in enumerate(row, first):
+            if symbol in "cxv": continue
+            code=f"<K{number}>"
+            keymap=keymap.replace(b"maximum=255;",f"maximum=255; {code}={number+8};".encode())
+            keymap=keymap.replace(b"key <AE01>",f'key {code} {{ type="ONE_LEVEL", [ {symbol} ] }}; key <AE01>'.encode())
     for index, symbol in enumerate(("PowerOff","Sleep","Hibernate","Battery","MonBrightnessUp","MonBrightnessDown","KbdBrightnessUp","KbdBrightnessDown","KbdLightOnOff")):
         code=f"<P{index}>"
         keymap=keymap.replace(b"maximum=255;",f"maximum=255; {code}={180+index};".encode())
@@ -105,13 +113,23 @@ try:
                 if op in ('press','release','move'):
                     pointer=pointer_ids[a.get('output','HEADLESS-1')];send(pointer,1,W(now,a.get('x',20),a.get('y',20),a.get('width',640),a.get('height',320)));send(pointer,4)
                     if op!='move':send(pointer,2,W(now,a.get('button',272),int(op=='press')));send(pointer,4)
+                elif op=='retire-layer':
+                    # Expose the second desktop after the peer's transfer checks.
+                    send(layer,7);send(surface,0);roundtrip()
                 elif op=='axis':
                     pointer=pointer_ids[a.get('output','HEADLESS-1')]
                     send(pointer,3,W(now,0,a['value']*256));send(pointer,4)
                 elif op=='button':
                     pointer=pointer_ids[a.get('output','HEADLESS-2')];send(pointer,2,W(now,a.get('button',272),a['state']));send(pointer,4)
                 elif op=='key':
-                    send(keyboard,2,W(a.get('mods',0),0,0,0));send(keyboard,1,W(now,a.get('key',1),1));send(keyboard,1,W(now+1,a.get('key',1),0));send(keyboard,2,W(0,0,0,0))
+                    mods=a.get('mods',0)
+                    held=[code for mask,code in [(4,29),(1,42)] if mods&mask]
+                    for code in held:send(keyboard,1,W(now,code,1))
+                    send(keyboard,2,W(mods,0,0,0))
+                    send(keyboard,1,W(now,a.get('key',1),1))
+                    send(keyboard,1,W(now+1,a.get('key',1),0))
+                    for code in reversed(held):send(keyboard,1,W(now+2,code,0))
+                    send(keyboard,2,W(0,0,0,0))
                 elif op=='receive':
                     assert selection and a['mime']in offers[selection];reader,writer=socket.socketpair();reader.setblocking(False);send(selection,1,S(a['mime']),writer.fileno());writer.close();reads.append((reader,bytearray(),a['mime'],a.get('sequence')))
                 elif op=='selection':

@@ -363,7 +363,7 @@ impl SeparatorStyle {
             Self::Dots => "Dots",
         }
     }
-    fn key(self) -> &'static str {
+    pub(crate) fn key(self) -> &'static str {
         match self {
             Self::Transparent => "transparent",
             Self::Line => "line",

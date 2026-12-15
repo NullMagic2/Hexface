@@ -77,7 +77,7 @@ scale ratios. Use `--set CONNECTOR 5/4` for 125% or `--set CONNECTOR auto` to
 clear the live override. The `--apply FILE` option reads saved preferences.
 
 Native Wayland support uses the separate system package
-`libhextk-wayland-dev 0.6.0-1`.
+`libhextk-wayland-dev 0.6.0-2`.
 Install it alongside the matching 0.6.0 base package before running
 `./build.sh --wayland`. Its independent workspace keeps the X11 build
 usable on machines with only the base SDK. On a Wayland session, run

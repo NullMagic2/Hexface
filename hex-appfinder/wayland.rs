@@ -90,7 +90,7 @@ fn render_control(
     Ok(())
 }
 
-fn character(s: &str) -> Option<char> {
+pub(crate) fn character(s: &str) -> Option<char> {
     if s.chars().count() == 1 {
         return s.chars().next();
     }

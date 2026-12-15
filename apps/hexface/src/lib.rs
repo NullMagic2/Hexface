@@ -108,6 +108,7 @@ pub mod desktop_ui;
 #[path = "../../xfce_session/settings_access.rs"]
 pub mod settings_access;
 pub(crate) mod settings_choosers;
+pub(crate) mod settings_controls;
 
 pub mod color_policy;
 

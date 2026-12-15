@@ -1337,12 +1337,18 @@ fn native_task_groups_filter_applications_outputs_workspaces_urgency_and_live_ti
         s.only_minimized = false;
         s.grouping = true;
     });
-    f.until("group restored", || {
-        f.panel("DUMMY0").unwrap()["task_policy"]["groups"]
+    f.until("group restored with an allocated button beside overflow", || {
+        let policy = &f.panel("DUMMY0").unwrap()["task_policy"];
+        policy["groups"]
             .as_array()
             .unwrap()
             .iter()
-            .any(|g| g["windows"].as_array().unwrap().len() == 2)
+            .take(policy["visible_groups"].as_u64().unwrap() as usize)
+            .any(|g| {
+                g["windows"].as_array().unwrap().len() == 2
+                    && g["bounds"][2].as_i64().is_some_and(|w| w > 1)
+                    && g["bounds"][3].as_i64().is_some_and(|h| h > 1)
+            })
     });
     let group = f.panel("DUMMY0").unwrap()["task_policy"]["groups"]
         .as_array()

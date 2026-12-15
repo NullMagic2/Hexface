@@ -1,0 +1,175 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -8,10 +8,10 @@
+ pub mod data_device;
+ pub mod desktop_protocols;
+ pub mod input;
+-mod wire;
+ mod linux_uapi;
++mod wire;
+ use std::{
+-    collections::{BTreeMap, VecDeque},
++    collections::{BTreeMap, BTreeSet, VecDeque},
+     fs::{File, OpenOptions},
+     io::{self, Write},
+     os::{
+@@ -164,6 +164,69 @@
+     Desktop(desktop_protocols::Object),
+     Color(color::Object),
+ }
++// The compositor allocates IDs from one namespace across all protocols.
++// A destructor leaves a tombstone for late events. A newly introduced ID
++// can consume it exactly once, even if the new object uses another protocol.
++fn claim_server_id(
++    id: u32,
++    old: Option<&Object>,
++    offers: &mut BTreeSet<u32>,
++    handles: &mut BTreeSet<u32>,
++) -> bool {
++    if id < 0xff00_0000 {
++        return false;
++    }
++    match old {
++        None => true,
++        Some(Object::Data(data_device::Object::Offer)) => offers.remove(&id),
++        Some(Object::Desktop(_)) => handles.remove(&id),
++        _ => false,
++    }
++}
++
++#[test]
++fn server_ids_can_change_protocol_only_after_retirement() {
++    let id = 0xff00_0000;
++    let offer = Object::Data(data_device::Object::Offer);
++    let window = Object::Desktop(desktop_protocols::Object::Toplevel);
++    let mut offers = BTreeSet::from([id]);
++    let mut handles = BTreeSet::new();
++    assert!(!claim_server_id(
++        id,
++        Some(&window),
++        &mut offers,
++        &mut handles
++    ));
++    assert!(claim_server_id(id, Some(&offer), &mut offers, &mut handles));
++    assert!(!claim_server_id(
++        id,
++        Some(&offer),
++        &mut offers,
++        &mut handles
++    ));
++    assert!(!claim_server_id(
++        id,
++        Some(&window),
++        &mut offers,
++        &mut handles
++    ));
++    handles.insert(id);
++    assert!(claim_server_id(
++        id,
++        Some(&window),
++        &mut offers,
++        &mut handles
++    ));
++    assert!(!claim_server_id(
++        id,
++        Some(&window),
++        &mut offers,
++        &mut handles
++    ));
++    assert!(!claim_server_id(1, None, &mut offers, &mut handles));
++    assert!(claim_server_id(id, None, &mut offers, &mut handles));
++}
++
+ struct Surface {
+     output: u32,
+     layer: u32,
+--- a/src/data_device.rs
++++ b/src/data_device.rs
+@@ -22,7 +22,6 @@
+ pub const MOVE: u32 = 2;
+ const MAX_OFFERS: usize = 64;
+ const MAX_RETIRED_OFFERS: usize = 4096;
+-const FIRST_SERVER_OBJECT: u32 = 0xff00_0000;
+ const MAX_TYPES: usize = 32;
+ const MAX_SOURCES: usize = 8;
+ const MAX_WRITES: usize = 16;
+@@ -124,7 +123,7 @@
+     global: Option<u32>,
+     devices: BTreeMap<u32, u32>,
+     offers: BTreeMap<u32, Offered>,
+-    retired_offers: BTreeSet<u32>,
++    pub(super) retired_offers: BTreeSet<u32>,
+     selection: BTreeMap<u32, u32>,
+     drag: BTreeMap<u32, u32>,
+     sources: BTreeMap<u32, Source>,
+@@ -321,13 +320,16 @@
+     }
+
+     fn introduce_offer(&mut self, seat: u32, device: u32, offer: u32) -> io::Result<()> {
+-        if offer < FIRST_SERVER_OBJECT
+-            || self.data.offers.len() >= MAX_OFFERS
+-            || (self.objects.contains_key(&offer) && !self.data.retired_offers.contains(&offer))
++        if self.data.offers.len() >= MAX_OFFERS
++            || !super::claim_server_id(
++                offer,
++                self.objects.get(&offer),
++                &mut self.data.retired_offers,
++                &mut self.desktop.retired,
++            )
+         {
+             return Err(bad("Native data offer budget/id invalid"));
+         }
+-        self.data.retired_offers.remove(&offer);
+         self.data.epoch = self
+             .data
+             .epoch
+--- a/src/desktop_protocols.rs
++++ b/src/desktop_protocols.rs
+@@ -16,7 +16,6 @@
+ };
+ const MAX_HANDLES: usize = 1024;
+ const MAX_RETIRED_HANDLES: usize = 4096;
+-const FIRST_SERVER_OBJECT: u32 = 0xff00_0000;
+ const TOP_STOP: u16 = 0;
+ const WORKSPACE_STOP: u16 = 1;
+ const MAX_DIMENSIONS: usize = 16;
+@@ -115,7 +114,7 @@
+     ready: bool,
+     connection: u64,
+     generation: u64,
+-    retired: BTreeSet<u32>,
++    pub(super) retired: BTreeSet<u32>,
+     toplevel_manager: Option<(u32, u32)>,
+     workspace_manager: Option<(u32, u32)>,
+     pending_tops: BTreeMap<u32, Toplevel>,
+@@ -415,12 +414,16 @@
+     }
+
+     fn desktop_handle(&mut self, id: u32, kind: Object) -> io::Result<HandleReceipt> {
+-        if id < FIRST_SERVER_OBJECT
+-            || (self.objects.contains_key(&id) && !self.desktop.retired.contains(&id))
+-            || self.desktop.pending_tops.len()
+-                + self.desktop.pending_workspaces.len()
+-                + self.desktop.pending_groups.len()
+-                >= MAX_HANDLES
++        if self.desktop.pending_tops.len()
++            + self.desktop.pending_workspaces.len()
++            + self.desktop.pending_groups.len()
++            >= MAX_HANDLES
++            || !super::claim_server_id(
++                id,
++                self.objects.get(&id),
++                &mut self.data.retired_offers,
++                &mut self.desktop.retired,
++            )
+         {
+             return Err(bad("Invalid compositor handle identity/budget"));
+         }
+@@ -429,7 +432,6 @@
+             .generation
+             .checked_add(1)
+             .ok_or_else(|| bad("Desktop generation exhausted"))?;
+-        self.desktop.retired.remove(&id);
+         self.objects.insert(id, BaseObject::Desktop(kind));
+         Ok(HandleReceipt {
+             object: id,

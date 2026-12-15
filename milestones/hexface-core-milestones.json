@@ -1924,7 +1924,7 @@
     },
     "apps/hexface/src/lib.rs": {
       "path": "apps/hexface/src/lib.rs",
-      "sha256": "34f8c6065663811906911b1d046180214973832d0be1afc134d5ef072cf9038e",
+      "sha256": "b12cc51b120d50192c4294d69ab03489040b460f20b0f51acc84221c50590060",
       "anchors": [
         {
           "line": 26,
@@ -1934,10 +1934,10 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "a2fbddcb41f304023d3a38c57418d326c79068a7241982527fac321532c39a09",
+      "sha256": "16128e21e7ae9616b127fc5ade7cc126efb40e59908866fab5a64d66f7a16cbf",
       "anchors": [
         {
-          "line": 688,
+          "line": 697,
           "text": "if let Some(binding) = &app.icon_preference {"
         }
       ]
@@ -1974,7 +1974,7 @@
     },
     "hex-appfinder/mod.rs": {
       "path": "hex-appfinder/mod.rs",
-      "sha256": "dd6307044b95687bd6327a4a949d71be3318b4c87a52c439ae14d7abd188de3c",
+      "sha256": "b48e775b42557b80e866c6e321f47ae428b315ddfbb5e3284c4ac592e2ab2b67",
       "anchors": [
         {
           "line": 16,
@@ -2494,7 +2494,7 @@
     },
     "apps/hexface/src/panel_applications.rs": {
       "path": "apps/hexface/src/panel_applications.rs",
-      "sha256": "d2fc81788438a96551a60f5a8bf604b0ed388ad789fd1291b11d748165b84cee",
+      "sha256": "022b4b1085c7d5ae3c05aca4ba6e8091a2d4e83305414eda445cd48271a7c5c3",
       "anchors": [
         {
           "line": 1270,
@@ -2514,7 +2514,7 @@
     },
     "hex-appfinder/wayland.rs": {
       "path": "hex-appfinder/wayland.rs",
-      "sha256": "df91b3236c1d89c08f265011d0895fa143658408bfa969243c8c8ebb481c6974",
+      "sha256": "1ca988be1d7bd93f7f8e069187f3b1be0e751f976e8929ea1a033932b77a8b67",
       "anchors": [
         {
           "line": 690,

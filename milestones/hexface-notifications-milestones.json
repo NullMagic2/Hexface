@@ -52,31 +52,31 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "a2fbddcb41f304023d3a38c57418d326c79068a7241982527fac321532c39a09",
+      "sha256": "16128e21e7ae9616b127fc5ade7cc126efb40e59908866fab5a64d66f7a16cbf",
       "anchors": [
         {
           "text": "\"--notifications\" => role = \"notifications\",",
-          "line": 277
+          "line": 279
         },
         {
           "text": "let notifications = notifications::NotificationHost::new(role, activation)?;",
-          "line": 518
+          "line": 527
         },
         {
           "text": "self.notifications.redraw_color()?;",
-          "line": 845
+          "line": 854
         },
         {
           "text": "return Err(\"could not initialize the native X11 display\".into());",
-          "line": 468
+          "line": 477
         },
         {
           "text": "return notification_service::command(args.skip(1).collect());",
-          "line": 188
+          "line": 190
         },
         {
           "text": "&& (notification_service::signals::pending() || app.notifications.finished())",
-          "line": 683
+          "line": 692
         }
       ]
     },
@@ -2007,7 +2007,7 @@
     },
     "apps/hexface/src/panel_plugins.rs": {
       "path": "apps/hexface/src/panel_plugins.rs",
-      "sha256": "b9425300a35e817f0fd966050c142bffa7b4d3b059c54065c32b4b70a5aed382",
+      "sha256": "18ed81ce55394882ec640f91984f9cabafc145c547944e1baf471dfced3fea98",
       "anchors": [
         {
           "text": "kind: \"notification-plugin\",",
@@ -2107,7 +2107,7 @@
     },
     "apps/xfce_session/plugins.rs": {
       "path": "apps/xfce_session/plugins.rs",
-      "sha256": "60a2b71f8d0818f52949925767dfcbef787d3d4181e4be046e7647d4a4ba5586",
+      "sha256": "4c9661882857a44abefa94f462bf785ceaa1f3bea2872a6897f80b46e2cc04dc",
       "anchors": [
         {
           "text": ".is_some_and(|(item, _)| item.kind == worker.kind)",

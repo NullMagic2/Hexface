@@ -568,23 +568,23 @@
     },
     "apps/xfce_session/mod.rs": {
       "path": "apps/xfce_session/mod.rs",
-      "sha256": "a2fbddcb41f304023d3a38c57418d326c79068a7241982527fac321532c39a09",
+      "sha256": "16128e21e7ae9616b127fc5ade7cc126efb40e59908866fab5a64d66f7a16cbf",
       "anchors": [
         {
           "text": "app.session_application.connect_query_end(move |_| {",
-          "line": 641
+          "line": 650
         },
         {
           "text": "hex_toolkit::wm_session::request_save(app.display.get_name())",
-          "line": 644
+          "line": 653
         },
         {
           "text": "--session-backend",
-          "line": 238
+          "line": 240
         },
         {
           "text": "HEXFACE_SESSION_MANAGED",
-          "line": 444
+          "line": 453
         }
       ]
     },
@@ -892,7 +892,7 @@
     },
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "6f6c46d4508ff35ad4175a232c037d010bd9d709d8e94ee4f7f115b146f8040c",
+      "sha256": "030ac8a014cc73ed143f46cb20c03d722e626d9985b606a574a6270defcc6905",
       "anchors": [
         {
           "text": "pub(super) fn redraw_color(",
@@ -2663,7 +2663,7 @@
     },
     "apps/hexface/src/panel_applications.rs": {
       "path": "apps/hexface/src/panel_applications.rs",
-      "sha256": "d2fc81788438a96551a60f5a8bf604b0ed388ad789fd1291b11d748165b84cee",
+      "sha256": "022b4b1085c7d5ae3c05aca4ba6e8091a2d4e83305414eda445cd48271a7c5c3",
       "anchors": [
         {
           "text": "pub fn launch_plan(",
@@ -4331,25 +4331,25 @@
     },
     "apps/xfce_session/settings_dashboard.rs": {
       "path": "apps/xfce_session/settings_dashboard.rs",
-      "sha256": "b26a12759d2ceb9ae73ec2f60d831f9e5f668a47db738b33588b7185bbb6a141",
+      "sha256": "714f23d76260febd791e32cc238b4e4c35f490cd3d98a05293a641a2d4f99a1d",
       "anchors": [
         {
           "text": "pub(super) fn session_autostart_preferences(",
-          "line": 229
+          "line": 211
         },
         {
           "text": "pub(super) fn session_client_preferences(",
-          "line": 268
+          "line": 250
         },
         {
           "text": "pub(super) fn session_settings_preferences(",
-          "line": 246
+          "line": 228
         }
       ]
     },
     "apps/hexface/src/settings_catalog.rs": {
       "path": "apps/hexface/src/settings_catalog.rs",
-      "sha256": "53b2da9a0adb80adc1bf87e37b1f253405648ea16e64549ddc1feec2f13b0af9",
+      "sha256": "3febeb982d6eda2665c5272c8c4cdcea1f3443209c89e0106479a31ba2f5c566",
       "anchors": [
         {
           "text": "\"session-autostart\"",

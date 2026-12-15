@@ -784,47 +784,11 @@ impl App {
             add(&outputs, OwnedWidget::new(button), false)?;
         }
         add(&root, OwnedWidget::new(outputs), false)?;
-        let edge = Entry::new(layout.edge.key())?;
-        edge.widget().set_name(Some("panel-edge"))?;
-        let mode = Entry::new(layout.mode.key())?;
-        mode.widget().set_name(Some("panel-mode"))?;
-        add(
-            &root,
-            OwnedWidget::new(Label::new("Edge: top, bottom, left, right or floating")),
-            false,
-        )?;
-        add(&root, OwnedWidget::new(edge.clone()), false)?;
-        let edges = WidgetBox::new(BoxOrientation::Horizontal, SPACING);
-        for selected in [
-            PanelEdge::Top,
-            PanelEdge::Bottom,
-            PanelEdge::Left,
-            PanelEdge::Right,
-            PanelEdge::Floating,
-        ] {
-            let button = Button::new(selected.key());
-            let entry = edge.clone();
-            let mode = mode.clone();
-            button.connect_clicked(move |_| {
-                let _ = entry.set_text(selected.key());
-                if selected != PanelEdge::Floating {
-                    let _ =
-                        mode.set_text(if matches!(selected, PanelEdge::Top | PanelEdge::Bottom) {
-                            "horizontal"
-                        } else {
-                            "vertical"
-                        });
-                }
-            })?;
-            add(&edges, OwnedWidget::new(button), false)?;
+        let (edge, mode) = crate::settings_controls::placement(layout.edge, layout.mode)?;
+        for (caption, control) in [("Panel position", &edge), ("Orientation", &mode)] {
+            add(&root, OwnedWidget::new(Label::new(caption)), false)?;
+            add(&root, OwnedWidget::new(control.clone()), false)?;
         }
-        add(&root, OwnedWidget::new(edges), false)?;
-        add(
-            &root,
-            OwnedWidget::new(Label::new("Mode: horizontal, vertical or deskbar")),
-            false,
-        )?;
-        add(&root, OwnedWidget::new(mode.clone()), false)?;
         let position = field(
             "Position (% of available travel)",
             "panel-position",
@@ -884,28 +848,9 @@ impl App {
         use hex_toolkit::desktop_panel::visibility::{
             AutohideMode, MAX_DELAY_MS, MAX_REVEAL_SIZE, VisibilitySettings,
         };
-        let autohide = Entry::new(visibility_settings.mode.key())?;
-        autohide.widget().set_name(Some("panel-autohide-mode"))?;
-        add(
-            &root,
-            OwnedWidget::new(Label::new("Autohide: never, always or intelligent")),
-            false,
-        )?;
+        let autohide = crate::settings_controls::autohide(visibility_settings.mode)?;
+        add(&root, OwnedWidget::new(Label::new("Autohide")), false)?;
         add(&root, OwnedWidget::new(autohide.clone()), false)?;
-        let modes = WidgetBox::new(BoxOrientation::Horizontal, SPACING);
-        for mode in [
-            AutohideMode::Never,
-            AutohideMode::Always,
-            AutohideMode::Intelligent,
-        ] {
-            let button = Button::new(mode.key());
-            let entry = autohide.clone();
-            button.connect_clicked(move |_| {
-                let _ = entry.set_text(mode.key());
-            })?;
-            add(&modes, OwnedWidget::new(button), false)?;
-        }
-        add(&root, OwnedWidget::new(modes), false)?;
         let show_delay = field(
             "Reveal delay (milliseconds)",
             "panel-show-delay",
@@ -953,19 +898,63 @@ impl App {
         let weak = Rc::downgrade(self);
         let output = output.to_owned();
         apply.connect_clicked(move |_| {
-            if let Some(app)=weak.upgrade() {
-                let result=(||->Result<()> {
-                    let path=PanelItems::path_for(&app.config);let mut items=PanelItems::load(&path)?;
-                    let panel=items.panel_mut(&output).ok_or("panel disappeared")?;
-                    if panel!=&*baseline.borrow() {return Err("Panel preferences changed elsewhere. Reopen this dialog before applying.".into());}
-                    let percent=|spin:&SpinButton|((spin.value()*100.0).round() as u32).min(PERCENT_UNITS);
-                    let name=binding.get_text()?;
-                    panel.layout=PanelLayout{output:if name.is_empty(){None}else{Some(name)},edge:PanelEdge::parse(&edge.get_text()?)?,mode:PanelMode::parse(&mode.get_text()?)?,position:percent(&position),floating_x:percent(&float_x),floating_y:percent(&float_y),locked:locked.is_active(),span:span.is_active(),rows:rows.value_as_int()? as u32,length:percent(&length),maximum_length:percent(&maximum),auto_length:auto.is_active(),icon_size:icons.value_as_int()? as u32};
-                    panel.visibility=VisibilitySettings{mode:AutohideMode::parse(&autohide.get_text()?)?,show_delay_ms:show_delay.value_as_int()? as u32,hide_delay_ms:hide_delay.value_as_int()? as u32,reveal_size:reveal_size.value_as_int()? as u32,reserve_space:reserve_space.is_active()};
-                    panel.height=Some(height.value_as_int()?);panel.layout.validate()?;panel.visibility.validate()?;
-                    let next=panel.clone();items.save(&path)?;baseline.replace(next);app.panel_items.replace(items);app.refresh()?;
-                    status.set_text("Panel preferences saved.")?;Ok(())
-                })();if let Err(error)=result {let _=status.set_text(error.to_string());}
+            if let Some(app) = weak.upgrade() {
+                let result = (|| -> Result<()> {
+                    let path = PanelItems::path_for(&app.config);
+                    let mut items = PanelItems::load(&path)?;
+                    let panel = items.panel_mut(&output).ok_or("panel disappeared")?;
+                    if panel != &*baseline.borrow() {
+                        return Err(
+                            "Panel preferences changed elsewhere. Reopen this dialog before applying."
+                                .into(),
+                        );
+                    }
+                    let percent =
+                        |spin: &SpinButton| ((spin.value() * 100.0).round() as u32).min(PERCENT_UNITS);
+                    let name = binding.get_text()?;
+                    panel.layout = PanelLayout {
+                        output: if name.is_empty() || (name == output && panel.layout.output.is_none())
+                        {
+                            None
+                        } else {
+                            Some(name)
+                        },
+                        edge: PanelEdge::parse(&edge.get_active_id().ok_or("Choose a panel edge")?)?,
+                        mode: PanelMode::parse(&mode.get_active_id().ok_or("Choose a panel mode")?)?,
+                        position: percent(&position),
+                        floating_x: percent(&float_x),
+                        floating_y: percent(&float_y),
+                        locked: locked.is_active(),
+                        span: span.is_active(),
+                        rows: rows.value_as_int()? as u32,
+                        length: percent(&length),
+                        maximum_length: percent(&maximum),
+                        auto_length: auto.is_active(),
+                        icon_size: icons.value_as_int()? as u32,
+                    };
+                    panel.visibility = VisibilitySettings {
+                        mode: AutohideMode::parse(
+                            &autohide.get_active_id().ok_or("Choose a panel autohide")?,
+                        )?,
+                        show_delay_ms: show_delay.value_as_int()? as u32,
+                        hide_delay_ms: hide_delay.value_as_int()? as u32,
+                        reveal_size: reveal_size.value_as_int()? as u32,
+                        reserve_space: reserve_space.is_active(),
+                    };
+                    panel.height = Some(height.value_as_int()?);
+                    panel.layout.validate()?;
+                    panel.visibility.validate()?;
+                    let next = panel.clone();
+                    items.save(&path)?;
+                    baseline.replace(next);
+                    app.panel_items.replace(items);
+                    app.refresh()?;
+                    status.set_text("Panel preferences saved.")?;
+                    Ok(())
+                })();
+                if let Err(error) = result {
+                    let _ = status.set_text(error.to_string());
+                }
             }
         })?;
         add(&root, OwnedWidget::new(apply), false)?;

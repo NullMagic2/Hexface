@@ -436,7 +436,12 @@ impl OutputSurfaces {
             let other = self.panel_grid.widget().preferred_axis(axis, -1)?.minimum
                 - strip.widget().preferred_axis(axis, -1)?.minimum;
             let cells = i64::from(count.div_ceil(rows));
-            let budget = (length - i64::from(other)) / cells - i64::from(CELL_SPACING);
+            let reserve = if size.rows == 1 && self.task_viewport.widget().is_visible() {
+                self.task_view.first_task_space()
+            } else {
+                0
+            };
+            let budget = (length - i64::from(other) - reserve) / cells - i64::from(CELL_SPACING);
             width = budget.clamp(i64::from(CELL_MIN_WIDTH), i64::from(width)) as i32;
         }
         let height = height.min(

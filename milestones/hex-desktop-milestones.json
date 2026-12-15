@@ -37,19 +37,19 @@
   "evidence": {
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "6f6c46d4508ff35ad4175a232c037d010bd9d709d8e94ee4f7f115b146f8040c",
+      "sha256": "030ac8a014cc73ed143f46cb20c03d722e626d9985b606a574a6270defcc6905",
       "anchors": [
         {
           "text": "fn surface(",
-          "line": 1791
+          "line": 1813
         },
         {
           "text": "fn refresh_files(",
-          "line": 1276
+          "line": 1282
         },
         {
           "text": "pub(super) fn open_file(",
-          "line": 1532
+          "line": 1538
         }
       ]
     },
@@ -4867,7 +4867,7 @@
     },
     "apps/hexface/src/panel_applications.rs": {
       "path": "apps/hexface/src/panel_applications.rs",
-      "sha256": "d2fc81788438a96551a60f5a8bf604b0ed388ad789fd1291b11d748165b84cee",
+      "sha256": "022b4b1085c7d5ae3c05aca4ba6e8091a2d4e83305414eda445cd48271a7c5c3",
       "anchors": [
         {
           "text": "let reserved =",
@@ -5766,11 +5766,11 @@
     },
     "tools/build_hexface.py": {
       "path": "tools/build_hexface.py",
-      "sha256": "97571fb3956ac7037b4753fe1dd1c12075a012b430ce38c7908006068bfad344",
+      "sha256": "f0dc8ecb7f38fd2e816d38e4c2a4414470265a9e9f3720c020b717bb93b111ec",
       "anchors": [
         {
           "text": "def prepare_sdk_cache",
-          "line": 115
+          "line": 123
         }
       ]
     },
@@ -5786,7 +5786,7 @@
     },
     "hex-desktop/wayland_interaction.rs": {
       "path": "hex-desktop/wayland_interaction.rs",
-      "sha256": "df6f0fda52343a6faf49194dcbef75639ace0d69ca9b913593289f1aba369c49",
+      "sha256": "277c426d3891f3968d5ea992a300f14e854bad9ca8fbd6955754f4438bafe7c5",
       "anchors": [
         {
           "text": "pub struct Interaction",
@@ -5794,11 +5794,11 @@
         },
         {
           "text": "fn window_rows(",
-          "line": 727
+          "line": 720
         },
         {
           "text": "pub fn reconcile(",
-          "line": 1904
+          "line": 1925
         }
       ]
     },
@@ -5852,7 +5852,7 @@
     },
     "apps/hexface/tests/hex_desktop_wayland_native_interaction.rs": {
       "path": "apps/hexface/tests/hex_desktop_wayland_native_interaction.rs",
-      "sha256": "3df517fffef95b0e781df4d067d523c408853f5c99c184314012d9ff1168804c",
+      "sha256": "5f548835809e42d85ea17cf7431663da508cf83096527f284954046492a3f4d2",
       "anchors": [
         {
           "text": "fn native_inventory_has_readable_nested_menus",

@@ -16,7 +16,7 @@
   },
   "desktop_name": "Hexface",
   "review_date": "2026-12-15",
-  "hextk_version": "0.6.0-6",
+  "hextk_version": "0.6.0-8",
   "hextk_git_head": "System package",
   "scope": "Native HexTk controls and the Wayland settings dashboard across ten milestones.",
   "baseline": [
@@ -673,7 +673,7 @@
     },
     "hex-appfinder/wayland.rs": {
       "path": "hex-appfinder/wayland.rs",
-      "sha256": "df91b3236c1d89c08f265011d0895fa143658408bfa969243c8c8ebb481c6974",
+      "sha256": "1ca988be1d7bd93f7f8e069187f3b1be0e751f976e8929ea1a033932b77a8b67",
       "anchors": [
         {
           "line": 214,
@@ -1487,14 +1487,14 @@
     },
     "hex-desktop/wayland_interaction.rs": {
       "path": "hex-desktop/wayland_interaction.rs",
-      "sha256": "df6f0fda52343a6faf49194dcbef75639ace0d69ca9b913593289f1aba369c49",
+      "sha256": "277c426d3891f3968d5ea992a300f14e854bad9ca8fbd6955754f4438bafe7c5",
       "anchors": [
         {
-          "line": 779,
+          "line": 772,
           "text": "fn context_rows("
         },
         {
-          "line": 1815,
+          "line": 1836,
           "text": "pub fn paint("
         },
         {
@@ -1506,11 +1506,11 @@
           "text": "let item = MenuItem::new_with_label"
         },
         {
-          "line": 1078,
+          "line": 1071,
           "text": "item.activate()?;"
         },
         {
-          "line": 1808,
+          "line": 1829,
           "text": "for seat in retired"
         },
         {
@@ -1526,12 +1526,16 @@
           "text": "grid.select_path(&path)?;"
         },
         {
-          "line": 603,
+          "line": 596,
           "text": "let placed = grid.place(&ids, &saved)?;"
         },
         {
           "text": "Shortcut::Settings",
-          "line": 544
+          "line": 1110
+        },
+        {
+          "line": 1122,
+          "text": "settings-dashboard-requested"
         }
       ]
     },
@@ -1644,10 +1648,10 @@
     },
     "apps/xfce_session/plugins.rs": {
       "path": "apps/xfce_session/plugins.rs",
-      "sha256": "60a2b71f8d0818f52949925767dfcbef787d3d4181e4be046e7647d4a4ba5586",
+      "sha256": "4c9661882857a44abefa94f462bf785ceaa1f3bea2872a6897f80b46e2cc04dc",
       "anchors": [
         {
-          "line": 1088,
+          "line": 1101,
           "text": "fn separator_widget("
         },
         {
@@ -1655,19 +1659,19 @@
           "text": "let mode = clock_modes(settings.mode)?;"
         },
         {
-          "line": 1104,
+          "line": 1117,
           "text": "let line = hex_toolkit::Separator::new"
         },
         {
-          "line": 1127,
+          "line": 1140,
           "text": "slot.pack_start(OwnedWidget::new(line)"
         },
         {
-          "line": 1150,
+          "line": 1163,
           "text": "hex_toolkit::panel_plugins::separator_marks("
         },
         {
-          "line": 1228,
+          "line": 1241,
           "text": "fn separator_expands_without_stretching_the_rule"
         },
         {
@@ -1683,7 +1687,7 @@
           "text": "&mode.get_active_id().ok_or"
         },
         {
-          "line": 1198,
+          "line": 1211,
           "text": "fn clock_choice_round_trips_independently_of_custom_fields"
         },
         {
@@ -1691,8 +1695,8 @@
           "line": 629
         },
         {
-          "text": "let button = Button::new(style.name())",
-          "line": 781
+          "text": "let styles = crate::settings_controls::separator",
+          "line": 780
         },
         {
           "line": 640,
@@ -1701,6 +1705,10 @@
         {
           "line": 667,
           "text": "base: pick::directory(&base)?"
+        },
+        {
+          "line": 790,
+          "text": "\"separator-apply\""
         }
       ]
     },
@@ -1876,7 +1884,7 @@
     },
     "apps/hexface/tests/hex_desktop_wayland_native_interaction.rs": {
       "path": "apps/hexface/tests/hex_desktop_wayland_native_interaction.rs",
-      "sha256": "3df517fffef95b0e781df4d067d523c408853f5c99c184314012d9ff1168804c",
+      "sha256": "5f548835809e42d85ea17cf7431663da508cf83096527f284954046492a3f4d2",
       "anchors": [
         {
           "line": 686,
@@ -1909,6 +1917,14 @@
         {
           "line": 433,
           "text": "fn outlined_icon("
+        },
+        {
+          "line": 1048,
+          "text": "fn settings_dashboard_filters_launches_and_rejects_retired_rows"
+        },
+        {
+          "line": 637,
+          "text": "fn native_inventory_has_readable_nested_menus"
         }
       ]
     },
@@ -2171,19 +2187,31 @@
     },
     "apps/xfce_session/panel.rs": {
       "path": "apps/xfce_session/panel.rs",
-      "sha256": "4c34a9d45ff96eeb0cf1632973236293afba1b8443486d4ab487b070784c4182",
+      "sha256": "e8d0bfd3ee925dc6e34c69c6a5d1ac05d5aa75610aa49a7c6b7057b45de682ef",
       "anchors": [
         {
-          "text": "let edge = Entry::new",
+          "text": "crate::settings_controls::placement(",
           "line": 787
         },
         {
-          "text": "let mode = Entry::new",
-          "line": 789
+          "text": "(\"Orientation\", &mode)",
+          "line": 788
         },
         {
-          "text": "let autohide = Entry::new",
-          "line": 887
+          "text": "let autohide = crate::settings_controls::autohide",
+          "line": 851
+        },
+        {
+          "line": 787,
+          "text": "crate::settings_controls::placement("
+        },
+        {
+          "line": 788,
+          "text": "(\"Orientation\", &mode)"
+        },
+        {
+          "line": 851,
+          "text": "let autohide = crate::settings_controls::autohide"
         }
       ]
     },
@@ -2202,11 +2230,15 @@
     },
     "apps/xfce_session/tasks.rs": {
       "path": "apps/xfce_session/tasks.rs",
-      "sha256": "4aa3cc35f5358f335588ee40055629e0346cf6dac21b93d46705e62b95c759f5",
+      "sha256": "bd34841b77934670c004eb7a1fe641c4d7d4d8891896f4e0b55bc65845742a26",
       "anchors": [
         {
-          "text": "for sort in TaskSort::ALL",
-          "line": 1193
+          "text": "let order = crate::settings_controls::sorting",
+          "line": 1203
+        },
+        {
+          "line": 1203,
+          "text": "let order = crate::settings_controls::sorting"
         }
       ]
     },
@@ -2225,19 +2257,27 @@
     },
     "apps/xfce_session/display_settings.rs": {
       "path": "apps/xfce_session/display_settings.rs",
-      "sha256": "d7fe00ef320cd2c471cfcf0674e088e90e671fff7d2199d466071375d391e6f2",
+      "sha256": "159b152a8d5aabe824dffd51d7d7aa82718e90f1baba716d5f5b48fb111964fb",
       "anchors": [
         {
-          "text": "let x = Entry::new",
-          "line": 593
+          "text": "crate::settings_controls::position(snapshot.maximum[0]",
+          "line": 597
         },
         {
-          "text": "let y = Entry::new",
-          "line": 594
+          "text": "crate::settings_controls::position(snapshot.maximum[1]",
+          "line": 599
         },
         {
           "text": "fn display_confirmation(",
-          "line": 430
+          "line": 433
+        },
+        {
+          "line": 597,
+          "text": "crate::settings_controls::position(snapshot.maximum[0]"
+        },
+        {
+          "line": 599,
+          "text": "crate::settings_controls::position(snapshot.maximum[1]"
         }
       ]
     },
@@ -2260,21 +2300,21 @@
     },
     "apps/xfce_session/settings_dashboard.rs": {
       "path": "apps/xfce_session/settings_dashboard.rs",
-      "sha256": "b26a12759d2ceb9ae73ec2f60d831f9e5f668a47db738b33588b7185bbb6a141",
+      "sha256": "714f23d76260febd791e32cc238b4e4c35f490cd3d98a05293a641a2d4f99a1d",
       "anchors": [
         {
           "text": "fn settings_manager(",
-          "line": 33
+          "line": 16
         },
         {
           "text": "fn launch_settings_module(",
-          "line": 193
+          "line": 176
         }
       ]
     },
     "apps/hexface/src/settings_catalog.rs": {
       "path": "apps/hexface/src/settings_catalog.rs",
-      "sha256": "53b2da9a0adb80adc1bf87e37b1f253405648ea16e64549ddc1feec2f13b0af9",
+      "sha256": "3febeb982d6eda2665c5272c8c4cdcea1f3443209c89e0106479a31ba2f5c566",
       "anchors": [
         {
           "text": "pub fn matches(",
@@ -2282,7 +2322,11 @@
         },
         {
           "text": "pub fn revalidate(",
-          "line": 280
+          "line": 311
+        },
+        {
+          "line": 205,
+          "text": "pub fn resolve("
         }
       ]
     },
@@ -2350,15 +2394,23 @@
     },
     "apps/hexface/tests/panel_customization_native.rs": {
       "path": "apps/hexface/tests/panel_customization_native.rs",
-      "sha256": "23d7822cde41b9b90035c9b0576b7379f31f625f7df0cdd5bb69be03c8ecd89e",
+      "sha256": "1c7bac551f3fbf0ef54784cb3330456eb91c1d9df63af6734b23cd095445e369",
       "anchors": [
         {
           "line": 401,
           "text": "fn native_background_color_image"
         },
         {
-          "line": 3232,
+          "line": 3238,
           "text": "fn native_directory_and_window_menus"
+        },
+        {
+          "line": 3356,
+          "text": "fn native_separator_styles_negotiate_spans_visibility_and_fractional_orientations"
+        },
+        {
+          "line": 1268,
+          "text": "fn native_task_groups_filter_applications_outputs_workspaces_urgency_and_live_title_order"
         }
       ]
     },
@@ -2409,6 +2461,178 @@
         {
           "line": 38,
           "text": "fn corrupt_truncated_unsupported_intent"
+        }
+      ]
+    },
+    "apps/hexface/src/settings_controls.rs": {
+      "path": "apps/hexface/src/settings_controls.rs",
+      "sha256": "25b907e44ac60092d0685e3abbc978ba32f266d5b6ef6964177d8418cf63512b",
+      "anchors": [
+        {
+          "line": 56,
+          "text": "fn placement("
+        },
+        {
+          "line": 31,
+          "text": "fn orientations("
+        },
+        {
+          "line": 192,
+          "text": "fn edge_changes_offer_only_supported_orientations"
+        },
+        {
+          "line": 97,
+          "text": "fn autohide("
+        },
+        {
+          "line": 218,
+          "text": "fn choices_round_trip_saved_ids_without_duplicate_changes"
+        },
+        {
+          "line": 135,
+          "text": "fn sorting("
+        },
+        {
+          "line": 154,
+          "text": "fn separator("
+        },
+        {
+          "line": 164,
+          "text": "fn position("
+        },
+        {
+          "line": 173,
+          "text": "fn coordinate("
+        },
+        {
+          "line": 260,
+          "text": "fn coordinates_commit_signed_integers_and_reject_invalid_drafts"
+        }
+      ]
+    },
+    "apps/hexface/tests/panel_layout.rs": {
+      "path": "apps/hexface/tests/panel_layout.rs",
+      "sha256": "15a494b80d2a0f96ce3a221582755756cbe02790f2f38d14f391af942922c8c9",
+      "anchors": [
+        {
+          "line": 42,
+          "text": "fn all_edges_and_floating_positions_follow_exact_density_and_negative_origins"
+        }
+      ]
+    },
+    "apps/hexface/tests/panel_visibility.rs": {
+      "path": "apps/hexface/tests/panel_visibility.rs",
+      "sha256": "149aa6d701780266b69402c7861588288e226626570aea2f205e90cea8194213",
+      "anchors": [
+        {
+          "line": 24,
+          "text": "fn never_always_and_intelligent_obey_delays_and_cancel_obsolete_targets"
+        }
+      ]
+    },
+    "apps/hexface/tests/panel_tasks.rs": {
+      "path": "apps/hexface/tests/panel_tasks.rs",
+      "sha256": "b7e9efcde69deedf4bdac7b423fe218c2a565e62d1616f03e854c74b31ae5e01",
+      "anchors": [
+        {
+          "line": 137,
+          "text": "fn every_sort_is_stable_under_stacking_changes"
+        }
+      ]
+    },
+    "apps/xfce_session/application_panel.rs": {
+      "path": "apps/xfce_session/application_panel.rs",
+      "sha256": "fcdd68b89cc3dfec9d9e092af49805b2a6f1b7d97158a45ea730d50615b47e6e",
+      "anchors": [
+        {
+          "line": 105,
+          "text": "settings.show_title = false;"
+        }
+      ]
+    },
+    "apps/hexface/tests/panel_session_menus.rs": {
+      "path": "apps/hexface/tests/panel_session_menus.rs",
+      "sha256": "049907480e1c53142942e37afa3a062c059cc0edff2bd31045f354afe7f32fd5",
+      "anchors": [
+        {
+          "line": 438,
+          "text": "fn separator_styles_rotate_and_remain_inside_tiny_or_fractional_density_bounds"
+        }
+      ]
+    },
+    "apps/hexface/tests/display_modes.rs": {
+      "path": "apps/hexface/tests/display_modes.rs",
+      "sha256": "7ff3addb893c872452a219f514111e6b3c3bfc254966b78677d4add5c544b894",
+      "anchors": [
+        {
+          "line": 14,
+          "text": "fn plans_normalize_negative_coordinates_rotate_and_reflect_with_exact_primary"
+        }
+      ]
+    },
+    "apps/hexface/tests/settings_display_native.rs": {
+      "path": "apps/hexface/tests/settings_display_native.rs",
+      "sha256": "70b55efd2649c54974004049919ae551ca0eb04d27c8860d71ccaaaa92cb78b2",
+      "anchors": [
+        {
+          "line": 322,
+          "text": "fn native_display_editor_applies_mirror_reverts"
+        }
+      ]
+    },
+    "apps/xfce_session/settings_wayland.rs": {
+      "path": "apps/xfce_session/settings_wayland.rs",
+      "sha256": "d8e3f9a4401a76313dd582738bae81ef7cd4c2534841d8f8a54c4bf1f9796d21",
+      "anchors": [
+        {
+          "line": 84,
+          "text": "SearchEntry::new("
+        },
+        {
+          "line": 131,
+          "text": "fn filter("
+        },
+        {
+          "line": 532,
+          "text": "let list = ListBox::new()"
+        },
+        {
+          "line": 199,
+          "text": "fn activate("
+        },
+        {
+          "line": 233,
+          "text": "fn check_children("
+        }
+      ]
+    },
+    "apps/hexface/src/panel_applications.rs": {
+      "path": "apps/hexface/src/panel_applications.rs",
+      "sha256": "022b4b1085c7d5ae3c05aca4ba6e8091a2d4e83305414eda445cd48271a7c5c3",
+      "anchors": [
+        {
+          "line": 1314,
+          "text": "fn watch_wayland("
+        }
+      ]
+    },
+    "apps/hexface/tests/settings_catalog.rs": {
+      "path": "apps/hexface/tests/settings_catalog.rs",
+      "sha256": "a23443d53082fe531b468e49a518b5187caf61c88a2a36a32136a7028d0a2341",
+      "anchors": [
+        {
+          "line": 131,
+          "text": "fn discovery_revalidates_removed_or_changed_settings_entries_before_launch"
+        }
+      ]
+    },
+    "apps/xfce_session/navigation.rs": {
+      "path": "apps/xfce_session/navigation.rs",
+      "sha256": "3f8a00b3fae31d03ac393a51dacfc7248cc2150d65df59ff8affd7452179682b",
+      "anchors": [
+        {
+          "line": 440,
+          "text": "self.task_view.first_task_space()"
         }
       ]
     }
@@ -3830,15 +4054,15 @@
       "id": "GW24",
       "area": "M09 · Panel, taskbar and display controls",
       "behavior": "Panel placement and orientation",
-      "comment": "Choose edge and orientation from ComboBoxText controls. Preserve floating placement and output binding.",
+      "comment": "The edge selector limits orientation to compatible choices. Apply preserves the original monitor binding.",
       "contract_kind": "hextk-extension",
       "priority": "P1",
       "trigger": "Move a panel to a new edge or switch to floating placement.",
       "expected": "Show the saved position and restrict orientation to valid combinations. Preserve the panel’s output.",
       "edge_cases": "Switching edges updates orientation without overwriting saved floating coordinates.",
-      "rust_plan": "Replace the edge and mode entries and preset buttons with named choices keyed by the existing layout enums.",
+      "rust_plan": "The edge selector limits orientation to compatible choices. Apply preserves the original monitor binding.",
       "acceptance": "Move between all four edges, then float the panel. Reopen the editor and verify placement, orientation and monitor.",
-      "status": "gap",
+      "status": "existing",
       "source_refs": [
         {
           "file": "reference/upstream/xfce4-panel-4.20.8/panel/panel-preferences-dialog.c",
@@ -3846,6 +4070,14 @@
         }
       ],
       "rust_refs": [
+        {
+          "file": "apps/hexface/src/settings_controls.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/src/settings_controls.rs",
+          "anchor": 1
+        },
         {
           "file": "apps/xfce_session/panel.rs",
           "anchor": 0
@@ -3855,23 +4087,38 @@
           "anchor": 1
         }
       ],
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "apps/hexface/src/settings_controls.rs",
+          "anchor": 2
+        },
+        {
+          "file": "apps/hexface/tests/panel_layout.rs",
+          "anchor": 0
+        }
+      ],
       "depends_on": [],
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --locked --offline -p hexface --lib settings_controls",
+          "HEXTK_GPU=cpu cargo test --locked --offline -p hexface --test panel_layout"
+        ]
+      }
     },
     {
       "id": "GW25",
       "area": "M09 · Panel, taskbar and display controls",
       "behavior": "Panel autohide",
-      "comment": "Choose Never, Always or Intelligent from a native selector that displays the saved mode.",
+      "comment": "The autohide selector restores the saved mode. Apply saves the mode and both delays together.",
       "contract_kind": "hextk-extension",
       "priority": "P1",
       "trigger": "Change autohide in panel preferences.",
       "expected": "Only one policy is active. Saving it retains the show and hide delays.",
       "edge_cases": "Changing the choice without applying it leaves the running panel unchanged.",
-      "rust_plan": "Use a ComboBoxText with stable mode IDs in place of the text field and shortcut buttons.",
+      "rust_plan": "The autohide selector restores the saved mode. Apply saves the mode and both delays together.",
       "acceptance": "Select every mode with the keyboard, apply, reopen and verify the saved policy and delays.",
-      "status": "gap",
+      "status": "existing",
       "source_refs": [
         {
           "file": "reference/upstream/xfce4-panel-4.20.8/panel/panel-preferences-dialog.c",
@@ -3880,27 +4127,46 @@
       ],
       "rust_refs": [
         {
+          "file": "apps/hexface/src/settings_controls.rs",
+          "anchor": 3
+        },
+        {
           "file": "apps/xfce_session/panel.rs",
           "anchor": 2
         }
       ],
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "apps/hexface/src/settings_controls.rs",
+          "anchor": 4
+        },
+        {
+          "file": "apps/hexface/tests/panel_visibility.rs",
+          "anchor": 0
+        }
+      ],
       "depends_on": [],
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --locked --offline -p hexface --lib settings_controls",
+          "HEXTK_GPU=cpu cargo test --locked --offline -p hexface --test panel_visibility"
+        ]
+      }
     },
     {
       "id": "GW26",
       "area": "M09 · Panel, taskbar and display controls",
       "behavior": "Taskbar sort order",
-      "comment": "Show the active task sort order in a RadioButton group and preserve the existing live update.",
+      "comment": "Grouped radio buttons show the active sort order. Only the newly selected option updates the task list.",
       "contract_kind": "hextk-extension",
       "priority": "P1",
       "trigger": "Choose a sort order in the task list settings.",
       "expected": "The selected option reflects the active sort mode and updates the task list once.",
       "edge_cases": "Reopening settings or reselecting the current item must not reorder tasks again.",
-      "rust_plan": "Group TaskSort choices and handle activation only for the newly selected choice.",
+      "rust_plan": "Grouped radio buttons show the active sort order. Only the newly selected option updates the task list.",
       "acceptance": "Move between choices using arrow keys, reopen settings and verify the order and selection.",
-      "status": "gap",
+      "status": "existing",
       "source_refs": [
         {
           "file": "reference/upstream/xfce4-panel-4.20.8/plugins/tasklist/tasklist.c",
@@ -3909,27 +4175,55 @@
       ],
       "rust_refs": [
         {
+          "file": "apps/xfce_session/navigation.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/src/settings_controls.rs",
+          "anchor": 5
+        },
+        {
           "file": "apps/xfce_session/tasks.rs",
           "anchor": 0
         }
       ],
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "apps/hexface/src/settings_controls.rs",
+          "anchor": 4
+        },
+        {
+          "file": "apps/hexface/tests/panel_customization_native.rs",
+          "anchor": 3
+        },
+        {
+          "file": "apps/hexface/tests/panel_tasks.rs",
+          "anchor": 0
+        }
+      ],
       "depends_on": [],
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --locked --offline -p hexface --lib settings_controls",
+          "HEXTK_GPU=cpu cargo test --locked --offline -p hexface --test panel_tasks",
+          "HEXTK_GPU=cpu cargo test --locked --offline -p hexface --test panel_customization_native native_task_groups_filter"
+        ]
+      }
     },
     {
       "id": "GW27",
       "area": "M09 · Panel, taskbar and display controls",
       "behavior": "Separator style selection",
-      "comment": "Use a RadioButton group to show the current line, dots, handle or transparent style.",
+      "comment": "Radio buttons select one separator style. Apply saves the style, size and expansion setting together.",
       "contract_kind": "hextk-extension",
       "priority": "P1",
       "trigger": "Configure a panel separator.",
       "expected": "Exactly one style is selected. Changing style respects the current size and expansion setting.",
       "edge_cases": "Editing one instance leaves all other separators unchanged.",
-      "rust_plan": "Bind the style group to the existing plugin settings and preserve native dividers and decorative artwork.",
+      "rust_plan": "Radio buttons select one separator style. Apply saves the style, size and expansion setting together.",
       "acceptance": "Change style with mouse and keyboard, reopen settings and verify the saved style on both panel axes.",
-      "status": "gap",
+      "status": "existing",
       "source_refs": [
         {
           "file": "reference/upstream/xfce4-panel-4.20.8/plugins/separator/separator.c",
@@ -3938,29 +4232,57 @@
       ],
       "rust_refs": [
         {
+          "file": "apps/xfce_session/application_panel.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/src/settings_controls.rs",
+          "anchor": 6
+        },
+        {
           "file": "apps/xfce_session/plugins.rs",
-          "anchor": 11
+          "anchor": 14
         }
       ],
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "apps/hexface/src/settings_controls.rs",
+          "anchor": 4
+        },
+        {
+          "file": "apps/hexface/tests/panel_customization_native.rs",
+          "anchor": 2
+        },
+        {
+          "file": "apps/hexface/tests/panel_session_menus.rs",
+          "anchor": 0
+        }
+      ],
       "depends_on": [
         "GW17"
       ],
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --locked --offline -p hexface --lib settings_controls",
+          "HEXTK_GPU=cpu cargo test --locked --offline -p hexface --test panel_session_menus",
+          "HEXTK_GPU=cpu cargo test --locked --offline -p hexface --test panel_customization_native native_separator_styles"
+        ]
+      }
     },
     {
       "id": "GW28",
       "area": "M09 · Panel, taskbar and display controls",
       "behavior": "Display coordinates",
-      "comment": "Use signed integer SpinButton controls for display X and Y positions. Keep the existing confirmation and rollback.",
+      "comment": "Signed X and Y spin buttons use the display limits. Invalid or fractional coordinates stop Apply.",
       "contract_kind": "hextk-extension",
       "priority": "P1",
       "trigger": "Edit the position of a connected display.",
       "expected": "Accept only integer coordinates supported by the display layout. Allow precise keyboard adjustments.",
       "edge_cases": "Preserve valid negative positions. Reject invalid offsets before applying a layout and handle a disconnected output.",
-      "rust_plan": "Use the display model’s coordinate bounds and pass committed integers to the existing preview and confirmation flow.",
+      "rust_plan": "Signed X and Y spin buttons use the display limits. Invalid or fractional coordinates stop Apply.",
       "acceptance": "Move one monitor to the left of another, test the limits, revert, then confirm a new position at fractional scale.",
-      "status": "gap",
+      "status": "existing",
       "source_refs": [
         {
           "file": "reference/upstream/xfce4-settings-4.20.5/dialogs/display-settings/main.c",
@@ -3969,35 +4291,58 @@
       ],
       "rust_refs": [
         {
+          "file": "apps/hexface/src/settings_controls.rs",
+          "anchor": 7
+        },
+        {
+          "file": "apps/hexface/src/settings_controls.rs",
+          "anchor": 8
+        },
+        {
           "file": "apps/xfce_session/display_settings.rs",
           "anchor": 0
         },
         {
           "file": "apps/xfce_session/display_settings.rs",
           "anchor": 1
-        },
-        {
-          "file": "apps/xfce_session/display_settings.rs",
-          "anchor": 2
         }
       ],
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "apps/hexface/src/settings_controls.rs",
+          "anchor": 9
+        },
+        {
+          "file": "apps/hexface/tests/display_modes.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/tests/settings_display_native.rs",
+          "anchor": 0
+        }
+      ],
       "depends_on": [],
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --locked --offline -p hexface --lib settings_controls",
+          "HEXTK_GPU=cpu cargo test --locked --offline -p hexface --test display_modes --test settings_display_native -- --test-threads=1"
+        ]
+      }
     },
     {
       "id": "GW29",
       "area": "M10 · Native Wayland settings dashboard",
       "behavior": "Settings discovery and navigation",
-      "comment": "Open a native Wayland dashboard with searchable modules, category filtering and keyboard navigation.",
+      "comment": "The Wayland desktop shortcut opens Settings with native search, category selection and keyboard navigation.",
       "contract_kind": "hextk-extension",
       "priority": "P0",
       "trigger": "Open Settings from the Wayland desktop without an X11 display.",
       "expected": "The desktop shortcut opens a usable dashboard. Search, category selection and keyboard focus follow the shared catalog.",
       "edge_cases": "Display empty results and unavailable modules clearly. Keep focus visible during resize and scale changes.",
-      "rust_plan": "Reuse SettingsCatalog and system HexTk search, choice and list controls through the separate Wayland package. Preserve the X11 entry point.",
+      "rust_plan": "The Wayland desktop shortcut opens Settings with native search, category selection and keyboard navigation.",
       "acceptance": "On a private compositor with DISPLAY unset, open Settings, search by keyword, filter categories and navigate with Tab and arrows at 125% scale.",
-      "status": "gap",
+      "status": "existing",
       "source_refs": [
         {
           "file": "reference/upstream/xfce4-settings-4.20.5/xfce4-settings-manager/xfce-settings-manager-dialog.c",
@@ -4007,34 +4352,53 @@
       "rust_refs": [
         {
           "file": "hex-desktop/wayland_interaction.rs",
-          "anchor": 10
+          "anchor": 11
         },
         {
-          "file": "apps/xfce_session/settings_dashboard.rs",
+          "file": "apps/xfce_session/settings_wayland.rs",
           "anchor": 0
         },
         {
-          "file": "apps/hexface/src/settings_catalog.rs",
-          "anchor": 0
+          "file": "apps/xfce_session/settings_wayland.rs",
+          "anchor": 1
+        },
+        {
+          "file": "apps/xfce_session/settings_wayland.rs",
+          "anchor": 2
         }
       ],
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/hex_desktop_wayland_native_interaction.rs",
+          "anchor": 8
+        },
+        {
+          "file": "apps/hexface/tests/hex_desktop_wayland_native_interaction.rs",
+          "anchor": 9
+        }
+      ],
       "depends_on": [],
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --manifest-path hexface-wayland/Cargo.toml --locked --offline -p hexface --test hex_desktop_wayland_native_interaction --no-run",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$(command -v sway)\" --grim \"$(command -v grim)\" -- \"$(find hexface-wayland/target/debug/deps -name 'hex_desktop_wayland_native_interaction-*' -type f -executable -print -quit)\" --ignored --test-threads=1"
+        ]
+      }
     },
     {
       "id": "GW30",
       "area": "M10 · Native Wayland settings dashboard",
       "behavior": "Settings module activation",
-      "comment": "Open supported settings modules from Wayland and explain unavailable actions without losing the search or selection.",
+      "comment": "Settings rechecks launchers, retains the selected row on return and explains unavailable or failed launches.",
       "contract_kind": "hextk-extension",
       "priority": "P0",
       "trigger": "Activate a settings result by click or Enter and return to the dashboard.",
       "expected": "Open the intended module once and restore focus to the selected row on return.",
       "edge_cases": "Handle stale launchers, unavailable backends and failed launches without closing the dashboard or starting an X11 session.",
-      "rust_plan": "Share catalog revalidation and launch decisions with X11. Route supported modules to Wayland and show an actionable reason for unsupported ones.",
+      "rust_plan": "Settings rechecks launchers, retains the selected row on return and explains unavailable or failed launches.",
       "acceptance": "Open a supported module with Enter, return to its row, then remove a launcher and verify that activation fails safely.",
-      "status": "gap",
+      "status": "existing",
       "source_refs": [
         {
           "file": "reference/upstream/xfce4-settings-4.20.5/xfce4-settings-manager/xfce-settings-manager-dialog.c",
@@ -4043,19 +4407,43 @@
       ],
       "rust_refs": [
         {
-          "file": "apps/xfce_session/settings_dashboard.rs",
-          "anchor": 1
+          "file": "apps/xfce_session/settings_wayland.rs",
+          "anchor": 3
+        },
+        {
+          "file": "apps/xfce_session/settings_wayland.rs",
+          "anchor": 4
         },
         {
           "file": "apps/hexface/src/settings_catalog.rs",
-          "anchor": 1
+          "anchor": 2
+        },
+        {
+          "file": "apps/hexface/src/panel_applications.rs",
+          "anchor": 0
         }
       ],
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/hex_desktop_wayland_native_interaction.rs",
+          "anchor": 8
+        },
+        {
+          "file": "apps/hexface/tests/settings_catalog.rs",
+          "anchor": 0
+        }
+      ],
       "depends_on": [
         "GW29"
       ],
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "HEXTK_GPU=cpu cargo test --locked --offline -p hexface --test settings_catalog",
+          "cargo test --manifest-path hexface-wayland/Cargo.toml --locked --offline -p hexface --test hex_desktop_wayland_native_interaction --no-run",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$(command -v sway)\" --grim \"$(command -v grim)\" -- \"$(find hexface-wayland/target/debug/deps -name 'hex_desktop_wayland_native_interaction-*' -type f -executable -print -quit)\" --ignored --test-threads=1"
+        ]
+      }
     }
   ],
   "related_reports": [
@@ -4088,7 +4476,7 @@
   },
   "guidance": {
     "Scope": [
-      "M01–M08 cover the original migration and the settings choosers. M09 covers panel and display controls. M10 covers the Wayland settings dashboard.",
+      "All 30 control groups across ten milestones use native HexTk widgets. Wayland Settings opens Power Manager, Screensaver and standalone launchers. Other built-in modules show when X11 is required.",
       "Keep window decorations, workspace previews, wallpaper, gestures and custom panel artwork. Replace controls that imitate standard widgets."
     ],
     "File and directory selection": [
@@ -4096,7 +4484,7 @@
       "Thunar’s Open With dialog selects an application. It remains outside the file and folder selection work."
     ],
     "System libraries": [
-      "Link the prebuilt system libhextk-dev 0.6.0-6. Wayland also uses the separate libhextk-wayland-dev 0.6.0-1. Keep the X11 build independent of that add-on."
+      "Link the prebuilt system libhextk-dev 0.6.0-8. Wayland also uses the separate libhextk-wayland-dev 0.6.0-2. Keep the X11 build independent of that add-on."
     ],
     "Verification": [
       "Check pointer and keyboard input, focus, accessibility, resizing and fractional scaling on each applicable backend. Verification is tracked separately."
@@ -4108,7 +4496,12 @@
       "Notification checks covered light and dark tracks, replacement during a click, keyboard dismissal and expiry. X11 logged drawing warnings during the service suite.",
       "The private Wayland compositor checked all four corners, nested menus, saved cells, keyboard selection and file transfers at 125% scale.",
       "Panel checks covered both divider orientations, all five saved clock modes, custom fields and live settings on an isolated X11 display.",
-      "Chooser checks covered font reset, color precision, locked fields, Unicode paths and cancellation. X11 checks covered font and folder saves, keyboard wallpaper previews and isolated panel updates. ICC import ran at 200% scale."
+      "Chooser checks covered font reset, color precision, locked fields, Unicode paths and cancellation. X11 checks covered font and folder saves, keyboard wallpaper previews and isolated panel updates. ICC import ran at 200% scale.",
+      "Panel checks covered orientations, radio groups, delays and grouped window activation on a narrow output. Display checks covered signed limits and confirmation or rollback on private Xorg.",
+      "Private Wayland checks covered the desktop shortcut, search and categories, 125% and 150% scales, Power Manager, removed launchers and command failures with X11 disabled."
+    ],
+    "Wayland package": [
+      "Use libhextk-wayland-dev 0.6.0-2 or later with HexTk 0.6.0. The fix lets a new window reuse a retired clipboard ID without restarting the desktop."
     ]
   }
 }

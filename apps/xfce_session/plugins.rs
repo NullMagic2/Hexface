@@ -777,36 +777,49 @@ impl App {
                 )?;
                 add(&root, OwnedWidget::new(size.clone()), false)?;
                 add(&root, OwnedWidget::new(status.clone()), false)?;
-                for style in SeparatorStyle::ALL {
-                    let button = Button::new(style.name());
-                    let weak = Rc::downgrade(self);
-                    let original = baseline.clone();
-                    let expand = expand.clone();
-                    let size = size.clone();
-                    let status = status.clone();
-                    button.connect_clicked(move |_| {
-                        if let Some(app) = weak.upgrade() {
-                            let result = (|| -> Result<()> {
-                                app.save_plugin_settings(
-                                    &mut original.borrow_mut(),
-                                    PluginSettings::Separator(
-                                        hex_toolkit::panel_plugins::SeparatorSettings {
-                                            style,
-                                            expand: expand.is_active(),
-                                            size: u32::try_from(size.value_as_int()?)?,
-                                        },
-                                    ),
-                                )?;
-                                status.set_text("Separator settings applied.")?;
-                                Ok(())
-                            })();
-                            if let Err(error) = result {
-                                let _ = status.set_text(error.to_string());
-                            }
-                        }
-                    })?;
-                    add(&root, OwnedWidget::new(button), false)?;
+                let styles = crate::settings_controls::separator(settings.style)?;
+                add(
+                    &root,
+                    OwnedWidget::new(Label::new("Separator style")),
+                    false,
+                )?;
+                for (_, button) in &styles {
+                    add(&root, OwnedWidget::new(button.clone()), false)?;
                 }
+                let button = Button::new("Apply");
+                button.widget().set_name(Some("separator-apply"))?;
+                let weak = Rc::downgrade(self);
+                let original = baseline.clone();
+                let expand = expand.clone();
+                let size = size.clone();
+                let status = status.clone();
+                button.connect_clicked(move |_| {
+                    if let Some(app) = weak.upgrade() {
+                        let result = (|| -> Result<()> {
+                            let style = styles
+                                .iter()
+                                .find(|(_, button)| button.is_active())
+                                .map(|(style, _)| *style)
+                                .ok_or("Choose a separator style")?;
+                            app.save_plugin_settings(
+                                &mut original.borrow_mut(),
+                                PluginSettings::Separator(
+                                    hex_toolkit::panel_plugins::SeparatorSettings {
+                                        style,
+                                        expand: expand.is_active(),
+                                        size: u32::try_from(size.value_as_int()?)?,
+                                    },
+                                ),
+                            )?;
+                            status.set_text("Separator settings applied.")?;
+                            Ok(())
+                        })();
+                        if let Err(error) = result {
+                            let _ = status.set_text(error.to_string());
+                        }
+                    }
+                })?;
+                add(&root, OwnedWidget::new(button), false)?;
             }
             PluginSettings::Notifications | PluginSettings::Unavailable(_) => {
                 return Err("this plugin is unavailable".into());

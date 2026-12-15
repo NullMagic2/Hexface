@@ -14,6 +14,7 @@ pub mod backdrop;
 pub mod backdrop_loader;
 mod backdrop_resources;
 pub mod capabilities;
+pub(crate) mod caption;
 pub mod cycle_catalog;
 mod cycle_runtime;
 pub mod cycling;

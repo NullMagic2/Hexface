@@ -16,9 +16,9 @@
   },
   "desktop_name": "Hexface",
   "review_date": "2026-12-15",
-  "hextk_version": "0.6.0-4",
+  "hextk_version": "0.6.0-6",
   "hextk_git_head": "System package",
-  "scope": "Remaining native control replacements across six Hexface components.",
+  "scope": "Native control replacements across six Hexface components.",
   "baseline": [
     {
       "id": "thunar",
@@ -1478,15 +1478,47 @@
     },
     "hex-desktop/wayland_interaction.rs": {
       "path": "hex-desktop/wayland_interaction.rs",
-      "sha256": "c6e45500f4843c15f3b591f5d30c218e432c3636599f949a2e2fb7c583e61e36",
+      "sha256": "df6f0fda52343a6faf49194dcbef75639ace0d69ca9b913593289f1aba369c49",
       "anchors": [
         {
-          "line": 540,
+          "line": 779,
           "text": "fn context_rows("
         },
         {
-          "line": 1493,
+          "line": 1815,
           "text": "pub fn paint("
+        },
+        {
+          "line": 138,
+          "text": "let menu = NativeMenu::new"
+        },
+        {
+          "line": 152,
+          "text": "let item = MenuItem::new_with_label"
+        },
+        {
+          "line": 1078,
+          "text": "item.activate()?;"
+        },
+        {
+          "line": 1808,
+          "text": "for seat in retired"
+        },
+        {
+          "line": 253,
+          "text": "let grid = IconView::new()?;"
+        },
+        {
+          "line": 264,
+          "text": "grid.set_cursor(&path"
+        },
+        {
+          "line": 267,
+          "text": "grid.select_path(&path)?;"
+        },
+        {
+          "line": 603,
+          "text": "let placed = grid.place(&ids, &saved)?;"
         }
       ]
     },
@@ -1595,15 +1627,47 @@
     },
     "apps/xfce_session/plugins.rs": {
       "path": "apps/xfce_session/plugins.rs",
-      "sha256": "847bceaeea1daf12869f54cf07709984f0cb604204ac2492edc7ef2644345148",
+      "sha256": "2f6abb17080d833e443083f8429976fcf99f7d15663ff4141fcce3cb91c7d16e",
       "anchors": [
         {
-          "line": 1059,
+          "line": 1079,
           "text": "fn separator_widget("
         },
         {
-          "line": 556,
-          "text": "let mode = Entry::new(settings.mode.key())"
+          "line": 577,
+          "text": "let mode = clock_modes(settings.mode)?;"
+        },
+        {
+          "line": 1095,
+          "text": "let line = hex_toolkit::Separator::new"
+        },
+        {
+          "line": 1118,
+          "text": "slot.pack_start(OwnedWidget::new(line)"
+        },
+        {
+          "line": 1141,
+          "text": "hex_toolkit::panel_plugins::separator_marks("
+        },
+        {
+          "line": 1219,
+          "text": "fn separator_expands_without_stretching_the_rule"
+        },
+        {
+          "line": 18,
+          "text": "fn clock_modes("
+        },
+        {
+          "line": 30,
+          "text": "mode.append(Some(value.key()), label)?;"
+        },
+        {
+          "line": 607,
+          "text": "&mode.get_active_id().ok_or"
+        },
+        {
+          "line": 1189,
+          "text": "fn clock_choice_round_trips_independently_of_custom_fields"
         }
       ]
     },
@@ -1681,7 +1745,7 @@
     },
     "hex-desktop/wayland_scene.rs": {
       "path": "hex-desktop/wayland_scene.rs",
-      "sha256": "0fbda71c826c4699c335162e714cc41e2be352db08f5784f97ae36ab782472a2",
+      "sha256": "7f534ebef8278fa46198d3413a14b55e307d6bb99924817199eb69b5c8569f04",
       "anchors": [
         {
           "line": 283,
@@ -1774,6 +1838,76 @@
         {
           "line": 44,
           "text": "def check_timeout():"
+        }
+      ]
+    },
+    "apps/hexface/tests/hex_desktop_wayland_native_interaction.rs": {
+      "path": "apps/hexface/tests/hex_desktop_wayland_native_interaction.rs",
+      "sha256": "3df517fffef95b0e781df4d067d523c408853f5c99c184314012d9ff1168804c",
+      "anchors": [
+        {
+          "line": 686,
+          "text": "for point in ["
+        },
+        {
+          "line": 746,
+          "text": "captions(&nested"
+        },
+        {
+          "line": 921,
+          "text": "Removing a file while its popup is open"
+        },
+        {
+          "line": 810,
+          "text": "Saved column one"
+        },
+        {
+          "line": 841,
+          "text": "Shift+Right"
+        },
+        {
+          "line": 844,
+          "text": "painted(s, &second, false, true)"
+        },
+        {
+          "line": 900,
+          "text": "drop finished at admission"
+        },
+        {
+          "line": 433,
+          "text": "fn outlined_icon("
+        }
+      ]
+    },
+    "tests/verify_panel_control.rs": {
+      "path": "tests/verify_panel_control.rs",
+      "sha256": "115420402e84a49f09b8760641a28bafbf694344629e58a7838762e4ad77e378",
+      "anchors": [
+        {
+          "line": 1118,
+          "text": "fn managed_plugins_configure_live_reorder_remove_and_open_native_calendar"
+        },
+        {
+          "line": 1335,
+          "text": "clock settings applied through native controls"
+        }
+      ]
+    },
+    "hex-desktop/caption.rs": {
+      "path": "hex-desktop/caption.rs",
+      "sha256": "ba766050989f66285795c7648589dc2bfb8cc6147927f03e4bfe3d0838466cee",
+      "anchors": [
+        {
+          "line": 103,
+          "text": "pub(super) fn outline("
+        },
+        {
+          "line": 8,
+          "text": "pub(crate) fn label("
+        },
+        {
+          "line": 65,
+          "text": "fn desktop_captions_have_black_edges"
         }
       ]
     }
@@ -2595,15 +2729,15 @@
       "id": "GW15",
       "area": "M05 · Desktop",
       "behavior": "Wayland context menus",
-      "comment": "Use Menu and MenuItem for desktop popups. Keep placement, seat ownership and application actions in Hexface.",
+      "comment": "Menu and MenuItem handle desktop popups. Hexface keeps seat ownership, anchors each submenu and closes stale targets.",
       "contract_kind": "hextk-extension",
       "priority": "P1",
       "trigger": "Open a desktop or icon menu",
-      "expected": "Use Menu and MenuItem for desktop popups. Keep placement, seat ownership and application actions in Hexface.",
+      "expected": "Menu and MenuItem handle desktop popups. Hexface keeps seat ownership, anchors each submenu and closes stale targets.",
       "edge_cases": "Keep the popup on its output. Close it when the target disappears.",
-      "rust_plan": "Use Menu and MenuItem for desktop popups. Keep placement, seat ownership and application actions in Hexface.",
+      "rust_plan": "Menu and MenuItem handle desktop popups. Hexface keeps seat ownership, anchors each submenu and closes stale targets.",
       "acceptance": "Open near each edge, navigate by keyboard and dismiss without activating the desktop.",
-      "status": "gap",
+      "status": "existing",
       "source_refs": [
         {
           "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-application.c",
@@ -2625,26 +2759,57 @@
       "rust_refs": [
         {
           "file": "hex-desktop/wayland_interaction.rs",
-          "anchor": 0
+          "anchor": 2
+        },
+        {
+          "file": "hex-desktop/wayland_interaction.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hex-desktop/wayland_interaction.rs",
+          "anchor": 4
+        },
+        {
+          "file": "hex-desktop/wayland_interaction.rs",
+          "anchor": 5
         }
       ],
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/hex_desktop_wayland_native_interaction.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/tests/hex_desktop_wayland_native_interaction.rs",
+          "anchor": 1
+        },
+        {
+          "file": "apps/hexface/tests/hex_desktop_wayland_native_interaction.rs",
+          "anchor": 2
+        }
+      ],
       "depends_on": [],
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --manifest-path hexface-wayland/Cargo.toml --locked --offline -p hexface --test hex_desktop_wayland_native_interaction --no-run",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$(command -v sway)\" --grim \"$(command -v grim)\" -- \"$(find hexface-wayland/target/debug/deps -name 'hex_desktop_wayland_native_interaction-*' -type f -executable -print -quit)\" --ignored --test-threads=1"
+        ]
+      }
     },
     {
       "id": "GW16",
       "area": "M05 · Desktop",
       "behavior": "Wayland icon selection",
-      "comment": "Use native icon selection and focus states while preserving saved icon locations, wallpaper and drag behavior.",
+      "comment": "IconView preserves saved positions and separates selection from focus. White labels have a black outline.",
       "contract_kind": "hextk-extension",
       "priority": "P1",
       "trigger": "Select desktop icons with the mouse or keyboard",
-      "expected": "Use native icon selection and focus states while preserving saved icon locations, wallpaper and drag behavior.",
+      "expected": "IconView preserves saved positions and separates selection from focus. White labels have a black outline.",
       "edge_cases": "Keep selection distinct from keyboard focus and preserve icon positions.",
-      "rust_plan": "Use native icon selection and focus states while preserving saved icon locations, wallpaper and drag behavior.",
+      "rust_plan": "IconView preserves saved positions and separates selection from focus. White labels have a black outline.",
       "acceptance": "Move focus, extend a selection, click away and drag icons at fractional scale.",
-      "status": "gap",
+      "status": "existing",
       "source_refs": [
         {
           "file": "reference/upstream/xfdesktop-4.20.3/src/xfdesktop-icon-view.c",
@@ -2670,26 +2835,78 @@
       "rust_refs": [
         {
           "file": "hex-desktop/wayland_interaction.rs",
+          "anchor": 6
+        },
+        {
+          "file": "hex-desktop/wayland_interaction.rs",
+          "anchor": 7
+        },
+        {
+          "file": "hex-desktop/wayland_interaction.rs",
+          "anchor": 8
+        },
+        {
+          "file": "hex-desktop/caption.rs",
+          "anchor": 0
+        },
+        {
+          "file": "hex-desktop/caption.rs",
           "anchor": 1
+        },
+        {
+          "file": "hex-desktop/wayland_interaction.rs",
+          "anchor": 9
         }
       ],
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "hex-desktop/caption.rs",
+          "anchor": 2
+        },
+        {
+          "file": "apps/hexface/tests/hex_desktop_wayland_native_interaction.rs",
+          "anchor": 7
+        },
+        {
+          "file": "apps/hexface/tests/hex_desktop_wayland_native_interaction.rs",
+          "anchor": 3
+        },
+        {
+          "file": "apps/hexface/tests/hex_desktop_wayland_native_interaction.rs",
+          "anchor": 4
+        },
+        {
+          "file": "apps/hexface/tests/hex_desktop_wayland_native_interaction.rs",
+          "anchor": 5
+        },
+        {
+          "file": "apps/hexface/tests/hex_desktop_wayland_native_interaction.rs",
+          "anchor": 6
+        }
+      ],
       "depends_on": [],
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --manifest-path hexface-wayland/Cargo.toml --locked --offline -p hexface --test hex_desktop_wayland_native_interaction --no-run",
+          "python3 -B tools/run_wayland_fixture.py --sway \"$(command -v sway)\" --grim \"$(command -v grim)\" -- \"$(find hexface-wayland/target/debug/deps -name 'hex_desktop_wayland_native_interaction-*' -type f -executable -print -quit)\" --ignored --test-threads=1",
+          "cargo test --locked --offline -p hexface --lib desktop_captions"
+        ]
+      }
     },
     {
       "id": "GW17",
       "area": "M06 · Panel and plugins",
       "behavior": "Standard panel separators",
-      "comment": "Use Separator for plain dividers in either orientation. Keep decorative dots, handles and expanding spacers.",
+      "comment": "Separator centers a thin line on either panel axis. Dots, handles and expanding spacers remain available.",
       "contract_kind": "hextk-extension",
       "priority": "P1",
       "trigger": "Insert a plain separator or rotate the panel",
-      "expected": "Use Separator for plain dividers in either orientation. Keep decorative dots, handles and expanding spacers.",
+      "expected": "Separator centers a thin line on either panel axis. Dots, handles and expanding spacers remain available.",
       "edge_cases": "Reflow in either orientation and preserve flexible spacing.",
-      "rust_plan": "Use Separator for plain dividers in either orientation. Keep decorative dots, handles and expanding spacers.",
+      "rust_plan": "Separator centers a thin line on either panel axis. Dots, handles and expanding spacers remain available.",
       "acceptance": "Rotate and resize the panel. Check divider thickness and flexible spacing.",
-      "status": "gap",
+      "status": "existing",
       "source_refs": [
         {
           "file": "reference/upstream/xfce4-panel-4.20.8/plugins/separator/separator.c",
@@ -2699,26 +2916,49 @@
       "rust_refs": [
         {
           "file": "apps/xfce_session/plugins.rs",
+          "anchor": 2
+        },
+        {
+          "file": "apps/xfce_session/plugins.rs",
+          "anchor": 3
+        },
+        {
+          "file": "apps/xfce_session/plugins.rs",
+          "anchor": 4
+        }
+      ],
+      "test_refs": [
+        {
+          "file": "apps/xfce_session/plugins.rs",
+          "anchor": 5
+        },
+        {
+          "file": "tests/verify_panel_control.rs",
           "anchor": 0
         }
       ],
-      "test_refs": [],
       "depends_on": [],
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --locked --offline -p hexface --lib native_controls",
+          "HEXTK_GPU=cpu cargo test --locked --offline -p hexface --test panel_control managed_plugins_configure_live_reorder_remove_and_open_native_calendar"
+        ]
+      }
     },
     {
       "id": "GW18",
       "area": "M06 · Panel and plugins",
       "behavior": "Clock mode selector",
-      "comment": "Use ComboBoxText for the supported clock modes. Retain text input for custom formats and time zones.",
+      "comment": "ComboBoxText lists all five clock modes. Custom formats and time zones remain editable and save independently.",
       "contract_kind": "hextk-extension",
       "priority": "P1",
       "trigger": "Edit the clock display mode",
-      "expected": "Use ComboBoxText for the supported clock modes. Retain text input for custom formats and time zones.",
+      "expected": "ComboBoxText lists all five clock modes. Custom formats and time zones remain editable and save independently.",
       "edge_cases": "Keep custom time zones and formatting independent of the selected mode.",
-      "rust_plan": "Use ComboBoxText for the supported clock modes. Retain text input for custom formats and time zones.",
+      "rust_plan": "ComboBoxText lists all five clock modes. Custom formats and time zones remain editable and save independently.",
       "acceptance": "Switch modes, save and reopen the clock settings. Confirm custom formats survive.",
-      "status": "gap",
+      "status": "existing",
       "source_refs": [
         {
           "file": "reference/upstream/xfce4-panel-4.20.8/plugins/clock/clock.c",
@@ -2732,12 +2972,35 @@
       "rust_refs": [
         {
           "file": "apps/xfce_session/plugins.rs",
+          "anchor": 6
+        },
+        {
+          "file": "apps/xfce_session/plugins.rs",
+          "anchor": 7
+        },
+        {
+          "file": "apps/xfce_session/plugins.rs",
+          "anchor": 8
+        }
+      ],
+      "test_refs": [
+        {
+          "file": "apps/xfce_session/plugins.rs",
+          "anchor": 9
+        },
+        {
+          "file": "tests/verify_panel_control.rs",
           "anchor": 1
         }
       ],
-      "test_refs": [],
       "depends_on": [],
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --locked --offline -p hexface --lib native_controls",
+          "HEXTK_GPU=cpu cargo test --locked --offline -p hexface --test panel_control managed_plugins_configure_live_reorder_remove_and_open_native_calendar"
+        ]
+      }
     }
   ],
   "related_reports": [
@@ -2761,7 +3024,7 @@
   "presentation": {
     "title": "Native widgets across Hexface",
     "browser_title": "Hexface · Native widget migration",
-    "subtitle": "Start with Thunar and App Finder, then migrate power settings, notifications, desktop controls and panel plugins.",
+    "subtitle": "Native HexTk controls in Thunar, App Finder, power settings, notifications, the desktop and panel plugins.",
     "summary_heading": "Implementation by milestone",
     "section_label": "Milestone",
     "search_placeholder": "Find a component or widget",
@@ -2773,14 +3036,16 @@
       "Thunar passed native widget checks, X11 menus, dialogs and preferences, and Wayland navigation. One X11 menu run logged a worker backpressure warning and completed.",
       "App Finder passed five X11 suites. Panel integration logged two drawing warnings during launch and reopen. Wayland passed at 100–200% scale, including Unicode editing and Run completion. Nested XWayland also passed.",
       "Power checks used simulated devices and private services. They covered locks, timeout bounds, slider pixels, keyboard input and device removal.",
-      "Notification checks covered light and dark tracks, replacement during a click, keyboard dismissal and expiry. X11 logged drawing warnings during the service suite."
+      "Notification checks covered light and dark tracks, replacement during a click, keyboard dismissal and expiry. X11 logged drawing warnings during the service suite.",
+      "The private Wayland compositor checked all four corners, nested menus, saved cells, keyboard selection and file transfers at 125% scale.",
+      "Panel checks covered both divider orientations, all five saved clock modes, custom fields and live settings on an isolated X11 display."
     ],
     "Scope": [
-      "These milestones track the remaining control replacements. The Thunar report covers the earlier file browser work.",
+      "All 18 control groups in this migration use system HexTk widgets. The Thunar report covers earlier file browser work.",
       "Keep window decorations, workspace previews, wallpaper, gestures and custom panel artwork. Replace controls that imitate standard widgets."
     ],
     "System libraries": [
-      "Link the prebuilt system libhextk-dev 0.6.0-4. Wayland also uses the separate libhextk-wayland-dev 0.6.0-1. Keep the X11 build independent of that add-on."
+      "Link the prebuilt system libhextk-dev 0.6.0-6. Wayland also uses the separate libhextk-wayland-dev 0.6.0-1. Keep the X11 build independent of that add-on."
     ],
     "Verification": [
       "Check pointer and keyboard input, focus, accessibility, resizing and fractional scaling on each applicable backend. Verification is tracked separately."

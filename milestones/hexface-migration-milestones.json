@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "review_date": "2026-12-15",
-  "hextk_version": "0.6.0-4",
+  "hextk_version": "0.6.0-6",
   "hextk_git_head": "Unavailable for this Debian build",
   "desktop_name": "Hexface",
   "scope": "Hexface uses native widgets from the prebuilt system toolkit. These goals track compatibility across desktop components.",
@@ -946,23 +946,23 @@
     },
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "99a3cfd29bbca61316be26d771deaf7048165dcf499475723edb0d4a7e00bf36",
+      "sha256": "6f6c46d4508ff35ad4175a232c037d010bd9d709d8e94ee4f7f115b146f8040c",
       "anchors": [
         {
           "text": "hexface_display::placement::complete_rows(",
-          "line": 938
+          "line": 913
         },
         {
           "text": "let last_release",
-          "line": 588
+          "line": 563
         },
         {
           "text": "let panel_grid = Grid::new();",
-          "line": 472
+          "line": 447
         },
         {
           "text": "let files = FlowBox::new();",
-          "line": 549
+          "line": 524
         }
       ]
     },
@@ -1384,11 +1384,11 @@
     },
     "apps/xfce_session/plugins.rs": {
       "path": "apps/xfce_session/plugins.rs",
-      "sha256": "847bceaeea1daf12869f54cf07709984f0cb604204ac2492edc7ef2644345148",
+      "sha256": "2f6abb17080d833e443083f8429976fcf99f7d15663ff4141fcce3cb91c7d16e",
       "anchors": [
         {
           "text": "let calendar = hex_toolkit::Calendar::new()?;",
-          "line": 962
+          "line": 982
         }
       ]
     }
@@ -2677,7 +2677,7 @@
   ],
   "guidance": {
     "Current build": [
-      "Run ./build.sh for X11 or ./build.sh --wayland to include native Wayland. Install libhextk-dev 0.6.0-4 and add libhextk-wayland-dev 0.6.0-1 for the dual build.",
+      "Run ./build.sh for X11 or ./build.sh --wayland to include native Wayland. Install libhextk-dev 0.6.0-6 and add libhextk-wayland-dev 0.6.0-1 for the dual build.",
       "Use ./build.sh --check to verify target/bundle/current. Package maintainers can stage display-manager entries with python3 -B tools/stage_hexface_login.py NEW_DIRECTORY."
     ],
     "Package boundaries": [
@@ -2745,14 +2745,14 @@
     }
   },
   "system_build": {
-    "sdk_source_sha256": "030ddf45f90c5119176ce93734d397c0a9831df2b11f863e098e6ddf6689597d",
+    "sdk_source_sha256": "1c661efeb1c556cf6e7e34ff54a75cdac2e3335ff3737db2cc7c5e26d54001db",
     "sdk_manifest": "/usr/lib/x86_64-linux-gnu/hextk/Cargo.toml",
     "sdk_checksum_manifest": "/usr/share/hextk/rust-vendor/hex-toolkit-0.6.0/.cargo-checksum.json",
-    "sdk_checksum_manifest_sha256": "e90dda8efffb16e104c506b6c37c668b168e7c7c618926a7f04b7f7a6f52192b",
+    "sdk_checksum_manifest_sha256": "bbad4a71ebb9f439856ab3bef25124b1ad517a9994e96de390fdb2f26f1ce11c",
     "sdk_manifest_sha256": "121b2a70c7b81fd434f4f6431fb0a2a8a48771ca5948838ebb231a251f85f7c3",
     "cargo_lock_sha256": "24cfab25748d060d1e01697c35aaf92a9882a124f4601102ed5d1c4f81c34e63",
     "package": "libhextk-dev",
-    "package_version": "0.6.0-4",
+    "package_version": "0.6.0-6",
     "artifacts": [
       "hex-appfinder",
       "hex-desktop",
@@ -2783,6 +2783,6 @@
       "version": "0.6.0-1",
       "cargo_lock_sha256": "deead097882b170f9838432943cdb53b4d9865105784cda09d1273902fa541a2"
     },
-    "bundle_receipt_sha256": "33e5dfcfa2b133d60389d957c37641f571b329ae4ed8a41cd4806fb31c4978fb"
+    "bundle_receipt_sha256": "be1db910d63f301157171c407a40a0eadb1a4e24a1e028931c3f20aa3155e354"
   }
 }

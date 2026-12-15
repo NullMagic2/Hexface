@@ -8,11 +8,32 @@ use super::*;
 const EVENT_ACK_TIMEOUT: Duration = Duration::from_millis(800);
 use hex_toolkit::desktop_bus::BusValue;
 use hex_toolkit::native_plugins::{NativePluginHost, PluginConfiguration};
+use hex_toolkit::panel_clock::ClockMode;
 use hex_toolkit::panel_plugins::{
     PLUGIN_CATALOG, PanelPluginRegistry, PluginAvailability, PluginInstance, PluginSettings,
     SeparatorStyle, descriptor,
 };
-use hex_toolkit::{CheckButton, Entry, SpinButton};
+use hex_toolkit::{CheckButton, ComboBoxText, Entry, SpinButton};
+
+fn clock_modes(current: ClockMode) -> Result<ComboBoxText> {
+    let mode = ComboBoxText::new()?;
+    mode.widget().set_name(Some("plugin-clock-mode"))?;
+    mode.widget().get_accessible()?.set_name(Some("Clock mode"));
+    for value in ClockMode::ALL {
+        let label = match value {
+            ClockMode::Analog => "Analog",
+            ClockMode::Binary => "Binary",
+            ClockMode::Digital => "Digital",
+            ClockMode::Fuzzy => "Fuzzy",
+            ClockMode::Lcd => "LCD",
+        };
+        mode.append(Some(value.key()), label)?;
+    }
+    if !mode.set_active_id(Some(current.key()))? {
+        return Err("Clock mode unavailable".into());
+    }
+    Ok(mode)
+}
 use serde_json::{Value, json};
 
 const CALENDAR_EDGE: i64 = 300;
@@ -553,8 +574,7 @@ impl App {
                     false,
                 )?;
                 add(&root, OwnedWidget::new(zone.clone()), false)?;
-                let mode = Entry::new(settings.mode.key())?;
-                mode.widget().set_name(Some("plugin-clock-mode"))?;
+                let mode = clock_modes(settings.mode)?;
                 let seconds = CheckButton::new("Show seconds");
                 seconds.set_active(settings.show_seconds)?;
                 let military = CheckButton::new("Use 24-hour graphical clocks");
@@ -562,7 +582,7 @@ impl App {
                 let fuzzy = SpinButton::with_range(0.0, 2.0, 1.0)?;
                 fuzzy.set_value(f64::from(settings.fuzziness))?;
                 let advanced = vec![
-                    OwnedWidget::new(Label::new("Mode: analog, binary, digital, fuzzy or lcd")),
+                    OwnedWidget::new(Label::new("Clock mode")),
                     OwnedWidget::new(mode.clone()),
                     OwnedWidget::new(seconds.clone()),
                     OwnedWidget::new(military.clone()),
@@ -583,8 +603,8 @@ impl App {
                                 PluginSettings::Clock(hex_toolkit::panel_plugins::ClockSettings {
                                     format: format.get_text()?,
                                     timezone: zone.get_text()?,
-                                    mode: hex_toolkit::panel_clock::ClockMode::parse(
-                                        &mode.get_text()?,
+                                    mode: ClockMode::parse(
+                                        &mode.get_active_id().ok_or("Choose a clock mode")?,
                                     )?,
                                     show_seconds: seconds.is_active(),
                                     military: military.is_active(),
@@ -1059,7 +1079,46 @@ impl App {
 pub(super) fn separator_widget(
     style: hex_toolkit::panel_plugins::SeparatorStyle,
     horizontal: bool,
+    cross: i32,
 ) -> Result<OwnedWidget> {
+    if matches!(style, SeparatorStyle::Line | SeparatorStyle::Transparent) {
+        // The slot can expand independently of the one-pixel rule.
+        let slot = WidgetBox::new(
+            if horizontal {
+                BoxOrientation::Horizontal
+            } else {
+                BoxOrientation::Vertical
+            },
+            0,
+        );
+        if style == SeparatorStyle::Line {
+            let line = hex_toolkit::Separator::new(if horizontal {
+                BoxOrientation::Vertical
+            } else {
+                BoxOrientation::Horizontal
+            });
+            let widget = line.widget();
+            let inset = (cross.max(0) * 15 / 100).min(i16::MAX as i32) as i16;
+            if horizontal {
+                widget.set_size_request(1, -1)?;
+                widget.set_margin_top(inset)?;
+                widget.set_margin_bottom(inset)?;
+            } else {
+                widget.set_size_request(-1, 1)?;
+                widget.set_margin_start(inset)?;
+                widget.set_margin_end(inset)?;
+            }
+            let css = hex_toolkit::css::CssProvider::new();
+            css.load_from_data(
+                "separator { background-color: rgba(49, 65, 91, 0.5); }",
+                701,
+            )?;
+            widget.get_style_context()?.add_css_provider(&css, 701);
+            widget.show()?;
+            slot.pack_start(OwnedWidget::new(line), true, false, 0)?;
+        }
+        return Ok(OwnedWidget::new(slot));
+    }
     use hex_toolkit::drawing_area::{DrawingArea, DrawingAreaDrawControl};
     const SEPARATOR_ALPHA: f64 = 0.5;
     let area = DrawingArea::new();
@@ -1120,4 +1179,67 @@ pub(super) fn separator_widget(
         Ok(DrawingAreaDrawControl::Handled)
     });
     Ok(OwnedWidget::new(area))
+}
+
+#[cfg(test)]
+mod native_controls {
+    use super::*;
+
+    #[test]
+    fn clock_choice_round_trips_independently_of_custom_fields() -> Result<()> {
+        let modes = clock_modes(ClockMode::Digital)?;
+        let format = Entry::new("%F %H:%M")?;
+        let timezone = Entry::new("UTC")?;
+        for (i, expected) in ClockMode::ALL.into_iter().enumerate() {
+            modes.set_active(Some(i))?;
+            let settings = PluginSettings::Clock(hex_toolkit::panel_plugins::ClockSettings {
+                mode: ClockMode::parse(&modes.get_active_id().unwrap())?,
+                format: format.get_text()?,
+                timezone: timezone.get_text()?,
+                ..Default::default()
+            });
+            let PluginSettings::Clock(saved) = PluginSettings::parse("clock", &settings.value())?
+            else {
+                unreachable!()
+            };
+            assert_eq!(saved.mode, expected);
+            assert_eq!(
+                clock_modes(saved.mode)?.get_active_id().as_deref(),
+                Some(expected.key())
+            );
+            assert_eq!(
+                (saved.format.as_str(), saved.timezone.as_str()),
+                ("%F %H:%M", "UTC")
+            );
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn separator_expands_without_stretching_the_rule() -> Result<()> {
+        for horizontal in [true, false] {
+            for major in [9, 62] {
+                let slot = separator_widget(SeparatorStyle::Line, horizontal, 40)?;
+                let win = hex_toolkit::OffscreenWindow::new()?;
+                let (w, h) = if horizontal { (major, 40) } else { (40, major) };
+                slot.widget_state().set_size_request(w, h)?;
+                win.set_child(Some(&slot))?;
+                win.widget().show_all()?;
+                win.render_at_scale(hex_toolkit::ScaleFactor::default())?;
+                let image = win.get_pixbuf()?.unwrap();
+                let populated = |x: u32, y: u32| {
+                    let (a, b) = if horizontal { (x, y) } else { (y, x) };
+                    image.surface().pixel(a, b).unwrap().alpha > 0
+                };
+                let lines = (0..major as u32)
+                    .filter(|x| populated(*x, 20))
+                    .collect::<Vec<_>>();
+                assert_eq!(lines.len(), 1, "{horizontal} {major} {lines:?}");
+                assert!((lines[0] as i32 - major / 2).abs() <= 1);
+                assert!(!populated(lines[0], 1));
+                win.widget().destroy();
+            }
+        }
+        Ok(())
+    }
 }

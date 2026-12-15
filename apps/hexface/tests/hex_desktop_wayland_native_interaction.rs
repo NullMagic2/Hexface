@@ -79,7 +79,7 @@ impl Peer {
         let mut child = Command::new("/usr/bin/python3")
             .arg(concat!(
                 env!("CARGO_MANIFEST_DIR"),
-                "/tests/fixtures/wayland_input_peer.py"
+                "/../../apps/hexface/tests/fixtures/wayland_input_peer.py"
             ))
             .arg(&root)
             .stdout(Stdio::piped())
@@ -185,9 +185,39 @@ impl App {
         )
         .unwrap();
         let uri = file_uri(&desktop.join("native $ literal.txt")).unwrap();
+        use hexface::hex_desktop::{
+            icon_grid::Cell,
+            icon_positions::{Document, Monitor, Position},
+        };
+        let other = desktop.join("second.txt");
+        fs::write(&other, b"selection fixture").unwrap();
+        let second = file_uri(&other).unwrap();
+        let dir = PathBuf::from(std::env::var_os("XDG_CONFIG_HOME").unwrap()).join("xfce4/desktop");
+        fs::create_dir_all(&dir).unwrap();
+        let mut doc = Document::default();
+        let index = doc
+            .ensure(
+                Monitor {
+                    id: "HEADLESS-1".into(),
+                    display_name: "HEADLESS-1".into(),
+                    geometry: [0, 0, 640, 320],
+                },
+                true,
+            )
+            .unwrap();
+        for (name, col) in [(&uri, 1), (&second, 2)] {
+            doc.configs[index].icons.insert(
+                name.clone(),
+                Position {
+                    cell: Cell { row: 0, col },
+                    last_seen: 0,
+                },
+            );
+        }
+        fs::write(dir.join("icons.screen0.yaml"), doc.encode().unwrap()).unwrap();
         fs::write(
             config.with_extension("hex-desktop-metadata.json"),
-            serde_json::to_vec(&json!({"version":1,"items":{(uri):{"monitor":"HEADLESS-1"}}}))
+            serde_json::to_vec(&json!({"version":1,"items":{(uri):{"monitor":"HEADLESS-1"},(second):{"monitor":"HEADLESS-1"}}}))
                 .unwrap(),
         )
         .unwrap();
@@ -321,6 +351,8 @@ impl Drop for App {
                 ("desktop.log", "app.log"),
                 ("status.json", "app-final-status.json"),
                 ("caption.png", "caption-125.png"),
+                ("desktop.png", "desktop-125.png"),
+                ("selected.png", "selected-125.png"),
             ] {
                 let _ = fs::copy(self.root.join(from), path.join(to));
             }
@@ -379,7 +411,7 @@ fn apps_fixture() {
     fs::write(data.join("native-fixture.desktop"),"[Desktop Entry]\nType=Application\nName=Native test utility\nExec=/usr/bin/true\nTerminal=false\n").unwrap();
 }
 
-fn captions(state: &Value, path: &Path, scale: f64) {
+fn capture(path: &Path, scale: f64) -> hexface::png::DecodedPng {
     let result = Command::new(std::env::var_os("HEXTK_GRIM").unwrap())
         .args(["-o", "HEADLESS-1", "-s", &scale.to_string()])
         .arg(path)
@@ -395,6 +427,35 @@ fn captions(state: &Value, path: &Path, scale: f64) {
         hexface::png::PngDecodeOptions::pixbuf(),
     )
     .unwrap();
+    image
+}
+
+fn outlined_icon(path: &Path, bounds: &Value, scale: f64) {
+    let image = capture(path, scale);
+    let edge = |index: usize| bounds[index].as_f64().unwrap();
+    // Below the 48px artwork, the white face and black edge must both
+    // survive compositing. Neither the file artwork nor menus enter the crop.
+    let mut white = 0;
+    let mut black = 0;
+    for y in ((edge(1) + 54.) * scale) as u32..((edge(1) + edge(3)) * scale) as u32 {
+        for x in (edge(0) * scale) as u32..((edge(0) + edge(2)) * scale) as u32 {
+            let p = image.pixels()[(y * image.dimensions().width() + x) as usize];
+            if p.red.min(p.green).min(p.blue) > 225 {
+                white += 1;
+            }
+            if p.red.max(p.green).max(p.blue) < 32 {
+                black += 1;
+            }
+        }
+    }
+    assert!(
+        white > 40 && black > 40,
+        "desktop icon caption has {white} white and {black} black pixels"
+    );
+}
+
+fn captions(state: &Value, path: &Path, scale: f64) {
+    let image = capture(path, scale);
     let dimensions = image.dimensions();
     let rows = state["interaction"]["menus"].as_array().unwrap();
     let leaf = rows.last().unwrap();
@@ -621,6 +682,29 @@ fn native_inventory_has_readable_nested_menus_clipboard_and_postcondition_fenced
             .as_array()
             .is_some_and(|a| a.iter().any(|t| t["scale_120"] == 150))
     });
+    let (_, size) = app.background();
+    for point in [
+        [2, 2],
+        [size[0] - 2, 2],
+        [2, size[1] - 2],
+        [size[0] - 2, size[1] - 2],
+    ] {
+        peer.pointer("press", "HEADLESS-1", point, size, 273);
+        peer.pointer("release", "HEADLESS-1", point, size, 273);
+        app.until(|s| {
+            s["interaction"]["menus"]
+                .as_array()
+                .is_some_and(|a| a.len() == 1)
+                && s["pending_buffers"].as_array().is_some_and(Vec::is_empty)
+        });
+        peer.key(1, 0);
+        app.until(|s| {
+            s["interaction"]["menus"]
+                .as_array()
+                .is_some_and(Vec::is_empty)
+        });
+    }
+    assert_eq!(backend.count(), 0);
     app.click_blank(&mut peer, 273);
     app.until(|s| {
         s["interaction"]["menus"]
@@ -715,14 +799,51 @@ fn native_inventory_has_readable_nested_menus_clipboard_and_postcondition_fenced
         .iter()
         .find(|v| v["surface"] == surface)
         .unwrap();
-    let item = &view["items"].as_array().unwrap()[0];
+    let uri = file_uri(&app.desktop.join("native $ literal.txt")).unwrap();
+    let second = file_uri(&app.desktop.join("second.txt")).unwrap();
+    let item = view["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|i| i["id"] == uri)
+        .unwrap();
+    // Saved column one leaves a hole in column zero, even after a fractional scale change.
+    assert!(
+        (104.0..245.0).contains(&item["bounds"][0].as_f64().unwrap()),
+        "{view}"
+    );
     let bounds = &item["bounds"];
+    outlined_icon(&app.root.join("desktop.png"), bounds, 1.25);
     let point = [
         (bounds[0].as_f64().unwrap() + bounds[2].as_f64().unwrap() / 2.0) as u32,
         (bounds[1].as_f64().unwrap() + 20.0) as u32,
     ];
     peer.pointer("press", "HEADLESS-1", point, size, 272);
     peer.pointer("release", "HEADLESS-1", point, size, 272);
+    let painted = |s: &Value, id: &str, selected: bool, cursor: bool| {
+        s["interaction"]["views"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|v| {
+                v["surface"] == surface
+                    && v["items"].as_array().unwrap().iter().any(|i| {
+                        i["id"] == id
+                            && i["native_selected"] == selected
+                            && i["native_cursor"] == cursor
+                    })
+            })
+    };
+    app.until(|s| {
+        painted(s, &uri, true, true) && s["pending_buffers"].as_array().is_some_and(Vec::is_empty)
+    });
+    outlined_icon(&app.root.join("selected.png"), bounds, 1.25);
+    peer.key(106, 1); // Shift+Right
+    app.until(|s| painted(s, &uri, true, false) && painted(s, &second, true, true));
+    app.click_blank(&mut peer, 272);
+    app.until(|s| painted(s, &uri, false, false) && painted(s, &second, false, true));
+    peer.key(105, 0); // Left
+    app.until(|s| painted(s, &uri, true, true) && painted(s, &second, false, false));
     peer.key(46, 4);
     app.until(|s| s["interaction"]["transfer"]["state"] == "copied");
     peer.focus(false);
@@ -739,8 +860,8 @@ fn native_inventory_has_readable_nested_menus_clipboard_and_postcondition_fenced
     let cut = incoming.join("clipboard $ cut.txt");
     fs::write(&cut, b"literal cut data").unwrap();
     peer.focus(false);
-    let uri = file_uri(&cut).unwrap();
-    peer.command(json!({"op":"selection","representations":{(COPIED):format!("cut\n{uri}\n"),(URI_LIST):format!("{uri}\r\n")}}));
+    let cut_uri = file_uri(&cut).unwrap();
+    peer.command(json!({"op":"selection","representations":{(COPIED):format!("cut\n{cut_uri}\n"),(URI_LIST):format!("{cut_uri}\r\n")}}));
     app.click_blank(&mut peer, 272);
     peer.key(47, 4);
     backend.until(1, true);
@@ -797,6 +918,22 @@ fn native_inventory_has_readable_nested_menus_clipboard_and_postcondition_fenced
         std::thread::sleep(Duration::from_millis(100));
         assert_eq!(backend.count(), before + 1);
     }
+    // Removing a file while its popup is open must retire that popup.
+    peer.focus(false);
+    peer.pointer("press", "HEADLESS-1", point, size, 273);
+    peer.pointer("release", "HEADLESS-1", point, size, 273);
+    app.until(|s| {
+        painted(s, &uri, true, true)
+            && s["interaction"]["menus"]
+                .as_array()
+                .is_some_and(|a| a.len() == 1)
+    });
+    fs::remove_file(app.desktop.join("native $ literal.txt")).unwrap();
+    app.until(|s| {
+        s["interaction"]["menus"]
+            .as_array()
+            .is_some_and(Vec::is_empty)
+    });
     if let Ok(path) = std::env::var("HEXTK_WAYLAND_EVIDENCE") {
         let path = PathBuf::from(path);
         fs::create_dir_all(&path).unwrap();

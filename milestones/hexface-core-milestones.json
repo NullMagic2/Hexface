@@ -1944,7 +1944,7 @@
     },
     "hex-desktop/actions.rs": {
       "path": "hex-desktop/actions.rs",
-      "sha256": "57b6295e49aeaed278e54d5b3baa601f3d801d9cabdefc72bef27418610f73cd",
+      "sha256": "c9d2e03a78429b0cbc77af2c7e1b9d9b62b49ff2a94d0b6a4b017c134a69f2e4",
       "anchors": [
         {
           "line": 817,

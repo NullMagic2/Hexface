@@ -892,11 +892,11 @@
     },
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "99a3cfd29bbca61316be26d771deaf7048165dcf499475723edb0d4a7e00bf36",
+      "sha256": "6f6c46d4508ff35ad4175a232c037d010bd9d709d8e94ee4f7f115b146f8040c",
       "anchors": [
         {
           "text": "pub(super) fn redraw_color(",
-          "line": 338
+          "line": 313
         }
       ]
     },

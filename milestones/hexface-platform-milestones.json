@@ -584,14 +584,14 @@
     },
     "hex-desktop/wayland_interaction.rs": {
       "path": "hex-desktop/wayland_interaction.rs",
-      "sha256": "c6e45500f4843c15f3b591f5d30c218e432c3636599f949a2e2fb7c583e61e36",
+      "sha256": "df6f0fda52343a6faf49194dcbef75639ace0d69ca9b913593289f1aba369c49",
       "anchors": [
         {
-          "line": 188,
+          "line": 401,
           "text": "pub fn configure(&mut self, client: &Client, ticket: &Configure) -> Result<()> {"
         },
         {
-          "line": 208,
+          "line": 422,
           "text": "pub fn observations("
         }
       ]

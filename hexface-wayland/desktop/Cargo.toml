@@ -94,3 +94,7 @@ path="../../hexface-core/src/bin/hexconfd.rs"
 [[bin]]
 name="hexface-kiosk-query"
 path="../../hexface-core/src/bin/hexface-kiosk-query.rs"
+
+[[test]]
+name = "hex_desktop_wayland_native_interaction"
+path = "../../apps/hexface/tests/hex_desktop_wayland_native_interaction.rs"

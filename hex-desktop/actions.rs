@@ -1597,11 +1597,7 @@ impl Actions {
                             if index < 2 { icon_size - size } else { 0 },
                         )?;
                     }
-                    let label = Label::new(&item.label);
-                    label.set_line_wrap(true)?;
-                    label.set_max_width_chars(12)?;
-                    label.set_lines(2)?;
-                    label.set_ellipsize(crate::text_layout::TextEllipsizeMode::End)?;
+                    let label = super::caption::label(&item.label, true)?;
                     cell.pack_start(OwnedWidget::new(art), false, true, 0)?;
                     cell.pack_start(OwnedWidget::new(label.clone()), false, true, 0)?;
                     cell.widget().set_tooltip_text(if show_tooltips {

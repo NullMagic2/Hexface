@@ -1224,56 +1224,60 @@ fn managed_plugins_configure_live_reorder_remove_and_open_native_calendar() {
         );
         output
     };
-    let mut dialog = String::new();
-    await_condition("native clock settings visible", || {
-        let output = Command::new("xdotool")
-            .env("DISPLAY", &display)
-            .env_remove("XAUTHORITY")
-            .args([
-                "search",
-                "--onlyvisible",
-                "--name",
-                "^Clock Settings — Hexface$",
-            ])
-            .output()
-            .unwrap();
-        if output.status.success() {
-            dialog = String::from_utf8(output.stdout)
-                .unwrap()
-                .lines()
-                .next()
-                .unwrap()
-                .into();
-            true
-        } else {
-            false
-        }
-    });
-    // The scale-one fixture places the first entry at logical (150, 50).
-    await_condition("native clock settings painted", || {
-        let output = Command::new("xwd")
-            .env("DISPLAY", &display)
-            .env_remove("XAUTHORITY")
-            .args(["-id", &dialog, "-silent"])
-            .output()
-            .unwrap();
-        let bytes = output.stdout;
-        if bytes.len() < 100 {
-            return false;
-        }
-        let word = |index: usize| {
-            u32::from_be_bytes(bytes[index * 4..index * 4 + 4].try_into().unwrap()) as usize
-        };
-        let pixel = word(0) + word(19) * 12 + 50 * word(12) + 150 * 4;
-        bytes.get(pixel..pixel + 3) == Some(&[255, 255, 255])
-    });
+    let wait_dialog = || {
+        let mut dialog = String::new();
+        await_condition("native clock settings visible", || {
+            let output = Command::new("xdotool")
+                .env("DISPLAY", &display)
+                .env_remove("XAUTHORITY")
+                .args([
+                    "search",
+                    "--onlyvisible",
+                    "--name",
+                    "^Clock Settings — Hexface$",
+                ])
+                .output()
+                .unwrap();
+            if output.status.success() {
+                dialog = String::from_utf8(output.stdout)
+                    .unwrap()
+                    .lines()
+                    .next()
+                    .unwrap()
+                    .into();
+                true
+            } else {
+                false
+            }
+        });
+        // The scale-one dialog includes the keyboard guide and Close above the fields.
+        await_condition("native clock settings painted", || {
+            let output = Command::new("xwd")
+                .env("DISPLAY", &display)
+                .env_remove("XAUTHORITY")
+                .args(["-id", &dialog, "-silent"])
+                .output()
+                .unwrap();
+            let bytes = output.stdout;
+            if bytes.len() < 100 {
+                return false;
+            }
+            let word = |index: usize| {
+                u32::from_be_bytes(bytes[index * 4..index * 4 + 4].try_into().unwrap()) as usize
+            };
+            let pixel = word(0) + word(19) * 12 + 132 * word(12) + 150 * 4;
+            bytes.get(pixel..pixel + 3) == Some(&[255, 255, 255])
+        });
+        dialog
+    };
+    let dialog = wait_dialog();
     tool(&["windowfocus", "--sync", &dialog]);
     tool(&[
         "mousemove",
         "--window",
         &dialog,
         "150",
-        "50",
+        "132",
         "click",
         "1",
         "key",
@@ -1287,7 +1291,7 @@ fn managed_plugins_configure_live_reorder_remove_and_open_native_calendar() {
         "--window",
         &dialog,
         "150",
-        "112",
+        "194",
         "click",
         "1",
         "key",
@@ -1296,11 +1300,43 @@ fn managed_plugins_configure_live_reorder_remove_and_open_native_calendar() {
         "--clearmodifiers",
         "UTC",
     ]);
-    tool(&["key", "Tab", "space"]);
+    // Select LCD from the native mode list without touching the custom fields.
+    tool(&["mousemove", "--window", &dialog, "450", "320", "click", "1"]);
+    tool(&["key", "End", "Return"]);
+    tool(&["mousemove", "--window", &dialog, "235", "256", "click", "1"]);
+    await_condition("LCD mode preserves custom fields", || {
+        read().is_some_and(|state| {
+            state["extensions"].as_array().unwrap().iter().any(|item| {
+                item["instance_id"] == clock_id
+                    && item["settings"]["mode"] == "lcd"
+                    && item["settings"]["format"] == "%F"
+                    && item["settings"]["timezone"] == "UTC"
+            })
+        })
+    });
+    tool(&["mousemove", "--window", &dialog, "235", "70", "click", "1"]);
+    await_condition("clock settings closed", || {
+        !Command::new("xdotool")
+            .env("DISPLAY", &display)
+            .env_remove("XAUTHORITY")
+            .args(["search", "--onlyvisible", "--name", "^Clock Settings — Hexface$"])
+            .output().unwrap().status.success()
+    });
+    assert_eq!(
+        event(&mut client, &format!("clock-{clock_id}"), "configure").body,
+        vec![BusValue::Bool(true)]
+    );
+    let dialog = wait_dialog();
+    tool(&["windowfocus", "--sync", &dialog]);
+    // Two steps back from the restored LCD choice must select Digital.
+    tool(&["mousemove", "--window", &dialog, "450", "320", "click", "1"]);
+    tool(&["key", "Up", "Up", "Return"]);
+    tool(&["mousemove", "--window", &dialog, "235", "256", "click", "1"]);
     await_condition("clock settings applied through native controls", || {
         read().is_some_and(|state| {
             state["extensions"].as_array().unwrap().iter().any(|item| {
                 item["instance_id"] == clock_id
+                    && item["settings"]["mode"] == "digital"
                     && item["settings"]["format"] == "%F"
                     && item["settings"]["timezone"] == "UTC"
                     && item["label"]
@@ -1984,7 +2020,8 @@ fn native_internal_edge_reservations_reflow_maximized_clients_and_retire_on_pane
     use hex_toolkit::desktop_panel::layout::{PanelEdge, PanelMode};
     use hex_toolkit::desktop_panel::reservation::RESERVATION_CAPABILITY;
     use hex_toolkit::desktop_panel::visibility::AutohideMode;
-    use hex_toolkit::desktop_wm::{OUTPUT_WORKAREAS_PROPERTY, published_workarea};
+    use hex_toolkit::desktop_wm::published_workarea;
+    const OUTPUT_WORKAREAS_PROPERTY: &[u8] = b"_HEXTK_OUTPUT_WORKAREAS";
     use hex_toolkit::geometry::PixelRect;
     use hex_toolkit::x11::*;
     let rect = |x, y, w, h| PixelRect::new(x, y, w, h).unwrap();

@@ -290,6 +290,16 @@ pub(crate) fn render_widget(
     if w == 0 || h == 0 {
         return Ok(());
     }
+    let image = widget_pixels(control, [w, h], ticket.geometry.scale_120, focused)?;
+    blit_slot(ticket, frame, &image, [x, y, w, h])
+}
+
+pub(crate) fn widget_pixels(
+    control: &crate::OwnedWidget,
+    [w, h]: [u32; 2],
+    units: u32,
+    focused: bool,
+) -> Result<Arc<ImagePixels>> {
     let layer = crate::OffscreenWindow::new()?;
     control
         .widget_state()
@@ -299,14 +309,23 @@ pub(crate) fn render_widget(
     if focused {
         layer.window().set_focus(Some(control))?;
     }
-    let units = ticket.geometry.scale_120;
     layer.render_at_scale(ScaleFactor::new(units, 120)?)?;
     let image = layer.get_pixbuf()?.ok_or("Empty native control")?;
     layer.set_child(None)?;
     layer.widget().destroy();
+    Ok(image)
+}
+
+pub(crate) fn blit_slot(
+    ticket: &Configure,
+    frame: &mut WorkingFrame,
+    image: &ImagePixels,
+    [x, y, w, h]: [u32; 4],
+) -> Result<()> {
+    let units = ticket.geometry.scale_120;
     let right = edge((x + w) as f64, units);
     let bottom = edge((y + h) as f64, units);
-    blit_clipped(ticket, frame, &image, [x as f64, y as f64], [right, bottom])
+    blit_clipped(ticket, frame, image, [x as f64, y as f64], [right, bottom])
 }
 
 fn blit_clipped(

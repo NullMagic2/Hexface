@@ -196,34 +196,9 @@ fn shortcut_background(button: &Button, desktop: &WidgetBox, wallpaper: &Image) 
     Ok(())
 }
 
-// The installed HexTk label painter omits CSS text shadows. Keep the
-// offset in logical pixels so both glyph layers follow the output scale.
 fn desktop_caption(title: &str) -> Result<Label> {
-    let caption = Label::new(title);
+    let caption = hex_toolkit::hex_desktop::caption::label(title, false)?;
     caption.widget().get_style_context()?.add_class("desktop-caption")?;
-    let shadow = Label::new(title);
-    shadow.widget().get_style_context()?.add_provider(Arc::new(
-        hex_toolkit::css::CssStylesheet::parse(
-            "label { color: rgba(12,14,36,0.85); font-weight: bold; font-size: 13px; background-color: transparent; }",
-            STYLE_PRIORITY,
-        )?,
-    ));
-    shadow.widget().show()?;
-    let offset = shadow.widget().clone();
-    caption.widget().connect_size_allocate(move |bounds| {
-        let mut shifted = *bounds;
-        shifted.x += 1;
-        shifted.y += 1;
-        if let Err(error) = offset.size_allocate(shifted) {
-            eprintln!("Desktop shadow allocation: {error}");
-        }
-    })?;
-    caption.widget().connect_draw(move |draw| {
-        if let Err(error) = shadow.widget().draw(&draw.context) {
-            eprintln!("Desktop shadow draw: {error}");
-        }
-        false
-    })?;
     Ok(caption)
 }
 
@@ -1271,7 +1246,7 @@ impl OutputSurfaces {
                     add(&self.plugins_box, OwnedWidget::new(row), false)?;
                 }
                 PluginSettings::Separator(settings) if acknowledged => {
-                    let child = plugins::separator_widget(settings.style, horizontal)?;
+                    let child = plugins::separator_widget(settings.style, horizontal, self.panel_height as i32)?;
                     child
                         .widget_state()
                         .set_name(Some(&format!("plugin-separator-{}", view.id)))?;

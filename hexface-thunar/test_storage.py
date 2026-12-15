@@ -142,7 +142,7 @@ def check_writes(server, source, xid, controls, find, click):
         sp.check_call(["xdotool", "key", "Return"])
 
     def notice(part):
-        wait(lambda: part in (controls().get("network-status", {}).get("access", {}).get("accessible_name") or ""))
+        wait(lambda: part in (controls().get("network-status", {}).get("label") or ""))
 
     try:
         choose("New folder")
@@ -441,7 +441,8 @@ def check(binary, root, children):
         wait(lambda:"Eject" in disk.requests and volume not in controls())
         assert disk.requests[-2:] == ["Unmount","Eject"]
         print("Inline eject of the selected drive passed",flush=True)
-        click("tab-new")
+        sp.check_call(["xdotool", "windowfocus", xid, "key", "ctrl+t"])
+        wait(lambda: "tab-2" in controls())
         wait(lambda: find("send.txt"))
         server, url = start_dav()
         sp.check_call(["xdotool", "windowfocus", xid, "key", "ctrl+l"])

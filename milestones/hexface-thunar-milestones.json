@@ -2544,7 +2544,7 @@
     },
     "hexface-thunar/test_storage.py": {
       "path": "hexface-thunar/test_storage.py",
-      "sha256": "67fddb81a9a2ea45b09f8a0d60006441661798e66279853b46f69faf883f6d6a",
+      "sha256": "b6d26b9d3654df310179dcc6f6e0a45a73926a01649ac1358ede273a40bdbede",
       "anchors": [
         {
           "line": 306,
@@ -2563,7 +2563,7 @@
           "text": "Gio.DBusMessageFlags.ALLOW_INTERACTIVE_AUTHORIZATION)"
         },
         {
-          "line": 541,
+          "line": 542,
           "text": "assert b\"Worker(Backpressure)\" not in run.stderr, \"X11 dialog sync exhausted the worker queue\""
         },
         {
@@ -2571,11 +2571,11 @@
           "text": "click(\"eject-\" + volume.split(\"-\")[1])"
         },
         {
-          "line": 460,
+          "line": 461,
           "text": "click(\"network-crumb-0\")"
         },
         {
-          "line": 474,
+          "line": 475,
           "text": "click(\"tab-2\")"
         }
       ]
@@ -8891,7 +8891,7 @@
         "commands": [
           "cargo test --locked --offline -p hexface --lib thunar::native::tests -- --test-threads=1",
           "python3 -B hexface-thunar/test_browser.py target/bundle/current --chrome",
-          "python3 -B tools/run_wayland_fixture.py -- python3 -B hexface-thunar/test_browser.py target/bundle/current --wayland"
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- /usr/bin/python3 -B hexface-thunar/test_browser.py target/bundle/current --wayland"
         ]
       }
     },
@@ -8965,7 +8965,7 @@
         "commands": [
           "cargo test --locked --offline -p hexface --lib thunar::native::tests -- --test-threads=1",
           "python3 -B hexface-thunar/test_browser.py target/bundle/current --chrome",
-          "python3 -B tools/run_wayland_fixture.py -- python3 -B hexface-thunar/test_browser.py target/bundle/current --wayland"
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- /usr/bin/python3 -B hexface-thunar/test_browser.py target/bundle/current --wayland"
         ]
       }
     },
@@ -9034,7 +9034,7 @@
         "commands": [
           "cargo test --locked --offline -p hexface --lib thunar::native::tests -- --test-threads=1",
           "python3 -B hexface-thunar/test_browser.py target/bundle/current --chrome",
-          "python3 -B tools/run_wayland_fixture.py -- python3 -B hexface-thunar/test_browser.py target/bundle/current --wayland"
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- /usr/bin/python3 -B hexface-thunar/test_browser.py target/bundle/current --wayland"
         ]
       }
     },
@@ -9108,7 +9108,7 @@
         "commands": [
           "cargo test --locked --offline -p hexface --lib thunar::native::tests -- --test-threads=1",
           "python3 -B hexface-thunar/test_browser.py target/bundle/current --chrome",
-          "python3 -B tools/run_wayland_fixture.py -- python3 -B hexface-thunar/test_browser.py target/bundle/current --wayland"
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- /usr/bin/python3 -B hexface-thunar/test_browser.py target/bundle/current --wayland"
         ]
       }
     },
@@ -9182,7 +9182,7 @@
         "commands": [
           "cargo test --locked --offline -p hexface --lib thunar::native::tests -- --test-threads=1",
           "python3 -B hexface-thunar/test_browser.py target/bundle/current --chrome",
-          "python3 -B tools/run_wayland_fixture.py -- python3 -B hexface-thunar/test_browser.py target/bundle/current --wayland"
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- /usr/bin/python3 -B hexface-thunar/test_browser.py target/bundle/current --wayland"
         ]
       }
     },
@@ -9251,7 +9251,7 @@
         "commands": [
           "cargo test --locked --offline -p hexface --lib thunar::native::tests -- --test-threads=1",
           "python3 -B hexface-thunar/test_browser.py target/bundle/current --chrome",
-          "python3 -B tools/run_wayland_fixture.py -- python3 -B hexface-thunar/test_browser.py target/bundle/current --wayland"
+          "python3 -B tools/run_wayland_fixture.py --sway \"$SWAY\" --library-dir \"$SWAY_LIB\" -- /usr/bin/python3 -B hexface-thunar/test_browser.py target/bundle/current --wayland"
         ]
       }
     },

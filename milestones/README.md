@@ -21,11 +21,15 @@ The [desktop behavior matrix](../reports/xfce-rust-behavior-matrix.html)
 summarizes the project. The native widget report tracks UI implementation
 separately to avoid counting Thunar twice in that matrix.
 
-Run this command from the repository root to validate the widget report.
-Add `--render` after editing its JSON inventory to regenerate the HTML.
+Run these commands from the repository root to validate the project-wide and Thunar widget reports.
+After editing a JSON inventory, replace `--check` with `--render` to regenerate its HTML.
 
 ```sh
-python3 -B tools/xfce_behavior_matrix.py \
+python3 -B tools/xfce_behavior_matrix.py --check \
+  --data milestones/hexface-native-widgets-milestones.json \
+  --output milestones/hexface-native-widgets-milestones.html
+
+python3 -B tools/xfce_behavior_matrix.py --check \
   --data milestones/hexface-thunar-native-widgets-milestones.json \
   --output milestones/hexface-thunar-native-widgets-milestones.html
 ```

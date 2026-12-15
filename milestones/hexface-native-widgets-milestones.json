@@ -18,7 +18,7 @@
   "review_date": "2026-12-15",
   "hextk_version": "0.6.0-6",
   "hextk_git_head": "System package",
-  "scope": "Native control replacements across six Hexface components.",
+  "scope": "Native HexTk controls and the Wayland settings dashboard across ten milestones.",
   "baseline": [
     {
       "id": "thunar",
@@ -73,6 +73,15 @@
       "archive": "reference/downloads/xfce4-panel-4.20.8.tar.bz2",
       "archive_sha256": "d69cb1f377953aeb1fb9bdbcef12c246bea66586e3f2868f3b758e0e8ce3d3fe",
       "url": "https://archive.xfce.org/src/xfce/xfce4-panel/4.20/xfce4-panel-4.20.8.tar.bz2"
+    },
+    {
+      "id": "settings",
+      "directory": "xfce4-settings-4.20.5",
+      "version": "4.20.5",
+      "root": "reference/upstream/xfce4-settings-4.20.5",
+      "archive": "reference/downloads/xfce4-settings-4.20.5.tar.bz2",
+      "archive_sha256": "a5fbe0e511cce29d603320ade575ad4001bd570e60f37760233237ba478affe8",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-settings/4.20/xfce4-settings-4.20.5.tar.bz2"
     }
   ],
   "evidence": {
@@ -1519,6 +1528,10 @@
         {
           "line": 603,
           "text": "let placed = grid.place(&ids, &saved)?;"
+        },
+        {
+          "text": "Shortcut::Settings",
+          "line": 544
         }
       ]
     },
@@ -1619,6 +1632,10 @@
         {
           "text": "separator_plugin",
           "line": 44
+        },
+        {
+          "text": "style = gtk_builder_get_object (builder, \"style\")",
+          "line": 373
         }
       ],
       "package": "panel",
@@ -1668,6 +1685,14 @@
         {
           "line": 1189,
           "text": "fn clock_choice_round_trips_independently_of_custom_fields"
+        },
+        {
+          "text": "let base = Entry::new(",
+          "line": 628
+        },
+        {
+          "text": "let button = Button::new(style.name())",
+          "line": 772
         }
       ]
     },
@@ -1908,6 +1933,288 @@
         {
           "line": 65,
           "text": "fn desktop_captions_have_black_edges"
+        }
+      ]
+    },
+    "reference/upstream/xfce4-settings-4.20.5/dialogs/appearance-settings/main.c": {
+      "path": "reference/upstream/xfce4-settings-4.20.5/dialogs/appearance-settings/main.c",
+      "sha256": "df8b2403ef4ee1af4d07a6997cd227ce939df4cb45c1520fb59017832a96d47a",
+      "anchors": [
+        {
+          "text": "\"gtk_fontname_button\"",
+          "line": 1575
+        },
+        {
+          "text": "\"gtk_monospace_fontname_button\"",
+          "line": 1580
+        }
+      ],
+      "relative_path": "dialogs/appearance-settings/main.c",
+      "package": "settings",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-settings/4.20/xfce4-settings-4.20.5.tar.bz2"
+    },
+    "apps/xfce_session/appearance.rs": {
+      "path": "apps/xfce_session/appearance.rs",
+      "sha256": "7ac7034ecb4cac35f0f540f847bb5a9a662c51c1f4e354f42999631f152c6949",
+      "anchors": [
+        {
+          "text": "\"appearance-font\"",
+          "line": 35
+        },
+        {
+          "text": "\"appearance-monospace\"",
+          "line": 41
+        },
+        {
+          "text": "&preferences.desktop_color",
+          "line": 443
+        },
+        {
+          "text": "\"desktop-directory\"",
+          "line": 452
+        }
+      ]
+    },
+    "reference/upstream/xfdesktop-4.20.3/settings/xfdesktop-background-settings.c": {
+      "path": "reference/upstream/xfdesktop-4.20.3/settings/xfdesktop-background-settings.c",
+      "sha256": "3aa0be149fda0c81aa6d10fb01bbe73cdd15f274f22fcb4fecf81d6563f36850",
+      "anchors": [
+        {
+          "text": "gtk_color_chooser_set_rgba",
+          "line": 1289
+        },
+        {
+          "text": "create_file_chooser_button(",
+          "line": 221
+        },
+        {
+          "text": "gtk_file_chooser_get_filename",
+          "line": 992
+        }
+      ],
+      "relative_path": "settings/xfdesktop-background-settings.c",
+      "package": "desktop",
+      "url": "https://archive.xfce.org/src/xfce/xfdesktop/4.20/xfdesktop-4.20.3.tar.bz2"
+    },
+    "reference/upstream/xfce4-panel-4.20.8/panel/panel-preferences-dialog.c": {
+      "path": "reference/upstream/xfce4-panel-4.20.8/panel/panel-preferences-dialog.c",
+      "sha256": "5b55bfd1d274f3f37cc773c0018a637461c6328781d9b880ade9b288da117336",
+      "anchors": [
+        {
+          "text": "\"background-rgba\"",
+          "line": 525
+        },
+        {
+          "text": "\"background-image\"",
+          "line": 299
+        },
+        {
+          "text": "(dialog, \"mode\", \"active\"",
+          "line": 513
+        },
+        {
+          "text": "(dialog, \"autohide-behavior\", \"active\"",
+          "line": 516
+        }
+      ],
+      "relative_path": "panel/panel-preferences-dialog.c",
+      "package": "panel",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-panel/4.20/xfce4-panel-4.20.8.tar.bz2"
+    },
+    "hex-desktop/preferences_ui.rs": {
+      "path": "hex-desktop/preferences_ui.rs",
+      "sha256": "382b47c21c4bf3cbb9a3f297f02f6654a9471fc6f0a2c05974fbff7fad8b7467",
+      "anchors": [
+        {
+          "text": "Value (colors:",
+          "line": 260
+        },
+        {
+          "text": "\"Wallpaper folder\"",
+          "line": 296
+        },
+        {
+          "text": "\"Browse folder previews\"",
+          "line": 299
+        },
+        {
+          "text": "self.view.folder.get_text()?",
+          "line": 1031
+        }
+      ]
+    },
+    "apps/xfce_session/customization.rs": {
+      "path": "apps/xfce_session/customization.rs",
+      "sha256": "53e2234293053e78d5c35119118eb2cf43801513183267c1c1f89b622b9c0fc8",
+      "anchors": [
+        {
+          "text": "\"panel-background-color\"",
+          "line": 658
+        },
+        {
+          "text": "\"panel-foreground-color\"",
+          "line": 663
+        },
+        {
+          "text": "\"panel-background-image\"",
+          "line": 668
+        }
+      ]
+    },
+    "reference/upstream/xfce4-settings-4.20.5/dialogs/color-settings/main.c": {
+      "path": "reference/upstream/xfce4-settings-4.20.5/dialogs/color-settings/main.c",
+      "sha256": "aa24cb448613be57fe8eb7caf584fb5ecd9e5bf4dd7b2b311936618e6c4ae691",
+      "anchors": [
+        {
+          "text": "color_settings_file_chooser_get_icc_profile",
+          "line": 115
+        }
+      ],
+      "relative_path": "dialogs/color-settings/main.c",
+      "package": "settings",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-settings/4.20/xfce4-settings-4.20.5.tar.bz2"
+    },
+    "apps/xfce_session/color_settings.rs": {
+      "path": "apps/xfce_session/color_settings.rs",
+      "sha256": "86a17f0e2b27d8417b27f0ddece7924c78f798d0e722cd01ded072b05c284a75",
+      "anchors": [
+        {
+          "text": "\"color-file\"",
+          "line": 395
+        },
+        {
+          "text": "\"color-import\"",
+          "line": 409
+        }
+      ]
+    },
+    "reference/upstream/xfce4-panel-4.20.8/plugins/directorymenu/directorymenu.c": {
+      "path": "reference/upstream/xfce4-panel-4.20.8/plugins/directorymenu/directorymenu.c",
+      "sha256": "9e7b84d7ade2ccdecaf44b2fef8bf02276a90a450eaed203f2c8d719d3105d16",
+      "anchors": [
+        {
+          "text": "\"base-directory\"",
+          "line": 132
+        }
+      ],
+      "relative_path": "plugins/directorymenu/directorymenu.c",
+      "package": "panel",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-panel/4.20/xfce4-panel-4.20.8.tar.bz2"
+    },
+    "apps/xfce_session/panel.rs": {
+      "path": "apps/xfce_session/panel.rs",
+      "sha256": "4c34a9d45ff96eeb0cf1632973236293afba1b8443486d4ab487b070784c4182",
+      "anchors": [
+        {
+          "text": "let edge = Entry::new",
+          "line": 787
+        },
+        {
+          "text": "let mode = Entry::new",
+          "line": 789
+        },
+        {
+          "text": "let autohide = Entry::new",
+          "line": 887
+        }
+      ]
+    },
+    "reference/upstream/xfce4-panel-4.20.8/plugins/tasklist/tasklist.c": {
+      "path": "reference/upstream/xfce4-panel-4.20.8/plugins/tasklist/tasklist.c",
+      "sha256": "a5cac5cec99485c13be945b73773cf80a83cfe4adf61567fb514119245305f5c",
+      "anchors": [
+        {
+          "text": "TASKLIST_DIALOG_BIND (\"sort-order\"",
+          "line": 254
+        }
+      ],
+      "relative_path": "plugins/tasklist/tasklist.c",
+      "package": "panel",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-panel/4.20/xfce4-panel-4.20.8.tar.bz2"
+    },
+    "apps/xfce_session/tasks.rs": {
+      "path": "apps/xfce_session/tasks.rs",
+      "sha256": "4aa3cc35f5358f335588ee40055629e0346cf6dac21b93d46705e62b95c759f5",
+      "anchors": [
+        {
+          "text": "for sort in TaskSort::ALL",
+          "line": 1193
+        }
+      ]
+    },
+    "reference/upstream/xfce4-settings-4.20.5/dialogs/display-settings/main.c": {
+      "path": "reference/upstream/xfce4-settings-4.20.5/dialogs/display-settings/main.c",
+      "sha256": "b37358e44201bf21b497965ec4d8ec055ea59fe588d3207d8d8db56b3cf115b2",
+      "anchors": [
+        {
+          "text": "xfce_display_settings_set_position (settings, n, x, y)",
+          "line": 1353
+        }
+      ],
+      "relative_path": "dialogs/display-settings/main.c",
+      "package": "settings",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-settings/4.20/xfce4-settings-4.20.5.tar.bz2"
+    },
+    "apps/xfce_session/display_settings.rs": {
+      "path": "apps/xfce_session/display_settings.rs",
+      "sha256": "d7fe00ef320cd2c471cfcf0674e088e90e671fff7d2199d466071375d391e6f2",
+      "anchors": [
+        {
+          "text": "let x = Entry::new",
+          "line": 593
+        },
+        {
+          "text": "let y = Entry::new",
+          "line": 594
+        },
+        {
+          "text": "fn display_confirmation(",
+          "line": 430
+        }
+      ]
+    },
+    "reference/upstream/xfce4-settings-4.20.5/xfce4-settings-manager/xfce-settings-manager-dialog.c": {
+      "path": "reference/upstream/xfce4-settings-4.20.5/xfce4-settings-manager/xfce-settings-manager-dialog.c",
+      "sha256": "f87de2f53f7c6cb76ac8aea0dc1ed59e018664542878db858ace474ea7cc373f",
+      "anchors": [
+        {
+          "text": "gtk_search_entry_new ()",
+          "line": 243
+        },
+        {
+          "text": "xfce_settings_manager_dialog_spawn (XfceSettingsManagerDialog",
+          "line": 842
+        }
+      ],
+      "relative_path": "xfce4-settings-manager/xfce-settings-manager-dialog.c",
+      "package": "settings",
+      "url": "https://archive.xfce.org/src/xfce/xfce4-settings/4.20/xfce4-settings-4.20.5.tar.bz2"
+    },
+    "apps/xfce_session/settings_dashboard.rs": {
+      "path": "apps/xfce_session/settings_dashboard.rs",
+      "sha256": "b26a12759d2ceb9ae73ec2f60d831f9e5f668a47db738b33588b7185bbb6a141",
+      "anchors": [
+        {
+          "text": "fn settings_manager(",
+          "line": 33
+        },
+        {
+          "text": "fn launch_settings_module(",
+          "line": 193
+        }
+      ]
+    },
+    "apps/hexface/src/settings_catalog.rs": {
+      "path": "apps/hexface/src/settings_catalog.rs",
+      "sha256": "53b2da9a0adb80adc1bf87e37b1f253405648ea16e64549ddc1feec2f13b0af9",
+      "anchors": [
+        {
+          "text": "pub fn matches(",
+          "line": 32
+        },
+        {
+          "text": "pub fn revalidate(",
+          "line": 280
         }
       ]
     }
@@ -3001,6 +3308,434 @@
           "HEXTK_GPU=cpu cargo test --locked --offline -p hexface --test panel_control managed_plugins_configure_live_reorder_remove_and_open_native_calendar"
         ]
       }
+    },
+    {
+      "id": "GW19",
+      "area": "M07 · Color and font choosers",
+      "behavior": "Interface and monospace fonts",
+      "comment": "Use FontButton to preview and choose interface and monospace fonts independently.",
+      "contract_kind": "hextk-extension",
+      "priority": "P1",
+      "trigger": "Edit either font in Appearance.",
+      "expected": "Show the saved family, style and size. Apply only the chosen font and keep DPI independent.",
+      "edge_cases": "Keep unavailable font names intact until replaced. Cancel discards the tentative choice.",
+      "rust_plan": "Bind two system HexTk FontButton controls to the existing appearance profile. Preserve the default reset option.",
+      "acceptance": "Change one font, cancel the other, apply and reopen. Confirm that the other font and DPI are unchanged.",
+      "status": "gap",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-settings-4.20.5/dialogs/appearance-settings/main.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfce4-settings-4.20.5/dialogs/appearance-settings/main.c",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/xfce_session/appearance.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/xfce_session/appearance.rs",
+          "anchor": 1
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [],
+      "verification": "not-run"
+    },
+    {
+      "id": "GW20",
+      "area": "M07 · Color and font choosers",
+      "behavior": "Desktop and panel colors",
+      "comment": "Use ColorButton for desktop, gradient and panel colors. Keep exact numeric input and panel opacity.",
+      "contract_kind": "hextk-extension",
+      "priority": "P1",
+      "trigger": "Choose a desktop color or edit panel background and foreground colors.",
+      "expected": "The swatch and numeric value agree. The selected monitor, workspace or panel receives the change.",
+      "edge_cases": "Respect locked settings. Preserve RGBA where available and keep panel opacity independent of RGB.",
+      "rust_plan": "Use the installed color chooser for color properties only. Bind panel background style to a ComboBoxText and retain the existing color formats.",
+      "acceptance": "Pick and cancel a swatch, then save a precise color. Reopen the panel and desktop editors and check both values.",
+      "status": "gap",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/settings/xfdesktop-background-settings.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfce4-panel-4.20.8/panel/panel-preferences-dialog.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/xfce_session/appearance.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hex-desktop/preferences_ui.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/xfce_session/customization.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/xfce_session/customization.rs",
+          "anchor": 1
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [],
+      "verification": "not-run"
+    },
+    {
+      "id": "GW21",
+      "area": "M08 · File and directory choosers",
+      "behavior": "Wallpaper folders and panel images",
+      "comment": "Add a folder picker before the existing wallpaper previews and a file picker for panel background images.",
+      "contract_kind": "hextk-extension",
+      "priority": "P1",
+      "trigger": "Browse for a wallpaper folder or a panel background PNG.",
+      "expected": "Choosing a folder populates the existing wallpaper browser. Choosing an image stages it for the selected panel.",
+      "edge_cases": "Cancel keeps the last selection. A missing folder or invalid image leaves the active background intact.",
+      "rust_plan": "Reuse HexTk FileChooserButton in folder and file modes. Keep typed paths, preview generation, clearing and explicit Apply.",
+      "acceptance": "Choose a folder with spaces, preview an image and cancel. Apply a valid panel PNG and reject a corrupt file.",
+      "status": "gap",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/settings/xfdesktop-background-settings.c",
+          "anchor": 1
+        },
+        {
+          "file": "reference/upstream/xfce4-panel-4.20.8/panel/panel-preferences-dialog.c",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hex-desktop/preferences_ui.rs",
+          "anchor": 1
+        },
+        {
+          "file": "hex-desktop/preferences_ui.rs",
+          "anchor": 2
+        },
+        {
+          "file": "hex-desktop/preferences_ui.rs",
+          "anchor": 3
+        },
+        {
+          "file": "apps/xfce_session/customization.rs",
+          "anchor": 2
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [],
+      "verification": "not-run"
+    },
+    {
+      "id": "GW22",
+      "area": "M08 · File and directory choosers",
+      "behavior": "ICC profile import",
+      "comment": "Open the system HexTk file chooser for ICC and ICM profiles. Keep profile validation and assignment separate.",
+      "contract_kind": "hextk-extension",
+      "priority": "P1",
+      "trigger": "Import a profile from Color Settings.",
+      "expected": "Show a filtered chooser and pass the selected file to the existing import checks.",
+      "edge_cases": "Cancel, unreadable files and unsupported locations preserve the current profile and output assignment.",
+      "rust_plan": "Use FileChooserNative in Open mode with its HexTk fallback. Keep manual path entry and validate before import.",
+      "acceptance": "Cancel the chooser, reject a malformed profile, then import a valid one. Verify the active display profile stays unchanged until assignment.",
+      "status": "gap",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-settings-4.20.5/dialogs/color-settings/main.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/xfce_session/color_settings.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/xfce_session/color_settings.rs",
+          "anchor": 1
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [],
+      "verification": "not-run"
+    },
+    {
+      "id": "GW23",
+      "area": "M08 · File and directory choosers",
+      "behavior": "Desktop and plugin directories",
+      "comment": "Use folder selection for the desktop files directory and the Directory Menu plugin. Keep editable paths.",
+      "contract_kind": "hextk-extension",
+      "priority": "P1",
+      "trigger": "Change where desktop files appear or choose a plugin base directory.",
+      "expected": "Start in the saved folder and show only valid directory choices. Each setting changes independently.",
+      "edge_cases": "Handle removed folders, cancellation and inaccessible locations without erasing the previous value.",
+      "rust_plan": "Connect FileChooserButton in SelectFolder mode to both fields. Retain each editor’s existing validation and save behavior.",
+      "acceptance": "Select directories with non-ASCII names, cancel one change and reopen both editors. A regular file cannot be accepted as a folder.",
+      "status": "gap",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-panel-4.20.8/plugins/directorymenu/directorymenu.c",
+          "anchor": 0
+        },
+        {
+          "file": "reference/upstream/xfdesktop-4.20.3/settings/xfdesktop-background-settings.c",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/xfce_session/appearance.rs",
+          "anchor": 3
+        },
+        {
+          "file": "apps/xfce_session/plugins.rs",
+          "anchor": 10
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [],
+      "verification": "not-run"
+    },
+    {
+      "id": "GW24",
+      "area": "M09 · Panel, taskbar and display controls",
+      "behavior": "Panel placement and orientation",
+      "comment": "Choose edge and orientation from ComboBoxText controls. Preserve floating placement and output binding.",
+      "contract_kind": "hextk-extension",
+      "priority": "P1",
+      "trigger": "Move a panel to a new edge or switch to floating placement.",
+      "expected": "Show the saved position and restrict orientation to valid combinations. Preserve the panel’s output.",
+      "edge_cases": "Switching edges updates orientation without overwriting saved floating coordinates.",
+      "rust_plan": "Replace the edge and mode entries and preset buttons with named choices keyed by the existing layout enums.",
+      "acceptance": "Move between all four edges, then float the panel. Reopen the editor and verify placement, orientation and monitor.",
+      "status": "gap",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-panel-4.20.8/panel/panel-preferences-dialog.c",
+          "anchor": 2
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/xfce_session/panel.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/xfce_session/panel.rs",
+          "anchor": 1
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [],
+      "verification": "not-run"
+    },
+    {
+      "id": "GW25",
+      "area": "M09 · Panel, taskbar and display controls",
+      "behavior": "Panel autohide",
+      "comment": "Choose Never, Always or Intelligent from a native selector that displays the saved mode.",
+      "contract_kind": "hextk-extension",
+      "priority": "P1",
+      "trigger": "Change autohide in panel preferences.",
+      "expected": "Only one policy is active. Saving it retains the show and hide delays.",
+      "edge_cases": "Changing the choice without applying it leaves the running panel unchanged.",
+      "rust_plan": "Use a ComboBoxText with stable mode IDs in place of the text field and shortcut buttons.",
+      "acceptance": "Select every mode with the keyboard, apply, reopen and verify the saved policy and delays.",
+      "status": "gap",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-panel-4.20.8/panel/panel-preferences-dialog.c",
+          "anchor": 3
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/xfce_session/panel.rs",
+          "anchor": 2
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [],
+      "verification": "not-run"
+    },
+    {
+      "id": "GW26",
+      "area": "M09 · Panel, taskbar and display controls",
+      "behavior": "Taskbar sort order",
+      "comment": "Show the active task sort order in a RadioButton group and preserve the existing live update.",
+      "contract_kind": "hextk-extension",
+      "priority": "P1",
+      "trigger": "Choose a sort order in the task list settings.",
+      "expected": "The selected option reflects the active sort mode and updates the task list once.",
+      "edge_cases": "Reopening settings or reselecting the current item must not reorder tasks again.",
+      "rust_plan": "Group TaskSort choices and handle activation only for the newly selected choice.",
+      "acceptance": "Move between choices using arrow keys, reopen settings and verify the order and selection.",
+      "status": "gap",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-panel-4.20.8/plugins/tasklist/tasklist.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/xfce_session/tasks.rs",
+          "anchor": 0
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [],
+      "verification": "not-run"
+    },
+    {
+      "id": "GW27",
+      "area": "M09 · Panel, taskbar and display controls",
+      "behavior": "Separator style selection",
+      "comment": "Use a RadioButton group to show the current line, dots, handle or transparent style.",
+      "contract_kind": "hextk-extension",
+      "priority": "P1",
+      "trigger": "Configure a panel separator.",
+      "expected": "Exactly one style is selected. Changing style respects the current size and expansion setting.",
+      "edge_cases": "Editing one instance leaves all other separators unchanged.",
+      "rust_plan": "Bind the style group to the existing plugin settings and preserve native dividers and decorative artwork.",
+      "acceptance": "Change style with mouse and keyboard, reopen settings and verify the saved style on both panel axes.",
+      "status": "gap",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-panel-4.20.8/plugins/separator/separator.c",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/xfce_session/plugins.rs",
+          "anchor": 11
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [
+        "GW17"
+      ],
+      "verification": "not-run"
+    },
+    {
+      "id": "GW28",
+      "area": "M09 · Panel, taskbar and display controls",
+      "behavior": "Display coordinates",
+      "comment": "Use signed integer SpinButton controls for display X and Y positions. Keep the existing confirmation and rollback.",
+      "contract_kind": "hextk-extension",
+      "priority": "P1",
+      "trigger": "Edit the position of a connected display.",
+      "expected": "Accept only integer coordinates supported by the display layout. Allow precise keyboard adjustments.",
+      "edge_cases": "Preserve valid negative positions. Reject invalid offsets before applying a layout and handle a disconnected output.",
+      "rust_plan": "Use the display model’s coordinate bounds and pass committed integers to the existing preview and confirmation flow.",
+      "acceptance": "Move one monitor to the left of another, test the limits, revert, then confirm a new position at fractional scale.",
+      "status": "gap",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-settings-4.20.5/dialogs/display-settings/main.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/xfce_session/display_settings.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/xfce_session/display_settings.rs",
+          "anchor": 1
+        },
+        {
+          "file": "apps/xfce_session/display_settings.rs",
+          "anchor": 2
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [],
+      "verification": "not-run"
+    },
+    {
+      "id": "GW29",
+      "area": "M10 · Native Wayland settings dashboard",
+      "behavior": "Settings discovery and navigation",
+      "comment": "Open a native Wayland dashboard with searchable modules, category filtering and keyboard navigation.",
+      "contract_kind": "hextk-extension",
+      "priority": "P0",
+      "trigger": "Open Settings from the Wayland desktop without an X11 display.",
+      "expected": "The desktop shortcut opens a usable dashboard. Search, category selection and keyboard focus follow the shared catalog.",
+      "edge_cases": "Display empty results and unavailable modules clearly. Keep focus visible during resize and scale changes.",
+      "rust_plan": "Reuse SettingsCatalog and system HexTk search, choice and list controls through the separate Wayland package. Preserve the X11 entry point.",
+      "acceptance": "On a private compositor with DISPLAY unset, open Settings, search by keyword, filter categories and navigate with Tab and arrows at 125% scale.",
+      "status": "gap",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-settings-4.20.5/xfce4-settings-manager/xfce-settings-manager-dialog.c",
+          "anchor": 0
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "hex-desktop/wayland_interaction.rs",
+          "anchor": 10
+        },
+        {
+          "file": "apps/xfce_session/settings_dashboard.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/src/settings_catalog.rs",
+          "anchor": 0
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [],
+      "verification": "not-run"
+    },
+    {
+      "id": "GW30",
+      "area": "M10 · Native Wayland settings dashboard",
+      "behavior": "Settings module activation",
+      "comment": "Open supported settings modules from Wayland and explain unavailable actions without losing the search or selection.",
+      "contract_kind": "hextk-extension",
+      "priority": "P0",
+      "trigger": "Activate a settings result by click or Enter and return to the dashboard.",
+      "expected": "Open the intended module once and restore focus to the selected row on return.",
+      "edge_cases": "Handle stale launchers, unavailable backends and failed launches without closing the dashboard or starting an X11 session.",
+      "rust_plan": "Share catalog revalidation and launch decisions with X11. Route supported modules to Wayland and show an actionable reason for unsupported ones.",
+      "acceptance": "Open a supported module with Enter, return to its row, then remove a launcher and verify that activation fails safely.",
+      "status": "gap",
+      "source_refs": [
+        {
+          "file": "reference/upstream/xfce4-settings-4.20.5/xfce4-settings-manager/xfce-settings-manager-dialog.c",
+          "anchor": 1
+        }
+      ],
+      "rust_refs": [
+        {
+          "file": "apps/xfce_session/settings_dashboard.rs",
+          "anchor": 1
+        },
+        {
+          "file": "apps/hexface/src/settings_catalog.rs",
+          "anchor": 1
+        }
+      ],
+      "test_refs": [],
+      "depends_on": [
+        "GW29"
+      ],
+      "verification": "not-run"
     }
   ],
   "related_reports": [
@@ -3024,7 +3759,7 @@
   "presentation": {
     "title": "Native widgets across Hexface",
     "browser_title": "Hexface · Native widget migration",
-    "subtitle": "Native HexTk controls in Thunar, App Finder, power settings, notifications, the desktop and panel plugins.",
+    "subtitle": "Track native HexTk controls from Thunar and App Finder through desktop settings and the Wayland dashboard.",
     "summary_heading": "Implementation by milestone",
     "section_label": "Milestone",
     "search_placeholder": "Find a component or widget",
@@ -3032,6 +3767,20 @@
     "focus_cards": []
   },
   "guidance": {
+    "Scope": [
+      "M01–M06 cover the original migration. M07–M10 track specialized settings controls and a native Wayland dashboard.",
+      "Keep window decorations, workspace previews, wallpaper, gestures and custom panel artwork. Replace controls that imitate standard widgets."
+    ],
+    "File and directory selection": [
+      "HexTk provides the chooser. M08 connects it to settings while retaining manual paths and the existing wallpaper previews.",
+      "Thunar’s Open With dialog selects an application. It remains outside the file and folder selection work."
+    ],
+    "System libraries": [
+      "Link the prebuilt system libhextk-dev 0.6.0-6. Wayland also uses the separate libhextk-wayland-dev 0.6.0-1. Keep the X11 build independent of that add-on."
+    ],
+    "Verification": [
+      "Check pointer and keyboard input, focus, accessibility, resizing and fractional scaling on each applicable backend. Verification is tracked separately."
+    ],
     "Checks on 15 December 2026": [
       "Thunar passed native widget checks, X11 menus, dialogs and preferences, and Wayland navigation. One X11 menu run logged a worker backpressure warning and completed.",
       "App Finder passed five X11 suites. Panel integration logged two drawing warnings during launch and reopen. Wayland passed at 100–200% scale, including Unicode editing and Run completion. Nested XWayland also passed.",
@@ -3039,16 +3788,6 @@
       "Notification checks covered light and dark tracks, replacement during a click, keyboard dismissal and expiry. X11 logged drawing warnings during the service suite.",
       "The private Wayland compositor checked all four corners, nested menus, saved cells, keyboard selection and file transfers at 125% scale.",
       "Panel checks covered both divider orientations, all five saved clock modes, custom fields and live settings on an isolated X11 display."
-    ],
-    "Scope": [
-      "All 18 control groups in this migration use system HexTk widgets. The Thunar report covers earlier file browser work.",
-      "Keep window decorations, workspace previews, wallpaper, gestures and custom panel artwork. Replace controls that imitate standard widgets."
-    ],
-    "System libraries": [
-      "Link the prebuilt system libhextk-dev 0.6.0-6. Wayland also uses the separate libhextk-wayland-dev 0.6.0-1. Keep the X11 build independent of that add-on."
-    ],
-    "Verification": [
-      "Check pointer and keyboard input, focus, accessibility, resizing and fractional scaling on each applicable backend. Verification is tracked separately."
     ]
   }
 }

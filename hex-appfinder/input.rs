@@ -212,7 +212,7 @@ impl View {
         let ids = self.matches.borrow();
         let current = row.and_then(|r| ids.iter().position(|s| s == r));
         let cat = self.categories.borrow();
-        let cats: Vec<_> = cat.iter().filter_map(|(_, b)| b.as_ref()).collect();
+        let cats: Vec<_> = cat.iter().map(|c| &c.row).collect();
         let category = cats.iter().position(|b| b.widget().is_focus());
         if let Some(i) = category {
             if up || down {
@@ -222,7 +222,7 @@ impl View {
                     (i + 1).min(cats.len() - 1)
                 };
                 cats[next].widget().grab_focus()?;
-                cats[next].clicked()?;
+                cats[next].activate()?;
                 return Ok(true);
             }
             if key != 0xff53 {

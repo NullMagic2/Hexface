@@ -1070,18 +1070,18 @@
     },
     "hexface-thunar/ui/x11.rs": {
       "path": "hexface-thunar/ui/x11.rs",
-      "sha256": "d734d6e1caa799e23d97af14ffa9a37efa018538a2625ab32b0b1626f2800d7a",
+      "sha256": "b332f0f29284d52089dd844443d6efd48de06c0eae910abfd8053c5d80f1f6ba",
       "anchors": [
         {
-          "line": 325,
+          "line": 327,
           "text": "pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {"
         },
         {
-          "line": 519,
+          "line": 521,
           "text": "if let Some(child) = view.child() {"
         },
         {
-          "line": 440,
+          "line": 442,
           "text": ".get_clipboard(SelectionTarget::new(\"CLIPBOARD\").ok()?)"
         },
         {
@@ -1089,7 +1089,7 @@
           "text": "fn sync("
         },
         {
-          "line": 289,
+          "line": 291,
           "text": "native::build("
         },
         {
@@ -1097,11 +1097,11 @@
           "text": "fn request("
         },
         {
-          "line": 352,
+          "line": 354,
           "text": ".wait_future(window.set_startup_id(Some(&view.token)), NATIVE_TIMEOUT)??;"
         },
         {
-          "line": 289,
+          "line": 291,
           "text": "native::build("
         },
         {
@@ -1109,11 +1109,11 @@
           "text": ".union(Mask::BUTTON1_MOTION)"
         },
         {
-          "line": 267,
+          "line": 269,
           "text": "old.graphic"
         },
         {
-          "line": 480,
+          "line": 482,
           "text": ".wait_future(native.move_window(x as f64, y as f64), NATIVE_TIMEOUT);"
         }
       ]
@@ -1364,70 +1364,70 @@
     },
     "hexface-thunar/ui/scene.rs": {
       "path": "hexface-thunar/ui/scene.rs",
-      "sha256": "080def66578055512c717daa6ddbf5f9496f308a2306a48d83afef3d4712c5ef",
+      "sha256": "15498c45178b2f9a449b542d0c12cab38ae414bf4cc3fa0fd1b4d4003b8f1bfe",
       "anchors": [
         {
-          "line": 497,
+          "line": 500,
           "text": "let split = self.other.is_some();"
         },
         {
-          "line": 241,
+          "line": 244,
           "text": "let paths = crumbs(&p.path);"
         },
         {
-          "line": 644,
+          "line": 647,
           "text": "let (capacity, port) = viewport::grid("
         },
         {
-          "line": 652,
+          "line": 655,
           "text": "self.ports[i] = port;"
         },
         {
-          "line": 492,
+          "line": 495,
           "text": "self.sidebar_layout(&mut out, [0, top, sidebar - 6, height]);"
         },
         {
-          "line": 80,
+          "line": 83,
           "text": "fn strip(out: &mut Vec<Control>, [x, y, w, h]: [u32; 4], items: Vec<Control>) {"
         },
         {
-          "line": 43,
+          "line": 45,
           "text": "|| self.name == \"status\""
         },
         {
-          "line": 134,
+          "line": 137,
           "text": "Edit::Location => \"Path\","
         },
         {
-          "line": 117,
+          "line": 120,
           "text": "let mut tabs = vec!["
         },
         {
-          "line": 484,
+          "line": 487,
           "text": "let sidebar = if self.side == 0 {"
         },
         {
-          "line": 137,
+          "line": 140,
           "text": "Edit::Rename(_) => \"Rename\","
         },
         {
-          "line": 176,
+          "line": 179,
           "text": "let tool_width = (w.saturating_sub(128) / count.max(1)).min(if self.settings.compact {"
         },
         {
-          "line": 509,
+          "line": 512,
           "text": "vec![button(\"preview-divider\", \"\", Cmd::PreviewResize, false)],"
         },
         {
-          "line": 442,
+          "line": 445,
           "text": "\"search-stop\","
         },
         {
-          "line": 311,
+          "line": 314,
           "text": "&format!(\"network-crumb-{i}\"),"
         },
         {
-          "line": 22,
+          "line": 24,
           "text": "pub fn caption(&self) -> String {"
         }
       ]
@@ -2750,14 +2750,14 @@
     },
     "hexface-thunar/ui/chrome.rs": {
       "path": "hexface-thunar/ui/chrome.rs",
-      "sha256": "471a1a5b1559d0ddf80a77f706af3d9ad658bf421c97dbbf77b9f5429218f591",
+      "sha256": "345e862d1be859862a165df6d5aa0dafbb55648df0b7fb6c9ad9ac11d6e3cda5",
       "anchors": [
         {
-          "line": 546,
+          "line": 517,
           "text": "pub(super) fn menu_key(&mut self, key: &str, mods: u32) -> bool {"
         },
         {
-          "line": 616,
+          "line": 587,
           "text": "pub(super) fn paint_menu(&self, out: &mut Vec<Control>, w: u32, h: u32) {"
         },
         {
@@ -2956,14 +2956,14 @@
     },
     "hexface-thunar/ui/dialogs.rs": {
       "path": "hexface-thunar/ui/dialogs.rs",
-      "sha256": "7efdf444bf984b8696f529a7a776f6bfee9f908dfbf374b986cdc09ee92a0245",
+      "sha256": "e004d3791b8012834578e58a16428ce1c6e584fdcec55f48c8663b79442e8ca0",
       "anchors": [
         {
-          "line": 288,
+          "line": 286,
           "text": "Op::Storage(storage::Action::Send(i)),"
         },
         {
-          "line": 269,
+          "line": 267,
           "text": "pub(in super::super) fn selection_menu(&self, more: bool) -> Vec<Control> {"
         },
         {
@@ -2975,19 +2975,19 @@
           "text": "pub(super) fn properties_rows(&self, d: &Properties, rows: &mut Vec<Vec<Control>>) {"
         },
         {
-          "line": 141,
+          "line": 139,
           "text": "pub(super) fn rename_editor(&mut self) -> io::Result<()> {"
         },
         {
-          "line": 204,
+          "line": 202,
           "text": "pub(in super::super) fn name_dialog(&self, w: u32, h: u32) -> Option<Vec<Control>> {"
         },
         {
-          "line": 164,
+          "line": 162,
           "text": "pub(in super::super) fn name_error(&self, form: Form, text: &str) -> Option<String> {"
         },
         {
-          "line": 335,
+          "line": 333,
           "text": "pub(super) fn preferences("
         }
       ]
@@ -3012,18 +3012,18 @@
     },
     "hexface-thunar/ui/native.rs": {
       "path": "hexface-thunar/ui/native.rs",
-      "sha256": "58cff12cc1187dbe7ca0516a17eae53ddf36d9d1db3597fcc6d975703a9aca5d",
+      "sha256": "97d34fa4ecaeb373fd981ae5b4644e021641eb132a7072517455bfb52cbde15f",
       "anchors": [
         {
-          "line": 113,
+          "line": 118,
           "text": "fn image("
         },
         {
-          "line": 144,
+          "line": 149,
           "text": "fn identify("
         },
         {
-          "line": 127,
+          "line": 132,
           "text": "fn pixbuf("
         }
       ]

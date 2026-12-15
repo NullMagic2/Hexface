@@ -65,7 +65,7 @@ Run completes the common prefix of visible commands. Select a row to fill the fi
 
 ## Using the finder
 
-The Run and Find buttons switch the same window between command entry and application search. Switching to search keeps the typed prefix and drops an unaccepted completion. Drag the divider to resize the category pane. The expanded height is remembered separately from the compact window.
+On X11, the clear icon in the search field removes the current query. The adjacent Run and Find buttons switch the same window between command entry and application search. Switching to search keeps the typed prefix and drops an unaccepted completion. Drag the divider to resize the category pane. The expanded height is remembered separately from the compact window.
 
 | Shortcut | Action |
 | --- | --- |
@@ -135,5 +135,7 @@ From the Hexface repository root, restore the reference files and verify the rep
 python3 tools/fetch_references.py
 python3 tools/xfce_behavior_matrix.py --data milestones/hex-appfinder-milestones.json --output milestones/hex-appfinder-milestones.html --check
 ```
+
+Track remaining list, grid and Wayland controls in the [project-wide native widget milestones](../milestones/hexface-native-widgets-milestones.html).
 
 Edit the [milestone data](../milestones/hex-appfinder-milestones.json) and use `--render` to regenerate the HTML. Keep the overview's evidence hashes and anchors current when changing the milestone data. Testing and source discovery earn no implementation credit.

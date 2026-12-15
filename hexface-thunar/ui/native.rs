@@ -12,6 +12,8 @@ pub(super) enum Kind {
     Tools,
     Places,
     Tabs(usize),
+    Pages,
+    Mixed,
     Details(usize),
     Compact(usize),
     Icons(usize),
@@ -34,6 +36,9 @@ impl Kind {
             _ if name.contains("trash-item-") => Self::Details(2),
             Cmd::Menu(Menu::Main(_)) => Self::Menu,
             Cmd::EditPoint => Self::Editor,
+            Cmd::File(Op::Page(_)) => Self::Pages,
+            Cmd::File(Op::Recursive) => Self::Toggle,
+            Cmd::Preview if name != "preview" => Self::Toggle,
             Cmd::Notebook(side, _, _) if !name.contains("tabs-") => Self::Tabs(*side),
             Cmd::Scroll(_, horizontal, _, r) => Self::Scroll(*horizontal, *r),
             Cmd::Divider | Cmd::PreviewResize | Cmd::SideResize | Cmd::Resize(..) => Self::Grip,
@@ -78,7 +83,7 @@ pub(super) fn parts(v: &View) -> Vec<Part> {
         {
             let [a, b, u, z] = prev.bounds;
             let contiguous = match kind {
-                Kind::Tabs(_) | Kind::Tools | Kind::Menu | Kind::Icons(_) => {
+                Kind::Tabs(_) | Kind::Pages | Kind::Tools | Kind::Menu | Kind::Icons(_) => {
                     b == y && (x + w == a || a + u == x)
                 }
                 Kind::Scroll(..) => true,
@@ -294,10 +299,16 @@ fn tabs(cells: &[Control], activate: Activate) -> Result<OwnedWidget> {
     let notebook = crate::Notebook::new();
     notebook.set_show_border(false)?;
     let mut current = 0;
-    for (i, pair) in cells.chunks(2).enumerate() {
+    // Dialog pages have a label only. Folder tabs also have a close control.
+    let dialog = cells[0].kind == Kind::Pages;
+    let stride = if dialog { 1 } else { 2 };
+    for (i, pair) in cells.chunks(stride).enumerate() {
         let c = &pair[0];
         let tab = crate::WidgetBox::new(BoxOrientation::Horizontal, 2);
         let caption = label(&c.caption())?;
+        if dialog {
+            identify(&caption.widget(), c)?;
+        }
         caption
             .widget()
             .set_size_request(c.bounds[2].saturating_sub(22) as i32, 18)?;
@@ -315,20 +326,32 @@ fn tabs(cells: &[Control], activate: Activate) -> Result<OwnedWidget> {
         body.widget().show()?;
         let page = notebook.append_page(&OwnedWidget::new(body), &OwnedWidget::new(tab))?;
         notebook.set_tab_packing(page, true, true)?;
-        if !c.toolbar {
+        let selected = if dialog { c.active } else { !c.toolbar };
+        if selected {
             current = i;
         }
     }
     notebook.set_current_page(current as i32)?;
-    notebook.connect_switch_page(move |ev| activate(ev.index * 2));
+    notebook.connect_switch_page(move |ev| activate(ev.index * stride));
     Ok(OwnedWidget::new(notebook))
 }
 
 fn menu(cells: &[Control], vertical: bool, activate: Activate) -> Result<OwnedWidget> {
     let bar = crate::MenuBar::new(&crate::menu::MenuEnvironment::default());
     let popup = crate::ListBox::new();
+    // The vertical list hosts individual menu items outside MenuShell.
+    // Reserve the same native check/radio column for all its rows.
+    let mut column = Vec::new();
+    let mut toggle = 0;
     for (i, c) in cells.iter().enumerate() {
-        let item = crate::menu::MenuItem::new_with_label(&c.label)?;
+        let item = if let Some(checked) = c.checked {
+            let check = crate::CheckMenuItem::new_with_label(&c.label)?;
+            check.set_draw_as_radio(matches!(c.cmd, Cmd::View(_)))?;
+            check.set_active(checked)?;
+            check.item().clone()
+        } else {
+            crate::menu::MenuItem::new_with_label(&c.label)?
+        };
         identify(&item.widget(), c)?;
         item.widget()
             .set_size_request(c.bounds[2] as i32, c.bounds[3] as i32)?;
@@ -339,6 +362,8 @@ fn menu(cells: &[Control], vertical: bool, activate: Activate) -> Result<OwnedWi
         let act = activate.clone();
         item.connect_activate(move |_| act(i));
         if vertical {
+            toggle = toggle.max(item.toggle_size_request(0)?);
+            column.push(item.clone());
             let slot = crate::overlay::Overlay::new();
             slot.widget()
                 .set_size_request(c.bounds[2] as i32, c.bounds[3] as i32)?;
@@ -353,6 +378,9 @@ fn menu(cells: &[Control], vertical: bool, activate: Activate) -> Result<OwnedWi
         }
     }
     if vertical {
+        for item in column {
+            item.toggle_size_allocate(toggle)?;
+        }
         Ok(OwnedWidget::new(popup))
     } else {
         Ok(OwnedWidget::new(bar))
@@ -393,7 +421,7 @@ pub(super) fn build(part: &Part, v: &View, activate: Option<Activate>) -> Result
         Kind::Details(_) | Kind::Compact(_) => details(cells, activate)?,
         Kind::Icons(_) => icons(cells, activate)?,
         Kind::Places => places(cells, activate)?,
-        Kind::Tabs(_) => tabs(cells, activate)?,
+        Kind::Tabs(_) | Kind::Pages => tabs(cells, activate)?,
         Kind::Popup | Kind::Menu => menu(cells, part.kind == Kind::Popup, activate)?,
         Kind::Tools => tools(cells, activate)?,
         Kind::Progress => {
@@ -439,7 +467,7 @@ pub(super) fn build(part: &Part, v: &View, activate: Option<Activate>) -> Result
             }
             OwnedWidget::new(entry)
         }
-        Kind::Toggle => {
+        Kind::Toggle | Kind::Mixed => {
             let text = c
                 .label
                 .strip_prefix("✓ ")
@@ -447,6 +475,8 @@ pub(super) fn build(part: &Part, v: &View, activate: Option<Activate>) -> Result
                 .unwrap_or(&c.label);
             let check = crate::CheckButton::new(text);
             check.set_active(c.label.starts_with("✓ ") || c.active)?;
+            check.set_inconsistent(c.kind == Kind::Mixed)?;
+            check.widget().set_sensitive(c.cmd != Cmd::None)?;
             check.connect_toggled(move |_| activate(0))?;
             OwnedWidget::new(check)
         }
@@ -652,6 +682,37 @@ mod tests {
                 }
             }
         }
+        v.handle(Cmd::Menu(Menu::Main(2)), 0);
+        v.layout(1060, 610);
+        assert!(v.controls.iter().any(|c| c.name == "view-preview"
+            && c.checked == Some(v.input.options.preview)
+            && !c.label.contains('✓')));
+        raster(&v, 1060, 610, 150)?;
+        v.controls.clear();
+        let mut mixed = scene::button(
+            "owner-read",
+            "Read",
+            Cmd::File(Op::Permission(0o400)),
+            false,
+        );
+        mixed.kind = Kind::Mixed;
+        scene::row(&mut v.controls, [0, 0, 124, 32], vec![mixed]);
+        let check = build(&parts(&v)[0], &v, None)?;
+        assert!(
+            check
+                .downcast_ref::<crate::CheckButton>()
+                .unwrap()
+                .presentation()
+                .inconsistent
+        );
+        let pages = (0..3)
+            .map(|i| scene::button("page", "Page", Cmd::File(Op::Page(i)), i == 1))
+            .collect();
+        scene::row(&mut v.controls, [0, 32, 450, 32], pages);
+        let obj = build(&parts(&v)[1], &v, None)?;
+        let notebook = obj.downcast_ref::<crate::Notebook>().unwrap();
+        assert_eq!(notebook.n_pages(), 3);
+        assert_eq!(notebook.current_page(), 1);
         Ok(())
     }
 }

@@ -259,6 +259,8 @@ fn sync(
                     && old.tip == c.tip
                     && old.cmd == c.cmd
                     && old.popup == c.popup
+                    && old.checked == c.checked
+                    && old.kind == c.kind
                     && match (&old.tool, &c.tool) {
                         (None, None) => true,
                         (Some((_, a)), Some((_, b))) => std::sync::Arc::ptr_eq(a, b),

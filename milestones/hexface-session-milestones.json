@@ -870,7 +870,7 @@
     },
     "apps/xfce_session/settings_access.rs": {
       "path": "apps/xfce_session/settings_access.rs",
-      "sha256": "c0ab3c937a2bf55714fb7326cb5bbe2d8ed62aef06efd70b192cefd8f08f9f7e",
+      "sha256": "fe79d85655d7d73bdae049d4ed5a521c341c4676282c3d54ce38469aa26eeec1",
       "anchors": [
         {
           "text": "pub fn",
@@ -892,7 +892,7 @@
     },
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "e527f395fa707169a4b3e8bebb8e313b956d5d1f350666253fa4dca63d74a7d5",
+      "sha256": "e077f812d6587b94dcb1fd3e85f41e55a6b474da07d21e75646d29d5e5ec8dfa",
       "anchors": [
         {
           "text": "pub(super) fn redraw_color(",

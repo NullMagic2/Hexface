@@ -6,6 +6,7 @@ and do not contribute to implementation percentages.
 
 | Component | Report |
 | --- | --- |
+| Project-wide | [Native widget migration](hexface-native-widgets-milestones.html) |
 | Hexface Thunar | [Native HexTk widgets](hexface-thunar-native-widgets-milestones.html) · [U07 file manager](hexface-thunar-milestones.html) |
 | System libraries | [HexTk migration](hexface-migration-milestones.html) |
 | U01 | [Session](hexface-session-milestones.html) |

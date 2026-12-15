@@ -1623,6 +1623,11 @@ pub(super) fn dialog_status(window: &Window) -> serde_json::Value {
         {
             widget
                 .downcast_ref::<hex_toolkit::Entry>()
+                .or_else(|| {
+                    widget
+                        .downcast_ref::<crate::SearchEntry>()
+                        .map(|s| s.entry())
+                })
                 .and_then(|entry| entry.get_text().ok())
         } else if w.get_name().starts_with("appearance-")
             && widget.downcast_ref::<hex_toolkit::ComboBoxText>().is_some()
@@ -1672,8 +1677,24 @@ pub(super) fn dialog_status(window: &Window) -> serde_json::Value {
                 state["icon"] = serde_json::json!(b.image().map(|i| i.pixel_size()));
             }
         }
+        if w.get_name().starts_with("finder-category-")
+            && let Some(row) = widget.downcast_ref::<crate::ListBoxRow>()
+            && let Some(content) = row.child()
+            && let Ok(children) = content.all_children()
+        {
+            state["access"]["selected"] = serde_json::json!(row.is_selected());
+            for child in children {
+                if let Some(label) = child.downcast_ref::<Label>() {
+                    state["text"] = serde_json::json!(label.text());
+                }
+                if let Some(image) = child.downcast_ref::<crate::Image>() {
+                    state["icon"] = serde_json::json!(image.pixel_size());
+                }
+            }
+        }
         if w.get_name().as_ref() == "run-command" {
-            state["popup"] = serde_json::json!(crate::session_host::launcher::completion::popup_id(&w));
+            state["popup"] =
+                serde_json::json!(crate::session_host::launcher::completion::popup_id(&w));
         }
         widgets.push(state);
         // Buttons already report their label and icon. Keep their internal

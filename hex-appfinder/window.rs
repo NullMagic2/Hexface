@@ -163,13 +163,6 @@ impl View {
         let expanded = self.expanded.get();
         let theme = icons::provider(app);
         let _ = self.query.set_icon_from_icon_name(
-            EntryIconPosition::Secondary,
-            Some(if expanded { "go-up" } else { "go-down" }),
-            Some(theme.clone()),
-        );
-        self.query
-            .set_icon_activatable(EntryIconPosition::Secondary, true);
-        let _ = self.query.set_icon_from_icon_name(
             EntryIconPosition::Primary,
             Some(if self.error.get() {
                 "dialog-error"
@@ -235,6 +228,9 @@ impl View {
             }
         }
         let _ = self.query.widget().grab_focus();
+        if switching && !expanded {
+            self.query.editable().set_position(None);
+        }
         Ok(())
     }
     pub(super) fn observe_window(&self, app: &App, model: &Catalog) -> Result<()> {
@@ -361,14 +357,20 @@ impl View {
         }
         Ok(slot)
     }
-    pub(super) fn category_icon(&self, app: &App, b: &Button, i: usize, m: &Catalog) -> Result<()> {
+    pub(super) fn category_icon(&self, app: &App, i: usize, m: &Catalog) -> Result<crate::Image> {
         let name = match i {
             0 => "applications-other",
             1 => "user-bookmarks",
             2 => "document-open-recent",
             _ => "folder",
         };
-        icon(app, b, name, SIZES[m.prefs.category_size], false)
+        let image = crate::Image::new_from_icon_name(
+            Some(name),
+            crate::icon_set::IconSize::MENU,
+            icons::provider(app),
+        )?;
+        image.set_pixel_size(SIZES[m.prefs.category_size])?;
+        Ok(image)
     }
     pub(super) fn result_button(
         self: &Rc<Self>,

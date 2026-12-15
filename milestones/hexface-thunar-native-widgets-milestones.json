@@ -63,7 +63,7 @@
     },
     "hexface-thunar/ui/x11.rs": {
       "path": "hexface-thunar/ui/x11.rs",
-      "sha256": "d734d6e1caa799e23d97af14ffa9a37efa018538a2625ab32b0b1626f2800d7a",
+      "sha256": "b332f0f29284d52089dd844443d6efd48de06c0eae910abfd8053c5d80f1f6ba",
       "anchors": [
         {
           "line": 230,
@@ -122,70 +122,70 @@
     },
     "hexface-thunar/ui/native.rs": {
       "path": "hexface-thunar/ui/native.rs",
-      "sha256": "58cff12cc1187dbe7ca0516a17eae53ddf36d9d1db3597fcc6d975703a9aca5d",
+      "sha256": "97d34fa4ecaeb373fd981ae5b4644e021641eb132a7072517455bfb52cbde15f",
       "anchors": [
         {
-          "line": 528,
+          "line": 558,
           "text": "fn raster("
         },
         {
-          "line": 327,
+          "line": 339,
           "text": "fn menu("
         },
         {
-          "line": 362,
+          "line": 390,
           "text": "fn tools("
         },
         {
-          "line": 428,
+          "line": 456,
           "text": "Kind::Editor =>"
         },
         {
-          "line": 293,
+          "line": 298,
           "text": "fn tabs("
         },
         {
-          "line": 274,
+          "line": 279,
           "text": "fn places("
         },
         {
-          "line": 151,
+          "line": 156,
           "text": "fn details("
         },
         {
-          "line": 236,
+          "line": 241,
           "text": "fn icons("
         },
         {
-          "line": 412,
+          "line": 440,
           "text": "Kind::Scroll(horizontal, r) =>"
         },
         {
-          "line": 407,
+          "line": 435,
           "text": "Kind::Status =>"
         },
         {
-          "line": 442,
-          "text": "Kind::Toggle =>"
+          "line": 470,
+          "text": "Kind::Toggle | Kind::Mixed =>"
         },
         {
-          "line": 113,
+          "line": 118,
           "text": "fn image("
         },
         {
-          "line": 383,
+          "line": 411,
           "text": "fn build("
         },
         {
-          "line": 572,
+          "line": 602,
           "text": "fn native_folder_views("
         },
         {
-          "line": 209,
+          "line": 214,
           "text": "fn list_columns("
         },
         {
-          "line": 399,
+          "line": 427,
           "text": "Kind::Progress =>"
         }
       ]
@@ -990,6 +990,10 @@
     }
   ],
   "related_reports": [
+    {
+      "path": "milestones/hexface-native-widgets-milestones.html",
+      "label": "Project-wide native widgets ↗"
+    },
     {
       "path": "milestones/hexface-thunar-milestones.html",
       "label": "Thunar behavior report ↗"

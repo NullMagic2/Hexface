@@ -13,7 +13,8 @@ pub(crate) fn popup_id(widget: &crate::widget::WidgetState) -> Option<u32> {
             })?
             .popup
             .borrow()
-            .as_ref()?
+            .as_ref()
+            .filter(|m| m.widget().get_mapped())?
             .widget()
             .get_window()
             .map(|w| w.native_window().id())
@@ -31,6 +32,7 @@ pub(crate) struct Compact {
     popup: RefCell<Option<Menu>>,
     snapshot: RefCell<Option<Arc<Catalog>>>,
     accepting: Cell<bool>,
+    typed: RefCell<Option<String>>,
 }
 impl Compact {
     pub(super) fn new(
@@ -47,11 +49,13 @@ impl Compact {
             popup: Default::default(),
             snapshot: Default::default(),
             accepting: Default::default(),
+            typed: Default::default(),
         });
         let weak = Rc::downgrade(&view);
         view.entry.editable().connect_text_changed(move |_| {
             if let Some(view) = weak.upgrade() {
                 if !view.accepting.get() {
+                    view.typed.take();
                     view.edited.set(Some(Instant::now()));
                 }
             }
@@ -94,6 +98,7 @@ impl Compact {
         Ok(view)
     }
     fn choose(&self, text: &str, run: bool) {
+        self.typed.take();
         self.accepting.set(true);
         self.dismiss();
         self.edited.set(None);
@@ -105,7 +110,13 @@ impl Compact {
         }
         self.accepting.set(false);
     }
-    fn dismiss(&self) {
+    pub(super) fn dismiss(&self) {
+        if let Some(original) = self.typed.take() {
+            self.accepting.set(true);
+            let _ = self.entry.set_text(&original);
+            self.entry.editable().set_position(None);
+            self.accepting.set(false);
+        }
         if let Some(m) = self.popup.take() {
             let _ = m.popdown();
         }
@@ -125,7 +136,46 @@ impl Compact {
         self.dismiss();
         self.edited.set(Some(Instant::now()));
     }
+    // Select only the added suffix so typing replaces it. Popup policy
+    // does not disable inline completion.
+    fn complete_prefix(&self, raw: &str, model: &Catalog) -> Result<()> {
+        let edit = self.entry.editable();
+        let typed = raw.chars().count();
+        if edit.get_position() != typed || !edit.selection_bounds().is_empty() {
+            return Ok(());
+        }
+        let mut candidates = model.suggestions.iter().filter(|s| s.starts_with(raw));
+        let Some(first) = candidates.next() else {
+            return Ok(());
+        };
+        let mut end = first.chars().count();
+        for other in candidates {
+            end = first
+                .chars()
+                .zip(other.chars())
+                .take(end)
+                .take_while(|(a, b)| a == b)
+                .count();
+            if end == typed {
+                return Ok(());
+            }
+        }
+        if end > typed {
+            let prefix: String = first.chars().take(end).collect();
+            self.accepting.set(true);
+            let result = self.entry.set_text(&prefix);
+            self.accepting.set(false);
+            result?;
+            edit.select_region(typed, None);
+            self.typed.replace(Some(raw.to_owned()));
+        }
+        Ok(())
+    }
     pub(super) fn update(self: &Rc<Self>, app: &App, model: &Arc<Catalog>) -> Result<()> {
+        // Menu can consume Escape or an outside click before the entry.
+        if self.popup.borrow().is_some() && !self.active() {
+            self.dismiss();
+        }
         if self
             .snapshot
             .borrow()
@@ -145,15 +195,48 @@ impl Compact {
         self.edited.set(None);
         self.dismiss();
         let raw = self.entry.editable().text();
-        if raw.is_empty()
-            || !self.enabled.get()
-            || model.prefs.disable_completion
-            || !self.entry.widget().is_focus()
-        {
+        if raw.is_empty() || !self.enabled.get() || !self.entry.widget().is_focus() {
+            return Ok(());
+        }
+        self.complete_prefix(&raw, model)?;
+        if model.prefs.disable_completion {
             return Ok(());
         }
         let q = search::Query::new(&raw, false);
         let menu = Menu::new(&app.menus)?;
+        let weak = Rc::downgrade(self);
+        menu.widget().connect_specific_event(
+            crate::widget::WidgetEventKind::KeyPress,
+            move |event| {
+                let Some(view) = weak.upgrade() else {
+                    return false;
+                };
+                let key = event.event.get_keyval();
+                let ctrl = event.event.get_state().unwrap_or_default() & 4 != 0;
+                match key {
+                    Some(0xff09) => {
+                        let text = view.entry.editable().text();
+                        view.choose(&text, false);
+                        let _ = view.entry.widget().grab_focus();
+                        true
+                    }
+                    Some(0xff0d | 0xff8d) if ctrl => {
+                        let selected = view
+                            .popup
+                            .borrow()
+                            .as_ref()
+                            .and_then(|menu| menu.shell().get_selected_item())
+                            .and_then(|item| item.get_label().ok().flatten());
+                        if let Some(text) = selected {
+                            view.choose(&text, true);
+                            return true;
+                        }
+                        false
+                    }
+                    _ => false,
+                }
+            },
+        )?;
         let mut any = false;
         for cmd in model.suggestions.iter().filter(|c| q.matches(c)).take(12) {
             let item = MenuItem::new_with_label(cmd)?;

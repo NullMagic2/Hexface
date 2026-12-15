@@ -66,27 +66,25 @@ impl Files {
                     let mut line = vec![info(who)];
                     for (j, label) in ["Read", "Write", "Execute"].iter().enumerate() {
                         let bit = 1 << (8 - 3 * i - j);
-                        let value = if d.mixed & !a.mask & bit != 0 {
-                            "Mixed"
-                        } else if ((d.mode & !a.mask) | a.bits) & bit != 0 {
-                            "Yes"
+                        let mut permission = op(label, Op::Permission(bit));
+                        permission.kind = if d.mixed & !a.mask & bit != 0 {
+                            native::Kind::Mixed
                         } else {
-                            "No"
+                            native::Kind::Toggle
                         };
-                        line.push(op(&format!("{label} · {value}"), Op::Permission(bit)));
+                        permission.active = ((d.mode & !a.mask) | a.bits) & bit != 0;
+                        line.push(permission);
                     }
                     rows.push(line);
                 }
                 rows.push(vec![
                     op("Edit mode", Op::Edit(Form::Mode)),
                     op("Set group", Op::Edit(Form::Group)),
-                    op(
-                        if a.recursive {
-                            "✓ Include contents"
-                        } else {
-                            "Include contents"
-                        },
-                        Op::Recursive,
+                    button(
+                        "file-Recursive",
+                        "Include contents",
+                        Cmd::File(Op::Recursive),
+                        a.recursive,
                     ),
                 ]);
             }

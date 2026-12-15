@@ -946,7 +946,7 @@
     },
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "e527f395fa707169a4b3e8bebb8e313b956d5d1f350666253fa4dca63d74a7d5",
+      "sha256": "e077f812d6587b94dcb1fd3e85f41e55a6b474da07d21e75646d29d5e5ec8dfa",
       "anchors": [
         {
           "text": "hexface_display::placement::complete_rows(",
@@ -1088,11 +1088,11 @@
     },
     "hexface-thunar/ui/x11.rs": {
       "path": "hexface-thunar/ui/x11.rs",
-      "sha256": "d734d6e1caa799e23d97af14ffa9a37efa018538a2625ab32b0b1626f2800d7a",
+      "sha256": "b332f0f29284d52089dd844443d6efd48de06c0eae910abfd8053c5d80f1f6ba",
       "anchors": [
         {
           "text": "fn open(app:",
-          "line": 325
+          "line": 327
         }
       ]
     },
@@ -1174,11 +1174,11 @@
     },
     "hex-appfinder/completion.rs": {
       "path": "hex-appfinder/completion.rs",
-      "sha256": "4b5e0b3dab383aed2d57ef91ba0720553a2c281d6f1d5d938ec23e411a92b5de",
+      "sha256": "8537fdc4e8cc3da824b95fd46d0e26bbeb607b0f62c571a17901df984f295848",
       "anchors": [
         {
           "text": "menu.popup_at_widget(",
-          "line": 179
+          "line": 262
         }
       ]
     },
@@ -2655,6 +2655,10 @@
   },
   "related_reports": [
     {
+      "path": "milestones/hexface-native-widgets-milestones.html",
+      "label": "Project-wide native widgets ↗"
+    },
+    {
       "path": "reports/xfce-rust-behavior-matrix.html",
       "label": "XFCE behavior matrix ↗"
     },
@@ -2779,6 +2783,6 @@
       "version": "0.6.0-1",
       "cargo_lock_sha256": "deead097882b170f9838432943cdb53b4d9865105784cda09d1273902fa541a2"
     },
-    "bundle_receipt_sha256": "f47866d9d4c92e6f11610b12b155922f1e0ba937e7a01774f50d01c246b6c15b"
+    "bundle_receipt_sha256": "4f22397951e1c2a304f38dc34bbdd050fab9e685731c9883c6630625b53885f2"
   }
 }

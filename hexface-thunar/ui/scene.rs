@@ -14,6 +14,8 @@ pub(super) struct Control {
     pub toolbar: bool,
     pub tip: Option<String>,
     pub popup: bool,
+    // Menu cursor and checked state are independent.
+    pub checked: Option<bool>,
     pub graphic: Option<(u32, std::sync::Arc<crate::image::ImagePixels>)>,
     pub tool: Option<(u32, std::sync::Arc<crate::image::ImagePixels>)>,
     pub preview: Option<(u32, std::sync::Arc<crate::image::ImagePixels>)>,
@@ -57,6 +59,7 @@ pub(super) fn button(name: &str, label: &str, cmd: Cmd, active: bool) -> Control
         toolbar: false,
         tip: None,
         popup: false,
+        checked: None,
         graphic: None,
         tool: None,
         preview: None,

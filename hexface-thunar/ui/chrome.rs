@@ -363,25 +363,9 @@ impl View {
                 item("view-first", "Folders first", Cmd::First),
                 item("view-multi", "Multiple selection", Cmd::Multi),
                 item("view-columns", "Configure columns…", Cmd::Columns),
-                item(
-                    "view-preview",
-                    if self.input.options.preview {
-                        "✓ Preview pane"
-                    } else {
-                        "Preview pane"
-                    },
-                    Cmd::Preview,
-                ),
+                item("view-preview", "Preview pane", Cmd::Preview),
                 item("click-mode", self.input.options.caption(), Cmd::ClickMode),
-                item(
-                    "hover-select",
-                    if self.input.options.hover {
-                        "✓ Select on hover"
-                    } else {
-                        "Select on hover"
-                    },
-                    Cmd::Hover,
-                ),
+                item("hover-select", "Select on hover", Cmd::Hover),
             ],
             Menu::Main(3) => vec![
                 item("go-back", "Back    Alt+←", Cmd::Nav(Action::Back)),
@@ -476,38 +460,13 @@ impl View {
             Menu::Fields => FIELDS
                 .iter()
                 .enumerate()
-                .map(|(i, name)| {
-                    button(
-                        &format!("status-{i}"),
-                        &format!(
-                            "{}  {name}",
-                            if self.chrome.config.fields[i] {
-                                "✓"
-                            } else {
-                                "○"
-                            }
-                        ),
-                        Cmd::FieldToggle(i),
-                        false,
-                    )
-                })
+                .map(|(i, name)| button(&format!("status-{i}"), name, Cmd::FieldToggle(i), false))
                 .collect(),
             Menu::Tools => {
                 let mut rows = vec![];
                 for &id in &self.chrome.config.order {
                     let (name, label, _) = TOOLS[id];
-                    rows.push(item(
-                        &format!("tool-{name}"),
-                        &format!(
-                            "{}  {label}",
-                            if self.chrome.config.hidden.contains(&id) {
-                                "○"
-                            } else {
-                                "✓"
-                            }
-                        ),
-                        Cmd::Tool(id, 0),
-                    ));
+                    rows.push(item(&format!("tool-{name}"), label, Cmd::Tool(id, 0)));
                     rows.push(item(&format!("earlier-{name}"), "↑", Cmd::Tool(id, -1)));
                     rows.push(item(&format!("later-{name}"), "↓", Cmd::Tool(id, 1)));
                 }
@@ -516,6 +475,18 @@ impl View {
             }
         };
         for c in &mut items {
+            c.checked = match &c.cmd {
+                Cmd::Nav(Action::Hidden) => Some(p.hidden),
+                Cmd::First => Some(p.layout.folders_first),
+                Cmd::Multi => Some(self.multi),
+                Cmd::Split => Some(self.other.is_some()),
+                Cmd::Preview => Some(self.input.options.preview),
+                Cmd::Hover => Some(self.input.options.hover),
+                Cmd::FieldToggle(i) => self.chrome.config.fields.get(*i).copied(),
+                Cmd::Tool(id, 0) => Some(!self.chrome.config.hidden.contains(id)),
+                Cmd::View(mode) => Some(p.layout.mode == *mode),
+                _ => None,
+            };
             for (i, old) in ["F5", "F2", "F3", "F9", "F12"].into_iter().enumerate() {
                 if let Some(prefix) = c.label.strip_suffix(old)
                     && prefix.ends_with("    ")

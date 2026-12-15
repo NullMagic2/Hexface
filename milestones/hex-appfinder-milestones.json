@@ -131,7 +131,7 @@
     },
     "apps/xfce_session/launcher.rs": {
       "path": "apps/xfce_session/launcher.rs",
-      "sha256": "2478035e1f7ee76f9b7e4dcdf1cbe04504706cde09125401d5b427cbc4891374",
+      "sha256": "42b4491114fecdafa02346e0d9041c366b9b98dae74a183f38404e64fdd7135d",
       "anchors": [
         {
           "text": "pub(super) fn applications(self: &Rc<Self>, collapsed: bool) -> Result<()> {",
@@ -139,79 +139,79 @@
         },
         {
           "text": "self.start_catalog()?;",
-          "line": 129
+          "line": 131
         },
         {
           "text": "let visible = model.results(&self.selected.borrow(), &query);",
-          "line": 632
+          "line": 640
         },
         {
           "text": "fn filter(&self) {",
-          "line": 373
+          "line": 422
         },
         {
           "text": "let query = self.query.get_text()?;",
-          "line": 629
+          "line": 637
         },
         {
           "text": "let key = id.clone();",
-          "line": 667
+          "line": 675
         },
         {
           "text": "query.editable().connect_text_changed(move |_| {",
-          "line": 289
+          "line": 332
         },
         {
           "text": "self.list.remove(row.slot)?;",
-          "line": 645
+          "line": 653
         },
         {
-          "text": "let query = Entry::new(\"\")?;",
-          "line": 123
+          "text": "let search = crate::SearchEntry::new",
+          "line": 124
         },
         {
           "text": "let compact = Compact::new(",
-          "line": 215
+          "line": 226
         },
         {
           "text": "let button = self.result_button(",
-          "line": 678
+          "line": 686
         },
         {
           "text": "let viewport = hex_toolkit::ScrolledWindow::new()?;",
-          "line": 150
+          "line": 161
         },
         {
           "text": "self.dispatch_submit(app, model)?;",
-          "line": 585
+          "line": 593
         },
         {
           "text": "self.dispatch_submit(app, model)?;",
-          "line": 585
+          "line": 593
         },
         {
           "text": "query.connect_activate(move |_| {",
-          "line": 301
+          "line": 344
         },
         {
           "text": "launch.connect_clicked(move |_| {",
-          "line": 307
+          "line": 350
         },
         {
           "text": "self.dispatch_submit(app, model)?;",
-          "line": 585
+          "line": 593
         },
         {
           "text": "self.dispatch_submit(app, model)?;",
-          "line": 585
+          "line": 593
         },
         {
           "text": "startup: RefCell::new(startup_id.to_owned()),",
-          "line": 249
+          "line": 260
         },
         {
           "text": "self.dialog_with_options(&window::title(expanded),",
-          "line": 207
+          "line": 218
         },
         {
           "text": "pub(super) fn finder_window(",
@@ -227,55 +227,55 @@
         },
         {
           "text": "let end = (start + 32).min(matches.len());",
-          "line": 665
+          "line": 673
         },
         {
           "text": "self.finish_activation(app, model);",
-          "line": 705
+          "line": 713
         },
         {
           "text": "self.list.reorder_child(row.slot, index as i32 + 1)?;",
-          "line": 675
+          "line": 683
         },
         {
           "text": "fn categories(self: &Rc<Self>, app: &Rc<App>, model: &Catalog) -> Result<()> {",
-          "line": 452
+          "line": 495
         },
         {
           "text": "model.restore((!current.is_empty()).then_some(current.as_str()));",
-          "line": 455
+          "line": 498
         },
         {
           "text": "self.finish_activation(app, model);",
-          "line": 705
+          "line": 713
         },
         {
           "text": "self.finish_activation(app, model);",
-          "line": 705
+          "line": 713
         },
         {
           "text": "self.finish_activation(app, model);",
-          "line": 705
+          "line": 713
         },
         {
           "text": "fn select(&self, app: &App, model: &Catalog, id: Option<String>) -> Result<()> {",
-          "line": 380
+          "line": 429
         },
         {
-          "text": "query.connect_icon_button(move |e| {",
-          "line": 281
+          "text": "toggle.connect_clicked(move |_| {",
+          "line": 296
         },
         {
           "text": "self.compact.update(app, model)?;",
-          "line": 584
+          "line": 592
         },
         {
           "text": "self.restore_focus.replace(Some(id.clone()));",
-          "line": 614
+          "line": 622
         },
         {
           "text": "prefs.widget().set_name(Some(\"finder-preferences\"))?;",
-          "line": 163
+          "line": 174
         },
         {
           "text": "fn describe(w: &WidgetState, role: Role, name: &str, help: &str) -> Result<()> {",
@@ -287,7 +287,7 @@
         },
         {
           "text": "let _ = theme.rescan_if_needed();",
-          "line": 548
+          "line": 556
         }
       ]
     },
@@ -1046,7 +1046,7 @@
     },
     "apps/hexface/tests/fixtures/appfinder.py": {
       "path": "apps/hexface/tests/fixtures/appfinder.py",
-      "sha256": "82a29fb96d1efaee8849abcafcb880fb282bb3feb33d439e7b9d24323bb46152",
+      "sha256": "23378600da1ce75d449ebe821fb3b51f1c4e3c5192812891278bea4ea2e30063",
       "anchors": [
         {
           "text": "print(\"AF01: installed aliases, PATH and absolute paths in a spaced prefix\", flush=True)",
@@ -1078,155 +1078,155 @@
         },
         {
           "text": "print(\"AF08: shared ID loses just one membership\", flush=True)",
-          "line": 334
+          "line": 335
         },
         {
           "text": "print(\"AF09: shared collector, independent query and consumer retirement\", flush=True)",
-          "line": 371
+          "line": 372
         },
         {
           "text": "print(\"AF10: live search, rename, category move, hide, remove and stale activation\", flush=True)",
-          "line": 397
+          "line": 398
         },
         {
           "text": "print(\"AF11: special rows, category sorting, command deduplication and counts\", flush=True)",
-          "line": 330
+          "line": 331
         },
         {
           "text": "print(\"AF12: restore, rename, disabled persistence and pane hiding\", flush=True)",
-          "line": 354
+          "line": 355
         },
         {
           "text": "print(\"AF13: folded metadata and field code boundaries\", flush=True)",
-          "line": 680
+          "line": 693
         },
         {
           "text": "print(\"AF14: split search and malformed input\", flush=True)",
-          "line": 685
+          "line": 698
         },
         {
           "text": "print(\"AF15: title hits before metadata and stable ties\", flush=True)",
-          "line": 688
+          "line": 701
         },
         {
           "text": "print(\"AF16: preference, weighted order and successful launch count\", flush=True)",
-          "line": 696
+          "line": 709
         },
         {
           "text": "print(\"AF17: edits during reload, preview, selection and Launch state\", flush=True)",
-          "line": 712
+          "line": 725
         },
         {
           "text": "print(\"AF18: inline and popup matches, Tab, Escape, Ctrl-selection and popup policy\", flush=True)",
-          "line": 782
+          "line": 803
         },
         {
           "text": "print(\"AF19: mode toggle, provisional suffix and shared entry\", flush=True)",
-          "line": 544
+          "line": 551
         },
         {
           "text": "print(\"AF20: expanded and compact sizes, reopen and focus loss\", flush=True)",
-          "line": 669
+          "line": 682
         },
         {
           "text": "print(\"AF21: grid, list, generic titles and stable selection\", flush=True)",
-          "line": 569
+          "line": 582
         },
         {
           "text": "print(\"AF22: item and category icons, tooltips and zoom\", flush=True)",
-          "line": 576
+          "line": 589
         },
         {
           "text": "print(\"AF23: entry, result and category navigation\", flush=True)",
-          "line": 585
+          "line": 598
         },
         {
           "text": "print(\"AF24: single and double click, cancelled drag and URI transfer\", flush=True)",
-          "line": 646
+          "line": 659
         },
         {
           "text": "print(\"AF25: empty, unselected, selected, Launch button and history activation\", flush=True)",
-          "line": 973
+          "line": 994
         },
         {
           "text": "print(\"AF26: exact ID, field codes, terminal, cwd, startup notification and GPU\", flush=True)",
-          "line": 966
+          "line": 987
         },
         {
           "text": "print(\"AF27: two named actions and removal during menu selection\", flush=True)",
-          "line": 937
+          "line": 958
         },
         {
           "text": "print(\"AF28: literal arguments, variable substitution, assignments and malformed quotes\", flush=True)",
-          "line": 991
+          "line": 1012
         },
         {
           "text": "print(\"AF29: inline failure, edit, retry, dismissal, context launch and unwritable history\", flush=True)",
-          "line": 1002
+          "line": 1023
         },
         {
           "text": "print(\"AF30: replaced and empty startup IDs, two displays and removed display\", flush=True)",
-          "line": 1030
+          "line": 1051
         },
         {
           "text": "print(\"AF31: duplicate, damaged, failed and unsaved commands across restart\", flush=True)",
-          "line": 1181
+          "line": 1202
         },
         {
           "text": "print(\"AF32: live replace/delete, cancel, stale confirmation and isolated clear\", flush=True)",
-          "line": 1233
+          "line": 1254
         },
         {
           "text": "print(\"AF33: two-window bookmarks, deleted launcher, restart and rejected write\", flush=True)",
-          "line": 1243
+          "line": 1264
         },
         {
           "text": "print(\"AF34: successful launch counts survive restart, failed spawn and read-only cache\", flush=True)",
-          "line": 1271
+          "line": 1292
         },
         {
           "text": "print(\"AF35: literal URI, missing editor, cancel, replaced override and confirmed revert\", flush=True)",
-          "line": 1294
+          "line": 1315
         },
         {
           "text": "print(\"AF36: cancel, unwritable storage, hide and restore system and local entries\", flush=True)",
-          "line": 1320
+          "line": 1341
         },
         {
           "text": "print(\"AF37: fresh profile, prefix first, longer prefix first\", flush=True)",
-          "line": 1421
+          "line": 1442
         },
         {
           "text": "print(\"AF38: full text, suffix, percent, unknown and empty substitutions, original history\", flush=True)",
-          "line": 1424
+          "line": 1445
         },
         {
           "text": "print(\"AF39: captures, rejected fallback, live cache replacement\", flush=True)",
-          "line": 1438
+          "line": 1459
         },
         {
           "text": "print(\"AF40: stable IDs, edit, stale confirmation, remove, reopen, empty and restore\", flush=True)",
-          "line": 1517
+          "line": 1538
         },
         {
           "text": "print(\"AF41: live changes, resets, invalid range and policy locks\", flush=True)",
-          "line": 1466
+          "line": 1487
         },
         {
           "text": "print(\"AF42: singleton, dependent controls, help and focus return\", flush=True)",
-          "line": 1475
+          "line": 1496
         },
         {
           "text": "print(\"AF44: accessible names, roles, selection, empty focus and keyboard-only draft cancellation\", flush=True)",
-          "line": 1603
+          "line": 1624
         },
         {
           "text": "print(\"AF46: malformed icon fallback, live theme replacement and working-space declaration\", flush=True)",
-          "line": 1614
+          "line": 1635
         },
         {
           "text": "print(\"AF47: panel modes, compatibility CLI, owner launch and restart\", flush=True)",
-          "line": 1630
+          "line": 1651
         }
       ]
     },
@@ -1528,49 +1528,49 @@
     },
     "hex-appfinder/completion.rs": {
       "path": "hex-appfinder/completion.rs",
-      "sha256": "4b5e0b3dab383aed2d57ef91ba0720553a2c281d6f1d5d938ec23e411a92b5de",
+      "sha256": "8537fdc4e8cc3da824b95fd46d0e26bbeb607b0f62c571a17901df984f295848",
       "anchors": [
         {
           "text": "item.connect_activate(move |_| {",
-          "line": 163
+          "line": 246
         },
         {
           "text": "menu.popup_at_widget(",
-          "line": 179
+          "line": 262
         },
         {
           "text": "self.enabled.set(enabled)",
-          "line": 120
+          "line": 131
         },
         {
           "text": "for cmd in model.suggestions.iter()",
-          "line": 158
+          "line": 241
         },
         {
           "text": "pub(super) fn enable(&self, enabled: bool",
-          "line": 119
+          "line": 130
         },
         {
           "text": "if view.active()",
-          "line": 67
+          "line": 71
         },
         {
           "text": "self.submit.set(true);",
-          "line": 103
+          "line": 108
         },
         {
           "text": "pub(super) fn refresh_graphics(&self) {",
-          "line": 124
+          "line": 135
         }
       ]
     },
     "hex-appfinder/window.rs": {
       "path": "hex-appfinder/window.rs",
-      "sha256": "37629c7d8d66d656c2509b4235a67b9de78477c89e72ea9bfc3856d62658108c",
+      "sha256": "a5426bf7790d8009288e7647e5a871ff3e27b255a874f2c9d0a571495aaf5a1b",
       "anchors": [
         {
           "text": "pub(super) fn mode(&self, app: &App, expanded: bool) -> Result<()> {",
-          "line": 185
+          "line": 178
         },
         {
           "text": "pub(crate) fn prepare(&self, w: &Window, d: &GdkNativeDisplay) -> Result<()> {",
@@ -1582,7 +1582,7 @@
         },
         {
           "text": "pub(super) fn observe_window(&self, app: &App, model: &Catalog) -> Result<()> {",
-          "line": 240
+          "line": 236
         },
         {
           "text": "pub(super) fn current(view: &View, app: &App, model: &Catalog) -> Self {",
@@ -1590,15 +1590,15 @@
         },
         {
           "text": "pub(super) fn place_button(",
-          "line": 334
+          "line": 330
         },
         {
           "text": "pub(super) fn result_button(",
-          "line": 373
+          "line": 375
         },
         {
-          "text": "pub(super) fn category_icon(&self, app: &App, b: &Button, i: usize, m: &Catalog) -> Result<()> {",
-          "line": 364
+          "text": "pub(super) fn category_icon(",
+          "line": 360
         },
         {
           "text": "revision: app.runtime.window_environment().icon_theme().revision(),",
@@ -1606,11 +1606,11 @@
         },
         {
           "text": "b.widget().set_tooltip_text(Some(&tip))?;",
-          "line": 409
+          "line": 411
         },
         {
           "text": "\"Ctrl+L selects text. Ctrl+comma opens preferences. Enter launches. Escape closes.\",",
-          "line": 219
+          "line": 212
         },
         {
           "text": "revision: u64,",
@@ -1634,7 +1634,7 @@
     },
     "hex-appfinder/input.rs": {
       "path": "hex-appfinder/input.rs",
-      "sha256": "aa5d8b2a18ede0bd9dfa9ee8de09d53634d023f2309fb9b1abf7b50b2665c1d3",
+      "sha256": "a98415d1e17f98d84bd13515ca32f171ad5de8632d3ef6eea15ae894e8153a6a",
       "anchors": [
         {
           "text": "fn key(",
@@ -5499,6 +5499,10 @@
     "scope": "Percentages describe the tracked implementation only. U03 has a separate coarse status in the main overview."
   },
   "related_reports": [
+    {
+      "path": "milestones/hexface-native-widgets-milestones.html",
+      "label": "Project-wide native widgets ↗"
+    },
     {
       "path": "reports/xfce-rust-behavior-matrix.html",
       "label": "XFCE overview ↗"

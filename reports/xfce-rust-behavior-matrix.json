@@ -406,7 +406,7 @@
     },
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "e527f395fa707169a4b3e8bebb8e313b956d5d1f350666253fa4dca63d74a7d5",
+      "sha256": "e077f812d6587b94dcb1fd3e85f41e55a6b474da07d21e75646d29d5e5ec8dfa",
       "anchors": [
         {
           "text": "pub(super) struct OutputSurfaces",
@@ -528,7 +528,7 @@
     },
     "apps/xfce_session/launcher.rs": {
       "path": "apps/xfce_session/launcher.rs",
-      "sha256": "2478035e1f7ee76f9b7e4dcdf1cbe04504706cde09125401d5b427cbc4891374",
+      "sha256": "42b4491114fecdafa02346e0d9041c366b9b98dae74a183f38404e64fdd7135d",
       "anchors": [
         {
           "text": "pub(super) fn applications",
@@ -540,11 +540,11 @@
         },
         {
           "text": "self.dispatch_submit(app, model)?;",
-          "line": 585
+          "line": 593
         },
         {
           "text": "self.list.remove(row.slot)?;",
-          "line": 645
+          "line": 653
         }
       ]
     },
@@ -4961,7 +4961,7 @@
     },
     "apps/xfce_session/settings_access.rs": {
       "path": "apps/xfce_session/settings_access.rs",
-      "sha256": "c0ab3c937a2bf55714fb7326cb5bbe2d8ed62aef06efd70b192cefd8f08f9f7e",
+      "sha256": "fe79d85655d7d73bdae049d4ed5a521c341c4676282c3d54ce38469aa26eeec1",
       "anchors": [
         {
           "text": "pub fn text(",
@@ -4989,7 +4989,7 @@
         },
         {
           "text": "pub fn fit(",
-          "line": 330
+          "line": 335
         }
       ]
     },
@@ -7368,7 +7368,7 @@
     },
     "milestones/hexface-session-milestones.json": {
       "path": "milestones/hexface-session-milestones.json",
-      "sha256": "a9230c6a6d82fe9a6f605876dbc99d2b98d2caad572795c7ba67e258240be21f",
+      "sha256": "447bfbeb4de1133c12b5d86e0163468e7943f6c7dc3d5d891f146f7cbd81278d",
       "anchors": [
         {
           "text": "\"id\": \"SM01\"",
@@ -7938,7 +7938,7 @@
     },
     "milestones/hex-desktop-milestones.json": {
       "path": "milestones/hex-desktop-milestones.json",
-      "sha256": "38fdebc712db4c91d04a7566addd1e35676fc17d41718b15e86c0c8cbe2f6fba",
+      "sha256": "29c46256d5f24dff793392009840264319ba69dbb632bbb636b84afadf0ac28e",
       "anchors": [
         {
           "text": "\"scope\":",
@@ -8065,7 +8065,7 @@
     },
     "milestones/hex-appfinder-milestones.json": {
       "path": "milestones/hex-appfinder-milestones.json",
-      "sha256": "2429c470f45619b6cecb89a7c68f73aa0d26d2017386215c7e9e150249b1dc7f",
+      "sha256": "577c1ebf6e5bbdda31cbe2cc2b72323ac7de1a3bc2b316d998943a82475a6df7",
       "anchors": [
         {
           "text": "\"desktop_name\": \"hex-appfinder\",",
@@ -8095,7 +8095,7 @@
     },
     "apps/hexface/tests/fixtures/appfinder.py": {
       "path": "apps/hexface/tests/fixtures/appfinder.py",
-      "sha256": "82a29fb96d1efaee8849abcafcb880fb282bb3feb33d439e7b9d24323bb46152",
+      "sha256": "23378600da1ce75d449ebe821fb3b51f1c4e3c5192812891278bea4ea2e30063",
       "anchors": [
         {
           "text": "print(\"AF04: simultaneous election, forwarding, standalone and restart\", flush=True)",
@@ -8103,31 +8103,31 @@
         },
         {
           "text": "print(\"AF10: live search, rename, category move, hide, remove and stale activation\", flush=True)",
-          "line": 397
+          "line": 398
         },
         {
           "text": "print(\"AF18: inline and popup matches, Tab, Escape, Ctrl-selection and popup policy\", flush=True)",
-          "line": 782
+          "line": 803
         },
         {
           "text": "print(\"AF24: single and double click, cancelled drag and URI transfer\", flush=True)",
-          "line": 646
+          "line": 659
         },
         {
           "text": "print(\"AF30: replaced and empty startup IDs, two displays and removed display\", flush=True)",
-          "line": 1030
+          "line": 1051
         },
         {
           "text": "print(\"AF36: cancel, unwritable storage, hide and restore system and local entries\", flush=True)",
-          "line": 1320
+          "line": 1341
         },
         {
           "text": "print(\"AF42: singleton, dependent controls, help and focus return\", flush=True)",
-          "line": 1475
+          "line": 1496
         },
         {
           "text": "print(\"AF47: panel modes, compatibility CLI, owner launch and restart\", flush=True)",
-          "line": 1630
+          "line": 1651
         }
       ]
     },
@@ -8153,27 +8153,27 @@
     },
     "hex-appfinder/completion.rs": {
       "path": "hex-appfinder/completion.rs",
-      "sha256": "4b5e0b3dab383aed2d57ef91ba0720553a2c281d6f1d5d938ec23e411a92b5de",
+      "sha256": "8537fdc4e8cc3da824b95fd46d0e26bbeb607b0f62c571a17901df984f295848",
       "anchors": [
         {
           "text": "menu.popup_at_widget(",
-          "line": 179
+          "line": 262
         }
       ]
     },
     "hex-appfinder/window.rs": {
       "path": "hex-appfinder/window.rs",
-      "sha256": "37629c7d8d66d656c2509b4235a67b9de78477c89e72ea9bfc3856d62658108c",
+      "sha256": "a5426bf7790d8009288e7647e5a871ff3e27b255a874f2c9d0a571495aaf5a1b",
       "anchors": [
         {
           "text": "pub(super) fn mode(&self, app: &App, expanded: bool) -> Result<()> {",
-          "line": 185
+          "line": 178
         }
       ]
     },
     "hex-appfinder/input.rs": {
       "path": "hex-appfinder/input.rs",
-      "sha256": "aa5d8b2a18ede0bd9dfa9ee8de09d53634d023f2309fb9b1abf7b50b2665c1d3",
+      "sha256": "a98415d1e17f98d84bd13515ca32f171ad5de8632d3ef6eea15ae894e8153a6a",
       "anchors": [
         {
           "text": "pub(super) fn bind_row(",
@@ -9665,10 +9665,10 @@
     },
     "hexface-thunar/ui/x11.rs": {
       "path": "hexface-thunar/ui/x11.rs",
-      "sha256": "d734d6e1caa799e23d97af14ffa9a37efa018538a2625ab32b0b1626f2800d7a",
+      "sha256": "b332f0f29284d52089dd844443d6efd48de06c0eae910abfd8053c5d80f1f6ba",
       "anchors": [
         {
-          "line": 325,
+          "line": 327,
           "text": "pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {"
         }
       ]
@@ -9729,10 +9729,10 @@
     },
     "hexface-thunar/ui/scene.rs": {
       "path": "hexface-thunar/ui/scene.rs",
-      "sha256": "080def66578055512c717daa6ddbf5f9496f308a2306a48d83afef3d4712c5ef",
+      "sha256": "15498c45178b2f9a449b542d0c12cab38ae414bf4cc3fa0fd1b4d4003b8f1bfe",
       "anchors": [
         {
-          "line": 644,
+          "line": 647,
           "text": "let (capacity, port) = viewport::grid("
         }
       ]
@@ -10298,7 +10298,7 @@
     },
     "hexface-thunar/ui/dialogs.rs": {
       "path": "hexface-thunar/ui/dialogs.rs",
-      "sha256": "7efdf444bf984b8696f529a7a776f6bfee9f908dfbf374b986cdc09ee92a0245",
+      "sha256": "e004d3791b8012834578e58a16428ce1c6e584fdcec55f48c8663b79442e8ca0",
       "anchors": [
         {
           "line": 55,
@@ -10318,7 +10318,7 @@
     },
     "hexface-thunar/ui/chrome.rs": {
       "path": "hexface-thunar/ui/chrome.rs",
-      "sha256": "471a1a5b1559d0ddf80a77f706af3d9ad658bf421c97dbbf77b9f5429218f591",
+      "sha256": "345e862d1be859862a165df6d5aa0dafbb55648df0b7fb6c9ad9ac11d6e3cda5",
       "anchors": [
         {
           "line": 89,
@@ -20459,6 +20459,10 @@
   },
   "sdk_baseline": "reports/hexface-sdk-baseline.json",
   "related_reports": [
+    {
+      "path": "milestones/hexface-native-widgets-milestones.html",
+      "label": "Project-wide native widgets ↗"
+    },
     {
       "path": "milestones/hexface-migration-milestones.html",
       "label": "System HexTk migration ↗"

@@ -120,10 +120,12 @@ impl App {
             .add_class("finder-surface")?;
 
         let bar = WidgetBox::new(BoxOrientation::Horizontal, SPACING);
-        let query = Entry::new("")?;
+        let start = Instant::now();
+        let search = crate::SearchEntry::new(move || start.elapsed().as_nanos() as u64)?;
+        let query = search.entry().clone();
         let toggle = Button::new(if expanded { "Run" } else { "Find" });
         toggle.widget().set_name(Some("finder-toggle"))?;
-        add(&bar, OwnedWidget::new(query.clone()), true)?;
+        add(&bar, OwnedWidget::new(search.clone()), true)?;
         add(&bar, OwnedWidget::new(toggle.clone()), false)?;
         add(&root, OwnedWidget::new(bar), false)?;
         self.start_catalog()?;
@@ -138,7 +140,16 @@ impl App {
             .transpose()?;
         let body = Paned::new(crate::WidgetLayoutAxis::Horizontal);
         body.widget().set_name(Some("finder-panes"))?;
-        let groups = WidgetBox::new(BoxOrientation::Vertical, SPACING);
+        let groups = crate::ListBox::new();
+        groups.set_activate_on_single_click(true);
+        let divider = crate::Separator::new(BoxOrientation::Horizontal);
+        divider.widget().set_name(Some("finder-divider"))?;
+        divider.widget().show()?;
+        groups.set_header_func(Some(Rc::new(move |row, _| {
+            if row.index() == 3 && row.header().is_none() {
+                let _ = row.set_header(Some(OwnedWidget::new(divider.clone())));
+            }
+        })))?;
         let pane = ScrolledWindow::new()?;
         pane.set_min_content_width(70)?;
         pane.set_child(Some(OwnedWidget::new(groups.clone())))?;
@@ -256,6 +267,16 @@ impl App {
             pending: Default::default(),
             opening: RefCell::new(opening),
         });
+        let weak = Rc::downgrade(&view);
+        search.connect_stop_search(move |_| {
+            if let Some(view) = weak.upgrade() {
+                if view.compact.active() {
+                    view.compact.dismiss();
+                } else if view.drag.borrow().is_none() {
+                    view.window.widget().destroy();
+                }
+            }
+        });
         view.mode(self, expanded)?;
         view.bind_input(self)?;
         view.bind_clear(self)?;
@@ -277,12 +298,34 @@ impl App {
                 view.switch.set(true);
             }
         })?;
+        // The secondary icon belongs to SearchEntry (clear). The adjacent
+        // Run/Find button switches modes without throwing away the query.
         let weak = Rc::downgrade(&view);
-        query.connect_icon_button(move |e| {
-            if e.position == crate::entry::EntryIconPosition::Secondary && !e.pressed {
-                if let Some(view) = weak.upgrade() {
-                    view.switch.set(true);
-                }
+        view.groups.connect_row_activated(move |row| {
+            let Some(view) = weak.upgrade() else { return };
+            let snapshot = view.snapshot.borrow();
+            let Some(model) = snapshot.as_ref().filter(|m| !m.prefs.hidden) else {
+                return;
+            };
+            let index = row.index() as usize;
+            if !view
+                .categories
+                .borrow()
+                .get(index)
+                .is_some_and(|c| c.row.same_row(row))
+            {
+                return;
+            }
+            let Some((name, _)) = model.categories.get(index) else {
+                return;
+            };
+            *view.selected.borrow_mut() = name.clone();
+            view.filter();
+            if let Err(e) = view
+                .mark_category(model)
+                .and_then(|_| model.prefs.store(name))
+            {
+                eprintln!("Finder category: {e}");
             }
         });
         let weak = Rc::downgrade(&view);
@@ -315,6 +358,12 @@ impl App {
     }
 }
 
+struct Category {
+    row: crate::ListBoxRow,
+    label: Label,
+    icon: crate::Image,
+}
+
 struct Row {
     slot: WidgetBoxChildId,
     button: Button,
@@ -342,7 +391,7 @@ pub(super) struct View {
     lines: RefCell<Vec<(WidgetBoxChildId, WidgetBox)>>,
     menu: RefCell<Option<Menu>>,
     pane: ScrolledWindow,
-    groups: WidgetBox,
+    groups: crate::ListBox,
     list: WidgetBox,
     status: Label,
     snapshot: RefCell<Option<Arc<Catalog>>>,
@@ -356,7 +405,7 @@ pub(super) struct View {
     choice: RefCell<Option<String>>,
     dirty: Cell<bool>,
     submit: Rc<Cell<bool>>,
-    categories: RefCell<Vec<(WidgetBoxChildId, Option<Button>)>>,
+    categories: RefCell<Vec<Category>>,
     rows: RefCell<BTreeMap<String, Row>>,
     cursor: Cell<usize>,
     pending: RefCell<Option<Pending>>,
@@ -427,113 +476,72 @@ impl View {
         Ok(())
     }
     fn mark_category(&self, model: &Catalog) -> Result<()> {
-        let buttons = self.categories.borrow();
-        for ((name, count), button) in model
-            .categories
-            .iter()
-            .zip(buttons.iter().filter_map(|(_, b)| b.as_ref()))
-        {
-            let mark = if *self.selected.borrow() == *name {
-                "✓ "
-            } else {
-                ""
-            };
-            button.set_label(format!("{mark}{name} ({count})"))?;
+        let selected = self.selected.borrow();
+        for ((name, count), cat) in model.categories.iter().zip(self.categories.borrow().iter()) {
+            cat.label.set_text(format!("{name} ({count})"))?;
             describe(
-                &button.widget(),
+                &cat.row.widget(),
                 LIST_ITEM,
                 name,
                 &format!("{count} results"),
             )?;
-            selected(&button.widget(), !mark.is_empty())?;
+            if *selected == *name {
+                self.groups.select_row(Some(&cat.row))?;
+            }
         }
         Ok(())
     }
+
     fn categories(self: &Rc<Self>, app: &Rc<App>, model: &Catalog) -> Result<()> {
         let current = self.selected.borrow().clone();
         *self.selected.borrow_mut() =
             model.restore((!current.is_empty()).then_some(current.as_str()));
-        // A saved category or updated count can arrive between press and release.
-        // Preserve the native input windows whenever their bindings still match.
-        if !model.prefs.hidden
+        let mut cats = self.categories.borrow_mut();
+        let stable = !model.prefs.hidden
             && self.snapshot.borrow().as_ref().is_some_and(|old| {
                 !old.prefs.hidden
                     && old
                         .categories
                         .iter()
-                        .map(|(n, _)| n)
-                        .eq(model.categories.iter().map(|(n, _)| n))
-            })
-        {
-            for (index, button) in self
-                .categories
-                .borrow()
-                .iter()
-                .filter_map(|(_, b)| b.as_ref())
-                .enumerate()
-            {
-                self.category_icon(app, button, index, model)?;
+                        .map(|(name, _)| name)
+                        .eq(model.categories.iter().map(|(name, _)| name))
+            });
+        if stable {
+            for cat in cats.iter() {
+                cat.icon
+                    .set_pixel_size(window::SIZES[model.prefs.category_size])?;
             }
-            return self.mark_category(model);
-        }
-        let mut buttons = self.categories.borrow_mut();
-        if buttons
-            .iter()
-            .any(|(_, button)| button.as_ref().is_some_and(|b| b.widget().is_focus()))
-        {
-            let _ = self.query.widget().grab_focus();
-        }
-        for (slot, _) in buttons.drain(..) {
-            self.groups.remove(slot)?;
-        }
-        self.pane
-            .widget()
-            .set_visible(!model.prefs.hidden && self.expanded.get())?;
-        if model.prefs.hidden {
-            return Ok(());
-        }
-        for (index, (name, _)) in model.categories.iter().enumerate() {
-            if index == 3 {
-                let line = Label::new("────────────");
-                line.widget().set_name(Some("finder-divider"))?;
-                buttons.push((pack(&self.groups, OwnedWidget::new(line))?, None));
+        } else {
+            if cats.iter().any(|c| c.row.widget().is_focus()) {
+                self.query.widget().grab_focus()?;
             }
-            let button = Button::new(name);
-            button
+            for cat in cats.drain(..) {
+                self.groups.remove(&cat.row)?;
+            }
+            self.pane
                 .widget()
-                .get_style_context()?
-                .add_class("finder-item")?;
-            self.category_icon(app, &button, index, model)?;
-            self.bind_keys(app, &button.widget(), None)?;
-            button
-                .widget()
-                .set_name(Some(&format!("finder-category-{index}")))?;
-            let weak = Rc::downgrade(self);
-            let name = name.clone();
-            button.connect_clicked(move |_| {
-                let Some(view) = weak.upgrade() else { return };
-                let snapshot = view.snapshot.borrow();
-                let Some(model) = snapshot.as_ref() else {
-                    return;
-                };
-                if model.prefs.hidden || !model.categories.iter().any(|(n, _)| n == &name) {
-                    return;
-                }
-                *view.selected.borrow_mut() = name.clone();
-                view.filter();
-                if let Err(e) = view
-                    .mark_category(model)
-                    .and_then(|_| model.prefs.store(&name))
-                {
-                    eprintln!("Finder category: {e}");
-                }
-            })?;
-            buttons.push((
-                pack(&self.groups, OwnedWidget::new(button.clone()))?,
-                Some(button),
-            ));
+                .set_visible(!model.prefs.hidden && self.expanded.get())?;
+            if model.prefs.hidden {
+                return Ok(());
+            }
+            for (index, (name, _)) in model.categories.iter().enumerate() {
+                let content = WidgetBox::new(BoxOrientation::Horizontal, SPACING);
+                let icon = self.category_icon(app, index, model)?;
+                let label = Label::new(name);
+                label.set_xalign(0.0)?;
+                label.set_ellipsize(crate::text_layout::TextEllipsizeMode::End)?;
+                add(&content, OwnedWidget::new(icon.clone()), false)?;
+                add(&content, OwnedWidget::new(label.clone()), true)?;
+                let row = self.groups.insert(OwnedWidget::new(content), -1)?;
+                row.widget()
+                    .set_name(Some(&format!("finder-category-{index}")))?;
+                row.widget().get_style_context()?.add_class("finder-item")?;
+                self.bind_keys(app, &row.widget(), None)?;
+                row.widget().show_all()?;
+                cats.push(Category { row, label, icon });
+            }
         }
-        drop(buttons);
+        drop(cats);
         self.mark_category(model)
     }
     fn update(self: &Rc<Self>, app: &Rc<App>, model: &Arc<Catalog>) -> Result<()> {

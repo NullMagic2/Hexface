@@ -301,7 +301,7 @@ def catalog():
             raise
 
     def click(text, prefix="category"):
-        button = next(w for w in rows(prefix) if w["text"].removeprefix("✓ ") == text)
+        button = next(w for w in rows(prefix) if w["text"] == text)
         x, y, width, height = button["bounds"]
         xid = str(dialogs()[0]["id"])
         run("xdotool", "windowfocus", "--sync", xid, "mousemove", "--window", xid,
@@ -313,8 +313,9 @@ def catalog():
     with own(FINDER, "--duration", "90", "--status-file", status) as child:
         expect("Reader", "Reader", "Tool")
         print("AF07: environment, overrides and nested pools", flush=True)
-        assert labels("category") == ["✓ All Applications (3)", "Bookmarks (1)", "Commands History (1)",
+        assert labels("category") == ["All Applications (3)", "Bookmarks (1)", "Commands History (1)",
                                       "Books (2)", "Tools (2)"], labels("category")
+        assert [w["text"] for w in rows("category") if w["access"]["selected"]] == ["All Applications (3)"]
         assert any(w["name"] == "finder-divider" and not w["access"]["focusable"] for w in dialogs()[0]["widgets"])
         click("Bookmarks (1)")
         expect("Reader")
@@ -324,7 +325,7 @@ def catalog():
         expect("Reader", "Reader")
         assert last() == "Books"
         run(FINDER)
-        wait_for(lambda: len(dialogs()) == 2 and any(w["text"] == "✓ Books (2)" for w in dialogs()[1]["widgets"]), child)
+        wait_for(lambda: len(dialogs()) == 2 and any(w["text"] == "Books (2)" and w["access"]["selected"] for w in dialogs()[1]["widgets"]), child)
         run("xdotool", "windowfocus", "--sync", str(dialogs()[1]["id"]), "key", "Escape")
         wait_for(lambda: len(dialogs()) == 1, child)
         print("AF11: special rows, category sorting, command deduplication and counts", flush=True)
@@ -338,7 +339,7 @@ def catalog():
     status.unlink()
     with own(FINDER, "--duration", "90", "--status-file", status) as child:
         expect("Reader")
-        assert "✓ Books (1)" in labels("category")
+        assert [w["text"] for w in rows("category") if w["access"]["selected"]] == ["Books (1)"]
         click("Tools (2)")
         expect("Reader", "Tool")
         menus("Renamed")
@@ -399,7 +400,7 @@ def catalog():
         run("xdotool", "windowfocus", "--sync", xid, "key", "ctrl+a", "BackSpace")
         policy("hide-category-pane", False)
         menu.write_text("<Menu><Name>None</Name><Include><Category>None</Category></Include></Menu>")
-        wait_for(lambda: labels("category") == ["✓ All Applications (0)", "Bookmarks (0)",
+        wait_for(lambda: labels("category") == ["All Applications (0)", "Bookmarks (0)",
                                                 "Commands History (2)"], child)
         click("Commands History (2)")
         expect("/bin/true", "echo hello")
@@ -516,6 +517,7 @@ def search(window_tests=False):
             xid = inspect_mode(child, status, False)
             expect("Alpha", "Café Reader", "Delta")
             assert geometry()["X"] == "222" and geometry()["Y"] == "173"
+            expanded_height = geometry()["HEIGHT"]
             # The missing-image glyph is red. The application fallback uses blue.
             def fallback_visible():
                 image = sp.check_output(["xwd", "-silent", "-id", str(dialog()["id"])], timeout=5)
@@ -525,6 +527,11 @@ def search(window_tests=False):
                 positions = (start + h[12] * j + 4 * i for i in range(5, 37) for j in range(5, 37))
                 return sum(image[k] > image[k + 2] + 45 for k in positions) > 40
             wait_for(fallback_visible, child)
+            type_in("sing")
+            expect("Alpha", selected="Alpha")
+            x, y, width, height = widget("application-search")["bounds"]
+            run("xdotool", "mousemove", "--window", xid, str(x + width - 14), str(y + height // 2), "click", "1")
+            wait_for(lambda: find("application-search").get("text") == "", child)
             type_in("sing")
             expect("Alpha", selected="Alpha")
             keys("Up")
@@ -544,13 +551,19 @@ def search(window_tests=False):
             print("AF19: mode toggle, provisional suffix and shared entry", flush=True)
             type_in("")
             expect("Alpha", "Café Reader", "Delta")
-            run("xdotool", "windowsize", xid, "686", "460")
-            time.sleep(.6)
-            assert prop("last/window-width") == "686" and prop("last/window-height") == "460"
+            wait_for(lambda: geometry()["HEIGHT"] == expanded_height, child)
+            run("xdotool", "windowsize", "--sync", xid, "686", "460")
+
+            def saved_size(width):
+                values = run("xfconf-query", "-c", "xfce4-appfinder", "-lv").splitlines()
+                saved = dict(v.split(None, 1) for v in values if len(v.split(None, 1)) == 2)
+                return saved.get("/last/window-width") == width and saved.get("/last/window-height") == "460"
+
+            wait_for(lambda: saved_size("686"), child)
             keys("Up")
             wait_for(lambda: find("run-command"), child)
-            run("xdotool", "windowsize", xid, "640", "120")
-            time.sleep(.4)
+            run("xdotool", "windowsize", "--sync", xid, "640", "120")
+            wait_for(lambda: saved_size("640"), child)
             keys("Down")
             wait_for(lambda: find("application-search") and geometry()["HEIGHT"] == "460", child)
             assert geometry()["WIDTH"] == "640"
@@ -627,7 +640,7 @@ Gtk.main()
                 "mousedown", "1", "sleep", "0.15", "mousemove_relative", "48", "0",
                 "sleep", "0.4", "mouseup", "1")
             wait_for(lambda: widget("finder-category-0")["bounds"][2] == width + 48, child)
-            assert int(prop("last/pane-position")) == width + 48
+            wait_for(lambda: int(prop("last/pane-position")) == width + 48, child)
             keys("Escape")
             assert child.wait(timeout=6) == 0
         # Each successful activation closes its window. Start with the intended
@@ -734,7 +747,15 @@ Gtk.main()
 
         wait_for(readable, child)
         keys("Escape")
-        wait_for(lambda: not popup() and "IsUnMapped" in run("xwininfo", "-id", xid), child)
+
+        def dismissed():
+            if popup():
+                return False
+            # A native Menu can release its X window entirely on popdown.
+            info = sp.run(["xwininfo", "-id", xid], capture_output=True, text=True, timeout=5)
+            return "IsUnMapped" in info.stdout or "No such window" in info.stderr
+
+        wait_for(dismissed, child)
         type_in("demo")
         wait_for(lambda: text() == "demoalp" and popup(), child)
         keys("Tab")

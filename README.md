@@ -41,7 +41,8 @@ Hexface links the prebuilt amd64 library from `libhextk-dev 0.6.0-4`.
 Use the compiler recorded in `/usr/lib/x86_64-linux-gnu/hextk/rustc.txt`
 (Rust 1.93.1 for this package). Cargo uses the system package's adapter
 in that directory. The [system HexTk migration](milestones/hexface-migration-milestones.html)
-tracks the native controls and desktop integration. After building the bundle,
+tracks desktop integration. The [native widget milestones](milestones/hexface-native-widgets-milestones.html)
+cover remaining controls across six components. After building the bundle,
 run `python3 -B tools/check_hexface_start_menu.py` to exercise pointer
 navigation on a private X11 display.
 

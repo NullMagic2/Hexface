@@ -280,7 +280,12 @@ pub fn install(
                 ) && dialog
                     .upgrade()
                     .and_then(|w| w.get_focus())
-                    .is_some_and(|w| w.downcast_ref::<Button>().is_some()))
+                    .is_some_and(|w| {
+                        // App Finder moves between a result and the selected
+                        // category by row identity, independent of geometry.
+                        w.downcast_ref::<Button>().is_some()
+                            && !w.widget_state().get_name().starts_with("finder-result-")
+                    }))
             {
                 return false;
             }

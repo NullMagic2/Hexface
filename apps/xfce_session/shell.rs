@@ -1603,6 +1603,14 @@ pub(super) fn dialog_status(window: &Window) -> serde_json::Value {
             .ok()
             .flatten()
             .unwrap_or((b.x, b.y));
+        // New ListBox rows have a provisional 1x1 allocation until the
+        // next frame. Report only rows with a usable pointer target.
+        if (b.width <= 1 || b.height <= 1)
+            && widget.downcast_ref::<crate::ListBoxRow>().is_some()
+            && w.get_name().starts_with("finder-")
+        {
+            continue;
+        }
         let text = if w.get_name().starts_with("finder-") {
             widget
                 .downcast_ref::<Button>()
@@ -1677,12 +1685,53 @@ pub(super) fn dialog_status(window: &Window) -> serde_json::Value {
                 state["icon"] = serde_json::json!(b.image().map(|i| i.pixel_size()));
             }
         }
-        if w.get_name().starts_with("finder-category-")
+        if w.get_name().as_ref() == "finder-grid"
+            && let Some(grid) = widget.downcast_ref::<crate::IconView>()
+            && let Ok(layout) = grid.allocation()
+        {
+            if let Some(model) = grid.get_model() {
+                state["titles"] = serde_json::json!(
+                    layout
+                        .items
+                        .iter()
+                        .take(MAX_DIALOG_STATUS_WIDGETS)
+                        .filter_map(|item| match model.get_value(&item.iter, 0) {
+                            Ok(crate::ColumnValue::String(s)) => s,
+                            _ => None,
+                        })
+                        .collect::<Vec<_>>()
+                );
+            }
+            state["cells"] = serde_json::json!(
+                layout
+                    .items
+                    .iter()
+                    .take(MAX_DIALOG_STATUS_WIDGETS)
+                    .map(|item| [
+                        item.background.x(),
+                        item.background.y(),
+                        item.background.width() as i64,
+                        item.background.height() as i64
+                    ])
+                    .collect::<Vec<_>>()
+            );
+            state["selection"] = serde_json::json!(
+                grid.get_selected_items()
+                    .unwrap_or_default()
+                    .iter()
+                    .filter_map(|p| p.indices().first().copied())
+                    .collect::<Vec<_>>()
+            );
+        }
+        if (w.get_name().starts_with("finder-category-")
+            || w.get_name().starts_with("finder-result-"))
             && let Some(row) = widget.downcast_ref::<crate::ListBoxRow>()
             && let Some(content) = row.child()
             && let Ok(children) = content.all_children()
         {
             state["access"]["selected"] = serde_json::json!(row.is_selected());
+            state["host_window"] =
+                serde_json::json!(w.get_window().map(|win| win.native_window().id()));
             for child in children {
                 if let Some(label) = child.downcast_ref::<Label>() {
                     state["text"] = serde_json::json!(label.text());
@@ -1699,6 +1748,11 @@ pub(super) fn dialog_status(window: &Window) -> serde_json::Value {
         widgets.push(state);
         // Buttons already report their label and icon. Keep their internal
         // presentation widgets out of the bounded dialog inventory.
+        if w.get_name().starts_with("finder-")
+            && widget.downcast_ref::<crate::ListBoxRow>().is_some()
+        {
+            continue;
+        }
         if (file_browser || w.get_name().starts_with("finder-"))
             && widget.downcast_ref::<Button>().is_some()
         {

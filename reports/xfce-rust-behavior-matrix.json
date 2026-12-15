@@ -406,7 +406,7 @@
     },
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "e077f812d6587b94dcb1fd3e85f41e55a6b474da07d21e75646d29d5e5ec8dfa",
+      "sha256": "99a3cfd29bbca61316be26d771deaf7048165dcf499475723edb0d4a7e00bf36",
       "anchors": [
         {
           "text": "pub(super) struct OutputSurfaces",
@@ -528,23 +528,23 @@
     },
     "apps/xfce_session/launcher.rs": {
       "path": "apps/xfce_session/launcher.rs",
-      "sha256": "42b4491114fecdafa02346e0d9041c366b9b98dae74a183f38404e64fdd7135d",
+      "sha256": "4f0410494dc9393305800c470c61ff6fb3627a9c6e75b46ae2e99c23ac0b258e",
       "anchors": [
         {
           "text": "pub(super) fn applications",
-          "line": 62
+          "line": 64
         },
         {
           "text": "pub(super) fn applications(self: &Rc<Self>, collapsed: bool) -> Result<()> {",
-          "line": 62
+          "line": 64
         },
         {
           "text": "self.dispatch_submit(app, model)?;",
-          "line": 593
+          "line": 621
         },
         {
-          "text": "self.list.remove(row.slot)?;",
-          "line": 653
+          "text": "self.clear_rows()?;",
+          "line": 667
         }
       ]
     },
@@ -4961,7 +4961,7 @@
     },
     "apps/xfce_session/settings_access.rs": {
       "path": "apps/xfce_session/settings_access.rs",
-      "sha256": "fe79d85655d7d73bdae049d4ed5a521c341c4676282c3d54ce38469aa26eeec1",
+      "sha256": "c0ab3c937a2bf55714fb7326cb5bbe2d8ed62aef06efd70b192cefd8f08f9f7e",
       "anchors": [
         {
           "text": "pub fn text(",
@@ -4989,7 +4989,7 @@
         },
         {
           "text": "pub fn fit(",
-          "line": 335
+          "line": 330
         }
       ]
     },
@@ -7368,7 +7368,7 @@
     },
     "milestones/hexface-session-milestones.json": {
       "path": "milestones/hexface-session-milestones.json",
-      "sha256": "447bfbeb4de1133c12b5d86e0163468e7943f6c7dc3d5d891f146f7cbd81278d",
+      "sha256": "1a41129a223e67d07a48aaa44ccf27656a017de6831c71920a53b7ebbc6f4c2a",
       "anchors": [
         {
           "text": "\"id\": \"SM01\"",
@@ -7938,7 +7938,7 @@
     },
     "milestones/hex-desktop-milestones.json": {
       "path": "milestones/hex-desktop-milestones.json",
-      "sha256": "29c46256d5f24dff793392009840264319ba69dbb632bbb636b84afadf0ac28e",
+      "sha256": "8dbec1c7a5141e70fbac8689f308773635dac4c4aa7682987d1951412a241350",
       "anchors": [
         {
           "text": "\"scope\":",
@@ -8065,7 +8065,7 @@
     },
     "milestones/hex-appfinder-milestones.json": {
       "path": "milestones/hex-appfinder-milestones.json",
-      "sha256": "577c1ebf6e5bbdda31cbe2cc2b72323ac7de1a3bc2b316d998943a82475a6df7",
+      "sha256": "29add48a9274783434d70a73558ac5faf6a9c33d227c3808db50e4a8d8968d66",
       "anchors": [
         {
           "text": "\"desktop_name\": \"hex-appfinder\",",
@@ -8095,7 +8095,7 @@
     },
     "apps/hexface/tests/fixtures/appfinder.py": {
       "path": "apps/hexface/tests/fixtures/appfinder.py",
-      "sha256": "23378600da1ce75d449ebe821fb3b51f1c4e3c5192812891278bea4ea2e30063",
+      "sha256": "f125f88c187a09278ae7e1c2332aa1cbf523d95fa4a022f519e1663f5121e6ca",
       "anchors": [
         {
           "text": "print(\"AF04: simultaneous election, forwarding, standalone and restart\", flush=True)",
@@ -8107,27 +8107,27 @@
         },
         {
           "text": "print(\"AF18: inline and popup matches, Tab, Escape, Ctrl-selection and popup policy\", flush=True)",
-          "line": 803
+          "line": 839
         },
         {
           "text": "print(\"AF24: single and double click, cancelled drag and URI transfer\", flush=True)",
-          "line": 659
+          "line": 695
         },
         {
           "text": "print(\"AF30: replaced and empty startup IDs, two displays and removed display\", flush=True)",
-          "line": 1051
+          "line": 1087
         },
         {
           "text": "print(\"AF36: cancel, unwritable storage, hide and restore system and local entries\", flush=True)",
-          "line": 1341
+          "line": 1377
         },
         {
           "text": "print(\"AF42: singleton, dependent controls, help and focus return\", flush=True)",
-          "line": 1496
+          "line": 1532
         },
         {
           "text": "print(\"AF47: panel modes, compatibility CLI, owner launch and restart\", flush=True)",
-          "line": 1651
+          "line": 1688
         }
       ]
     },
@@ -8163,21 +8163,21 @@
     },
     "hex-appfinder/window.rs": {
       "path": "hex-appfinder/window.rs",
-      "sha256": "a5426bf7790d8009288e7647e5a871ff3e27b255a874f2c9d0a571495aaf5a1b",
+      "sha256": "406291f321659468cca38e87e68e08c62f28fbc95c421dc648619cf8c2eb7df7",
       "anchors": [
         {
           "text": "pub(super) fn mode(&self, app: &App, expanded: bool) -> Result<()> {",
-          "line": 178
+          "line": 158
         }
       ]
     },
     "hex-appfinder/input.rs": {
       "path": "hex-appfinder/input.rs",
-      "sha256": "a98415d1e17f98d84bd13515ca32f171ad5de8632d3ef6eea15ae894e8153a6a",
+      "sha256": "228e7af6eedde2bb1d686701b392b0c7b86162c3e7995049d437b3526fd198a9",
       "anchors": [
         {
-          "text": "pub(super) fn bind_row(",
-          "line": 330
+          "text": "pub(super) fn bind_results(",
+          "line": 352
         }
       ]
     },
@@ -8237,21 +8237,21 @@
     },
     "hex-appfinder/wayland.rs": {
       "path": "hex-appfinder/wayland.rs",
-      "sha256": "b199ded8ae44725b52e005aac7a89a45d6fee5eb5d01a78207e7dcee08c03c31",
+      "sha256": "df91b3236c1d89c08f265011d0895fa143658408bfa969243c8c8ebb481c6974",
       "anchors": [
         {
           "text": "fn activate(&mut self, i: usize, edit: bool, receipt: Option<&InputReceipt>) -> Result<bool> {",
-          "line": 483
+          "line": 639
         }
       ]
     },
     "apps/hexface/tests/fixtures/appfinder_wayland.py": {
       "path": "apps/hexface/tests/fixtures/appfinder_wayland.py",
-      "sha256": "dc789f71ac0f7825e54ba576219d64018b4f25172200234dde538764cc62e6f6",
+      "sha256": "5660e8a91f18bb3c78422745852f24708e3fe178edc06a5365c0025dda8c4d58",
       "anchors": [
         {
           "text": "print(\"AF48: native toplevel, focus, drag, launch token, service reopen and completion popup\", flush=True)",
-          "line": 221
+          "line": 252
         }
       ]
     },

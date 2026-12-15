@@ -186,10 +186,37 @@ try:
     child = sp.Popen([finder, "--status-file", status, "--duration", "55"])
     children.append(child)
     wait(lambda: state().get("focus") and state()["rows"] == 1)
+    key(45)  # x
+    key(105)  # Left
+    wait(lambda: state().get("query") == "x" and state()["caret"] == 0)
     for scale in (1, 1.25, 1.5, 1.75, 2, 1):
         sp.run([sway, "output HEADLESS-1 scale " + str(scale)], check=True)
         wait(lambda: state().get("scale_120") == int(scale * 120))
+        if scale == 1.25:
+            key(40)  # eacute
+            wait(lambda: state()["query"] == "éx" and state()["caret"] == 1)
+        if scale == 2:
+            key(46)  # c
+            wait(lambda: state()["query"] == "écx" and state()["caret"] == 2)
     print("AF45: native configure and repaint at five densities", flush=True)
+    # The private 640x320 output includes Sway's titlebar.
+    def click_header(x):
+        send("press", x=x, y=48)
+        send("release", x=x, y=48)
+
+    click_header(531)
+    wait(lambda: state().get("query") == "")
+    click_header(593)
+    wait(lambda: not state()["expanded"])
+    click_header(593)
+    wait(lambda: state()["expanded"])
+    key(45)  # x
+    key(105)  # Left
+    key(46)  # c
+    wait(lambda: state().get("query") == "cx")
+    click_header(531)
+    wait(lambda: state().get("query") == "")
+    print("Native search, cursor insertion, clear and mode button passed", flush=True)
     send("move", x=100, y=96)
     send("press", x=100, y=96)
     send("move", x=135, y=107)
@@ -208,6 +235,10 @@ try:
     wait(lambda: state().get("focus") and not state()["expanded"])
     key(46)
     wait(lambda: state().get("query") == "c" and state()["rows"] > 0)
+    key(108)
+    wait(lambda: state().get("popup") is not None)
+    key(1)
+    wait(lambda: state().get("popup") is None and state().get("query") == "c")
     key(108)
     wait(lambda: state().get("popup") is not None)
     key(28)

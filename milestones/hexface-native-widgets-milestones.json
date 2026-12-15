@@ -372,21 +372,29 @@
     },
     "apps/xfce_session/launcher.rs": {
       "path": "apps/xfce_session/launcher.rs",
-      "sha256": "42b4491114fecdafa02346e0d9041c366b9b98dae74a183f38404e64fdd7135d",
+      "sha256": "4f0410494dc9393305800c470c61ff6fb3627a9c6e75b46ae2e99c23ac0b258e",
       "anchors": [
         {
-          "line": 124,
+          "line": 126,
           "text": "crate::SearchEntry::new"
         },
         {
-          "line": 143,
+          "line": 145,
           "text": "crate::ListBox::new"
+        },
+        {
+          "line": 163,
+          "text": "let list = ListBox::new();"
+        },
+        {
+          "line": 165,
+          "text": "let grid = IconView::new()?;"
         }
       ]
     },
     "apps/hexface/tests/fixtures/appfinder.py": {
       "path": "apps/hexface/tests/fixtures/appfinder.py",
-      "sha256": "23378600da1ce75d449ebe821fb3b51f1c4e3c5192812891278bea4ea2e30063",
+      "sha256": "f125f88c187a09278ae7e1c2332aa1cbf523d95fa4a022f519e1663f5121e6ca",
       "anchors": [
         {
           "line": 434,
@@ -399,6 +407,22 @@
         {
           "line": 497,
           "text": "if window_tests:"
+        },
+        {
+          "line": 237,
+          "text": "def catalog():"
+        },
+        {
+          "line": 434,
+          "text": "def search(window_tests=False):"
+        },
+        {
+          "line": 842,
+          "text": "def launch():"
+        },
+        {
+          "line": 505,
+          "text": "def move_cell(i):"
         }
       ]
     },
@@ -618,29 +642,57 @@
     },
     "hex-appfinder/window.rs": {
       "path": "hex-appfinder/window.rs",
-      "sha256": "a5426bf7790d8009288e7647e5a871ff3e27b255a874f2c9d0a571495aaf5a1b",
+      "sha256": "406291f321659468cca38e87e68e08c62f28fbc95c421dc648619cf8c2eb7df7",
       "anchors": [
         {
-          "line": 330,
-          "text": "fn place_button("
+          "line": 303,
+          "text": "fn configure_results("
         },
         {
-          "line": 342,
-          "text": "if index % l.cols == 0"
+          "line": 320,
+          "text": "self.grid.set_columns("
+        },
+        {
+          "line": 418,
+          "text": "let row = self.list.insert("
+        },
+        {
+          "line": 404,
+          "text": "self.store.insert_with_values"
         }
       ]
     },
     "hex-appfinder/wayland.rs": {
       "path": "hex-appfinder/wayland.rs",
-      "sha256": "b199ded8ae44725b52e005aac7a89a45d6fee5eb5d01a78207e7dcee08c03c31",
+      "sha256": "df91b3236c1d89c08f265011d0895fa143658408bfa969243c8c8ebb481c6974",
       "anchors": [
         {
-          "line": 172,
+          "line": 214,
           "text": "fn paint("
         },
         {
-          "line": 63,
-          "text": "fn item("
+          "line": 173,
+          "text": "fn paint_rows("
+        },
+        {
+          "line": 106,
+          "text": "let search = SearchEntry::new("
+        },
+        {
+          "line": 110,
+          "text": "let toggle = ToggleButton::new("
+        },
+        {
+          "line": 317,
+          "text": "fn field_click("
+        },
+        {
+          "line": 197,
+          "text": "list.select_row(Some(&row))?;"
+        },
+        {
+          "line": 397,
+          "text": ".create_popup("
         }
       ]
     },
@@ -1533,11 +1585,37 @@
     },
     "hex-appfinder/input.rs": {
       "path": "hex-appfinder/input.rs",
-      "sha256": "a98415d1e17f98d84bd13515ca32f171ad5de8632d3ef6eea15ae894e8153a6a",
+      "sha256": "228e7af6eedde2bb1d686701b392b0c7b86162c3e7995049d437b3526fd198a9",
       "anchors": [
         {
-          "line": 225,
+          "line": 232,
           "text": "cats[next].activate()"
+        },
+        {
+          "line": 352,
+          "text": "pub(super) fn bind_results("
+        }
+      ]
+    },
+    "apps/hexface/tests/fixtures/appfinder_wayland.py": {
+      "path": "apps/hexface/tests/fixtures/appfinder_wayland.py",
+      "sha256": "5660e8a91f18bb3c78422745852f24708e3fe178edc06a5365c0025dda8c4d58",
+      "anchors": [
+        {
+          "line": 203,
+          "text": "def click_header(x):"
+        },
+        {
+          "line": 196,
+          "text": "key(40)  # eacute"
+        },
+        {
+          "line": 239,
+          "text": "wait(lambda: state().get(\"popup\") is not None)"
+        },
+        {
+          "line": 245,
+          "text": "state()[\"popup\"] is None"
         }
       ]
     }
@@ -1790,15 +1868,15 @@
       "id": "GW06",
       "area": "M02 · App Finder",
       "behavior": "X11 result list",
-      "comment": "Replace the vertical stack of result buttons with ListBox rows. Preserve selection and preview by application ID.",
+      "comment": "ListBox rows keep selection and focus tied to the application ID as results change.",
       "contract_kind": "hextk-extension",
       "priority": "P0",
       "trigger": "Choose list mode and filter the applications",
-      "expected": "Replace the vertical stack of result buttons with ListBox rows. Preserve selection and preview by application ID.",
+      "expected": "ListBox rows keep selection and focus tied to the application ID as results change.",
       "edge_cases": "Keep keyboard selection, context actions and drag targets on the same result.",
-      "rust_plan": "Replace the vertical stack of result buttons with ListBox rows. Preserve selection and preview by application ID.",
+      "rust_plan": "ListBox rows keep selection and focus tied to the application ID as results change.",
       "acceptance": "Filter and reorder results. Activate with Enter, open the context menu and drag a launcher.",
-      "status": "gap",
+      "status": "existing",
       "source_refs": [
         {
           "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
@@ -1819,27 +1897,57 @@
       ],
       "rust_refs": [
         {
+          "file": "apps/xfce_session/launcher.rs",
+          "anchor": 2
+        },
+        {
           "file": "hex-appfinder/window.rs",
-          "anchor": 0
+          "anchor": 2
+        },
+        {
+          "file": "hex-appfinder/input.rs",
+          "anchor": 1
         }
       ],
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/fixtures/appfinder.py",
+          "anchor": 3
+        },
+        {
+          "file": "apps/hexface/tests/fixtures/appfinder.py",
+          "anchor": 4
+        },
+        {
+          "file": "apps/hexface/tests/fixtures/appfinder.py",
+          "anchor": 5
+        }
+      ],
       "depends_on": [],
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "python3 -B apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --catalog",
+          "python3 -B apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --search",
+          "python3 -B apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --windows",
+          "python3 -B apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --launch",
+          "python3 -B apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --integration"
+        ]
+      }
     },
     {
       "id": "GW07",
       "area": "M02 · App Finder",
       "behavior": "X11 result grid",
-      "comment": "Use IconView for the results grid. Keep icons, labels and keyboard focus aligned as the column count changes.",
+      "comment": "IconView reflows the grid on resize and keeps selection and drag targets on the same application.",
       "contract_kind": "hextk-extension",
       "priority": "P0",
       "trigger": "Choose grid mode and resize the application window",
-      "expected": "Use IconView for the results grid. Keep icons, labels and keyboard focus aligned as the column count changes.",
+      "expected": "IconView reflows the grid on resize and keeps selection and drag targets on the same application.",
       "edge_cases": "Preserve the selected application even when it changes row and column.",
-      "rust_plan": "Use IconView for the results grid. Keep icons, labels and keyboard focus aligned as the column count changes.",
+      "rust_plan": "IconView reflows the grid on resize and keeps selection and drag targets on the same application.",
       "acceptance": "Resize while filtering, switch views and drag the selected application.",
-      "status": "gap",
+      "status": "existing",
       "source_refs": [
         {
           "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
@@ -1860,27 +1968,50 @@
       ],
       "rust_refs": [
         {
+          "file": "apps/xfce_session/launcher.rs",
+          "anchor": 3
+        },
+        {
           "file": "hex-appfinder/window.rs",
           "anchor": 1
+        },
+        {
+          "file": "hex-appfinder/window.rs",
+          "anchor": 3
         }
       ],
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/fixtures/appfinder.py",
+          "anchor": 6
+        },
+        {
+          "file": "apps/hexface/tests/fixtures/appfinder.py",
+          "anchor": 4
+        }
+      ],
       "depends_on": [],
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "python3 -B apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --windows",
+          "python3 -B apps/hexface/tests/fixtures/appfinder.py target/debug/hex-appfinder target/debug/hextk-desktop-session --search"
+        ]
+      }
     },
     {
       "id": "GW08",
       "area": "M02 · App Finder",
       "behavior": "Wayland search and Run controls",
-      "comment": "Replace the painted query and caret with a native SearchEntry and mode control on the Wayland surface.",
+      "comment": "SearchEntry preserves the query and caret across scale changes. ToggleButton switches between Find and Run.",
       "contract_kind": "hextk-extension",
       "priority": "P0",
       "trigger": "Edit the Wayland search field and toggle Run",
-      "expected": "Replace the painted query and caret with a native SearchEntry and mode control on the Wayland surface.",
+      "expected": "SearchEntry preserves the query and caret across scale changes. ToggleButton switches between Find and Run.",
       "edge_cases": "Keep edits and the caret aligned at fractional scales.",
-      "rust_plan": "Replace the painted query and caret with a native SearchEntry and mode control on the Wayland surface.",
+      "rust_plan": "SearchEntry preserves the query and caret across scale changes. ToggleButton switches between Find and Run.",
       "acceptance": "Edit Unicode text, switch modes and clear the query at 125% and 200% scale.",
-      "status": "gap",
+      "status": "existing",
       "source_refs": [
         {
           "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
@@ -1898,26 +2029,49 @@
       "rust_refs": [
         {
           "file": "hex-appfinder/wayland.rs",
-          "anchor": 0
+          "anchor": 2
+        },
+        {
+          "file": "hex-appfinder/wayland.rs",
+          "anchor": 3
+        },
+        {
+          "file": "hex-appfinder/wayland.rs",
+          "anchor": 4
         }
       ],
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/fixtures/appfinder_wayland.py",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/tests/fixtures/appfinder_wayland.py",
+          "anchor": 1
+        }
+      ],
       "depends_on": [],
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "HEXTK_GPU=cpu python3 -B tools/run_wayland_fixture.py --sway \"$(realpath ../xd57-audit/compositor/root/usr/bin/sway)\" --library-dir \"$(realpath ../xd57-audit/compositor/root/usr/lib/x86_64-linux-gnu)\" -- /usr/bin/python3 -B apps/hexface/tests/fixtures/appfinder_wayland.py target/bundle/current/hex-appfinder",
+          "HEXTK_GPU=cpu python3 -B tools/run_wayland_fixture.py --sway \"$(realpath ../xd57-audit/compositor/root/usr/bin/sway)\" --library-dir \"$(realpath ../xd57-audit/compositor/root/usr/lib/x86_64-linux-gnu)\" -- /usr/bin/python3 -B apps/hexface/tests/fixtures/appfinder_wayland.py target/bundle/current/hex-appfinder --limited"
+        ]
+      }
     },
     {
       "id": "GW09",
       "area": "M02 · App Finder",
       "behavior": "Wayland results and suggestions",
-      "comment": "Use native result rows and a completion popup. Keep the compositor responsible for surface placement.",
+      "comment": "ListBox renders results and Run suggestions. The compositor places the completion popup.",
       "contract_kind": "hextk-extension",
       "priority": "P0",
       "trigger": "Filter applications or type a command",
-      "expected": "Use native result rows and a completion popup. Keep the compositor responsible for surface placement.",
+      "expected": "ListBox renders results and Run suggestions. The compositor places the completion popup.",
       "edge_cases": "Dismiss the popup before closing the parent. Avoid duplicate submissions.",
-      "rust_plan": "Use native result rows and a completion popup. Keep the compositor responsible for surface placement.",
+      "rust_plan": "ListBox renders results and Run suggestions. The compositor places the completion popup.",
       "acceptance": "Scroll, accept or cancel a suggestion, then launch a result once.",
-      "status": "gap",
+      "status": "existing",
       "source_refs": [
         {
           "file": "reference/upstream/xfce4-appfinder-4.20.0/src/appfinder-window.c",
@@ -1944,11 +2098,34 @@
         {
           "file": "hex-appfinder/wayland.rs",
           "anchor": 1
+        },
+        {
+          "file": "hex-appfinder/wayland.rs",
+          "anchor": 5
+        },
+        {
+          "file": "hex-appfinder/wayland.rs",
+          "anchor": 6
         }
       ],
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "apps/hexface/tests/fixtures/appfinder_wayland.py",
+          "anchor": 2
+        },
+        {
+          "file": "apps/hexface/tests/fixtures/appfinder_wayland.py",
+          "anchor": 3
+        }
+      ],
       "depends_on": [],
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "HEXTK_GPU=cpu python3 -B tools/run_wayland_fixture.py --sway \"$(realpath ../xd57-audit/compositor/root/usr/bin/sway)\" --library-dir \"$(realpath ../xd57-audit/compositor/root/usr/lib/x86_64-linux-gnu)\" -- /usr/bin/python3 -B apps/hexface/tests/fixtures/appfinder_wayland.py target/bundle/current/hex-appfinder",
+          "HEXTK_GPU=cpu python3 -B tools/run_wayland_fixture.py --sway \"$(realpath ../xd57-audit/compositor/root/usr/bin/sway)\" --library-dir \"$(realpath ../xd57-audit/compositor/root/usr/lib/x86_64-linux-gnu)\" -- /usr/bin/python3 -B apps/hexface/tests/fixtures/appfinder_wayland.py target/bundle/current/hex-appfinder --limited"
+        ]
+      }
     },
     {
       "id": "GW10",
@@ -2311,7 +2488,7 @@
   "guidance": {
     "Checks on 15 December 2026": [
       "Thunar passed native widget checks, X11 menus, dialogs and preferences, and Wayland navigation. One X11 menu run logged a worker backpressure warning and completed.",
-      "App Finder passed the X11 catalog, search and window suites. Its Wayland controls and X11 result views are still open."
+      "App Finder passed five X11 suites. Panel integration logged two drawing warnings during launch and reopen. Wayland passed at 100–200% scale, including Unicode editing and Run completion. Nested XWayland also passed."
     ],
     "Scope": [
       "These milestones track the remaining control replacements. The Thunar report covers the earlier file browser work.",

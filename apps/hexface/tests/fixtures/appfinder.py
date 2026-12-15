@@ -502,6 +502,13 @@ def search(window_tests=False):
             x, y, w, h = widget(name)["bounds"]
             run("xdotool", "mousemove", "--window", str(dialog()["id"]), str(x + w // 2), str(y + h // 2))
 
+        def move_cell(i):
+            grid = widget("finder-grid")
+            left, top = grid["bounds"][:2]
+            x, y, w, h = grid["cells"][i]
+            run("xdotool", "mousemove", "--window", str(dialog()["id"]),
+                str(left + x + w // 2), str(top + y + h // 2))
+
         def click(name, n=1):
             move(name)
             run("xdotool", "click", "--repeat", str(n), "1")
@@ -535,7 +542,7 @@ def search(window_tests=False):
             type_in("sing")
             expect("Alpha", selected="Alpha")
             keys("Up")
-            wait_for(lambda: find("run-command").get("text") == "singleton", child)
+            wait_for(lambda: find("run-command").get("text") == "singleton" and popup(), child)
             keys("Escape")
             wait_for(lambda: not popup(), child)
             keys("Down")
@@ -571,13 +578,30 @@ def search(window_tests=False):
             expect("Café Reader", selected="Café Reader")
             keys("ctrl+1")
             policy("generic-names", True)
-            wait_for(lambda: find("finder-result-0").get("text", "").startswith("Document View"), child)
+            wait_for(lambda: find("finder-grid").get("titles") == ["Document Viewer"], child)
+            assert widget("finder-grid")["selection"] == [0]
             assert widget("finder-preview")["text"] == "Café Reader"
             type_in("")
-            wait_for(lambda: find("finder-result-2").get("visible"), child)
-            wait_for(lambda: widget("finder-result-0")["bounds"][1] == widget("finder-result-1")["bounds"][1], child)
-            keys("ctrl+2")
+            wait_for(lambda: len(find("finder-grid").get("cells", [])) == 3, child)
+            cells = widget("finder-grid")["cells"]
+            assert cells[0][1] == cells[1][1] and cells[0][0] < cells[1][0], cells
+            move_cell(1)
+            run("xdotool", "click", "1")
+            wait_for(lambda: widget("finder-grid")["selection"] == [1]
+                     and widget("finder-preview")["text"] == "Café Reader", child)
+            keys("Right")
+            wait_for(lambda: widget("finder-grid")["selection"] == [2], child)
+            run("xdotool", "windowsize", "--sync", xid, "510", "460")
+            wait_for(lambda: widget("finder-grid")["cells"][-1][1] > cells[0][1], child)
+            assert widget("finder-grid")["selection"] == [2]
+            run("xdotool", "windowsize", "--sync", xid, "640", "460")
+            wait_for(lambda: widget("finder-grid")["cells"][-1][1] == cells[0][1], child)
+            keys("ctrl+l", "ctrl+2")
             policy("generic-names", False)
+            expect("Alpha", "Café Reader", "Delta", selected="Delta")
+            type_in("leaf")
+            expect("Café Reader", selected="Café Reader")
+            type_in("")
             expect("Alpha", "Café Reader", "Delta")
             print("AF21: grid, list, generic titles and stable selection", flush=True)
             assert "Mountain cabin" in widget("finder-result-2")["tooltip"]
@@ -621,8 +645,11 @@ Gtk.main()
 """
             with own(sys.executable, "-c", target, receipt, env=dict(os.environ, GIO_USE_VFS="local", NO_AT_BRIDGE="1")) as peer:
                 wait_for(lambda: "Finder drop receiver" in run("xwininfo", "-root", "-tree"), child, peer)
-                def drag(cancel):
-                    move("finder-result-0")
+                def drag(cancel, grid=False):
+                    if grid:
+                        move_cell(0)
+                    else:
+                        move("finder-result-0")
                     run("xdotool", "mousedown", "1", "sleep", "0.2", "mousemove_relative", "25", "0",
                         "sleep", "0.65", "mousemove", "937", "340", "sleep", "0.2", "mousemove", "941", "341", "sleep", "0.55")
                     if cancel:
@@ -635,6 +662,15 @@ Gtk.main()
                 wait_for(receipt.exists, child, peer)
                 assert receipt.read_bytes() == ((data / "singleton.desktop").as_uri() + "\r\n").encode()
                 assert not marker.exists()
+                receipt.unlink()
+                keys("ctrl+l", "ctrl+1")
+                wait_for(lambda: len(find("finder-grid").get("cells", [])) == 3, child)
+                drag(False, grid=True)
+                wait_for(receipt.exists, child, peer)
+                assert receipt.read_bytes() == ((data / "singleton.desktop").as_uri() + "\r\n").encode()
+                assert not marker.exists()
+                keys("ctrl+l", "ctrl+2")
+                wait_for(lambda: find("finder-result-0").get("visible"), child)
             x, y, width, _ = widget("finder-category-0")["bounds"]
             run("xdotool", "mousemove", "--window", xid, str(x + width), str(y + 10),
                 "mousedown", "1", "sleep", "0.15", "mousemove_relative", "48", "0",
@@ -1625,10 +1661,11 @@ def integration():
         keys("ctrl+l")
         run("xdotool", "type", "Am")
         wait_for(lambda: widget("finder-result-0"), daemon)
-        category_id = widget("finder-category-0")["event_window"]["id"]
+        category_id = widget("finder-category-0")["host_window"]
+        assert category_id
         run("xfconf-query", "-c", "xsettings", "-p", "/Net/IconThemeName", "-n", "-t", "string", "-s", "HexfaceFixture")
         wait_for(lambda: dialogs()[0].get("finder", {}).get("icon_theme") == "HexfaceFixture", daemon)
-        assert widget("finder-category-0")["event_window"]["id"] == category_id
+        assert widget("finder-category-0")["host_window"] == category_id
         assert widget("finder-result-0")["access"]["accessible_name"] == name
         assert dialogs()[0]["finder"]["working_space"] == "sRGB"
         assert widget("finder-result-0")["icon"] > 0

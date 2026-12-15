@@ -902,14 +902,14 @@
     },
     "apps/xfce_session/settings_access.rs": {
       "path": "apps/xfce_session/settings_access.rs",
-      "sha256": "fe79d85655d7d73bdae049d4ed5a521c341c4676282c3d54ce38469aa26eeec1",
+      "sha256": "c0ab3c937a2bf55714fb7326cb5bbe2d8ed62aef06efd70b192cefd8f08f9f7e",
       "anchors": [
         {
           "line": 195,
           "text": "pub fn prepare(window: &Window, root: &WidgetBox) -> Result<()> {"
         },
         {
-          "line": 335,
+          "line": 330,
           "text": "pub fn fit(window: &Window, display: &hex_toolkit::GdkNativeDisplay) -> Result<()> {"
         },
         {
@@ -2514,11 +2514,11 @@
     },
     "hex-appfinder/wayland.rs": {
       "path": "hex-appfinder/wayland.rs",
-      "sha256": "b199ded8ae44725b52e005aac7a89a45d6fee5eb5d01a78207e7dcee08c03c31",
+      "sha256": "df91b3236c1d89c08f265011d0895fa143658408bfa969243c8c8ebb481c6974",
       "anchors": [
         {
-          "line": 532,
-          "text": "self.activation.launch("
+          "line": 690,
+          "text": ".launch(&mut self.client,"
         }
       ]
     },

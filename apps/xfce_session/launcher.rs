@@ -50,7 +50,9 @@ fn selected(w: &WidgetState, on: bool) -> Result<()> {
     Ok(())
 }
 
-use hex_toolkit::{Entry, ScrolledWindow, widget_box::WidgetBoxChildId};
+use hex_toolkit::{
+    ColumnListStore, ColumnType, ColumnValue, Entry, IconView, ListBox, ScrolledWindow, TreePath,
+};
 use std::sync::{Arc, mpsc};
 use std::time::Instant;
 pub(super) use window::Geometry;
@@ -154,13 +156,35 @@ impl App {
         pane.set_min_content_width(70)?;
         pane.set_child(Some(OwnedWidget::new(groups.clone())))?;
         body.add_first(OwnedWidget::new(pane.clone()))?;
-        let list = WidgetBox::new(BoxOrientation::Vertical, SPACING);
+        let results = WidgetBox::new(BoxOrientation::Vertical, 0);
         let status = Label::new("Loading applications…");
         status.widget().set_name(Some("finder-status"))?;
-        add(&list, OwnedWidget::new(status.clone()), false)?;
-        let viewport = hex_toolkit::ScrolledWindow::new()?;
-        viewport.set_child(Some(OwnedWidget::new(list.clone())))?;
-        body.add_second(OwnedWidget::new(viewport.clone()))?;
+        add(&results, OwnedWidget::new(status.clone()), false)?;
+        let list = ListBox::new();
+        list.widget().set_name(Some("finder-list"))?;
+        let grid = IconView::new()?;
+        grid.widget().set_name(Some("finder-grid"))?;
+        let store = ColumnListStore::new(&[
+            ColumnType::String,
+            ColumnType::Boxed(std::any::TypeId::of::<Arc<crate::image::ImagePixels>>()),
+            ColumnType::String,
+        ])?;
+        grid.set_model(Some(store.model()))?;
+        grid.set_text_column(0)?;
+        grid.set_pixbuf_column(1)?;
+        grid.set_tooltip_column(2)?;
+        grid.set_selection_mode(crate::ListSelectionMode::Single)?;
+        grid.set_margin(2)?;
+        grid.set_column_spacing(4)?;
+        grid.set_row_spacing(4)?;
+        grid.set_item_padding(3)?;
+        let list_scroll = ScrolledWindow::new()?;
+        list_scroll.set_child(Some(OwnedWidget::new(list.clone())))?;
+        let grid_scroll = ScrolledWindow::new()?;
+        grid_scroll.set_child(Some(OwnedWidget::new(grid.clone())))?;
+        add(&results, OwnedWidget::new(list_scroll.clone()), true)?;
+        add(&results, OwnedWidget::new(grid_scroll.clone()), true)?;
+        body.add_second(OwnedWidget::new(results.clone()))?;
         body.set_position(geometry.pane)?;
         add(&root, OwnedWidget::new(body.clone()), true)?;
         let footer = WidgetBox::new(BoxOrientation::Horizontal, SPACING);
@@ -214,6 +238,7 @@ impl App {
             "Use arrows to move and Enter to launch",
         )?;
 
+        settings_access::name(&grid.widget(), "Application grid")?;
         let window =
             self.dialog_with_options(&window::title(expanded), &root, startup_id, Some(&geometry))?;
         let weak = window.downgrade();
@@ -229,13 +254,17 @@ impl App {
             query: query.clone(),
             body,
             toggle: toggle.clone(),
-            viewport,
+            results,
+            list_scroll,
+            grid_scroll,
+            grid,
+            store,
             compact,
             geometry: Cell::new(geometry),
             expanded: Cell::new(expanded),
             switch: Cell::new(false),
             layout: Default::default(),
-            lines: Default::default(),
+
             blur: Default::default(),
             theme_check: Cell::new(None),
             graphics: Cell::new(None),
@@ -262,7 +291,7 @@ impl App {
             snapshot: Default::default(),
             selected: Default::default(),
             categories: Default::default(),
-            rows: Default::default(),
+
             cursor: Cell::new(0),
             pending: Default::default(),
             opening: RefCell::new(opening),
@@ -279,6 +308,7 @@ impl App {
         });
         view.mode(self, expanded)?;
         view.bind_input(self)?;
+        view.bind_results(self)?;
         view.bind_clear(self)?;
         let weak = Rc::downgrade(&view);
         let owner = Rc::downgrade(self);
@@ -364,10 +394,6 @@ struct Category {
     icon: crate::Image,
 }
 
-struct Row {
-    slot: WidgetBoxChildId,
-    button: Button,
-}
 pub(super) struct View {
     window: Window,
     query: Entry,
@@ -376,7 +402,11 @@ pub(super) struct View {
     switch: Cell<bool>,
     toggle: Button,
     body: Paned,
-    viewport: ScrolledWindow,
+    results: WidgetBox,
+    list_scroll: ScrolledWindow,
+    grid_scroll: ScrolledWindow,
+    grid: IconView,
+    store: ColumnListStore,
     geometry: Cell<Geometry>,
     blur: Cell<Option<Instant>>,
     theme_check: Cell<Option<Instant>>,
@@ -388,11 +418,11 @@ pub(super) struct View {
     focused: Cell<bool>,
     restore_focus: RefCell<Option<String>>,
     layout: RefCell<Option<Layout>>,
-    lines: RefCell<Vec<(WidgetBoxChildId, WidgetBox)>>,
+
     menu: RefCell<Option<Menu>>,
     pane: ScrolledWindow,
     groups: crate::ListBox,
-    list: WidgetBox,
+    list: ListBox,
     status: Label,
     snapshot: RefCell<Option<Arc<Catalog>>>,
     selected: RefCell<String>,
@@ -406,16 +436,12 @@ pub(super) struct View {
     dirty: Cell<bool>,
     submit: Rc<Cell<bool>>,
     categories: RefCell<Vec<Category>>,
-    rows: RefCell<BTreeMap<String, Row>>,
+
     cursor: Cell<usize>,
     pending: RefCell<Option<Pending>>,
     opening: RefCell<Option<mpsc::Receiver<Arc<Catalog>>>>,
 }
 
-fn pack(parent: &WidgetBox, child: OwnedWidget) -> Result<WidgetBoxChildId> {
-    child.widget_state().show()?;
-    Ok(parent.pack_start(child, false, true, 0)?)
-}
 impl View {
     // Coalesce edits from typing, IM commits and category changes. The next
     // native pass updates selection, preview, launchability and order together.
@@ -427,25 +453,27 @@ impl View {
         let _ = self.launch.widget().set_sensitive(false);
     }
     fn select(&self, app: &App, model: &Catalog, id: Option<String>) -> Result<()> {
-        let old = self.choice.replace(id.clone());
-        let rows = self.rows.borrow();
-        if let Some(row) = old.as_ref().and_then(|id| rows.get(id)) {
-            selected(&row.button.widget(), false)?;
-            row.button
-                .widget()
-                .get_style_context()?
-                .remove_class("finder-selected");
+        self.choice.replace(id.clone());
+        let index = id
+            .as_ref()
+            .and_then(|key| self.matches.borrow().iter().position(|v| v == key))
+            .filter(|i| *i < self.cursor.get());
+        if model.prefs.grid {
+            if let Some(i) = index {
+                let path = TreePath::from_indices(&[i as i32])?;
+                if !self.grid.path_is_selected(&path)? {
+                    self.grid.select_path(&path)?;
+                }
+            } else {
+                self.grid.unselect_all()?;
+            }
+        } else {
+            let row = index.and_then(|i| self.list.row_at_index(i as i32));
+            self.list.select_row(row.as_ref())?;
         }
         let mut icon = None;
         let mut title = "";
         if let Some(key) = id.as_ref() {
-            if let Some(row) = rows.get(key) {
-                selected(&row.button.widget(), true)?;
-                row.button
-                    .widget()
-                    .get_style_context()?
-                    .add_class("finder-selected")?;
-            }
             if let Some(item) = model.items.get(key) {
                 title = &item.entry.name;
                 icon = item.entry.icon.as_deref();
@@ -612,20 +640,9 @@ impl View {
             .as_ref()
             .is_some_and(|old| old.prefs.rank != model.prefs.rank);
         let edited = self.dirty.replace(false);
-        if reflow || changed || (edited && layout.grid) {
-            if let Some((id, _)) = self
-                .rows
-                .borrow()
-                .iter()
-                .find(|(_, r)| r.button.widget().is_focus())
-            {
-                self.restore_focus.replace(Some(id.clone()));
-                self.query.widget().grab_focus()?;
-            }
-            self.clear_rows()?;
-        }
         if reflow || changed {
             self.layout.replace(Some(layout));
+
             self.categories(app, model)?;
             self.snapshot.replace(Some(model.clone()));
             self.status.widget().set_visible(model.error.is_some())?;
@@ -638,23 +655,19 @@ impl View {
         let initial_results = self.matches.borrow().is_empty();
         if changed || edited || reflow {
             let visible = model.results(&self.selected.borrow(), &query);
-            let ids: std::collections::BTreeSet<_> = visible.iter().collect();
-            let mut rows = self.rows.borrow_mut();
-            let removed: Vec<_> = rows
-                .keys()
-                .filter(|id| !ids.contains(id))
-                .cloned()
-                .collect();
-            for id in removed {
-                if let Some(row) = rows.remove(&id) {
-                    if row.button.widget().is_focus() {
-                        let _ = self.query.widget().grab_focus();
-                    }
-                    self.list.remove(row.slot)?;
+            // An edit can keep the same ordered IDs. Retain the native rows
+            // in that case, including their focus and any in-flight layout.
+            if changed || reflow || *self.matches.borrow() != visible {
+                if self.grid.widget().is_focus()
+                    || self.list.rows().iter().any(|r| r.widget().is_focus())
+                {
+                    self.restore_focus.replace(self.choice.borrow().clone());
+                    self.query.widget().grab_focus()?;
                 }
+                self.clear_rows()?;
+                self.configure_results(layout, model)?;
+                self.matches.replace(visible);
             }
-            self.matches.replace(visible);
-            self.cursor.set(0);
             if model.error.is_none() {
                 self.status.set_text("No matching applications")?;
                 self.status
@@ -672,24 +685,10 @@ impl View {
         let start = self.cursor.get();
         let end = (start + 32).min(matches.len());
         for (index, id) in matches.iter().enumerate().take(end).skip(start) {
-            let key = id.clone();
-            let mut rows = self.rows.borrow_mut();
-            if let Some(row) = rows.get(&key) {
-                row.button
-                    .widget()
-                    .set_name(Some(&format!("finder-result-{index}")))?;
-                row.button.widget().set_visible(true)?;
-                if !layout.grid {
-                    self.list.reorder_child(row.slot, index as i32 + 1)?;
-                }
-            } else {
-                let button = self.result_button(app, model, &key, index, layout)?;
-                let slot = self.place_button(&button, index, layout)?;
-                if self.restore_focus.borrow().as_ref() == Some(&key) {
-                    self.restore_focus.take();
-                    button.widget().grab_focus()?;
-                }
-                rows.insert(key, Row { slot, button });
+            self.append_result(app, model, id, index, layout)?;
+            if self.restore_focus.borrow().as_ref() == Some(id) {
+                self.restore_focus.take();
+                self.focus_result(index)?;
             }
             self.cursor.set(index + 1);
         }

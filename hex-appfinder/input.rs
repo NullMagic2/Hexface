@@ -210,6 +210,13 @@ impl View {
         };
         let cols = self.layout.borrow().map_or(1, |l| l.cols);
         let ids = self.matches.borrow();
+        let grid_choice = self
+            .grid
+            .widget()
+            .is_focus()
+            .then(|| self.choice.borrow().clone())
+            .flatten();
+        let row = row.or(grid_choice.as_deref());
         let current = row.and_then(|r| ids.iter().position(|s| s == r));
         let cat = self.categories.borrow();
         let cats: Vec<_> = cat.iter().map(|c| &c.row).collect();
@@ -280,14 +287,21 @@ impl View {
             return Ok(false);
         };
         if let Some(id) = ids.get(index.min(ids.len().saturating_sub(1))) {
-            if let Some(button) = self.rows.borrow().get(id).map(|r| r.button.clone()) {
+            let index = index.min(ids.len().saturating_sub(1));
+            if index < self.cursor.get() {
                 self.select(app, model, Some(id.clone()))?;
-                button.widget().grab_focus()?;
+                self.focus_result(index)?;
             }
         }
         Ok(true)
     }
-    fn context(self: &Rc<Self>, app: &Rc<App>, widget: &WidgetState, key: &str) -> Result<()> {
+    fn context(
+        self: &Rc<Self>,
+        app: &Rc<App>,
+        widget: &WidgetState,
+        key: &str,
+        trigger: &crate::gdk_event::GdkEvent,
+    ) -> Result<()> {
         let menu = Menu::new(&app.menus)?;
         let Some(snapshot) = self.snapshot.borrow().clone() else {
             return Ok(());
@@ -319,97 +333,139 @@ impl View {
         }
         menu.attach_to_widget(widget, None)?;
         menu.widget().show_all()?;
-        menu.popup_at_widget(
-            widget,
-            crate::gdk_window::GdkGravity::SouthWest,
-            crate::gdk_window::GdkGravity::NorthWest,
-        )?;
+        menu.popup_at_pointer(Some(trigger))?;
         self.menu.replace(Some(menu));
         Ok(())
     }
-    pub(super) fn bind_row(
-        self: &Rc<Self>,
-        app: &Rc<App>,
-        button: &Button,
-        key: &str,
-        path: Option<&PathBuf>,
-        icon: &str,
-    ) -> Result<()> {
-        let widget = button.widget();
-        self.bind_keys(app, &widget, Some(key.to_owned()))?;
-        let weak = Rc::downgrade(self);
-        let parent = Rc::downgrade(app);
-        let target = key.to_owned();
-        let origin = Rc::new(Cell::new(None));
-        let pressed = origin.clone();
-        let drag = Rc::new(Cell::new(false));
-        let moved = drag.clone();
-        let last = Rc::new(Cell::new(None::<Instant>));
-        let previous = last.clone();
-        widget.connect_specific_event(Event::ButtonPress, move |e| {
-            let (Some(v), Some(app)) = (weak.upgrade(), parent.upgrade()) else {
-                return false;
-            };
-            pressed.set(
-                e.event
-                    .get_coords()
-                    .filter(|_| e.event.get_button() == Some(1)),
-            );
-            moved.set(false);
-            if let Some(model) = v.snapshot.borrow().as_ref() {
-                app.report(v.select(&app, model, Some(target.clone())));
-            }
-            if e.event.get_button() == Some(3) {
-                previous.set(None);
-                app.report(v.context(&app, &e.widget, &target));
-                return true;
-            }
-            false
-        })?;
-        let weak = Rc::downgrade(self);
-        let parent = Rc::downgrade(app);
-        let target = key.to_owned();
-        widget.connect_specific_event(Event::Motion, move |_| {
-            if let (Some(v), Some(app)) = (weak.upgrade(), parent.upgrade()) {
-                if let Some(model) = v
-                    .snapshot
-                    .borrow()
-                    .as_ref()
-                    .filter(|m| m.prefs.single && v.choice.borrow().as_ref() != Some(&target))
-                {
-                    app.report(v.select(&app, model, Some(target.clone())));
+    fn result_at(&self, grid: bool, point: crate::gdk_event::GdkEventPoint) -> Option<String> {
+        let index = if grid {
+            let (path, _) = self
+                .grid
+                .get_dest_item_at_pos(point.x as i64, point.y as i64)
+                .ok()??;
+            *path.indices().first()?
+        } else {
+            self.list.row_at_y(point.y as i32)?.index()
+        };
+        self.matches.borrow().get(index as usize).cloned()
+    }
+    pub(super) fn bind_results(self: &Rc<Self>, app: &Rc<App>) -> Result<()> {
+        self.bind_keys(app, &self.grid.widget(), None)?;
+        for (grid, widget) in [(false, self.list.widget()), (true, self.grid.widget())] {
+            // Keep a snapshot of the pressed item's URI throughout XDND. A
+            // catalog reload, hover or reflow must not change the drop target.
+            let uri = Rc::new(RefCell::new(None::<String>));
+            let moved = Rc::new(Cell::new(false));
+            let weak = Rc::downgrade(self);
+            let parent = Rc::downgrade(app);
+            let dragging = moved.clone();
+            let activate = move |index: usize| {
+                let (Some(v), Some(app)) = (weak.upgrade(), parent.upgrade()) else {
+                    return;
+                };
+                if dragging.get() || v.drag.borrow().is_some() || v.dirty.get() {
+                    return;
                 }
-            }
-            false
-        })?;
-        let moved = drag.clone();
-        let previous = last.clone();
-        let context = app.runtime.context();
-        let can_export = path.is_some();
-        widget.connect_specific_event(Event::Motion, move |e| {
-            let (Some(start), Some(point)) = (origin.get(), e.event.get_coords()) else {
-                return false;
+                let id = v.matches.borrow().get(index).cloned();
+                if let Some(id) = id {
+                    app.report(v.activate(&app, &id));
+                }
             };
-            if e.event.get_state().unwrap_or(0) & crate::gdk_event::GDK_BUTTON1_MASK == 0 {
+            if grid {
+                self.grid.connect_item_activated(move |ev| {
+                    if let Some(&i) = ev.path.indices().first() {
+                        activate(i as usize);
+                    }
+                });
+            } else {
+                self.list
+                    .connect_row_activated(move |row| activate(row.index() as usize));
+            }
+            let weak = Rc::downgrade(self);
+            let parent = Rc::downgrade(app);
+            let origin = Rc::new(Cell::new(None));
+            let pressed = origin.clone();
+            let dragging = moved.clone();
+            let source = uri.clone();
+            widget.connect_specific_event(Event::ButtonPress, move |e| {
+                let (Some(v), Some(app)) = (weak.upgrade(), parent.upgrade()) else {
+                    return false;
+                };
+                let Some(point) = e.event.get_coords() else {
+                    return false;
+                };
+                pressed.set(None);
+                dragging.set(false);
+                source.take();
+                let Some(target) = v.result_at(grid, point) else {
+                    return false;
+                };
+                let snapshot = v.snapshot.borrow().clone();
+                if let Some(model) = snapshot {
+                    app.report(v.select(&app, &model, Some(target.clone())));
+                    if let Some(index) = v.matches.borrow().iter().position(|key| *key == target) {
+                        app.report(v.focus_result(index));
+                    }
+                    if e.event.get_button() == Some(1)
+                        && let Some(item) = model.items.get(&target)
+                    {
+                        if let Ok(path) = crate::hex_desktop::policy::file_uri(&item.entry.path) {
+                            source.replace(Some(path));
+                            pressed.set(Some(point));
+                            let name = item
+                                .entry
+                                .icon
+                                .as_deref()
+                                .unwrap_or("application-x-executable");
+                            let _ = e
+                                .widget
+                                .drag_source_set_icon_name(name, Some(icons::provider(&app)));
+                        }
+                    }
+                }
+                if e.event.get_button() == Some(3) {
+                    app.report(v.context(&app, &e.widget, &target, &e.event));
+                    return true;
+                }
+                false
+            })?;
+            let weak = Rc::downgrade(self);
+            let parent = Rc::downgrade(app);
+            let context = app.runtime.context();
+            let dragging = moved.clone();
+            widget.connect_specific_event(Event::Motion, move |e| {
+                let Some(point) = e.event.get_coords() else {
+                    return false;
+                };
+                if e.event.get_state().unwrap_or_default() & crate::gdk_event::GDK_BUTTON1_MASK == 0
+                {
+                    origin.set(None);
+                    if let (Some(v), Some(app)) = (weak.upgrade(), parent.upgrade())
+                        && let Some(model) = v.snapshot.borrow().as_ref().filter(|m| m.prefs.single)
+                        && let Some(key) = v.result_at(grid, point)
+                        && v.choice.borrow().as_ref() != Some(&key)
+                    {
+                        app.report(v.select(&app, model, Some(key)));
+                    }
+                    return false;
+                }
+                let Some(start) = origin.get() else {
+                    return false;
+                };
+                if !e
+                    .widget
+                    .drag_check_threshold(
+                        start.x as i32,
+                        start.y as i32,
+                        point.x as i32,
+                        point.y as i32,
+                    )
+                    .unwrap_or(false)
+                {
+                    return false;
+                }
                 origin.set(None);
-                return false;
-            }
-            if !e
-                .widget
-                .drag_check_threshold(
-                    start.x as i32,
-                    start.y as i32,
-                    point.x as i32,
-                    point.y as i32,
-                )
-                .unwrap_or(false)
-            {
-                return false;
-            }
-            origin.set(None);
-            previous.set(None);
-            moved.set(true);
-            if can_export {
+                dragging.set(true);
                 if let Ok(req) = e.widget.drag_request(&e.event, 1, start) {
                     context.spawn_local(async move {
                         if let Err(e) = req.begin_with_callbacks(None).await {
@@ -417,27 +473,20 @@ impl View {
                         }
                     });
                 }
-            }
-            true
-        })?;
-        if let Some(path) = path {
-            let uri = crate::hex_desktop::policy::file_uri(path)?;
+                true
+            })?;
             let target = SelectionTargetEntry::new("text/uri-list", Default::default(), 0)?;
             widget.drag_source_set(
                 1 << 8,
                 &[target],
                 GdkDragActions::new(vec![GdkDragAction::Copy]),
             )?;
-            widget.drag_source_set_icon_name(icon, Some(icons::provider(app)))?;
-            let moved = drag.clone();
-            let previous = last.clone();
             let weak = Rc::downgrade(self);
             widget.connect_drag_begin(move |e| {
                 if let Some(view) = weak.upgrade() {
                     view.drag.replace(Some(e.context.clone()));
                 }
                 moved.set(true);
-                previous.set(None);
             })?;
             let weak = Rc::downgrade(self);
             widget.connect_drag_end(move |_| {
@@ -452,8 +501,12 @@ impl View {
                 false
             })?;
             widget.connect_drag_data_get(move |e| {
-                let Ok(mut data) = e.data() else { return };
-                if data.target().name() == "text/uri-list" {
+                let Ok(mut data) = e.data() else {
+                    return;
+                };
+                if data.target().name() == "text/uri-list"
+                    && let Some(uri) = uri.borrow().as_ref()
+                {
                     data.set(
                         data.target().clone(),
                         SelectionFormat::Bits8,
@@ -463,29 +516,6 @@ impl View {
                 }
             })?;
         }
-        let weak = Rc::downgrade(self);
-        let parent = Rc::downgrade(app);
-        let target = key.to_owned();
-        button.connect_clicked(move |_| {
-            let (Some(view), Some(app)) = (weak.upgrade(), parent.upgrade()) else {
-                return;
-            };
-            if drag.get() {
-                return;
-            }
-            let single = view
-                .snapshot
-                .borrow()
-                .as_ref()
-                .is_some_and(|m| m.prefs.single);
-            let double = last
-                .replace(Some(Instant::now()))
-                .is_some_and(|t| t.elapsed() < Duration::from_millis(400));
-            if single || double {
-                last.set(None);
-                app.report(view.activate(&app, &target));
-            }
-        })?;
         Ok(())
     }
 }

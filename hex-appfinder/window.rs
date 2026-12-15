@@ -1,7 +1,7 @@
 //! Finder window geometry, shared mode, list and grid presentation.
 use super::*;
 use crate::entry::EntryIconPosition;
-use crate::widget::ButtonImagePosition;
+use crate::image::{ImageIcon, ImageIconProvider, ImageIconRequest};
 use crate::window::WindowPosition;
 pub(super) const SIZES: [i32; 7] = [16, 24, 32, 48, 64, 96, 128];
 
@@ -101,7 +101,7 @@ impl Layout {
     pub(super) fn current(view: &View, app: &App, model: &Catalog) -> Self {
         let p = &model.prefs;
         let size = SIZES[p.item_size];
-        let width = view.viewport.widget().allocation().width.max(1);
+        let width = view.results.widget().allocation().width.max(1);
         let cell = if p.beside {
             size + 152
         } else {
@@ -129,26 +129,6 @@ impl Layout {
     }
 }
 
-fn icon(app: &App, button: &Button, name: &str, size: i32, above: bool) -> Result<()> {
-    let provider = icons::provider(app);
-    let image = crate::image::Image::new_from_icon_name(
-        Some(name),
-        crate::icon_set::IconSize::MENU,
-        provider,
-    )?;
-    image.set_pixel_size(size)?;
-    button.set_image(Some(&image))?;
-    button.set_always_show_image(true)?;
-    button.set_image_position(if above {
-        ButtonImagePosition::Top
-    } else {
-        ButtonImagePosition::Left
-    })?;
-    if !above {
-        button.set_alignment(0., 0.5)?;
-    }
-    Ok(())
-}
 fn short(s: &str, n: usize) -> String {
     let mut iter = s.chars().map(|c| if c.is_control() { ' ' } else { c });
     let mut text: String = iter.by_ref().take(n).collect();
@@ -313,49 +293,46 @@ impl View {
         Ok(())
     }
     pub(super) fn clear_rows(&self) -> Result<()> {
-        let mut lines = self.lines.borrow_mut();
-        if lines.is_empty() {
-            for row in self.rows.borrow().values() {
-                self.list.remove(row.slot)?;
-            }
-        } else {
-            for (slot, _) in lines.drain(..) {
-                self.list.remove(slot)?;
-            }
+        for row in self.list.rows() {
+            self.list.remove(&row)?;
         }
-        self.rows.borrow_mut().clear();
+        self.store.clear()?;
         self.cursor.set(0);
         Ok(())
     }
-    pub(super) fn place_button(
-        &self,
-        button: &Button,
-        index: usize,
-        l: Layout,
-    ) -> Result<WidgetBoxChildId> {
-        if !l.grid {
-            let slot = pack(&self.list, OwnedWidget::new(button.clone()))?;
-            self.list.reorder_child(slot, index as i32 + 1)?;
-            return Ok(slot);
+    pub(super) fn configure_results(&self, l: Layout, m: &Catalog) -> Result<()> {
+        self.list_scroll.widget().set_visible(!l.grid)?;
+        self.grid_scroll.widget().set_visible(l.grid)?;
+        self.list.set_activate_on_single_click(m.prefs.single);
+        self.grid.set_activate_on_single_click(m.prefs.single);
+        if l.grid {
+            self.grid.set_item_orientation(if l.beside {
+                BoxOrientation::Horizontal
+            } else {
+                BoxOrientation::Vertical
+            })?;
+            let width = if l.beside {
+                l.size + 152
+            } else {
+                (l.size + 24).max(134)
+            };
+            self.grid.set_item_width((width - 12) / 2)?;
+            self.grid.set_columns(l.cols as i32)?;
         }
-        let mut lines = self.lines.borrow_mut();
-        if index % l.cols == 0 {
-            let line = WidgetBox::new(BoxOrientation::Horizontal, SPACING);
-            line.set_homogeneous(true)?;
-            let slot = pack(&self.list, OwnedWidget::new(line.clone()))?;
-            lines.push((slot, line));
+        Ok(())
+    }
+
+    pub(super) fn focus_result(&self, index: usize) -> Result<()> {
+        if self.grid_scroll.widget().is_visible() {
+            let path = TreePath::from_indices(&[index as i32])?;
+            self.grid.set_cursor(&path, None, false)?;
+            self.grid.widget().grab_focus()?;
+            self.grid.scroll_to_path(&path, false, 0., 0.)?;
+        } else if let Some(row) = self.list.row_at_index(index as i32) {
+            self.window
+                .set_focus(Some(&OwnedWidget::new(row.clone())))?;
         }
-        button.widget().show()?;
-        let line = &lines.last().ok_or("No grid row")?.1;
-        let slot = line.pack_start(OwnedWidget::new(button.clone()), true, true, 0)?;
-        if index + 1 == self.matches.borrow().len() {
-            for _ in (index % l.cols + 1)..l.cols {
-                let spacer = Label::new("");
-                spacer.widget().show()?;
-                line.pack_start(OwnedWidget::new(spacer), true, true, 0)?;
-            }
-        }
-        Ok(slot)
+        Ok(())
     }
     pub(super) fn category_icon(&self, app: &App, i: usize, m: &Catalog) -> Result<crate::Image> {
         let name = match i {
@@ -372,14 +349,14 @@ impl View {
         image.set_pixel_size(SIZES[m.prefs.category_size])?;
         Ok(image)
     }
-    pub(super) fn result_button(
+    pub(super) fn append_result(
         self: &Rc<Self>,
         app: &Rc<App>,
         model: &Catalog,
         key: &str,
         index: usize,
         l: Layout,
-    ) -> Result<Button> {
+    ) -> Result<()> {
         let item = model.items.get(key);
         let (label, comment, tip, name) = if let Some(i) = item {
             let e = &i.entry;
@@ -403,17 +380,50 @@ impl View {
             caption.push('\n');
             caption.push_str(&short(comment, 58));
         }
-        let b = Button::new(caption);
-        b.widget().get_style_context()?.add_class("finder-item")?;
-        b.widget()
-            .set_name(Some(&format!("finder-result-{index}")))?;
-        describe(&b.widget(), LIST_ITEM, label, &tip)?;
-        b.widget().set_tooltip_text(Some(&tip))?;
         let name = name
             .filter(|s| !s.is_empty())
             .unwrap_or("application-x-executable");
-        icon(app, &b, name, l.size, l.grid && !l.beside)?;
-        self.bind_row(app, &b, key, item.map(|i| &i.entry.path), name)?;
-        Ok(b)
+        let provider = icons::provider(app);
+        if l.grid {
+            let pixels = provider.load(&ImageIconRequest {
+                icon: ImageIcon::Name(name.into()),
+                semantic_size: crate::icon_set::IconSize::MENU,
+                width: l.size as u32,
+                height: l.size as u32,
+                use_fallback: true,
+                force_size: true,
+                symbolic: None,
+            })?;
+            let mut values = vec![
+                (0, ColumnValue::String(Some(caption))),
+                (2, ColumnValue::String(Some(tip))),
+            ];
+            if let Some(pixels) = pixels {
+                values.push((1, ColumnValue::boxed(pixels)));
+            }
+            self.store.insert_with_values(-1, &values)?;
+        } else {
+            let line = WidgetBox::new(BoxOrientation::Horizontal, SPACING);
+            let image = crate::Image::new_from_icon_name(
+                Some(name),
+                crate::icon_set::IconSize::MENU,
+                provider,
+            )?;
+            image.set_pixel_size(l.size)?;
+            let text = Label::new(&caption);
+            text.set_xalign(0.)?;
+            text.set_ellipsize(crate::text_layout::TextEllipsizeMode::End)?;
+            add(&line, OwnedWidget::new(image), false)?;
+            add(&line, OwnedWidget::new(text), true)?;
+            let row = self.list.insert(OwnedWidget::new(line), -1)?;
+            let widget = row.widget();
+            widget.set_name(Some(&format!("finder-result-{index}")))?;
+            widget.get_style_context()?.add_class("finder-item")?;
+            describe(&widget, LIST_ITEM, label, &tip)?;
+            widget.set_tooltip_text(Some(&tip))?;
+            self.bind_keys(app, &widget, Some(key.to_owned()))?;
+            widget.show_all()?;
+        }
+        Ok(())
     }
 }

@@ -9,6 +9,8 @@ Find an installed application by name or run a command with quoted arguments. St
 
 The managed aliases `xfce4-appfinder` and `xfrun4` start the full finder and compact Run window respectively. The session host accepts `--applications` and `--collapsed`. All entry points use the same Rust service.
 
+Both interfaces use HexTk’s SearchEntry for text and cursor movement. On X11, a ListBox and an IconView share the selected application across list and grid views. On Wayland, a ToggleButton switches between Find and Run. Both results and Run suggestions use ListBox rows, with the compositor positioning the popup.
+
 ## Choosing a display
 
 On X11, both panel entries and the finder shortcuts use the same service. The managed installation adds an Application Finder desktop entry and a hidden Run entry. The commands share the session executable. Upgrading preserves user settings and refuses foreign replacements.

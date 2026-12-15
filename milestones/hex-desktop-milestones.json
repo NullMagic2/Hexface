@@ -37,11 +37,11 @@
   "evidence": {
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
-      "sha256": "e077f812d6587b94dcb1fd3e85f41e55a6b474da07d21e75646d29d5e5ec8dfa",
+      "sha256": "99a3cfd29bbca61316be26d771deaf7048165dcf499475723edb0d4a7e00bf36",
       "anchors": [
         {
           "text": "fn surface(",
-          "line": 1762
+          "line": 1816
         },
         {
           "text": "fn refresh_files(",
@@ -1322,7 +1322,7 @@
     },
     "apps/xfce_session/settings_access.rs": {
       "path": "apps/xfce_session/settings_access.rs",
-      "sha256": "fe79d85655d7d73bdae049d4ed5a521c341c4676282c3d54ce38469aa26eeec1",
+      "sha256": "c0ab3c937a2bf55714fb7326cb5bbe2d8ed62aef06efd70b192cefd8f08f9f7e",
       "anchors": [
         {
           "text": "pub fn prepare_controls(",

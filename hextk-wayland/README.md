@@ -10,14 +10,15 @@ in the base toolkit and work without this add-on.
 
 ## Install on Ubuntu
 
-Install the [base SDK](https://github.com/NullMagic2/HexTk/releases/tag/v0.6.0-2)
+Install the [base SDK](https://github.com/NullMagic2/HexTk/releases/tag/v0.6.0-5)
 and the matching add-on together. Download the
 [Wayland package and checksum](https://github.com/NullMagic2/Hexface/releases/tag/hextk-wayland-v0.6.0)
 for amd64 and run these commands in the download directory.
 
 ```sh
+sha256sum -c libhextk-dev_0.6.0-5_amd64.deb.sha256
 sha256sum -c libhextk-wayland-dev_0.6.0-2_amd64.deb.sha256
-sudo apt install ./libhextk-dev_0.6.0-2_all.deb ./libhextk-wayland-dev_0.6.0-2_amd64.deb
+sudo apt install ./libhextk-dev_0.6.0-5_amd64.deb ./libhextk-wayland-dev_0.6.0-2_amd64.deb
 ```
 
 Rebuild applications using the add-on after upgrading the SDK. For Hexface,

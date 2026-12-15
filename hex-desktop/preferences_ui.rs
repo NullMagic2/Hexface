@@ -59,12 +59,14 @@ struct View {
     number: SpinButton,
     choice: ComboBoxText,
     text: Entry,
+    color: crate::ColorButton,
     detail: Label,
     notice: Label,
     capabilities: Label,
     apply: Button,
     reset: Button,
     folder: Entry,
+    folder_picker: crate::FileChooserButton,
     scan: Button,
     images: ComboBoxText,
     apply_image: Button,
@@ -261,6 +263,15 @@ impl State {
             "text",
             &mut widgets,
         )?;
+        let color =
+            crate::settings_choosers::color(&text, "desktop-rgba", "Choose backdrop color", true)?;
+        named(
+            color.widget(),
+            "desktop-rgba",
+            "Choose backdrop color",
+            &mut widgets,
+        )?;
+        pack(&root, OwnedWidget::new(color.clone()))?;
         let apply = button(
             &root,
             "Apply setting",
@@ -294,6 +305,26 @@ impl State {
             &mut widgets,
         )?;
         let folder = entry(&root, "Wallpaper folder", "folder", &mut widgets)?;
+        let folder_picker = crate::settings_choosers::path_button(
+            &runtime,
+            &folder,
+            "wallpaper-picker",
+            "Choose wallpaper folder",
+            crate::file_chooser::FileChooserAction::SelectFolder,
+        )?;
+        named(
+            folder_picker.widget(),
+            "wallpaper-picker",
+            "Choose wallpaper folder",
+            &mut widgets,
+        )?;
+        let queue = q.clone();
+        folder_picker.connect_file_set(move |event| {
+            if event.file.is_some() {
+                push(&queue, Event::Scan);
+            }
+        });
+        pack(&root, OwnedWidget::new(folder_picker.clone()))?;
         let scan = button(
             &root,
             "Browse folder previews",
@@ -406,12 +437,14 @@ impl State {
                 number,
                 choice,
                 text,
+                color,
                 detail,
                 notice,
                 capabilities,
                 apply,
                 reset,
                 folder,
+                folder_picker,
                 scan,
                 images,
                 apply_image,
@@ -494,6 +527,11 @@ impl State {
         let _ = self.view.notice.set_text(&message);
     }
     fn cancel(&mut self) {
+        // A pending folder choice belongs to the previous output and workspace.
+        let folder = self.view.folder_picker.dialog();
+        if folder.window().widget().is_visible() {
+            let _ = folder.dialog().response(crate::ResponseId::CANCEL);
+        }
         self.ticket = None;
         self.cancel_preview();
     }
@@ -643,6 +681,13 @@ impl State {
         })
     }
     fn load_field(&mut self) -> Result<()> {
+        // Both backdrop colors share this editor. Discard pending changes
+        // before rebinding it to another property or an external revision.
+        if let Some(editor) = self.view.color.editor_window()
+            && editor.window().widget().is_visible()
+        {
+            editor.dialog().response(crate::ResponseId::CANCEL)?;
+        }
         self.syncing.set(true);
         self.view.choice.remove_all();
         if let Some(c) = self.control() {
@@ -709,6 +754,7 @@ impl State {
             self.view.output.widget().clone(),
             self.view.workspace.widget().clone(),
             self.view.folder.widget().clone(),
+            self.view.folder_picker.widget(),
             self.view.scan.widget().clone(),
             self.view.images.widget().clone(),
             self.view.apply_image.widget().clone(),
@@ -756,6 +802,11 @@ impl State {
             !shortcuts
                 && control.is_some_and(|c| matches!(c.spec.default, V::String(_) | V::Array(_))),
         )?;
+        self.view.color.widget().set_visible(
+            !shortcuts
+                && control
+                    .is_some_and(|c| c.path.ends_with("/rgba1") || c.path.ends_with("/rgba2")),
+        )?;
         let enabled = (self.section != Section::Background
             || self
                 .context
@@ -772,6 +823,7 @@ impl State {
             self.view.number.widget().clone(),
             self.view.choice.widget().clone(),
             self.view.text.widget().clone(),
+            self.view.color.widget(),
         ] {
             w.set_sensitive(enabled)?;
         }
@@ -780,6 +832,7 @@ impl State {
             .as_ref()
             .is_some_and(|c| c.valid(&self.monitors, &self.spaces));
         self.view.scan.widget().set_sensitive(binding)?;
+        self.view.folder_picker.widget().set_sensitive(binding)?;
         self.view
             .all
             .widget()
@@ -1027,11 +1080,11 @@ impl State {
                 self.publish(edits)?;
             }
             Event::Scan => {
-                self.cancel_preview();
-                let folder = PathBuf::from(self.view.folder.get_text()?);
-                if !folder.is_absolute() {
-                    return Err("Choose an absolute wallpaper folder".into());
+                if self.section != Section::Background || !self.view.scan.widget().is_sensitive() {
+                    return Ok(());
                 }
+                let folder = crate::settings_choosers::directory(&self.view.folder)?;
+                self.cancel_preview();
                 let key = format!(
                     "{}:{}",
                     self.context
@@ -1289,6 +1342,10 @@ impl State {
                     if let Some(path) = current.filter(|s| !s.is_empty()).map(PathBuf::from) {
                         if let Some(parent) = path.parent() {
                             self.view.folder.set_text(&parent.to_string_lossy())?;
+                            crate::settings_choosers::seed(
+                                &self.view.folder_picker,
+                                &parent.to_string_lossy(),
+                            );
                         }
                         self.preview(path)?;
                     }

@@ -280,7 +280,15 @@ pub fn install(
                 ) && dialog
                     .upgrade()
                     .and_then(|w| w.get_focus())
-                    .is_some_and(|w| w.downcast_ref::<Button>().is_some()))
+                    .is_some_and(|w| {
+                        // HexTk focuses the button inside a ComboBoxText.
+                        // Let the combo receive its native row navigation.
+                        w.downcast_ref::<Button>().is_some()
+                            && !(matches!(&*key, "Home" | "End" | "Up" | "Down")
+                                && w.widget_state()
+                                    .get_ancestor::<ComboBoxText>()
+                                    .is_ok_and(|combo| combo.is_some()))
+                    }))
             {
                 return false;
             }

@@ -1644,55 +1644,63 @@
     },
     "apps/xfce_session/plugins.rs": {
       "path": "apps/xfce_session/plugins.rs",
-      "sha256": "2f6abb17080d833e443083f8429976fcf99f7d15663ff4141fcce3cb91c7d16e",
+      "sha256": "60a2b71f8d0818f52949925767dfcbef787d3d4181e4be046e7647d4a4ba5586",
       "anchors": [
         {
-          "line": 1079,
+          "line": 1088,
           "text": "fn separator_widget("
         },
         {
-          "line": 577,
+          "line": 578,
           "text": "let mode = clock_modes(settings.mode)?;"
         },
         {
-          "line": 1095,
+          "line": 1104,
           "text": "let line = hex_toolkit::Separator::new"
         },
         {
-          "line": 1118,
+          "line": 1127,
           "text": "slot.pack_start(OwnedWidget::new(line)"
         },
         {
-          "line": 1141,
+          "line": 1150,
           "text": "hex_toolkit::panel_plugins::separator_marks("
         },
         {
-          "line": 1219,
+          "line": 1228,
           "text": "fn separator_expands_without_stretching_the_rule"
         },
         {
-          "line": 18,
+          "line": 19,
           "text": "fn clock_modes("
         },
         {
-          "line": 30,
+          "line": 31,
           "text": "mode.append(Some(value.key()), label)?;"
         },
         {
-          "line": 607,
+          "line": 608,
           "text": "&mode.get_active_id().ok_or"
         },
         {
-          "line": 1189,
+          "line": 1198,
           "text": "fn clock_choice_round_trips_independently_of_custom_fields"
         },
         {
           "text": "let base = Entry::new(",
-          "line": 628
+          "line": 629
         },
         {
           "text": "let button = Button::new(style.name())",
-          "line": 772
+          "line": 781
+        },
+        {
+          "line": 640,
+          "text": "\"directorymenu-picker\""
+        },
+        {
+          "line": 667,
+          "text": "base: pick::directory(&base)?"
         }
       ]
     },
@@ -1955,23 +1963,47 @@
     },
     "apps/xfce_session/appearance.rs": {
       "path": "apps/xfce_session/appearance.rs",
-      "sha256": "7ac7034ecb4cac35f0f540f847bb5a9a662c51c1f4e354f42999631f152c6949",
+      "sha256": "968877bbda2ebece6a69c2712a668bb284b03b99b33bbfe4e95ce7c969eaf971",
       "anchors": [
         {
           "text": "\"appearance-font\"",
-          "line": 35
+          "line": 36
         },
         {
           "text": "\"appearance-monospace\"",
-          "line": 41
+          "line": 52
         },
         {
           "text": "&preferences.desktop_color",
-          "line": 443
+          "line": 464
         },
         {
           "text": "\"desktop-directory\"",
-          "line": 452
+          "line": 473
+        },
+        {
+          "line": 44,
+          "text": "\"interface-font-picker\""
+        },
+        {
+          "line": 60,
+          "text": "\"monospace-font-picker\""
+        },
+        {
+          "line": 112,
+          "text": "font_dpi: u32::try_from"
+        },
+        {
+          "line": 493,
+          "text": "\"desktop-color-picker\""
+        },
+        {
+          "line": 508,
+          "text": "\"desktop-folder-picker\""
+        },
+        {
+          "line": 528,
+          "text": "Some(pick::directory(&directory)?)"
         }
       ]
     },
@@ -2023,41 +2055,69 @@
     },
     "hex-desktop/preferences_ui.rs": {
       "path": "hex-desktop/preferences_ui.rs",
-      "sha256": "382b47c21c4bf3cbb9a3f297f02f6654a9471fc6f0a2c05974fbff7fad8b7467",
+      "sha256": "a29e35898ca94f9af29b3b1feacb5377b2c290be84c716a88336c8c3a692c7af",
       "anchors": [
         {
           "text": "Value (colors:",
-          "line": 260
+          "line": 262
         },
         {
           "text": "\"Wallpaper folder\"",
-          "line": 296
+          "line": 307
         },
         {
           "text": "\"Browse folder previews\"",
-          "line": 299
+          "line": 330
         },
         {
-          "text": "self.view.folder.get_text()?",
-          "line": 1031
+          "text": "crate::settings_choosers::directory(&self.view.folder)?",
+          "line": 1086
+        },
+        {
+          "line": 805,
+          "text": "self.view.color.widget().set_visible"
+        },
+        {
+          "line": 322,
+          "text": "folder_picker.connect_file_set"
         }
       ]
     },
     "apps/xfce_session/customization.rs": {
       "path": "apps/xfce_session/customization.rs",
-      "sha256": "53e2234293053e78d5c35119118eb2cf43801513183267c1c1f89b622b9c0fc8",
+      "sha256": "a83b4d1237fe34ed9b7d28e240e0362ff030966fe598b137f3fc54ad49c6469c",
       "anchors": [
         {
           "text": "\"panel-background-color\"",
-          "line": 658
+          "line": 660
         },
         {
           "text": "\"panel-foreground-color\"",
-          "line": 663
+          "line": 675
         },
         {
           "text": "\"panel-background-image\"",
-          "line": 668
+          "line": 690
+        },
+        {
+          "line": 651,
+          "text": "pick::panel_style"
+        },
+        {
+          "line": 667,
+          "text": "\"panel-background-picker\""
+        },
+        {
+          "line": 682,
+          "text": "\"panel-foreground-picker\""
+        },
+        {
+          "line": 700,
+          "text": "\"panel-image-picker\""
+        },
+        {
+          "line": 752,
+          "text": "updated_appearance.image_ready()?"
         }
       ]
     },
@@ -2076,15 +2136,23 @@
     },
     "apps/xfce_session/color_settings.rs": {
       "path": "apps/xfce_session/color_settings.rs",
-      "sha256": "86a17f0e2b27d8417b27f0ddece7924c78f798d0e722cd01ded072b05c284a75",
+      "sha256": "c6ba50c5bce37638c5df78e7fd21f9a043643ebcddadd0cf6183bbf1648eca84",
       "anchors": [
         {
           "text": "\"color-file\"",
-          "line": 395
+          "line": 398
         },
         {
           "text": "\"color-import\"",
-          "line": 409
+          "line": 419
+        },
+        {
+          "line": 486,
+          "text": "pick::profile("
+        },
+        {
+          "line": 578,
+          "text": "IMPORT_BUTTON => ColorEdit::Import"
         }
       ]
     },
@@ -2215,6 +2283,132 @@
         {
           "text": "pub fn revalidate(",
           "line": 280
+        }
+      ]
+    },
+    "apps/hexface/src/settings_choosers.rs": {
+      "path": "apps/hexface/src/settings_choosers.rs",
+      "sha256": "344f20c0280ecb0af8869000d65bd63be7c49ecc33fe08480e950bc397d9609d",
+      "anchors": [
+        {
+          "line": 21,
+          "text": "FontButton::new("
+        },
+        {
+          "line": 305,
+          "text": "fn font_accept_cancel_and_reset_are_independent"
+        },
+        {
+          "line": 96,
+          "text": "ColorButton::new()"
+        },
+        {
+          "line": 327,
+          "text": "fn swatches_preserve_alpha_locks_and_panel_style"
+        },
+        {
+          "line": 163,
+          "text": "FileChooserButton::new("
+        },
+        {
+          "line": 427,
+          "text": "fn png_and_icc_selections_only_stage_local_paths"
+        },
+        {
+          "line": 237,
+          "text": "FileChooserNative::new("
+        },
+        {
+          "line": 138,
+          "text": "pub(crate) fn directory("
+        },
+        {
+          "line": 389,
+          "text": "fn folder_selection_is_local_and_cancel_preserves_draft"
+        }
+      ]
+    },
+    "apps/hexface/tests/appearance_gtk_policy.rs": {
+      "path": "apps/hexface/tests/appearance_gtk_policy.rs",
+      "sha256": "3a6596d01988022f6470790cc93e1fc3c1d5cd9e888b6169b3aa07da0c77bd5b",
+      "anchors": [
+        {
+          "line": 63,
+          "text": "fn installed_theme_icon_cursor_and_font_validation"
+        }
+      ]
+    },
+    "apps/hexface/tests/hex_desktop_preferences.rs": {
+      "path": "apps/hexface/tests/hex_desktop_preferences.rs",
+      "sha256": "b57f1468a1359300dde3a5a0f92933b20540af853e50ce9e7e18ef9f9d238e70",
+      "anchors": [
+        {
+          "line": 117,
+          "text": "fn numeric_enum_boolean_and_rgba_edits"
+        }
+      ]
+    },
+    "apps/hexface/tests/panel_customization_native.rs": {
+      "path": "apps/hexface/tests/panel_customization_native.rs",
+      "sha256": "23d7822cde41b9b90035c9b0576b7379f31f625f7df0cdd5bb69be03c8ecd89e",
+      "anchors": [
+        {
+          "line": 401,
+          "text": "fn native_background_color_image"
+        },
+        {
+          "line": 3232,
+          "text": "fn native_directory_and_window_menus"
+        }
+      ]
+    },
+    "apps/xfce_session/settings_access.rs": {
+      "path": "apps/xfce_session/settings_access.rs",
+      "sha256": "6749b76ee53cefb2ecdf820db36f019f1c946c9a25fa1b8780fc35245ca54ad3",
+      "anchors": [
+        {
+          "line": 289,
+          "text": ".get_ancestor::<ComboBoxText>()"
+        }
+      ]
+    },
+    "apps/hexface/tests/panel_customization.rs": {
+      "path": "apps/hexface/tests/panel_customization.rs",
+      "sha256": "ccb28b950b6f7f3c95a19f3e300ab3c85e9de3c1304ac211115bd15a895cbf4b",
+      "anchors": [
+        {
+          "line": 75,
+          "text": "fn appearance_validates_colors_pngs"
+        }
+      ]
+    },
+    "apps/hexface/tests/hex_desktop_native.rs": {
+      "path": "apps/hexface/tests/hex_desktop_native.rs",
+      "sha256": "c77836dab33cd2e2bcb9dbde969586f057a779b93066c82e57dc7f4c1b4a4b15",
+      "anchors": [
+        {
+          "line": 9487,
+          "text": "fn native_xd47_folder_preview"
+        }
+      ]
+    },
+    "apps/hexface/tests/color_settings_native.rs": {
+      "path": "apps/hexface/tests/color_settings_native.rs",
+      "sha256": "83274998e6489fb5656e484a02317a1187ea764e045b73f6ae488b8b42c325d6",
+      "anchors": [
+        {
+          "line": 328,
+          "text": "fn native_keyboard_import_default"
+        }
+      ]
+    },
+    "apps/hexface/tests/color_policy.rs": {
+      "path": "apps/hexface/tests/color_policy.rs",
+      "sha256": "2564ce74566d9f9b7388bd0f3942e52aa45cf0b780223af4c7b944bc1f786205",
+      "anchors": [
+        {
+          "line": 38,
+          "text": "fn corrupt_truncated_unsupported_intent"
         }
       ]
     }
@@ -3313,15 +3507,15 @@
       "id": "GW19",
       "area": "M07 · Color and font choosers",
       "behavior": "Interface and monospace fonts",
-      "comment": "Use FontButton to preview and choose interface and monospace fonts independently.",
+      "comment": "FontButton previews both fonts separately. Cancel keeps the draft and clearing a name restores the default.",
       "contract_kind": "hextk-extension",
       "priority": "P1",
       "trigger": "Edit either font in Appearance.",
       "expected": "Show the saved family, style and size. Apply only the chosen font and keep DPI independent.",
       "edge_cases": "Keep unavailable font names intact until replaced. Cancel discards the tentative choice.",
-      "rust_plan": "Bind two system HexTk FontButton controls to the existing appearance profile. Preserve the default reset option.",
+      "rust_plan": "FontButton previews both fonts separately. Cancel keeps the draft and clearing a name restores the default.",
       "acceptance": "Change one font, cancel the other, apply and reopen. Confirm that the other font and DPI are unchanged.",
-      "status": "gap",
+      "status": "existing",
       "source_refs": [
         {
           "file": "reference/upstream/xfce4-settings-4.20.5/dialogs/appearance-settings/main.c",
@@ -3334,31 +3528,54 @@
       ],
       "rust_refs": [
         {
-          "file": "apps/xfce_session/appearance.rs",
+          "file": "apps/hexface/src/settings_choosers.rs",
           "anchor": 0
         },
         {
           "file": "apps/xfce_session/appearance.rs",
-          "anchor": 1
+          "anchor": 4
+        },
+        {
+          "file": "apps/xfce_session/appearance.rs",
+          "anchor": 5
+        },
+        {
+          "file": "apps/xfce_session/appearance.rs",
+          "anchor": 6
         }
       ],
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "apps/hexface/src/settings_choosers.rs",
+          "anchor": 1
+        },
+        {
+          "file": "apps/hexface/tests/appearance_gtk_policy.rs",
+          "anchor": 0
+        }
+      ],
       "depends_on": [],
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --locked --offline -p hexface --lib settings_choosers -- --test-threads=1",
+          "cargo test --locked --offline -p hexface --test hex_desktop_preferences --test color_settings --test panel_customization --test appearance_gtk_policy"
+        ]
+      }
     },
     {
       "id": "GW20",
       "area": "M07 · Color and font choosers",
       "behavior": "Desktop and panel colors",
-      "comment": "Use ColorButton for desktop, gradient and panel colors. Keep exact numeric input and panel opacity.",
+      "comment": "ColorButton edits desktop RGBA and panel RGB. ComboBoxText selects the panel style independently of opacity.",
       "contract_kind": "hextk-extension",
       "priority": "P1",
       "trigger": "Choose a desktop color or edit panel background and foreground colors.",
       "expected": "The swatch and numeric value agree. The selected monitor, workspace or panel receives the change.",
       "edge_cases": "Respect locked settings. Preserve RGBA where available and keep panel opacity independent of RGB.",
-      "rust_plan": "Use the installed color chooser for color properties only. Bind panel background style to a ComboBoxText and retain the existing color formats.",
+      "rust_plan": "ColorButton edits desktop RGBA and panel RGB. ComboBoxText selects the panel style independently of opacity.",
       "acceptance": "Pick and cancel a swatch, then save a precise color. Reopen the panel and desktop editors and check both values.",
-      "status": "gap",
+      "status": "existing",
       "source_refs": [
         {
           "file": "reference/upstream/xfdesktop-4.20.3/settings/xfdesktop-background-settings.c",
@@ -3371,39 +3588,67 @@
       ],
       "rust_refs": [
         {
-          "file": "apps/xfce_session/appearance.rs",
+          "file": "apps/hexface/src/settings_choosers.rs",
           "anchor": 2
         },
         {
           "file": "hex-desktop/preferences_ui.rs",
-          "anchor": 0
+          "anchor": 4
+        },
+        {
+          "file": "apps/xfce_session/appearance.rs",
+          "anchor": 7
         },
         {
           "file": "apps/xfce_session/customization.rs",
-          "anchor": 0
+          "anchor": 3
         },
         {
           "file": "apps/xfce_session/customization.rs",
-          "anchor": 1
+          "anchor": 4
+        },
+        {
+          "file": "apps/xfce_session/customization.rs",
+          "anchor": 5
         }
       ],
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "apps/hexface/src/settings_choosers.rs",
+          "anchor": 3
+        },
+        {
+          "file": "apps/hexface/tests/hex_desktop_preferences.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/tests/panel_customization_native.rs",
+          "anchor": 0
+        }
+      ],
       "depends_on": [],
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --locked --offline -p hexface --lib settings_choosers -- --test-threads=1",
+          "cargo test --locked --offline -p hexface --test hex_desktop_preferences --test color_settings --test panel_customization --test appearance_gtk_policy",
+          "HEXTK_GPU=cpu cargo test --locked --offline -p hexface --test panel_customization_native native_background_color_image"
+        ]
+      }
     },
     {
       "id": "GW21",
       "area": "M08 · File and directory choosers",
       "behavior": "Wallpaper folders and panel images",
-      "comment": "Add a folder picker before the existing wallpaper previews and a file picker for panel background images.",
+      "comment": "FileChooserButton opens wallpaper folders for preview and stages panel PNGs. Apply checks the image before saving.",
       "contract_kind": "hextk-extension",
       "priority": "P1",
       "trigger": "Browse for a wallpaper folder or a panel background PNG.",
       "expected": "Choosing a folder populates the existing wallpaper browser. Choosing an image stages it for the selected panel.",
       "edge_cases": "Cancel keeps the last selection. A missing folder or invalid image leaves the active background intact.",
-      "rust_plan": "Reuse HexTk FileChooserButton in folder and file modes. Keep typed paths, preview generation, clearing and explicit Apply.",
+      "rust_plan": "FileChooserButton opens wallpaper folders for preview and stages panel PNGs. Apply checks the image before saving.",
       "acceptance": "Choose a folder with spaces, preview an image and cancel. Apply a valid panel PNG and reject a corrupt file.",
-      "status": "gap",
+      "status": "existing",
       "source_refs": [
         {
           "file": "reference/upstream/xfdesktop-4.20.3/settings/xfdesktop-background-settings.c",
@@ -3416,39 +3661,63 @@
       ],
       "rust_refs": [
         {
-          "file": "hex-desktop/preferences_ui.rs",
-          "anchor": 1
+          "file": "apps/xfce_session/settings_access.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/src/settings_choosers.rs",
+          "anchor": 4
         },
         {
           "file": "hex-desktop/preferences_ui.rs",
-          "anchor": 2
-        },
-        {
-          "file": "hex-desktop/preferences_ui.rs",
-          "anchor": 3
+          "anchor": 5
         },
         {
           "file": "apps/xfce_session/customization.rs",
-          "anchor": 2
+          "anchor": 6
+        },
+        {
+          "file": "apps/xfce_session/customization.rs",
+          "anchor": 7
         }
       ],
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "apps/hexface/src/settings_choosers.rs",
+          "anchor": 5
+        },
+        {
+          "file": "apps/hexface/tests/panel_customization.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/tests/hex_desktop_native.rs",
+          "anchor": 0
+        }
+      ],
       "depends_on": [],
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --locked --offline -p hexface --lib settings_choosers -- --test-threads=1",
+          "cargo test --locked --offline -p hexface --test hex_desktop_preferences --test color_settings --test panel_customization --test appearance_gtk_policy",
+          "HEXTK_GPU=cpu cargo test --locked --offline -p hexface --test hex_desktop_native native_xd47_folder_preview"
+        ]
+      }
     },
     {
       "id": "GW22",
       "area": "M08 · File and directory choosers",
       "behavior": "ICC profile import",
-      "comment": "Open the system HexTk file chooser for ICC and ICM profiles. Keep profile validation and assignment separate.",
+      "comment": "FileChooserNative filters local ICC and ICM files. Import validates the selected file before any assignment.",
       "contract_kind": "hextk-extension",
       "priority": "P1",
       "trigger": "Import a profile from Color Settings.",
       "expected": "Show a filtered chooser and pass the selected file to the existing import checks.",
       "edge_cases": "Cancel, unreadable files and unsupported locations preserve the current profile and output assignment.",
-      "rust_plan": "Use FileChooserNative in Open mode with its HexTk fallback. Keep manual path entry and validate before import.",
+      "rust_plan": "FileChooserNative filters local ICC and ICM files. Import validates the selected file before any assignment.",
       "acceptance": "Cancel the chooser, reject a malformed profile, then import a valid one. Verify the active display profile stays unchanged until assignment.",
-      "status": "gap",
+      "status": "existing",
       "source_refs": [
         {
           "file": "reference/upstream/xfce4-settings-4.20.5/dialogs/color-settings/main.c",
@@ -3457,31 +3726,55 @@
       ],
       "rust_refs": [
         {
-          "file": "apps/xfce_session/color_settings.rs",
-          "anchor": 0
+          "file": "apps/hexface/src/settings_choosers.rs",
+          "anchor": 6
         },
         {
           "file": "apps/xfce_session/color_settings.rs",
-          "anchor": 1
+          "anchor": 2
+        },
+        {
+          "file": "apps/xfce_session/color_settings.rs",
+          "anchor": 3
         }
       ],
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "apps/hexface/src/settings_choosers.rs",
+          "anchor": 5
+        },
+        {
+          "file": "apps/hexface/tests/color_settings_native.rs",
+          "anchor": 0
+        },
+        {
+          "file": "apps/hexface/tests/color_policy.rs",
+          "anchor": 0
+        }
+      ],
       "depends_on": [],
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --locked --offline -p hexface --lib settings_choosers -- --test-threads=1",
+          "HEXTK_GPU=cpu cargo test --locked --offline -p hexface --test color_settings_native native_keyboard_import_default",
+          "cargo test --locked --offline -p hexface --test color_policy --test hex_desktop_backdrop"
+        ]
+      }
     },
     {
       "id": "GW23",
       "area": "M08 · File and directory choosers",
       "behavior": "Desktop and plugin directories",
-      "comment": "Use folder selection for the desktop files directory and the Directory Menu plugin. Keep editable paths.",
+      "comment": "Desktop files and the Directory Menu use separate folder pickers. Apply checks new paths and preserves saved values on error.",
       "contract_kind": "hextk-extension",
       "priority": "P1",
       "trigger": "Change where desktop files appear or choose a plugin base directory.",
       "expected": "Start in the saved folder and show only valid directory choices. Each setting changes independently.",
       "edge_cases": "Handle removed folders, cancellation and inaccessible locations without erasing the previous value.",
-      "rust_plan": "Connect FileChooserButton in SelectFolder mode to both fields. Retain each editor’s existing validation and save behavior.",
+      "rust_plan": "Desktop files and the Directory Menu use separate folder pickers. Apply checks new paths and preserves saved values on error.",
       "acceptance": "Select directories with non-ASCII names, cancel one change and reopen both editors. A regular file cannot be accepted as a folder.",
-      "status": "gap",
+      "status": "existing",
       "source_refs": [
         {
           "file": "reference/upstream/xfce4-panel-4.20.8/plugins/directorymenu/directorymenu.c",
@@ -3494,17 +3787,44 @@
       ],
       "rust_refs": [
         {
+          "file": "apps/hexface/src/settings_choosers.rs",
+          "anchor": 7
+        },
+        {
           "file": "apps/xfce_session/appearance.rs",
-          "anchor": 3
+          "anchor": 8
+        },
+        {
+          "file": "apps/xfce_session/appearance.rs",
+          "anchor": 9
         },
         {
           "file": "apps/xfce_session/plugins.rs",
-          "anchor": 10
+          "anchor": 12
+        },
+        {
+          "file": "apps/xfce_session/plugins.rs",
+          "anchor": 13
         }
       ],
-      "test_refs": [],
+      "test_refs": [
+        {
+          "file": "apps/hexface/src/settings_choosers.rs",
+          "anchor": 8
+        },
+        {
+          "file": "apps/hexface/tests/panel_customization_native.rs",
+          "anchor": 1
+        }
+      ],
       "depends_on": [],
-      "verification": "not-run"
+      "verification": "scoped-passed",
+      "validation": {
+        "commands": [
+          "cargo test --locked --offline -p hexface --lib settings_choosers -- --test-threads=1",
+          "HEXTK_GPU=cpu cargo test --locked --offline -p hexface --test panel_customization_native native_directory_and_window_menus"
+        ]
+      }
     },
     {
       "id": "GW24",
@@ -3768,11 +4088,11 @@
   },
   "guidance": {
     "Scope": [
-      "M01–M06 cover the original migration. M07–M10 track specialized settings controls and a native Wayland dashboard.",
+      "M01–M08 cover the original migration and the settings choosers. M09 covers panel and display controls. M10 covers the Wayland settings dashboard.",
       "Keep window decorations, workspace previews, wallpaper, gestures and custom panel artwork. Replace controls that imitate standard widgets."
     ],
     "File and directory selection": [
-      "HexTk provides the chooser. M08 connects it to settings while retaining manual paths and the existing wallpaper previews.",
+      "M08 uses system HexTk file and folder choosers. You can still type a path and preview wallpaper before applying it.",
       "Thunar’s Open With dialog selects an application. It remains outside the file and folder selection work."
     ],
     "System libraries": [
@@ -3787,7 +4107,8 @@
       "Power checks used simulated devices and private services. They covered locks, timeout bounds, slider pixels, keyboard input and device removal.",
       "Notification checks covered light and dark tracks, replacement during a click, keyboard dismissal and expiry. X11 logged drawing warnings during the service suite.",
       "The private Wayland compositor checked all four corners, nested menus, saved cells, keyboard selection and file transfers at 125% scale.",
-      "Panel checks covered both divider orientations, all five saved clock modes, custom fields and live settings on an isolated X11 display."
+      "Panel checks covered both divider orientations, all five saved clock modes, custom fields and live settings on an isolated X11 display.",
+      "Chooser checks covered font reset, color precision, locked fields, Unicode paths and cancellation. X11 checks covered font and folder saves, keyboard wallpaper previews and isolated panel updates. ICC import ran at 200% scale."
     ]
   }
 }

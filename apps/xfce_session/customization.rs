@@ -5,6 +5,7 @@
 //! grids, CSS and drag markers. Provider processes and callbacks remain owned by existing hosts.
 
 use super::*;
+use crate::settings_choosers as pick;
 use hex_toolkit::WidgetLayoutAxis;
 use hex_toolkit::desktop_panel::{PanelConfiguration, PanelItems};
 use hex_toolkit::geometry::PixelRect;
@@ -13,8 +14,7 @@ use hex_toolkit::panel_customization::*;
 use hex_toolkit::panel_plugins::{PanelPluginRegistry, PluginSettings};
 use hex_toolkit::widget::WidgetEventKind;
 use hex_toolkit::x11::{
-    X11AtomName, X11DesktopOperation, X11DesktopResult, X11NativeDesktopOperation,
-    X11PropertyData,
+    X11AtomName, X11DesktopOperation, X11DesktopResult, X11NativeDesktopOperation, X11PropertyData,
 };
 use hex_toolkit::{CheckButton, Entry, SpinButton};
 use std::collections::BTreeSet;
@@ -648,20 +648,42 @@ impl App {
             add(&root, OwnedWidget::new(entry.clone()), false)?;
             Ok(entry)
         };
-        let style = entry(
-            "Background: theme, color or image",
-            "panel-background-style",
-            appearance.style.key(),
+        let style = pick::panel_style(appearance.style)?;
+        add(
+            &root,
+            OwnedWidget::new(Label::new("Background style")),
+            false,
         )?;
+        add(&root, OwnedWidget::new(style.clone()), false)?;
         let color = entry(
             "Background color (#RRGGBB)",
             "panel-background-color",
             &appearance.color,
         )?;
+        add(
+            &root,
+            OwnedWidget::new(pick::color(
+                &color,
+                "panel-background-picker",
+                "Choose panel background color",
+                false,
+            )?),
+            false,
+        )?;
         let foreground = entry(
             "Text and plugin color (#RRGGBB)",
             "panel-foreground-color",
             &appearance.foreground,
+        )?;
+        add(
+            &root,
+            OwnedWidget::new(pick::color(
+                &foreground,
+                "panel-foreground-picker",
+                "Choose text and plugin color",
+                false,
+            )?),
+            false,
         )?;
         let image = entry(
             "Background PNG (absolute path; empty clears it)",
@@ -672,6 +694,14 @@ impl App {
                 .and_then(|p| p.to_str())
                 .unwrap_or(""),
         )?;
+        let picker = pick::path_button(
+            &self.runtime,
+            &image,
+            "panel-image-picker",
+            "Choose panel background PNG",
+            crate::file_chooser::FileChooserAction::Open,
+        )?;
+        add(&root, OwnedWidget::new(picker), false)?;
         let opacity = |label: &str, name: &str, value: u32| -> Result<SpinButton> {
             add(&root, OwnedWidget::new(Label::new(label)), false)?;
             let spin = SpinButton::with_range(0.0, 100.0, 1.0)?;
@@ -706,7 +736,9 @@ impl App {
             if let Some(app) = weak.upgrade() {
                 let result = (|| -> Result<()> {
                     let updated_appearance = PanelAppearance {
-                        style: BackgroundStyle::parse(&style.get_text()?)?,
+                        style: BackgroundStyle::parse(
+                            &style.get_active_id().ok_or("Choose a background style")?,
+                        )?,
                         color: color.get_text()?,
                         foreground: foreground.get_text()?,
                         image: match image.get_text()? {

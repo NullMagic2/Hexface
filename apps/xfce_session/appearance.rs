@@ -5,6 +5,7 @@
 //! Confirmed session actions use Xfce's D-Bus manager on a worker, never a legacy GTK dialog.
 
 use super::*;
+use crate::settings_choosers as pick;
 use hex_toolkit::desktop_scale_bridge::{
     DesktopScaleBridgeProfile, MAX_FONT_DPI, MAX_LOGICAL_CURSOR_SIZE, MIN_FONT_DPI,
 };
@@ -35,11 +36,31 @@ impl App {
             "appearance-font",
             profile.font_name.as_deref().unwrap_or(""),
         )?;
+        add(
+            &root,
+            OwnedWidget::new(pick::font(
+                &self.runtime,
+                &font,
+                "interface-font-picker",
+                "Choose interface font",
+            )?),
+            false,
+        )?;
         let mono = entry_row(
             &root,
             "Monospace font (external clients)",
             "appearance-monospace",
             profile.monospace_font.as_deref().unwrap_or(""),
+        )?;
+        add(
+            &root,
+            OwnedWidget::new(pick::font(
+                &self.runtime,
+                &mono,
+                "monospace-font-picker",
+                "Choose monospace font",
+            )?),
+            false,
         )?;
         let theme = entry_row(
             &root,
@@ -450,6 +471,7 @@ impl App {
                 .to_string_lossy(),
         )?;
         directory.widget().set_name(Some("desktop-directory"))?;
+        let original_directory = directory.get_text()?;
         if panel {
             add(
                 &root,
@@ -466,10 +488,28 @@ impl App {
             add(&root, OwnedWidget::new(color.clone()), false)?;
             add(
                 &root,
+                OwnedWidget::new(pick::color(
+                    &color,
+                    "desktop-color-picker",
+                    "Choose desktop color",
+                    false,
+                )?),
+                false,
+            )?;
+            add(
+                &root,
                 OwnedWidget::new(Label::new("Desktop files directory")),
                 false,
             )?;
             add(&root, OwnedWidget::new(directory.clone()), false)?;
+            let picker = pick::path_button(
+                &self.runtime,
+                &directory,
+                "desktop-folder-picker",
+                "Choose desktop files directory",
+                crate::file_chooser::FileChooserAction::SelectFolder,
+            )?;
+            add(&root, OwnedWidget::new(picker), false)?;
         }
         let status = Label::new("Changes apply to native desktop components.");
         status.set_line_wrap(true)?;
@@ -484,7 +524,9 @@ impl App {
                         preferences.panel_height = height.value_as_int()?;
                     } else {
                         preferences.desktop_color = color.get_text()?.trim().into();
-                        preferences.desktop_directory = Some(PathBuf::from(directory.get_text()?));
+                        if directory.get_text()? != original_directory {
+                            preferences.desktop_directory = Some(pick::directory(&directory)?);
+                        }
                     }
                     preferences.save(&path)?;
                     app.update_preferences()?;

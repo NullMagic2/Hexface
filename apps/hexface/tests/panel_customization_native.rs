@@ -401,6 +401,10 @@ fn words(x: &mut X11Connection, id: u32, name: &[u8]) -> Vec<u32> {
 fn native_background_color_image_and_compositor_ownership_update_live_without_leaking_to_other_panels()
  {
     let f = Fixture::new();
+    // The default Verano theme has a gradient. Compare the same untouched
+    // point on the second panel before and after editing the first.
+    let other_panel = f.pixel("DUMMY1", 320, 5);
+    assert_ne!(other_panel, [0x24, 0x5b, 0x83]);
     let mut store = f.store();
     let appearance = &mut store.panels.get_mut("DUMMY0").unwrap().appearance;
     appearance.style = BackgroundStyle::Color;
@@ -415,7 +419,7 @@ fn native_background_color_image_and_compositor_ownership_update_live_without_le
     f.until("per-panel color painted", || {
         f.pixel("DUMMY0", 320, 5) == [0x24, 0x5b, 0x83]
     });
-    assert_eq!(f.pixel("DUMMY1", 320, 5), [0xec, 0xec, 0xec]);
+    assert_eq!(f.pixel("DUMMY1", 320, 5), other_panel);
     let mut x = f.x11();
     let panel = f.panel("DUMMY0").unwrap()["panel"]["id"].as_u64().unwrap() as u32;
     f.until("opaque fallback without compositor", || {

@@ -1098,11 +1098,11 @@
     },
     "apps/hexface/src/lib.rs": {
       "path": "apps/hexface/src/lib.rs",
-      "sha256": "309ecde094ec5abfcf2fe1d5f45ea530a07a448a95fd47d07e8a99962e61f5f0",
+      "sha256": "34f8c6065663811906911b1d046180214973832d0be1afc134d5ef072cf9038e",
       "anchors": [
         {
           "text": "pub fn configure_presentation",
-          "line": 122
+          "line": 123
         }
       ]
     },
@@ -1384,11 +1384,11 @@
     },
     "apps/xfce_session/plugins.rs": {
       "path": "apps/xfce_session/plugins.rs",
-      "sha256": "2f6abb17080d833e443083f8429976fcf99f7d15663ff4141fcce3cb91c7d16e",
+      "sha256": "60a2b71f8d0818f52949925767dfcbef787d3d4181e4be046e7647d4a4ba5586",
       "anchors": [
         {
           "text": "let calendar = hex_toolkit::Calendar::new()?;",
-          "line": 982
+          "line": 991
         }
       ]
     }
@@ -2783,6 +2783,6 @@
       "version": "0.6.0-1",
       "cargo_lock_sha256": "deead097882b170f9838432943cdb53b4d9865105784cda09d1273902fa541a2"
     },
-    "bundle_receipt_sha256": "be1db910d63f301157171c407a40a0eadb1a4e24a1e028931c3f20aa3155e354"
+    "bundle_receipt_sha256": "968335f30a09be34755e722b92abbd6f8bc57605b42e20c9fc3fb9334dbbfe85"
   }
 }

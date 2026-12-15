@@ -5,6 +5,7 @@
 //! Catalog, persistence and settings types live in the application library, over the installed SDK.
 
 use super::*;
+use crate::settings_choosers as pick;
 const EVENT_ACK_TIMEOUT: Duration = Duration::from_millis(800);
 use hex_toolkit::desktop_bus::BusValue;
 use hex_toolkit::native_plugins::{NativePluginHost, PluginConfiguration};
@@ -631,16 +632,24 @@ impl App {
                 pattern.widget().set_name(Some("directorymenu-pattern"))?;
                 let hidden = CheckButton::new("Show hidden files");
                 hidden.set_active(settings.hidden)?;
-                for (title, entry) in [
-                    ("Base directory", &base),
-                    (
+                add(&root, OwnedWidget::new(Label::new("Base directory")), false)?;
+                add(&root, OwnedWidget::new(base.clone()), false)?;
+                let picker = pick::path_button(
+                    &self.runtime,
+                    &base,
+                    "directorymenu-picker",
+                    "Choose menu directory",
+                    crate::file_chooser::FileChooserAction::SelectFolder,
+                )?;
+                add(&root, OwnedWidget::new(picker), false)?;
+                add(
+                    &root,
+                    OwnedWidget::new(Label::new(
                         "File patterns separated by ; (empty shows directories)",
-                        &pattern,
-                    ),
-                ] {
-                    add(&root, OwnedWidget::new(Label::new(title)), false)?;
-                    add(&root, OwnedWidget::new(entry.clone()), false)?;
-                }
+                    )),
+                    false,
+                )?;
+                add(&root, OwnedWidget::new(pattern.clone()), false)?;
                 add(&root, OwnedWidget::new(hidden.clone()), false)?;
                 add(&root, OwnedWidget::new(status.clone()), false)?;
                 let apply = Button::new("Apply");
@@ -655,7 +664,7 @@ impl App {
                                 &mut original.borrow_mut(),
                                 PluginSettings::Directory(
                                     hex_toolkit::panel_menus::DirectorySettings {
-                                        base: base.get_text()?.into(),
+                                        base: pick::directory(&base)?,
                                         pattern: pattern.get_text()?,
                                         hidden: hidden.is_active(),
                                     },

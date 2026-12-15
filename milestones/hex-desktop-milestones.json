@@ -1322,7 +1322,7 @@
     },
     "apps/xfce_session/settings_access.rs": {
       "path": "apps/xfce_session/settings_access.rs",
-      "sha256": "c0ab3c937a2bf55714fb7326cb5bbe2d8ed62aef06efd70b192cefd8f08f9f7e",
+      "sha256": "6749b76ee53cefb2ecdf820db36f019f1c946c9a25fa1b8780fc35245ca54ad3",
       "anchors": [
         {
           "text": "pub fn prepare_controls(",
@@ -5064,87 +5064,87 @@
     },
     "hex-desktop/preferences_ui.rs": {
       "path": "hex-desktop/preferences_ui.rs",
-      "sha256": "382b47c21c4bf3cbb9a3f297f02f6654a9471fc6f0a2c05974fbff7fad8b7467",
+      "sha256": "a29e35898ca94f9af29b3b1feacb5377b2c290be84c716a88336c8c3a692c7af",
       "anchors": [
         {
           "text": "fn topology(",
-          "line": 517
+          "line": 555
         },
         {
           "text": "fn preview(",
-          "line": 861
+          "line": 914
         },
         {
           "text": "Event::ApplyImage",
-          "line": 310
+          "line": 341
         },
         {
           "text": "Event::CancelPreview",
-          "line": 318
+          "line": 349
         },
         {
           "text": "Event::All",
-          "line": 292
+          "line": 303
         },
         {
           "text": "pub fn command(",
-          "line": 1336
+          "line": 1393
         },
         {
           "text": "fn load_field(",
-          "line": 645
+          "line": 683
         },
         {
           "text": "fn visibility(",
-          "line": 705
+          "line": 750
         },
         {
           "text": "Event::Apply | Event::Reset",
-          "line": 979
+          "line": 1032
         },
         {
           "text": "draft_snapshot",
-          "line": 100
+          "line": 102
         },
         {
           "text": "fn load_shortcuts",
-          "line": 883
+          "line": 936
         },
         {
           "text": "fn load_shortcut_field",
-          "line": 932
+          "line": 985
         },
         {
           "text": "Event::SaveShortcut | Event::ResetShortcut",
-          "line": 1089
+          "line": 1142
         },
         {
           "text": "super::accessibility::snapshot(w)",
-          "line": 1325
+          "line": 1382
         },
         {
           "text": "let edge = super::assets::physical_edge",
-          "line": 869
+          "line": 922
         },
         {
           "text": "density_observed !=",
-          "line": 1113
+          "line": 1166
         },
         {
           "text": "completion.generation == self.loader.status()[0]",
-          "line": 1216
+          "line": 1269
         },
         {
           "text": "self.preview_revision = None;",
-          "line": 507
+          "line": 545
         },
         {
           "text": "Manifest::settings",
-          "line": 1109
+          "line": 1162
         },
         {
           "text": "Manifest::pure",
-          "line": 1345
+          "line": 1402
         }
       ]
     },

@@ -4,6 +4,7 @@
 //! Architecture: Installed SDK widgets stay on the UI thread; one bounded worker observes and
 //! edits the private color catalog. Drafts retain their baseline until an explicit reload/save.
 use super::*;
+use crate::settings_choosers as pick;
 use hex_toolkit::color_policy::{
     CalibrationMode, ColorEdit, ColorEditor, ColorObservation, FinalBackend,
 };
@@ -35,6 +36,7 @@ struct ColorControls {
     output: ComboBoxText,
     profile: ComboBoxText,
     file: Entry,
+    browse: Button,
     enabled: CheckButton,
     calibration: ComboBoxText,
     renderer: ComboBoxText,
@@ -76,6 +78,7 @@ impl ColorControls {
             self.output.widget(),
             self.profile.widget(),
             self.file.widget(),
+            self.browse.widget().clone(),
         ] {
             let _ = widget.set_sensitive(!self.busy.get() && loaded);
         }
@@ -404,6 +407,13 @@ impl App {
                 add(&root, OwnedWidget::new(file.clone()), false)?;
             }
         }
+        let browse = Button::new("Browse profiles…");
+        named(
+            &browse.widget(),
+            "color-browse",
+            "Choose an ICC or ICM file",
+        )?;
+        add(&root, OwnedWidget::new(browse.clone()), false)?;
         let mut buttons = Vec::new();
         for (name, title) in [
             ("color-import", "Import profile"),
@@ -473,6 +483,20 @@ impl App {
             add(&root, OwnedWidget::new(label.clone()), false)?;
         }
         let window = self.dialog(&format!("Color Profiles — {DESKTOP_SESSION_NAME}"), &root)?;
+        let chooser = pick::profile(self.runtime.context(), &window, &file)?;
+        let notice = status.clone();
+        let draft = file.downgrade();
+        browse.connect_clicked(move |_| {
+            if let Some(entry) = draft.upgrade()
+                && let Ok(value) = entry.get_text()
+            {
+                let path = std::path::Path::new(&value);
+                let _ = chooser.set_current_folder(&pick::starting_folder(path.parent()));
+            }
+            if let Err(error) = chooser.show() {
+                let _ = notice.set_text(error.to_string());
+            }
+        })?;
         let (send, receive) = mpsc::sync_channel::<Request>(QUEUE);
         let (update, results) = mpsc::channel();
         let config = self.config.clone();
@@ -527,6 +551,7 @@ impl App {
             output,
             profile,
             file,
+            browse,
             enabled,
             calibration,
             renderer,

@@ -779,15 +779,15 @@
     },
     "apps/xfce_session/appearance.rs": {
       "path": "apps/xfce_session/appearance.rs",
-      "sha256": "7ac7034ecb4cac35f0f540f847bb5a9a662c51c1f4e354f42999631f152c6949",
+      "sha256": "968877bbda2ebece6a69c2712a668bb284b03b99b33bbfe4e95ce7c969eaf971",
       "anchors": [
         {
           "text": "pub(super) fn logout_dialog(",
-          "line": 219
+          "line": 240
         },
         {
           "text": "let caption = service.snapshot().caption(action).to_owned();",
-          "line": 285
+          "line": 306
         }
       ]
     },
@@ -870,7 +870,7 @@
     },
     "apps/xfce_session/settings_access.rs": {
       "path": "apps/xfce_session/settings_access.rs",
-      "sha256": "c0ab3c937a2bf55714fb7326cb5bbe2d8ed62aef06efd70b192cefd8f08f9f7e",
+      "sha256": "6749b76ee53cefb2ecdf820db36f019f1c946c9a25fa1b8780fc35245ca54ad3",
       "anchors": [
         {
           "text": "pub fn",

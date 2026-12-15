@@ -121,6 +121,10 @@ fn appearance_validates_colors_pngs_css_escaping_and_opaque_fallback() {
     appearance.enter_opacity = 101;
     assert!(appearance.validate().is_err());
     appearance.enter_opacity = 80;
+    let corrupt = fixture.directory.join("corrupt.png");
+    std::fs::write(&corrupt, b"invalid PNG").unwrap();
+    appearance.image = Some(corrupt);
+    assert!(appearance.image_ready().is_err());
     appearance.image = Some(fixture.directory.join("absent.png"));
     assert!(appearance.image_ready().is_err());
     appearance.image = Some(fixture.directory.clone());

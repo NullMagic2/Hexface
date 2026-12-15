@@ -2107,11 +2107,11 @@
     },
     "apps/xfce_session/plugins.rs": {
       "path": "apps/xfce_session/plugins.rs",
-      "sha256": "2f6abb17080d833e443083f8429976fcf99f7d15663ff4141fcce3cb91c7d16e",
+      "sha256": "60a2b71f8d0818f52949925767dfcbef787d3d4181e4be046e7647d4a4ba5586",
       "anchors": [
         {
           "text": ".is_some_and(|(item, _)| item.kind == worker.kind)",
-          "line": 176
+          "line": 177
         }
       ]
     },

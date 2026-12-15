@@ -332,7 +332,10 @@ fn sidebar_visibility_is_stable_and_bookmark_drag_preserves_intervening_rows() {
         &after,
         r"50 1 0:1 / /elsewhere/team\040files rw - nfs4 server:/share rw",
     );
-    assert!(rows.iter().any(|r| r.label == "Network · team files"));
+    assert!(
+        rows.iter()
+            .any(|r| r.kind == PlaceKind::Network && r.label == "team files")
+    );
 }
 
 #[test]
@@ -483,4 +486,45 @@ fn scrolling_and_keyboard_follow_grid_orientation() {
     };
     opts.save(&f.0).unwrap();
     assert_eq!(Options::load(&f.0), opts);
+}
+
+#[test]
+fn xdg_places_preserve_bookmarks_and_filter_gvfs_and_duplicate_shares() {
+    let d = Fixture::new();
+    let desktop = d.0.join("Área de trabalho");
+    let music = d.0.join("Minhas músicas");
+    fs::create_dir(&desktop).unwrap();
+    fs::create_dir(&music).unwrap();
+    let music_uri = uri(&music).unwrap();
+    let marks = import_bookmarks(&format!(
+        "{music_uri} Jazz and folk\n{music_uri} Duplicate\n"
+    ));
+    let dirs = r#"XDG_DESKTOP_DIR="$HOME/Área de trabalho"
+XDG_MUSIC_DIR="${HOME}/Minhas músicas"
+XDG_DOWNLOAD_DIR="$HOME/"
+XDG_DOCUMENTS_DIR="$HOME/Missing"
+"#;
+    let rows = places_with_dirs(
+        &d.0,
+        &marks,
+        r"50 1 0:1 / /elsewhere/team\040files rw - nfs4 server:/share rw
+51 1 0:1 / /second rw - nfs4 server:/share rw
+52 1 0:2 / /run/user/1000/gvfs rw - fuse.gvfsd-fuse gvfsd-fuse rw",
+        dirs,
+    );
+    assert_eq!(rows.len(), 5);
+    assert_eq!(rows[0].label, caption(&d.0));
+    assert_eq!(rows[2].path, desktop);
+    assert_eq!(rows[3].kind, PlaceKind::User("Music"));
+    assert_eq!(rows[3].label, "Jazz and folk");
+    assert_eq!(rows[3].path, music);
+    assert_eq!(rows[4].kind, PlaceKind::Network);
+    assert_eq!(rows[4].label, "team files");
+    assert!(!d.0.join("Missing").exists());
+    SidebarPrefs::resize(&d.0, Some(235)).unwrap();
+    SidebarPrefs::toggle(&d.0, true, "network").unwrap();
+    SidebarPrefs::toggle(&d.0, false, "recent").unwrap();
+    let prefs = SidebarPrefs::load(&d.0);
+    assert_eq!(prefs.width, Some(235));
+    assert!(prefs.hidden.contains("recent") && prefs.collapsed.contains("network"));
 }

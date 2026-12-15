@@ -129,9 +129,27 @@ fn target_at(view: &View, point: [f64; 2]) -> Option<usize> {
     })
 }
 
+// X11 uses a desktop-wide root scale and a per-output client scale.
+// Anchor at the press so motion stays in client units even across child windows.
+#[derive(Clone, Copy)]
+struct DragOrigin {
+    local: [f64; 2],
+    root: [f64; 2],
+    ratio: f64,
+}
+
+impl DragOrigin {
+    fn translate(self, x: f64, y: f64) -> [f64; 2] {
+        [
+            self.local[0] + (x - self.root[0]) * self.ratio,
+            self.local[1] + (y - self.root[1]) * self.ratio,
+        ]
+    }
+}
+
 // The window owns the gesture, even if a refresh replaces the row under
 // the pointer. Both hosts deliver client-relative logical coordinates.
-fn bind(target: &crate::EventBox, model: &Rc<RefCell<View>>) -> Result<()> {
+fn bind(window: &Window, target: &crate::EventBox, model: &Rc<RefCell<View>>) -> Result<()> {
     use crate::gdk_event::{GdkEventMask as Mask, GdkScrollDirection as Dir};
     use WidgetEventKind::*;
     target.set_above_child(true)?;
@@ -148,9 +166,12 @@ fn bind(target: &crate::EventBox, model: &Rc<RefCell<View>>) -> Result<()> {
             .union(Mask::SMOOTH_SCROLL),
     )?;
     let press = Rc::new(RefCell::new(None));
+    let origin = Rc::new(Cell::new(None::<DragOrigin>));
     for kind in [ButtonPress, ButtonRelease, Motion, Leave, Scroll] {
         let weak = Rc::downgrade(model);
         let press = press.clone();
+        let origin = origin.clone();
+        let window = window.downgrade();
         widget.connect_specific_event(kind, move |ev| {
             let Some(model) = weak.upgrade() else {
                 return false;
@@ -168,9 +189,9 @@ fn bind(target: &crate::EventBox, model: &Rc<RefCell<View>>) -> Result<()> {
             };
             let mut point = [pt.x, pt.y];
             if kind != ButtonPress
-                && let Some(([dx, dy], root)) = v.input.offset.zip(ev.event.get_root_coords())
+                && let Some((anchor, root)) = origin.get().zip(ev.event.get_root_coords())
             {
-                point = [root.x - dx, root.y - dy];
+                point = anchor.translate(root.x, root.y);
             }
             let hit = target_at(&v, point);
             match kind {
@@ -199,10 +220,15 @@ fn bind(target: &crate::EventBox, model: &Rc<RefCell<View>>) -> Result<()> {
                     } else if ev.event.get_button() == Some(1) {
                         let c = &v.controls[i];
                         press.replace(Some((c.name.clone(), c.cmd.clone())));
-                        v.input.offset = ev
-                            .event
-                            .get_root_coords()
-                            .map(|r| [r.x - point[0], r.y - point[1]]);
+                        origin.set(ev.event.get_root_coords().and_then(|r| {
+                            let native = window.upgrade()?.widget().get_window()?;
+                            Some(DragOrigin {
+                                local: point,
+                                root: [r.x, r.y],
+                                ratio: native.get_scale_factor().physical_to_logical(1)
+                                    / native.get_root_scale_factor().physical_to_logical(1),
+                            })
+                        }));
                         v.begin_drag(i, point, mods);
                     }
                 }
@@ -211,7 +237,7 @@ fn bind(target: &crate::EventBox, model: &Rc<RefCell<View>>) -> Result<()> {
                     v.motion(point);
                 }
                 ButtonRelease if ev.event.get_button() == Some(1) => {
-                    v.input.offset = None;
+                    origin.set(None);
                     let old = press.take();
                     if !v.release_drag(mods)
                         && let Some((name, cmd)) = old
@@ -419,7 +445,7 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
             }
             false
         })?;
-    bind(&input, &model)?;
+    bind(&window, &input, &model)?;
     let mut slots = vec![];
     sync(&fixed, &input, &mut slots, &model)?;
     let weak = Rc::downgrade(&model);
@@ -612,4 +638,21 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
             true
         })?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::DragOrigin;
+
+    #[test]
+    fn tab_drag_uses_the_client_scale_even_on_an_offset_output() {
+        let mut anchor = DragOrigin {
+            local: [840., 92.],
+            root: [-640., 180.],
+            ratio: 1.0 / 1.5,
+        };
+        assert_eq!(anchor.translate(-1240., 195.), [440., 102.]);
+        anchor.ratio = 1.25 / 1.25;
+        assert_eq!(anchor.translate(-1040., 190.), [440., 102.]);
+    }
 }

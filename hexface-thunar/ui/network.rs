@@ -197,8 +197,21 @@ impl View {
         Ok(())
     }
     pub(in super::super) fn network_blocks(&self, c: &Cmd) -> bool {
-        if self.work.pane().remote().is_none() {
+        let Some(folder) = self.work.pane().remote() else {
             return false;
+        };
+        if remote::is_virtual(&folder.address)
+            && matches!(
+                c,
+                Cmd::NetworkActions
+                    | Cmd::File(
+                        Op::Menu
+                            | Op::Edit(Form::Folder | Form::File | Form::Rename)
+                            | Op::Network(_)
+                    )
+            )
+        {
+            return true;
         }
         match c {
             Cmd::Bookmark | Cmd::Start(Edit::Search) => true,

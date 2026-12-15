@@ -539,7 +539,7 @@
     },
     "hexface-thunar/src/lib.rs": {
       "path": "hexface-thunar/src/lib.rs",
-      "sha256": "b10a7e3c10c6ec3898d159a1547760e6f93be685593bceecf5e7b41d1b57b318",
+      "sha256": "5f84c5b600d14281830b6f2b7b4b7043f7401120ef2a85fecc9b9d1bf4bd9dac",
       "anchors": [
         {
           "text": "use hextk::file_chooser",
@@ -1088,11 +1088,11 @@
     },
     "hexface-thunar/ui/x11.rs": {
       "path": "hexface-thunar/ui/x11.rs",
-      "sha256": "e5b199e2e4ab9c1f37eb0e10d7dbdee70ba7dc19aec233073572a63a69b4048e",
+      "sha256": "67bd8b1e54ea0bcbbb0b0f40868d4d086ec0cb6489ef5df75d37c96dc09a4dc5",
       "anchors": [
         {
           "text": "fn open(app:",
-          "line": 340
+          "line": 366
         }
       ]
     },
@@ -1354,7 +1354,7 @@
     },
     "hexface-thunar/ui/host.rs": {
       "path": "hexface-thunar/ui/host.rs",
-      "sha256": "59bc4953b477754a2f83e84a6719ab1523b4c5d42a1d781a85e58dc29efe9860",
+      "sha256": "7e70a5092ea31e0345584d8ef69f780461bc20208a8ffccb077b5e3937339902",
       "anchors": [
         {
           "text": "HEXFACE_WAYLAND_WINDOWS",
@@ -2782,6 +2782,6 @@
       "source": "60fb13f3b63b3fdc347e3fed6147e6702c5350b1eaf827ad9f6d0077af957cc2",
       "version": "0.6.0-2"
     },
-    "bundle_receipt_sha256": "e03b8e62a374c0e526bbc5674670562f26f47ca8fcde1453df0ad7719dc1d802"
+    "bundle_receipt_sha256": "a22c56bb9f1d65b786857a117c3406826fbf3253383c88b2299396fc1b99e793"
   }
 }

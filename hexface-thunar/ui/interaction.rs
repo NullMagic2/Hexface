@@ -34,7 +34,6 @@ pub(super) struct Input {
     pub cancelled: bool,
     pub retarget: bool,
     pub mods: u32,
-    pub offset: Option<Point>,
     last: Option<(Item, Instant)>,
     hover: Option<(Item, Instant)>,
     capture: Option<Capture>,
@@ -47,7 +46,6 @@ impl Input {
             cancelled: false,
             retarget: false,
             mods: 0,
-            offset: None,
             last: None,
             hover: None,
             capture: None,
@@ -395,7 +393,8 @@ impl View {
         };
         self.dirty = true;
         let res = match capture {
-            Capture::Thumb(..) | Capture::Side(..) => return true,
+            Capture::Thumb(..) => return true,
+            Capture::Side(..) => SidebarPrefs::resize(&self.prefs, self.sidebar_width),
             Capture::Band(b) => return b.moved,
             Capture::Preview(..) => self.input.options.save(&self.prefs),
             Capture::Width(..) => self.work.pane_mut().save_view(),

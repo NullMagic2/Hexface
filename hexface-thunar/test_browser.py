@@ -79,7 +79,7 @@ def check_x11(window, path, env):
     wait_for(window,path,lambda s: ".hidden" in label(s,7))
     xdo("click","4")
     wait_for(window,path,lambda s: "Photos" in label(s,7))
-    control("tab-new")
+    xdo("key", "ctrl+t")
     wait_for(window, path, lambda s: widget(s, "tab-1"))
     control("view")
     control("view-split")
@@ -195,6 +195,7 @@ def check_x11(window, path, env):
         peer.terminate()
         peer.wait(timeout=3)
     xdo("windowfocus",str(state["dialogs"][0]["id"]))
+    control("file")
     control("detach")
     wait_for(window, path, lambda s: len(s["dialogs"]) == 2)
 
@@ -438,12 +439,17 @@ def check_chrome(window, path, env):
     if "--sidebar" in sys.argv:
         folder = path.parent / "Local #1"
         saved = path.parent / "config/hexface/thunar"
+        assert has("sidebar-divider")["bounds"][0]==165
+        x,y=center("sidebar-divider")
+        drag("sidebar-divider",(x+54,y))
+        until(lambda c:c["sidebar-divider"]["bounds"][0]>=215)
         click("section-devices")
         until(lambda c: "place-1" not in c)
         click("section-places", 3)
         click("visibility-place-0")
         until(lambda c: "place-0" not in c)
         prefs = json.loads((saved / "sidebar.json").read_text())
+        assert 220 <= prefs["width"] <= 230
         assert "devices" in prefs["collapsed"] and len(prefs["hidden"]) == 1
         click("section-places", 3)
         click("visibility-place-0")
@@ -461,8 +467,10 @@ def check_chrome(window, path, env):
         click("place-2", 3)
         has("place-remove")
         run("key", "Escape")
+        until(lambda c:"place-remove" not in c)
         print("Section visibility, hidden items, direct bookmark drag and context actions passed",flush=True)
-        click("thunar-7")
+        run("key","Home")
+        until(lambda c:"beach.jpg" in title(c,"status"))
         run("key", "Delete")
         original = folder / "Photos/beach.jpg"
         wait_for(window, path, lambda s: not original.exists())
@@ -475,7 +483,7 @@ def check_chrome(window, path, env):
         run("key", "Left")
         until(lambda c: "item00" in title(c, "thunar-7"))
         run("key", "Right")
-        has("trash-location")
+        until(lambda c:"trash:///" in title(c,"location"))
         run("key", "ctrl+shift+n")
         until(lambda c: "editor" not in c and "trash-item-0-0" in c)
         click("trash-item-0-0",3)
@@ -622,7 +630,7 @@ def check_chrome(window, path, env):
     x,y=center("divider")
     drag("divider",(x+92,y))
     until(lambda c:c["divider"]["bounds"][0]>x+60)
-    click("tab-new")
+    run("key","ctrl+t")
     has("tab-1")
     run("windowsize",xid,"640","510")
     def fitted(c):
@@ -638,13 +646,17 @@ def check_chrome(window, path, env):
     click("pane-0")
     has("inactive-tab-1")
     click("pane-1")
+    has("tab-1")
     click("view")
     click("view-split")
     until(lambda c:"divider" not in c)
     until(lambda c: "13 selected" in title(c,"status"))
     print("Independent notebooks, divider and retained selection passed", flush=True)
     for i in range(1,5):
-        click("tab-new")
+        if i == 1:
+            run("key","ctrl+t")
+        else:
+            click("tab-new")
         has("tab-"+str(i))
     click("thunar-7")
     until(lambda c:"beach.jpg" in title(c,"thunar-7"))
@@ -714,7 +726,8 @@ def check_wayland(window, path, root):
 
     key(105)
     wait_for(window, path, lambda s: "Photos" in s["rows"][0])
-    click("tab-new")
+    click("file")
+    click("new-tab")
     wait_for(window, path, lambda s: s["tabs"] == 2)
     click("view")
     click("view-split")
@@ -819,6 +832,7 @@ def check_wayland(window, path, root):
     click("view-breadcrumbs")
     click("root")
     wait_for(window, path, lambda s: s["path"] == "/")
+    click("file")
     click("detach")
     wait_for(window, path, lambda s: len(s["windows"]) == 2)
     time.sleep(.7)

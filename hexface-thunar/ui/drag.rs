@@ -177,6 +177,10 @@ impl View {
             return;
         }
         match self.gesture {
+            Some(Gesture::Tab { .. }) => {
+                self.dirty = true;
+                return;
+            }
             Some(Gesture::Divider) => {
                 self.resize_split(point[0]);
                 return;

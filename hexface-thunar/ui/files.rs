@@ -665,6 +665,30 @@ impl View {
         if self.work.pane().remote().is_some() {
             let p = self.work.pane();
             let index = p.focus().and_then(|i| p.order.get(i).copied());
+            if let Some(folder) = p
+                .remote()
+                .filter(|f| hexface_thunar::remote::is_virtual(&f.address))
+            {
+                if matches!(action, Op::Context | Op::Open(_)) {
+                    let Some(i) = index else { return Ok(()) };
+                    let entry = &folder.entries[i];
+                    if entry.directory || matches!(action, Op::Context) {
+                        return self.work.pane_mut().route(Route::Go(Action::Enter(i)));
+                    }
+                    let path = local_path(Path::new("/"), entry.uri.as_ref())?;
+                    self.files.start(Task::once(move |stop| {
+                        Ok(Reply::Plan(activation::activate(
+                            vec![Target::new(&path)?],
+                            matches!(action, Op::Open(true)),
+                            stop,
+                        )?))
+                    })?);
+                    return Ok(());
+                }
+                if self.network_blocks(&Cmd::File(action)) {
+                    return Err(err("Open a folder to perform this action"));
+                }
+            }
             match action {
                 Op::Menu => return self.network_actions(None),
                 Op::Open(_) | Op::Context => {

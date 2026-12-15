@@ -16,7 +16,126 @@ pub struct Folder {
     pub entries: Vec<Entry>,
     pub previous: Option<String>,
 }
+/// Virtual lists contain references to other locations. Never apply file
+/// operations to a reference as though it were an ordinary remote child.
+pub fn is_virtual(address: &str) -> bool {
+    matches!(
+        address,
+        "computer:///" | "recent:///" | "network:///" | "smb:///"
+    )
+}
+pub fn provider(scheme: &str) -> bool {
+    matches!(scheme, "computer" | "network" | "recent")
+        && std::env::var_os("GIO_USE_VFS").as_deref() != Some(OsStr::new("local"))
+        && Path::new("/usr/bin/gio").is_file()
+        && Path::new("/usr/share/gvfs/mounts")
+            .join(format!("{scheme}.mount"))
+            .is_file()
+}
+pub fn recent_enabled() -> bool {
+    if !provider("recent") {
+        return false;
+    }
+    let config = std::env::var_os("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")));
+    if let Some(config) = config {
+        for version in ["gtk-3.0", "gtk-4.0"] {
+            if let Ok(data) = fs::read_to_string(config.join(version).join("settings.ini")) {
+                for line in data.lines() {
+                    if let Some((k, v)) = line.split_once('=')
+                        && matches!(
+                            k.trim(),
+                            "gtk-recent-files-enabled" | "gtk-recent-files-max-age"
+                        )
+                        && matches!(v.trim().to_ascii_lowercase().as_str(), "false" | "0" | "no")
+                    {
+                        return false;
+                    }
+                }
+            }
+        }
+    }
+    !Command::new("/usr/bin/gsettings")
+        .args(["get", "org.gnome.desktop.privacy", "remember-recent-files"])
+        .output()
+        .is_ok_and(|v| v.status.success() && v.stdout.trim_ascii() == b"false")
+}
+pub fn virtual_label(address: &str) -> Option<&'static str> {
+    match address {
+        "computer:///" => Some("Computer"),
+        "recent:///" => Some("Recent"),
+        "network:///" | "smb:///" => Some("Browse Network"),
+        _ => None,
+    }
+}
+fn virtual_listing(address: String, previous: Option<String>, text: &str) -> io::Result<Folder> {
+    let mut seen = BTreeSet::new();
+    let mut names = BTreeSet::new();
+    let mut entries = Vec::new();
+    for line in text.lines().take(10000) {
+        let mut fields = line.splitn(4, '\t');
+        let Some(uri) = fields.next() else { continue };
+        let size = fields
+            .next()
+            .and_then(|s| s.parse().ok())
+            .unwrap_or_default();
+        let Some(kind) = fields.next() else { continue };
+        let attrs = fields.next().unwrap_or_default();
+        let attr = |key: &str| {
+            attrs
+                .rsplit_once(key)
+                .map(|(_, v)| v.split(" standard::").next().unwrap_or(v))
+        };
+        let target = attr("standard::target-uri=").unwrap_or(uri);
+        let local = target.starts_with("file:")
+            && matches!(address.as_str(), "computer:///" | "recent:///");
+        let directory = if local {
+            let Ok(path) = local_path(Path::new("/"), target.as_ref()) else {
+                continue;
+            };
+            if !path.exists() {
+                continue;
+            }
+            path.is_dir()
+        } else {
+            if target == address || validate(target).is_err() || address == "recent:///" {
+                continue;
+            }
+            matches!(kind, "(directory)" | "(shortcut)" | "(mountable)")
+        };
+        if !seen.insert(target.to_string()) {
+            continue;
+        }
+        let caption = attr("standard::display-name=").unwrap_or(uri);
+        let base = display(caption.as_ref());
+        let mut name = base.clone();
+        let mut suffix = 1;
+        while !names.insert(name.clone()) {
+            suffix += 1;
+            name = format!("{base} ({suffix})");
+        }
+        entries.push(Entry {
+            uri: target.to_owned(),
+            name,
+            directory,
+            regular: !directory,
+            size,
+            revision: String::new(),
+        });
+    }
+    Ok(Folder {
+        address,
+        previous,
+        entries,
+    })
+}
+
 pub fn validate(address: &str) -> io::Result<()> {
+    if is_virtual(address) {
+        return Ok(());
+    }
+
     let (scheme, rest) = address
         .split_once("://")
         .ok_or_else(|| bad("Expected a network address"))?;
@@ -154,6 +273,9 @@ fn decode_name(raw: &str) -> io::Result<String> {
 }
 /// Preserve the provider's encoded segments and authority, including ports.
 pub fn ancestors(address: &str) -> Vec<String> {
+    if is_virtual(address) {
+        return vec![address.to_owned()];
+    }
     let mut path = address.trim_end_matches('/');
     let mut result = vec![path.to_string()];
     while let Some((parent, _)) = path.rsplit_once('/') {
@@ -228,6 +350,26 @@ pub fn read(
     stop: &AtomicBool,
 ) -> io::Result<Folder> {
     validate(&address)?;
+    if is_virtual(&address) {
+        if address == "recent:///" && !recent_enabled() {
+            return Err(bad("Recent file history is disabled"));
+        }
+        let text = run(
+            &[
+                "list",
+                "-u",
+                "-l",
+                "-h",
+                "-n",
+                "-a",
+                "standard::display-name,standard::target-uri",
+                &address,
+            ],
+            stop,
+        )?;
+        check_running(stop)?;
+        return virtual_listing(address, previous, &text);
+    }
     if connect {
         run(&["mount", &address], stop)?;
     }
@@ -343,6 +485,9 @@ impl Folder {
         Ok(())
     }
     pub fn apply(&self, change: &Change, stop: &AtomicBool) -> io::Result<String> {
+        if is_virtual(&self.address) {
+            return Err(bad("Virtual locations are read-only"));
+        }
         let current = read(self.address.clone(), None, false, stop)?;
         match change {
             Change::NewFile(name) => {

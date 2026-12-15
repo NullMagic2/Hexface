@@ -40,6 +40,7 @@ pub struct Chrome {
     pub hidden: Vec<usize>,
     pub fields: [bool; 6],
     pub breadcrumbs: bool,
+    pub always_show_tabs: bool,
 }
 impl Default for Chrome {
     fn default() -> Self {
@@ -49,6 +50,7 @@ impl Default for Chrome {
                 .filter(|id| !matches!(id, 0..=3 | 5 | 6))
                 .collect(),
             breadcrumbs: false,
+            always_show_tabs: false,
             fields: [true, true, true, false, false, true],
         }
     }
@@ -75,6 +77,7 @@ impl Chrome {
             ids
         };
         let mut config = Self::default();
+        config.always_show_tabs = data["always_show_tabs"].as_bool().unwrap_or(false);
         config.breadcrumbs = data["breadcrumbs"].as_bool().unwrap_or(false);
         if data["order"].is_array() || data["hidden"].is_array() {
             config.hidden = ids("hidden");
@@ -107,7 +110,7 @@ impl Chrome {
         };
         crate::view::write_json(
             &dir.join("window.json"),
-            &json!({"order":names(&self.order),"hidden":names(&self.hidden),"fields":self.fields,"breadcrumbs":self.breadcrumbs}),
+            &json!({"order":names(&self.order),"hidden":names(&self.hidden),"fields":self.fields,"breadcrumbs":self.breadcrumbs,"always_show_tabs":self.always_show_tabs}),
         )
     }
 }

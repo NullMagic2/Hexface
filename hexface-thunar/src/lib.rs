@@ -354,6 +354,10 @@ impl Browser {
                         .entries
                         .get(i)
                         .ok_or_else(|| io::Error::other("Missing remote item"))?;
+                    if remote::is_virtual(&f.address) && entry.uri.starts_with("file:") {
+                        let path = local_path(Path::new("/"), entry.uri.as_ref())?;
+                        return self.visit(&path, !entry.directory, stop);
+                    }
                     if entry.directory {
                         return self.network(entry.uri.clone(), false, stop);
                     }

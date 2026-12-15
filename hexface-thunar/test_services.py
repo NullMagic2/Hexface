@@ -257,7 +257,7 @@ def check(binary, root, children):
         widgets = json.loads(restored.read_text())["dialogs"][0]["controls"]
         return {w["name"]: w for w in widgets}
     wait(lambda: rtl()["file"]["label"] == "ملف")
-    assert rtl()["file"]["bounds"][0] > rtl()["tab-new"]["bounds"][0]
+    assert rtl()["file"]["bounds"][0] > rtl()["thunar-1"]["bounds"][0]
     window=snapshot()[0]
     assert window["sidebar_width"]==first["sidebar_width"]
     assert window["size"][0]<=1100 and window["size"][1]<=740,window["size"]

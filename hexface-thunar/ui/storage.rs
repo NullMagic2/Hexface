@@ -637,6 +637,34 @@ impl View {
         }
         Ok(())
     }
+    pub(in super::super) fn retire_mounts(&mut self, retired: &[PathBuf]) -> io::Result<()> {
+        // A vanished mount may expose a writable directory underneath
+        // the same path. Never retarget a pending drag or drop there.
+        self.drag = None;
+        if matches!(&self.files.sheet,Some(Sheet::Drop(_,dest)) if retired.iter().any(|root|dest.path.starts_with(root)))
+        {
+            self.files.sheet = None;
+            self.work.pane_mut().message = "Device removed. Drop cancelled.".into();
+        }
+        for pane in self
+            .work
+            .tabs
+            .iter_mut()
+            .chain(self.other.iter_mut().flat_map(|w| w.tabs.iter_mut()))
+            .flat_map(|t| t.panes.iter_mut())
+        {
+            if pane.remote().is_none()
+                && !pane.in_trash()
+                && retired.iter().any(|root| pane.path.starts_with(root))
+            {
+                *pane = Pane::new(self.home.clone(), pane.hidden, self.prefs.clone())?;
+                pane.message = "The mounted location is no longer available".into()
+            }
+        }
+        self.tree = Tree::default();
+        self.follow = None;
+        Ok(())
+    }
     pub fn poll_storage(&mut self) -> io::Result<()> {
         let f = &mut self.files;
         let (change, addition) = HUB.with_borrow_mut(|h| {
@@ -670,29 +698,10 @@ impl View {
                 .cloned()
                 .collect();
             if !retired.is_empty() {
-                // A vanished mount may expose a writable directory underneath
-                // the same path. Never retarget a pending drag or drop there.
-                self.drag = None;
-                if matches!(&f.sheet,Some(Sheet::Drop(_,dest)) if retired.iter().any(|root|dest.path.starts_with(root)))
-                {
-                    f.sheet = None;
-                    self.work.pane_mut().message = "Device removed. Drop cancelled.".into();
-                }
-                for pane in self
-                    .work
-                    .tabs
-                    .iter_mut()
-                    .chain(self.other.iter_mut().flat_map(|w| w.tabs.iter_mut()))
-                    .flat_map(|t| t.panes.iter_mut())
-                {
-                    if retired.iter().any(|root| pane.path.starts_with(root)) {
-                        *pane = Pane::new(self.home.clone(), pane.hidden, self.prefs.clone())?;
-                        pane.message = "The mounted location is no longer available".into()
-                    }
-                }
-                self.tree = Tree::default();
-                self.follow = None;
+                self.retire_mounts(&retired)?;
             }
+            let f = &mut self.files;
+            let state = &mut f.storage;
             let gone = |v: &Volume| !rows.iter().any(|n| n.same(v));
             if state.pending.as_ref().is_some_and(gone)
                 || state.offer.as_ref().is_some_and(|(v, _)| !v.matches(&rows))

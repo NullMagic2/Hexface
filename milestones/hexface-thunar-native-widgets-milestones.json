@@ -63,10 +63,10 @@
     },
     "hexface-thunar/ui/x11.rs": {
       "path": "hexface-thunar/ui/x11.rs",
-      "sha256": "e5b199e2e4ab9c1f37eb0e10d7dbdee70ba7dc19aec233073572a63a69b4048e",
+      "sha256": "67bd8b1e54ea0bcbbb0b0f40868d4d086ec0cb6489ef5df75d37c96dc09a4dc5",
       "anchors": [
         {
-          "line": 231,
+          "line": 257,
           "text": "fn sync("
         }
       ]
@@ -122,70 +122,70 @@
     },
     "hexface-thunar/ui/native.rs": {
       "path": "hexface-thunar/ui/native.rs",
-      "sha256": "6e1ddcdf33a267c9d5920bb79569795dbd8d2582e1deaa74b1bf88740b34b3ba",
+      "sha256": "505e4ce383429dc05cc4e3a24ae2234e1f8d45cffefab2bd1e143ea01bf02860",
       "anchors": [
         {
-          "line": 615,
+          "line": 651,
           "text": "fn raster("
         },
         {
-          "line": 339,
+          "line": 349,
           "text": "fn menu("
         },
         {
-          "line": 410,
+          "line": 425,
           "text": "fn tools("
         },
         {
-          "line": 533,
+          "line": 557,
           "text": "Kind::Editor =>"
         },
         {
-          "line": 298,
+          "line": 302,
           "text": "fn tabs("
         },
         {
-          "line": 279,
+          "line": 280,
           "text": "fn places("
         },
         {
-          "line": 156,
+          "line": 157,
           "text": "fn details("
         },
         {
-          "line": 241,
+          "line": 242,
           "text": "fn icons("
         },
         {
-          "line": 517,
+          "line": 541,
           "text": "Kind::Scroll(horizontal, r) =>"
         },
         {
-          "line": 512,
+          "line": 536,
           "text": "Kind::Status =>"
         },
         {
-          "line": 539,
+          "line": 563,
           "text": "Kind::Toggle | Kind::Mixed =>"
         },
         {
-          "line": 118,
+          "line": 119,
           "text": "fn image("
         },
         {
-          "line": 488,
+          "line": 503,
           "text": "fn build("
         },
         {
-          "line": 659,
+          "line": 695,
           "text": "fn native_folder_views("
         },
         {
-          "line": 214,
+          "line": 215,
           "text": "fn list_columns("
         },
         {
-          "line": 504,
+          "line": 528,
           "text": "Kind::Progress =>"
         }
       ]

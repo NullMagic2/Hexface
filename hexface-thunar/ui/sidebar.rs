@@ -21,14 +21,29 @@ pub(super) enum Popup {
 }
 pub(super) struct Sidebar {
     previous: u8,
+    recent: bool,
+    history: Option<Task<bool>>,
     prefs: SidebarPrefs,
     pub cursor: Option<PathBuf>,
     pub bounds: [u32; 4],
 }
 impl Sidebar {
+    pub fn saved_width(&self) -> Option<u32> {
+        self.prefs.width
+    }
+    pub fn poll_history(&mut self) -> bool {
+        if let Some(result) = self.history.as_ref().and_then(|t| t.rx.try_recv().ok()) {
+            self.history = None;
+            self.recent = result.unwrap_or(false);
+            return self.recent;
+        }
+        false
+    }
     pub fn new(dir: &Path) -> Self {
         Self {
             previous: 1,
+            recent: false,
+            history: Task::once(|_| Ok(hexface_thunar::remote::recent_enabled())).ok(),
             prefs: SidebarPrefs::load(dir),
             cursor: None,
             bounds: [0; 4],
@@ -52,14 +67,10 @@ fn place_id(r: &PlaceRow) -> String {
     )
 }
 fn section(r: &PlaceRow) -> &'static str {
-    if r.bookmark.is_some() {
-        "places"
-    } else if r.label.starts_with("Network · ") {
-        "network"
-    } else if r.path == Path::new("/") || r.label.starts_with("Drive · ") {
-        "devices"
-    } else {
-        "places"
+    match r.kind {
+        PlaceKind::Network => "network",
+        PlaceKind::FileSystem | PlaceKind::Device => "devices",
+        _ => "places",
     }
 }
 fn device(v: &Volume, a: Drive) -> Cmd {
@@ -70,13 +81,53 @@ impl View {
         let p = self.work.pane();
         let local = p.remote().is_none() && p.trash().is_none();
         let mut lines = vec![];
+        let tr = |label: &str| self.settings.sidebar_label(label);
+        let virtual_row = |id: &str, address: &str, label: &str, icon: &'static str| {
+            let mut main = button(
+                &format!("place-{id}"),
+                &tr(label),
+                Cmd::Network(address.into(), false),
+                p.remote().is_some_and(|r| r.address == address),
+            );
+            main.inline_icon = Some(icon);
+            main.tip = Some(main.label.clone());
+            Line {
+                key: id.into(),
+                main,
+                buttons: vec![],
+            }
+        };
+        if group == "places" && hexface_thunar::remote::provider("computer") {
+            lines.push(virtual_row(
+                "computer",
+                "computer:///",
+                "Computer",
+                "computer",
+            ));
+        }
+        if group == "network" && hexface_thunar::remote::provider("network") {
+            lines.push(virtual_row(
+                "network",
+                "network:///",
+                "Browse Network",
+                "network-workgroup",
+            ));
+        }
+        let mut first_bookmark = None;
         for (i, r) in self
             .places
             .iter()
             .enumerate()
             .filter(|(_, r)| section(r) == group)
         {
-            let name = if r.online {
+            if !matches!(r.kind, PlaceKind::Home | PlaceKind::User("Desktop")) {
+                first_bookmark.get_or_insert(lines.len());
+            }
+            let name = if r.bookmark.is_none()
+                && matches!(r.kind, PlaceKind::FileSystem | PlaceKind::User(_))
+            {
+                tr(&r.label)
+            } else if r.online {
                 r.label.clone()
             } else {
                 format!("Offline · {}", r.label)
@@ -87,20 +138,23 @@ impl View {
                 Cmd::Open(r.path.clone()),
                 local
                     && (r.path == p.path
-                        || group != "places" && i != 1 && p.path.starts_with(&r.path)),
+                        || matches!(r.kind, PlaceKind::Network | PlaceKind::Device)
+                            && p.path.starts_with(&r.path)),
             );
-            main.inline_icon = Some(match r.label.as_str() {
-                "Home" => "user-home",
-                "File system" => "computer",
-                "Desktop" => "user-desktop",
-                "Documents" => "folder-documents",
-                "Downloads" => "folder-download",
-                "Pictures" => "folder-pictures",
-                _ if group == "devices" => "drive-harddisk",
-                _ if group == "network" => "folder-remote",
+            main.inline_icon = Some(match r.kind {
+                PlaceKind::Home => "user-home",
+                PlaceKind::FileSystem => "drive-harddisk",
+                PlaceKind::User("Desktop") => "user-desktop",
+                PlaceKind::User("Documents") => "folder-documents",
+                PlaceKind::User("Music") => "folder-music",
+                PlaceKind::User("Videos") => "folder-videos",
+                PlaceKind::User("Downloads") => "folder-download",
+                PlaceKind::User("Pictures") => "folder-pictures",
+                PlaceKind::Device => "drive-harddisk",
+                PlaceKind::Network => "folder-remote",
                 _ => "folder",
             });
-            main.tip = Some(display(r.path.as_os_str()));
+            main.tip = Some(format!("{name}\n{}", display(r.path.as_os_str())));
             let buttons = r
                 .bookmark
                 .map(|m| {
@@ -120,14 +174,30 @@ impl View {
             })
         }
         if group == "places" {
-            let mut main = button("place-trash", "Trash", Cmd::File(Op::Bin), !local);
+            let mut extra = lines.split_off(first_bookmark.unwrap_or(lines.len()));
+            if self.sidebar.recent {
+                lines.push(virtual_row(
+                    "recent",
+                    "recent:///",
+                    "Recent",
+                    "document-open-recent",
+                ));
+            }
+            let mut main = button(
+                "place-trash",
+                &tr("Trash"),
+                Cmd::File(Op::Bin),
+                p.in_trash(),
+            );
             main.inline_icon = Some("user-trash");
             lines.push(Line {
                 key: "trash".into(),
                 main,
                 buttons: vec![],
-            })
+            });
+            lines.append(&mut extra);
         } else if group == "devices" {
+            let mut seen = std::collections::BTreeSet::new();
             for (index, v) in self
                 .files
                 .storage
@@ -136,10 +206,24 @@ impl View {
                 .enumerate()
                 .filter(|(_, v)| v.filesystem || v.eject)
             {
-                let label = if v.roots.is_empty() {
-                    format!("+ {}", v.label)
+                if v.roots.iter().any(|r| r == Path::new("/")) || !seen.insert((&v.owner, &v.id)) {
+                    continue;
+                }
+                let label = if v.label.trim().is_empty() {
+                    caption(&v.node)
                 } else {
                     v.label.clone()
+                };
+                let label = if self
+                    .files
+                    .storage
+                    .volumes
+                    .iter()
+                    .any(|other| !other.same(v) && other.label == v.label)
+                {
+                    format!("{} ({})", label, caption(&v.node))
+                } else {
+                    label
                 };
                 let mut main = button(
                     &format!("volume-{index}"),
@@ -159,7 +243,10 @@ impl View {
                 } else {
                     "drive-harddisk"
                 });
-                main.tip = Some(label);
+                main.tip = Some(format!(
+                    "{label}\n{}",
+                    display(v.roots.first().unwrap_or(&v.node).as_os_str())
+                ));
                 let mut buttons = vec![button(
                     &format!("device-{index}"),
                     "…",
@@ -194,7 +281,7 @@ impl View {
         } else {
             let mut main = button(
                 "place-connect",
-                "Connect to server…",
+                &tr("Connect to server…"),
                 Cmd::Sidebar(Command::Connect),
                 false,
             );
@@ -207,15 +294,19 @@ impl View {
             if let Some(address) = p
                 .remote()
                 .map(|f| f.address.as_str())
+                .filter(|s| !hexface_thunar::remote::is_virtual(s))
                 .or_else(|| self.files.storage.last_server())
             {
                 let mut main = button(
                     "place-server",
-                    address,
+                    address
+                        .split_once("://")
+                        .map_or(address, |(_, rest)| rest.trim_end_matches('/')),
                     Cmd::Sidebar(Command::Reconnect(address.into())),
-                    false,
+                    p.remote().is_some_and(|f| f.address == address),
                 );
                 main.inline_icon = Some("folder-remote");
+                main.tip = Some(address.into());
                 lines.push(Line {
                     key: "server".into(),
                     main,
@@ -243,6 +334,7 @@ impl View {
                 ("devices", "Devices"),
                 ("network", "Network"),
             ] {
+                let label = self.settings.sidebar_label(label);
                 let closed = self.sidebar.prefs.collapsed.contains(id);
                 let mut main = button(
                     &format!("section-{id}"),
@@ -269,7 +361,13 @@ impl View {
             }
         }
         let len = if tree { entries.len() } else { lines.len() };
-        let cap = (h.saturating_sub(32) / 32).max(1) as usize;
+        let row_height = if tree { 32 } else { 27 };
+        let fits = (h / row_height) as usize;
+        let cap = if len > fits {
+            fits.saturating_sub(1)
+        } else {
+            fits
+        };
         self.side_len = cap;
         if tree && self.tree_focus {
             let cursor = self
@@ -286,7 +384,7 @@ impl View {
         }
         self.side_top = self.side_top.min(len.saturating_sub(cap));
         for i in self.side_top..(self.side_top + cap).min(len) {
-            let y = top + (i - self.side_top) as u32 * 32;
+            let y = top + (i - self.side_top) as u32 * row_height;
             let (main, buttons) = if tree {
                 let (path, d) = &entries[i];
                 let open = self.tree.expanded.contains(path);
@@ -316,16 +414,20 @@ impl View {
             };
             let width = (buttons.len() as u32 * 29).min(w / 2);
             let mut main = main;
-            main.kind = native::Kind::Places;
-            row(out, [0, y, w - width, 32], vec![main]);
+            main.kind = if main.name.starts_with("section-") {
+                native::Kind::Heading
+            } else {
+                native::Kind::Places
+            };
+            row(out, [0, y, w - width, row_height], vec![main]);
             if width > 0 {
-                row(out, [w - width, y, width, 32], buttons)
+                row(out, [w - width, y, width, row_height], buttons)
             }
         }
-        if len > cap {
+        if len > cap && fits > 0 {
             row(
                 out,
-                [0, top + cap as u32 * 32, w, 30],
+                [0, top + cap as u32 * row_height, w, row_height],
                 vec![
                     button("side-prev", "↑", Cmd::SidePage(false), false),
                     button("side-next", "↓", Cmd::SidePage(true), false),

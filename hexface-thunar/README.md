@@ -54,8 +54,8 @@ Both hosts use IconView for the icon grid.
 | --- | --- |
 | Menus | F10 opens the menu bar. Alt+F, E, V, G, B or H opens File, Edit, View, Go, Bookmarks or Help. Use the arrows to navigate and Escape to return to the pane. |
 | Toolbar and status | View → Edit toolbar changes the buttons and their order. Reset restores Back, Forward, Up, Home, the address field and Search. View → Status bar controls totals, free space, metadata and zoom. Highlight a menu command to see a temporary hint. |
-| Tabs and windows | Ctrl+T opens a tab. Ctrl+Tab and Ctrl+Shift+Tab cycle tabs. Drag to reorder, or right-click a tab to move it into a new window. Ctrl+N opens a window and Ctrl+W closes the active tab. |
-| Split view | F3 splits the window or closes the active pane. Each side has its own tabs. Use Tab or a pane heading to switch sides and drag the divider to resize them. |
+| Tabs and windows | Open a tab with File → New tab or Ctrl+T. View → Always show tabs keeps the strip visible with one tab. Ctrl+Tab and Ctrl+Shift+Tab cycle tabs. Drag to reorder or right-click a tab to move it into a new window. Ctrl+N opens a window and Ctrl+W closes the active tab. |
+| Split view | F3 splits the window or closes the active pane. Each side has its own tabs. Tab switches sides and the underline follows focus. Drag the divider to resize, or drag a tab across it to move the tab. Escape cancels the drag. |
 | Location | Ctrl+L selects the current address. Type a path, file URI or network address. Tab completes, Enter navigates and Escape cancels. Choose View → Breadcrumb location bar to keep folder buttons instead. |
 | Keyboard focus | F6 enters control navigation. Use Tab or Shift+Tab to move, Enter or Space to activate, and Escape to return to files. |
 | Sidebar | F9 hides or restores the sidebar. Ctrl+B toggles shortcuts and Ctrl+E toggles the folder tree. Select a section heading to collapse it or right-click it to choose which entries appear. |
@@ -66,7 +66,13 @@ Both hosts use IconView for the icon grid.
 | Selection | Ctrl+click toggles an item. Shift extends a range. View → Multiple selection lets you toggle items without a keyboard. Ctrl+A selects all, Ctrl+I inverts and Ctrl+S accepts a pattern with `*` and `?`. |
 | Search | Ctrl+F turns the address field into a search field for the current tab. Enter searches recursively by filename. Select a result to reveal it in its parent or press Escape to return to the folder. The search skips linked folders and stays on the starting filesystem. |
 
-Bookmarks, sidebar visibility settings, toolbar choices, status fields and folder view settings live under
+The shortcuts sidebar starts at 170 logical pixels. Drag its divider to save a
+different width. Places uses existing XDG folders and reads local GTK bookmarks
+until you first edit your bookmark list in Hexface. Computer, Recent and Browse
+Network use the installed GIO providers. Recent also requires file history.
+Open a location in the current tab and use Back to return.
+
+Bookmarks, sidebar settings, toolbar choices, status fields and folder view settings live under
 `$XDG_CONFIG_HOME/hexface/thunar` or `~/.config/hexface/thunar`.
 Only those settings change on disk during ordinary browsing. Active panes
 reconcile snapshots about every 1.2 seconds. Search results reflect the scan

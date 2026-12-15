@@ -157,6 +157,7 @@ enum Cmd {
     Tool(usize, i8),
     ResetTools,
     Breadcrumbs,
+    AlwaysShowTabs,
     FieldToggle(usize),
     Notebook(usize, usize, TabAction),
     Divider,
@@ -185,7 +186,6 @@ enum Cmd {
     New,
     Close,
     ShiftTab(bool),
-    Detach,
     Window,
     Split,
     Focus(usize),
@@ -279,6 +279,7 @@ struct View {
 }
 impl View {
     fn new(tab: Tab, home: PathBuf, prefs: PathBuf) -> Self {
+        let sidebar = sidebar::Sidebar::new(&prefs);
         let mut v = Self {
             input: interaction::Input::new(&prefs),
             ports: [Viewport::default(); 2],
@@ -286,7 +287,7 @@ impl View {
             additional: Default::default(),
             initial_size: [1060, 610],
             origin: None,
-            sidebar_width: None,
+            sidebar_width: sidebar.saved_width(),
             token: String::new(),
             settings: Default::default(),
             keyboard: None,
@@ -302,7 +303,7 @@ impl View {
             chrome: chrome::ChromeState::new(&prefs),
             menu: None,
             context_anchor: None,
-            sidebar: sidebar::Sidebar::new(&prefs),
+            sidebar,
             submitted: None,
             prefs,
             home,
@@ -342,7 +343,8 @@ impl View {
         }
         let pane = self.work.pane();
         let name = if let Some(f) = pane.remote() {
-            f.address.clone()
+            hexface_thunar::remote::virtual_label(&f.address)
+                .map_or_else(|| f.address.clone(), |s| self.settings.sidebar_label(s))
         } else if pane.in_trash() {
             "Trash".to_owned()
         } else {
@@ -373,10 +375,23 @@ impl View {
         let managed = &self.files.storage.volumes;
         next.retain(|r| {
             r.bookmark.is_some()
-                || !r.label.starts_with("Drive · ")
+                || r.kind != PlaceKind::Device
                 || !managed.iter().any(|v| v.roots.contains(&r.path))
         });
-        if next != self.places {
+        if next != self.places || marks != self.marks {
+            let retired: Vec<_> = self
+                .places
+                .iter()
+                .filter(|r| {
+                    r.kind == PlaceKind::Network && !next.iter().any(|row| row.path == r.path)
+                })
+                .map(|r| r.path.clone())
+                .collect();
+            if !retired.is_empty() {
+                if let Err(e) = self.retire_mounts(&retired) {
+                    self.work.pane_mut().message = e.to_string();
+                }
+            }
             self.managed = self
                 .managed
                 .and_then(|i| self.marks.get(i))
@@ -415,6 +430,7 @@ impl View {
         self.input_tick();
         self.spring();
         self.dirty |= self.previews.poll();
+        self.dirty |= self.sidebar.poll_history();
         for (index, p) in std::iter::once(self.work.pane_mut())
             .chain(self.other.iter_mut().map(Workspace::pane_mut))
             .enumerate()
@@ -575,7 +591,9 @@ impl View {
             Sidebar(cmd) => self.sidebar_action(cmd)?,
             File(op) => self.operation(op)?,
             Menu(m) => self.open_menu(m),
-            Tool(..) | ResetTools | Breadcrumbs | FieldToggle(_) => self.edit_chrome(c)?,
+            Tool(..) | ResetTools | Breadcrumbs | AlwaysShowTabs | FieldToggle(_) => {
+                self.edit_chrome(c)?
+            }
             Notebook(side, index, action) => self.tab_action(side, index, action)?,
             NewAt(side) => {
                 self.focus_book(side);
@@ -611,7 +629,6 @@ impl View {
                     self.work.pane().duplicate()?,
                 ))
             }
-            Detach => self.tab_action(active, self.work.active, TabAction::Detach)?,
             ShiftTab(right) => {
                 let n = self.work.active;
                 self.work
@@ -1091,7 +1108,7 @@ impl View {
                         && p.remote().is_some()
                         && !p.rows()[index].directory
                     {
-                        if let Err(e) = self.network_actions(Some(index)) {
+                        if let Err(e) = self.operation(Op::Open(false)) {
                             self.work.pane_mut().message = e.to_string()
                         }
                     } else if let Err(e) = p.activate(i, ctrl) {

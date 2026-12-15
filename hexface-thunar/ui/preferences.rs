@@ -41,6 +41,29 @@ impl Default for Settings {
     }
 }
 impl Settings {
+    pub fn sidebar_label(&self, s: &str) -> String {
+        if !self.locale.starts_with("pt") {
+            return s.to_owned();
+        }
+        match s {
+            "Computer" => "Computador",
+            "Places" => "Locais",
+            "Devices" => "Dispositivos",
+            "Network" => "Rede",
+            "File system" => "Sistema de arquivos",
+            "Browse Network" => "Navegar na rede",
+            "Connect to server…" => "Conectar ao servidor…",
+            "Recent" => "Recentes",
+            "Trash" => "Lixeira",
+            "Desktop" => "Área de trabalho",
+            "Documents" => "Documentos",
+            "Pictures" => "Imagens",
+            "Music" => "Músicas",
+            "Videos" => "Vídeos",
+            _ => s,
+        }
+        .to_owned()
+    }
     pub fn check_policy(&mut self) {
         self.swap = None;
         self.notice.clear();
@@ -160,7 +183,16 @@ impl View {
                         h.saturating_sub(44).clamp(18, 84),
                     ))
                 } else {
-                    c.inline_icon.map(|name| (name, 18))
+                    c.inline_icon.map(|name| {
+                        (
+                            name,
+                            if c.kind == native::Kind::Places {
+                                22
+                            } else {
+                                18
+                            },
+                        )
+                    })
                 };
                 if let Some((name, size)) = raster {
                     // CellRendererPixbuf measures its source in logical pixels.

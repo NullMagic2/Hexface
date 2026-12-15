@@ -266,7 +266,19 @@ pub struct Bookmark {
     pub label: String,
 }
 pub fn bookmarks(dir: &Path) -> Vec<Bookmark> {
-    let data = read_json(&dir.join("bookmarks.json"));
+    let file = dir.join("bookmarks.json");
+    if !file.exists()
+        && let Some(home) = std::env::var_os("HOME").map(PathBuf::from)
+    {
+        let config = config_home(&home);
+        if dir == config.join("hexface/thunar") {
+            return read_config(&config.join("gtk-3.0/bookmarks"))
+                .or_else(|| read_config(&home.join(".gtk-bookmarks")))
+                .map(|text| import_bookmarks(&text))
+                .unwrap_or_default();
+        }
+    }
+    let data = read_json(&file);
     data.as_array()
         .into_iter()
         .flatten()
@@ -286,105 +298,228 @@ pub fn save_bookmarks(dir: &Path, items: &[Bookmark]) -> io::Result<()> {
         .collect::<io::Result<Vec<_>>>()?;
     write_json(&dir.join("bookmarks.json"), &json!(list))
 }
+/// A location's group and icon are independent of the translated caption.
+#[derive(PartialEq, Eq, Clone, Copy, Debug)]
+pub enum PlaceKind {
+    Home,
+    FileSystem,
+    User(&'static str),
+    Bookmark,
+    Device,
+    Network,
+}
 #[derive(PartialEq, Eq, Clone, Debug)]
 pub struct PlaceRow {
+    pub kind: PlaceKind,
     pub path: PathBuf,
     pub label: String,
     pub online: bool,
     pub bookmark: Option<usize>,
 }
+fn config_home(home: &Path) -> PathBuf {
+    std::env::var_os("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .filter(|p| {
+            p.is_absolute() && std::env::var_os("HOME").as_deref() == Some(home.as_os_str())
+        })
+        .unwrap_or_else(|| home.join(".config"))
+}
+fn read_config(p: &Path) -> Option<String> {
+    let meta = p.metadata().ok()?;
+    if !meta.is_file() || meta.len() > 1024 * 1024 {
+        return None;
+    }
+    fs::read_to_string(p).ok()
+}
+pub fn import_bookmarks(text: &str) -> Vec<Bookmark> {
+    let mut seen = HashSet::new();
+    text.lines()
+        .filter_map(|line| {
+            let (address, label) = line.split_once(' ').unwrap_or((line, ""));
+            if !address.starts_with("file:") {
+                return None;
+            }
+            let path = local_path(Path::new("/"), address.as_ref()).ok()?;
+            if !seen.insert(path.clone()) {
+                return None;
+            }
+            let label = if label.trim().is_empty() {
+                caption(&path)
+            } else {
+                display(label.trim().as_ref())
+            };
+            Some(Bookmark { path, label })
+        })
+        .collect()
+}
+fn user_dirs(home: &Path, text: &str) -> Vec<(&'static str, PathBuf)> {
+    // Read the quoted XDG assignments as data. Do not run a shell.
+    let mut result = vec![];
+    for (key, default) in [
+        ("DESKTOP", "Desktop"),
+        ("DOCUMENTS", "Documents"),
+        ("MUSIC", "Music"),
+        ("PICTURES", "Pictures"),
+        ("VIDEOS", "Videos"),
+        ("DOWNLOAD", "Downloads"),
+    ] {
+        let prefix = format!("XDG_{key}_DIR=");
+        let declared = text
+            .lines()
+            .rev()
+            .find_map(|l| l.trim().strip_prefix(&prefix));
+        let path = match declared {
+            None => home.join(default),
+            Some(raw) => {
+                let Some(value) = raw
+                    .trim()
+                    .strip_prefix('"')
+                    .and_then(|v| v.strip_suffix('"'))
+                else {
+                    continue;
+                };
+                let value = value.replace("\\\\", "\\").replace("\\\"", "\"");
+                if let Some(rest) = value
+                    .strip_prefix("$HOME/")
+                    .or_else(|| value.strip_prefix("${HOME}/"))
+                {
+                    home.join(rest.trim_start_matches('/'))
+                } else if Path::new(&value).is_absolute() {
+                    PathBuf::from(value)
+                } else {
+                    continue;
+                }
+            }
+        };
+        if path != home
+            && path != Path::new("/")
+            && path.is_dir()
+            && !result.iter().any(|(_, p)| p == &path)
+        {
+            result.push((default, path))
+        }
+    }
+    result
+}
 pub fn places(home: &Path, bookmarks: &[Bookmark], mounts: &str) -> Vec<PlaceRow> {
+    let dirs = read_config(&config_home(home).join("user-dirs.dirs")).unwrap_or_default();
+    places_with_dirs(home, bookmarks, mounts, &dirs)
+}
+pub fn places_with_dirs(
+    home: &Path,
+    bookmarks: &[Bookmark],
+    mounts: &str,
+    dirs: &str,
+) -> Vec<PlaceRow> {
     let mut rows = vec![
         PlaceRow {
+            kind: PlaceKind::Home,
             path: home.into(),
-            label: "Home".into(),
+            label: caption(home),
             online: home.is_dir(),
             bookmark: None,
         },
         PlaceRow {
+            kind: PlaceKind::FileSystem,
             path: "/".into(),
             label: "File system".into(),
             online: true,
             bookmark: None,
         },
     ];
-    for name in ["Desktop", "Documents", "Downloads", "Pictures"] {
-        let p = home.join(name);
-        if p.is_dir() {
-            rows.push(PlaceRow {
-                path: p,
-                label: name.into(),
-                online: true,
-                bookmark: None,
-            })
-        }
+    let special = user_dirs(home, dirs);
+    if let Some((name, path)) = special.iter().find(|(name, _)| *name == "Desktop") {
+        rows.push(PlaceRow {
+            kind: PlaceKind::User(name),
+            path: path.clone(),
+            label: caption(path),
+            online: true,
+            bookmark: None,
+        });
     }
     for (i, b) in bookmarks.iter().enumerate() {
+        if rows.iter().any(|r| r.path == b.path) {
+            continue;
+        }
+        let kind = special
+            .iter()
+            .find(|(_, p)| p == &b.path)
+            .map_or(PlaceKind::Bookmark, |(name, _)| PlaceKind::User(name));
         rows.push(PlaceRow {
+            kind,
             path: b.path.clone(),
             label: b.label.clone(),
             online: b.path.is_dir(),
             bookmark: Some(i),
-        })
+        });
     }
+    for (name, path) in special {
+        if !rows.iter().any(|r| r.path == path) {
+            rows.push(PlaceRow {
+                kind: PlaceKind::User(name),
+                label: caption(&path),
+                path,
+                online: true,
+                bookmark: None,
+            });
+        }
+    }
+    let mut sources = HashSet::new();
     for line in mounts.lines() {
         let Some((head, tail)) = line.split_once(" - ") else {
             continue;
         };
-        let Some(raw) = head.split_whitespace().nth(4) else {
-            continue;
-        };
+        let mut info = head.split_whitespace();
+        let Some(id) = info.nth(2) else { continue };
+        let Some(root) = info.next() else { continue };
+        let Some(raw) = info.next() else { continue };
         let p = PathBuf::from(
             raw.replace("\\040", " ")
                 .replace("\\011", "\t")
                 .replace("\\134", "\\"),
         );
-        let device = tail.split_whitespace().nth(1).is_some_and(|s| {
-            s.starts_with("/dev/")
-                && !s.starts_with("/dev/loop")
-                && !s.starts_with("/dev/ram")
-                && !p.starts_with("/boot")
-                && !p.starts_with("/snap")
-        });
+        let mut details = tail.split_whitespace();
+        let Some(fs) = details.next() else { continue };
+        let Some(source) = details.next() else {
+            continue;
+        };
+        // GVfs exposes a FUSE container for all its mounts. It is not a drive or a share.
+        if fs == "fuse.gvfsd-fuse" || p == Path::new("/") || rows.iter().any(|r| r.path == p) {
+            continue;
+        }
         let network = matches!(
-            tail.split_whitespace().next(),
-            Some(
-                "cifs"
-                    | "nfs"
-                    | "nfs4"
-                    | "smb3"
-                    | "fuse.sshfs"
-                    | "fuse.gvfsd-fuse"
-                    | "davfs"
-                    | "fuse.davfs"
-            )
+            fs,
+            "cifs" | "nfs" | "nfs4" | "smb3" | "fuse.sshfs" | "davfs" | "fuse.davfs"
         );
-        if (device
-            || network
-            || ["/media", "/run/media", "/mnt"]
-                .iter()
-                .any(|d| p.starts_with(d)))
-            && (network || p.is_dir())
-            && !rows.iter().any(|r| r.path == p)
+        let device = source.starts_with("/dev/")
+            && !source.starts_with("/dev/loop")
+            && !source.starts_with("/dev/ram")
+            && !p.starts_with("/boot")
+            && !p.starts_with("/snap");
+        let removable = ["/media", "/run/media", "/mnt"]
+            .iter()
+            .any(|d| p.starts_with(d));
+        if (network || ((device || removable) && p.is_dir())) && sources.insert((id, root, source))
         {
             rows.push(PlaceRow {
-                label: format!(
-                    "{} · {}",
-                    if network { "Network" } else { "Drive" },
-                    caption(&p)
-                ),
+                kind: if network {
+                    PlaceKind::Network
+                } else {
+                    PlaceKind::Device
+                },
+                label: caption(&p),
                 path: p,
                 online: true,
                 bookmark: None,
-            })
+            });
         }
     }
     rows
 }
-
 /// Section IDs are independent of translated labels and device enumeration.
 #[derive(Clone, Default, Debug, PartialEq, Eq)]
 pub struct SidebarPrefs {
+    pub width: Option<u32>,
     pub collapsed: BTreeSet<String>,
     pub hidden: BTreeSet<String>,
 }
@@ -400,6 +535,7 @@ impl SidebarPrefs {
                 .collect()
         };
         Self {
+            width: data["width"].as_u64().map(|v| v.clamp(95, 640) as u32),
             collapsed: strings("collapsed"),
             hidden: strings("hidden"),
         }
@@ -414,11 +550,19 @@ impl SidebarPrefs {
         if !set.remove(id) {
             set.insert(id.into());
         }
+        state.save(dir)?;
+        Ok(state)
+    }
+    fn save(&self, dir: &Path) -> io::Result<()> {
         write_json(
             &dir.join("sidebar.json"),
-            &json!({"collapsed":state.collapsed,"hidden":state.hidden}),
-        )?;
-        Ok(state)
+            &json!({"collapsed":self.collapsed,"hidden":self.hidden,"width":self.width}),
+        )
+    }
+    pub fn resize(dir: &Path, width: Option<u32>) -> io::Result<()> {
+        let mut prefs = Self::load(dir);
+        prefs.width = width.map(|v| v.clamp(95, 640));
+        prefs.save(dir)
     }
 }
 pub fn move_bookmark(dir: &Path, expected: &[Bookmark], from: &Path, to: &Path) -> io::Result<()> {

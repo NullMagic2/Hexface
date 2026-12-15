@@ -61,6 +61,39 @@ impl ChromeState {
         }
     }
 }
+// Native controls allocate square icon slots. Preserve the aspect ratio of
+// rectangular theme artwork by centering it once, before caching the raster.
+fn center_icon(
+    pixels: std::sync::Arc<crate::image::ImagePixels>,
+) -> Option<std::sync::Arc<crate::image::ImagePixels>> {
+    use crate::geometry::PixelDimensions;
+    use crate::surface::{CpuSurface, RgbaPixel};
+
+    let dims = pixels.dimensions();
+    let (w, h) = (dims.width(), dims.height());
+    if w == h {
+        return Some(pixels);
+    }
+    let side = w.max(h);
+    let mut square = CpuSurface::new(
+        PixelDimensions::new(side, side).ok()?,
+        RgbaPixel::TRANSPARENT,
+    )
+    .ok()?;
+    square
+        .blit(
+            pixels.surface(),
+            dims.bounds(),
+            i64::from((side - w) / 2),
+            i64::from((side - h) / 2),
+        )
+        .ok()?;
+    Some(std::sync::Arc::new(crate::image::ImagePixels::new(
+        square,
+        pixels.profile(),
+    )))
+}
+
 impl ChromeState {
     pub fn icon(
         &mut self,
@@ -135,6 +168,7 @@ impl ChromeState {
                             },
                         )
                         .ok()
+                        .and_then(center_icon)
                 })
         });
         image.as_ref().map(|p| (size, p.clone()))
@@ -149,6 +183,7 @@ fn command_help(c: &Control) -> String {
         Cmd::Menu(Menu::Views) => "Choose how to display files in this folder",
         Cmd::Menu(Menu::Fields) => "Choose which details appear in the status bar",
         Cmd::Menu(Menu::Tools) => "Choose and arrange the toolbar buttons",
+        Cmd::AlwaysShowTabs => "Keep the tab strip visible for a single folder",
         Cmd::Breadcrumbs => "Switch between an editable path and folder buttons",
         Cmd::View(Mode::Icons) => "Display files as a grid of icons",
         Cmd::View(Mode::Compact) => "Display files in compact columns",
@@ -352,6 +387,7 @@ impl View {
                 next.order = defaults.order;
                 next.hidden = defaults.hidden;
             }
+            Cmd::AlwaysShowTabs => next.always_show_tabs = !next.always_show_tabs,
             Cmd::Breadcrumbs => {
                 next.breadcrumbs = !next.breadcrumbs;
                 next.hidden.retain(|&id| id != 5);
@@ -478,6 +514,7 @@ impl View {
                     "Breadcrumb location bar",
                     Cmd::Breadcrumbs,
                 ),
+                item("view-tabs", "Always show tabs", Cmd::AlwaysShowTabs),
                 item("view-status", "Status bar    ›", Cmd::Menu(Menu::Fields)),
                 item("view-split", "Split view    F3", Cmd::Split),
                 item(
@@ -612,6 +649,16 @@ impl View {
                 rows
             }
         };
+        if matches!(m, Menu::Main(0)) && (self.other.is_some() || self.work.tabs.len() > 1) {
+            items.insert(
+                2,
+                item(
+                    "detach",
+                    "Move tab to new window",
+                    Cmd::Notebook(self.focus_side, self.work.active, TabAction::Detach),
+                ),
+            );
+        }
         for c in &mut items {
             c.checked = match &c.cmd {
                 Cmd::Nav(Action::Hidden) => Some(p.hidden),
@@ -620,6 +667,7 @@ impl View {
                 Cmd::Split => Some(self.other.is_some()),
                 Cmd::Preview => Some(self.input.options.preview),
                 Cmd::Hover => Some(self.input.options.hover),
+                Cmd::AlwaysShowTabs => Some(self.chrome.config.always_show_tabs),
                 Cmd::Breadcrumbs => Some(self.chrome.config.breadcrumbs),
                 Cmd::FieldToggle(i) => self.chrome.config.fields.get(*i).copied(),
                 Cmd::Tool(id, 0) => Some(!self.chrome.config.hidden.contains(id)),
@@ -817,6 +865,35 @@ impl View {
         out[base].bounds[3] = y + rh + 2 - top;
         for c in &mut out[base..] {
             c.popup = true
+        }
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn rectangular_icons_retain_their_pixels_and_centered_transparency() {
+    use crate::color::RgbProfile;
+    use crate::geometry::PixelDimensions;
+    use crate::image::ImagePixels;
+    use crate::surface::{CpuSurface, RgbaPixel};
+    use std::sync::Arc;
+
+    let ink = RgbaPixel::new(25, 65, 120, 200);
+    for (w, h) in [(28, 14), (14, 28), (56, 28), (28, 56), (22, 11), (28, 28)] {
+        let surface = CpuSurface::new(PixelDimensions::new(w, h).unwrap(), ink).unwrap();
+        let original = Arc::new(ImagePixels::new(surface, RgbProfile::Srgb));
+        let result = center_icon(original.clone()).unwrap();
+        let side = w.max(h);
+        assert_eq!(result.dimensions(), PixelDimensions::new(side, side).unwrap());
+        assert_eq!(Arc::ptr_eq(&original, &result), w == h);
+        let left = (side - w) / 2;
+        let top = (side - h) / 2;
+        for y in 0..side {
+            for x in 0..side {
+                let inside = (left..left + w).contains(&x) && (top..top + h).contains(&y);
+                let expected = if inside { ink } else { RgbaPixel::TRANSPARENT };
+                assert_eq!(result.surface().pixel(x, y), Some(expected));
+            }
         }
     }
 }

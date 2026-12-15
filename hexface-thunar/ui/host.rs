@@ -185,7 +185,7 @@ impl View {
                 v.side = saved.sidebar as u8;
                 v.initial_size = saved.size;
                 v.origin = saved.origin;
-                v.sidebar_width = saved.sidebar_width;
+                v.sidebar_width = saved.sidebar_width.or(v.sidebar_width);
                 windows.push_back(v)
             }
             let mut first = windows

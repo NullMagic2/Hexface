@@ -265,9 +265,9 @@ impl View {
                     }
                     .into(),
                 );
-                b.tool = self
-                    .chrome
-                    .icon(id, tool_width.saturating_sub(8).min(icon), self.scale);
+                // The native ToolButton measures its raster in logical units.
+                // The host scales it at paint time, just like the entry icon.
+                b.tool = self.chrome.icon(id, tool_width.saturating_sub(8).min(icon), 120);
                 b.kind = native::Kind::Tools;
                 b.bounds = [x, y, tool_width, header];
                 out.push(b);
@@ -396,7 +396,7 @@ impl View {
                                     .unwrap_or(addr);
                                 let mut b = button(
                                     &format!("network-crumb-{i}"),
-                                    name,
+                                    hexface_thunar::remote::virtual_label(addr).unwrap_or(name),
                                     Cmd::Network(addr.clone(), false),
                                     i + 1 == all.len(),
                                 );
@@ -516,13 +516,13 @@ impl View {
             0
         } else {
             self.sidebar_width
-                .unwrap_or((w / 5).clamp(95, 215))
+                .unwrap_or(170)
                 .min(w / 2)
         };
         if sidebar > 6 {
-            self.sidebar_layout(&mut out, [0, top, sidebar - 6, height]);
+            self.sidebar_layout(&mut out, [0, top, sidebar - 5, height]);
             let mut handle = button("sidebar-divider", "", Cmd::SideResize, false);
-            handle.bounds = [sidebar - 6, top, 6, height];
+            handle.bounds = [sidebar - 5, top, 5, height];
             out.push(handle);
         }
         let split = self.other.is_some();
@@ -545,7 +545,7 @@ impl View {
                 vec![button("preview-pane", "Select an image", Cmd::None, false)],
             );
         }
-        let divider = if split { usable.min(8) } else { 0 };
+        let divider = if split { usable.min(5) } else { 0 };
         let available = usable - divider;
         self.split_bounds = [sidebar, available];
         let min = 124.min(available / 2);
@@ -568,103 +568,7 @@ impl View {
                 sidebar + left + divider
             };
             let width = if i == 0 { left } else { available - left };
-            let Some(book) = self.book(i) else { continue };
-            let n = book.tabs.len();
-            let plus = 28.min(width / 3);
-            let detach = if active && n > 1 && width > 250 {
-                32
-            } else {
-                0
-            };
-            let pane = if split { 30.min(width / 4) } else { 0 };
-            if pane > 0 {
-                let mut b = button(
-                    &format!("pane-{i}"),
-                    if active { "●" } else { "○" },
-                    Cmd::Focus(i),
-                    active,
-                );
-                b.tip = Some(format!("Pane {}", i + 1));
-                row(&mut out, [x, top, pane, 32], vec![b]);
-            }
-            let total = width.saturating_sub(plus + pane + detach);
-            let overflow = (n as u32) * 100 > total && n > 1;
-            let step = if overflow { 22.min(total / 6) } else { 0 };
-            let space = total.saturating_sub(2 * step);
-            let count = n.min((space / 105).max(1) as usize);
-            let first = (book.active + 1).saturating_sub(count);
-            let prefix = if active { "tab" } else { "inactive-tab" };
-            let mut tx = x + pane;
-            if overflow {
-                for (id, offset, dest, arrow) in [
-                    ("back", 0, first.saturating_sub(1), "‹"),
-                    ("next", total - step, (first + count).min(n - 1), "›"),
-                ] {
-                    row(
-                        &mut out,
-                        [tx + offset, top, step, 32],
-                        vec![button(
-                            &format!("{prefix}s-{id}"),
-                            arrow,
-                            Cmd::Notebook(i, dest, TabAction::Select),
-                            false,
-                        )],
-                    );
-                }
-                tx += step;
-            }
-            let tw = (space / count.max(1) as u32).min(210);
-            let close = tw.min(24);
-            for (j, t) in book.tabs.iter().enumerate().skip(first).take(count) {
-                let selected = book.active == j;
-                let mut b = button(
-                    &format!("{prefix}-{j}"),
-                    &if let Some(f) = t.pane().remote() {
-                        f.address
-                            .trim_end_matches('/')
-                            .rsplit('/')
-                            .next()
-                            .unwrap_or_default()
-                            .into()
-                    } else if t.pane().trash().is_some() {
-                        "Trash".into()
-                    } else {
-                        caption(&t.pane().path)
-                    },
-                    Cmd::Notebook(i, j, TabAction::Select),
-                    active && selected,
-                );
-                b.tip = Some(if t.pane().trash().is_some() {
-                    "trash:///".into()
-                } else {
-                    display(t.pane().path.as_os_str())
-                });
-                b.toolbar = !selected;
-                row(&mut out, [tx, top, tw - close, 32], vec![b]);
-                row(
-                    &mut out,
-                    [tx + tw - close, top, close, 32],
-                    vec![button(
-                        &format!("{prefix}-close-{j}"),
-                        "×",
-                        Cmd::Notebook(i, j, TabAction::Close),
-                        active && selected,
-                    )],
-                );
-                tx += tw;
-            }
-            row(
-                &mut out,
-                [tx, top, plus, 32],
-                vec![button(&format!("{prefix}-new"), "+", Cmd::NewAt(i), false)],
-            );
-            if detach > 0 {
-                row(
-                    &mut out,
-                    [tx + plus, top, detach, 32],
-                    vec![button("detach", "↗", Cmd::Detach, false)],
-                )
-            }
+            let strip = self.notebook_header(&mut out, i, [x, top, width, height]);
             if resized {
                 let capacity = self.capacity[i];
                 let p = self.book_mut(i).unwrap().pane_mut();
@@ -677,7 +581,7 @@ impl View {
                 self.book_mut(i).unwrap().pane_mut(),
                 i,
                 active,
-                [x, top + 32, width, height.saturating_sub(32)],
+                [x, top + strip, width, height.saturating_sub(strip)],
             );
             self.capacity[i] = capacity;
             self.ports[i] = port;
@@ -691,6 +595,7 @@ impl View {
         let pane = self.work.pane();
         if let Some(address) = &pane.retry {
             for (label, connect) in [("Retry listing", false), ("Connect with GIO", true)] {
+                if connect && hexface_thunar::remote::is_virtual(address) {continue}
                 status.push(button(
                     label,
                     label,
@@ -699,7 +604,7 @@ impl View {
                 ));
             }
         }
-        if pane.remote().is_some() {
+        if pane.remote().is_some_and(|f|!hexface_thunar::remote::is_virtual(&f.address)) {
             status.push(button(
                 "network-actions",
                 "Network actions…",

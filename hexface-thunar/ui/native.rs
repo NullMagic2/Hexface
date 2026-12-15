@@ -11,6 +11,7 @@ pub(super) enum Kind {
     Popup,
     Tools,
     Places,
+    Heading,
     Tabs(usize),
     Pages,
     Mixed,
@@ -280,10 +281,13 @@ fn places(cells: &[Control], activate: Activate) -> Result<OwnedWidget> {
     let list = crate::ListBox::new();
     for c in cells {
         let line = crate::WidgetBox::new(BoxOrientation::Horizontal, 6);
+        line.widget().set_margin_start(14)?;
         if let Some(icon) = image(c)? {
             line.add(OwnedWidget::new(icon))?;
         }
-        line.add(OwnedWidget::new(label(&c.label)?))?;
+        let text = label(&c.label)?;
+        text.set_max_width_chars(1)?;
+        line.pack_start(OwnedWidget::new(text), true, true, 0)?;
         let row = list.insert(OwnedWidget::new(line), -1)?;
         row.widget().set_size_request(-1, c.bounds[3] as i32)?;
         identify(&row.widget(), c)?;
@@ -306,16 +310,22 @@ fn tabs(cells: &[Control], activate: Activate) -> Result<OwnedWidget> {
         let c = &pair[0];
         let tab = crate::WidgetBox::new(BoxOrientation::Horizontal, 2);
         let caption = label(&c.caption())?;
+        identify(&caption.widget(), c)?;
         if dialog {
-            identify(&caption.widget(), c)?;
+            caption
+                .widget()
+                .set_size_request(c.bounds[2].saturating_sub(22) as i32, 18)?;
+        } else {
+            caption.set_max_width_chars(1)?;
+            caption.widget().set_size_request(1, 18)?;
         }
-        caption
-            .widget()
-            .set_size_request(c.bounds[2].saturating_sub(22) as i32, 18)?;
-        tab.add(OwnedWidget::new(caption))?;
+        tab.pack_start(OwnedWidget::new(caption), true, true, 0)?;
         if let Some(close) = pair.get(1) {
             let b = Button::new("×");
             b.set_relief(crate::ButtonRelief::None)?;
+            apply_style(b.widget())?;
+            b.widget().get_style_context()?.add_class("tab-close")?;
+            b.widget().set_size_request(18, 18)?;
             identify(&b.widget(), close)?;
             let act = activate.clone();
             b.connect_clicked(move |_| act(i * 2 + 1))?;
@@ -398,6 +408,11 @@ fn apply_style(widget: &crate::widget::WidgetState) -> Result<()> {
              button.flat { border: 0px solid transparent; border-radius: 0; background-color: #f4f6f9; }
              button.flat:hover, button.flat:focus { background-color: #d6e6fa; }
              button.flat.chosen, .chosen, menuitem.chosen { background-color: #dce9fa; color: #173f77; }
+             button.tab-close { padding: 0; border: 0px solid transparent; border-radius: 0; background-color: transparent; }
+             button.tab-close:hover { background-color: #d6e6fa; }
+             .pane-strip { background-color: #c8d3dd; }
+             .pane-strip.focused { background-color: #3378ce; }
+             .pane-strip.target { background-color: #11917b; }
              .grip { background-color: #cad6e0; }
              .band { background-color: #388ae5; }
              .cursor { border: 1px solid #4883ba; }
@@ -497,6 +512,15 @@ pub(super) fn build(part: &Part, v: &View, activate: Option<Activate>) -> Result
         Kind::Details(_) | Kind::Compact(_) if offscreen => list_columns(cells)?,
         Kind::Details(_) | Kind::Compact(_) => details(cells, activate)?,
         Kind::Icons(_) => icons(cells, activate)?,
+        Kind::Heading => {
+            let heading = label(&c.label)?;
+            // Only fixed group labels pass through the markup parser.
+            heading.set_markup(format!("<b>{}</b>", c.label))?;
+            heading.widget().set_margin_start(6)?;
+            let row = crate::WidgetBox::new(BoxOrientation::Horizontal, 0);
+            row.pack_start(OwnedWidget::new(heading), true, true, 0)?;
+            OwnedWidget::new(row)
+        }
         Kind::Places => places(cells, activate)?,
         Kind::Tabs(_) | Kind::Pages => tabs(cells, activate)?,
         Kind::Popup | Kind::Menu => menu(cells, part.kind == Kind::Popup, activate)?,
@@ -550,6 +574,9 @@ pub(super) fn build(part: &Part, v: &View, activate: Option<Activate>) -> Result
             OwnedWidget::new(check)
         }
         Kind::Grip => OwnedWidget::new(crate::Separator::new(BoxOrientation::Vertical)),
+        Kind::Blank if matches!(c.cmd, Cmd::Focus(_)) => {
+            OwnedWidget::new(crate::Separator::new(BoxOrientation::Horizontal))
+        }
         Kind::Blank => OwnedWidget::new(crate::WidgetBox::new(BoxOrientation::Horizontal, 0)),
         Kind::Text | Kind::Preview => {
             if let Some(icon) = image(c)? {
@@ -599,6 +626,15 @@ pub(super) fn build(part: &Part, v: &View, activate: Option<Activate>) -> Result
     }
     if c.cursor && cells.len() == 1 {
         style.add_class("cursor")?;
+    }
+    if matches!(c.cmd, Cmd::Focus(_)) {
+        style.add_class("pane-strip")?;
+        if c.active {
+            style.add_class("focused")?;
+        }
+        if c.cursor {
+            style.add_class("target")?;
+        }
     }
     if part.kind == Kind::Grip || c.name == "menu-border" {
         style.add_class("grip")?;
@@ -705,9 +741,19 @@ mod tests {
                 }
             }
             assert_eq!(count, 5);
-            for scale in [120, 150, 240] {
+            for scale in [120, 150, 180, 210, 240] {
                 v.scale = scale;
                 v.layout(1060, 610);
+                let mut icons = 0;
+                for c in v.controls.iter().filter(|c| c.kind == Kind::Tools) {
+                    if let Some((edge, image)) = &c.tool {
+                        icons += 1;
+                        assert_eq!(image.dimensions().width(), *edge);
+                        assert_eq!(image.dimensions().height(), *edge);
+                        assert!(*edge + 8 <= c.bounds[2].min(c.bounds[3]));
+                    }
+                }
+                assert!(icons >= 4);
                 let pixels = raster(&v, 1060, 610, scale)?;
                 let edge = |n: u32| n * scale / 120;
                 assert_eq!(pixels.dimensions().width(), edge(1060));
@@ -770,6 +816,90 @@ mod tests {
         let notebook = obj.downcast_ref::<crate::Notebook>().unwrap();
         assert_eq!(notebook.n_pages(), 3);
         assert_eq!(notebook.current_page(), 1);
+        Ok(())
+    }
+    #[test]
+    fn tabs_reclaim_space_and_transfer_with_their_selection() -> Result<()> {
+        let dir = std::env::temp_dir().join(format!(
+            "hexface-long-notebook-folder-{}",
+            std::process::id()
+        ));
+        fs::create_dir(&dir)?;
+        struct Scratch(PathBuf);
+        impl Drop for Scratch {
+            fn drop(&mut self) {
+                let _ = fs::remove_dir_all(&self.0);
+            }
+        }
+        let _scratch = Scratch(dir.clone());
+        let prefs = dir.join(".prefs");
+        fs::write(dir.join("one.txt"), b"abc")?;
+        let mut p = Pane::new(dir.clone(), false, prefs.clone())?;
+        let start = Instant::now();
+        while p.pending() {
+            p.poll()?;
+            assert!(start.elapsed().as_secs() < 5);
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let mut v = View::new(Tab::single(p), dir.clone(), prefs.clone());
+        let bounds =
+            |v: &View, name: &str| v.controls.iter().find(|c| c.name == name).unwrap().bounds;
+        let has = |v: &View, name: &str| v.controls.iter().any(|c| c.name == name);
+        v.scale = 180;
+        v.layout(1060, 610);
+        let first = bounds(&v, "thunar-7");
+        assert!(!has(&v, "tab-0"));
+        v.handle(Cmd::AlwaysShowTabs, 0);
+        v.layout(1060, 610);
+        assert!(hexface_thunar::chrome::Chrome::load(&prefs).always_show_tabs);
+        assert!(has(&v, "tab-0") && bounds(&v, "thunar-7")[1] == first[1] + 35);
+        v.handle(Cmd::AlwaysShowTabs, 0);
+        v.key("t", 4);
+        v.layout(1060, 610);
+        assert!(bounds(&v, "tab-0")[2].abs_diff(bounds(&v, "tab-1")[2]) <= 1);
+        assert!(!has(&v, "tabs-back"));
+        v.key("w", 4);
+        v.layout(1060, 610);
+        assert!(!has(&v, "tab-0") && bounds(&v, "thunar-7") == first);
+        v.work.pane_mut().pick(0, false, false);
+        v.key("t", 4);
+        v.handle(Cmd::Split, 0);
+        v.layout(1440, 610);
+        assert!(has(&v, "inactive-tab-0") && !has(&v, "tab-0"));
+        let center = |v: &View, name: &str| {
+            let [x, y, w, h] = bounds(v, name);
+            [(x + w / 2) as f64, (y + h / 2) as f64]
+        };
+        for cancel in [true, false] {
+            let source = v
+                .controls
+                .iter()
+                .position(|c| c.name == "inactive-tab-0")
+                .unwrap();
+            v.begin_drag(source, center(&v, "inactive-tab-0"), 0);
+            v.motion(center(&v, "pane-1"));
+            v.layout(1440, 610);
+            assert!(v.controls.iter().any(|c| c.name == "pane-1" && c.cursor));
+            if cancel {
+                v.key("Escape", 0);
+            }
+            v.release_drag(0);
+            v.layout(1440, 610);
+            if cancel {
+                assert_eq!(v.book(0).unwrap().tabs.len(), 2);
+                assert_eq!(v.book(1).unwrap().tabs.len(), 1);
+            }
+        }
+        assert_eq!(v.focus_side, 1);
+        assert_eq!(v.book(0).unwrap().tabs.len(), 1);
+        assert_eq!(v.work.tabs.len(), 2);
+        assert!(v.status_text().contains("one.txt"));
+        assert!(has(&v, "tab-1") && !has(&v, "inactive-tab-0"));
+        for _ in 2..10 {
+            v.key("t", 4);
+        }
+        v.layout(1440, 610);
+        assert!(has(&v, "tabs-back") && has(&v, "tab-9") && !has(&v, "tab-0"));
         Ok(())
     }
     #[test]

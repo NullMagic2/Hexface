@@ -356,7 +356,7 @@ def check(binary, root, children):
         click("file-Dismiss")
         print("Locked Xfconf policy passed", flush=True)
         disk.insert()
-        volume = wait(lambda: find("+ TestDisk"))
+        volume = wait(lambda: find("TestDisk"))
         wait(lambda: disk.authorization)
         quiet = (False, {"auth.no_user_interaction": True})
         assert disk.authorization == [quiet] and not disk.mounted
@@ -380,7 +380,7 @@ def check(binary, root, children):
         menu = "device-" + volume.split("-")[1]
         click(menu)
         click(wait(lambda: find("Unmount")))
-        wait(lambda: find("+ TestDisk"))
+        wait(lambda: find("TestDisk") and not disk.mounted)
         assert disk.requests == ["Mount", "Mount", "Mount", "Unmount"]
         assert disk.authorization == [quiet] + [(True, {})] * 3
         print("Silent mount, interactive authorization, cancellation, retry and unmount passed", flush=True)

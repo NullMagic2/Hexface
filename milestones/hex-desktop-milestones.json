@@ -1585,7 +1585,7 @@
     },
     "apps/hexface/Cargo.toml": {
       "path": "apps/hexface/Cargo.toml",
-      "sha256": "aadddd037e3ca7fac5f09f8b7be099df1dad3e2fc99a4f900c40943985d8177d",
+      "sha256": "2030b9dd851f8267c1d15b97b85aeeb54d5547f0fd318d74b0ebadc8e11d208b",
       "anchors": [
         {
           "text": "name = \"hex-desktop\"",
@@ -5614,7 +5614,7 @@
     },
     "tools/qualify_hex_desktop.py": {
       "path": "tools/qualify_hex_desktop.py",
-      "sha256": "d0e40ce138d41b65b03531f6e6048699fa0c82cde6a2eaffca70f272a466e3ed",
+      "sha256": "e4b6a297c5b6950c5d2db457594e1e5fef199f630a1bb72a8389a76047ed569d",
       "anchors": [
         {
           "text": "def inventory(",
@@ -5622,15 +5622,15 @@
         },
         {
           "text": "\"release_qualified\": False",
-          "line": 110
+          "line": 115
         },
         {
           "text": "\"testing_credit\": 0",
-          "line": 92
+          "line": 97
         },
         {
           "text": "\"intentional_boundaries\"",
-          "line": 101
+          "line": 106
         }
       ]
     },
@@ -5766,17 +5766,17 @@
     },
     "tools/build_hexface.py": {
       "path": "tools/build_hexface.py",
-      "sha256": "f0dc8ecb7f38fd2e816d38e4c2a4414470265a9e9f3720c020b717bb93b111ec",
+      "sha256": "960a5ed6ffe597316e479f8a8e56b0825c4570e88fcdb10961bfaa6ee918992d",
       "anchors": [
         {
           "text": "def prepare_sdk_cache",
-          "line": 123
+          "line": 168
         }
       ]
     },
     "tests/test_hexface_sdk_cache.py": {
       "path": "tests/test_hexface_sdk_cache.py",
-      "sha256": "abe7facb7683b4837b151660583d530a2b5450f2950f042c74a8a76441541d38",
+      "sha256": "dc54771c5f634485158cbd7575346863bd33d0fb76b350852cd2f15af21ec7ea",
       "anchors": [
         {
           "text": "class CacheTests",
@@ -5820,7 +5820,8 @@
           "text": "pub struct InputReceipt",
           "line": 34
         }
-      ]
+      ],
+      "revision": "66eb5c9f5e6fe4d901b939e42ab3686e948c70b1"
     },
     "reports/hex-desktop-wayland-desktop.json": {
       "path": "reports/hex-desktop-wayland-desktop.json",
@@ -5832,8 +5833,8 @@
         }
       ]
     },
-    "apps/hexface/tests/hex_desktop_wayland_interaction.rs": {
-      "path": "apps/hexface/tests/hex_desktop_wayland_interaction.rs",
+    "hexface-wayland/desktop/tests/hex_desktop_wayland_interaction.rs": {
+      "path": "hexface-wayland/desktop/tests/hex_desktop_wayland_interaction.rs",
       "sha256": "bcf2cd4653d7b4fc24d4ce2e0d39104f758c304e8d2a935df6da7f6a69f32d92",
       "anchors": [
         {
@@ -5888,7 +5889,8 @@
           "text": "pub struct DataReceipt",
           "line": 32
         }
-      ]
+      ],
+      "revision": "66eb5c9f5e6fe4d901b939e42ab3686e948c70b1"
     },
     "reference/sdk-review/src/wayland/desktop_protocols.rs": {
       "path": "reference/sdk-review/src/wayland/desktop_protocols.rs",
@@ -5898,7 +5900,8 @@
           "text": "pub fn request_toplevel(",
           "line": 191
         }
-      ]
+      ],
+      "revision": "66eb5c9f5e6fe4d901b939e42ab3686e948c70b1"
     },
     "apps/hexface/tests/hex_desktop_wayland_capabilities.rs": {
       "path": "apps/hexface/tests/hex_desktop_wayland_capabilities.rs",
@@ -5932,10 +5935,11 @@
           "text": "pub fn present_color(",
           "line": 189
         }
-      ]
+      ],
+      "revision": "66eb5c9f5e6fe4d901b939e42ab3686e948c70b1"
     },
-    "apps/hexface/tests/hex_desktop_wayland_color.rs": {
-      "path": "apps/hexface/tests/hex_desktop_wayland_color.rs",
+    "hexface-wayland/desktop/tests/hex_desktop_wayland_color.rs": {
+      "path": "hexface-wayland/desktop/tests/hex_desktop_wayland_color.rs",
       "sha256": "8d035de4de0444f2a7fb5525b864b2ada35239a64f6a3f448ab6017fd32af1c3",
       "anchors": [
         {
@@ -13231,7 +13235,7 @@
       ],
       "test_refs": [
         {
-          "file": "apps/hexface/tests/hex_desktop_wayland_interaction.rs",
+          "file": "hexface-wayland/desktop/tests/hex_desktop_wayland_interaction.rs",
           "anchor": 0
         },
         {
@@ -13291,11 +13295,11 @@
       ],
       "test_refs": [
         {
-          "file": "apps/hexface/tests/hex_desktop_wayland_interaction.rs",
+          "file": "hexface-wayland/desktop/tests/hex_desktop_wayland_interaction.rs",
           "anchor": 1
         },
         {
-          "file": "apps/hexface/tests/hex_desktop_wayland_interaction.rs",
+          "file": "hexface-wayland/desktop/tests/hex_desktop_wayland_interaction.rs",
           "anchor": 2
         },
         {
@@ -13422,11 +13426,11 @@
       ],
       "test_refs": [
         {
-          "file": "apps/hexface/tests/hex_desktop_wayland_color.rs",
+          "file": "hexface-wayland/desktop/tests/hex_desktop_wayland_color.rs",
           "anchor": 0
         },
         {
-          "file": "apps/hexface/tests/hex_desktop_wayland_color.rs",
+          "file": "hexface-wayland/desktop/tests/hex_desktop_wayland_color.rs",
           "anchor": 1
         },
         {

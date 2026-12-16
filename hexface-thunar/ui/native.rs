@@ -25,6 +25,7 @@ pub(super) enum Kind {
     Status,
     Progress,
     Grip,
+    Rule,
     Blank,
     Preview,
 }
@@ -410,6 +411,7 @@ fn apply_style(widget: &crate::widget::WidgetState) -> Result<()> {
     thread_local! {
         static STYLE: Result<Arc<crate::css::CssStylesheet>> = crate::css::CssStylesheet::parse(
             "* { color: #192d45; background-color: #ffffff; }
+             entry selection { background-color: #2865ae; color: #ffffff; }
              button { border: 0px solid transparent; padding: 2px 5px; border-radius: 0; }
              button:hover, menuitem:hover { background-color: #d6e6fa; }
              .toolbar, toolbar, menubar, statusbar { background-color: #f4f6f9; }
@@ -475,6 +477,7 @@ fn tools(cells: &[Control], activate: Activate) -> Result<OwnedWidget> {
 
 pub(super) fn update_entry(entry: &crate::Entry, v: &View, c: &Control) -> Result<()> {
     identify(&entry.widget(), c)?;
+    v.field.replace(Some(address::Field::Live(entry.clone())));
     let primary = crate::EntryIconPosition::Primary;
     if let Some((_, pixels)) = &c.tool {
         if !entry
@@ -585,6 +588,7 @@ pub(super) fn build(part: &Part, v: &View, activate: Option<Activate>) -> Result
             check.connect_toggled(move |_| activate(0))?;
             OwnedWidget::new(check)
         }
+        Kind::Rule => OwnedWidget::new(crate::Separator::new(BoxOrientation::Horizontal)),
         Kind::Grip => OwnedWidget::new(crate::Separator::new(BoxOrientation::Vertical)),
         Kind::Blank if matches!(c.cmd, Cmd::Focus(_)) => {
             OwnedWidget::new(crate::Separator::new(BoxOrientation::Horizontal))
@@ -655,7 +659,7 @@ pub(super) fn build(part: &Part, v: &View, activate: Option<Activate>) -> Result
         widget.set_margin_start(2)?;
         widget.set_margin_end(2)?;
     }
-    if part.kind == Kind::Grip || c.name == "menu-border" {
+    if matches!(part.kind, Kind::Grip | Kind::Rule) || c.name == "menu-border" {
         style.add_class("grip")?;
     }
     if c.name.starts_with("rubber-") {
@@ -673,6 +677,7 @@ pub(super) fn build(part: &Part, v: &View, activate: Option<Activate>) -> Result
 
 #[cfg(any(feature = "native-wayland", test))]
 pub(super) fn raster(v: &View, w: u32, h: u32, scale: u32) -> Result<Pixels> {
+    v.field.replace(None);
     let surface = crate::OffscreenWindow::new()?;
     let fixed = crate::Fixed::new();
     for part in parts(v) {
@@ -685,6 +690,9 @@ pub(super) fn raster(v: &View, w: u32, h: u32, scale: u32) -> Result<Pixels> {
             layer.set_child(Some(&widget))?;
             layer.widget().show_all()?;
             layer.render_at_scale(crate::ScaleFactor::new(scale, 120)?)?;
+            if let Some(entry) = widget.downcast_ref::<crate::Entry>() {
+                v.field.replace(address::Field::capture(entry));
+            }
             let img = layer.get_pixbuf()?.ok_or("Empty native child window")?;
             layer.widget().destroy();
             widget = OwnedWidget::new(crate::Image::new_from_scaled_pixels(
@@ -701,6 +709,12 @@ pub(super) fn raster(v: &View, w: u32, h: u32, scale: u32) -> Result<Pixels> {
     surface.window().set_default_size(w as i32, h as i32)?;
     surface.widget().show_all()?;
     surface.render_at_scale(crate::ScaleFactor::new(scale, 120)?)?;
+    let field = v.field.take();
+    if let Some(address::Field::Live(entry)) = field {
+        v.field.replace(address::Field::capture(&entry));
+    } else {
+        v.field.replace(field);
+    }
     if let Some(error) = fixed.take_class_error() {
         return Err(error.into());
     }
@@ -1011,6 +1025,9 @@ mod tests {
             nav.iter().map(|c| c.name.as_str()).collect::<Vec<_>>(),
             ["thunar-0", "thunar-1", "thunar-2", "home", "search"]
         );
+        assert_eq!(bounds(&v, "menu-divider"), [0, 30, 800, 1]);
+        assert_eq!(nav[0].bounds, [12, 31, 48, 46]);
+        assert_eq!(bounds(&v, "search"), [740, 31, 48, 46]);
         assert_eq!(nav[0].cmd, Cmd::None);
         assert!(nav[0].tool.is_some());
         assert!(

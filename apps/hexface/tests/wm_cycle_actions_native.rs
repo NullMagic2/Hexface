@@ -4,6 +4,8 @@
 //! Architecture: Private Xorg, D-Bus and temporary XDG fixtures run the installed-SDK build.
 //! Independent clients inspect real focus/stack/pixels/geometry and contend for exact grants.
 extern crate hexface as hex_toolkit;
+#[path = "support/keys.rs"]
+mod keys;
 mod wm_contracts_support;
 use hexface::PixelDimensions;
 use hexface::surface::{CpuSurface, RgbaPixel};
@@ -607,20 +609,20 @@ fn foreign_conflicts_roll_back_all_lock_variants_retry_and_retire_only_owned_con
     let keys = hexface::shortcut_bindings::resolve("<Alt>F4", &map, &modifiers)
         .unwrap()
         .keys;
-    let root = f.root();
-    assert!(f.x.wm_grab_key(root, keys[0]).unwrap());
+    let foreign = keys::Keys::new(&f.server.name());
+    assert!(foreign.grab(keys[0]));
     f.start(120);
     f.until("conflict reported", |f| {
         f.root_words(SHORTCUTS).get(2).is_some_and(|n| *n > 0)
     });
     assert_eq!(f.root_words(SHORTCUTS)[1], 0);
     for key in keys.iter().skip(1) {
-        assert!(f.x.wm_grab_key(root, *key).unwrap());
-        f.x.wm_ungrab_key(root, *key).unwrap();
+        assert!(foreign.grab(*key));
+        foreign.release(*key);
     }
-    f.x.wm_ungrab_key(root, keys[0]).unwrap();
+    foreign.release(keys[0]);
     ready_shortcuts(&mut f);
-    assert!(!f.x.wm_grab_key(root, keys[0]).unwrap());
+    assert!(!foreign.grab(keys[0]));
     let a = f.window(100, 140, false);
     f.map(a);
     f.activate(a);
@@ -633,8 +635,8 @@ fn foreign_conflicts_roll_back_all_lock_variants_retry_and_retire_only_owned_con
         f.root_words(SHORTCUTS).get(1) == Some(&0)
     });
     for key in keys {
-        assert!(f.x.wm_grab_key(root, key).unwrap());
-        f.x.wm_ungrab_key(root, key).unwrap();
+        assert!(foreign.grab(key));
+        foreign.release(key);
     }
 }
 

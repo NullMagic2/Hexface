@@ -7,6 +7,7 @@ extern crate hexface as hex_toolkit;
 mod wm_contracts_support;
 use hexface::desktop_scale_bridge::DesktopScaleBridgeProfile;
 use hexface::display_scaling::OutputScaleConfig;
+use hexface::scale_policy::{DisplayPolicy, ScalePolicyCommand};
 use hexface::x11::*;
 use hexface::{PixelRect, ScaleFactor};
 use serde_json::Value;
@@ -44,9 +45,11 @@ fn policy(f: &Fixture, native: &wm_contracts_support::fakes::FakeSession, n: u32
         .unwrap();
     config.save(&path).unwrap();
     native
-        .run(native.display.desktop_scale_policy(
-            hexface::x11::scale_policy::ScalePolicyCommand::Reconcile { path, claim: true },
-        ))
+        .run(
+            native
+                .display
+                .desktop_scale_policy(ScalePolicyCommand::Reconcile { path, claim: true }),
+        )
         .unwrap()
         .owner
         .unwrap()
@@ -80,7 +83,7 @@ fn all_fifteen_dialog_roles_follow_one_policy_at_five_densities_with_reachable_f
     f.start(180);
     let native = wm_contracts_support::fakes::FakeSession::open_name(&f.server.name());
     let owner = policy(&f, &native, 1, 1);
-    let selection = atom(&mut f.x, hexface::x11::scale_policy::POLICY_SELECTION);
+    let path = f.directory.join("scales.json");
     let roles = [
         "--applications",
         "--appearance",
@@ -162,11 +165,17 @@ fn all_fifteen_dialog_roles_follow_one_policy_at_five_densities_with_reachable_f
                 }
             }
             assert_eq!(
-                f.x.get_selection_owner(selection)
+                native
+                    .run(
+                        native
+                            .display
+                            .desktop_scale_policy(ScalePolicyCommand::Inspect {
+                                path: path.clone()
+                            })
+                    )
                     .unwrap()
-                    .window
-                    .unwrap()
-                    .id(),
+                    .owner
+                    .unwrap(),
                 owner
             );
             coverage.push(serde_json::json!({"role":role,"scale":[n,d],"frame":[frame(&mut f,id).x(),frame(&mut f,id).y(),frame(&mut f,id).width(),frame(&mut f,id).height()]}));
@@ -370,7 +379,7 @@ fn panel_plugins_desktop_notifications_and_wm_frames_share_five_exact_scales_and
             )
             .unwrap();
             let work = hexface::desktop_wm::published_workarea(
-                &f.root_words(hexface::desktop_wm::OUTPUT_WORKAREAS_PROPERTY),
+                &f.root_words(b"_HEXTK_OUTPUT_WORKAREAS"),
                 PixelRect::new(0, 0, 1280, 800).unwrap(),
             );
             let factor = ScaleFactor::new(n, d).unwrap();
@@ -394,7 +403,7 @@ fn panel_plugins_desktop_notifications_and_wm_frames_share_five_exact_scales_and
         let geometry = f.x.query_window_geometry(f.peer(client)).unwrap().geometry;
         assert!(geometry.width > 0 && geometry.height > 0);
     }
-    let before = f.root_words(hexface::desktop_wm::OUTPUT_WORKAREAS_PROPERTY);
+    let before = f.root_words(b"_HEXTK_OUTPUT_WORKAREAS");
     assert_eq!(before.len(), 9);
 }
 

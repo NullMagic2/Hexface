@@ -14,6 +14,8 @@ from html import escape
 import json
 from pathlib import Path
 import tarfile
+import subprocess
+from functools import lru_cache
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "reports/xfce-rust-behavior-matrix.json"
@@ -23,6 +25,20 @@ STATUSES = {"existing", "partial", "gap", "retained", "source-needed"}
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
+
+
+@lru_cache(maxsize=32)
+def archived_source(root, revision, path):
+    if (len(revision) != 40 or any(c not in "0123456789abcdef" for c in revision)
+            or not path.startswith("reference/sdk-review/") or ".." in Path(path).parts):
+        raise ValueError("Invalid historical SDK reference")
+    return subprocess.check_output(["git", "show", f"{revision}:{path}"], cwd=root)
+
+
+def evidence_bytes(root, item):
+    if "revision" in item:
+        return archived_source(root, item["revision"], item["path"])
+    return (root / item["path"]).read_bytes()
 
 
 def platform_targets(data):
@@ -70,7 +86,7 @@ def validate(data):
     for key, item in evidence.items():
         path = ROOT / item["path"]
         assert path.is_relative_to(ROOT), key
-        raw = path.read_bytes()
+        raw = evidence_bytes(ROOT, item)
         assert digest(raw) == item["sha256"], f"Changed evidence: {path}"
         lines = raw.decode("utf-8").splitlines()
         for anchor in item["anchors"]:
@@ -227,6 +243,9 @@ def render(data, data_path=DATA, document_path=DOCUMENT):
             anchor = item["anchors"][ref["anchor"]]
             label = item.get("relative_path", item["path"])
             href = item.get("url", f'../{item["path"]}#L{anchor["line"]}')
+            if "revision" in item:
+                href = (f'https://github.com/NullMagic2/Hexface/blob/{item["revision"]}/'
+                        f'{item["path"]}#L{anchor["line"]}')
             links.append(f'<a class="source-link" href="{esc(href)}" '
                          f'title="{esc(anchor["text"])}">{esc(label)}:{anchor["line"]}</a>')
         return "".join(links) or '<span class="muted">No local source baseline for this component.</span>'

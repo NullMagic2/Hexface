@@ -1,9 +1,10 @@
 # Hexface architecture
 
 Hexface composes desktop behavior in Rust over the installed HexTk development
-SDK. The root Cargo workspace builds the `apps/hexface` package; the build
-wrapper checks that HexTk and its transitive dependencies resolve under
-`/usr/share/hextk/rust-vendor`. Application dependencies use the locked
+SDK. Both Cargo workspaces use the installed adapter under
+/usr/lib/x86_64-linux-gnu/hextk to link the prebuilt HexTk archive statically.
+The separate Wayland bindings come from libhextk-wayland-dev. The build records
+the archive digest and rejects a dynamic HexTk dependency. Application dependencies use the locked
 Cargo registry cache. The [migration report](milestones/hexface-migration-milestones.html)
 tracks the move from the previous SDK to the streamlined system package.
 
@@ -74,6 +75,6 @@ ownership.
 The behavior matrices record implementation scope and separate acceptance
 results. Source acquisition and testing do not add implementation credit. Full
 upstream differential, physical-system and release/deployment qualification are
-separate gates. Downloaded upstream references are ignored data. Rust snapshots
-under `reference/sdk-review/` preserve cited review context and are not workspace
-modules or build dependencies.
+separate gates. Downloaded upstream references are ignored data. Historical SDK citations
+link to a pinned Git revision. Offline evidence validation needs that commit
+in local history. Builds require only the installed SDK and application dependencies.

@@ -7,7 +7,6 @@ extern crate hexface as hex_toolkit;
 mod wm_contracts_support;
 use hexface::PixelRect;
 use hexface::workspaces::*;
-use hexface::x11::wm::X11WmConfigure;
 use hexface::x11::*;
 use hexface::xfconf::{XfconfChannel, XfconfValue as V};
 use wm_contracts_support::*;
@@ -20,15 +19,13 @@ fn bounds(f: &mut Fixture, w: X11Window) -> PixelRect {
     PixelRect::new(o.x.into(), o.y.into(), g.width.into(), g.height.into()).unwrap()
 }
 fn configure(f: &mut Fixture, w: X11Window, x: i16, y: i16, width: u16, height: u16) {
-    let p = f.peer(w);
-    f.x.wm_configure(
-        p,
-        X11WmConfigure {
-            x: Some(x),
-            y: Some(y),
-            width: Some(width),
-            height: Some(height),
-            ..Default::default()
+    f.x.configure_window(
+        w,
+        X11WindowGeometry {
+            x,
+            y,
+            width,
+            height,
         },
     )
     .unwrap();

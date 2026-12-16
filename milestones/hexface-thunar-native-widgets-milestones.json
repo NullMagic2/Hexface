@@ -36,7 +36,7 @@
     "scope": "This report tracks the native user interface separately from the U07 file operation contracts."
   },
   "review_date": "2026-12-15",
-  "hextk_version": "0.6.0-10",
+  "hextk_version": "0.6.0-14",
   "hextk_git_head": "System package",
   "scope": "Native HexTk controls in the Hexface Thunar file manager on X11 and Wayland.",
   "evidence": {
@@ -63,7 +63,7 @@
     },
     "hexface-thunar/ui/x11.rs": {
       "path": "hexface-thunar/ui/x11.rs",
-      "sha256": "13688b165df55ec1818cb07a8b1c5102b155a915fc3da4c9df71af766429fdc2",
+      "sha256": "db665a4c0c2099110161ab39adb6bb4716e2da4b46c162ddedfaafbac50a8e7d",
       "anchors": [
         {
           "line": 259,
@@ -122,70 +122,70 @@
     },
     "hexface-thunar/ui/native.rs": {
       "path": "hexface-thunar/ui/native.rs",
-      "sha256": "538c4cc3eba185b3bc6aa38d6819d7a0f8ceb06532f7896b698c940374a4b264",
+      "sha256": "54b196c9132193489bd188c795ca655ef2e596f3109098f79a04bfaf0007e7a9",
       "anchors": [
         {
-          "line": 675,
+          "line": 679,
           "text": "fn raster("
         },
         {
-          "line": 357,
+          "line": 358,
           "text": "fn menu("
         },
         {
-          "line": 435,
+          "line": 437,
           "text": "fn tools("
         },
         {
-          "line": 569,
+          "line": 572,
           "text": "Kind::Editor =>"
         },
         {
-          "line": 310,
+          "line": 311,
           "text": "fn tabs("
         },
         {
-          "line": 288,
+          "line": 289,
           "text": "fn places("
         },
         {
-          "line": 157,
+          "line": 158,
           "text": "fn details("
         },
         {
-          "line": 254,
+          "line": 255,
           "text": "fn icons("
         },
         {
-          "line": 553,
+          "line": 556,
           "text": "Kind::Scroll(horizontal, r) =>"
         },
         {
-          "line": 548,
+          "line": 551,
           "text": "Kind::Status =>"
         },
         {
-          "line": 575,
+          "line": 578,
           "text": "Kind::Toggle | Kind::Mixed =>"
         },
         {
-          "line": 119,
+          "line": 120,
           "text": "fn image("
         },
         {
-          "line": 517,
+          "line": 520,
           "text": "fn build("
         },
         {
-          "line": 719,
+          "line": 733,
           "text": "fn native_folder_views("
         },
         {
-          "line": 220,
+          "line": 221,
           "text": "fn list_columns("
         },
         {
-          "line": 540,
+          "line": 543,
           "text": "Kind::Progress =>"
         }
       ]

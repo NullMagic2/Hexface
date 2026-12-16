@@ -6,7 +6,7 @@ rust-version = "1.85"
 license = "LGPL-2.0-or-later"
 
 [dependencies]
-hextk = { package = "hex-toolkit", version = "=0.6.0" }
+hextk.workspace = true
 indexmap = "=1.9.3"
 accesskit = { version = "=0.24.1", optional = true }
 accesskit_unix = { version = "=0.21.1", optional = true }

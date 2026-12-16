@@ -1,5 +1,5 @@
 //! Hexface snap and restore policy, adapted from the project snapshot
-//! reference/sdk-review/src/desktop_snap.rs (LGPL-2.0-or-later).
+//! 66eb5c9f:reference/sdk-review/src/desktop_snap.rs (LGPL-2.0-or-later).
 //! All geometry and scale primitives are supplied by the system toolkit.
 use crate::geometry::PixelRect;
 use crate::scaling::ScaleFactor;

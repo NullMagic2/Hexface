@@ -1,5 +1,8 @@
 /target/
 /hexface-wayland/target/
+/reference/sdk-review/
+*.rlib
+*.rmeta
 /reference/downloads/
 /reference/upstream/
 __pycache__/

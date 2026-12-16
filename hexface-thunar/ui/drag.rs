@@ -55,14 +55,37 @@ impl View {
                         index: *index,
                     })
                 }
-                Cmd::EditPoint => {
+                Cmd::EditPoint | Cmd::Start(Edit::Location | Edit::Search)
+                    if c.kind == native::Kind::Editor =>
+                {
+                    // Start on press so a first drag works before the editor is repainted.
+                    let bounds = c.bounds;
+                    let activate = matches!(c.cmd, Cmd::Start(_));
+                    if activate {
+                        self.handle(c.cmd.clone(), mods);
+                    }
                     if let Some(ed) = &mut self.editor {
-                        let start = ed.offset(point[0], c.bounds);
-                        ed.caret = start;
-                        ed.anchor = None;
-                        self.gesture = Some(Gesture::Text { start });
+                        let pos = ed.offset(point[0], bounds, &self.field);
+                        let shift = mods & 1 != 0;
+                        let start = if shift {
+                            ed.anchor.unwrap_or(ed.caret)
+                        } else {
+                            pos
+                        };
+                        // Preserve select-all on the first plain click.
+                        if !activate || shift {
+                            ed.caret = pos;
+                            ed.anchor = shift.then_some(start);
+                        }
+                        self.gesture = Some(Gesture::Text {
+                            start,
+                            origin: point[0],
+                            bounds,
+                            moved: false,
+                        });
                         self.dirty = true;
                     }
+                    return;
                 }
                 Cmd::Open(path) if c.name.starts_with("crumb-") => {
                     if let Ok(target) = Target::new(path) {
@@ -185,13 +208,18 @@ impl View {
                 self.resize_split(point[0]);
                 return;
             }
-            Some(Gesture::Text { start }) => {
-                if let (Some(ed), Some(c)) = (
-                    &mut self.editor,
-                    self.controls.iter().find(|c| c.name == "editor"),
-                ) {
+            Some(Gesture::Text {
+                start,
+                origin,
+                bounds,
+                ref mut moved,
+            }) => {
+                if let Some(ed) = &mut self.editor
+                    && (*moved || (point[0] - origin).abs() >= 2.0)
+                {
+                    *moved = true;
                     ed.anchor = Some(start);
-                    ed.caret = ed.offset(point[0], c.bounds);
+                    ed.caret = ed.offset(point[0], bounds, &self.field);
                     self.dirty = true;
                 }
                 return;

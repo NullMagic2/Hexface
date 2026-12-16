@@ -1,40 +1,17 @@
-//! Module: hex_toolkit.tests.verify_hex.h04.support
-//! Purpose: Share vector geometry, scene, reference color math, lavapipe and ICC fixtures.
-//! Created: 2026-11-18
-//! Architecture: Builders make small closed polygons, solid fills and prepared scenes; the
-//! reference sRGB transfer functions are independent of the crate's color module. Vulkan
-//! helpers require the lavapipe device selected by the capped runner. icc_profile writes a
-//! minimal v2 RGB matrix/TRC display profile from explicit primaries and curve records.
-
+//! Synthetic ICC matrix/TRC profiles and CPU scenes.
 use hex_toolkit::color::{ProfiledColor, RgbProfile};
-use hex_toolkit::geometry::{PixelDimensions, PixelRect};
+use hex_toolkit::geometry::PixelDimensions;
 use hex_toolkit::icc::IccProfile;
-use hex_toolkit::renderer::{RenderBackend, Renderer};
-use hex_toolkit::surface::{CpuSurface, RgbaPixel};
-use hex_toolkit::vector_cpu::render_vector_cpu;
+use hex_toolkit::surface::RgbaPixel;
 use hex_toolkit::vector_path::{
     FlattenOptions, FlattenedPath, PathCommand, PathFillRule, PathPoint, PathSnapshot,
 };
 use hex_toolkit::vector_render::{VectorCoverage, VectorFill, VectorScene};
-use hex_toolkit::vulkan::VulkanRenderer;
 use std::sync::Arc;
 
-pub use crate::hex_h01_support::{Gate, GateGuard, counting_waker, poll_once, wait};
-
-pub const RED: RgbaPixel = RgbaPixel::new(255, 0, 0, 255);
-pub const GREEN: RgbaPixel = RgbaPixel::new(0, 255, 0, 255);
-pub const BLUE: RgbaPixel = RgbaPixel::new(0, 0, 255, 255);
-/// sRGB encoding of linear 0.5, the four-sample half-coverage white-over-black result.
 pub const HALF_LIGHT: u8 = 188;
-/// Byte tolerance for single-precision Vulkan results against binary64 CPU math.
-pub const GPU_TOLERANCE: u8 = 1;
-
 pub fn dims(width: u32, height: u32) -> PixelDimensions {
     PixelDimensions::new(width, height).unwrap()
-}
-
-pub fn rect(x: i64, y: i64, width: u32, height: u32) -> PixelRect {
-    PixelRect::new(x, y, width, height).unwrap()
 }
 
 pub fn point(x: f64, y: f64) -> PathPoint {
@@ -101,51 +78,6 @@ pub fn scene(
         fills,
     )
     .unwrap()
-}
-
-pub fn cpu(scene: &VectorScene) -> CpuSurface {
-    render_vector_cpu(scene).unwrap()
-}
-
-/// The capped runner exposes only lavapipe; anything else means the environment leaked.
-pub fn lavapipe() -> VulkanRenderer {
-    let renderer = VulkanRenderer::new().expect("lavapipe Vulkan is required");
-    assert!(renderer.info().software_device, "only lavapipe may run");
-    assert!(renderer.info().compute_supported);
-    renderer
-}
-
-/// Automatic renderer that must have selected lavapipe.
-pub fn automatic() -> Renderer {
-    let renderer = Renderer::new();
-    let info = renderer.vulkan_info().expect("automatic Vulkan selection");
-    assert!(info.software_device);
-    renderer
-}
-
-pub fn assert_software_backend(backend: RenderBackend) {
-    assert_eq!(backend, RenderBackend::VulkanSoftware);
-}
-
-pub fn encode(linear: f64) -> u8 {
-    let bounded = linear.clamp(0.0, 1.0);
-    let encoded = if bounded <= 0.0031308 {
-        bounded * 12.92
-    } else {
-        1.055 * bounded.powf(1.0 / 2.4) - 0.055
-    };
-    (encoded.clamp(0.0, 1.0) * 255.0).round() as u8
-}
-
-pub fn assert_pixels_close(actual: &[RgbaPixel], expected: &[RgbaPixel], tolerance: u8) {
-    assert_eq!(actual.len(), expected.len());
-    for (index, (actual, expected)) in actual.iter().zip(expected).enumerate() {
-        let close = actual.red.abs_diff(expected.red) <= tolerance
-            && actual.green.abs_diff(expected.green) <= tolerance
-            && actual.blue.abs_diff(expected.blue) <= tolerance
-            && actual.alpha.abs_diff(expected.alpha) <= tolerance;
-        assert!(close, "pixel {index}: {actual:?} vs {expected:?}");
-    }
 }
 
 /// Tone reproduction curve records written into the synthetic ICC profile.

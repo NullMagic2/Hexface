@@ -1,5 +1,5 @@
 """Module: hexface.tests.sdk_cache
-Purpose: Verify installed SDK source revisions invalidate cached dependencies exactly once.
+Purpose: Verify installed SDK archive revisions invalidate cached dependencies exactly once.
 Created: 2026-12-10
 Architecture: Disposable SDK/target files and a mocked Cargo boundary never remove real artifacts.
 """
@@ -14,38 +14,48 @@ class CacheTests(unittest.TestCase):
     def setUp(self):
         self.directory=tempfile.TemporaryDirectory(prefix='hexface-sdk-cache-');self.addCleanup(self.directory.cleanup)
         self.root=Path(self.directory.name);self.manifest=self.root/'Cargo.toml';self.manifest.write_text('version=0.5.0')
-        self.checks=self.root/'.cargo-checksum.json';self.checks.write_text('{"files":{"module":"old"}}')
-        for name in ("libhex_toolkit.rlib", "lib.rs", "build.rs", "rustc.txt"):
+        self.compiler=self.root/'rustc.txt'
+        for name in ("lib.rs", "build.rs", "rustc.txt"):
             (self.root/name).write_bytes(b"fixture")
         (self.root/"deps").mkdir()
-        checksum = patch.object(build, "SDK_CHECKSUM", self.checks)
-        checksum.start()
-        self.addCleanup(checksum.stop)
-        self.data={'target_directory':str(self.root/'target')}
-        self.patcher=patch.object(build,'SDK_MANIFEST',self.manifest);self.patcher.start();self.addCleanup(self.patcher.stop)
+        (self.root/"libhex_toolkit.rlib").write_bytes(b"!<arch>\nfixture")
+        self.enterContext(patch.object(build, "installed_sdk", return_value="0.6.0-14"))
+        self.data={'workspace_root':str(self.root),'target_directory':str(self.root/'target')}
+        self.enterContext(patch.object(build, "SDK_MANIFEST", self.manifest))
 
-    def test_unchanged_source_reuses_the_invalidated_cache(self):
+    def test_unchanged_sdk_reuses_cache(self):
         with patch.object(build.subprocess,'run')as cargo:
             first=build.prepare_sdk_cache(self.data);second=build.prepare_sdk_cache(self.data)
-        self.assertEqual(first,second);self.assertEqual(cargo.call_count,1)
+        self.assertEqual(first,second);self.assertEqual(cargo.call_count,2)
 
-    def test_same_crate_version_with_new_source_and_malformed_markers_trigger_invalidation(self):
+    def test_compiler_change_and_malformed_marker_invalidate_both_profiles(self):
         with patch.object(build.subprocess,'run')as cargo:
-            first=build.prepare_sdk_cache(self.data);self.checks.write_text('{"files":{"module":"new"}}')
+            first=build.prepare_sdk_cache(self.data)
+            self.compiler.write_text("different compiler")
             second=build.prepare_sdk_cache(self.data);self.assertNotEqual(first,second)
             (self.root/'target/hexface-installed-sdk.json').write_text('{')
             build.prepare_sdk_cache(self.data)
-        self.assertEqual(cargo.call_count,3)
+        self.assertEqual(cargo.call_count,6)
 
-    def test_empty_vendor_file_list_still_detects_sdk_updates(self):
-        self.checks.write_text('{"files":{}}')
+    def test_archive_and_dependency_updates_change_fingerprint(self):
         before = build.sdk_inputs()
-        (self.root / "libhex_toolkit.rlib").write_bytes(b"new")
+        (self.root / "libhex_toolkit.rlib").write_bytes(b"!<arch>\nnew")
         after = build.sdk_inputs()
-        self.assertEqual(before["checksums"], after["checksums"])
+        self.assertEqual(before["manifest"], after["manifest"])
         self.assertNotEqual(before["source"], after["source"])
         (self.root / "deps/libexample.rlib").write_bytes(b"dependency")
         self.assertNotEqual(after["source"], build.sdk_inputs()["source"])
+
+    def test_reject_invalid_archive_and_shared_toolkit(self):
+        (self.root / "libhex_toolkit.rlib").write_bytes(b"invalid")
+        with self.assertRaisesRegex(SystemExit, "prebuilt Rust archive"):
+            build.sdk_inputs()
+        with patch.object(build.subprocess, "check_output") as readelf:
+            readelf.return_value = "(NEEDED) Shared library: [libc.so.6]"
+            build.verify_static_hextk("app")
+            readelf.return_value += "\n(NEEDED) Shared library: [libhex_toolkit.so.1]"
+            with self.assertRaisesRegex(RuntimeError, "dynamically links HexTk"):
+                build.verify_static_hextk("app")
 
     def test_registry_dependencies_cannot_replace_sdk_dependencies(self):
         packages = [
@@ -89,11 +99,16 @@ class CacheTests(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "installed Wayland"):
                 build.metadata(True)
             packages.append({"name": "hextk-wayland", "id": "addon", "manifest_path": str(addon / "Cargo.toml")})
-            nodes.append({"id": "addon", "dependencies": []})
+            nodes.append({"id": "addon", "dependencies": ["sdk"]})
             cargo.return_value.stdout = json.dumps(data)
             self.assertEqual(build.metadata(True), data)
             with self.assertRaisesRegex(SystemExit, "base workspace"):
                 build.metadata()
+            nodes[-1]["dependencies"] = []
+            cargo.return_value.stdout = json.dumps(data)
+            with self.assertRaisesRegex(SystemExit, "installed HexTk adapter"):
+                build.metadata(True)
+            nodes[-1]["dependencies"] = ["sdk"]
             packages[1]["manifest_path"] = "/local/addon/Cargo.toml"
             cargo.return_value.stdout = json.dumps(data)
             with self.assertRaisesRegex(SystemExit, "installed Wayland"):

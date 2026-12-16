@@ -6,12 +6,13 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 
 from test_bundle import smoke_test
-from build_hexface import (APPLICATION, BINARIES as BASE, SDK_MANIFEST, SDK_CHECKSUM, metadata, ROOT,
+from build_hexface import (APPLICATION, BINARIES as BASE, metadata, ROOT,
                            WAYLAND, wayland_inputs, prepare_wayland_cache,
-                           prepare_sdk_cache, sdk_inputs)
+                           prepare_sdk_cache, sdk_inputs, sdk_receipt, verify_static_hextk)
 
 BINARIES = (*BASE, "hexface-wm")
 HOST = "hextk-desktop-session"
@@ -38,6 +39,7 @@ def verify(directory, receipt):
         st = file.stat()
         key = st.st_dev, st.st_ino
         if key not in seen:
+            verify_static_hextk(file)
             seen[key] = digest(file)
         if seen[key] != receipt["binaries"][name]:
             raise RuntimeError(f"Changed program: {name}")
@@ -70,11 +72,7 @@ def publish(root, build, locks, inputs):
             hashes[name] = hashes[HOST]
         if inputs != sdk_inputs():
             raise RuntimeError("SDK changed during build")
-        receipt = dict(version=4, sdk_source_sha256=inputs['source'], sdk_manifest=str(SDK_MANIFEST),
-                       sdk_checksum_manifest=str(SDK_CHECKSUM),
-                       sdk_checksum_manifest_sha256=inputs["checksums"],
-                       sdk_manifest_sha256=inputs["manifest"], **locks,
-                       binaries=hashes)
+        receipt = dict(version=5, **sdk_receipt(inputs), **locks, binaries=hashes)
         manifest = incoming / "hexface-build.json"
         manifest.write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n")
         verify(incoming, receipt)
@@ -101,11 +99,22 @@ def publish(root, build, locks, inputs):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="verify the published bundle without rebuilding")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--test", action="store_true", help="run build checks and library tests without publishing")
+    mode.add_argument("--check", action="store_true", help="verify the published bundle without rebuilding")
     parser.add_argument("--wayland", action="store_true", help="include native Wayland sessions alongside X11")
     parser.add_argument("--bundle-dir", type=Path, help="publish outside the Cargo cache")
     args = parser.parse_args()
     data = metadata(args.wayland)
+    if args.test:
+        prepare_sdk_cache(data)
+        if args.wayland:
+            prepare_wayland_cache(data, wayland_inputs())
+        subprocess.run([sys.executable, "-B", "-m", "unittest", "discover", "-s", "tests"],
+                       cwd=ROOT, check=True)
+        subprocess.run(["cargo", "test", "--offline", "--locked", "--workspace", "--lib"],
+                       cwd=WAYLAND if args.wayland else ROOT, check=True)
+        return
     target = Path(data["target_directory"])
     root = (args.bundle_dir or Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "target")) / "bundle").resolve()
     root.mkdir(parents=True, exist_ok=True)
@@ -122,10 +131,7 @@ def main():
                 raise RuntimeError("This is an X11-only bundle")
             locks = dependencies("wayland" in receipt)
             inputs = sdk_inputs()
-            if (receipt.get("sdk_source_sha256") != inputs["source"]
-                    or any(receipt.get(k) != v for k, v in locks.items())
-                    or receipt["sdk_manifest_sha256"] != inputs["manifest"]
-                    or receipt["sdk_checksum_manifest_sha256"] != inputs["checksums"]):
+            if any(receipt.get(k) != v for k, v in (locks | sdk_receipt(inputs)).items()):
                 raise RuntimeError("Build dependencies changed")
             print(f"Verified {len(BINARIES)} commands in {directory}")
             return

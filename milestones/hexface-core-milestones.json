@@ -1332,7 +1332,7 @@
     },
     "hexface-core/Cargo.toml": {
       "path": "hexface-core/Cargo.toml",
-      "sha256": "2489b2795f4ffa4b9f247fb72d5cd05b92be933845a5c08cad87f2f1c1c11a50",
+      "sha256": "9c4996858ad04e56a76b3c31fd4ae11f33da4e4786e647c3dd5615eae391324b",
       "anchors": [
         {
           "line": 2,
@@ -2722,10 +2722,10 @@
     },
     "apps/hexface/tests/desktop_ui_native.rs": {
       "path": "apps/hexface/tests/desktop_ui_native.rs",
-      "sha256": "cba1f8ba3da390a7406836a5a5adbd9fc27ae7db7277667e3e3307f29657c731",
+      "sha256": "4cb6e62a60bccd8b6f6bddec43641a322989debca5a347fb2158379d9885eca6",
       "anchors": [
         {
-          "line": 560,
+          "line": 569,
           "text": "fn session_saved_and_general_forms_follow_mixed_outputs_removal_and_profile_replacement() {"
         }
       ]
@@ -2940,24 +2940,24 @@
     },
     "apps/hexface/tests/wm_cycle_actions_native.rs": {
       "path": "apps/hexface/tests/wm_cycle_actions_native.rs",
-      "sha256": "a7bc15348465534f991215737c3f9b535e3109d5f449579238aa327352f224e4",
+      "sha256": "98f0aa5ae55a2c2291ad4b72aa280aebe7a72082f293c1bba3408299049b5db1",
       "anchors": [
         {
-          "line": 642,
+          "line": 644,
           "text": "fn shortcut_live_rebinding_invalid_updates_and_semantic_alt_remap_preserve_typed_dispatch() {"
         },
         {
-          "line": 601,
+          "line": 603,
           "text": "fn foreign_conflicts_roll_back_all_lock_variants_retry_and_retire_only_owned_configured_grants() {"
         }
       ]
     },
     "apps/hexface/tests/input_policy.rs": {
       "path": "apps/hexface/tests/input_policy.rs",
-      "sha256": "098cbfc99e177276b8ae1e61a59691a7a509b86c5d30fa206088e2837ae7840c",
+      "sha256": "4531419aa4a16887ea2ab84b96278ffa747bb93ffb0ffed0aabbcc2e1b7336ed",
       "anchors": [
         {
-          "line": 130,
+          "line": 132,
           "text": "fn native_shortcuts_launch_with_lock_modifiers_refresh_after_maps_and_release_owned_grabs() {"
         }
       ]

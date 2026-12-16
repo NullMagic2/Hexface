@@ -7,6 +7,8 @@
 import argparse
 import hashlib
 import json
+import os
+import re
 import tempfile
 from pathlib import Path
 import subprocess
@@ -17,7 +19,7 @@ VENDOR = Path("/usr/share/hextk/rust-vendor").resolve()
 WAYLAND = ROOT / "hexface-wayland"
 WAYLAND_SDK = VENDOR / "hextk-wayland-0.6.0"
 SDK_MANIFEST = Path("/usr/lib/x86_64-linux-gnu/hextk/Cargo.toml")
-SDK_CHECKSUM = VENDOR / "hex-toolkit-0.6.0/.cargo-checksum.json"
+SDK_PACKAGE = "libhextk-dev"
 CORE_BINARIES = ("hexconf", "hexconfd", "hexface-kiosk-query")
 BINARIES = ("hextk-desktop-session", "hextk-display-scaling", "hexface-session-logout", "hexface-session-settings", "hex-desktop", "hex-desktop-settings", "hex-appfinder", "hexface-notifications", "hexface-notifications-settings", "hexconf", "hexconfd", "hexface-kiosk-query", "hex-power-manager", "hex-screensaver", "hex-screensaver-command", "hex-power-manager-settings", "hex-screensaver-settings", "hexface-thunar", "hexface-platform")
 
@@ -80,6 +82,10 @@ def metadata(wayland=False):
         pending.append(addon[0]["id"])
     elif addon:
         raise SystemExit("The base workspace cannot depend on the Wayland add-on")
+    for package in data["packages"]:
+        if package["name"] in local or package["name"] == "hextk-wayland":
+            if sdk[0]["id"] not in graph[package["id"]]:
+                raise SystemExit(f"{package['name']} must depend on the installed HexTk adapter")
     system = set()
     while pending:
         key = pending.pop()
@@ -96,20 +102,59 @@ def metadata(wayland=False):
     return data
 
 
+def installed_sdk(paths):
+    status = subprocess.check_output(
+        ["dpkg-query", "-W", "-f=${db:Status-Status} ${Version}", SDK_PACKAGE], text=True)
+    files = set(subprocess.check_output(["dpkg-query", "-L", SDK_PACKAGE], text=True).splitlines())
+    if not status.startswith("installed "):
+        raise SystemExit(f"Install the prebuilt {SDK_PACKAGE} package")
+    for path in paths:
+        if str(path) not in files or path.resolve() != path or not path.is_file():
+            raise SystemExit(f"Expected a system {SDK_PACKAGE} file: {path}")
+    return status.split()[-1]
+
+
 def sdk_inputs():
     root = SDK_MANIFEST.parent
-    # A package can replace a prebuilt library without changing the crate
-    # version. Include the actual link inputs, even if mtimes are preserved.
-    source = hashlib.sha256()
-    paths = [root / name for name in ("libhex_toolkit.rlib", "build.rs", "lib.rs", "rustc.txt")]
+    archive = root / "libhex_toolkit.rlib"
+    paths = [archive, root / "build.rs", root / "lib.rs", root / "rustc.txt"]
     paths.extend(sorted((root / "deps").iterdir()))
+    version = installed_sdk([SDK_MANIFEST, *paths])
+    # The installed adapter re-exports this archive. Never fall back to the
+    # vendor sources or let rustc choose a shared HexTk library instead.
+    if any(root.glob("libhex_toolkit*.so*")) or any((root / "deps").glob("libhex_toolkit*")):
+        raise SystemExit("Ambiguous system HexTk library selection")
+    with archive.open("rb") as stream:
+        if stream.read(8) != b"!<arch>\n":
+            raise SystemExit(f"Expected a prebuilt Rust archive: {archive}")
+    inputs = hashlib.sha256()
     for path in paths:
-        source.update(path.relative_to(root).as_posix().encode() + b"\0")
         with path.open("rb") as stream:
-            source.update(hashlib.file_digest(stream, "sha256").digest())
-    return {"manifest": hashlib.sha256(SDK_MANIFEST.read_bytes()).hexdigest(),
-            "source": source.hexdigest(),
-            "checksums": hashlib.sha256(SDK_CHECKSUM.read_bytes()).hexdigest()}
+            digest = hashlib.file_digest(stream, "sha256")
+        if path == archive:
+            archive_hash = digest.hexdigest()
+        inputs.update(path.relative_to(root).as_posix().encode() + b"\0")
+        inputs.update(digest.digest())
+    return {"package": SDK_PACKAGE, "version": version, "linkage": "static",
+            "archive": str(archive), "archive_sha256": archive_hash,
+            "manifest": hashlib.sha256(SDK_MANIFEST.read_bytes()).hexdigest(),
+            "source": inputs.hexdigest()}
+
+
+def sdk_receipt(inputs):
+    return {"sdk_manifest": str(SDK_MANIFEST), "sdk_manifest_sha256": inputs["manifest"],
+            "sdk_source_sha256": inputs["source"], "sdk_linkage": inputs["linkage"],
+            "sdk_package": inputs["package"], "sdk_version": inputs["version"],
+            "sdk_archive": inputs["archive"], "sdk_archive_sha256": inputs["archive_sha256"]}
+
+
+def verify_static_hextk(binary):
+    # Other system libraries (libc, PAM, etc.) may legitimately be dynamic.
+    elf = subprocess.check_output(["readelf", "-Wd", binary], text=True,
+                                  env=dict(os.environ, LC_ALL="C"))
+    for name in re.findall(r"\(NEEDED\).*?\[([^]]+)\]", elf):
+        if re.search(r"hex[-_]?(?:tk|toolkit)", name, re.I):
+            raise RuntimeError(f"{binary} dynamically links HexTk: {name}")
 
 
 def clean_sdk_crate(project, package):
@@ -129,7 +174,7 @@ def prepare_sdk_cache(data):
         previous = None
     if previous != inputs:
         print("Installed SDK changed. Refreshing the Cargo adapter.", flush=True)
-        clean_sdk_crate(APPLICATION, "hex-toolkit")
+        clean_sdk_crate(Path(data["workspace_root"]), "hex-toolkit")
         marker.parent.mkdir(parents=True, exist_ok=True)
         temporary = marker.with_suffix(".tmp")
         temporary.write_text(json.dumps(inputs) + "\n")
@@ -202,10 +247,10 @@ def main():
             names = ("hexface-wayland", "libhexface_wayland.rlib")
         else:
             names = BINARIES
-        receipt = {"version": 3, "sdk_source_sha256": inputs["source"], "sdk_manifest": str(SDK_MANIFEST),
-                   "sdk_checksum_manifest": str(SDK_CHECKSUM),
-                   "sdk_checksum_manifest_sha256": inputs["checksums"],
-                   "sdk_manifest_sha256": hashlib.sha256(SDK_MANIFEST.read_bytes()).hexdigest(),
+        for name in names:
+            if not name.endswith(".rlib"):
+                verify_static_hextk(directory / name)
+        receipt = {"version": 4, **sdk_receipt(inputs),
                    "cargo_lock_sha256": hashlib.sha256((Path(data["workspace_root"]) / "Cargo.lock").read_bytes()).hexdigest(),
                    "binaries": {name: hashlib.sha256((directory / name).read_bytes()).hexdigest() for name in names}}
         scope = "-core" if args.core else "-x11" if args.x11 else ""

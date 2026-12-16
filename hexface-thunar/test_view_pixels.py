@@ -30,6 +30,21 @@ def check_view(image, controls, mode, factor):
         return image.crop(tuple(round(n * factor) for n in
                                 (x, y + top, x + w, y + (bottom or h))))
 
+    x, y, width, height = controls["menu-divider"]
+    assert (x, y, height) == (0, 30, 1)
+    assert controls["thunar-0"][:2] == [12, y + height]
+    right, _, size, _ = controls["search"]
+    assert right + size == width - 12
+    # Fractional scaling can round a one-unit separator to either adjacent scanline.
+    top = int(y * factor)
+    lines = image.convert("L").crop((1, top, image.width - 1, round((y + height) * factor) + 1))
+    # Antialiasing blends the rule with the toolbar (luminance 246).
+    # Require contrast across the entire row, including under the window buttons.
+    rows = (lines.crop((0, i, lines.width, i + 1)).tobytes() for i in range(lines.height))
+    assert any(max(row) < 244 and sum(row) < 236 * len(row) for row in rows), (
+        "missing full-width menu divider", factor
+    )
+
     for name in ["thunar-0", "thunar-1", "thunar-2", "home", "search"]:
         tile = box(name)
         bounds = tile.convert("L").point(lambda v: 255 if v < 219 else 0).getbbox()

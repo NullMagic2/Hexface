@@ -46,9 +46,14 @@ def inventory(root, traces):
                 if not path.is_relative_to(root.resolve()):
                     raise ValueError("Evidence escaped the repository")
                 anchor = record["anchors"][reference["anchor"]]
-                if sha(path) != record["sha256"]:
+                if "revision" in record:
+                    from xfce_behavior_matrix import evidence_bytes
+                    content = evidence_bytes(root, record)
+                else:
+                    content = path.read_bytes()
+                if hashlib.sha256(content).hexdigest() != record["sha256"]:
                     raise ValueError(f"Changed evidence: {record['path']}")
-                if anchor["text"] not in path.read_text().splitlines()[anchor["line"] - 1]:
+                if anchor["text"] not in content.decode().splitlines()[anchor["line"] - 1]:
                     raise ValueError(f"Missing evidence anchor: {anchor}")
                 files[record["path"]] = record["sha256"]
                 items.append({"path": record["path"], **anchor})

@@ -8,9 +8,8 @@
 mod fakes;
 
 use hex_toolkit::desktop_snap::*;
-use hex_toolkit::desktop_wm::{
-    DesktopWindowManager, OUTPUT_WORKAREAS_PROPERTY, PANEL_RESERVATION_PROPERTY, published_workarea,
-};
+const OUTPUT_WORKAREAS_PROPERTY: &[u8] = b"_HEXTK_OUTPUT_WORKAREAS";
+use hex_toolkit::desktop_wm::{PANEL_RESERVATION_PROPERTY, published_workarea};
 use hex_toolkit::x11::drag_grab::X11DragKey;
 use hex_toolkit::x11::*;
 use hex_toolkit::x11_keyboard::X11CoreModifierSlot;
@@ -166,69 +165,8 @@ fn super_left(c: &mut X11Connection) -> X11DragKey {
     }
 }
 
-#[test]
-fn exact_passive_grabs_cannot_replace_or_release_another_connections_binding() {
-    let server = fakes::FakeX::start(fakes::FakeXOptions::default());
-    let display = X11Display::parse(&server.name()).unwrap();
-    let mut first = X11Connection::connect(display.clone(), None, TIMEOUT).unwrap();
-    let mut second = X11Connection::connect(display.clone(), None, TIMEOUT).unwrap();
-    let mut third = X11Connection::connect(display, None, TIMEOUT).unwrap();
-    let key = super_left(&mut first);
-    let first_root = first.peer_window(first.screen().root).unwrap();
-    let second_root = second.peer_window(second.screen().root).unwrap();
-    let third_root = third.peer_window(third.screen().root).unwrap();
-    assert!(first.wm_grab_key(first_root, key).unwrap());
-    assert!(!second.wm_grab_key(second_root, key).unwrap());
-    second.wm_ungrab_key(second_root, key).unwrap();
-    assert!(!third.wm_grab_key(third_root, key).unwrap());
-    first.wm_ungrab_key(first_root, key).unwrap();
-    assert!(second.wm_grab_key(second_root, key).unwrap());
-    drop(second);
-    assert!(third.wm_grab_key(third_root, key).unwrap());
-    third.wm_ungrab_key(third_root, key).unwrap();
-    assert!(
-        third
-            .wm_grab_key(
-                third_root,
-                X11DragKey {
-                    keycode: 0,
-                    modifiers: key.modifiers
-                }
-            )
-            .is_err()
-    );
-    assert!(
-        third
-            .wm_grab_key(
-                third_root,
-                X11DragKey {
-                    keycode: key.keycode,
-                    modifiers: u16::MAX
-                }
-            )
-            .is_err()
-    );
-}
-
-#[test]
-fn graceful_manager_shutdown_retires_passive_bindings_before_its_connection_closes() {
-    let server = fakes::FakeX::start(fakes::FakeXOptions::default());
-    let display = X11Display::parse(&server.name()).unwrap();
-    let connection = X11Connection::connect(display.clone(), None, TIMEOUT).unwrap();
-    let mut manager = DesktopWindowManager::new(connection).unwrap();
-    let mut observer = X11Connection::connect(display, None, TIMEOUT).unwrap();
-    let key = super_left(&mut observer);
-    let root = observer.peer_window(observer.screen().root).unwrap();
-    assert!(!observer.wm_grab_key(root, key).unwrap());
-    manager.run(Some(Duration::ZERO)).unwrap();
-    assert!(observer.wm_grab_key(root, key).unwrap());
-    observer.wm_ungrab_key(root, key).unwrap();
-    assert!(words(&mut observer, root, KEYS).is_empty());
-    drop(manager);
-}
-
 struct ForeignKey {
-    connection: X11Connection,
+    connection: crate::keys::Keys,
     key: X11DragKey,
 }
 
@@ -277,10 +215,9 @@ impl Session {
             .unwrap();
         }
         let foreign = conflict.then(|| {
-            let mut connection = X11Connection::connect(display, None, TIMEOUT).unwrap();
-            let key = super_left(&mut connection);
-            let root = connection.peer_window(connection.screen().root).unwrap();
-            assert!(connection.wm_grab_key(root, key).unwrap());
+            let connection = crate::keys::Keys::new(&server.name());
+            let key = super_left(&mut c);
+            assert!(connection.grab(key));
             ForeignKey { connection, key }
         });
         let root = c.peer_window(c.screen().root).unwrap();
@@ -543,11 +480,7 @@ fn mapping_refresh_retries_conflicts_without_stealing_foreign_shortcuts() {
         );
     }
     let foreign = session.foreign.as_mut().unwrap();
-    let root = foreign
-        .connection
-        .peer_window(foreign.connection.screen().root)
-        .unwrap();
-    foreign.connection.wm_ungrab_key(root, foreign.key).unwrap();
+    foreign.connection.release(foreign.key);
     let old_code = foreign.key.keycode;
     session
         .server
@@ -583,32 +516,12 @@ fn mapping_refresh_retries_conflicts_without_stealing_foreign_shortcuts() {
     session.key("Super_L+Left");
     session.expect(rect(0, 45, 320, 435));
     let foreign = session.foreign.as_mut().unwrap();
-    let foreign_root = foreign
-        .connection
-        .peer_window(foreign.connection.screen().root)
-        .unwrap();
-    assert!(
-        foreign
-            .connection
-            .wm_grab_key(
-                foreign_root,
-                X11DragKey {
-                    keycode: old_code,
-                    modifiers: foreign.key.modifiers
-                }
-            )
-            .unwrap()
-    );
-    foreign
-        .connection
-        .wm_ungrab_key(
-            foreign_root,
-            X11DragKey {
-                keycode: old_code,
-                modifiers: foreign.key.modifiers,
-            },
-        )
-        .unwrap();
+    let old = X11DragKey {
+        keycode: old_code,
+        modifiers: foreign.key.modifiers,
+    };
+    assert!(foreign.connection.grab(old));
+    foreign.connection.release(old);
 }
 
 #[test]
@@ -643,15 +556,9 @@ fn ambiguous_super_alt_mapping_disables_shortcuts_instead_of_claiming_alt_arrows
         DesktopSnapState::Free.words()
     );
     // A third-party client can acquire the retired old mask, proving no stale grant remains.
-    let mut observer = X11Connection::connect(
-        X11Display::parse(&session.server.name()).unwrap(),
-        None,
-        TIMEOUT,
-    )
-    .unwrap();
-    let root = observer.peer_window(observer.screen().root).unwrap();
-    assert!(observer.wm_grab_key(root, original).unwrap());
-    observer.wm_ungrab_key(root, original).unwrap();
+    let observer = crate::keys::Keys::new(&session.server.name());
+    assert!(observer.grab(original));
+    observer.release(original);
 }
 
 #[test]

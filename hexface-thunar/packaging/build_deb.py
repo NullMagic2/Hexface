@@ -16,7 +16,7 @@ ROOT = HERE.parents[1]
 VERSION = tomllib.loads((HERE.parent / "Cargo.toml").read_text())["package"]["version"]
 sys.path.insert(0, str(ROOT / "tools"))
 from build_bundle import HOST, SEPARATE, dependencies as bundle_inputs, digest, verify
-from build_hexface import SDK_CHECKSUM, VENDOR, metadata, sdk_inputs
+from build_hexface import VENDOR, metadata, sdk_inputs, sdk_receipt, verify_static_hextk
 from stage_hexface_login import stage
 
 THUNAR = "hexface-thunar"
@@ -71,7 +71,7 @@ def notices(dest):
     sources = {(p["name"], p["version"]): Path(p["manifest_path"]).parent
                for p in metadata(True)["packages"]
                if p["source"] or p["name"] == "hextk-wayland"}
-    sdk_lock = SDK_CHECKSUM.parent / "Cargo.lock"
+    sdk_lock = VENDOR / "hex-toolkit-0.6.0" / "Cargo.lock"
     for p in tomllib.loads(sdk_lock.read_text())["package"]:
         sources[p["name"], p["version"]] = VENDOR / (p["name"] + "-" + p["version"])
     for (name, version), source in sorted(sources.items()):
@@ -100,22 +100,22 @@ def main():
     parser.add_argument("--bundle", type=Path, default=ROOT / "target/bundle/current")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--desktop", action="store_true", help="Include all desktop commands and login entries")
-    mode.add_argument("--binary", type=Path, help="Standalone file manager executable")
+    mode.add_argument("--binary", type=Path, help="File manager executable with an adjacent Hexface build receipt")
     parser.add_argument("--output", type=Path, default=ROOT / "target/packages")
     parser.add_argument("--runtime", type=Path, help="Target library directory with its dynamic loader")
     args = parser.parse_args()
+    directory = (args.binary.parent if args.binary else args.bundle).resolve(strict=True)
+    manifest = directory / "hexface-build.json"
+    receipt = json.loads(manifest.read_bytes())
+    expected = bundle_inputs(True) | sdk_receipt(sdk_inputs())
+    if any(receipt.get(k) != v for k, v in expected.items()):
+        raise SystemExit("Rebuild the dual-backend bundle against the current system SDK")
     if not args.binary:
-        args.bundle = args.bundle.resolve(strict=True)
-        manifest = args.bundle / "hexface-build.json"
-        receipt = json.loads(manifest.read_bytes())
-        expected = bundle_inputs(True)
-        sdk = sdk_inputs()
-        expected.update(sdk_source_sha256=sdk["source"], sdk_manifest_sha256=sdk["manifest"],
-                        sdk_checksum_manifest_sha256=sdk["checksums"])
-        if digest(manifest) != args.bundle.name or any(receipt.get(k) != v for k, v in expected.items()):
-            raise SystemExit("Rebuild the dual-backend bundle against the current system SDK")
+        args.bundle = directory
+        if digest(manifest) != directory.name:
+            raise SystemExit("Invalid bundle receipt")
         if not args.desktop:
-            verify(args.bundle, receipt)
+            verify(directory, receipt)
     name = "hexface" if args.desktop else THUNAR
     version = VERSION + "-2." + args.target
     run = []
@@ -137,6 +137,8 @@ def main():
             shutil.copyfile(args.binary or args.bundle / THUNAR, program)
             program.chmod(0o755)
             if args.binary:
+                if digest(program) != receipt["binaries"].get(THUNAR):
+                    raise SystemExit("Executable does not match its Hexface build receipt")
                 subprocess.run(["strip", "--strip-unneeded", program], check=True)
             programs = [program]
             desktop = tree / "usr/share/applications/org.hexface.Thunar.desktop"
@@ -146,6 +148,7 @@ def main():
             details = "Browse local and network folders, preview images and recover files from Trash."
         deps = set()
         for binary in programs:
+            verify_static_hextk(binary)
             deps.update(dependencies(binary, args.target))
             if run:
                 for line in output(*run, "--list", binary).splitlines():

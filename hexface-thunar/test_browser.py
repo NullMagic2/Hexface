@@ -21,7 +21,7 @@ def wait_for(window, path, condition):
             pass
         time.sleep(.05)
     if "dialogs" in state:
-        print([(w["name"],w["label"]) for w in state["dialogs"][0]["controls"] if w["name"]=="status" or w["name"].startswith(("thunar-","file-","extra-","place-","section-"))],flush=True)
+        print([(w["name"],w["label"]) for w in state["dialogs"][0]["controls"] if w["name"] in ("editor", "status") or w["name"].startswith(("thunar-","file-","extra-","place-","section-"))],flush=True)
     print(state.get("status"),state.get("icons"),state.get("scale"),state.get("keyboard_focus"),flush=True)
     raise AssertionError((window.poll(), str(state)[:1200]))
 
@@ -245,6 +245,44 @@ def check_chrome(window, path, env):
         xid=str(state["dialogs"][dialog]["id"])
         run("windowfocus",xid)
 
+    if "--address" in sys.argv or "--chrome" in sys.argv:
+        location = has("location")
+        original = location["label"]
+        x, y, w, h = location["bounds"]
+        row = y + h // 2
+        def select(start, end):
+            run("mousemove", "--window", xid, start, row, "mousedown", 1,
+                "sleep", ".12", "mousemove", "--window", xid, end, row,
+                "sleep", ".12", "mouseup", 1)
+        select(x + w - 6, x + 3)
+        until(lambda c: "editor" in c and "⟦" in title(c, "editor"))
+        from PIL import ImageGrab
+        # A selected model range is useless if the entry paints it white on white.
+        screen = ImageGrab.grab(xdisplay=env["DISPLAY"])
+        selected = screen.crop((x, y, x + w, y + h))
+        assert sum(n for n, (r, g, b) in selected.getcolors(w * h) if b > r + 80) > 100
+        run("key", "ctrl+c")
+        run("key", "Delete")
+        until(lambda c: title(c, "editor") == "│")
+        run("key", "ctrl+v")
+        until(lambda c: title(c, "editor") == original + "│")
+        run("key", "Escape")
+        click("location")
+        until(lambda c: title(c, "editor") == "⟦" + original + "│")
+        click("editor")
+        until(lambda c: title(c, "editor") == original + "│")
+        select(x + 3, x + 64)
+        until(lambda c: "⟧" in title(c, "editor"))
+        run("key", "ctrl+x")
+        until(lambda c: "/tmp/" not in title(c, "editor"))
+        run("key", "ctrl+v")
+        run("key", "End")
+        until(lambda c: title(c, "editor") == original + "│")
+        run("key", "Escape")
+        has("location")
+        print("Address bar first drag, click, partial cut and clipboard paste passed")
+        if "--address" in sys.argv:
+            return
     if "--locale" in sys.argv:
         c = entries(state)
         for name, expected in zip(("file","edit","view","go-menu","bookmarks","help"),
@@ -738,11 +776,6 @@ def check_chrome(window, path, env):
     print("Toolbar, status and selection totals passed", flush=True)
     run("key", "ctrl+l")
     until(lambda c:"Local #1" in title(c,"editor"))
-    run("key", "ctrl+c")
-    run("key", "BackSpace")
-    until(lambda c:"Local #1" not in title(c,"editor"))
-    run("key", "ctrl+v")
-    until(lambda c:"Local #1" in title(c,"editor"))
     run("key", "End")
     run("type", "--delay", "55", "/Pho")
     until(lambda c:"Local #1/Pho" in title(c,"editor"))
@@ -756,7 +789,7 @@ def check_chrome(window, path, env):
     until(lambda c:"invalid" in title(c,"editor") and "beach.jpg" in title(c,"thunar-7"))
     run("key", "Escape")
     until(lambda c:"beach.jpg" in title(c,"thunar-7"))
-    print("Path clipboard, completion and cancellation passed", flush=True)
+    print("Path shortcut, completion and cancellation passed", flush=True)
     click("thunar-0")
     until(lambda c:"Photos" in title(c,"thunar-7"))
     run("key","ctrl+a")
@@ -825,7 +858,19 @@ def check_wayland(window, path, root):
         tmp.write_text(json.dumps(dict(op="key", key=code, sequence=time.monotonic_ns())))
         tmp.replace(root / "command.json")
 
-    wait_for(window, path, lambda s: "Photos" in s["rows"][0])
+    state = wait_for(window, path, lambda s: "Photos" in s["rows"][0])
+    if "--address" in sys.argv:
+        state = wait_for(window, path, lambda s: s["previews"] == 1 and "location" in s["controls"])
+        x, y, w, h = state["controls"]["location"]
+        for op, dx in (("move", w-20), ("press", w-20), ("move", 8), ("release", 8)):
+            send(op, x=x+dx+2, y=y+h//2+25)
+        wait_for(window, path, lambda s: "editor" in s["controls"])
+        key(53)  # Replace the selected path with /
+        time.sleep(.2)
+        key(28)
+        wait_for(window, path, lambda s: s["path"] == "/" and "editor" not in s["controls"])
+        print("Wayland pointer selection and path replacement passed")
+        return
     if "--preferences" in sys.argv:
         for _ in range(3):
             click("file")
@@ -1057,7 +1102,7 @@ def run(home, children):
     children.append(window)
     if wayland:
         check_wayland(window, status, root)
-    elif any(opt in sys.argv for opt in ("--input","--locale","--chrome","--sidebar","--views","--dialogs","--queue","--preferences")):
+    elif any(opt in sys.argv for opt in ("--address","--input","--locale","--chrome","--sidebar","--views","--dialogs","--queue","--preferences")):
         check_chrome(window, status, env)
     else:
         check_x11(window, status, env)

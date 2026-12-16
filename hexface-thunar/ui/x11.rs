@@ -279,6 +279,11 @@ fn sync(
             && slot.part.bounds == part.bounds
             && let Some(entry) = &slot.entry
         {
+            if view.editor.is_some() && !entry.widget().is_focus() {
+                entry.grab_focus_without_selecting()?;
+            } else if view.editor.is_none() && entry.widget().is_focus() {
+                input.widget().grab_focus()?;
+            }
             native::update_entry(entry, &view, &cells[0])?;
             slot.previous = cells.to_vec();
             slot.part = part;
@@ -407,6 +412,7 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
     viewport.add_overlay(&OwnedWidget::new(fixed.clone()))?;
     let input = crate::EventBox::new();
     input.set_visible_window(false)?;
+    input.widget().set_can_focus(true)?;
     input.add(&OwnedWidget::new(viewport))?;
     window.set_child(Some(&OwnedWidget::new(input.clone())))?;
     let theme = app.runtime.window_environment().icon_theme();
@@ -467,7 +473,8 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
     let mut slots = vec![];
     sync(&fixed, &input, &mut slots, &model)?;
     let weak = Rc::downgrade(&model);
-    let w = window.downgrade();
+    let paste = Rc::new(Cell::new(false));
+    let requested = paste.clone();
     window
         .widget()
         .connect_specific_event(WidgetEventKind::KeyPress, move |ev| {
@@ -492,18 +499,9 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
                 v.dirty = true;
             }
             if mods & 4 != 0 && key.eq_ignore_ascii_case("v") && view.borrow().editor.is_some() {
-                if let Some(text) = w
-                    .upgrade()
-                    .and_then(|w| {
-                        w.widget()
-                            .get_clipboard(SelectionTarget::new("CLIPBOARD").ok()?)
-                            .ok()
-                    })
-                    .and_then(|cb| cb.wait_for_text().ok().flatten())
-                {
-                    view.borrow_mut().handle(Cmd::Insert(text), 0);
-                }
+                requested.set(true);
             } else {
+                requested.set(false);
                 view.borrow_mut().key(&key, mods);
             }
             true
@@ -555,6 +553,7 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
         .get_clipboard(SelectionTarget::new("CLIPBOARD")?)
         .ok();
     let mut pending: Option<Request> = None;
+    let mut reading = None;
     let mut alive = Rc::new(Cell::new(false));
     if let Some(native) = window.widget().get_window() {
         BROWSERS.with(|map| {
@@ -686,6 +685,31 @@ pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {
                 });
                 if let Err(e) = result {
                     view.work.pane_mut().message = e.to_string()
+                }
+            }
+            // Read asynchronously, after any copy/cut has claimed the selection.
+            // A nested wait here would block us from serving our own X11 clipboard.
+            if !paste.get() || view.editor.is_none() {
+                reading = None;
+                paste.set(false);
+            } else if pending.is_none() && view.files.clipboard.is_none() {
+                if let (Some(cb), Some(ed)) = (&cb, &view.editor) {
+                    let state = (ed.kind, ed.text.clone(), ed.caret, ed.anchor);
+                    let (initial, request) =
+                        reading.get_or_insert_with(|| (state.clone(), Box::pin(cb.request_text())));
+                    if state != *initial {
+                        reading = None;
+                        paste.set(false);
+                    } else if let Poll::Ready(answer) = request
+                        .as_mut()
+                        .poll(&mut Context::from_waker(Waker::noop()))
+                    {
+                        reading = None;
+                        paste.set(false);
+                        if let Ok(Some(text)) = answer {
+                            view.handle(Cmd::Insert(text), 0);
+                        }
+                    }
                 }
             }
             view.origin = position.get();

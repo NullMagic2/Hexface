@@ -13,9 +13,12 @@ license = "LGPL-2.0-or-later"
 
 [dependencies]
 hextk-wayland = { path = "/usr/share/hextk/rust-vendor/hextk-wayland-0.6.0", version = "=0.6.0" }
-hextk = { package = "hex-toolkit", version = "=0.6.0" }
+hextk.workspace = true
 hexface-core = { path = "../hexface-core", default-features = false }
 hexface-display = { path = "../hexface-display" }
+
+[workspace.dependencies]
+hextk = { package = "hex-toolkit", version = "=0.6.0", path = "/usr/lib/x86_64-linux-gnu/hextk" }
 
 [profile.dev]
 debug = 0

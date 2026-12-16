@@ -86,8 +86,8 @@ try:
         pointer=new('virtual_pointer');send(bound['zwlr_virtual_pointer_manager_v1'],2,W(bound['wl_seat'],output,pointer));pointer_ids[name]=pointer
     keyboard=new('virtual_keyboard');send(bound['zwp_virtual_keyboard_manager_v1'],0,W(bound['wl_seat'],keyboard))
     keymap=b'xkb_keymap { xkb_keycodes "test" { minimum=8; maximum=255; <TAB>=23; <ESC>=9; <AE01>=10; <AE02>=11; <RTRN>=36; <UP>=111; <DOWN>=116; <RIGHT>=114; <LEFT>=113; <HOME>=110; <END>=115; <COPY>=54; <CUT>=53; <PASTE>=55; }; xkb_types "test" { type "ONE_LEVEL" { modifiers=none; map[None]=Level1; }; }; xkb_compatibility "test" {}; xkb_symbols "test" { key <TAB> { type="ONE_LEVEL", [ Tab ] }; key <AE01> { type="ONE_LEVEL", [ 1 ] }; key <AE02> { type="ONE_LEVEL", [ 2 ] }; key <ESC> { type="ONE_LEVEL", [ Escape ] }; key <RTRN> { type="ONE_LEVEL", [ Return ] }; key <UP> { type="ONE_LEVEL", [ Up ] }; key <DOWN> { type="ONE_LEVEL", [ Down ] }; key <RIGHT> { type="ONE_LEVEL", [ Right ] }; key <LEFT> { type="ONE_LEVEL", [ Left ] }; key <HOME> { type="ONE_LEVEL", [ Home ] }; key <END> { type="ONE_LEVEL", [ End ] }; key <COPY> { type="ONE_LEVEL", [ c ] }; key <CUT> { type="ONE_LEVEL", [ x ] }; key <PASTE> { type="ONE_LEVEL", [ v ] }; }; };\0'
-    keymap=keymap.replace(b"maximum=255;", b"maximum=255; <AC11>=48; <LCTL>=37; <LFSH>=50;")
-    keymap=keymap.replace(b"key <AE01>", b'key <LCTL> { type="ONE_LEVEL", [ Control_L ] }; key <LFSH> { type="ONE_LEVEL", [ Shift_L ] }; key <AC11> { type="ONE_LEVEL", [ eacute ] }; key <AE01>')
+    keymap=keymap.replace(b"maximum=255;", b"maximum=255; <AB10>=61; <AC11>=48; <LCTL>=37; <LFSH>=50;")
+    keymap=keymap.replace(b"key <AE01>", b'key <AB10> { type="ONE_LEVEL", [ slash ] }; key <LCTL> { type="ONE_LEVEL", [ Control_L ] }; key <LFSH> { type="ONE_LEVEL", [ Shift_L ] }; key <AC11> { type="ONE_LEVEL", [ eacute ] }; key <AE01>')
     # Physical letter keys for native setting searches. Preserve the existing
     # clipboard key definitions and the independent accented key.
     for first, row in [(16,"qwertyuiop"),(30,"asdfghjkl"),(44,"zxcvbnm")]:

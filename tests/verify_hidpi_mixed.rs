@@ -836,8 +836,9 @@ fn persisted_scale_preferences_publish_to_independent_live_clients() {
     config.set("DUMMY0", Some(scale(5, 4))).unwrap();
     config.set("DUMMY1", Some(scale(2, 1))).unwrap();
     config.set("NOT-CONNECTED", Some(scale(3, 2))).unwrap();
-    let report = controller
-        .run(controller.display.apply_output_scale_config(&config))
+    let report = hexface_display::publish::Publisher::connect(controller.display.get_name())
+        .unwrap()
+        .apply(&config)
         .unwrap();
     assert_eq!(report.outputs.len(), 2);
     assert!(report.outputs.iter().all(|output| output.changed));
@@ -848,8 +849,9 @@ fn persisted_scale_preferences_publish_to_independent_live_clients() {
     client.run(native.move_window(700.0, 60.0)).unwrap();
     settle(&client);
     assert_eq!(native.get_scale_factor(), scale(2, 1));
-    let repeated = controller
-        .run(controller.display.apply_output_scale_config(&config))
+    let repeated = hexface_display::publish::Publisher::connect(controller.display.get_name())
+        .unwrap()
+        .apply(&config)
         .unwrap();
     assert!(repeated.outputs.iter().all(|output| !output.changed));
     let later = FakeSession::open_name(&server.name());
@@ -863,8 +865,9 @@ fn persisted_scale_preferences_publish_to_independent_live_clients() {
     );
     later.run(later.display.watch_output_changes()).unwrap();
     settle(&later);
-    controller
-        .run(controller.display.apply_output_scale_config(&config))
+    hexface_display::publish::Publisher::connect(controller.display.get_name())
+        .unwrap()
+        .apply(&config)
         .unwrap();
     later.run(later.display.sync()).unwrap();
     assert!(
@@ -889,15 +892,17 @@ fn saved_scales_survive_reconnects_and_explicit_resets_restore_defaults() {
     let mut config = OutputScaleConfig::default();
     config.set("DUMMY0", Some(scale(5, 4))).unwrap();
     config.set("DUMMY1", Some(scale(2, 1))).unwrap();
-    controller
-        .run(controller.display.apply_output_scale_config(&config))
+    hexface_display::publish::Publisher::connect(controller.display.get_name())
+        .unwrap()
+        .apply(&config)
         .unwrap();
     server.tool_ok(
         "xrandr",
         &["--output", "DUMMY1", "--off", "--fb", "640x480"],
     );
-    let missing = controller
-        .run(controller.display.apply_output_scale_config(&config))
+    let missing = hexface_display::publish::Publisher::connect(controller.display.get_name())
+        .unwrap()
+        .apply(&config)
         .unwrap();
     assert_eq!(missing.unavailable, ["DUMMY1"]);
     server.tool_ok(
@@ -913,8 +918,9 @@ fn saved_scales_survive_reconnects_and_explicit_resets_restore_defaults() {
             "1280x480",
         ],
     );
-    controller
-        .run(controller.display.apply_output_scale_config(&config))
+    hexface_display::publish::Publisher::connect(controller.display.get_name())
+        .unwrap()
+        .apply(&config)
         .unwrap();
     let client = FakeSession::open_name(&server.name());
     let owner = host(&client);
@@ -923,8 +929,9 @@ fn saved_scales_survive_reconnects_and_explicit_resets_restore_defaults() {
     settle(&client);
     assert_eq!(native.get_scale_factor(), scale(2, 1));
     config.set("DUMMY1", None).unwrap();
-    let report = controller
-        .run(controller.display.apply_output_scale_config(&config))
+    let report = hexface_display::publish::Publisher::connect(controller.display.get_name())
+        .unwrap()
+        .apply(&config)
         .unwrap();
     assert!(
         report
@@ -934,8 +941,9 @@ fn saved_scales_survive_reconnects_and_explicit_resets_restore_defaults() {
     );
     settle(&client);
     assert_eq!(native.get_scale_factor(), scale(1, 1));
-    let repeated = controller
-        .run(controller.display.apply_output_scale_config(&config))
+    let repeated = hexface_display::publish::Publisher::connect(controller.display.get_name())
+        .unwrap()
+        .apply(&config)
         .unwrap();
     assert!(repeated.outputs.iter().all(|output| !output.changed));
     owner.widget().destroy();
@@ -947,8 +955,9 @@ fn published_preferences_respect_application_local_output_rules() {
     let (server, controller, _) = mixed();
     let mut config = OutputScaleConfig::default();
     config.set("DUMMY0", Some(scale(3, 2))).unwrap();
-    controller
-        .run(controller.display.apply_output_scale_config(&config))
+    hexface_display::publish::Publisher::connect(controller.display.get_name())
+        .unwrap()
+        .apply(&config)
         .unwrap();
     assert_eq!(
         controller
@@ -979,8 +988,9 @@ fn scale_publication_targets_the_selected_x11_screen() {
         .plug_name;
     let mut config = OutputScaleConfig::default();
     config.set(&name, Some(scale(3, 2))).unwrap();
-    let report = controller
-        .run(controller.display.apply_output_scale_config(&config))
+    let report = hexface_display::publish::Publisher::connect(controller.display.get_name())
+        .unwrap()
+        .apply(&config)
         .unwrap();
     assert_eq!(report.outputs[0].screen, 1);
     let first = FakeSession::open_name(&server.screen_name(0));

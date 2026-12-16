@@ -29,17 +29,15 @@ def digest(path):
 
 
 def verify_build():
-    from build_hexface import sdk_inputs
+    from build_hexface import sdk_inputs, sdk_receipt
     receipt = json.loads((BUILD / "hexface-build.json").read_text())
     if "wayland" in receipt:
         from build_hexface import wayland_inputs, WAYLAND
         if (wayland_inputs() != receipt["wayland"]
                 or digest(WAYLAND / "Cargo.lock") != receipt.get("wayland_lock_sha256")):
             raise RuntimeError("Wayland dependencies changed. Rebuild with ./build.sh --wayland")
-    if receipt.get("sdk_source_sha256") != sdk_inputs()["source"]:
+    if any(receipt.get(k) != v for k, v in sdk_receipt(sdk_inputs()).items()):
         raise RuntimeError("Installed HexTk libraries differ from the build receipt. Rebuild with tools/build_hexface.py")
-    if digest(Path(receipt["sdk_checksum_manifest"])) != receipt["sdk_checksum_manifest_sha256"]:
-        raise RuntimeError("Installed SDK changed; rebuild with tools/build_hexface.py")
     checked = {}
     for name, expected in receipt["binaries"].items():
         binary = BUILD / name
@@ -49,8 +47,7 @@ def verify_build():
             checked[key] = digest(binary)
         if checked[key] != expected:
             raise RuntimeError("Binaries changed; rebuild with tools/build_hexface.py")
-    if (digest(Path(receipt["sdk_manifest"])) != receipt["sdk_manifest_sha256"]
-            or digest(ROOT / "Cargo.lock") != receipt["cargo_lock_sha256"]):
+    if digest(ROOT / "Cargo.lock") != receipt["cargo_lock_sha256"]:
         raise RuntimeError("Build dependencies changed; rebuild with tools/build_hexface.py")
 
 

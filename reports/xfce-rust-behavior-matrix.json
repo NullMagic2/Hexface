@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "review_date": "2026-12-15",
-  "hextk_version": "0.6.0-10",
+  "hextk_version": "0.6.0-14",
   "hextk_git_head": "Unavailable for this Debian build",
   "scope": "U01–U07 cover the first seven components, including the Thunar browser and volume services. U08 tracks platforms and plugins.",
   "baseline": [
@@ -402,7 +402,8 @@
           "text": "pub struct DesktopWindowManager",
           "line": 518
         }
-      ]
+      ],
+      "revision": "66eb5c9f5e6fe4d901b939e42ab3686e948c70b1"
     },
     "apps/xfce_session/shell.rs": {
       "path": "apps/xfce_session/shell.rs",
@@ -462,7 +463,8 @@
           "text": "pub struct DesktopComponentPreferences",
           "line": 410
         }
-      ]
+      ],
+      "revision": "66eb5c9f5e6fe4d901b939e42ab3686e948c70b1"
     },
     "src/desktop_installation.rs": {
       "path": "src/desktop_installation.rs",
@@ -506,7 +508,8 @@
           "text": "pub struct XfceScaleBridge",
           "line": 351
         }
-      ]
+      ],
+      "revision": "66eb5c9f5e6fe4d901b939e42ab3686e948c70b1"
     },
     "apps/xfce_session/appearance.rs": {
       "path": "apps/xfce_session/appearance.rs",
@@ -556,7 +559,8 @@
           "text": "pub enum DesktopSnapLayout",
           "line": 311
         }
-      ]
+      ],
+      "revision": "66eb5c9f5e6fe4d901b939e42ab3686e948c70b1"
     },
     "apps/display_scaling/settings.rs": {
       "path": "apps/display_scaling/settings.rs",
@@ -596,7 +600,8 @@
           "text": "pub(crate) fn installation_lock(",
           "line": 633
         }
-      ]
+      ],
+      "revision": "66eb5c9f5e6fe4d901b939e42ab3686e948c70b1"
     },
     "reference/sdk-review/src/color.rs": {
       "path": "reference/sdk-review/src/color.rs",
@@ -606,7 +611,8 @@
           "text": "//! Purpose:",
           "line": 2
         }
-      ]
+      ],
+      "revision": "66eb5c9f5e6fe4d901b939e42ab3686e948c70b1"
     },
     "tests/verify_native_desktop.rs": {
       "path": "tests/verify_native_desktop.rs",
@@ -624,51 +630,51 @@
     },
     "tests/verify_desktop_wm.rs": {
       "path": "tests/verify_desktop_wm.rs",
-      "sha256": "bc7a7e06ec5051056507d16234bc2d59f2a2b816274e28c69cd835f6b2b89cdc",
+      "sha256": "cb26179fa63113a80b18761b3d10569c4e4e0bb0b40ac0a47947510e63d62ea9",
       "anchors": [
         {
           "text": "fn real_manager_tracks_mixed_dpi_panels_maximize_fullscreen_restore_and_hotplug",
-          "line": 1762
+          "line": 1763
         },
         {
           "text": "fn drag_activation_resize_escape_and_refused_grabs_preserve_input_ownership",
-          "line": 898
+          "line": 899
         },
         {
           "text": "fn edge_dragging_commits_pointer_output_regions_and_withdraws_on_leaving",
-          "line": 796
+          "line": 797
         },
         {
           "text": "fn snap_preview_matches_constrained_target_pixels_and_retires_with_the_drag",
-          "line": 532
+          "line": 533
         },
         {
           "text": "fn picker_supports_hover_keyboard_disabled_choices_and_cancellation",
-          "line": 350
+          "line": 351
         },
         {
           "text": "fn unsnap_retains_first_geometry_through_layouts_fullscreen_and_density_changes",
-          "line": 2260
+          "line": 2261
         },
         {
           "text": "fn connector_reposition_fullscreen_disconnect_and_reconnect_preserve_snap_intent",
-          "line": 2629
+          "line": 2630
         },
         {
           "text": "fn real_manager_tracks_mixed_dpi_panels_maximize_fullscreen_restore_and_hotplug(",
-          "line": 1762
+          "line": 1763
         },
         {
           "text": "fn every_snap_layout_survives_live_density_and_panel_workarea_changes(",
-          "line": 2589
+          "line": 2590
         },
         {
           "text": "fn picker_supports_hover_keyboard_disabled_choices_and_cancellation(",
-          "line": 350
+          "line": 351
         },
         {
           "text": "fn unsnap_retains_first_geometry_through_layouts_fullscreen_and_density_changes(",
-          "line": 2260
+          "line": 2261
         }
       ]
     },
@@ -1174,19 +1180,20 @@
           "text": "//! Purpose:",
           "line": 2
         }
-      ]
+      ],
+      "revision": "66eb5c9f5e6fe4d901b939e42ab3686e948c70b1"
     },
     "tests/verify_desktop_keyboard.rs": {
       "path": "tests/verify_desktop_keyboard.rs",
-      "sha256": "9b1e92a98fee5333a22673b6cdb01b6ba823085f2689fce62b96ffbe5ce24f4a",
+      "sha256": "835d3948842285d4e0660cb8e0a2aa59c846201b33dd626193f75e32b1ce405c",
       "anchors": [
         {
           "text": "fn mapping_refresh_retries_conflicts_without_stealing_foreign_shortcuts",
-          "line": 527
+          "line": 464
         },
         {
           "text": "fn shifted_shortcuts_move_layouts_between_mixed_density_outputs_and_reject_ineligible_clients",
-          "line": 463
+          "line": 400
         }
       ]
     },
@@ -1237,7 +1244,8 @@
           "text": "//! Purpose:",
           "line": 2
         }
-      ]
+      ],
+      "revision": "66eb5c9f5e6fe4d901b939e42ab3686e948c70b1"
     },
     "reference/upstream/xfce4-settings-4.20.5/dialogs/accessibility-settings/main.c": {
       "path": "reference/upstream/xfce4-settings-4.20.5/dialogs/accessibility-settings/main.c",
@@ -1509,7 +1517,8 @@
           "text": "//! Purpose:",
           "line": 2
         }
-      ]
+      ],
+      "revision": "66eb5c9f5e6fe4d901b939e42ab3686e948c70b1"
     },
     "reference/upstream/xfce4-panel-4.20.8/libxfce4panel/xfce-panel-image.c": {
       "path": "reference/upstream/xfce4-panel-4.20.8/libxfce4panel/xfce-panel-image.c",
@@ -1565,7 +1574,8 @@
           "text": "//! Purpose:",
           "line": 2
         }
-      ]
+      ],
+      "revision": "66eb5c9f5e6fe4d901b939e42ab3686e948c70b1"
     },
     "reference/sdk-review/src/icc.rs": {
       "path": "reference/sdk-review/src/icc.rs",
@@ -1575,7 +1585,8 @@
           "text": "pub struct IccProfile",
           "line": 160
         }
-      ]
+      ],
+      "revision": "66eb5c9f5e6fe4d901b939e42ab3686e948c70b1"
     },
     "reference/sdk-review/src/managed_renderer.rs": {
       "path": "reference/sdk-review/src/managed_renderer.rs",
@@ -1589,7 +1600,8 @@
           "text": "pub struct ManagedVectorFinalCache",
           "line": 34
         }
-      ]
+      ],
+      "revision": "66eb5c9f5e6fe4d901b939e42ab3686e948c70b1"
     },
     "reference/sdk-review/src/x11/outputs.rs": {
       "path": "reference/sdk-review/src/x11/outputs.rs",
@@ -1603,7 +1615,8 @@
           "text": "pub fn binding_is_current",
           "line": 605
         }
-      ]
+      ],
+      "revision": "66eb5c9f5e6fe4d901b939e42ab3686e948c70b1"
     },
     "reference/sdk-review/src/x11.rs": {
       "path": "reference/sdk-review/src/x11.rs",
@@ -1613,7 +1626,8 @@
           "text": "pub fn read_screen_icc_profile",
           "line": 3301
         }
-      ]
+      ],
+      "revision": "66eb5c9f5e6fe4d901b939e42ab3686e948c70b1"
     },
     "reference/sdk-review/src/x11_output.rs": {
       "path": "reference/sdk-review/src/x11_output.rs",
@@ -1623,63 +1637,24 @@
           "text": "pub fn discover_screen_icc",
           "line": 2451
         }
-      ]
+      ],
+      "revision": "66eb5c9f5e6fe4d901b939e42ab3686e948c70b1"
     },
     "tests/verify_hex/h04/icc.rs": {
       "path": "tests/verify_hex/h04/icc.rs",
-      "sha256": "a8e22ac2384cfdee8641a6aa4d70e5fd18d689d308c34063ef617aa98b632789",
+      "sha256": "4cad6b2d7d819078d94a366c8fa68fd3ae5157811bc4551d7d9d48d964667489",
       "anchors": [
         {
           "text": "fn icc_profiles_parse_matrix_trc_subset_and_reject_malformed_or_unsupported_data",
-          "line": 75
-        },
-        {
-          "text": "fn managed_final_policies_select_gpu_on_lavapipe_and_cache_exact_profile_packing",
-          "line": 472
+          "line": 40
         },
         {
           "text": "fn icc_conversions_match_builtin_srgb_clip_gamut_and_report_inverse_work",
-          "line": 155
-        },
-        {
-          "text": "fn explicit_cpu_icc_output_follows_working_raster_and_keeps_alpha_and_hidden_rgb",
-          "line": 226
+          "line": 120
         },
         {
           "text": "fn direct_cpu_final_icc_resolves_linear_samples_before_first_encoding",
-          "line": 274
-        },
-        {
-          "text": "fn native_icc_packing_reports_curves_storage_quantization_and_work_bounds",
-          "line": 348
-        },
-        {
-          "text": "fn gpu_icc_readback_matches_cpu_final_and_keeps_exact_profile_identity",
-          "line": 423
-        }
-      ]
-    },
-    "tests/verify_hex/h03/outputs.rs": {
-      "path": "tests/verify_hex/h03/outputs.rs",
-      "sha256": "0f74a2df2af2939ca6b9b157022183da994e37bedec43485f2ea555526d2d52a",
-      "anchors": [
-        {
-          "text": "fn discovery_reports_randr_geometry_scale_policy_and_root_icc_association",
-          "line": 49
-        },
-        {
-          "text": "fn output_tracker_commits_changes_reuses_parsed_profiles_and_maps_geometry",
-          "line": 228
-        }
-      ]
-    },
-    "tests/verify_hex/h04b/icc_life.rs": {
-      "path": "tests/verify_hex/h04b/icc_life.rs",
-      "sha256": "faa527023984eef5300683bb2bb3d6d08f67fce993e8ddced4466853e6937270",
-      "anchors": [
-        {
-          "text": "fn prepared_icc_outputs_own_fresh_identities_and_refusals_keep_caller_ownership",
-          "line": 213
+          "line": 191
         }
       ]
     },
@@ -2114,10 +2089,10 @@
     },
     "apps/hexface/Cargo.toml": {
       "path": "apps/hexface/Cargo.toml",
-      "sha256": "aadddd037e3ca7fac5f09f8b7be099df1dad3e2fc99a4f900c40943985d8177d",
+      "sha256": "2030b9dd851f8267c1d15b97b85aeeb54d5547f0fd318d74b0ebadc8e11d208b",
       "anchors": [
         {
-          "text": "hextk = { package = \"hex-toolkit\", version = \"=0.6.0\" }",
+          "text": "hextk.workspace = true",
           "line": 19
         },
         {
@@ -2138,11 +2113,11 @@
     },
     "tools/build_hexface.py": {
       "path": "tools/build_hexface.py",
-      "sha256": "f0dc8ecb7f38fd2e816d38e4c2a4414470265a9e9f3720c020b717bb93b111ec",
+      "sha256": "960a5ed6ffe597316e479f8a8e56b0825c4570e88fcdb10961bfaa6ee918992d",
       "anchors": [
         {
           "text": "def metadata(wayland=False):",
-          "line": 54
+          "line": 56
         }
       ]
     },
@@ -4669,77 +4644,77 @@
     },
     "apps/hexface/tests/input_policy.rs": {
       "path": "apps/hexface/tests/input_policy.rs",
-      "sha256": "098cbfc99e177276b8ae1e61a59691a7a509b86c5d30fa206088e2837ae7840c",
+      "sha256": "4531419aa4a16887ea2ab84b96278ffa747bb93ffb0ffed0aabbcc2e1b7336ed",
       "anchors": [
         {
           "text": "fn layout_policy_preserves_opt_out_and_unrelated_options_and_rejects_invalid_variants(",
-          "line": 45
+          "line": 47
         },
         {
           "text": "fn native_layout_compiles_multigroup_compose_and_invalid_request_leaves_map_unchanged(",
-          "line": 76
+          "line": 78
         },
         {
           "text": "fn native_shortcuts_launch_with_lock_modifiers_refresh_after_maps_and_release_owned_grabs(",
-          "line": 130
+          "line": 132
         },
         {
           "text": "fn shortcut_configuration_uses_literal_argv_defaults_override_and_disabled_bindings(",
-          "line": 111
+          "line": 113
         },
         {
           "text": "fn native_shortcut_conflict_does_not_steal_or_retire_another_clients_grab(",
-          "line": 171
+          "line": 173
         },
         {
           "text": "fn native_dead_shortcut_command_is_diagnosed_without_disabling_other_bindings(",
-          "line": 512
+          "line": 510
         },
         {
           "text": "fn native_shifted_symbol_shortcut_derives_its_required_level_modifier(",
-          "line": 748
+          "line": 746
         },
         {
           "text": "fn pointer_profiles_validate_identity_keys_types_and_preserve_nonstandard_button_maps(",
-          "line": 211
+          "line": 209
         },
         {
           "text": "fn native_pointer_driver_properties_read_back_restore_on_removal_and_refuse_ambiguous_devices(",
-          "line": 244
+          "line": 242
         },
         {
           "text": "fn native_pointer_fallback_is_per_device_and_removal_preserves_an_external_edit(",
-          "line": 353
+          "line": 351
         },
         {
           "text": "fn native_differing_pointers_keep_independent_profiles_through_detach_reattach_and_invalid_updates(",
-          "line": 553
+          "line": 551
         },
         {
           "text": "fn native_pointer_mode_reads_back_or_rolls_back_other_writes_on_driver_refusal(",
-          "line": 688
+          "line": 686
         },
         {
           "text": "fn typing_policy_validates_duration_and_boolean_types(",
-          "line": 420
+          "line": 418
         },
         {
           "text": "fn native_typing_suppression_times_out_preserves_external_disabled_state_and_recovers_a_crash_marker(",
-          "line": 446
+          "line": 444
         },
         {
           "text": "fn native_shortcuts_launch",
-          "line": 130
+          "line": 132
         }
       ]
     },
     "apps/hexface/tests/wm_keyboard_native.rs": {
       "path": "apps/hexface/tests/wm_keyboard_native.rs",
-      "sha256": "ba6ff2f807c65a657a935514e0ac19409d7e25a73824f82189d40dc637670b1e",
+      "sha256": "3b6a3917b9613eedede48918bd360ff481a258a87e368579e4a5fb7cecc702b0",
       "anchors": [
         {
           "text": "mod scenarios;",
-          "line": 14
+          "line": 9
         }
       ]
     },
@@ -5303,7 +5278,7 @@
     },
     "apps/hexface/tests/wm_groups_geometry_native.rs": {
       "path": "apps/hexface/tests/wm_groups_geometry_native.rs",
-      "sha256": "0b1784f3a01db85b2e0af58d31eeab13025be3eb1ed3e6f1147847d10d3d4739",
+      "sha256": "507b954f9d2d37801facd28439849022abd64da8b972f723d700a3c88b10d2ee",
       "anchors": [
         {
           "text": "fn family_raise_lower_preserves_descendant_order_and_fullscreen_respects_docks_and_focus(",
@@ -5343,7 +5318,7 @@
         },
         {
           "text": "fn keyboard_resize_keeps_physical_increments_at_fractional_and_double_density(",
-          "line": 617
+          "line": 615
         }
       ]
     },
@@ -5419,35 +5394,35 @@
     },
     "apps/hexface/tests/wm_placement_workspaces_native.rs": {
       "path": "apps/hexface/tests/wm_placement_workspaces_native.rs",
-      "sha256": "b790f81a453b1f9194fc2adaa3911666b2135213a2695e7ec8935114a439b2b4",
+      "sha256": "fdbf0f0f17c99acbe64b472cc0375f7492b0db8f10628e3f5358b122bf57439a",
       "anchors": [
         {
           "text": "fn configured_center_mouse_smart_and_explicit_positions_use_actual_frames_and_live_policy(",
-          "line": 108
+          "line": 105
         },
         {
           "text": "fn placement_uses_pointer_monitor_reservations_and_keeps_oversized_legal_clients_reachable(",
-          "line": 164
+          "line": 161
         },
         {
           "text": "fn fullscreen_monitor_indices_span_staggered_outputs_reset_invalid_requests_and_reflow_after_removal(",
-          "line": 295
+          "line": 292
         },
         {
           "text": "fn state_combinations_restore_floating_geometry_through_fullscreen_minimize_panel_and_density_changes(",
-          "line": 206
+          "line": 203
         },
         {
           "text": "fn indexed_workspace_edits_preserve_logical_selection_groups_sticky_clients_and_restart_desktops(",
-          "line": 345
+          "line": 342
         },
         {
           "text": "fn workspace_navigation_honors_layout_corners_holes_and_live_wrap_settings_with_real_keyboard(",
-          "line": 400
+          "line": 397
         },
         {
           "text": "fn pending_workspace_edit_receipt_recovers_once_after_manager_restart_and_invalid_edits_do_not_persist(",
-          "line": 444
+          "line": 441
         }
       ]
     },
@@ -5531,46 +5506,46 @@
     },
     "apps/hexface/tests/wm_cycle_actions_native.rs": {
       "path": "apps/hexface/tests/wm_cycle_actions_native.rs",
-      "sha256": "a7bc15348465534f991215737c3f9b535e3109d5f449579238aa327352f224e4",
+      "sha256": "98f0aa5ae55a2c2291ad4b72aa280aebe7a72082f293c1bba3408299049b5db1",
       "anchors": [
         {
           "text": "fn switcher_mru_preview_cancel_and_commit_preserve_real_focus_stack_and_client_visibility(",
-          "line": 159
+          "line": 161
         },
         {
           "text": "fn cycle_filters_minimized_other_workspaces_skip_clients_and_application_groups_with_modal_redirects()",
-          "line": 227
+          "line": 229
         },
         {
           "text": "fn highlighted_destruction_and_keyboard_mapping_changes_cancel_or_repair_owned_switchers()",
-          "line": 325
+          "line": 327
         },
         {
           "text": "fn urgency_attention_acknowledges_focus_without_overwriting_client_hints_or_unrelated_state()",
-          "line": 358
+          "line": 360
         },
         {
           "text": "fn menu_and_external_state_requests_share_motif_fixed_fullscreen_and_shade_restrictions()",
-          "line": 415
+          "line": 417
         },
         {
           "text": "fn high_dpi_menu_scrolls_all_workspace_actions_into_reachable_native_bounds()",
-          "line": 467
+          "line": 469
         },
         {
           "text": "fn configured_wm_actions_dispatch_states_fill_workspaces_and_modifierless_cycling()",
-          "line": 505
+          "line": 507
         },
         {
           "text": "fn foreign_conflicts_roll_back_all_lock_variants_retry_and_retire_only_owned_configured_grants()",
-          "line": 601
+          "line": 603
         },
         {
           "text": "fn shortcut_live_rebinding_invalid_updates_and_semantic_alt_remap_preserve_typed_dispatch()",
-          "line": 642
+          "line": 644
         },
         {
-          "line": 133,
+          "line": 135,
           "text": "fn quick_alt_tab_switches_individual_windows_and_releases_the_grab() {"
         }
       ]
@@ -6265,31 +6240,31 @@
     },
     "apps/hexface/tests/desktop_ui_native.rs": {
       "path": "apps/hexface/tests/desktop_ui_native.rs",
-      "sha256": "cba1f8ba3da390a7406836a5a5adbd9fc27ae7db7277667e3e3307f29657c731",
+      "sha256": "4cb6e62a60bccd8b6f6bddec43641a322989debca5a347fb2158379d9885eca6",
       "anchors": [
         {
           "text": "fn moved_scrolled_launcher_keeps_input_and_reaches_surviving_workarea_after_output_removal()",
-          "line": 402
+          "line": 411
         },
         {
           "text": "fn panel_plugins_desktop_notifications_and_wm_frames_share_five_exact_scales_and_real_workareas()",
-          "line": 281
+          "line": 290
         },
         {
           "text": "fn bridge_json_is_read_only_with_a_foreign_publisher_and_mixed_native_outputs()",
-          "line": 198
+          "line": 207
         },
         {
           "text": "fn all_fifteen_dialog_roles_follow_one_policy_at_five_densities_with_reachable_frames_and_pixels()",
-          "line": 78
+          "line": 81
         },
         {
           "text": "let _app = spawn(&f, \"--applications\", &state);",
-          "line": 425
+          "line": 434
         },
         {
           "text": "fn panel_plugins_desktop_notifications_and_wm_frames_share_five_exact_scales_and_real_workareas() {",
-          "line": 281
+          "line": 290
         }
       ]
     },
@@ -6305,15 +6280,15 @@
     },
     "tests/verify_hidpi_mixed.rs": {
       "path": "tests/verify_hidpi_mixed.rs",
-      "sha256": "c6ef797212c40be3d7919a90876c3bc13303f770545890196af8035282108f0e",
+      "sha256": "844f74ed244fadfabe98c63f54de28866eec37be4bbbef442ab1380907c2d120",
       "anchors": [
         {
           "text": "fn open_menu_cascades_follow_anchor_motion_and_remain_clipped_after_hotplug",
-          "line": 1634
+          "line": 1644
         },
         {
           "text": "fn submenus_follow_scrolled_bins_and_close_when_their_anchor_is_hidden",
-          "line": 1711
+          "line": 1721
         }
       ]
     },
@@ -6370,16 +6345,6 @@
         {
           "text": "mod scenarios;",
           "line": 8
-        }
-      ]
-    },
-    "tests/verify_hidpi_settings.rs": {
-      "path": "tests/verify_hidpi_settings.rs",
-      "sha256": "f8f2f601210dfa14e0d1dcfb06bd66e77f59bd8106065857ab426f463711cb35",
-      "anchors": [
-        {
-          "text": "fn scaling_forms_use_the_installed_development_sdk()",
-          "line": 9
         }
       ]
     },
@@ -6693,11 +6658,11 @@
     },
     "apps/hexface/tests/icc_profiles.rs": {
       "path": "apps/hexface/tests/icc_profiles.rs",
-      "sha256": "477fdd223843edcc27c54b48de552cf3fc47bab37da2cc6f693132fc5abb3d1d",
+      "sha256": "e8e6dec1b94cd9db35d25214474e02d7c59d6795866f2946494bafa29f18af22",
       "anchors": [
         {
           "text": "mod scenarios;",
-          "line": 12
+          "line": 6
         }
       ]
     },
@@ -7368,7 +7333,7 @@
     },
     "milestones/hexface-session-milestones.json": {
       "path": "milestones/hexface-session-milestones.json",
-      "sha256": "ba0e5e27c8d91405a84d68769768914639740884ac2e9312764e71b0166d6473",
+      "sha256": "fab8b373a0fb3f6db0a08453b0441d650dc4e30ded5f94cf5a756ac4573eb395",
       "anchors": [
         {
           "text": "\"id\": \"SM01\"",
@@ -7938,7 +7903,7 @@
     },
     "milestones/hex-desktop-milestones.json": {
       "path": "milestones/hex-desktop-milestones.json",
-      "sha256": "4eb0a774b9f94dceef92287b1809854b88d209a293f7a8b3df6dbc94d55dab0d",
+      "sha256": "c172b75f66960cbf5ccb83f810f188fc109a8350b6718efe3711f2b675cc6dd7",
       "anchors": [
         {
           "text": "\"scope\":",
@@ -7958,11 +7923,11 @@
     },
     "Cargo.toml": {
       "path": "Cargo.toml",
-      "sha256": "cb9a1bc69b67bbf61473cf28f2896d90067269deae33dd427bc107c332751e15",
+      "sha256": "b63d863a535ac823b7c395760f04507df83fd1051673d10f2c451f2cca7b3611",
       "anchors": [
         {
           "text": "[profile.dev.package.\"*\"]",
-          "line": 14
+          "line": 17
         }
       ]
     },
@@ -8065,7 +8030,7 @@
     },
     "milestones/hex-appfinder-milestones.json": {
       "path": "milestones/hex-appfinder-milestones.json",
-      "sha256": "9b12a3ec9dac26cf445f9ac9bbbec192028ad548416803e59f28ccc45c2a23f5",
+      "sha256": "31cd9b462731c4e30c4b15cfd7808f9cb248b34ad8049d31f37bb7ab3acadd00",
       "anchors": [
         {
           "text": "\"desktop_name\": \"hex-appfinder\",",
@@ -8336,7 +8301,7 @@
     },
     "milestones/hexface-notifications-milestones.json": {
       "path": "milestones/hexface-notifications-milestones.json",
-      "sha256": "3298ecd3ec49e9d2429941a91255f27ab338772a72b3782534d2f12a4e07bebe",
+      "sha256": "49d87a5b47dfa2b2bb960dd261472f15f5de70c319f5dfe225e82804942cd234",
       "anchors": [
         {
           "text": "\"desktop_name\": \"hexface-notifications\",",
@@ -9612,14 +9577,14 @@
     },
     "hexface-thunar/test_browser.py": {
       "path": "hexface-thunar/test_browser.py",
-      "sha256": "f3c9a38cd37cc6dae077fe7c5a62682af67b204b264fa35a966af451b5d637cc",
+      "sha256": "ddaf5f38cc034856f14a3466d9e4a239374cd69a35372addcae651c05170e2a9",
       "anchors": [
         {
           "line": 29,
           "text": "def check_x11(window, path, env):"
         },
         {
-          "line": 810,
+          "line": 843,
           "text": "def check_wayland(window, path, root):"
         }
       ]
@@ -9665,17 +9630,17 @@
     },
     "hexface-thunar/ui/x11.rs": {
       "path": "hexface-thunar/ui/x11.rs",
-      "sha256": "13688b165df55ec1818cb07a8b1c5102b155a915fc3da4c9df71af766429fdc2",
+      "sha256": "db665a4c0c2099110161ab39adb6bb4716e2da4b46c162ddedfaafbac50a8e7d",
       "anchors": [
         {
-          "line": 370,
+          "line": 375,
           "text": "pub(super) fn open(app: &Rc<App>, mut view: View) -> Result<()> {"
         }
       ]
     },
     "hexface-thunar/ui/mod.rs": {
       "path": "hexface-thunar/ui/mod.rs",
-      "sha256": "bf80b005ddcce1d3abbd66cee06fa04ca5f453159770957b1abf1f7d08b2d14d",
+      "sha256": "09e1dd4cc9497e8343419a2c9a749b096e0046670342c7b14c235c43c15df153",
       "anchors": [
         {
           "line": 59,
@@ -9729,10 +9694,10 @@
     },
     "hexface-thunar/ui/scene.rs": {
       "path": "hexface-thunar/ui/scene.rs",
-      "sha256": "d243c20ff0c08a1fec1a5b03760484f587f3ef5b011131585370acdd43a31e16",
+      "sha256": "948a22ec5a06a8d20d458442dc967aac0c338a02e84789c60659a737b4c220f5",
       "anchors": [
         {
-          "line": 644,
+          "line": 656,
           "text": "let (capacity, port) = viewport::grid("
         }
       ]
@@ -9841,10 +9806,10 @@
     },
     "hexface-thunar/ui/drag.rs": {
       "path": "hexface-thunar/ui/drag.rs",
-      "sha256": "9273139697e0ace7477f83b71fcb89d477b7a2e233d4b1ac797e785b50ced66f",
+      "sha256": "8e76dd98d92158bf8c17250fe7eb529420fdc5b1bce2728d5ec02574357f4bb8",
       "anchors": [
         {
-          "line": 259,
+          "line": 287,
           "text": "pub(super) fn release_drag(&mut self, mods: u32) -> bool {"
         }
       ]
@@ -17400,7 +17365,7 @@
           "anchor": 25
         },
         {
-          "file": "tests/verify_hidpi_settings.rs",
+          "file": "apps/hexface/tests/hidpi_settings.rs",
           "anchor": 0
         }
       ],
@@ -17659,19 +17624,11 @@
         },
         {
           "file": "tests/verify_hex/h04/icc.rs",
+          "anchor": 1
+        },
+        {
+          "file": "tests/verify_hex/h04/icc.rs",
           "anchor": 2
-        },
-        {
-          "file": "tests/verify_hex/h04/icc.rs",
-          "anchor": 3
-        },
-        {
-          "file": "tests/verify_hex/h04/icc.rs",
-          "anchor": 4
-        },
-        {
-          "file": "tests/verify_hex/h04/icc.rs",
-          "anchor": 5
         }
       ],
       "depends_on": [
@@ -17983,19 +17940,7 @@
         },
         {
           "file": "tests/verify_hex/h04/icc.rs",
-          "anchor": 6
-        },
-        {
-          "file": "tests/verify_hex/h04/icc.rs",
-          "anchor": 1
-        },
-        {
-          "file": "tests/verify_hex/h04/icc.rs",
-          "anchor": 3
-        },
-        {
-          "file": "tests/verify_hex/h04/icc.rs",
-          "anchor": 4
+          "anchor": 2
         }
       ],
       "depends_on": [

@@ -568,15 +568,13 @@ fn all_explicit_gravities_apply_to_core_and_ewmh_requests_with_coherent_configur
         geometry(&mut f, w, 350, 260, 310, 170, gravity);
         let wanted = PixelRect::new(350 + offset.0, 260 + offset.1, 310, 170).unwrap();
         f.until("EWMH gravity geometry", |f| client_bounds(f, w) == wanted);
-        let p = f.peer(w);
-        f.x.wm_configure(
-            p,
-            hexface::x11::wm::X11WmConfigure {
-                x: Some(480),
-                y: Some(400),
-                width: Some(333),
-                height: Some(180),
-                ..Default::default()
+        f.x.configure_window(
+            w,
+            X11WindowGeometry {
+                x: 480,
+                y: 400,
+                width: 333,
+                height: 180,
             },
         )
         .unwrap();

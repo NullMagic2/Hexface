@@ -87,7 +87,10 @@ pub(super) fn row(out: &mut Vec<Control>, [x, y, w, h]: [u32; 4], items: Vec<Con
 // Keep commands at their natural width on large screens. When space runs
 // short, shrink each allocation proportionally, using shared pixel edges.
 fn strip(out: &mut Vec<Control>, [x, y, w, h]: [u32; 4], items: Vec<Control>) {
-    let width = |c: &Control| (viewport::text_width(&c.label).min(196) + 32).max(44);
+    let width = |c: &Control| {
+        let padding = if c.kind == native::Kind::Menu { 36 } else { 32 };
+        (viewport::text_width(&c.label).min(196) + padding).max(44)
+    };
     let total = items.iter().map(width).sum::<u32>().max(1);
     let used = w.min(total);
     let mut offset = 0;
@@ -196,10 +199,13 @@ impl View {
             self.finish_layout(out, w);
             return;
         }
+        let mut rule = button("menu-divider", "", Cmd::None, false);
+        rule.kind = native::Kind::Rule;
+        rule.bounds = [0, 30, w, 1];
+        let y = rule.bounds[1] + rule.bounds[3];
+        out.push(rule);
+
         let header = if self.settings.compact { 38 } else { 46 };
-        let inset = 10.min(w.saturating_sub(128) / 12);
-        let usable = w - inset;
-        let y = 30;
         let address = self
             .editor
             .as_ref()
@@ -250,15 +256,21 @@ impl View {
                 .iter()
                 .filter(|&&id| id != 5 && visible(id))
                 .count() as u32;
-            let button_width = if self.settings.compact { 32 } else { header };
+            let inset = 12.min(w.saturating_sub(128) / 12);
+            let usable = w - 2 * inset;
+            let button_width = if self.settings.compact { 34 } else { 48 };
             let icon = if self.settings.compact { 22 } else { 28 };
             let tool_width = (usable.saturating_sub(128) / count.max(1)).min(button_width);
             let mut x = inset;
             let mut path_space = None;
-            let mut margin = button("toolbar-margin", "", Cmd::None, false);
-            margin.toolbar = true;
-            margin.bounds = [0, y, inset, header];
-            out.push(margin);
+            if inset > 0 {
+                for (name, left) in [("toolbar-margin", 0), ("toolbar-end-margin", w - inset)] {
+                    let mut margin = button(name, "", Cmd::None, false);
+                    margin.toolbar = true;
+                    margin.bounds = [left, y, inset, header];
+                    out.push(margin);
+                }
+            }
             for &id in &config.order {
                 if id == 5 {
                     let width = usable.saturating_sub(count * tool_width);
@@ -382,7 +394,7 @@ impl View {
                     background.bounds = [left, y, width, header];
                     background.toolbar = true;
                     out.push(background);
-                    let pad = 4.min(width / 4);
+                    let pad = 6.min(width / 4);
                     field.bounds = [left + pad, y + 4, width - 2 * pad, header - 8];
                     out.push(field);
                 } else {

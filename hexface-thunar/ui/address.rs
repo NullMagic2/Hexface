@@ -1,5 +1,53 @@
 //! A UTF-8 text buffer with a character-boundary anchor and visual viewport.
 use super::*;
+// X11 keeps the widget. Wayland discards the offscreen widget after paint,
+// so retain its shaped line and scroll offset for the following pointer event.
+pub(super) enum Field {
+    Live(crate::Entry),
+    Painted(crate::text_layout::ShapedPieceLayout, i32),
+}
+impl Field {
+    pub fn capture(entry: &crate::Entry) -> Option<Self> {
+        let (x, _) = entry.get_layout_offsets().ok()?;
+        Some(Self::Painted(
+            entry.get_layout().ok()?,
+            x - entry.widget().allocation().x,
+        ))
+    }
+    fn hit(&self, text: &str, x: f64) -> Option<usize> {
+        match self {
+            Self::Live(entry) => Self::capture(entry)?.hit(text, x),
+            Self::Painted(layout, left) if layout.text() == text => {
+                let x = x - f64::from(*left);
+                if x <= 0.0 {
+                    return Some(0);
+                }
+                if x >= layout.width() {
+                    return Some(text.len());
+                }
+                // Find the closest insertion point without splitting a UTF-8 scalar.
+                let mut lo = 0;
+                let mut hi = text.len();
+                while lo < hi {
+                    let mut mid = lo + (hi - lo) / 2;
+                    while !text.is_char_boundary(mid) {
+                        mid -= 1;
+                    }
+                    let next = mid + text[mid..].chars().next()?.len_utf8();
+                    let a = layout.line_cursor_positions(mid).ok()?.strong_x;
+                    let b = layout.line_cursor_positions(next).ok()?.strong_x;
+                    if x < (a + b) * 0.5 {
+                        hi = mid
+                    } else {
+                        lo = next
+                    }
+                }
+                Some(lo)
+            }
+            _ => None,
+        }
+    }
+}
 impl Editor {
     pub(super) fn range(&self) -> std::ops::Range<usize> {
         let a = self.anchor.unwrap_or(self.caret);
@@ -82,7 +130,14 @@ impl Editor {
         let first = pos.saturating_sub(count.saturating_sub(1));
         (first, count)
     }
-    pub(super) fn offset(&self, x: f64, bounds: [u32; 4]) -> usize {
+    pub(super) fn offset(&self, x: f64, bounds: [u32; 4], field: &RefCell<Option<Field>>) -> usize {
+        if let Some(index) = field
+            .borrow()
+            .as_ref()
+            .and_then(|f| f.hit(&self.text, x - f64::from(bounds[0])))
+        {
+            return index;
+        }
         let (first, _) = self.visible(bounds[2]);
         let inset = if matches!(self.kind, Edit::Location | Edit::Search) {
             28.0

@@ -548,10 +548,10 @@
     },
     "tools/run_hexface_demo.py": {
       "path": "tools/run_hexface_demo.py",
-      "sha256": "2ee5591453f57f5f456b42a94aa565a8bf227b1e2014cacc1a8ee9cc1fa052ed",
+      "sha256": "39d5bd67bf86e319edb1b37c4c0feb95ede5521cf2dd91633cd04c259564aaf0",
       "anchors": [
         {
-          "line": 67,
+          "line": 64,
           "text": "def worker(root, display, duration):"
         }
       ]

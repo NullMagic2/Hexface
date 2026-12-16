@@ -15,6 +15,7 @@ use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
+const OUTPUT_WORKAREAS_PROPERTY: &[u8] = b"_HEXTK_OUTPUT_WORKAREAS";
 const PROGRAM: &str = env!("CARGO_BIN_EXE_hextk-desktop-session");
 const TIMEOUT: Duration = Duration::from_secs(15);
 const STEP: Duration = Duration::from_millis(20);
@@ -1814,7 +1815,7 @@ fn real_manager_tracks_mixed_dpi_panels_maximize_fullscreen_restore_and_hotplug(
     });
     assert!(manager.0.try_wait().unwrap().is_none());
     assert!(
-        DesktopWindowManager::connect(&server.name()).is_err(),
+        run_on(server.name(), Some(Duration::from_millis(100))).is_err(),
         "a competing WM must be refused"
     );
     let panel_left = panel(&mut connection, 0, 0, 45);

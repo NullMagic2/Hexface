@@ -449,27 +449,27 @@
     },
     "apps/hexface/tests/desktop_ui_native.rs": {
       "path": "apps/hexface/tests/desktop_ui_native.rs",
-      "sha256": "cba1f8ba3da390a7406836a5a5adbd9fc27ae7db7277667e3e3307f29657c731",
+      "sha256": "4cb6e62a60bccd8b6f6bddec43641a322989debca5a347fb2158379d9885eca6",
       "anchors": [
         {
           "text": "fn panel_plugins_desktop_notifications_and_wm_frames_share_five_exact_scales_and_real_workareas() {",
-          "line": 281
+          "line": 290
         },
         {
           "text": "f.until(\"notification service\", |f| {",
-          "line": 307
+          "line": 316
         },
         {
           "text": "f.until(\"notification stays within actual usable area\", |f| {",
-          "line": 357
+          "line": 366
         },
         {
           "text": "fn notifications_follow_output_policy_hotplug_and_shared_dismissal() {",
-          "line": 982
+          "line": 991
         },
         {
           "text": "f.until(\"live bubble follows the changing dock\", |f| {",
-          "line": 1083
+          "line": 1092
         }
       ]
     },

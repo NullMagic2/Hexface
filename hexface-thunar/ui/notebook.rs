@@ -29,6 +29,9 @@ pub(super) enum Gesture {
     },
     Text {
         start: usize,
+        origin: f64,
+        bounds: [u32; 4],
+        moved: bool,
     },
 }
 fn tab_label(pane: &Pane) -> String {

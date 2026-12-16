@@ -6,6 +6,8 @@
 extern crate hexface as hex_toolkit;
 #[path = "../../../tests/verify_gdk/fakes.rs"]
 mod fakes;
+#[path = "support/keys.rs"]
+mod keys;
 use hexface::application_shortcuts::*;
 use hexface::device_policy::{DeviceInventory, DeviceRole};
 use hexface::keyboard_layout::*;
@@ -177,7 +179,7 @@ fn native_shortcut_conflict_does_not_steal_or_retire_another_clients_grab() {
         Duration::from_secs(2),
     )
     .unwrap();
-    let root = other.peer_window(other.screen().root).unwrap();
+    let owner = keys::Keys::new(&display);
     let map = other.keyboard_mapping().unwrap();
     let code = (other.setup().minimum_keycode..=other.setup().maximum_keycode)
         .find(|c| map.row(*c).unwrap_or_default().contains(&0xffc5))
@@ -186,7 +188,7 @@ fn native_shortcut_conflict_does_not_steal_or_retire_another_clients_grab() {
         keycode: code,
         modifiers: 12,
     };
-    assert!(other.wm_grab_key(root, key).unwrap());
+    assert!(owner.grab(key));
     let mut service = ApplicationShortcuts::connect(&display).unwrap();
     service
         .configure(&[ShortcutCommand {
@@ -197,14 +199,10 @@ fn native_shortcut_conflict_does_not_steal_or_retire_another_clients_grab() {
     assert!(!service.conflicts.is_empty());
     service.configure(&[]).unwrap();
     drop(service);
-    let mut third = X11Connection::connect(
-        X11Display::parse(&display).unwrap(),
-        None,
-        Duration::from_secs(2),
-    )
-    .unwrap();
-    let root = third.peer_window(third.screen().root).unwrap();
-    assert!(!third.wm_grab_key(root, key).unwrap());
+    let third = keys::Keys::new(&display);
+    assert!(!third.grab(key));
+    owner.release(key);
+    assert!(third.grab(key));
 }
 
 #[test]

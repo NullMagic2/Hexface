@@ -35,9 +35,17 @@ just the file manager in your existing desktop, choose **hexface-thunar**.
 Both packages leave your current desktop and file manager defaults in place.
 See the [installation and source build guide](hexface-thunar/packaging/README.md).
 
+## Run tests
+
+Run `./build.sh --test` for build and packaging checks and Rust library tests.
+Add `--wayland` to select the Wayland workspace. Neither command replaces your bundle.
+After a bundle build, run `python3 hexface-thunar/test_browser.py target/bundle/current --chrome`
+to exercise the toolbar and clipboard on a private X11 display. Use `--address`
+for just the location field.
+
 ## Build
 
-Hexface links the prebuilt amd64 library from `libhextk-dev 0.6.0-4`.
+All Hexface components link statically to the prebuilt amd64 HexTk archive from `libhextk-dev 0.6.0-14`.
 Use the compiler recorded in `/usr/lib/x86_64-linux-gnu/hextk/rustc.txt`
 (Rust 1.93.1 for this package). Cargo uses the system package's adapter
 in that directory. The [system HexTk migration](milestones/hexface-migration-milestones.html)

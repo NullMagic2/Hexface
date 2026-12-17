@@ -1,4 +1,16 @@
-# Hexface 0.5.0 preview 2
+# Hexface desktop
+
+## Ubuntu 26.04 amd64
+
+Install the single desktop package with `sudo apt install ./hexface_0.5.0-3.ubuntu26.04_amd64.deb`.
+It includes Thunar. Sign out, select your user, open the session menu on the
+login screen and choose **Hexface (Wayland)** or **Hexface (X11)**.
+The package installs distinct session entries for GDM, SDDM and LightDM in
+the standard system directories. Choices depend on the backends enabled by
+the login manager. Wayland uses the system Sway package, recommended by APT.
+The package leaves the default session and display manager unchanged.
+
+## Previous release (0.5.0 preview 2)
 
 Choose an amd64 package from the [release page](https://github.com/NullMagic2/Hexface/releases/tag/hexface-v0.5.0-2).
 The desktop includes the file manager. The standalone package adds a menu
@@ -34,7 +46,7 @@ Your personal settings and per-user installation remain in your profile.
 
 ## Build from source
 
-Current sources use the prebuilt `libhextk-dev 0.6.0-14` and the separate
+Current sources use the prebuilt `libhextk-dev 0.6.0-18` and the separate
 `libhextk-wayland-dev 0.6.0-2`. To reproduce the older release, use the
 tag `hexface-v0.5.0-2` with `libhextk-dev 0.5.1-3`
 and `libhextk-wayland-dev 0.5.1-1`. The release uses Rust 1.93.1. Install

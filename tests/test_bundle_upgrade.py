@@ -34,7 +34,9 @@ class Upgrade(unittest.TestCase):
             bundle.verify(current, receipt)
             package = root / "package"
             stage(current, package)
-            self.assertTrue((package / "usr/share/xsessions/hexface.desktop").is_file())
+            session = (package / "usr/share/xsessions/hexface-x11.desktop").read_text()
+            self.assertIn("DesktopNames=Hexface;", session)
+            self.assertIn("Exec=/usr/lib/hexface/hexface-login x11", session)
             self.assertFalse((package / "usr/share/wayland-sessions").exists())
             with self.assertRaises(FileExistsError):
                 stage(current, package)

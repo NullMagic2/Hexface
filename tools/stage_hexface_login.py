@@ -18,6 +18,7 @@ case "${1:-}" in
     *) exit 2 ;;
 esac
 export XDG_CURRENT_DESKTOP=Hexface
+export XDG_SESSION_DESKTOP=Hexface
 umask 077
 base=$(dirname "$0")
 prefix=${XDG_DATA_HOME:-"$HOME/.local/share"}/hexface/login
@@ -51,16 +52,18 @@ def stage(bundle, destination):
         launcher = programs / "hexface-login"
         launcher.write_text(LAUNCHER)
         launcher.chmod(0o755)
-        for kind, label, folder, executable in [
-            ("x11", "X11", "xsessions", "/usr/lib/hexface/hexface-login"),
-            ("wayland", "Wayland", "wayland-sessions", "/usr/bin/sway"),
+        # Distinct IDs prevent greeters combining X11 and Wayland by basename.
+        for kind, label, folder, session_id, executable in [
+            ("x11", "X11", "xsessions", "hexface-x11", "/usr/lib/hexface/hexface-login"),
+            ("wayland", "Wayland", "wayland-sessions", "hexface", "/usr/bin/sway"),
         ]:
             if kind == "wayland" and "wayland" not in receipt:
                 continue
-            entry = tree / "usr/share" / folder / "hexface.desktop"
+            entry = tree / "usr/share" / folder / f"{session_id}.desktop"
             entry.parent.mkdir(parents=True)
             entry.write_text(
                 f"[Desktop Entry]\nName=Hexface ({label})\nType=Application\n"
+                f"Comment=Start the Hexface desktop on {label}\nDesktopNames=Hexface;\n"
                 f"Exec=/usr/lib/hexface/hexface-login {kind}\nTryExec={executable}\n"
             )
         tree.rename(destination)

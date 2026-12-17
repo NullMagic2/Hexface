@@ -117,8 +117,8 @@ def main():
             (home / "run").mkdir(mode=0o700)
             (home / "empty").mkdir()
             stage(ROOT / "target/bundle/current", home / "stage")
-            entry = "xsessions" if kind == "x11" else "wayland-sessions"
-            subprocess.run(["desktop-file-validate", home / f"stage/usr/share/{entry}/hexface.desktop"], check=True)
+            entry = "xsessions/hexface-x11" if kind == "x11" else "wayland-sessions/hexface"
+            subprocess.run(["desktop-file-validate", home / f"stage/usr/share/{entry}.desktop"], check=True)
             env = dict(HOME=temp, HEXFACE_PRIVATE_TEST=temp, PATH="/usr/bin:/bin", LANG="C.UTF-8",
                        XDG_RUNTIME_DIR=temp + "/run", XDG_SESSION_TYPE=kind, XDG_DATA_DIRS=temp + "/empty",
                        XDG_CONFIG_DIRS=temp + "/empty", DBUS_SYSTEM_BUS_ADDRESS="unix:path=/nonexistent-test-bus")

@@ -218,14 +218,6 @@ pub fn merge_resources(
     old: &str,
     values: &BTreeMap<String, X11SettingValue>,
 ) -> io::Result<String> {
-    merge_owned_resources(old, values, false)
-}
-
-fn merge_owned_resources(
-    old: &str,
-    values: &BTreeMap<String, X11SettingValue>,
-    dpi_only: bool,
-) -> io::Result<String> {
     if old.len() > LIMIT {
         return Err(invalid("X resource capacity"));
     }
@@ -248,15 +240,9 @@ fn merge_owned_resources(
             managed.insert(*key, text);
         }
     }
-    if !dpi_only {
-        managed.insert("Xcursor.theme_core", "1".into());
-    }
+    managed.insert("Xcursor.theme_core", "1".into());
     let own = |key: &str| {
-        if dpi_only {
-            key == "Xft.dpi"
-        } else {
-            RESOURCE_MAP.iter().any(|(_, n)| *n == key) || key == "Xcursor.theme_core"
-        }
+        RESOURCE_MAP.iter().any(|(_, n)| *n == key) || key == "Xcursor.theme_core"
     };
     let mut result = String::new();
     for line in old.split_inclusive('\n') {
@@ -480,23 +466,8 @@ impl SettingsPublisher {
     }
 
     pub fn publish(&mut self, values: &BTreeMap<String, X11SettingValue>) -> io::Result<bool> {
-        self.publish_inner(values, false)
-    }
-
-    pub(crate) fn publish_session_scale(&mut self, scale: crate::ScaleFactor) -> io::Result<bool> {
-        self.publish_inner(&application_settings(&BTreeMap::new(), scale)?, true)
-    }
-
-    fn publish_inner(
-        &mut self,
-        values: &BTreeMap<String, X11SettingValue>,
-        dpi_only: bool,
-    ) -> io::Result<bool> {
         self.check()?;
         let candidate = self.packet.candidate(values)?;
-        if dpi_only && candidate.is_none() {
-            return Ok(false);
-        }
         let root = self
             .x
             .peer_window(self.x.screen().root)
@@ -517,7 +488,7 @@ impl SettingsPublisher {
         }
         let old = current.data.as_ref().map(|d| d.encoded()).unwrap_or(&[]);
         let old = std::str::from_utf8(old).map_err(io::Error::other)?;
-        let next = merge_owned_resources(old, values, dpi_only)?;
+        let next = merge_resources(old, values)?;
         let resource_changed = old != next;
         self.check()?;
         if let Some((bytes, _)) = &candidate {

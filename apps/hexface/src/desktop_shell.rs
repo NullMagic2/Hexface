@@ -23,7 +23,6 @@ const PAGER_SOURCE: u32 = 2;
 const CURRENT_TIME: u32 = 0;
 const ICONIC_STATE: u32 = 3;
 const STATE_TOGGLE: u32 = 2;
-const ALL_WORKSPACES: u32 = u32::MAX;
 const STRUT_WORDS: usize = 12;
 
 pub type DesktopShellResult<T> = Result<T, Box<dyn std::error::Error>>;
@@ -178,6 +177,13 @@ impl DesktopShell {
     }
 
     pub async fn snapshot(&self) -> DesktopShellResult<DesktopSnapshot> {
+        self.snapshot_observing(|_| {}).await
+    }
+
+    pub(crate) async fn snapshot_observing(
+        &self,
+        observe: impl FnOnce(&[u32]),
+    ) -> DesktopShellResult<DesktopSnapshot> {
         let count = self
             .root_word(b"_NET_NUMBER_OF_DESKTOPS", CARDINAL)
             .await?
@@ -218,6 +224,9 @@ impl DesktopShell {
         if ids.len() > MAX_TASKS {
             return Err("too many desktop clients".into());
         }
+        // Subscribe before reading any client hints. A managed window may
+        // become eligible for the taskbar without a change to the root list.
+        observe(&ids);
         let skip = self.atom(b"_NET_WM_STATE_SKIP_TASKBAR").await?.id();
         let hidden = self.atom(b"_NET_WM_STATE_HIDDEN").await?.id();
         let desktop = self.atom(b"_NET_WM_WINDOW_TYPE_DESKTOP").await?.id();
@@ -230,23 +239,32 @@ impl DesktopShell {
             }
             let read = async {
                 let peer = self.peer(id).await?;
-                let kinds = self.words(peer, b"_NET_WM_WINDOW_TYPE", ATOM).await?;
-                let states = self.words(peer, b"_NET_WM_STATE", ATOM).await?;
+                let kinds = self
+                    .words(peer, b"_NET_WM_WINDOW_TYPE", ATOM)
+                    .await
+                    .unwrap_or_default();
+                let states = self
+                    .words(peer, b"_NET_WM_STATE", ATOM)
+                    .await
+                    .unwrap_or_default();
                 if kinds.contains(&desktop) || kinds.contains(&dock) || states.contains(&skip) {
                     return Ok::<_, Box<dyn std::error::Error>>(None);
                 }
-                let mut title = self.property(peer, b"_NET_WM_NAME", 8, None).await?;
+                // Titles are optional. An oversized or non-text title must
+                // not make the entire window disappear from the taskbar.
+                let mut title = self.property(peer, b"_NET_WM_NAME", 8, None).await.unwrap_or_default();
                 if title.as_ref().is_none_or(Vec::is_empty) {
-                    title = self.property(peer, b"WM_NAME", 8, None).await?;
+                    title = self.property(peer, b"WM_NAME", 8, None).await.unwrap_or_default();
                 }
                 let title = title.unwrap_or_default();
                 let title = String::from_utf8_lossy(&title[..title.len().min(MAX_TITLE_BYTES)])
                     .replace('\0', "");
-                let desktops = self.words(peer, b"_NET_WM_DESKTOP", CARDINAL).await?;
+                let desktops = self.words(peer, b"_NET_WM_DESKTOP", CARDINAL)
+                    .await.unwrap_or_default();
                 let workspace = desktops
                     .first()
                     .copied()
-                    .filter(|value| *value != ALL_WORKSPACES);
+                    .filter(|value| *value < count);
                 Ok(Some(DesktopTask {
                     window: id,
                     title: if title.is_empty() {

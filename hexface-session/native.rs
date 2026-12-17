@@ -28,7 +28,9 @@ const IO_TIMEOUT: Duration = Duration::from_millis(500);
 const MANAGER_NAME: &str = "Hexface Session Manager";
 const VENDOR: &str = "Hexface";
 const VERSION: &str = env!("CARGO_PKG_VERSION");
-const POLICY_REFRESH: Duration = Duration::from_millis(250);
+// Authorization and capability requests always re-read policy synchronously.
+// This fallback checks for unattended policy/provider changes.
+const POLICY_REFRESH: Duration = Duration::from_secs(2);
 
 #[derive(Clone, Copy)]
 enum MethodAction {
@@ -2188,6 +2190,9 @@ impl ManagerService {
             let available = self.system_capability_in(Self::power_action(action).unwrap(), dialog);
             result[name] = json!({"available":available,"label":label});
         }
+        result["ending"] = json!(self.end_sessions.current()
+            .filter(|intent| intent.save_generation.is_some())
+            .map(|intent| intent.action.caption()));
         result["logout"] = json!({"available":self.state()==ManagerState::Idle && !self.saves.busy() && self.dialog_available(dialog) && self.authorize(PolicyOperation::Logout,false,None).is_ok(),"label":"Log out"});
         for (key, action, label) in [
             ("suspend", SystemAction::Suspend, "Suspend"),
@@ -2461,12 +2466,18 @@ impl ManagerService {
             .filter(|c| c.phase == ClientPhase::Running)
             .filter_map(|c| c.transport.clone().map(|t| (c.path.clone(), t)))
             .collect::<Vec<_>>();
-        let owned = self.hooks.as_ref().is_some_and(AutostartRunner::has_active)
-            || self.bootstrap_alive
-            || self
-                .startup
-                .as_ref()
-                .is_some_and(StartupExecutor::owned_alive);
+        // The packaged shell, WM and settings daemon stay up until the
+        // cleanup below. Waiting for them here always exhausts the grace
+        // period. Preserve that grace for applications and shutdown hooks.
+        let owned = self.hooks.as_ref().is_some_and(AutostartRunner::has_active_exit_hook)
+            || (self.bootstrap_alive && !self.packaged_login)
+            || self.startup.as_ref().is_some_and(|startup| {
+                if self.packaged_login {
+                    startup.applications_alive()
+                } else {
+                    startup.owned_alive()
+                }
+            });
         let retired = if let Some(progress) = &mut self.shutdown_progress {
             progress.observe(&current, owned, Instant::now())
         } else {
@@ -3042,7 +3053,7 @@ impl ManagerService {
                 prompt
                     .refresh(self.logout_capabilities(intent.id)?)
                     .map_err(|e| invalid(e.to_string()))?;
-                refresh = Instant::now() + POLICY_REFRESH;
+                refresh = Instant::now() + Duration::from_millis(250);
             }
             if let Some(choice) = prompt.take_choice() {
                 if let Err(error) = self.resolve_logout_choice(choice) {
@@ -3220,7 +3231,12 @@ impl ManagerService {
         if !global && clients.len() != 1 {
             return Err(invalid("Local save requires one registered requester"));
         }
-        let legacy_enabled = global && self.admission.config.features.legacy_save;
+        // WM_COMMAND is restart metadata. When policy declines to save a
+        // session there is no legacy checkpoint to collect or validate.
+        // Registered clients still get the normal shutdown query and veto.
+        let legacy_enabled = global
+            && self.admission.config.features.legacy_save
+            && (end_request.is_none() || target.is_some());
         let mut saves = self.saves.clone();
         let (generation, actions) = saves.begin_with_external(
             parameters,
@@ -4138,9 +4154,16 @@ impl ManagerService {
     /// Bound each dispatch batch. SDK framing also bounds decoded messages and its pending queue.
     /// A failed authority check or reply retires this lease; there is no reconnect/takeover loop.
     pub fn poll(&mut self) -> io::Result<()> {
-        self.ensure_authority()?;
+        // The bus reports name loss below. Dispatch and privileged operations
+        // still verify ownership synchronously before performing any work.
+        if self.bus.is_none() || self.state() != ManagerState::Idle {
+            self.ensure_authority()?;
+        }
         if Instant::now() >= self.next_policy {
-            let _ = self.refresh_policy();
+            self.next_policy = Instant::now() + POLICY_REFRESH;
+            if self.admission.policy.changed() {
+                let _ = self.refresh_policy();
+            }
         }
         self.poll_client_terminations()?;
         self.end_sessions.expire(Instant::now());

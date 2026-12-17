@@ -383,6 +383,7 @@ const MAX_HOOK_CHILDREN: usize = 512;
 const NOTIFICATION_TIMEOUT: Duration = Duration::from_secs(30);
 
 struct HookChild {
+    hook: RunHook,
     child: Child,
     reaped: bool,
     notification: Option<(String, Instant)>,
@@ -559,6 +560,7 @@ impl AutostartRunner {
                 };
                 let receipt = json!({"entry":entry.basename,"pid":child.id(),"argv":argv,"directory":entry.directory,"startup_id":notification.as_ref().map(|(id,_)|id)});
                 self.children.push(HookChild {
+                    hook,
                     child,
                     reaped: false,
                     notification,
@@ -616,8 +618,10 @@ impl AutostartRunner {
         Ok(())
     }
 
-    pub(super) fn has_active(&self) -> bool {
-        self.children.iter().any(|child| !child.reaped)
+    pub(super) fn has_active_exit_hook(&self) -> bool {
+        self.children.iter().any(|child| {
+            !child.reaped && matches!(child.hook, RunHook::Logout | RunHook::Shutdown | RunHook::Restart)
+        })
     }
 
     pub(super) fn has_launches(&self) -> bool {

@@ -1101,7 +1101,9 @@ fn notifications_follow_output_policy_hotplug_and_shared_dismissal() {
             &[0, 0, height, 0, 0, 0, 0, 0, 0, 1279, 0, 0],
         );
         if height == 42 {
-            f.map(dock);
+            // Docks reserve space but do not join the normal task list.
+            f.x.map_window(dock).unwrap();
+            f.x.synchronize().unwrap();
         }
         f.until("live bubble follows the changing dock", |f| {
             let p = f.x.peer_window(xid).unwrap();

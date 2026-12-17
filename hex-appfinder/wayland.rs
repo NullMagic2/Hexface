@@ -44,7 +44,7 @@ struct Window {
     rows: Vec<String>,
     cursor: Option<usize>,
     top: usize,
-    pointer: BTreeMap<u32, [f64; 2]>,
+    pointer: hexface_display::pointer::SeatPointers,
     press: Option<Press>,
     popup: Option<u32>,
     dirty: bool,
@@ -126,7 +126,7 @@ impl Window {
             rows: vec![],
             cursor: None,
             top: 0,
-            pointer: BTreeMap::new(),
+            pointer: hexface_display::pointer::SeatPointers::default(),
             press: None,
             popup: None,
             dirty: true,
@@ -472,8 +472,7 @@ impl Window {
                 seat,
                 position,
             } if *surface == self.id || Some(*surface) == self.popup => {
-                let pos = Input::logical(*position);
-                self.pointer.insert(*seat, pos);
+                let pos = self.pointer.update(*seat, *surface, *position);
                 if let Some(press) = &self.press {
                     if press.seat.seat() == *seat
                         && (pos[0] - press.origin[0]).hypot(pos[1] - press.origin[1]) > 6.0
@@ -499,7 +498,7 @@ impl Window {
                 let Some(t) = c.configured(*surface) else {
                     return Ok(Outcome::Stay);
                 };
-                let Some(&point) = self.pointer.get(seat) else {
+                let Some(point) = self.pointer.position(*seat) else {
                     return Ok(Outcome::Stay);
                 };
                 let popup = Some(*surface) == self.popup;
@@ -585,7 +584,7 @@ impl Window {
                 }
             }
             Input::Removed(seat) => {
-                self.pointer.remove(seat);
+                self.pointer.remove(*seat);
                 self.press = None;
             }
             Input::PopupDone(id) if self.popup == Some(*id) => {
@@ -832,7 +831,7 @@ pub(super) fn run(
                 host.next_check = Instant::now() + Duration::from_secs(1);
             }
         }
-        std::thread::sleep(Duration::from_millis(12));
+        std::thread::sleep(hexface_display::pointer::POLL_INTERVAL);
     }
     host.client.shutdown();
     Ok(())

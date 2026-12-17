@@ -845,15 +845,23 @@ fn task_button(f: &Fixture, id: u32) -> Option<serde_json::Value> {
 }
 
 fn click_task(f: &Fixture, id: u32) {
-    let b = task_button(f, id).unwrap();
-    let p = f.panel("DUMMY0").unwrap();
-    let bounds = &b["bounds"];
-    let panel = p["panel"]["id"].as_u64().unwrap().to_string();
-    let x = (bounds[0].as_i64().unwrap() + bounds[2].as_i64().unwrap() / 2).to_string();
-    let y = (bounds[1].as_i64().unwrap() + bounds[3].as_i64().unwrap() / 2).to_string();
+    // Wait for a stable allocation after the centering animation. Hidden
+    // buttons can still have a 1x1 placeholder while the viewport resizes.
+    let mut previous = None;
+    let mut since = Instant::now();
+    f.until("task button settled", || {
+        let bounds = task_button(f, id).map(|b| b["bounds"].clone());
+        if previous != bounds {
+            previous = bounds;
+            since = Instant::now();
+        }
+        previous.as_ref().is_some_and(|b| b[2].as_i64().is_some_and(|w| w > 1))
+            && since.elapsed() >= Duration::from_millis(450)
+    });
+    let (panel, x, y) = task_control_point(f, "DUMMY0", &previous.unwrap());
     f.server.tool_ok(
         "xdotool",
-        &["mousemove", "--window", &panel, &x, &y, "click", "1"],
+        &["mousemove", "--window", &panel, &x, &y, "sleep", "0.1", "click", "1"],
     );
 }
 
@@ -882,6 +890,8 @@ fn native_task_buttons_filter_clients_toggle_active_restore_and_follow_sticky_wo
     let skip = windows[1];
     let dock = windows[2];
     let sticky = windows[3];
+    // An optional malformed title must not suppress an otherwise eligible task.
+    task_property(&mut x, normal, b"_NET_WM_NAME", b"CARDINAL", vec![1]);
     let skip_atom = atom(&mut x, b"_NET_WM_STATE_SKIP_TASKBAR").id();
     let dock_atom = atom(&mut x, b"_NET_WM_WINDOW_TYPE_DOCK").id();
     task_property(&mut x, skip, b"_NET_WM_STATE", b"ATOM", vec![skip_atom]);
@@ -906,20 +916,37 @@ fn native_task_buttons_filter_clients_toggle_active_restore_and_follow_sticky_wo
     f.until(
         "normal and sticky tasks rendered, skip-taskbar and dock excluded",
         || {
-            task_button(&f, normal.id()).is_some()
-                && task_button(&f, sticky.id()).is_some()
+            task_button(&f, normal.id()).is_some_and(|b| {
+                b["bounds"][2].as_i64().is_some_and(|w| w > 1)
+            }) && task_button(&f, sticky.id()).is_some()
                 && task_button(&f, skip.id()).is_none()
                 && task_button(&f, dock.id()).is_none()
         },
     );
+    // The WM still owns the client when its skip-taskbar hint changes.
+    // No remap, focus change or other application launch should be needed.
+    let managed = words(&mut x, root, b"_NET_CLIENT_LIST");
+    task_property(&mut x, skip, b"_NET_WM_STATE", b"ATOM", vec![]);
+    x.synchronize().unwrap();
+    f.until("clearing skip-taskbar exposes the existing window", || {
+        task_button(&f, skip.id()).is_some()
+    });
+    assert_eq!(words(&mut x, root, b"_NET_CLIENT_LIST"), managed);
+    task_property(&mut x, skip, b"_NET_WM_STATE", b"ATOM", vec![skip_atom]);
+    x.synchronize().unwrap();
+    f.until("setting skip-taskbar hides the button again", || {
+        task_button(&f, skip.id()).is_none()
+    });
     click_task(&f, normal.id());
     f.until("task click activates inactive client", || {
         words(&mut x, root, b"_NET_ACTIVE_WINDOW") == [normal.id()]
     });
-    f.until("active task caption updated", || {
-        task_button(&f, normal.id()).unwrap()["caption"]
-            .as_str()
-            .is_some_and(|s| s.starts_with('●'))
+    // Icon-only buttons expose the active state through styling. The
+    // tooltip stays the plain window title even while minimized.
+    f.until("active task highlighted with fallback title", || {
+        task_button(&f, normal.id()).is_some_and(|b| {
+            b["active"] == true && b["caption"] == format!("Window {}", normal.id())
+        })
     });
     click_task(&f, normal.id());
     let hidden = atom(&mut x, b"_NET_WM_STATE_HIDDEN").id();
@@ -927,9 +954,9 @@ fn native_task_buttons_filter_clients_toggle_active_restore_and_follow_sticky_wo
         words(&mut x, normal.id(), b"_NET_WM_STATE").contains(&hidden)
     });
     f.until("minimized task remains available", || {
-        task_button(&f, normal.id()).unwrap()["caption"]
-            .as_str()
-            .is_some_and(|s| s.starts_with('['))
+        task_button(&f, normal.id()).is_some_and(|b| {
+            b["active"] == false && b["bounds"][2].as_i64().is_some_and(|w| w > 1)
+        })
     });
     click_task(&f, normal.id());
     f.until("minimized task restores and activates", || {
@@ -1493,6 +1520,18 @@ fn native_task_overflow_at_double_density_supports_wheel_bounds_disable_and_keyb
     f.server.tool_ok("xdotool", &["key", "Return"]);
     f.until("keyboard reaches last overflow entry", || {
         words(&mut x, root, b"_NET_ACTIVE_WINDOW") == [windows[7].id()]
+    });
+    f.server.tool_ok(
+        "xdotool",
+        &["mousemove", "--window", &panel, &px, &py, "click", "1"],
+    );
+    f.until("overflow menu reopened", || {
+        f.panel("DUMMY0").unwrap()["task_policy"]["overflow"]["open"] == true
+    });
+    let incoming = create_task_client(&mut x, 100, "New task", None, 0);
+    f.until("new task replaces stale overflow menu", || {
+        f.panel("DUMMY0").unwrap()["task_policy"]["overflow"]["open"] == false
+            && task_windows(&f, "DUMMY0").contains(&incoming.id())
     });
 }
 

@@ -931,7 +931,7 @@ struct Host {
     view: View,
     state: State,
     client: Client,
-    pointer: BTreeMap<u32, (u32, u32, u32)>,
+    pointer: hexface_display::pointer::SeatPointers,
     dirty: bool,
     quit: bool,
     token: String,
@@ -1195,8 +1195,7 @@ impl Host {
                 surface,
                 position,
             } => {
-                let [x, y] = Input::logical(position).map(|v| v as u32);
-                self.pointer.insert(seat, (surface, x, y));
+                let x = self.pointer.update(seat, surface, position)[0] as u32;
                 if let Some((s, id, name)) = &self.drag
                     && seat == *s
                     && *id == surface
@@ -1206,7 +1205,7 @@ impl Host {
                 }
             }
             Input::Leave { seat, .. } | Input::Removed(seat) => {
-                self.pointer.remove(&seat);
+                self.pointer.remove(seat);
                 if self.drag.as_ref().is_some_and(|d| d.0 == seat) {
                     self.drag = None
                 }
@@ -1228,12 +1227,10 @@ impl Host {
                 button: 272,
                 receipt: Some(r),
             } if Some(surface) == active => {
-                if let Some(&(s, x, y)) = self.pointer.get(&seat) {
-                    if s == surface {
-                        if let Some(i) = self.view.hit(x, y) {
-                            self.perform(c, i, Some((&r, x)))?
-                        }
-                    }
+                if let Some([x, y]) = self.pointer.on(seat, surface).map(|p| p.map(|v| v as u32))
+                    && let Some(i) = self.view.hit(x, y)
+                {
+                    self.perform(c, i, Some((&r, x)))?
                 }
             }
             Input::Axis {
@@ -1552,7 +1549,7 @@ pub(super) fn run(
         view: View::default(),
         state: State::new(saver, if panel { None } else { target }),
         client: Client::start(true, saver)?,
-        pointer: BTreeMap::new(),
+        pointer: hexface_display::pointer::SeatPointers::default(),
         dirty: true,
         quit: false,
         token: env::var("XDG_ACTIVATION_TOKEN").unwrap_or_default(),
@@ -1641,7 +1638,7 @@ pub(super) fn run(
             host.draw(&mut c, &mut painter, status)?;
             last = Instant::now()
         }
-        std::thread::sleep(Duration::from_millis(16));
+        std::thread::sleep(hexface_display::pointer::POLL_INTERVAL);
     }
     c.shutdown();
     Ok(())

@@ -19,6 +19,8 @@ pub struct Backdrop {
 pub struct Policy {
     pub backdrops: BTreeMap<String, Backdrop>,
     pub icon_order: Vec<String>,
+    /// Off: icons stay arranged on the grid. On: icons keep where they are dragged.
+    pub manual_positions: bool,
     pub icons: bool,
     pub menu: bool,
     pub windowlist: bool,
@@ -28,6 +30,7 @@ impl Default for Policy {
         Self {
             backdrops: BTreeMap::new(),
             icon_order: vec![],
+            manual_positions: false,
             icons: true,
             menu: true,
             windowlist: true,
@@ -84,6 +87,7 @@ impl Policy {
                 "version",
                 "backdrops",
                 "icon_order",
+                "manual_positions",
                 "icons",
                 "menu",
                 "windowlist",
@@ -94,6 +98,7 @@ impl Policy {
         }
         let mut policy = Self {
             icons: boolean(v, "icons", true)?,
+            manual_positions: boolean(v, "manual_positions", false)?,
             menu: boolean(v, "menu", true)?,
             windowlist: boolean(v, "windowlist", true)?,
             ..Self::default()
@@ -164,7 +169,7 @@ impl Policy {
         Ok(policy)
     }
     pub fn value(&self) -> Value {
-        json!({"version":1,"backdrops":self.backdrops.iter().map(|(k,b)|(k.clone(),json!({"enabled":b.enabled,"images":b.images,"current":b.current}))).collect::<BTreeMap<_,_>>(),"icon_order":self.icon_order,"icons":self.icons,"menu":self.menu,"windowlist":self.windowlist})
+        json!({"version":1,"backdrops":self.backdrops.iter().map(|(k,b)|(k.clone(),json!({"enabled":b.enabled,"images":b.images,"current":b.current}))).collect::<BTreeMap<_,_>>(),"icon_order":self.icon_order,"manual_positions":self.manual_positions,"icons":self.icons,"menu":self.menu,"windowlist":self.windowlist})
     }
     pub fn save(&self, file: &Path) -> Result<()> {
         let bytes = serde_json::to_vec_pretty(&self.value())?;
@@ -230,32 +235,5 @@ pub fn file_uri(path: &Path) -> Result<String> {
     Ok(out)
 }
 pub fn desktop_directory() -> PathBuf {
-    let home = std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("/"));
-    let directories = crate::uri_launcher::DesktopDirectories::from_environment();
-    if let Some(config) = directories.config.first() {
-        if let Ok(bytes) =
-            crate::panel_applications::read_bounded(&config.join("user-dirs.dirs"), 16 * 1024)
-        {
-            for line in String::from_utf8_lossy(&bytes).lines() {
-                if let Some(value) = line
-                    .trim()
-                    .strip_prefix("XDG_DESKTOP_DIR=\"")
-                    .and_then(|s| s.strip_suffix('"'))
-                {
-                    if !value.contains(['`', '\0']) {
-                        let path = value
-                            .strip_prefix("$HOME/")
-                            .map(|s| home.join(s))
-                            .unwrap_or_else(|| PathBuf::from(value));
-                        if path.is_absolute() {
-                            return path;
-                        }
-                    }
-                }
-            }
-        }
-    }
-    home.join("Desktop")
+    hexface_core::utils::user_dirs::current("DESKTOP").unwrap_or_else(|| PathBuf::from("/Desktop"))
 }

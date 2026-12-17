@@ -1210,6 +1210,21 @@ impl Interaction {
         Ok(())
     }
 
+    /// Plain hover over the wallpaper changes nothing on screen. Only an open menu or a
+    /// press in progress makes pointer motion visible.
+    pub fn hover_only(&self, event: &InputEvent) -> bool {
+        match event {
+            InputEvent::Enter { surface, .. } | InputEvent::Motion { surface, .. } => {
+                !self.menus.contains_key(surface)
+                    && self
+                        .views
+                        .get(surface)
+                        .is_none_or(|view| !view.selection.tracking())
+            }
+            _ => false,
+        }
+    }
+
     pub fn input(&mut self, client: &mut Client, event: InputEvent) -> Result<()> {
         match event {
             InputEvent::Enter {

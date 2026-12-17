@@ -43,6 +43,7 @@ pub mod preferences;
 pub mod preferences_ui;
 mod publication;
 pub mod selection;
+pub mod shared_positions;
 mod service;
 mod session;
 pub mod settings;

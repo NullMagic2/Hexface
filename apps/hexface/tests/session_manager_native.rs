@@ -6502,6 +6502,42 @@ fn request_logout(bus: &mut DesktopBusConnection) {
 }
 
 #[test]
+fn non_restartable_window_does_not_veto_logout_or_power_off() {
+    use hexface::session_actions::{ActionPolicy, SessionAction, discover, dispatch};
+    for (action, save) in [(SessionAction::Logout, false), (SessionAction::Shutdown, true)] {
+        let f = Fixture::new();
+        let services = system_fixture::SystemServices::on(&f.address);
+        f.state().lock().unwrap().values.insert("/general/SaveOnExit".into(), V::Bool(save));
+        let mut config = system_config(&f, true);
+        config.features.legacy_save = true;
+        std::fs::write(f.config(), serde_json::to_vec(&config.value()).unwrap()).unwrap();
+        let mut x = legacy_x(&f);
+        let _window = legacy_window(&mut x, 0, None, None, false);
+        x.synchronize().unwrap();
+        let mut service = f.service();
+        let _environment = service.prepare_services(startup_environment(&f)).unwrap();
+        service.set_system_backend(SystemBackend::new(f.connection()).unwrap()).unwrap();
+        service.transition(ManagerState::Idle).unwrap();
+        let manager = Running::new(service);
+        let mut bus = f.connection();
+        let initial = discover(&mut bus, None);
+        dispatch(&mut bus, &initial, action, &ActionPolicy::default(), true).unwrap();
+        let status = wait_termination(&mut bus, WAIT);
+        assert_eq!(status["legacy_save"].is_object(), save);
+        if save {
+            assert_eq!(status["legacy_save"]["groups"][0]["state"], "NotRestartable");
+            assert_eq!(status["last_checkpoint"]["persisted"], true);
+        }
+        let pending = discover(&mut bus, None);
+        assert!(pending.busy && !pending.permits(action));
+        assert!(manager.finalize());
+        let calls = &services.state.lock().unwrap().calls;
+        assert_eq!(calls.iter().filter(|m| *m == "PowerOff").count(),
+                   usize::from(action == SessionAction::Shutdown));
+    }
+}
+
+#[test]
 fn system_logout_sends_friendly_stop_waits_for_unregister_and_finalizes_once() {
     let f = Fixture::new();
     let (service, _) = system_service(&f, false);

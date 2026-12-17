@@ -24,7 +24,6 @@ const GAP: i32 = 14;
 #[derive(Clone, Default)]
 pub(super) struct Host {
     popup: Rc<RefCell<Option<Rc<View>>>>,
-    inset: Rc<Cell<Option<i16>>>,
     policy: ApplicationsSettings,
     items: Rc<[Item]>,
     icons: Option<Rc<StartIcons>>,
@@ -113,9 +112,7 @@ impl OutputSurfaces {
         let (Some(layout), Some(placement)) = (&self.layout, &self.placement) else {
             return Ok(());
         };
-        let inset = &self.applications_view.start_menu.inset;
         if !layout.mode.horizontal() {
-            inset.set(None);
             return Ok(());
         }
         let left = if layout.rows == 1
@@ -132,7 +129,7 @@ impl OutputSurfaces {
                         .scale
                         .unscale_edge(i64::from(placement.bounds.width()))?,
                 )?,
-                self.task_box.widget().get_preferred_width()?.natural,
+                self.task_view.full_width(),
             )?
         } else {
             None
@@ -140,32 +137,9 @@ impl OutputSurfaces {
         .unwrap_or_default()
         .max(PANEL_START_INSET);
         let grid = self.panel_grid.widget();
-        let from = grid.layout_properties().margins().left;
-        let previous = inset.replace(Some(left));
-        if previous == Some(left) && from == left {
-            return Ok(());
-        }
-        // Settle immediately on initial placement and large monitor changes.
-        // Small changes (adding/removing a task) use a short ease-out.
-        if previous.is_none() || from.abs_diff(left) > 100 || left == PANEL_START_INSET {
+        if grid.layout_properties().margins().left != left {
             grid.set_margin_left(left)?;
-        } else if previous != Some(left) {
-            let target = inset.clone();
-            let weak = grid.downgrade();
-            let start = Instant::now();
-            app.session_application
-                .main_loop()
-                .timeout_add(16, move || {
-                    let Some(grid) = weak.upgrade() else {
-                        return false;
-                    };
-                    if target.get() != Some(left) {
-                        return false;
-                    }
-                    let t = (start.elapsed().as_secs_f32() / 0.12).min(1.);
-                    let value = left as f32 + (from as f32 - left as f32) * (1. - t).powi(2);
-                    grid.set_margin_left(value.round() as i16).is_ok() && t < 1.
-                })?;
+            app.task_layout_changed.set(true);
         }
         Ok(())
     }

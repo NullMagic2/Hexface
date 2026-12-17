@@ -642,24 +642,41 @@ impl Worker {
         let thread = thread::Builder::new()
             .name("hex-desktop-file-actions".into())
             .spawn(move || {
-                let mut bus = None;
                 let mut observed = None;
-                let mut refreshed = Instant::now() - Duration::from_secs(1);
+                let mut refreshed = Instant::now();
+                let mut watch = None::<crate::file_watch::FileWatch>;
+                let mut bus: Option<DesktopBusConnection> = None;
                 loop {
                     if s.stop.load(Ordering::SeqCst) {
                         break;
                     }
-                    if refreshed.elapsed() >= Duration::from_millis(500) {
+                    // Subscribe before reading the initial owners so replacements
+                    // cannot slip between discovery and notification.
+                    let changed = bus.as_mut().is_some_and(|b| {
+                        !matches!(b.receive(Duration::ZERO), Ok(None))
+                    });
+                    if changed || refreshed.elapsed() >= Duration::from_secs(60)
+                        || (bus.is_none() && refreshed.elapsed() >= Duration::from_secs(2))
+                        || watch.as_ref().is_none_or(|w| w.changed())
+                    {
+                        watch = crate::file_watch::FileWatch::new().and_then(|mut w| {
+                            w.add(&accels, false)?;
+                            w.add(Path::new("/usr/bin/exo-open"), false)?;
+                            Some(w)
+                        });
                         let mut status = s.state.lock().unwrap().status.clone();
                         let result = (|| -> io::Result<()> {
                             if bus.is_none() {
-                                bus = Some(
-                                    match &address {
+                                let mut connected = match &address {
                                         Some(a) => DesktopBusConnection::connect_address(a),
                                         None => DesktopBusConnection::connect_session(),
                                     }
-                                    .map_err(bad)?,
-                                );
+                                    .map_err(bad)?;
+                                for name in [SERVICE, policy::FDO] {
+                                    connected.add_match(&format!("type='signal',sender='org.freedesktop.DBus',interface='org.freedesktop.DBus',member='NameOwnerChanged',arg0='{name}'")).map_err(bad)?;
+                                }
+                                connected.add_match("type='signal',sender='org.freedesktop.DBus',interface='org.freedesktop.DBus',member='ActivatableServicesChanged'").map_err(bad)?;
+                                bus = Some(connected);
                             }
                             let b = bus.as_mut().unwrap();
                             status.owner = owner(b)?;
@@ -730,11 +747,9 @@ impl Worker {
                         continue;
                     }
                     let state = s.state.lock().unwrap();
-                    drop(
-                        s.wake
-                            .wait_timeout(state, Duration::from_millis(50))
-                            .unwrap(),
-                    );
+                    if state.pending.is_empty() && !s.stop.load(Ordering::SeqCst) {
+                        drop(s.wake.wait_timeout(state, Duration::from_millis(250)).unwrap());
+                    }
                 }
             })
             .expect("file action worker");

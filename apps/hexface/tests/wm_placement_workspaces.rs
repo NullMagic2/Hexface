@@ -33,6 +33,11 @@ fn placement_ratio_center_mouse_and_smart_choose_physical_workarea_positions() {
         place(area, size(200, 100), pointer, Mode::Mouse, 100, &[]),
         r(-600, 250, 200, 100)
     );
+    let first = place(area, size(200, 100), pointer, Mode::Center, 100, &[]);
+    assert_eq!(
+        place(area, size(200, 100), pointer, Mode::Center, 100, &[first]),
+        r(-372, 398, 200, 100)
+    );
     let obstacle = r(-640, 160, 300, 200);
     let result = place(area, size(200, 100), pointer, Mode::Smart, 100, &[obstacle]);
     assert_eq!(result, r(-340, 160, 200, 100));
@@ -97,19 +102,23 @@ fn keep_visible_preserves_oversized_client_dimensions_and_negative_density_coord
 }
 
 #[test]
-fn placement_preferences_are_typed_and_legacy_absence_preserves_native_positions() {
+fn placement_preferences_are_typed_and_default_to_centered_windows() {
     let mut v = BTreeMap::new();
-    assert_eq!(WmPreferences::from_values(&v).unwrap().placement, None);
+    assert_eq!(
+        WmPreferences::from_values(&v).unwrap().placement,
+        Some((Mode::Center, 100))
+    );
     v.insert("/general/placement_mode".into(), V::String("mouse".into()));
     assert_eq!(
         WmPreferences::from_values(&v).unwrap().placement,
-        Some((Mode::Mouse, 20))
+        Some((Mode::Mouse, 100))
     );
-    for bad in [V::I32(-1), V::I32(101), V::Bool(true)] {
-        v.insert("/general/placement_ratio".into(), bad);
-        assert!(WmPreferences::from_values(&v).is_err());
-    }
-    v.remove("/general/placement_ratio");
+    // Xfce's default ratio must not send large windows to the top left.
+    v.insert("/general/placement_ratio".into(), V::I32(20));
+    assert_eq!(
+        WmPreferences::from_values(&v).unwrap().placement,
+        Some((Mode::Mouse, 100))
+    );
     v.insert("/general/placement_mode".into(), V::String("random".into()));
     assert!(WmPreferences::from_values(&v).is_err());
 }

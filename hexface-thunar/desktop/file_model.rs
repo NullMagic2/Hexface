@@ -1,10 +1,9 @@
 //! Module: hexface.hex_desktop.file_model
 //! Purpose: Discover XDG desktop files asynchronously and reconcile a bounded live icon model.
 //! Created: 2026-12-09
-//! Architecture: One joined polling observer, newest configuration and completion slots, typed
-//! change batches and revisioned metadata cache. No filesystem enumeration runs on the UI thread.
-//! The installed SDK has no public arbitrary-directory event watcher; observations coalesce
-//! intermediate events into a complete current snapshot, without claiming inotify delivery.
+//! Architecture: A joined worker watches XDG directories, coalesces changes into
+//! a current snapshot and falls back to periodic reconciliation for missed
+//! events. No filesystem enumeration runs on the UI thread.
 use super::icon_metadata::{self as metadata, Hint, Item, Stamp};
 use crate::uri_launcher::DesktopDirectories;
 use std::{
@@ -77,71 +76,13 @@ impl Source {
         let path = if let Some(path) = &self.override_directory {
             path.clone()
         } else {
-            user_directory(&self.home, &self.config, "XDG_DESKTOP_DIR=", "Desktop")?
+            hexface_core::utils::user_dirs::user_dir(&self.home, &self.config, "DESKTOP")?
         };
         if !path.is_absolute() || path.as_os_str().len() > 4096 {
             return Err(bad("Invalid desktop directory override"));
         }
         Ok(path)
     }
-}
-pub(super) fn user_directory(
-    home: &Path,
-    config: &Path,
-    key: &str,
-    fallback: &str,
-) -> io::Result<PathBuf> {
-    let bytes = match metadata::read(&config.join("user-dirs.dirs"), 16 * 1024) {
-        Ok(b) => Some(b),
-        Err(e) if e.kind() == io::ErrorKind::NotFound => None,
-        Err(e) => return Err(e),
-    };
-    let mut selected = None;
-    if let Some(bytes) = bytes {
-        let text = std::str::from_utf8(&bytes).map_err(|_| bad("XDG user directory UTF-8"))?;
-        for line in text.lines().map(str::trim) {
-            let Some(value) = line.strip_prefix(key) else {
-                continue;
-            };
-            let value = value
-                .trim()
-                .strip_prefix('"')
-                .and_then(|s| s.strip_suffix('"'))
-                .ok_or_else(|| bad("XDG desktop directory quoting"))?;
-            let mut decoded = String::new();
-            let mut chars = value.chars();
-            while let Some(c) = chars.next() {
-                if c == '\\' {
-                    let c = chars.next().ok_or_else(|| bad("XDG directory escape"))?;
-                    if !['\\', '"', '$', '`'].contains(&c) {
-                        return Err(bad("Unsupported XDG directory escape"));
-                    }
-                    decoded.push(c);
-                } else {
-                    decoded.push(c);
-                }
-            }
-            let path = if decoded == "$HOME" || decoded == "${HOME}" {
-                home.to_owned()
-            } else if let Some(s) = decoded
-                .strip_prefix("$HOME/")
-                .or_else(|| decoded.strip_prefix("${HOME}/"))
-            {
-                home.join(s)
-            } else {
-                PathBuf::from(&decoded)
-            };
-            if decoded.contains(['`', '\0'])
-                || decoded.contains("$(")
-                || path.as_os_str().len() > 4096
-                || !path.is_absolute()
-            {
-                return Err(bad("Invalid XDG desktop directory"));
-            }
-            selected = Some(path);
-        }
-    }
-    Ok(selected.unwrap_or_else(|| home.join(fallback)))
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -596,6 +537,9 @@ fn run(shared: Arc<Shared>) {
     let mut model = Model::default();
     let mut last_error = None;
     let mut last_diagnostics = vec![];
+    let mut watch = None::<crate::file_watch::FileWatch>;
+    let mut mounts = None::<std::fs::File>;
+    let mut last_scan = Instant::now();
     let mut published_epoch = 0;
     while !shared.stop.load(Ordering::SeqCst) {
         let mut state = shared.state.lock().unwrap();
@@ -626,6 +570,61 @@ fn run(shared: Arc<Shared>) {
                 Ok(())
             }
         };
+        // procfs signals mount changes even when the mountpoint already exists.
+        let mount_changed = mounts.as_ref().is_some_and(|file| {
+            use rustix::event::{PollFd, PollFlags, Timespec, poll};
+            let mut fds = [PollFd::new(file, PollFlags::PRI)];
+            matches!(poll(&mut fds, Some(&Timespec::default())), Ok(1))
+        });
+        let dirty = mount_changed
+            || epoch != published_epoch
+            || watch.as_ref().is_none_or(|events| events.changed())
+            || cache
+                .trash_watcher
+                .as_mut()
+                .is_some_and(|w| w.poll().unwrap_or(true));
+        if !dirty
+            && !cache
+                .thumbnailer
+                .as_ref()
+                .is_some_and(|client| client.busy())
+            && last_scan.elapsed() < Duration::from_secs(if last_error.is_some() { 2 } else { 60 })
+        {
+            let state = shared.state.lock().unwrap();
+            if !shared.stop.load(Ordering::SeqCst) && shared.epoch.load(Ordering::SeqCst) == epoch {
+                drop(shared.wake.wait_timeout(state, WATCH).unwrap());
+            }
+            continue;
+        }
+        if source.places && (mount_changed || mounts.is_none()) {
+            mounts = std::fs::File::open("/proc/self/mountinfo").ok();
+        }
+        watch = (|| {
+            let mut events = crate::file_watch::FileWatch::new()?;
+            events.add(&source.resolve().ok()?, true)?;
+            events.add(&source.config.join("user-dirs.dirs"), false)?;
+            events.add(&super::names::read_path(&source.hints), false)?;
+            for root in &source.data {
+                events.add(&root.join("mime"), true)?;
+            }
+            if source.places {
+                let data = source
+                    .data
+                    .first()
+                    .cloned()
+                    .unwrap_or_else(|| source.home.join(".local/share"));
+                events.add(&data.join("Trash/files"), true)?;
+                events.add(Path::new("/dev/disk/by-uuid"), true)?;
+                events.add(Path::new("/run/media"), true)?;
+                events.add(Path::new("/media"), true)?;
+                events.add(Path::new("/etc/fstab"), false)?;
+            }
+            Some(events)
+        })();
+        last_scan = Instant::now();
+        if dirty {
+            cache.places_at = None;
+        }
         let result = cache.scan(&source, check);
         if check().is_ok() {
             let (directory, items, diagnostics, error) = match result {

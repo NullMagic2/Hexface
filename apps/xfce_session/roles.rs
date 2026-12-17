@@ -79,9 +79,6 @@ pub(super) fn restart_command(app: &App, duration: Option<u64>) -> Result<Comman
         .arg(app.display.get_name())
         .arg("--desktop-dir")
         .arg(&app.desktop_dir);
-    if app.session_scale.borrow().is_some() {
-        command.env("HEXFACE_SHELL_SCALE_OWNER", "1");
-    }
     if let Some(seconds) = duration {
         command.arg("--duration").arg(seconds.to_string());
     }

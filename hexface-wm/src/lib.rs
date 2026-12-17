@@ -12,4 +12,4 @@ pub use manager::{key_modifiers, run, run_managed, run_on, run_with_services};
 mod title;
 
 /// Logical pixels, before per-output scaling.
-pub const DEFAULT_CURSOR_SIZE: u32 = 22;
+pub use hexface_display::pointer::DEFAULT_CURSOR_SIZE;

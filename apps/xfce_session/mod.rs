@@ -40,6 +40,7 @@ mod settings_dashboard;
 #[cfg(feature = "native-wayland")]
 mod settings_wayland;
 mod shell;
+pub(crate) use shell::prefer_large_image_renderer;
 #[path = "../../hexface-thunar/ui/mod.rs"]
 pub mod thunar;
 pub use shell::indicator::launch_notification_settings;
@@ -201,6 +202,9 @@ pub(super) struct App {
     session_application: hex_toolkit::application::Application,
     display: GdkNativeDisplay,
     backend: DesktopShell,
+    output_watch: RefCell<crate::display_modes::OutputWatch>,
+    shell_watch: RefCell<Option<crate::shell_watch::ShellWatch>>,
+    task_layout_changed: Cell<bool>,
     menus: MenuEnvironment,
     registry: DesktopAppRegistry,
     finder_catalog: RefCell<Option<finder::catalog::Worker>>,
@@ -209,8 +213,6 @@ pub(super) struct App {
     config: PathBuf,
     desktop_dir: PathBuf,
     scaling_installation: OutputScaleInstallation,
-    session_scale: RefCell<Option<crate::settings_publication::SettingsPublisher>>,
-    shell_reference_sizes: RefCell<BTreeMap<String, (u32, u32)>>,
     surfaces: RefCell<BTreeMap<String, shell::OutputSurfaces>>,
     dialogs: RefCell<Vec<Window>>,
     session_editors: RefCell<Vec<hex_toolkit::session_manager::SessionPreferences>>,
@@ -601,18 +603,14 @@ fn run_host(
     let color = hex_toolkit::color_policy::ColorFeed::start(display.get_name(), role);
     let color_owner = (role == "session")
         .then(|| hex_toolkit::color_policy::ColorService::start(display.get_name(), &config));
-    // Standalone sessions (including the nested demo) have no settings daemon.
-    // Managed desktops already run one. Never replace another selection owner.
-    let session_scale = if role == "session" {
-        crate::settings_publication::SettingsPublisher::connect(display.get_name()).ok()
-    } else {
-        None
-    };
     let app = Rc::new(App {
         color,
         color_token: Cell::new(None),
         _color_owner: color_owner,
         customization: RefCell::new(customization),
+        output_watch: RefCell::new(crate::display_modes::OutputWatch::new(display.get_name())),
+        shell_watch: RefCell::new((role == "panel").then(|| crate::shell_watch::ShellWatch::new(display.get_name(),true)).flatten()),
+        task_layout_changed: Cell::new(false),
         backend: DesktopShell::new(&display),
         display,
         menus,
@@ -645,8 +643,6 @@ fn run_host(
         session_application,
         config,
         scaling_installation,
-        session_scale: RefCell::new(session_scale),
-        shell_reference_sizes: RefCell::default(),
         surfaces: RefCell::new(BTreeMap::new()),
         dialogs: RefCell::new(Vec::new()),
         session_editors: RefCell::new(Vec::new()),
@@ -718,7 +714,9 @@ fn run_host(
             }
         });
     }
-    if matches!(role, "session" | "notifications") {
+    if role == "notifications" {
+        notifications::NotificationHost::listen(&app);
+    } else if role == "session" {
         let weak = Rc::downgrade(&app);
         app.session_application
             .main_loop()
@@ -739,9 +737,13 @@ fn run_host(
     let weak = Rc::downgrade(&app);
     let failure = Rc::new(RefCell::new(None));
     let loop_failure = failure.clone();
+    let mut idle = shell::IdleRefresh::new(&app);
     app.session_application.main_loop().timeout_add(
-        if finder.is_some() || role == "notifications" {
+        if finder.is_some() {
             50
+        } else if role == "notifications" {
+            // Delivery and expiry have a separate fast timer above.
+            500
         } else {
             UPDATE_MS
         },
@@ -795,7 +797,11 @@ fn run_host(
                 if app.session_application.quit_requested() {
                     return false;
                 }
-                app.report(app.refresh());
+                if idle.due(&app) {
+                    let result = app.refresh();
+                    idle.record_result(result.is_ok());
+                    app.report(result);
+                }
             } else {
                 // Standalone dialogs still need the native runtime's frame and event sources.
                 // Lifecycle ownership stays on this application loop while sync pumps that loop.

@@ -139,19 +139,16 @@ impl WmPreferences {
         }
         Ok(Self {
             easy_click,
-            placement: if values.contains_key(&key("placement_mode"))
-                || values.contains_key(&key("placement_ratio"))
-            {
-                Some((
-                    crate::window_placement::PlacementMode::parse(&string(
-                        "placement_mode",
-                        "center",
-                    )?)?,
-                    number("placement_ratio", 20, 100)? as u32,
-                ))
-            } else {
-                None
-            },
+            // New windows open centered unless the user picks another mode.
+            // Xfce's inherited placement_ratio (20) would send larger windows
+            // to smart placement at the top left, so it is not read.
+            placement: Some((
+                crate::window_placement::PlacementMode::parse(&string(
+                    "placement_mode",
+                    "center",
+                )?)?,
+                100,
+            )),
             wrap_layout: boolean("wrap_layout", true)?,
             wrap_cycle: boolean("wrap_cycle", true)?,
             theme,

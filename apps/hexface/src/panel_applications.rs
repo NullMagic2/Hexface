@@ -12,6 +12,106 @@ use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
+// Observe normal XDG inputs without reparsing every application at idle.
+// Track missing roots, nested directories and edits in place. A bounded
+// rescan covers external MergeFile/AppDir references and TryExec changes.
+// Activation still resolves the current entry independently.
+#[derive(Default)]
+pub struct MenuWatch {
+    events: Option<crate::file_watch::FileWatch>,
+    paths: Vec<(PathBuf, Option<FileStamp>)>,
+    checked: Option<std::time::Instant>,
+    custom: Option<PathBuf>,
+}
+
+#[derive(PartialEq, Eq)]
+struct FileStamp(u64, u64, i64, i64, i64, i64);
+
+fn file_stamp(path: &Path) -> Option<FileStamp> {
+    use std::os::unix::fs::MetadataExt;
+    let m = std::fs::metadata(path).ok()?;
+    Some(FileStamp(
+        m.dev(),
+        m.ino(),
+        m.mtime(),
+        m.mtime_nsec(),
+        m.ctime(),
+        m.ctime_nsec(),
+    ))
+}
+
+impl MenuWatch {
+    fn observe(&mut self, path: PathBuf, depth: usize) -> bool {
+        if depth > MAX_DEPTH || self.paths.len() >= MAX_ENTRIES {
+            return false;
+        }
+        let stamp = file_stamp(&path);
+        // Existing files are covered by the watch on their directory. Watch
+        // individual custom files and missing XDG roots via their parents.
+        if let Some(events) = &mut self.events {
+            let directory = path.is_dir();
+            if (directory || depth == 0 || path.is_symlink())
+                && events.add(&path, directory).is_none()
+            {
+                self.events = None;
+            }
+        }
+        self.paths.push((path.clone(), stamp));
+        if path.is_dir() {
+            let Ok(entries) = std::fs::read_dir(path) else {
+                return false;
+            };
+            for entry in entries {
+                let Ok(entry) = entry else { return false };
+                // Never descend through symlinks.
+                let path = entry.path();
+                if entry.file_type().is_ok_and(|t| t.is_symlink()) && path.is_dir() {
+                    return false;
+                }
+                if !self.observe(path, depth + 1) {
+                    return false;
+                }
+            }
+        }
+        true
+    }
+
+    pub fn changed(&mut self, dirs: &DesktopDirectories, custom: Option<&Path>) -> bool {
+        if custom == self.custom.as_deref()
+            && self.checked.is_some_and(|time| {
+                time.elapsed()
+                    < std::time::Duration::from_secs(if self.events.is_some() { 300 } else { 30 })
+            })
+            && match &self.events {
+                Some(events) => !events.changed(),
+                None => self
+                    .paths
+                    .iter()
+                    .all(|(path, stamp)| file_stamp(path) == *stamp),
+            }
+        {
+            return false;
+        }
+        self.custom = custom.map(Path::to_owned);
+        self.paths.clear();
+        self.events = crate::file_watch::FileWatch::new();
+        let mut roots = dirs
+            .config
+            .iter()
+            .map(|d| d.join("menus"))
+            .chain(
+                dirs.data
+                    .iter()
+                    .flat_map(|d| [d.join("applications"), d.join("desktop-directories")]),
+            )
+            .chain(custom.map(Path::to_owned));
+        self.checked = roots
+            .all(|root| self.observe(root, 0))
+            .then(std::time::Instant::now);
+        true
+    }
+}
+
 pub const MAX_ENTRIES: usize = 4096;
 pub const MAX_ENTRY_BYTES: usize = 64 * 1024;
 pub const MAX_MENU_BYTES: usize = 1024 * 1024;

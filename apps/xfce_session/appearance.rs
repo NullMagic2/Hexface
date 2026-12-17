@@ -8,12 +8,8 @@ use crate::settings_choosers as pick;
 use hex_toolkit::desktop_scale_bridge::{
     DesktopScaleBridgeProfile, MAX_FONT_DPI, MAX_LOGICAL_CURSOR_SIZE, MIN_FONT_DPI,
 };
-use hex_toolkit::settings::{SettingSource, SettingValue};
 use hex_toolkit::{CheckButton, Entry, SpinButton};
 use std::sync::mpsc;
-
-const DPI_UNITS: u32 = 1024;
-const APPEARANCE_ORIGIN: &str = "hextk-native-desktop-appearance";
 
 impl App {
     pub(super) fn appearance(self: &Rc<Self>) -> Result<()> {
@@ -166,73 +162,13 @@ impl App {
     }
 
     pub(super) fn apply_appearance(&self) -> Result<()> {
-        hex_toolkit::appearance_policy::AppearanceExtras::load(&self.config)?
-            .apply_native(&self.display.get_settings()?)?;
-
-        let path = DesktopScaleBridgeProfile::path_for(&self.config);
-        if !path.exists() {
-            if self.appearance_active.replace(false) {
-                let settings = self.display.get_settings()?;
-                for name in [
-                    "gtk-xft-dpi",
-                    "gtk-cursor-theme-size",
-                    "gtk-font-name",
-                    "gtk-cursor-theme-name",
-                ] {
-                    settings.clear_source_value_if_origin(
-                        name,
-                        SettingSource::Application,
-                        APPEARANCE_ORIGIN,
-                    )?;
-                }
-            }
-            return Ok(());
-        }
-        let profile = DesktopScaleBridgeProfile::load(&path)?;
-        let snapshot = self.runtime.context().wait_future(
-            self.display.get_default_screen().read_native_settings(),
+        hex_toolkit::desktop_scale_bridge::sync_native_display_appearance(
+            &self.runtime.context(),
+            &self.display,
+            &self.config,
+            &self.appearance_active,
             NATIVE_TIMEOUT,
-        )??;
-        let source_scale = snapshot.window_scale.unwrap_or_default();
-        let physical_cursor = source_scale.snap_edge(i64::from(profile.cursor_size))?;
-        let settings = self.display.get_settings()?;
-        let mut values = vec![
-            (
-                "gtk-xft-dpi",
-                Some(SettingValue::Integer(i64::from(
-                    profile.font_dpi * DPI_UNITS,
-                ))),
-            ),
-            (
-                "gtk-cursor-theme-size",
-                Some(SettingValue::Integer(physical_cursor)),
-            ),
-        ];
-        for (name, value) in [
-            ("gtk-font-name", profile.font_name),
-            ("gtk-cursor-theme-name", profile.cursor_theme),
-        ] {
-            values.push((name, value.map(|value| SettingValue::Text(Some(value)))));
-        }
-        for (name, value) in values {
-            match value {
-                Some(value) => settings.set_source_value(
-                    name,
-                    value,
-                    SettingSource::Application,
-                    Some(APPEARANCE_ORIGIN),
-                )?,
-                None => {
-                    settings.clear_source_value_if_origin(
-                        name,
-                        SettingSource::Application,
-                        APPEARANCE_ORIGIN,
-                    )?;
-                }
-            }
-        }
-        self.appearance_active.set(true);
-        Ok(())
+        )
     }
 
     pub(super) fn finish_jobs(self: &Rc<Self>) {

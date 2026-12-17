@@ -54,12 +54,8 @@ impl Shortcut {
                         .first()
                         .cloned()
                         .unwrap_or_else(|| home.join(".config"));
-                    let path = super::file_model::user_directory(
-                        &home,
-                        &config,
-                        "XDG_DOCUMENTS_DIR=",
-                        "Documents",
-                    )?;
+                    let path =
+                        hexface_core::utils::user_dirs::user_dir(&home, &config, "DOCUMENTS")?;
                     if path == home.join("Documents") && !path.exists() {
                         std::fs::create_dir_all(&path)?;
                     }

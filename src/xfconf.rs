@@ -465,7 +465,11 @@ impl XfconfChannel {
     /// queued signals overwriting a later synchronous read. Malformed updates never replace
     /// the last valid value. Call again when the finite message budget has been consumed.
     pub fn poll(&mut self, timeout: Duration) -> Result<Option<XfconfChange>, XfconfError> {
-        self.ensure_owner()?;
+        // NameOwnerChanged is subscribed before pinning the provider. Actual
+        // reads/writes still check ownership on either side of each RPC.
+        if self.stale {
+            return Err(XfconfError::OwnerChanged);
+        }
         let deadline = Instant::now()
             .checked_add(timeout)
             .ok_or(XfconfError::Invalid("poll deadline"))?;

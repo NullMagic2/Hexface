@@ -345,7 +345,7 @@ fn unvariant(value: &BusValue) -> &BusValue {
     }
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TraySnapshot {
     pub generation: u64,
     pub connected: bool,

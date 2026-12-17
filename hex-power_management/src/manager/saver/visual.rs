@@ -273,10 +273,7 @@ impl Visual {
             }
             SLIDESHOW => {
                 let folder = if options.folder.is_empty() {
-                    env::var_os("HOME")
-                        .map(PathBuf::from)
-                        .unwrap_or_default()
-                        .join("Pictures")
+                    hexface_core::utils::user_dirs::current("PICTURES").unwrap_or_default()
                 } else {
                     options.folder.clone().into()
                 };

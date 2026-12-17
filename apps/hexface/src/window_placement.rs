@@ -10,6 +10,7 @@ use std::collections::BTreeSet;
 use std::io;
 const MAX_AXIS_CANDIDATES: usize = 128;
 const PERCENT: u128 = 100;
+const CASCADE: i64 = 48;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum PlacementMode {
@@ -59,11 +60,19 @@ pub fn place(
             area,
         )
     };
+    // Center, stepping down-right past windows already opened at that exact
+    // spot, so a second window of the same app does not hide the first.
     let center = || {
-        make(
-            area.x() + (i64::from(area.width()) - i64::from(size.width)) / 2,
-            area.y() + (i64::from(area.height()) - i64::from(size.height)) / 2,
-        )
+        let mut x = area.x() + (i64::from(area.width()) - i64::from(size.width)) / 2;
+        let mut y = area.y() + (i64::from(area.height()) - i64::from(size.height)) / 2;
+        for _ in 0..16 {
+            if !obstacles.iter().any(|o| (o.x(), o.y()) == (x, y)) {
+                break;
+            }
+            x += CASCADE;
+            y += CASCADE;
+        }
+        make(x, y)
     };
     let small = PERCENT * u128::from(size.width) * u128::from(size.height)
         < u128::from(ratio.min(PERCENT as u32))

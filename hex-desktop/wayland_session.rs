@@ -37,7 +37,7 @@ const TICK: Duration = Duration::from_millis(50);
 const MAX_RESTARTS: u32 = 2;
 const MAX_STATUS: u64 = 8 * 1024 * 1024;
 const SWAY: &str = "/usr/bin/sway";
-const CONFIG: &str = "xwayland disable
+const CONFIG: &str = "xwayland enable
 swaybg_command -
 default_border pixel 2
 floating_modifier Mod4 normal
@@ -73,7 +73,7 @@ pub fn capabilities() -> Value {
             _ if min == 1 => name.to_owned(),
             _ => format!("{name} v{min}"),
         }).collect::<Vec<_>>(),
-        "xwayland":{"required":false,"enabled_by_login":false,"bridge_qualified":false},
+        "xwayland":{"required":false,"enabled_by_login":true,"bridge_qualified":false},
         "x11_session_manager":false,"panel_plugins":false,"managed_power_indicator":true,
         "optional":["foreign-toplevel","ext-workspace","fractional-scale","color-management"]})
 }
@@ -116,8 +116,11 @@ struct Display {
     socket: PathBuf,
     compositor: Option<OwnedChild>,
     ipc: Option<PathBuf>,
+    /// Sway's Xwayland, passed to session children so X11-only apps open too.
+    x11: Option<String>,
 }
 impl Display {
+
     fn start(runtime: &Runtime, dedicated: bool, preferences: &Path) -> Result<Self> {
         if !dedicated {
             let name = PathBuf::from(
@@ -138,6 +141,7 @@ impl Display {
                 socket,
                 compositor: None,
                 ipc: None,
+                x11: std::env::var("DISPLAY").ok(),
             });
         }
         let sway = std::env::var_os("HEXFACE_SWAY")
@@ -146,6 +150,7 @@ impl Display {
         if !sway.is_absolute() || !sway.is_file() {
             return Err("Install Sway for dedicated Wayland login or provide an absolute HEXFACE_SWAY executable".into());
         }
+        let base = runtime.0.parent().ok_or("Missing runtime parent")?;
         let config = runtime.0.join("sway.conf");
         let mut text = CONFIG.to_string();
         // Let the compositor announce one scale to all clients. Never override
@@ -164,6 +169,22 @@ impl Display {
                 }
             }
         }
+        // Same logical cursor as the X11 session; Sway scales it per output.
+        let appearance = crate::desktop_scale_bridge::DesktopScaleBridgeProfile::load(
+            &crate::desktop_scale_bridge::DesktopScaleBridgeProfile::path_for(preferences),
+        )
+        .ok()
+        .filter(|profile| profile.enabled);
+        let cursor_size =
+            hexface_display::pointer::cursor_size(appearance.as_ref().map(|p| p.cursor_size));
+        let cursor_theme = hexface_display::pointer::cursor_theme(
+            appearance.as_ref().and_then(|p| p.cursor_theme.as_deref()),
+        )
+        .filter(|theme| !theme.contains(['"', '\\']));
+        text.push_str(&format!(
+            "seat * xcursor_theme \"{}\" {cursor_size}\n",
+            cursor_theme.as_deref().unwrap_or("default")
+        ));
         for workspace in 1..=9 {
             text.push_str(&format!("bindsym Mod4+{workspace} workspace number {workspace}\nbindsym Mod4+Shift+{workspace} move container to workspace number {workspace}\n"));
         }
@@ -183,8 +204,12 @@ impl Display {
             )
             .env("XDG_CURRENT_DESKTOP", "Hexface")
             .env("XDG_SESSION_TYPE", "wayland")
-            .env("XDG_RUNTIME_DIR", &runtime.0)
-            .env("HEXFACE_WAYLAND_WINDOWS", &runtime.0);
+            .env("XDG_RUNTIME_DIR", base)
+            .env("HEXFACE_WAYLAND_WINDOWS", &runtime.0)
+            .envs(hexface_display::pointer::cursor_environment(
+                cursor_size,
+                cursor_theme.as_deref(),
+            ));
         for key in [
             "DISPLAY",
             "XAUTHORITY",
@@ -195,7 +220,12 @@ impl Display {
         ] {
             command.env_remove(key);
         }
+        let existing: Vec<_> = fs::read_dir(base)?
+            .filter_map(|e| e.ok().map(|e| e.file_name()))
+            .collect();
         let mut compositor = OwnedChild(command.spawn()?);
+        let pid = compositor.0.id();
+        let ipc_name = format!("sway-ipc.{}.{pid}.sock", fs::metadata(base)?.uid());
         let until = Instant::now() + START_TIMEOUT;
         loop {
             if let Some(exit) = compositor.0.try_wait()? {
@@ -206,25 +236,41 @@ impl Display {
             }
             let mut socket = None;
             let mut ipc = None;
-            for entry in fs::read_dir(&runtime.0)? {
+            for entry in fs::read_dir(base)? {
                 let entry = entry?;
                 if !entry.file_type()?.is_socket() {
                     continue;
                 }
                 let name = entry.file_name();
-                let name = name.to_string_lossy();
-                if name.starts_with("wayland-") {
+                if name.to_string_lossy().starts_with("wayland-") && !existing.contains(&name) {
                     socket = Some(entry.path())
                 }
-                if name.starts_with("sway-ipc.") {
+                if name.to_string_lossy() == ipc_name {
                     ipc = Some(entry.path())
                 }
             }
             if let (Some(socket), Some(ipc)) = (socket, ipc) {
+                // Sway reserves its Xwayland display just after opening IPC;
+                // the X lock file names the compositor that holds it.
+                let reserved = || {
+                    (0..64).find_map(|n| {
+                        fs::read_to_string(format!("/tmp/.X{n}-lock"))
+                            .ok()
+                            .filter(|owner| owner.trim_matches([' ', '\n', '\0']) == pid.to_string())
+                            .map(|_| format!(":{n}"))
+                    })
+                };
+                let mut x11 = reserved();
+                let wait = Instant::now() + Duration::from_secs(2);
+                while x11.is_none() && Path::new("/usr/bin/Xwayland").exists() && Instant::now() < wait {
+                    std::thread::sleep(TICK);
+                    x11 = reserved();
+                }
                 return Ok(Self {
                     socket,
                     compositor: Some(compositor),
                     ipc: Some(ipc),
+                    x11,
                 });
             }
             std::thread::sleep(TICK);
@@ -342,6 +388,7 @@ fn supervise(
             .env("XDG_SESSION_TYPE", "wayland")
             .env("XDG_CURRENT_DESKTOP", "Hexface")
             .env_remove("DISPLAY")
+            .envs(display.x11.iter().map(|d| ("DISPLAY", d)))
             .env_remove("XAUTHORITY")
             .env_remove("WAYLAND_SOCKET")
             .spawn()?;
@@ -377,6 +424,7 @@ fn supervise(
             .env("WAYLAND_DISPLAY", &display.socket)
             .env("XDG_SESSION_TYPE", "wayland")
             .env_remove("DISPLAY")
+            .envs(display.x11.iter().map(|d| ("DISPLAY", d)))
             .env_remove("XAUTHORITY")
             .env_remove("WAYLAND_SOCKET")
             .spawn()
@@ -408,6 +456,7 @@ fn supervise(
             .env("HEXFACE_MANAGED_WAYLAND", "1")
             .env_remove("HEXFACE_STARTING_WAYLAND_BUS")
             .env_remove("DISPLAY")
+            .envs(display.x11.iter().map(|d| ("DISPLAY", d)))
             .env_remove("XAUTHORITY")
             .env_remove("WAYLAND_SOCKET")
             .env_remove("DESKTOP_AUTOSTART_ID")
@@ -444,6 +493,7 @@ fn supervise(
                         .env("XDG_SESSION_TYPE", "wayland")
                         .env("XDG_CURRENT_DESKTOP", "Hexface")
                         .env_remove("DISPLAY")
+                        .envs(display.x11.iter().map(|d| ("DISPLAY", d)))
                         .env_remove("XAUTHORITY")
                         .env_remove("WAYLAND_SOCKET");
                 });

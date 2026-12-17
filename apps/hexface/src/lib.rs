@@ -68,6 +68,8 @@ pub mod display_profiles;
 pub mod settings_publication;
 
 mod native_wire;
+mod file_watch;
+mod shell_watch;
 
 pub mod keyboard_policy;
 

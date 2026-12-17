@@ -123,38 +123,6 @@ impl App {
             .unwrap_or_default()
     }
 
-    // Keep the configured density at the initial resolution of each output.
-    // Resize from that fixed reference, never from a previously rounded scale.
-    // The standalone session also publishes this density to external applications.
-    pub(super) fn scale_shell_outputs(&self, monitors: &mut [GdkMonitorSnapshot]) -> Result<()> {
-        let mut sizes = self.shell_reference_sizes.borrow_mut();
-        sizes.retain(|name, _| monitors.iter().any(|m| m.plug_name == *name));
-        for m in monitors {
-            let b = m.native_bounds;
-            if b.is_empty() {
-                continue;
-            }
-            let (w, h) = (b.width(), b.height());
-            let (rw, rh) = *sizes.entry(m.plug_name.clone()).or_insert((w, h));
-            // Fit both axes so a wide, short window cannot inflate the dock.
-            let ratio = (f64::from(w) / f64::from(rw)).min(f64::from(h) / f64::from(rh));
-            if ratio != 1. {
-                let density = f64::from(m.scale.numerator()) / f64::from(m.scale.denominator());
-                let scale = (density * ratio.clamp(0.75, 3.)).clamp(0.75, 4.);
-                let next = hex_toolkit::ScaleFactor::new((scale * 120.).round() as u32, 120)?;
-                let factor = density * f64::from(next.denominator()) / f64::from(next.numerator());
-                for area in [&mut m.geometry, &mut m.workarea] {
-                    area.x *= factor;
-                    area.y *= factor;
-                    area.width *= factor;
-                    area.height *= factor;
-                }
-                m.scale = next;
-            }
-        }
-        Ok(())
-    }
-
     fn panel_monitors(&self) -> Vec<GdkMonitorSnapshot> {
         (0..self.display.get_n_monitors())
             .filter_map(|i| self.display.get_monitor(i).map(|m| m.snapshot()))
@@ -252,8 +220,7 @@ impl App {
                     if !pointer.same_screen {
                         return Ok(());
                     }
-                    let mut monitors = app.panel_monitors();
-                    app.scale_shell_outputs(&mut monitors)?;
+                    let monitors = app.panel_monitors();
                     let threshold = baseline
                         .monitor(&key, &monitors)
                         .map(|m| m.scale.snap_edge(DRAG_MIN_DISTANCE))

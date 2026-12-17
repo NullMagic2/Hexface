@@ -18,8 +18,8 @@ const MAX_SETTING_TEXT: usize = 256;
 pub(crate) const DEFAULT_FONT_DPI: u32 = 96;
 pub const MIN_FONT_DPI: u32 = 36;
 pub const MAX_FONT_DPI: u32 = 384;
-use hexface_wm::DEFAULT_CURSOR_SIZE;
-pub const MAX_LOGICAL_CURSOR_SIZE: u32 = 256;
+use hexface_display::pointer::DEFAULT_CURSOR_SIZE;
+pub use hexface_display::pointer::MAX_LOGICAL_CURSOR_SIZE;
 const MAX_PHYSICAL_CURSOR_SIZE: u32 = 4096;
 const MAX_BRIDGE_CHANGES_PER_PASS: usize = 64;
 const CHANNEL: &str = "xsettings";
@@ -553,4 +553,163 @@ pub fn compatibility_status(
         &names.iter().map(String::as_str).collect::<Vec<_>>(),
         setup.screens.len(),
     )?)
+}
+
+const APPEARANCE_ORIGIN: &str = "hexface-appearance";
+const NATIVE_APPEARANCE_KEYS: [&str; 4] = [
+    "gtk-xft-dpi",
+    "gtk-cursor-theme-size",
+    "gtk-font-name",
+    "gtk-cursor-theme-name",
+];
+
+/// Derive the unscaled logical `gtk-xft-dpi` (in 1/1024 DPI units) for native
+/// HexTk surfaces when XSETTINGS carries compatibility-scaled `Gdk/UnscaledDPI`
+/// alongside `Xft/DPI` for a uniform non-unit scale. Native surfaces apply
+/// `monitor.scale` directly via `set_scale_factor`, so consuming a scaled
+/// `Gdk/UnscaledDPI` verbatim would double-scale text on fractional outputs.
+pub fn unscaled_native_xft_dpi(
+    xft_dpi: Option<i32>,
+    has_unscaled_dpi: bool,
+    uniform_scale: Option<crate::ScaleFactor>,
+) -> Option<i32> {
+    if !has_unscaled_dpi {
+        return None;
+    }
+    let scale = uniform_scale?;
+    if scale == crate::ScaleFactor::default() {
+        return None;
+    }
+    let physical = xft_dpi.filter(|&dpi| dpi > 0)?;
+    let logical = (f64::from(physical) * f64::from(scale.denominator())
+        / f64::from(scale.numerator()))
+    .round();
+    if !logical.is_finite() || logical <= 0.0 || logical > f64::from(i32::MAX) {
+        return None;
+    }
+    Some(logical as i32)
+}
+
+fn uniform_display_scale(display: &crate::GdkNativeDisplay) -> Option<crate::ScaleFactor> {
+    let mut scale = None;
+    for index in 0..display.get_n_monitors() {
+        let Some(monitor) = display.get_monitor(index) else {
+            continue;
+        };
+        if !monitor.is_valid() {
+            continue;
+        }
+        let current = monitor.snapshot().scale;
+        match scale {
+            None => scale = Some(current),
+            Some(first) if first == current => (),
+            Some(_) => return None,
+        }
+    }
+    scale
+}
+
+/// Apply shared native appearance extras and consistent logical font DPI across
+/// every HexTk desktop surface (panel, desktop, notifications).
+pub fn sync_native_display_appearance(
+    context: &crate::MainContext,
+    display: &crate::GdkNativeDisplay,
+    config: &Path,
+    active: &std::cell::Cell<bool>,
+    timeout: std::time::Duration,
+) -> Result<(), Box<dyn std::error::Error>> {
+    use crate::settings::{SettingSource, SettingValue};
+    use crate::x11::xsettings::X11SettingValue;
+    const DPI_UNITS: u32 = 1024;
+
+    let settings = display.get_settings()?;
+    crate::appearance_policy::AppearanceExtras::load(config)?.apply_native(&settings)?;
+
+    let clear_keys = |keys: &[&str]| -> Result<(), Box<dyn std::error::Error>> {
+        for name in keys {
+            settings.clear_source_value_if_origin(
+                name,
+                SettingSource::Application,
+                APPEARANCE_ORIGIN,
+            )?;
+        }
+        Ok(())
+    };
+
+    let path = DesktopScaleBridgeProfile::path_for(config);
+    let snapshot = context.wait_future(
+        display.get_default_screen().read_native_settings(),
+        timeout,
+    )??;
+
+    if path.exists() {
+        let profile = DesktopScaleBridgeProfile::load(&path)?;
+        let source_scale = snapshot.window_scale.unwrap_or_default();
+        let physical_cursor = source_scale.snap_edge(i64::from(profile.cursor_size))?;
+        let values = [
+            (
+                "gtk-xft-dpi",
+                Some(SettingValue::Integer(i64::from(
+                    profile.font_dpi * DPI_UNITS,
+                ))),
+            ),
+            (
+                "gtk-cursor-theme-size",
+                Some(SettingValue::Integer(physical_cursor)),
+            ),
+            (
+                "gtk-font-name",
+                profile.font_name.map(|v| SettingValue::Text(Some(v))),
+            ),
+            (
+                "gtk-cursor-theme-name",
+                profile.cursor_theme.map(|v| SettingValue::Text(Some(v))),
+            ),
+        ];
+        for (name, value) in values {
+            match value {
+                Some(value) => settings.set_source_value(
+                    name,
+                    value,
+                    SettingSource::Application,
+                    Some(APPEARANCE_ORIGIN),
+                )?,
+                None => {
+                    settings.clear_source_value_if_origin(
+                        name,
+                        SettingSource::Application,
+                        APPEARANCE_ORIGIN,
+                    )?;
+                }
+            }
+        }
+        active.set(true);
+        return Ok(());
+    }
+
+    let xft_dpi = snapshot.entries.iter().find_map(|entry| {
+        (entry.name == "Xft/DPI").then_some(match entry.value {
+            X11SettingValue::Integer(n) => Some(n),
+            _ => None,
+        })?
+    });
+    let has_unscaled_dpi = snapshot
+        .entries
+        .iter()
+        .any(|entry| entry.name == "Gdk/UnscaledDPI");
+    if let Some(logical_dpi) =
+        unscaled_native_xft_dpi(xft_dpi, has_unscaled_dpi, uniform_display_scale(display))
+    {
+        settings.set_source_value(
+            "gtk-xft-dpi",
+            SettingValue::Integer(i64::from(logical_dpi)),
+            SettingSource::Application,
+            Some(APPEARANCE_ORIGIN),
+        )?;
+        clear_keys(&NATIVE_APPEARANCE_KEYS[1..])?;
+        active.set(true);
+    } else if active.replace(false) {
+        clear_keys(&NATIVE_APPEARANCE_KEYS)?;
+    }
+    Ok(())
 }

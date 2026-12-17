@@ -147,11 +147,11 @@ pub fn global_schema() -> BTreeMap<String, Spec> {
         ("/desktop-icons/sort-folders-before-files", true),
         ("/desktop-icons/always-auto-assign-layouts", false),
         ("/desktop-icons/file-icons/show-filesystem", true),
-        ("/desktop-icons/file-icons/show-home", true),
+        ("/desktop-icons/file-icons/show-home", false),
         ("/desktop-icons/file-icons/show-documents", true),
         ("/desktop-icons/file-icons/show-settings", true),
         ("/desktop-icons/file-icons/show-trash", true),
-        ("/desktop-icons/file-icons/show-removable", true),
+        ("/desktop-icons/file-icons/show-removable", false),
         ("/desktop-icons/file-icons/show-device-removable", true),
         ("/desktop-icons/file-icons/show-device-fixed", true),
         ("/desktop-icons/file-icons/show-network-removable", true),
@@ -775,6 +775,7 @@ impl Worker {
             let mut monitors = vec![];
             let mut workspaces = 1;
             let mut paths = vec![];
+            let mut next_full = std::time::Instant::now();
             loop {
                 if stopping.load(Ordering::SeqCst) {
                     break;
@@ -840,7 +841,18 @@ impl Worker {
                         let _ = reply.try_send(result);
                     }
                     Err(mpsc::RecvTimeoutError::Disconnected) => break,
-                    Err(mpsc::RecvTimeoutError::Timeout) => (),
+                    Err(mpsc::RecvTimeoutError::Timeout) => {
+                        // Read values in bulk. Lock-only policy changes still need a
+                        // periodic reconciliation. Every edit checks locks directly.
+                        if let Some(c) = config.as_mut() {
+                            if std::time::Instant::now() < next_full
+                                && c.backend.all().is_ok_and(|raw| raw == c.snapshot.raw_values)
+                                && c.backend.owner() == c.snapshot.owner
+                            {
+                                continue;
+                            }
+                        }
+                    }
                 }
                 if stopping.load(Ordering::SeqCst) {
                     break;
@@ -864,7 +876,11 @@ impl Worker {
                 }
                 // Bounded mailbox: keep draining UI-independent work if a window is busy.
                 if !stopping.load(Ordering::SeqCst) {
-                    let _ = updates.try_send(result);
+                    if updates.try_send(result).is_ok() {
+                        next_full = std::time::Instant::now() + Duration::from_secs(10);
+                    } else {
+                        next_full = std::time::Instant::now();
+                    }
                 }
             }
         });

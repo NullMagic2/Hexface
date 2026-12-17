@@ -259,7 +259,7 @@ fn desktop_actions_and_dbus_preserve_original_identity_and_uri_vector() {
 fn actual_exec_records_distinct_arguments_cwd_and_no_invented_operand() {
     let t = Tree::new();
     let record = t.0.join("argv.json");
-    let script=t.write("record.py","import sys,os,json\nwith open(sys.argv[1], 'w') as f: json.dump([os.getcwd(),sys.argv[2:]],f)\n");
+    let script=t.write("record.py","import sys,os,json\nwith open(sys.argv[1]+'.tmp', 'w') as f: json.dump([os.getcwd(),sys.argv[2:]],f)\nos.replace(sys.argv[1]+'.tmp', sys.argv[1])\n");
     let mut a = t.entry(&format!(
         "/usr/bin/python3 \"{}\" \"{}\" \"fixed words\" %F",
         script.display(),
@@ -433,4 +433,30 @@ fn menu_moves_merge_targets_and_unallocated_ignores_layout_declaration_order() {
         })
         .unwrap();
     assert_eq!(ids(destination), ["root.desktop", "tool.desktop"]);
+}
+
+#[test]
+fn idle_menu_skips_reloading_but_observes_new_roots_edits_and_removals() {
+    let tree = Tree::new();
+    let dirs = tree.dirs();
+    let custom = tree.write("config/custom.menu", "<Menu/>");
+    let mut watch = MenuWatch::default();
+    assert!(watch.changed(&dirs, Some(&custom)));
+    tree.write("config/display-scales.json.edit.lock", "");
+    let staged = tree.write("config/staged.tmp", "<Menu><Name>Apps</Name></Menu>");
+    assert!(!watch.changed(&dirs, Some(&custom)));
+    std::fs::rename(staged, &custom).unwrap();
+    assert!(watch.changed(&dirs, Some(&custom)));
+    assert!(!watch.changed(&dirs, Some(&custom)));
+    assert!(watch.changed(&dirs, None));
+    assert!(!watch.changed(&dirs, None));
+    let file = tree.desktop("nested/entry.desktop", "");
+    assert!(watch.changed(&dirs, None));
+    assert!(!watch.changed(&dirs, None));
+    std::thread::sleep(std::time::Duration::from_millis(10));
+    tree.desktop("nested/entry.desktop", "Hidden=true");
+    assert!(watch.changed(&dirs, None));
+    std::fs::remove_file(file).unwrap();
+    assert!(watch.changed(&dirs, None));
+    assert!(!watch.changed(&dirs, None));
 }

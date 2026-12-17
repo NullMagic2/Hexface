@@ -83,11 +83,14 @@ impl Grid {
             return Ok(None);
         }
         let slot = metrics.slot()?;
-        let axis = |length: u32| -> (u16, u32, u32, u32) {
+        // The vertical edge keeps the first row a little clear of the top.
+        let axis = |length: u32, edge: u32| -> (u16, u32, u32, u32) {
             let cell = slot;
-            let margin = if length >= cell + 16 { 8 } else { 0 };
-            let count = (length.saturating_sub(margin * 2) / cell).clamp(1, 512) as u16;
+            let fit = if length >= cell + 16 { 8 } else { 0 };
+            let count = (length.saturating_sub(fit * 2) / cell).clamp(1, 512) as u16;
             let rest = length.saturating_sub(u32::from(count) * cell);
+            // The wider edge comes out of the gaps, never out of a row.
+            let margin = if rest >= edge * 2 { edge.max(fit) } else { fit };
             let gap = if count > 1 {
                 rest.saturating_sub(margin * 2) / u32::from(count - 1)
             } else {
@@ -96,8 +99,8 @@ impl Grid {
             let edge = (rest - u32::from(count - 1) * gap) / 2;
             (count, cell, edge, gap)
         };
-        let (cols, w, xmargin, xgap) = axis(area.width);
-        let (rows, h, ymargin, ygap) = axis(area.height);
+        let (cols, w, xmargin, xgap) = axis(area.width, 8);
+        let (rows, h, ymargin, ygap) = axis(area.height, (slot / 8).max(8));
         Ok(Some(Self {
             area,
             rows,
@@ -107,6 +110,26 @@ impl Grid {
             gap: [xgap, ygap],
             gravity,
         }))
+    }
+    /// The cell nearest a point given relative to this grid's monitor.
+    pub fn cell_at(&self, point: [i32; 2]) -> Cell {
+        let axis = |p: i32, i: usize, count: u16| {
+            let pitch = (self.slot[i] + self.gap[i]).max(1);
+            let offset = (p - [self.area.x, self.area.y][i] - self.margin[i] as i32).max(0) as u32;
+            ((offset + pitch / 2) / pitch).min(u32::from(count) - 1) as u16
+        };
+        Cell {
+            col: axis(point[0], 0, self.cols),
+            row: axis(point[1], 1, self.rows),
+        }
+    }
+    /// A cell's top-left corner relative to this grid's monitor.
+    pub fn origin(&self, cell: Cell) -> [i32; 2] {
+        let axis = |n: u16, i: usize| {
+            [self.area.x, self.area.y][i]
+                + (self.margin[i] + u32::from(n) * (self.slot[i] + self.gap[i])) as i32
+        };
+        [axis(cell.col, 0), axis(cell.row, 1)]
     }
     pub fn capacity(&self) -> usize {
         usize::from(self.rows) * usize::from(self.cols)

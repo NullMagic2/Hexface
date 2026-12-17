@@ -47,65 +47,8 @@ impl Source {
         if !self.home.is_absolute() || !self.config.is_absolute() {
             return Err(bad("Template discovery requires absolute HOME/config"));
         }
-        let mut selected = None;
-        match super::icon_metadata::read(&self.config.join("user-dirs.dirs"), 16 * 1024) {
-            Ok(bytes) => {
-                for line in std::str::from_utf8(&bytes)
-                    .map_err(bad)?
-                    .lines()
-                    .map(str::trim)
-                {
-                    let Some(value) = line.strip_prefix("XDG_TEMPLATES_DIR=") else {
-                        continue;
-                    };
-                    if selected.is_some() {
-                        return Err(bad("Duplicate XDG templates directory"));
-                    }
-                    let value = value
-                        .strip_prefix('"')
-                        .and_then(|s| s.strip_suffix('"'))
-                        .ok_or_else(|| bad("XDG templates quoting"))?;
-                    let mut decoded = String::new();
-                    let mut chars = value.chars();
-                    while let Some(c) = chars.next() {
-                        if c == '\\' {
-                            let c = chars.next().ok_or_else(|| bad("XDG templates escape"))?;
-                            if !['\\', '"', '$', '`'].contains(&c) {
-                                return Err(bad("Unsupported XDG templates escape"));
-                            }
-                            decoded.push(c);
-                        } else {
-                            decoded.push(c);
-                        }
-                    }
-                    let path = if decoded == "$HOME" || decoded == "${HOME}" {
-                        self.home.clone()
-                    } else if let Some(rest) = decoded
-                        .strip_prefix("$HOME/")
-                        .or_else(|| decoded.strip_prefix("${HOME}/"))
-                    {
-                        self.home.join(rest)
-                    } else {
-                        PathBuf::from(decoded)
-                    };
-                    if !path.is_absolute()
-                        || path.components().any(|c| {
-                            matches!(
-                                c,
-                                std::path::Component::ParentDir | std::path::Component::CurDir
-                            )
-                        })
-                        || path.to_string_lossy().chars().any(char::is_control)
-                    {
-                        return Err(bad("Templates directory must be a normalized literal path"));
-                    }
-                    selected = Some(path);
-                }
-            }
-            Err(e) if e.kind() == io::ErrorKind::NotFound => (),
-            Err(e) => return Err(e),
-        }
-        let path = selected.unwrap_or_else(|| self.home.join("Templates"));
+        let path =
+            hexface_core::utils::user_dirs::user_dir(&self.home, &self.config, "TEMPLATES")?;
         Ok((path != self.home).then_some(path))
     }
 }

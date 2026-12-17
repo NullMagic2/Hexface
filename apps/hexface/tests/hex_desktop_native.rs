@@ -16,6 +16,13 @@ use std::time::{Duration, Instant};
 const PROGRAM: &str = env!("CARGO_BIN_EXE_hex-desktop");
 const DEADLINE: Duration = Duration::from_secs(15);
 static NEXT: AtomicUsize = AtomicUsize::new(0);
+/// Position tests move icons freely, which the desktop allows only in manual mode.
+fn manual_placement(scene: &Scene) {
+    let path = scene.root.join("scales.hex-desktop.json");
+    let mut policy = hexface::hex_desktop::policy::Policy::load(&path).unwrap();
+    policy.manual_positions = true;
+    policy.save(&path).unwrap();
+}
 struct Scene {
     root: PathBuf,
     server: Child,
@@ -377,6 +384,13 @@ fn desktop_surfaces_and_real_remote_actions_are_independent_of_panel_wm_and_sess
         .set_output_scale(output, hexface::ScaleFactor::new(5, 4).unwrap())
         .unwrap();
     native.synchronize().unwrap();
+    // Request a solid background explicitly. The default now uses Verano.
+    hexface::desktop_shell::DesktopComponentPreferences {
+        desktop_color: "#243b53".into(),
+        ..Default::default()
+    }
+    .save(&scene.root.join("scales.desktop.json"))
+    .unwrap();
     scene.start("first", true);
     scene.until("Desktop became active", || {
         scene.state("first").is_some_and(|v| v["active"] == true)
@@ -388,7 +402,7 @@ fn desktop_surfaces_and_real_remote_actions_are_independent_of_panel_wm_and_sess
     assert_eq!(initial["surfaces"][0]["scale"]["denominator"], 4);
     let id = initial["surfaces"][0]["id"].as_u64().unwrap().to_string();
     scene.until("Native desktop background paints", || {
-        scene.center_pixel(id.parse().unwrap()) == [0x25, 0x3b, 0x53]
+        scene.center_pixel(id.parse().unwrap()) == [0x24, 0x3b, 0x53]
     });
     let property = scene
         .command("xprop")
@@ -3378,6 +3392,7 @@ fn native_startup_and_seconds_schedules_obey_zero_disabled_and_image_none() {
 #[test]
 fn native_spanning_cycle_commits_one_shared_source_without_rewriting_other_outputs() {
     let mut scene = Scene::new();
+    manual_placement(&scene);
     let server = fakes::FakeXorg::start_with_root(
         &[
             fakes::FakeXorgDevice::Keyboard,
@@ -5133,6 +5148,7 @@ fn native_layout_chooser_cancel_preserves_candidates_and_selected_layout_survive
     };
     use std::collections::BTreeMap;
     let mut scene = Scene::new();
+    manual_placement(&scene);
     let desktop = scene.root.join("Desktop");
     std::fs::create_dir(&desktop).unwrap();
     let file = desktop.join("choice.txt");
@@ -5239,6 +5255,7 @@ fn native_invalid_position_recovery_preserves_backup_and_resets_only_after_expli
 #[test]
 fn native_legacy_path_positions_migrate_without_rewriting_the_rc_and_restore_after_restart() {
     let mut scene = Scene::new();
+    manual_placement(&scene);
     let desktop = scene.root.join("Desktop");
     std::fs::create_dir(&desktop).unwrap();
     let file = desktop.join("legacy name.txt");
@@ -6635,6 +6652,7 @@ impl Drop for DropPeer {
 #[test]
 fn native_icon_group_drag_commits_positions_once_cancels_escape_and_survives_restart() {
     let mut scene = Scene::new();
+    manual_placement(&scene);
     input_settings(&mut scene);
     let desktop = scene.root.join("Desktop");
     std::fs::create_dir(&desktop).unwrap();
@@ -7085,6 +7103,7 @@ fn native_link_executable_and_trash_drops_use_distinct_qualified_backend_methods
 #[test]
 fn native_icon_drag_between_outputs_preserves_ownership_and_restart_positions() {
     let mut scene = Scene::new();
+    manual_placement(&scene);
     let server = fakes::FakeXorg::start_with_root(
         &[
             fakes::FakeXorgDevice::Keyboard,
@@ -7377,6 +7396,7 @@ fn choose_caption(scene: &Scene, label: &str, caption: &str) {
 #[test]
 fn native_browser_url_drop_creates_literal_link_at_saved_cell_then_activates_separately() {
     let mut scene = Scene::new();
+    manual_placement(&scene);
     input_settings(&mut scene);
     let desktop = scene.root.join("Desktop");
     std::fs::create_dir(&desktop).unwrap();
@@ -8002,6 +8022,7 @@ fn native_creation_prompt_keyboard_catalog_and_create_only_failures_preserve_ori
 fn native_single_bulk_and_broken_link_rename_reconcile_saved_positions_without_duplicate_dispatch()
 {
     let mut scene = Scene::new();
+    manual_placement(&scene);
     input_settings(&mut scene);
     let desktop = scene.root.join("Desktop");
     std::fs::create_dir(&desktop).unwrap();

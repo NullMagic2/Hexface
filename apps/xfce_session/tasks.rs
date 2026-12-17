@@ -34,6 +34,7 @@ pub(super) struct InputState {
     model: TaskModel,
     ids: Vec<u32>,
     menus: Vec<Menu>,
+    overflow_menu: Option<Menu>,
     generation: u64,
     pressed: Option<u32>,
     manual_drag: Option<(u32, u64, Vec<u32>)>,
@@ -90,6 +91,15 @@ impl Default for TaskView {
 }
 
 impl TaskView {
+    // Hidden rows have zero preferred width. Centering on that measurement
+    // can leave only the overflow button visible, even with space to spare.
+    pub(super) fn full_width(&self) -> i32 {
+        let gaps = self.row_lengths.len().saturating_sub(1) as i64;
+        let width = self.row_lengths.iter().copied().map(i64::from).sum::<i64>()
+            + gaps * i64::from(SPACING);
+        width.min(i64::from(i32::MAX)) as i32
+    }
+
     // The viewport minimum already reserves the overflow menu. Give the
     // first task a chance to fit before sizing the workspace previews.
     pub(super) fn first_task_space(&self) -> i64 {
@@ -124,10 +134,29 @@ impl App {
             .unwrap_or_default()
             .to_ascii_lowercase();
         let theme = self.runtime.window_environment().icon_theme();
-        if !class.is_empty() && !class.contains('/') && theme.has_icon(&class) {
-            let image = self.application_image(&class)?;
-            image.set_pixel_size(size as i32)?;
+        let load = |name: &str| {
+            (!name.is_empty() && !name.contains('/') && theme.has_icon(name))
+                .then(|| {
+                    let image = self.application_image(name).ok()?;
+                    image.set_pixel_size(size as i32).ok()?;
+                    Some(image)
+                })
+                .flatten()
+        };
+        if let Some(image) = load(&class) {
             return Ok(image);
+        }
+        if !class.is_empty() {
+            for entry in self.registry.applications() {
+                let stem = entry.id.strip_suffix(".desktop").unwrap_or(&entry.id);
+                if stem.eq_ignore_ascii_case(&class) || entry.name.eq_ignore_ascii_case(&class) {
+                    if let Some(icon) = entry.icon.as_deref()
+                        && let Some(image) = load(icon)
+                    {
+                        return Ok(image);
+                    }
+                }
+            }
         }
         let symbol = match class.as_str() {
             "xterm" | "uxterm" | "xfce4-terminal" | "gnome-terminal" | "alacritty" => {
@@ -534,8 +563,8 @@ pub(super) fn connect_task_events(
             return false;
         }
         if let Some(app) = weak.upgrade() {
-            let menus = state.borrow().menus.clone();
-            if let Some(menu) = menus.last() {
+            let menu = state.borrow().overflow_menu.clone();
+            if let Some(menu) = menu {
                 app.report(
                     menu.popup(None, None, None, 0, event.event.get_time())
                         .map_err(Into::into),
@@ -553,12 +582,22 @@ impl OutputSurfaces {
         app: &Rc<App>,
         snapshot: &DesktopSnapshot,
         metadata: &BTreeMap<u32, TaskMetadata>,
+        pointer: Option<(i64, i64, u16)>,
     ) -> Result<()> {
         if self.panel.is_none() {
             return Ok(());
         }
-        self.refresh_plugins(app)?;
-        let settings = app.task_settings(&self.panel_key)?;
+        app.report(self.refresh_plugins(app));
+        // Use this tick's validated profile, retained on transient read
+        // errors. Do not reopen the settings file between snapshot and paint.
+        let settings = app
+            .customization
+            .borrow()
+            .store
+            .panels
+            .get(&self.panel_key)
+            .map(|panel| panel.tasks.clone())
+            .unwrap_or_default();
         let output = self
             .placement
             .as_ref()
@@ -597,16 +636,9 @@ impl OutputSurfaces {
             input.xdnd = None;
         }
         self.task_view.input.borrow_mut().ids = ids;
-        let menu_open = self.menus.iter().any(|m| m.widget().get_mapped())
-            || self.application_menu.widget().get_mapped()
-            || self.applications_view.menu_open()
-            || self.tray_view.menu_open()
-            || app
-                .plugin_menus
-                .borrow()
-                .iter()
-                .any(|m| m.widget().get_mapped());
-        if menu_open {
+        // Only task menus own rows that a rebuild would invalidate.
+        // A launcher, tray or plugin popup may stay mapped across app launches.
+        if self.menus.iter().any(|m| m.widget().get_mapped()) {
             self.task_view.dwell.observe(
                 self.task_view.started.elapsed(),
                 None,
@@ -614,194 +646,267 @@ impl OutputSurfaces {
                 Duration::ZERO,
                 false,
             );
-            return Ok(());
+            if !rebuild {
+                return Ok(());
+            }
+            // A changed window list invalidates the menu's actions. Release
+            // the grab before replacing its rows, even on an external close.
+            for menu in &self.menus {
+                if menu.widget().get_mapped() {
+                    menu.popdown()?;
+                }
+            }
         }
         if rebuild {
-            let icon_size = self.panel_icon_size(32);
-            self.menus.clear();
-            clear(&self.task_box)?;
-            self.task_buttons.clear();
-            self.task_view.rows.clear();
-            self.task_view.row_lengths.clear();
-            self.task_view.group_buttons.clear();
-            self.task_view.menu_items.clear();
-            let overflow_menu = Menu::new(&app.menus)?;
-            let overflow = MenuButton::new();
-            overflow.set_caption(OVERFLOW_CAPTION)?;
-            overflow.widget().set_name(Some("task-overflow"))?;
-            overflow
-                .widget()
-                .set_tooltip_text(Some("All tasks (Ctrl+Down)"))?;
-            overflow.set_popup(Some(&overflow_menu))?;
-            connect_task_events(
-                app,
-                &overflow.widget(),
-                &self.panel_key,
-                self.task_view.input.clone(),
-            )?;
-            add(&self.task_box, OwnedWidget::new(overflow.clone()), false)?;
-            for group in &groups {
-                let row = WidgetBox::new(BoxOrientation::Horizontal, 0);
-                if group.windows.len() > 1 {
-                    let menu = Menu::new(&app.menus)?;
-                    for id in &group.windows {
-                        if let Some(task) = snapshot.tasks.iter().find(|t| t.window == *id) {
-                            menu.shell().append(&task_menu_item(
-                                app,
-                                &self.panel_key,
-                                *id,
-                                &task.title,
-                                &mut self.task_view,
-                            )?)?;
-                        }
-                    }
-                    menu.widget().show_all()?;
-                    let button = MenuButton::new();
-                    button
-                        .widget()
-                        .set_name(Some(&format!("task-group-{}", group.windows[0])))?;
-                    button.set_popup(Some(&menu))?;
-                    button.set_child(Some(&OwnedWidget::new(app.window_icon(group, icon_size)?)))?;
-                    button.widget().show_all()?;
-                    connect_task_target(
-                        app,
-                        &button.widget(),
-                        &self.panel_key,
-                        group.windows[0],
-                        &self.task_view.input,
-                    )?;
-                    self.task_view
-                        .group_buttons
-                        .insert(group.key.clone(), button.clone());
-                    add(&row, OwnedWidget::new(button), false)?;
-                    self.menus.push(menu);
+            self.rebuild_task_rows(app, snapshot, &groups, &settings, horizontal)?;
+        }
+        // Layout and drag dwell still run every tick. Reapplying labels and
+        // styling to unchanged buttons needlessly invalidates the panel.
+        if rebuild || self.tasks.as_ref() != Some(snapshot) || self.task_view.metadata != *metadata
+        {
+            self.update_task_states(snapshot, &groups, metadata)?;
+        }
+        self.sync_task_overflow(&groups, &settings, horizontal, rebuild)?;
+        self.task_view.groups = groups;
+        self.task_view.horizontal = horizontal;
+        self.task_view.settings = settings;
+        self.task_view.metadata = metadata.clone();
+        self.task_view.last_bounds = geometry;
+        self.tasks = Some(snapshot.clone());
+        self.refresh_task_dwell(app, snapshot, pointer)
+    }
+
+    fn rebuild_task_rows(
+        &mut self,
+        app: &Rc<App>,
+        snapshot: &DesktopSnapshot,
+        groups: &[TaskGroup],
+        settings: &TaskSettings,
+        horizontal: bool,
+    ) -> Result<()> {
+        let icon_size = self.panel_icon_size(32);
+        self.menus.clear();
+        clear(&self.task_box)?;
+        self.task_buttons.clear();
+        self.task_view.rows.clear();
+        self.task_view.row_lengths.clear();
+        self.task_view.group_buttons.clear();
+        self.task_view.menu_items.clear();
+
+        let overflow_menu = Menu::new(&app.menus)?;
+        let overflow = MenuButton::new();
+        overflow.set_caption(OVERFLOW_CAPTION)?;
+        overflow.widget().set_name(Some("task-overflow"))?;
+        overflow
+            .widget()
+            .set_tooltip_text(Some("All tasks (Ctrl+Down)"))?;
+        overflow.set_popup(Some(&overflow_menu))?;
+        connect_task_events(
+            app,
+            &overflow.widget(),
+            &self.panel_key,
+            self.task_view.input.clone(),
+        )?;
+        add(&self.task_box, OwnedWidget::new(overflow.clone()), false)?;
+        overflow.widget().show_all()?;
+
+        for group in groups {
+            let row = WidgetBox::new(BoxOrientation::Horizontal, 0);
+            if group.windows.len() > 1 {
+                self.build_group_row(app, snapshot, group, icon_size, &row)?;
+            } else {
+                self.build_single_row(app, group, settings, icon_size, &row)?;
+            }
+            row.widget().set_size_request(
+                if horizontal {
+                    settings.button_length.min(64) as i32
                 } else {
-                    let id = group.windows[0];
-                    let button = Button::new("");
-                    button.widget().set_name(Some(&format!("task-{id}")))?;
-                    button.set_child(Some(&OwnedWidget::new(app.window_icon(group, icon_size)?)))?;
-                    button.widget().show_all()?;
-                    connect_task_target(
+                    -1
+                },
+                if horizontal {
+                    -1
+                } else {
+                    self.panel_height.max(1)
+                },
+            )?;
+            add(&self.task_box, OwnedWidget::new(row.clone()), false)?;
+            row.widget().show_all()?;
+            self.task_view.rows.push(row);
+        }
+
+        for group in groups {
+            for &id in &group.windows {
+                if let Some(task) = snapshot.tasks.iter().find(|t| t.window == id) {
+                    overflow_menu.shell().append(&task_menu_item(
                         app,
-                        &button.widget(),
                         &self.panel_key,
                         id,
-                        &self.task_view.input,
-                    )?;
-                    let weak = Rc::downgrade(app);
-                    let home = self.panel_key.clone();
-                    button.connect_clicked(move |_| {
-                        if let Some(app) = weak.upgrade() {
-                            app.report(app.perform_task_for(&home, id, TaskIntent::Primary));
-                        }
-                    })?;
-                    self.task_buttons.insert(id, button.clone());
-                    add(&row, OwnedWidget::new(button), false)?;
-                    let menu = Menu::new(&app.menus)?;
-                    for (label, action) in [
-                        ("Activate", DesktopTaskAction::Activate),
-                        ("Minimize", DesktopTaskAction::Minimize),
-                        ("Maximize / restore", DesktopTaskAction::ToggleMaximized),
-                        ("Close", DesktopTaskAction::Close),
-                    ] {
-                        let item = MenuItem::new_with_label(label)?;
-                        let weak = Rc::downgrade(app);
-                        let home = self.panel_key.clone();
-                        item.connect_activate(move |_| {
-                            if let Some(app) = weak.upgrade() {
-                                app.report(app.perform_task_for(
-                                    &home,
-                                    id,
-                                    TaskIntent::Explicit(action),
-                                ));
-                            }
-                        });
-                        menu.shell().append(&item)?;
-                    }
-                    if settings.sort == TaskSort::Manual {
-                        for (label, delta) in [("Move earlier", -1), ("Move later", 1)] {
-                            let item = MenuItem::new_with_label(label)?;
-                            let weak = Rc::downgrade(app);
-                            let home = self.panel_key.clone();
-                            let input = self.task_view.input.clone();
-                            item.connect_activate(move |_| {
-                                if let Some(app) = weak.upgrade() {
-                                    app.report(app.move_task_by(&home, &input, id, delta));
-                                }
-                            });
-                            menu.shell().append(&item)?;
-                        }
-                    }
-                    menu.widget().show_all()?;
-                    let actions = MenuButton::new();
-                    actions.set_caption("▾")?;
-                    actions
-                        .widget()
-                        .set_name(Some(&format!("task-actions-{id}")))?;
-                    actions.set_popup(Some(&menu))?;
-                    add(&row, OwnedWidget::new(actions), false)?;
-                    self.menus.push(menu);
-                }
-                let horizontal = self.layout.as_ref().is_none_or(|l| l.mode.horizontal());
-                row.widget().set_size_request(
-                    if horizontal {
-                        settings.button_length.min(64) as i32
-                    } else {
-                        -1
-                    },
-                    if horizontal {
-                        -1
-                    } else {
-                        self.panel_height.max(1)
-                    },
-                )?;
-                add(&self.task_box, OwnedWidget::new(row.clone()), false)?;
-                self.task_view.rows.push(row);
-            }
-            for group in &groups {
-                for id in &group.windows {
-                    if let Some(task) = snapshot.tasks.iter().find(|t| t.window == *id) {
-                        overflow_menu.shell().append(&task_menu_item(
-                            app,
-                            &self.panel_key,
-                            *id,
-                            &task.title,
-                            &mut self.task_view,
-                        )?)?;
-                    }
+                        &task.title,
+                        &mut self.task_view,
+                    )?)?;
                 }
             }
-            overflow_menu.widget().show_all()?;
-            overflow_menu.widget().hide()?;
-            self.menus.push(overflow_menu.clone());
-            self.task_view.overflow = Some(overflow);
-            self.task_view.overflow_menu = Some(overflow_menu);
-            let mut menus = vec![self.application_menu.clone()];
-            menus.extend(self.menus.iter().cloned());
-            menus.extend(self.applications_view.menus());
-            menus.extend(self.tray_view.menus());
-            menus.extend(app.plugin_menus.borrow().iter().cloned());
-            self.task_view.input.borrow_mut().menus = menus;
         }
+        overflow_menu.widget().show_all()?;
+        overflow_menu.widget().hide()?;
+        self.menus.push(overflow_menu.clone());
+        self.task_view.overflow = Some(overflow);
+        self.task_view.overflow_menu = Some(overflow_menu.clone());
+
+        let mut menus = vec![self.application_menu.clone()];
+        menus.extend(self.menus.iter().cloned());
+        menus.extend(self.applications_view.menus());
+        menus.extend(self.tray_view.menus());
+        menus.extend(app.plugin_menus.borrow().iter().cloned());
+        let mut input = self.task_view.input.borrow_mut();
+        input.menus = menus;
+        input.overflow_menu = Some(overflow_menu);
+        Ok(())
+    }
+
+    fn build_group_row(
+        &mut self,
+        app: &Rc<App>,
+        snapshot: &DesktopSnapshot,
+        group: &TaskGroup,
+        icon_size: u32,
+        row: &WidgetBox,
+    ) -> Result<()> {
+        let menu = Menu::new(&app.menus)?;
+        for &id in &group.windows {
+            if let Some(task) = snapshot.tasks.iter().find(|t| t.window == id) {
+                menu.shell().append(&task_menu_item(
+                    app,
+                    &self.panel_key,
+                    id,
+                    &task.title,
+                    &mut self.task_view,
+                )?)?;
+            }
+        }
+        menu.widget().show_all()?;
+        let button = MenuButton::new();
+        button
+            .widget()
+            .set_name(Some(&format!("task-group-{}", group.windows[0])))?;
+        button.set_popup(Some(&menu))?;
+        button.set_child(Some(&OwnedWidget::new(app.window_icon(group, icon_size)?)))?;
+        connect_task_target(
+            app,
+            &button.widget(),
+            &self.panel_key,
+            group.windows[0],
+            &self.task_view.input,
+        )?;
+        self.task_view
+            .group_buttons
+            .insert(group.key.clone(), button.clone());
+        add(row, OwnedWidget::new(button), false)?;
+        self.menus.push(menu);
+        Ok(())
+    }
+
+    fn build_single_row(
+        &mut self,
+        app: &Rc<App>,
+        group: &TaskGroup,
+        settings: &TaskSettings,
+        icon_size: u32,
+        row: &WidgetBox,
+    ) -> Result<()> {
+        let id = group.windows[0];
+        let button = Button::new("");
+        button.widget().set_name(Some(&format!("task-{id}")))?;
+        button.set_child(Some(&OwnedWidget::new(app.window_icon(group, icon_size)?)))?;
+        connect_task_target(
+            app,
+            &button.widget(),
+            &self.panel_key,
+            id,
+            &self.task_view.input,
+        )?;
+        let weak = Rc::downgrade(app);
+        let home = self.panel_key.clone();
+        button.connect_clicked(move |_| {
+            if let Some(app) = weak.upgrade() {
+                app.report(app.perform_task_for(&home, id, TaskIntent::Primary));
+            }
+        })?;
+        self.task_buttons.insert(id, button.clone());
+        add(row, OwnedWidget::new(button), false)?;
+
+        let menu = Menu::new(&app.menus)?;
+        for (label, action) in [
+            ("Activate", DesktopTaskAction::Activate),
+            ("Minimize", DesktopTaskAction::Minimize),
+            ("Maximize / restore", DesktopTaskAction::ToggleMaximized),
+            ("Close", DesktopTaskAction::Close),
+        ] {
+            let item = MenuItem::new_with_label(label)?;
+            let weak = Rc::downgrade(app);
+            let home = self.panel_key.clone();
+            item.connect_activate(move |_| {
+                if let Some(app) = weak.upgrade() {
+                    app.report(app.perform_task_for(&home, id, TaskIntent::Explicit(action)));
+                }
+            });
+            menu.shell().append(&item)?;
+        }
+        if settings.sort == TaskSort::Manual {
+            for (label, delta) in [("Move earlier", -1), ("Move later", 1)] {
+                let item = MenuItem::new_with_label(label)?;
+                let weak = Rc::downgrade(app);
+                let home = self.panel_key.clone();
+                let input = self.task_view.input.clone();
+                item.connect_activate(move |_| {
+                    if let Some(app) = weak.upgrade() {
+                        app.report(app.move_task_by(&home, &input, id, delta));
+                    }
+                });
+                menu.shell().append(&item)?;
+            }
+        }
+        menu.widget().show_all()?;
+        let actions = MenuButton::new();
+        actions.set_caption("▾")?;
+        actions
+            .widget()
+            .set_name(Some(&format!("task-actions-{id}")))?;
+        actions.set_popup(Some(&menu))?;
+        add(row, OwnedWidget::new(actions), false)?;
+        self.menus.push(menu);
+        Ok(())
+    }
+
+    fn update_task_states(
+        &self,
+        snapshot: &DesktopSnapshot,
+        groups: &[TaskGroup],
+        metadata: &BTreeMap<u32, TaskMetadata>,
+    ) -> Result<()> {
+        let sync_classes = |widget: &WidgetState, active: bool, urgent: bool| -> Result<()> {
+            let style = widget.get_style_context()?;
+            for (class, enabled) in [
+                ("hextk-task-active", active),
+                ("hextk-task-urgent", urgent),
+            ] {
+                if enabled {
+                    style.add_class(class)?;
+                } else {
+                    style.remove_class(class);
+                }
+            }
+            Ok(())
+        };
         for task in &snapshot.tasks {
-            let urgent = metadata.get(&task.window).is_some_and(|m| m.urgent);
             if let Some(button) = self.task_buttons.get(&task.window) {
+                let urgent = metadata.get(&task.window).is_some_and(|m| m.urgent);
                 settings_access::name(button.widget(), &task.title)?;
                 button.widget().set_tooltip_text(Some(&task.title))?;
-                let style = button.widget().get_style_context()?;
-                if task_active(task, snapshot) {
-                    style.add_class("hextk-task-active")?;
-                } else {
-                    style.remove_class("hextk-task-active");
-                }
-                if urgent {
-                    style.add_class("hextk-task-urgent")?;
-                } else {
-                    style.remove_class("hextk-task-urgent");
-                }
+                sync_classes(button.widget(), task_active(task, snapshot), urgent)?;
             }
         }
-        for group in &groups {
+        for group in groups {
             if let Some(button) = self.task_view.group_buttons.get(&group.key) {
                 let active = snapshot
                     .active
@@ -813,17 +918,7 @@ impl OutputSurfaces {
                 );
                 settings_access::name(&button.widget(), &label)?;
                 button.widget().set_tooltip_text(Some(&label))?;
-                let style = button.widget().get_style_context()?;
-                for (class, enabled) in [
-                    ("hextk-task-active", active),
-                    ("hextk-task-urgent", group.urgent),
-                ] {
-                    if enabled {
-                        style.add_class(class)?;
-                    } else {
-                        style.remove_class(class);
-                    }
-                }
+                sync_classes(&button.widget(), active, group.urgent)?;
             }
         }
         for (id, item) in &self.task_view.menu_items {
@@ -836,7 +931,16 @@ impl OutputSurfaces {
                 ))?;
             }
         }
-        let horizontal = self.layout.as_ref().is_none_or(|l| l.mode.horizontal());
+        Ok(())
+    }
+
+    fn sync_task_overflow(
+        &mut self,
+        groups: &[TaskGroup],
+        settings: &TaskSettings,
+        horizontal: bool,
+        rebuilt: bool,
+    ) -> Result<()> {
         let axis = if horizontal {
             hex_toolkit::WidgetLayoutAxis::Horizontal
         } else {
@@ -844,7 +948,7 @@ impl OutputSurfaces {
         };
         // Hidden widget measurement is zero in the SDK. Retain each row's measured extent so
         // hiding overflow cannot make it appear to fit on the next refresh.
-        let mut lengths = Vec::new();
+        let mut lengths = Vec::with_capacity(self.task_view.rows.len());
         for (index, row) in self.task_view.rows.iter().enumerate() {
             let length = if row.widget().is_visible() {
                 row.widget().preferred_axis(axis, -1)?.natural.max(1) as u32
@@ -858,6 +962,7 @@ impl OutputSurfaces {
             lengths.push(length);
         }
         self.task_view.row_lengths = lengths.clone();
+
         let allocation = self.task_viewport.widget().allocation();
         let available = if horizontal {
             allocation.width
@@ -865,15 +970,8 @@ impl OutputSurfaces {
             allocation.height
         }
         .max(1) as u32;
-        let control = self
-            .task_view
-            .overflow
-            .as_ref()
-            .unwrap()
-            .widget()
-            .preferred_axis(axis, -1)?
-            .natural
-            .max(1) as u32;
+        let overflow = self.task_view.overflow.as_ref().unwrap();
+        let control = overflow.widget().preferred_axis(axis, -1)?.natural.max(1) as u32;
         if control > 1 {
             self.task_view.control_length = control;
         }
@@ -889,6 +987,7 @@ impl OutputSurfaces {
                 .set_min_content_height(if horizontal { 1 } else { minimum })?;
             self.task_view.viewport_minimum = Some((horizontal, minimum));
         }
+
         let count = overflow_visible(
             &lengths,
             available,
@@ -901,29 +1000,22 @@ impl OutputSurfaces {
         }
         for (index, row) in self.task_view.rows.iter().enumerate() {
             if index < count {
-                row.widget().show_all()?;
-            } else {
+                if rebuilt || !row.widget().is_visible() {
+                    row.widget().show_all()?;
+                }
+            } else if row.widget().is_visible() {
                 row.widget().hide()?;
             }
         }
-        if count < groups.len() {
-            self.task_view
-                .overflow
-                .as_ref()
-                .unwrap()
-                .widget()
-                .show_all()?;
-        } else {
-            self.task_view.overflow.as_ref().unwrap().widget().hide()?;
+        let show_overflow = count < groups.len();
+        if show_overflow {
+            if rebuilt || !overflow.widget().is_visible() {
+                overflow.widget().show_all()?;
+            }
+        } else if overflow.widget().is_visible() {
+            overflow.widget().hide()?;
         }
         self.task_view.visible_count = count;
-        self.task_view.groups = groups;
-        self.task_view.horizontal = horizontal;
-        self.task_view.settings = settings;
-        self.task_view.metadata = metadata.clone();
-        self.task_view.last_bounds = geometry;
-        self.tasks = Some(snapshot.clone());
-        self.refresh_task_dwell(app, snapshot)?;
         Ok(())
     }
 }
@@ -1303,9 +1395,13 @@ impl App {
 }
 
 impl OutputSurfaces {
-    fn refresh_task_dwell(&mut self, app: &Rc<App>, snapshot: &DesktopSnapshot) -> Result<()> {
-        let observation = app.panel_observation(snapshot);
-        let Some((px, py, mask)) = observation.pointer else {
+    fn refresh_task_dwell(
+        &mut self,
+        app: &Rc<App>,
+        snapshot: &DesktopSnapshot,
+        pointer: Option<(i64, i64, u16)>,
+    ) -> Result<()> {
+        let Some((px, py, mask)) = pointer else {
             self.task_view.dwell.observe(
                 self.task_view.started.elapsed(),
                 None,

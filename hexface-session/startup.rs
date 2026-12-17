@@ -1347,6 +1347,15 @@ impl StartupExecutor {
         Ok(())
     }
 
+    pub(super) fn applications_alive(&self) -> bool {
+        let host = std::env::current_exe().ok();
+        self.children.iter().zip(&self.scheduler.plan.clients).any(|(child, client)| {
+            child.as_ref().is_some_and(|c| !c.reaped)
+                && !(client.command.get(1).is_some_and(|role| native_roles().contains(&role.as_str()))
+                    && host.as_ref().is_some_and(|exe| same_program(Path::new(&client.command[0]), exe)))
+        })
+    }
+
     pub fn owned_alive(&self) -> bool {
         self.children.iter().flatten().any(|child| !child.reaped)
     }

@@ -317,7 +317,7 @@ fn spawn_feedback_and_completion() -> io::Result<()> {
         cmd.env_clear()
             .env("OUTPUT", &output)
             .env("MARK", "direct")
-            .env("DISPLAY", ":stale")
+            .env("DISPLAY", ":7")
             .env("XDG_ACTIVATION_TOKEN", "stale")
             .env("DESKTOP_STARTUP_ID", "stale");
         let (send, recv) = mpsc::channel();
@@ -330,7 +330,7 @@ fn spawn_feedback_and_completion() -> io::Result<()> {
                     token: Some("seat-token".into()),
                 },
                 feedback.with_timeout(Duration::from_millis(5)),
-                ["terminal", "", "", "seat-token"],
+                ["terminal", ":7", "", "seat-token"],
             )
         } else {
             (

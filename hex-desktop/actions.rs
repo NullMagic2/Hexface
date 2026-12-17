@@ -23,7 +23,7 @@ const TRANSFER_HISTORY_LIMIT: usize = 32;
 const CUT_OPACITY: f64 = 0.5;
 const MENU_ICON_EDGE: u32 = 16;
 const OPACITY_QUANTUM: f64 = 1.0 / 255.0;
-pub(super) const STYLE: &str = "#hex-desktop-surface box, #hex-desktop-surface flowbox, #hex-desktop-surface flowboxchild, #hex-desktop-surface fixed, #hex-desktop-surface image, #hex-desktop-surface label { background-color: transparent; } #hex-desktop-surface label { color: white; font-size: 14px; } #hex-desktop-surface .desktop-selected { background-color: rgba(55,123,220,0.45); } #hex-desktop-surface .desktop-cursor {border-color:#9cc9ff;} menu, tooltip { background-color: #f9fafb; color: #17202e; font-size: 14px; border: 1px solid #c9d1dc; padding: 4px; } menuitem { color: #17202e; min-height: 24px; padding: 6px 10px; } menuitem:hover { background-color: #dce8f7; } menuitem.desktop-active label {font-weight:bold;font-style:italic;} menuitem.desktop-urgent label {font-weight:bold;}";
+pub(super) const STYLE: &str = "#hex-desktop-surface box, #hex-desktop-surface flowbox, #hex-desktop-surface flowboxchild, #hex-desktop-surface fixed, #hex-desktop-surface image, #hex-desktop-surface label { background-color: transparent; } #hex-desktop-surface label { color: white; font-size: 14px; } #hex-desktop-surface .desktop-selected { background-color: rgba(55,123,220,0.45); } #hex-desktop-surface .desktop-cursor {border-color:#9cc9ff;} menu, tooltip { background-color: #f9fafb; color: #17202e; font-size: 14px; border: 1px solid #c9d1dc; padding: 4px; } menuitem { color: #17202e; min-height: 24px; padding: 6px 10px; } menuitem:hover { background-color: #dce8f7; } #hex-desktop-surface menu label, #hex-desktop-surface tooltip label, menu label, tooltip label { color: #17202e; } menuitem.desktop-active label {font-weight:bold;font-style:italic;} menuitem.desktop-urgent label {font-weight:bold;}";
 struct IconCell {
     item: super::icon_metadata::Item,
     cell: crate::widget_box::WidgetBox,
@@ -100,6 +100,7 @@ enum Request {
     Create(u64, String, super::creation::Kind, Option<[f64; 2]>),
     Rename(u64, String, Vec<u64>, u32),
     Command(u64, Action),
+    ManualPositions(u64, bool),
     Launcher(u64, String, super::launcher::Operation, Option<[f64; 2]>),
     Application(u64, u64, ApplicationEntry, u32),
     Preferences(u64),
@@ -131,6 +132,7 @@ impl Request {
             | Self::FileOperation(g, _, _, _, _)
             | Self::Launcher(g, _, _, _)
             | Self::Command(g, _)
+            | Self::ManualPositions(g, _)
             | Self::Shortcut(g, _)
             | Self::Preferences(g)
             | Self::Application(g, _, _, _)
@@ -235,6 +237,7 @@ pub(super) struct Actions {
     icon_theme_revision: u64,
     icon_preference: Option<crate::xfconf::Binding<String>>,
     icon_theme_poll: Instant,
+    icon_theme_watch: Option<crate::file_watch::FileWatch>,
     policy: Policy,
     views: Vec<View>,
     menus: Vec<Menu>,
@@ -366,6 +369,7 @@ impl Actions {
             )
             .ok(),
             icon_theme_poll: Instant::now(),
+            icon_theme_watch: None,
             policy: Policy::default(),
             views: vec![],
             menus: vec![],
@@ -677,8 +681,10 @@ impl Actions {
         let mut changed = false;
         let caps = self.file_actions.status();
         if caps.revision != self.file_caps.revision {
+            // A capability poll completes twice a second. Only shortcut
+            // changes require rebinding the icon views.
+            changed |= self.file_caps.accels != caps.accels;
             self.file_caps = caps;
-            changed = true;
         }
         for outcome in self.file_actions.poll() {
             if let Some(error) = &outcome.error {
@@ -778,7 +784,26 @@ impl Actions {
             changed = true;
         }
         if let Some(snapshot) = self.file_worker.poll() {
-            self.directory = snapshot.directory.unwrap_or_default();
+            // Keep diagnostics and service state current without redrawing
+            // every icon when only a thumbnailer warning has changed.
+            let directory = snapshot.directory.unwrap_or_default();
+            changed |= self.directory != directory
+                || self.file_observed_generation != snapshot.generation
+                || self.file_items.len() != snapshot.items.len()
+                || self.file_items.iter().zip(&snapshot.items)
+                    .any(|(a, b)| a.id != b.id || !a.same_icon(b));
+            if !changed {
+                for item in snapshot.items.iter().filter(|i| matches!(i.kind,
+                    super::icon_policy::Kind::Home | super::icon_policy::Kind::Filesystem)) {
+                    for cell in self.views.iter_mut().flat_map(|v| &mut v.icons) {
+                        if cell.item.id == item.id {
+                            cell.item.stamp = item.stamp.clone();
+                            cell.item.target_stamp = item.target_stamp.clone();
+                        }
+                    }
+                }
+            }
+            self.directory = directory;
             if let Some(mut candidate) = self.positions.clone() {
                 match super::rename::carry_positions(
                     &mut candidate,
@@ -812,16 +837,40 @@ impl Actions {
             self.file_diagnostics = snapshot.diagnostics;
             self.thumbnail_observation = snapshot.thumbnail;
             self.file_events = snapshot.events;
-            changed = true;
         }
         if let Some(binding) = &self.icon_preference {
             binding.sync();
         }
         let theme = self.runtime.window_environment().icon_theme();
-        if self.icon_theme_poll.elapsed() >= Duration::from_secs(1) {
+        let interval = if self.icon_theme_watch.is_some() {
+            60
+        } else {
+            1
+        };
+        if self.icon_theme_poll.elapsed() >= Duration::from_secs(interval)
+            || self
+                .icon_theme_watch
+                .as_ref()
+                .is_some_and(|watch| watch.changed())
+            || self.icon_theme_revision != theme.revision()
+        {
+            self.icon_theme_watch = crate::file_watch::FileWatch::new().and_then(|mut watch| {
+                for path in theme.get_search_path() {
+                    watch.add(&path, true)?;
+                    // Theme installers replace index.theme and icon-theme.cache.
+                    if let Ok(entries) = std::fs::read_dir(path) {
+                        for entry in entries.take(256).flatten() {
+                            let child = entry.path();
+                            if child.is_dir() {
+                                watch.add(&child, true)?;
+                            }
+                        }
+                    }
+                }
+                Some(watch)
+            });
             theme.rescan_if_needed()?;
             self.icon_theme_poll = Instant::now();
-            changed = true;
         }
         if theme.revision() != self.icon_theme_revision {
             self.icon_theme_revision = theme.revision();
@@ -841,12 +890,13 @@ impl Actions {
             enabled: self.icons_enabled(),
             primary_only: self.flag("/desktop-icons/primary", false),
             hidden: self.flag("/desktop-icons/show-hidden-files", false),
-            home: self.flag(&format!("{file}show-home"), true),
+            // A clean desktop by default: Computer, Documents, Trash and Settings.
+            home: self.flag(&format!("{file}show-home"), false),
             documents: self.flag(&format!("{file}show-documents"), true),
             settings: self.flag(&format!("{file}show-settings"), true),
             filesystem: self.flag(&format!("{file}show-filesystem"), true),
             trash: self.flag(&format!("{file}show-trash"), true),
-            removable: self.flag(&format!("{file}show-removable"), true),
+            removable: self.flag(&format!("{file}show-removable"), false),
             network: self.flag(&format!("{file}show-network-removable"), true),
             device: self.flag(&format!("{file}show-device-removable"), true),
             fixed: self.flag(&format!("{file}show-device-fixed"), true),
@@ -894,9 +944,22 @@ impl Actions {
                 }
             }
         }
+        // System icons lead the grid: Computer, Home, Documents, Trash, Settings.
+        let place = |kind: &super::icon_policy::Kind| {
+            use super::{icon_policy::Kind, shortcuts::Shortcut};
+            match kind {
+                Kind::Filesystem => 0,
+                Kind::Home => 1,
+                Kind::Shortcut(Shortcut::Documents) => 2,
+                Kind::Trash | Kind::Shortcut(Shortcut::Trash) => 3,
+                Kind::Shortcut(Shortcut::Settings) => 4,
+                _ => 5,
+            }
+        };
         items.sort_by_key(|f| {
             (
                 if sorted { 0 } else { rank(&f.order_key()) },
+                place(&f.kind),
                 !f.directory,
                 locale_order.get(&f.name).copied().unwrap_or(usize::MAX),
             )
@@ -1406,7 +1469,9 @@ impl Actions {
             } else {
                 None
             };
-            let mut saved = config
+            let manual = self.policy.manual_positions;
+            let mut saved: std::collections::BTreeMap<String, super::icon_grid::Cell> = config
+                .filter(|_| manual)
                 .and_then(|index| {
                     positions.as_ref().map(|doc| {
                         desired
@@ -1428,6 +1493,23 @@ impl Actions {
                     })
                 })
                 .unwrap_or_default();
+            // Ubuntu Desktop and Hexface share file positions (GVfs metadata);
+            // Hexface writes them back on every move.
+            if let (Some(grid), Some(_), true) = (grid.as_ref(), config, manual) {
+                let paths: Vec<_> = desired.iter().filter_map(|i| i.path.as_deref()).collect();
+                let shared = super::shared_positions::read(&paths);
+                let g = &view.geometry;
+                for item in &desired {
+                    if let Some([x, y]) = item.path.as_ref().and_then(|p| shared.get(p)) {
+                        let point = [x - g.x as i32, y - g.y as i32];
+                        if (0..g.width as i32).contains(&point[0])
+                            && (0..g.height as i32).contains(&point[1])
+                        {
+                            saved.insert(item.identity_key().to_owned(), grid.cell_at(point));
+                        }
+                    }
+                }
+            }
             if mode == 1 {
                 saved = self
                     .window_positions
@@ -1459,7 +1541,16 @@ impl Actions {
                         .find(|item| item.identity_key() == id)
                         .map(|i| i.position_key())
                         .unwrap_or(id);
-                    if p.page == 0
+                    if p.page == 0 && !manual {
+                        // The arranged grid becomes the layout manual placement starts from.
+                        doc.configs[index].icons.insert(
+                            key.to_string(),
+                            super::icon_positions::Position {
+                                cell: p.cell,
+                                last_seen: 0,
+                            },
+                        );
+                    } else if p.page == 0
                         && !doc.configs[index].icons.contains_key(key)
                         && !doc.configs[index].icons.contains_key(id)
                     {
@@ -1582,6 +1673,11 @@ impl Actions {
                     };
                     let art = crate::fixed::Fixed::new();
                     art.widget().set_size_request(icon_size, icon_size)?;
+                    // Center the image over its label.
+                    art.widget().set_alignment(
+                        crate::WidgetLayoutAxis::Horizontal,
+                        crate::WidgetAlignment::Center,
+                    )?;
                     art.put(&OwnedWidget::new(image), 0, 0)?;
                     for (index, emblem) in item.emblems.iter().take(4).enumerate() {
                         let size = (icon_size / 2).clamp(12, 32);
@@ -2650,9 +2746,27 @@ impl Actions {
                     .insert(i.item.uri.clone(), m.cells[&i.item.id]);
             }
         } else {
+            if !self.policy.manual_positions {
+                return Err("Icons are arranged on the grid. Choose “Allow manual icon placement” from the desktop menu to move them freely".into());
+            }
             if self.position_read_only {
                 return Err("Desktop positions are read-only".into());
             }
+            // Ubuntu Desktop keeps file positions in global logical pixels.
+            let shared: Vec<_> = target
+                .grid
+                .as_ref()
+                .map(|grid| {
+                    m.icons
+                        .iter()
+                        .filter_map(|i| {
+                            let [x, y] = grid.origin(*m.cells.get(&i.item.id)?);
+                            let g = &target.geometry;
+                            Some((i.item.path.clone()?, [x + g.x as i32, y + g.y as i32]))
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
             let index = *self
                 .assignments
                 .live
@@ -2689,8 +2803,18 @@ impl Actions {
             self.position_worker.submit(doc.clone())?;
             self.pending_drag = Some((m.ticket, before, doc.clone()));
             self.positions = Some(doc);
+            for (path, point) in shared {
+                super::shared_positions::write(&path, point);
+            }
         }
         Ok(m.mode == 2)
+    }
+    fn set_manual_positions(&mut self, enabled: bool) -> Result<()> {
+        let mut next = Policy::load(&self.path)?;
+        next.manual_positions = enabled;
+        next.save(&self.path)?;
+        self.policy = next;
+        self.refresh_icons(true)
     }
     pub(super) fn arrange(&mut self) -> Result<()> {
         self.pending_drag = None;
@@ -3911,6 +4035,21 @@ impl Actions {
                         }
                     } else {
                         self.command_item(&menu, "Arrange desktop icons", Action::Arrange)?;
+                        if self.icon_mode() == 2 {
+                            let manual = self.policy.manual_positions;
+                            let check = crate::menu::CheckMenuItem::new_with_label(
+                                "Allow manual icon placement",
+                            )?;
+                            check.set_active(manual)?;
+                            let item = check.item().clone();
+                            let q = self.pending.clone();
+                            let g = self.generation;
+                            item.connect_activate(move |_| {
+                                Self::queue(&q, Request::ManualPositions(g, !manual))
+                            });
+                            menu.shell().append(&item)?;
+                            self.items.push(json!({"caption":"Allow manual icon placement","action":"manual-positions","active":manual}));
+                        }
                         self.command_item(&menu, "Next background", Action::Next)?;
                         self.command_item(&menu, "Reload desktop", Action::Reload)?;
                         if self.icon_mode() == 2 {
@@ -4573,6 +4712,7 @@ impl Actions {
                         commands.push(action);
                         Ok(())
                     }
+                    Request::ManualPositions(_, enabled) => self.set_manual_positions(enabled),
                     Request::Shortcut(_, shortcut) => Ok(shortcut.open()?),
                     Request::Preferences(_) => {
                         let binary = std::env::current_exe()?

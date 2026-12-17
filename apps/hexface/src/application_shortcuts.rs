@@ -247,11 +247,21 @@ impl ApplicationShortcuts {
     pub fn poll(&mut self, timeout: Duration) -> io::Result<bool> {
         self.children
             .retain_mut(|child| matches!(child.try_wait(), Ok(None)));
-        let event = self.grabs.poll_for_event().map_err(io::Error::other)?;
+        let mut event = self.grabs.poll_for_event().map_err(io::Error::other)?;
         if event.is_none() {
+            // The passive grabs arrive on the x11rb connection. Sleep on
+            // that socket instead of waking every 15 ms on the mapping wire.
+            use rustix::event::{PollFd, PollFlags, Timespec, poll};
+            let wait = Timespec::try_from(timeout).map_err(io::Error::other)?;
+            let mut descriptors = [PollFd::new(self.grabs.stream(), PollFlags::IN)];
+            match poll(&mut descriptors, Some(&wait)) {
+                Ok(0) | Err(rustix::io::Errno::INTR) => (),
+                Ok(_) => event = self.grabs.poll_for_event().map_err(io::Error::other)?,
+                Err(error) => return Err(error.into()),
+            }
             if let Some(X11ServerMessage::Event(event)) = self
                 .connection
-                .poll_message(timeout.min(Duration::from_millis(15)))
+                .poll_message(Duration::ZERO)
                 .map_err(io::Error::other)?
             {
                 if matches!(
@@ -261,7 +271,6 @@ impl ApplicationShortcuts {
                     self.configure(&self.configured.clone())?;
                 }
             }
-            return Ok(false);
         }
         match event {
             Some(Event::MappingNotify(_)) => self.configure(&self.configured.clone())?,
@@ -465,7 +474,7 @@ impl ShortcutWorker {
                         let mut refreshed = Instant::now() - REFRESH;
                         while !stopped.load(Ordering::Relaxed) {
                             if refreshed.elapsed() >= REFRESH {
-                                channel.refresh().map_err(io::Error::other)?;
+                                channel.update().map_err(io::Error::other)?;
                                 let next = match commands(channel.cached_properties()) {
                                     Ok(next) => next,
                                     Err(error) => {
@@ -485,7 +494,7 @@ impl ShortcutWorker {
                                 };
                                 refreshed = Instant::now();
                             }
-                            service.poll(TICK)?;
+                            service.poll(Duration::from_millis(250))?;
                             if let Some(error) = &service.last_error {
                                 *diagnostic.lock().unwrap() = format!("Shortcut launch: {error}");
                             }

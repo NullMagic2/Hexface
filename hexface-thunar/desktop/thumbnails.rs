@@ -35,7 +35,8 @@ fn strings(value: &B) -> io::Result<Vec<String>> {
         B::Array {
             element_signature,
             values,
-        } if element_signature == "s" && values.len() <= 4096 => values
+        // Tumbler lists one (scheme, MIME type) pair per entry: 5184 on Ubuntu 26.04.
+        } if element_signature == "s" && values.len() <= 65536 => values
             .iter()
             .map(|v| match v {
                 B::String(s) if s.len() <= 16384 && !s.contains('\0') => Ok(s.clone()),
@@ -138,6 +139,12 @@ pub struct Client {
     pub deletions: u64,
 }
 impl Client {
+    pub(super) fn busy(&self) -> bool {
+        !self.jobs.is_empty()
+            || (!self.desired.is_empty()
+                && self.due.is_some_and(|time| Instant::now() >= time.max(self.retry)))
+    }
+
     pub fn new(home: PathBuf, cache: PathBuf) -> Self {
         Self {
             address: None,
@@ -337,6 +344,10 @@ impl Client {
         }
         if !check() {
             self.dequeue();
+            return Ok(());
+        }
+        if self.desired.is_empty() && self.jobs.is_empty() {
+            self.due = None;
             return Ok(());
         }
         if self.bus.is_none() {

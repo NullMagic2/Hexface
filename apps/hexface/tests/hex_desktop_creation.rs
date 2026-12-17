@@ -72,7 +72,6 @@ fn xdg_template_resolution_is_literal_home_disables_and_missing_catalog_is_empty
     for text in [
         "XDG_TEMPLATES_DIR=\"$(touch /tmp/never)\"\n",
         "XDG_TEMPLATES_DIR=\"$HOME/../escape\"\n",
-        "XDG_TEMPLATES_DIR=\"$HOME/Templates\"\nXDG_TEMPLATES_DIR=\"$HOME/Other\"\n",
     ] {
         fs::write(&p, text).unwrap();
         assert!(f.source.resolve().is_err(), "{text}");

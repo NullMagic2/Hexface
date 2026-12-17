@@ -8,6 +8,7 @@ pub mod rc;
 pub mod resources;
 pub mod text;
 pub mod trust;
+pub mod user_dirs;
 use std::{env, process::ExitCode};
 
 pub fn command(

@@ -363,33 +363,10 @@ fn user_dirs(home: &Path, text: &str) -> Vec<(&'static str, PathBuf)> {
         ("VIDEOS", "Videos"),
         ("DOWNLOAD", "Downloads"),
     ] {
-        let prefix = format!("XDG_{key}_DIR=");
-        let declared = text
-            .lines()
-            .rev()
-            .find_map(|l| l.trim().strip_prefix(&prefix));
-        let path = match declared {
-            None => home.join(default),
-            Some(raw) => {
-                let Some(value) = raw
-                    .trim()
-                    .strip_prefix('"')
-                    .and_then(|v| v.strip_suffix('"'))
-                else {
-                    continue;
-                };
-                let value = value.replace("\\\\", "\\").replace("\\\"", "\"");
-                if let Some(rest) = value
-                    .strip_prefix("$HOME/")
-                    .or_else(|| value.strip_prefix("${HOME}/"))
-                {
-                    home.join(rest.trim_start_matches('/'))
-                } else if Path::new(&value).is_absolute() {
-                    PathBuf::from(value)
-                } else {
-                    continue;
-                }
-            }
+        let path = match hexface_core::utils::user_dirs::lookup(home, text, key) {
+            Ok(Some(path)) => path,
+            Ok(None) => home.join(default),
+            Err(_) => continue,
         };
         if path != home
             && path != Path::new("/")

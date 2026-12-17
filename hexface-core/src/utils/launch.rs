@@ -33,8 +33,8 @@ impl Startup {
                     cmd.env("DESKTOP_STARTUP_ID", id);
                 }
             }
+            // DISPLAY, when set, is the session's own Xwayland for X11-only apps.
             Self::Wayland { token } => {
-                cmd.env_remove("DISPLAY").env_remove("XAUTHORITY");
                 if let Some(token) = token.filter(|s| !s.is_empty()) {
                     cmd.env("XDG_ACTIVATION_TOKEN", token);
                 }

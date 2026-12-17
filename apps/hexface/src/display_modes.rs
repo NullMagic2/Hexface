@@ -4,7 +4,9 @@
 //! Architecture: Immutable capabilities feed a pure CRTC allocator. The wire adapter uses
 //! installed SDK authentication/setup before exclusively owning its extension connection.
 
+mod watch;
 mod wire;
+pub(crate) use watch::OutputWatch;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::hash::{Hash, Hasher};

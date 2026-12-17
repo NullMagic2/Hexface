@@ -256,7 +256,22 @@ impl Item {
             .and_then(|p| p.to_str())
             .unwrap_or(&self.uri)
     }
+    // Creating a file inside Home changes the directory timestamps, but
+    // neither the special icon nor its tooltip. Keep full stamps for actions.
+    pub fn same_icon(&self, b: &Self) -> bool {
+        if matches!(self.kind, Kind::Home | Kind::Filesystem) {
+            let identity = |s: &Option<Stamp>| s.as_ref().map(|v| (v.0, v.1, v.3));
+            self.same_metadata(b)
+                && identity(&self.stamp) == identity(&b.stamp)
+                && identity(&self.target_stamp) == identity(&b.target_stamp)
+        } else {
+            self.same(b)
+        }
+    }
     pub fn same(&self, b: &Self) -> bool {
+        self.stamp == b.stamp && self.target_stamp == b.target_stamp && self.same_metadata(b)
+    }
+    fn same_metadata(&self, b: &Self) -> bool {
         self.identity == b.identity
             && self.device == b.device
             && self.trash == b.trash
@@ -276,8 +291,6 @@ impl Item {
             && self.emblems == b.emblems
             && self.tooltip == b.tooltip
             && self.assigned == b.assigned
-            && self.stamp == b.stamp
-            && self.target_stamp == b.target_stamp
             && self.link == b.link
             && self.dependencies == b.dependencies
             && self.error == b.error

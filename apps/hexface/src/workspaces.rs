@@ -46,7 +46,8 @@ const MAX_CONFIG_EVENTS_PER_PASS: usize = 16;
 const ALL_WORKSPACES: u32 = u32::MAX;
 const SOURCE_PAGER: u32 = 2;
 const POLL_STEP: Duration = Duration::from_millis(25);
-const RECONCILE_STEP: Duration = Duration::from_millis(100);
+// Direct workspace requests reconcile immediately before dispatch.
+const RECONCILE_STEP: Duration = Duration::from_millis(500);
 const RETRY_STEP: Duration = Duration::from_secs(1);
 const IO_TIMEOUT: Duration = Duration::from_secs(2);
 const ACK_TIMEOUT: Duration = Duration::from_secs(2);
@@ -1309,13 +1310,25 @@ fn serve(
     mut seed: Option<WorkspaceSeed>,
     stop: Arc<AtomicBool>,
 ) {
-    let mut policy = None;
+    let mut policy: Option<WorkspacePolicy> = None;
+    let mut root = crate::shell_watch::ShellWatch::new(display, false);
     let mut next = Instant::now();
     let mut previous_error = String::new();
     while !stop.load(Ordering::Acquire) {
         if Instant::now() >= next {
             let result = match policy.as_mut() {
-                Some(policy) => WorkspacePolicy::reconcile(policy),
+                Some(policy) => {
+                    if !policy.pending
+                        && previous_error.is_empty()
+                        && root.as_mut().is_some_and(|watch| !watch.changed())
+                        && matches!(policy.store.poll(Duration::ZERO), Ok(None))
+                        && matches!(policy.legacy.poll(Duration::ZERO), Ok(None))
+                    {
+                        Ok(())
+                    } else {
+                        policy.reconcile()
+                    }
+                }
                 None => WorkspacePolicy::connect(address, display, wm_window, seed.as_ref()).map(
                     |value| {
                         policy = Some(value);
@@ -1347,7 +1360,7 @@ fn serve(
                 }
             }
         }
-        let message = match bus.receive(POLL_STEP) {
+        let message = match bus.receive(Duration::from_millis(200)) {
             Ok(Some(message)) => message,
             Ok(None) => continue,
             Err(_) => break,

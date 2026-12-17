@@ -2,13 +2,39 @@
 
 ## Ubuntu 26.04 amd64
 
-Install the single desktop package with `sudo apt install ./hexface_0.5.0-4.ubuntu26.04_amd64.deb`.
+Install the single desktop package with `sudo apt install ./hexface_0.5.0-11.ubuntu26.04_amd64.deb`.
 It includes Thunar. Sign out, select your user, open the session menu on the
 login screen and choose **Hexface (Wayland)** or **Hexface (X11)**.
 The package installs distinct session entries for GDM, SDDM and LightDM in
 the standard system directories. Choices depend on the backends enabled by
 the login manager. Wayland uses the system Sway package, recommended by APT.
 The package leaves the default session and display manager unchanged.
+
+Preview 11 shows only Computer, Documents, Trash and Settings on a new desktop,
+keeps icons on a grid with an "Allow manual icon placement" menu option, and
+shares the desktop folders and icon positions with Ubuntu's desktop. New windows
+open centered. The desktop no longer redraws the whole screen when the pointer
+moves, selected icons are highlighted, and desktop thumbnails work on Ubuntu 26.04.
+
+Preview 10 updates taskbar button sizing, overflow and display scaling.
+The X11 window manager now raises the panel when an application takes focus.
+
+Preview 9 tracks X11 windows even while their taskbar buttons are hidden.
+The panel updates when a window becomes eligible or the taskbar changes size.
+Applications without a legacy restart command no longer block logout or shutdown.
+
+Preview 8 watches X11 windows, device changes, settings and directories so
+idle components can skip repeated queries and file scans.
+
+Preview 7 links the updated HexTk SDK. On Linux, idle X11 workers now sleep
+until the display or a queued request needs attention.
+
+Preview 6 reduces idle CPU use by checking for settings and menu changes
+before reloading them. Files created inside Home no longer force the
+desktop to redraw an unchanged Home icon.
+
+Preview 5 reduces monitor polling and wallpaper rendering work in X11.
+The packaged X11 session also restarts failed desktop components independently.
 
 Preview 4 fixes the return to the greeter on accounts with existing Xfce
 settings. Upgrade directly from preview 3. Keep your Xfce files in place.

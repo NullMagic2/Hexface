@@ -458,7 +458,15 @@ impl PointerService {
     }
 
     pub fn refresh(&mut self) -> io::Result<()> {
-        if self.channel.refresh().is_err() {
+        self.update(true)
+    }
+
+    pub(crate) fn update(&mut self, force: bool) -> io::Result<()> {
+        let changed = self.channel.update();
+        if matches!(changed, Ok(false)) && !force {
+            return Ok(());
+        }
+        if changed.is_err() {
             self.channel = XfconfChannel::connect_session("pointers").map_err(io::Error::other)?;
             self.channel.refresh().map_err(io::Error::other)?;
         }

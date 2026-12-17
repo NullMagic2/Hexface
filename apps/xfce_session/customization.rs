@@ -126,7 +126,8 @@ pub(super) struct ItembarView {
 
 impl ItembarView {
     // Only balance standard horizontal bars where the task viewport takes
-    // the spare space. Honor user-defined expansion and item ordering.
+    // the spare space. Honor user-defined expansion and item ordering, and
+    // never shrink the task viewport below the requested task width.
     pub(super) fn centered_inset(&self, width: i32, tasks: i32) -> Result<Option<i16>> {
         let mut group = 0;
         let mut tail = 0;
@@ -136,7 +137,7 @@ impl ItembarView {
                 if !item.packing.expand {
                     return Ok(None);
                 }
-                group += tasks;
+                group += tasks + i32::from(SPACING);
                 after = true;
             } else if item.packing.expand {
                 return Ok(None);
@@ -157,7 +158,7 @@ impl ItembarView {
             return Ok(None);
         }
         if let Some(grip) = &self.grip {
-            tail += grip.widget_state().get_preferred_width()?.natural + i32::from(SPACING);
+            tail += grip.widget_state().get_preferred_width()?.natural;
         }
         Ok(Some(
             ((width - group) / 2)

@@ -72,7 +72,7 @@ pub(super) struct Prepared {
     pub diagnostics: Vec<serde_json::Value>,
     pub publication: Option<super::publication::Frame>,
     resources: Resources,
-    layers: Vec<(String, [i32; 2], Vec<crate::drawing_area::DrawingArea>)>,
+    layers: Vec<(String, [i32; 2], Vec<crate::OwnedWidget>)>,
 }
 pub(super) struct Renderer {
     provider: Rc<Provider>,
@@ -149,7 +149,7 @@ impl Renderer {
         &self,
         input: &Input,
         pixels: &Arc<crate::image::ImagePixels>,
-    ) -> Result<Vec<crate::drawing_area::DrawingArea>> {
+    ) -> Result<Vec<crate::OwnedWidget>> {
         use crate::drawing_area::{DrawingArea, DrawingAreaDrawControl, DrawingAreaWindowPolicy};
         use crate::geometry::PixelRect;
         use crate::vector_path::{
@@ -265,7 +265,7 @@ impl Renderer {
                             canvas.append_paints(vec![fill.clone()])?;
                             Ok(DrawingAreaDrawControl::Handled)
                         });
-                        layers.push(area);
+                        layers.push(crate::OwnedWidget::new(area));
                     }
                 }
                 if !place.tiled || repeat {
@@ -428,6 +428,20 @@ impl Renderer {
                             }
                         }
                     }
+                    // Match the standalone shell. Each vector patch used to cover
+                    // the entire monitor, even when only an icon needed repainting.
+                    None if input.verano && u64::from(input.size[0]) * u64::from(input.size[1]) <= 16_777_216
+                        && active_bytes.get() + input.size[0] as usize * input.size[1] as usize * 4 <= MAX_ACTIVE => {
+                        let size = backdrop::dimensions(input.size[0], input.size[1])?;
+                        let logical = input.size.map(|n| backdrop::logical(n as f64, input.scale).ceil() as u32);
+                        let pixels = crate::panel_navigation::artwork::landscape(size, false)?;
+                        active_bytes.set(active_bytes.get() + pixels.pixels().len() * 4);
+                        let image = crate::image::Image::new_from_scaled_pixels(
+                            Arc::new(crate::image::ImagePixels::new(pixels, crate::color::RgbProfile::Srgb)),
+                            crate::geometry::PixelDimensions::new(logical[0], logical[1])?,
+                        )?;
+                        vec![crate::OwnedWidget::new(image)]
+                    }
                     None if input.verano => match crate::panel_navigation::verano::image() {
                         Some(pixels) => self.image_layers(input, pixels)?,
                         None => vec![],
@@ -570,9 +584,9 @@ impl Renderer {
                 }
                 layer.widget().set_size_request(size[0], size[1])?;
                 for area in areas {
-                    area.widget().set_size_request(size[0], size[1])?;
-                    layer.put(&crate::widget_object::OwnedWidget::new(area.clone()), 0, 0)?;
-                    area.widget().show_all()?;
+                    area.widget_state().set_size_request(size[0], size[1])?;
+                    layer.put(&area, 0, 0)?;
+                    area.widget_state().show_all()?;
                 }
                 layer.widget().queue_draw()?;
             }

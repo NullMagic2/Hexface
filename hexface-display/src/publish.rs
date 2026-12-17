@@ -65,6 +65,9 @@ impl Publisher {
                 changed,
             });
         }
+        if changes.is_empty() {
+            return Ok(report);
+        }
         let mut attempted = 0;
         let result = (|| -> Result<()> {
             for &(o, v) in &changes {

@@ -49,6 +49,35 @@ fn groups() -> Result<(Vec<String>, usize)> {
     }
     Ok((names, active))
 }
+/// Open windows (Wayland and Xwayland) in creation order: id, title, focused.
+fn windows() -> Result<Vec<(u64, String, bool)>> {
+    fn walk(node: &Value, out: &mut Vec<(u64, String, bool)>) {
+        if node["pid"].is_u64()
+            && node["app_id"] != "org.hexface.Keyway"
+            && let Some(id) = node["id"].as_u64()
+        {
+            let title = [&node["name"], &node["app_id"], &node["window_properties"]["class"]]
+                .into_iter()
+                .filter_map(Value::as_str)
+                .find(|s| !s.trim().is_empty())
+                .unwrap_or("Window");
+            let mut title: String = title.chars().filter(|c| !c.is_control()).take(32).collect();
+            if title.chars().count() == 32 {
+                title.push('…');
+            }
+            out.push((id, title, node["focused"] == true));
+        }
+        for key in ["nodes", "floating_nodes"] {
+            for child in node[key].as_array().into_iter().flatten() {
+                walk(child, out);
+            }
+        }
+    }
+    let mut out = Vec::new();
+    walk(&ipc(4, "")?, &mut out);
+    out.sort_by_key(|w| w.0);
+    Ok(out)
+}
 fn select(index: usize, expected: &str) -> Result<()> {
     if groups()?.0.get(index).map(String::as_str) != Some(expected) {
         return Err("Keyboard layouts changed".into());
@@ -61,16 +90,15 @@ fn select(index: usize, expected: &str) -> Result<()> {
 }
 
 fn bar() -> Result<()> {
-    // The i3bar protocol is a stream of JSON arrays. An empty array reserves
-    // no space when there is a single layout or no keyboard attached.
+    // The i3bar protocol is a stream of JSON arrays: one block per open window,
+    // like the X11 taskbar, then the keyboard layout when there is a choice.
     let (send, recv) = std::sync::mpsc::sync_channel(1);
     std::thread::spawn(move || {
         for line in io::stdin().lock().lines().map_while(io::Result::ok) {
             if let Ok(value) = serde_json::from_str::<Value>(line.trim_start_matches(','))
-                && value["name"] == "keyway"
                 && value["button"] == 1
             {
-                let _ = send.try_send(());
+                let _ = send.try_send(value["instance"].as_str().and_then(|id| id.parse::<u64>().ok()));
             }
         }
     });
@@ -79,11 +107,21 @@ fn bar() -> Result<()> {
     let mut picker: Option<std::process::Child> = None;
     loop {
         let (names, index) = groups()?;
-        let blocks = if let Some(name) = names.get(index).filter(|_| names.len() > 1) {
-            json!([{"name":"keyway","full_text":format!("  {name}  ▾  ")}])
-        } else {
-            json!([])
-        };
+        let mut blocks: Vec<Value> = windows()?
+            .into_iter()
+            .map(|(id, title, focused)| {
+                let mut block = json!({"name":"task","instance":id.to_string(),
+                    "full_text":format!("  {title}  "),"separator":false,"separator_block_width":4});
+                if focused {
+                    block["background"] = json!("#ffffff40");
+                }
+                block
+            })
+            .collect();
+        if let Some(name) = names.get(index).filter(|_| names.len() > 1) {
+            blocks.push(json!({"name":"keyway","full_text":format!("  {name}  ▾  ")}));
+        }
+        let blocks = Value::from(blocks);
         if blocks != previous {
             println!(",{blocks}");
             io::stdout().flush()?;
@@ -94,8 +132,11 @@ fn bar() -> Result<()> {
         {
             picker = None;
         }
-        match recv.recv_timeout(Duration::from_millis(750)) {
-            Ok(()) if names.len() > 1 && picker.is_none() => {
+        match recv.recv_timeout(Duration::from_millis(500)) {
+            Ok(Some(window)) => {
+                let _ = ipc(0, &format!("[con_id={window}] focus"));
+            }
+            Ok(None) if names.len() > 1 && picker.is_none() => {
                 picker = Some(
                     std::process::Command::new(std::env::current_exe()?)
                         .args(["--keyway", "--switcher"])
@@ -155,7 +196,7 @@ pub(super) fn run(options: &[String]) -> Result<()> {
                     dirty = true;
                 }
                 Event::Input(Input::Enter { position, .. } | Input::Motion { position, .. }) => {
-                    let [x, y] = Input::logical(position);
+                    let [x, y] = hexface_display::pointer::logical_position(position);
                     let row = ((y - 8.) / 52.) as usize;
                     pointer = client
                         .configured(id)
@@ -224,6 +265,6 @@ pub(super) fn run(options: &[String]) -> Result<()> {
             client.present(&t, frame.pixels())?;
             dirty = false;
         }
-        std::thread::sleep(Duration::from_millis(12));
+        std::thread::sleep(hexface_display::pointer::POLL_INTERVAL);
     }
 }

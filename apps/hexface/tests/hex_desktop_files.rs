@@ -273,7 +273,13 @@ fn joined_observer_reconciles_bursts_attributes_xdg_changes_pause_and_shutdown()
 }
 #[test]
 fn visibility_covers_every_volume_mount_special_hidden_and_monitor_rule() {
+    // The default desktop shows only Computer, Documents, Trash and Settings.
     let mut p = Visibility::default();
+    assert!(p.accepts(&Kind::Filesystem, true) && p.accepts(&Kind::Trash, true));
+    assert!(p.documents && p.settings);
+    assert!(!p.accepts(&Kind::Home, true));
+    assert!(!p.accepts(&Kind::Volume { class: Some("device".into()), removable: true }, true));
+    p.home = true;
     assert!(p.accepts(&Kind::Home, true));
     p.home = false;
     assert!(!p.accepts(&Kind::Home, true));
@@ -296,7 +302,10 @@ fn visibility_covers_every_volume_mount_special_hidden_and_monitor_rule() {
             class: class.map(str::to_owned),
             removable,
         };
-        let mut one = Visibility::default();
+        let mut one = Visibility {
+            removable: true,
+            ..Visibility::default()
+        };
         assert!(one.accepts(&kind, true));
         match (class, removable) {
             (Some("network"), _) => one.network = false,
@@ -305,7 +314,10 @@ fn visibility_covers_every_volume_mount_special_hidden_and_monitor_rule() {
             _ => one.unknown = false,
         }
         assert!(!one.accepts(&kind, true));
-        one = Visibility::default();
+        one = Visibility {
+            removable: true,
+            ..Visibility::default()
+        };
         one.removable = false;
         assert!(!one.accepts(&kind, true));
     }
@@ -326,7 +338,10 @@ fn visibility_covers_every_volume_mount_special_hidden_and_monitor_rule() {
             true
         ));
     }
-    let mut p = Visibility::default();
+    let mut p = Visibility {
+        removable: true,
+        ..Visibility::default()
+    };
     p.device = false;
     p.fixed = false;
     p.network = false;

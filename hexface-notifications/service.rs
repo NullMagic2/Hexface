@@ -97,7 +97,7 @@ impl Active {
         t: Ticket,
         reason: u32,
         bus: &mut DesktopBusConnection,
-        events: Option<&Sender<UiEvent>>,
+        events: Option<&Events>,
     ) {
         if !self.current(t) {
             return;
@@ -121,7 +121,7 @@ impl Active {
         policy: &mut policy::Policy,
         force: bool,
         bus: &mut DesktopBusConnection,
-        events: &Sender<UiEvent>,
+        events: &Events,
     ) {
         let was_quiet = policy.quiet;
         let old = policy.appearance.clone();
@@ -148,7 +148,7 @@ impl Active {
 pub(super) fn serve(
     bus: &mut DesktopBusConnection,
     commands: Receiver<Command>,
-    events: Sender<UiEvent>,
+    events: Events,
 ) {
     let mut active = Active {
         history: history::History::start(),
@@ -162,7 +162,9 @@ pub(super) fn serve(
         if let Some(h) = &active.history {
             h.pump(bus);
         }
-        active.refresh(&mut policy, false, bus, &events);
+        if !active.tickets.is_empty() {
+            active.refresh(&mut policy, false, bus, &events);
+        }
         while let Ok(command) = commands.try_recv() {
             match command {
                 Command::Stop => return,
@@ -182,7 +184,10 @@ pub(super) fn serve(
                 }
             }
         }
-        let message = match bus.receive(BUS_POLL) {
+        // Incoming D-Bus traffic interrupts this wait immediately. Keep a
+        // bounded shutdown/history deadline for the separate command queue.
+        let wait = if active.tickets.is_empty() { Duration::from_millis(250) } else { BUS_POLL };
+        let message = match bus.receive(wait) {
             Ok(Some(message)) => message,
             Ok(None) => continue,
             // The SDK discards the socket on a frame budget violation. A

@@ -228,7 +228,26 @@ impl Bubble {
     }
 }
 
+// The service thread wakes the main context after enqueueing a notice.
+// Arm the waker before draining so arrivals during dispatch cannot be lost.
+#[derive(Default)]
+struct Delivery {
+    waker: std::sync::Mutex<Option<std::task::Waker>>,
+}
+struct Events(Sender<UiEvent>, std::sync::Arc<Delivery>);
+impl Events {
+    fn send(&self, event: UiEvent) -> std::result::Result<(), mpsc::SendError<UiEvent>> {
+        self.0.send(event)?;
+        let wake = self.1.waker.lock().unwrap().take();
+        if let Some(waker) = wake {
+            waker.wake();
+        }
+        Ok(())
+    }
+}
+
 pub(super) struct NotificationHost {
+    delivery: std::sync::Arc<Delivery>,
     sender: Sender<Command>,
     receiver: Receiver<UiEvent>,
     thread: Option<std::thread::JoinHandle<()>>,
@@ -251,6 +270,8 @@ impl NotificationHost {
     pub(super) fn new(role: &str, activation: bool) -> Result<Self> {
         let (sender, commands) = mpsc::channel();
         let (events, receiver) = mpsc::channel();
+        let delivery = std::sync::Arc::new(Delivery::default());
+        let events = Events(events, delivery.clone());
         let embedded = role == "session";
         let overlay = role == "wayland-notifications";
         let thread = if embedded || overlay || role == "notifications" {
@@ -276,6 +297,7 @@ impl NotificationHost {
             None
         };
         Ok(Self {
+            delivery,
             sender,
             receiver,
             thread,
@@ -283,6 +305,47 @@ impl NotificationHost {
             appearance: Default::default(),
             access: Default::default(),
         })
+    }
+
+    pub(super) fn listen(app: &Rc<App>) {
+        let weak = Rc::downgrade(app);
+        let animating = Rc::new(Cell::new(false));
+        app.runtime
+            .context()
+            .spawn_local(std::future::poll_fn(move |cx| {
+                use std::task::Poll;
+                let Some(app) = weak.upgrade() else {
+                    return Poll::Ready(());
+                };
+                *app.notifications.delivery.waker.lock().unwrap() = Some(cx.waker().clone());
+                if !animating.replace(true) {
+                    let weak = Rc::downgrade(&app);
+                    let running = animating.clone();
+                    let result = app
+                        .session_application
+                        .main_loop()
+                        .timeout_add(25, move || {
+                            let Some(app) = weak.upgrade() else {
+                                return false;
+                            };
+                            if app.busy.replace(true) {
+                                return true;
+                            }
+                            let result = app.notifications.poll(&app);
+                            app.busy.set(false);
+                            app.report(result);
+                            let keep = !app.notifications.windows.borrow().is_empty()
+                                || app.notifications.delivery.waker.lock().unwrap().is_none();
+                            running.set(keep);
+                            keep
+                        });
+                    if let Err(e) = result {
+                        animating.set(false);
+                        app.report(Err(e.into()));
+                    }
+                }
+                Poll::Pending
+            }));
     }
 
     pub(super) fn finished(&self) -> bool {
@@ -570,7 +633,9 @@ impl NotificationHost {
         let mut focus = None;
         let mut restyle = false;
         let mut changed = false;
+        let mut received = 0;
         for event in self.receiver.try_iter().take(16) {
+            received += 1;
             changed = true;
             match event {
                 UiEvent::Focus(ticket) => focus = Some(ticket),
@@ -601,6 +666,11 @@ impl NotificationHost {
                     restyle |= old != style;
                 }
             }
+        }
+        if received == 16 {
+            // Keep dispatch alive even if this batch closed the last window.
+            let wake = self.delivery.waker.lock().unwrap().take();
+            if let Some(waker) = wake { waker.wake(); }
         }
         if changed {
             self.access.update(

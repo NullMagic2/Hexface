@@ -21,7 +21,7 @@ use std::time::{Duration, Instant};
 const WAIT: Duration = Duration::from_secs(10);
 const WM_WAIT: Duration = Duration::from_secs(5);
 const TICK_MS: u64 = 50;
-const OUTPUT_POLL: Duration = Duration::from_millis(250);
+
 struct Host {
     runtime: ApplicationRuntime,
     display: GdkNativeDisplay,
@@ -31,11 +31,13 @@ struct Host {
     monitors: Vec<super::monitors::Monitor>,
     observed: Vec<super::monitors::Monitor>,
     output_wire: X11Connection,
-    output_poll: Instant,
+    output_watch: crate::display_modes::OutputWatch,
+    appearance_watch: Option<crate::file_watch::FileWatch>,
+    appearance_active: std::cell::Cell<bool>,
     surface_generation: u64,
     workspace_observer: super::workspaces::Observer,
     workspaces: super::workspaces::Group,
-    workspace_poll: Instant,
+    workspace_watch: Option<crate::shell_watch::ShellWatch>,
     workspace_error: Option<String>,
     settings_worker: super::settings::Worker,
     settings: Option<super::settings::Snapshot>,
@@ -126,8 +128,25 @@ impl Host {
         }
         Ok(())
     }
+    fn watch_appearance(config: &std::path::Path) -> Option<crate::file_watch::FileWatch> {
+        let mut watch = crate::file_watch::FileWatch::new()?;
+        for extension in ["appearance-extra.json", "bridge.json"] {
+            watch.add(&config.with_extension(extension), false)?;
+        }
+        Some(watch)
+    }
+    fn sync_display_appearance(&self) -> Result<()> {
+        crate::desktop_scale_bridge::sync_native_display_appearance(
+            &self.runtime.context(),
+            &self.display,
+            &self.config,
+            &self.appearance_active,
+            WAIT,
+        )
+    }
     fn load_settings(&mut self) -> Result<()> {
         OutputScaleConfig::load(&self.config)?;
+        self.sync_display_appearance()?;
         let preferences = DesktopComponentPreferences::load(
             &DesktopComponentPreferences::path_for(&self.config),
         )?;
@@ -179,15 +198,18 @@ impl Host {
         self.load_settings()
     }
     fn refresh_surfaces(&mut self, force: bool) -> Result<()> {
-        if !force && self.output_poll.elapsed() < OUTPUT_POLL {
+        if !self.output_watch.due() && !force {
             return Ok(());
         }
-        self.output_poll = Instant::now();
         let Some(monitors) =
             super::monitors::observe(&self.runtime, &self.display, &mut self.output_wire)?
         else {
+            self.output_watch.retry();
             return Ok(());
         };
+        if let Err(error) = self.sync_display_appearance() {
+            self.warning = Some(format!("Desktop appearance sync: {error}"));
+        }
         // Compare identities/geometry/scale/primary, not enumeration positions.
         let mut canonical = monitors.clone();
         canonical.sort_by(|a, b| a.key.cmp(&b.key));
@@ -286,10 +308,15 @@ impl Host {
     }
     fn refresh_workspaces(&mut self, force: bool) -> Result<()> {
         self.current()?;
-        if !force && self.workspace_poll.elapsed() < Duration::from_millis(100) {
+        if !force
+            && self.workspace_error.is_none()
+            && self
+                .workspace_watch
+                .as_mut()
+                .is_some_and(|watch| !watch.changed())
+        {
             return Ok(());
         }
-        self.workspace_poll = Instant::now();
         let group = match self.workspace_observer.observe(&mut self.output_wire) {
             Ok(group) => {
                 self.workspace_error = None;
@@ -365,6 +392,9 @@ impl Host {
             .widget()
             .get_window()
             .ok_or("Desktop surface disappeared")?;
+        crate::session_host::prefer_large_image_renderer(
+            window, monitor.native_bounds.width(), monitor.native_bounds.height(),
+        );
         native.set_scale_factor(monitor.scale)?;
         self.runtime.context().wait_future(
             window
@@ -384,6 +414,9 @@ impl Host {
     ) -> Result<Window> {
         self.current()?;
         let window = Window::with_environment(&self.runtime.window_environment())?;
+        crate::session_host::prefer_large_image_renderer(
+            &window, monitor.native_bounds.width(), monitor.native_bounds.height(),
+        );
         window.set_title(Some("Hex-desktop"))?;
         window.widget().set_name(Some("hex-desktop-surface"))?;
         window.request_decorated(false)?;
@@ -618,9 +651,11 @@ pub(super) fn run(options: Options, service: Service) -> Result<()> {
         output_wire,
         workspace_observer,
         workspaces: Default::default(),
-        workspace_poll: Instant::now(),
+        workspace_watch: crate::shell_watch::ShellWatch::new(&name,false),
         workspace_error: None,
-        output_poll: Instant::now(),
+        output_watch: crate::display_modes::OutputWatch::new(&name),
+        appearance_watch: Host::watch_appearance(&config),
+        appearance_active: std::cell::Cell::new(false),
         surface_generation: 0,
         settings_worker: super::settings::Worker::with_session(session.exit_flag()),
         settings: None,
@@ -715,7 +750,16 @@ pub(super) fn run(options: Options, service: Service) -> Result<()> {
             // Observe both authorities before consuming a completed job or a queued callback.
             service.check_owner()?;
             if let Some(owner) = host.ownership.as_mut() { owner.check()?; }
-            if host.active&&!host.quitting { host.refresh_surfaces(false)?; host.refresh_workspaces(false)?; }
+            if host.active&&!host.quitting {
+                host.refresh_surfaces(false)?;
+                host.refresh_workspaces(false)?;
+                if host.appearance_watch.as_ref().is_some_and(|w| w.changed()) {
+                    host.appearance_watch = Host::watch_appearance(&host.config);
+                    if let Err(error) = host.sync_display_appearance() {
+                        host.warning = Some(format!("Desktop appearance sync: {error}"));
+                    }
+                }
+            }
             host.poll_settings();
             if host.active&&!host.quitting {host.actions.poll_files()?;}
             if host.active&&!host.quitting {
@@ -727,7 +771,7 @@ pub(super) fn run(options: Options, service: Service) -> Result<()> {
             }
             if !host.quitting {if let Some(prepared)=host.actions.finished_wallpaper()?{host.install_appearance(prepared)?;}}
             if let Some(error)=host.actions.render_error(){host.settings_apply_error=Some(error);}
-            let state=host.state().to_string();service.poll(|action|host.execute(action),&state)?;
+            service.poll(&mut *host, Host::execute, |h| h.state().to_string())?;
             if host.active&&!host.quitting {
                 service.check_owner()?;
                 host.refresh_surfaces(false)?;

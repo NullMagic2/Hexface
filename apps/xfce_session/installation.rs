@@ -306,34 +306,7 @@ pub(super) fn start_session(
 }
 
 pub(super) fn desktop_directory() -> PathBuf {
-    let home = std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("/"));
-    let dirs = DesktopDirectories::from_environment();
-    if let Some(root) = dirs.config.first() {
-        if let Ok(bytes) = std::fs::read(root.join("user-dirs.dirs")) {
-            const MAX_USER_DIR_BYTES: usize = 16 * 1024;
-            if bytes.len() <= MAX_USER_DIR_BYTES {
-                for line in String::from_utf8_lossy(&bytes).lines() {
-                    if let Some(value) = line
-                        .trim()
-                        .strip_prefix("XDG_DESKTOP_DIR=")
-                        .and_then(|value| value.strip_prefix('"'))
-                        .and_then(|value| value.strip_suffix('"'))
-                    {
-                        let path = value
-                            .strip_prefix("$HOME/")
-                            .map(|relative| home.join(relative))
-                            .unwrap_or_else(|| PathBuf::from(value));
-                        if path.is_absolute() && !value.contains(['`', '\n', '\0']) {
-                            return path;
-                        }
-                    }
-                }
-            }
-        }
-    }
-    home.join("Desktop")
+    hexface_core::utils::user_dirs::current("DESKTOP").unwrap_or_else(|| PathBuf::from("/Desktop"))
 }
 
 pub(super) fn select_backend(prefix: &Path, config: &Path, native: bool) -> Result<()> {

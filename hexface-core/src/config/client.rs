@@ -22,6 +22,7 @@ pub struct XfconfChannel {
     source: Source,
     client: Protocol,
     invalid: bool,
+    initialized: bool,
     defaults: BTreeMap<String, V>,
     changes: VecDeque<String>,
     empty: BTreeMap<String, V>,
@@ -34,6 +35,7 @@ impl XfconfChannel {
             source,
             client,
             invalid: false,
+            initialized: false,
             defaults: BTreeMap::new(),
             changes: VecDeque::new(),
             empty: BTreeMap::new(),
@@ -122,7 +124,26 @@ impl XfconfChannel {
         self.read(|c| c.get(path))
     }
     pub fn refresh(&mut self) -> Result<(), Error> {
-        self.read(Protocol::refresh)
+        self.read(Protocol::refresh)?;
+        self.initialized = true;
+        Ok(())
+    }
+
+    /// Subscribe before taking the first snapshot. Subsequent calls apply only
+    /// queued changes. Bound the drain so busy writers cannot starve input.
+    pub fn update(&mut self) -> Result<bool, Error> {
+        if !self.initialized {
+            self.refresh()?;
+            return Ok(true);
+        }
+        let mut changed = false;
+        for _ in 0..64 {
+            if self.poll(Duration::ZERO)?.is_none() {
+                break;
+            }
+            changed = true;
+        }
+        Ok(changed)
     }
     pub fn is_locked(&mut self, path: &str) -> Result<bool, Error> {
         self.read(|c| c.is_locked(path))

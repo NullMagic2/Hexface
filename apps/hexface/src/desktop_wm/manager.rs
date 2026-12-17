@@ -76,6 +76,7 @@ const HINT_BASE_SIZE: u32 = 1 << 8;
 const INPUT_HINT: u32 = 1;
 const WINDOW_GROUP_HINT: u32 = 1 << 6;
 const POSITION_HINTS: u32 = (1 << 0) | (1 << 2);
+const US_POSITION: u32 = 1 << 0;
 const WIN_GRAVITY_HINT: u32 = 1 << 9;
 const POLL_INTERVAL: Duration = Duration::from_millis(20);
 const REFRESH_INTERVAL: Duration = Duration::from_millis(250);
@@ -996,10 +997,15 @@ impl DesktopWindowManager {
     pub fn run(&mut self, duration: Option<Duration>) -> DesktopWmResult<()> {
         let start = Instant::now();
         let mut refresh = Instant::now();
+        let mut outputs = self.display_name.as_deref().map(crate::display_modes::OutputWatch::new);
+        let mut appearance = None;
         while duration.is_none_or(|duration| start.elapsed() < duration) {
             for index in 0..MAX_EVENT_BATCH {
                 let timeout = if index == 0 {
-                    POLL_INTERVAL
+                    if self.clients.is_empty() && self.overview.is_none() && self.cycle.is_none()
+                        && self.window_menu.is_none() && self.picker.is_none() && self.drag.is_none() {
+                        duration.map_or(REFRESH_INTERVAL, |d| d.saturating_sub(start.elapsed()).min(REFRESH_INTERVAL))
+                    } else { POLL_INTERVAL }
                 } else {
                     Duration::ZERO
                 };
@@ -1051,7 +1057,30 @@ impl DesktopWindowManager {
                 eprintln!("HexTk WM layout picker: {error}");
             }
             if refresh.elapsed() >= REFRESH_INTERVAL {
-                self.refresh()?;
+                let output_changed = outputs.as_mut().is_none_or(|watch| watch.due());
+                let style_changed = self.appearance_path.as_ref().is_some_and(|path| {
+                    if appearance.as_ref().is_some_and(
+                        |(old, watch): &(std::path::PathBuf, crate::file_watch::FileWatch)| {
+                            old == path && !watch.changed()
+                        },
+                    ) {
+                        return false;
+                    }
+                    appearance = crate::file_watch::FileWatch::new().and_then(|mut watch| {
+                        watch.add(path, false)?;
+                        Some((path.clone(), watch))
+                    });
+                    true
+                });
+                let color_changed =
+                    self.color.as_ref().and_then(|c| c.snapshot().token()) != self.color_token;
+                let prefs_changed = self
+                    .preference_channel
+                    .as_mut()
+                    .is_none_or(|c| c.update().unwrap_or(true));
+                if output_changed || style_changed || color_changed || prefs_changed {
+                    self.refresh()?;
+                }
                 refresh = Instant::now();
             }
         }
@@ -1551,7 +1580,9 @@ impl DesktopWindowManager {
         }
         let size = client
             .scale
-            .snap_edge(i64::from(self.appearance.cursor_size))?
+            .snap_edge(i64::from(hexface_display::pointer::cursor_size(
+                self.appearance.enabled.then_some(self.appearance.cursor_size),
+            )))?
             .clamp(1, i64::from(MAX_X11_CURSOR_EDGE)) as u32;
         let lookup = self
             .cursor_search
@@ -1667,25 +1698,38 @@ impl DesktopWindowManager {
         } else {
             Default::default()
         };
-        let user_position = hint_words
-            .first()
-            .is_some_and(|flags| flags & POSITION_HINTS != 0);
+        // Only a user position, or a program position away from the origin that
+        // toolkits send by default, keeps the window where it asked to be.
+        let user_position = hint_words.first().is_some_and(|flags| {
+            flags & US_POSITION != 0
+                || (flags & POSITION_HINTS != 0 && (bounds.x(), bounds.y()) != (0, 0))
+        });
         let relation_hint = self.words(window, b"WM_TRANSIENT_FOR", b"WINDOW")?;
-        let dialog_atom = self.atom(b"_NET_WM_WINDOW_TYPE_DIALOG")?.id();
+        // Dialogs open centered over the window they belong to.
+        let parent = relation_hint
+            .first()
+            .and_then(|id| self.clients.get(id))
+            .filter(|c| c.mapped)
+            .map(|c| c.extents.outer(c.bounds));
+        // Windows already on screen keep their place across a WM restart, except
+        // ones still at the origin: apps started at login map before the WM.
         let automatic_place = self.preferences.placement.is_some()
             && !user_position
             && !dock
             && !desktop
-            && !kinds.contains(&dialog_atom)
-            && relation_hint.is_empty()
-            && attributes.map_state == X11WindowMapState::Unmapped;
+            && (attributes.map_state == X11WindowMapState::Unmapped
+                || (bounds.x(), bounds.y()) == (0, 0));
         let pointer = self.connection.query_window_pointer(self.root)?;
         let pointer = DesktopSnapPoint {
             x: i64::from(pointer.root_x),
             y: i64::from(pointer.root_y),
         };
         if automatic_place {
-            if let Some(chosen) = self.output_at(pointer) {
+            let anchor = parent.map_or(pointer, |p| DesktopSnapPoint {
+                x: p.x() + i64::from(p.width() / 2),
+                y: p.y() + i64::from(p.height() / 2),
+            });
+            if let Some(chosen) = self.output_at(anchor) {
                 output = chosen.clone();
             }
         }
@@ -1738,17 +1782,29 @@ impl DesktopWindowManager {
                 .map(|c| c.extents.outer(c.bounds))
                 .collect::<Vec<_>>();
             let frame = extents.outer(bounds);
-            extents.inner(crate::window_placement::place(
-                self.area_for(&output),
-                DesktopSnapSize {
-                    width: frame.width(),
-                    height: frame.height(),
-                },
-                pointer,
-                mode,
-                ratio,
-                &obstacles,
-            ))
+            if let Some(p) = parent {
+                extents.inner(crate::window_placement::keep_visible(
+                    rect(
+                        p.x() + (i64::from(p.width()) - i64::from(frame.width())) / 2,
+                        p.y() + (i64::from(p.height()) - i64::from(frame.height())) / 2,
+                        frame.width(),
+                        frame.height(),
+                    ),
+                    self.area_for(&output),
+                ))
+            } else {
+                extents.inner(crate::window_placement::place(
+                    self.area_for(&output),
+                    DesktopSnapSize {
+                        width: frame.width(),
+                        height: frame.height(),
+                    },
+                    pointer,
+                    mode,
+                    ratio,
+                    &obstacles,
+                ))
+            }
         } else if dock || desktop {
             bounds
         } else {
@@ -4590,7 +4646,7 @@ impl DesktopWindowManager {
         }
         let mut changed = false;
         if let Some(channel) = &mut self.preference_channel {
-            if let Err(e) = channel.refresh() {
+            if let Err(e) = channel.update() {
                 eprintln!("Hexface WM preference reconnect: {e}");
                 self.preference_channel = None;
                 self.preference_retry = Instant::now();

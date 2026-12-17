@@ -4,7 +4,7 @@
 //! Architecture: A joined worker refreshes the shared bounded Rust XDG loader. The desktop
 //! forces Garcon's XFCE environment; missing/disabled menu data never fabricates a tree.
 use crate::{
-    panel_applications::{ApplicationsSettings, MenuInventory},
+    panel_applications::{ApplicationsSettings, MenuInventory, MenuWatch},
     uri_launcher::DesktopDirectories,
 };
 use std::{
@@ -75,9 +75,19 @@ impl Worker {
         let thread = thread::Builder::new()
             .name("hex-desktop-applications".into())
             .spawn(move || {
+                let mut sources = MenuWatch::default();
+                let directories = DesktopDirectories::from_environment();
                 loop {
                     if s.0.lock().unwrap().stop {
                         break;
+                    }
+                    if !sources.changed(&directories, None) {
+                        let state = s.0.lock().unwrap();
+                        if state.stop {
+                            break;
+                        }
+                        drop(s.1.wait_timeout(state, REFRESH).unwrap());
+                        continue;
                     }
                     let snapshot = match current() {
                         Ok(inventory) => Snapshot {

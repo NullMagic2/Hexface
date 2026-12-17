@@ -430,6 +430,8 @@ pub struct ColorPublisher {
     store: ColorStore,
     randr: crate::display_modes::Randr,
     observation_window: X11Window,
+    output_watch: crate::display_modes::OutputWatch,
+    catalog_watch: Option<crate::file_watch::FileWatch>,
     previous: Option<ColorPlan>,
     snapshots: Vec<X11Window>,
     last_catalog: Catalog,
@@ -448,6 +450,8 @@ impl ColorPublisher {
             observation_window,
             store,
             randr: crate::display_modes::Randr::connect(display)?,
+            output_watch: crate::display_modes::OutputWatch::new(display),
+            catalog_watch: None,
             previous: None,
             snapshots: vec![],
             last_catalog: Catalog::default(),
@@ -457,6 +461,31 @@ impl ColorPublisher {
     pub fn outputs(&mut self) -> io::Result<Vec<LiveOutput>> {
         discover(&mut self.x, &mut self.randr)
     }
+    // A lease check is cheap. Rebuilding the plan and reading every output's
+    // gamma table is only necessary on display, catalog or profile changes.
+    fn poll(&mut self) -> io::Result<bool> {
+        let outputs = self.output_watch.due();
+        if !outputs
+            && self.previous.is_some()
+            && self
+                .catalog_watch
+                .as_ref()
+                .is_some_and(|watch| !watch.changed())
+        {
+            self.lease.check()?;
+            return Ok(false);
+        }
+        if outputs {
+            self.output_watch.retry();
+        }
+        self.catalog_watch = crate::file_watch::FileWatch::new().and_then(|mut watch| {
+            watch.add(&self.store.catalog, false)?;
+            watch.add(&self.store.assets, true)?;
+            Some(watch)
+        });
+        self.reconcile().inspect_err(|_| self.catalog_watch = None)
+    }
+
     pub fn reconcile(&mut self) -> io::Result<bool> {
         self.lease.check()?;
         let (catalog, diagnostic) = match self.store.load() {
@@ -469,7 +498,11 @@ impl ColorPublisher {
                 Some(format!("Invalid catalog retained: {e}")),
             ),
         };
-        let outputs = self.outputs()?;
+        let outputs = if !self.output_watch.due() && let Some(previous) = &self.previous {
+            previous.outputs.iter().map(|p| p.output.clone()).collect()
+        } else {
+            self.outputs().inspect_err(|_| self.output_watch.retry())?
+        };
         let mut plan = ColorPlan::resolve(&catalog, &self.store, outputs)?;
         plan.diagnostic = diagnostic;
         self.publish(plan)
@@ -477,7 +510,7 @@ impl ColorPublisher {
     pub fn publish(&mut self, mut plan: ColorPlan) -> io::Result<bool> {
         plan.validate()?;
         self.lease.check()?;
-        let topology = self.randr.snapshot()?;
+        let topology = self.randr.color_topology()?;
         plan.calibration_status = self.lease.calibrate(&plan, &topology)?;
         let monitors = if plan.external_metadata {
             match self.x.desktop_operation(X11DesktopOperation::Native(
@@ -545,7 +578,7 @@ pub fn discover(
     randr: &mut crate::display_modes::Randr,
 ) -> io::Result<Vec<LiveOutput>> {
     let native = sdk(x.discover_outputs(&crate::x11::outputs::X11OutputOptions::default()))?;
-    let topology = randr.snapshot()?;
+    let topology = randr.color_topology()?;
     if !native.stable_topology || native.config_timestamp != topology.config_time {
         return Err(invalid("Color output topology changed during observation"));
     }
@@ -1069,7 +1102,7 @@ impl ColorService {
                     }
                 }
                 if let Some(p) = &mut publisher {
-                    if let Err(e) = p.reconcile() {
+                    if let Err(e) = p.poll() {
                         let message = e.to_string();
                         if last_error.as_ref() != Some(&message) {
                             eprintln!("Hexface color policy retained state: {e}");
@@ -1103,7 +1136,7 @@ pub fn run(display: &str, config: &Path, duration: Option<Duration>) -> io::Resu
     let mut publisher = ColorPublisher::connect(display, config)?;
     let start = Instant::now();
     while duration.is_none_or(|d| start.elapsed() < d) {
-        publisher.reconcile()?;
+        publisher.poll()?;
         std::thread::sleep(POLL);
     }
     Ok(())

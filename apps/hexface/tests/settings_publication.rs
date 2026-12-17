@@ -322,3 +322,31 @@ fn application_density_splits_window_and_font_scaling_without_compounding() {
         );
     }
 }
+
+#[test]
+fn native_display_dpi_recovers_logical_base_without_double_scaling() {
+    use hexface::desktop_scale_bridge::unscaled_native_xft_dpi;
+    let prefs = BTreeMap::from([("/Xft/DPI".into(), X::I32(100))]);
+    for (n, d) in [(5, 4), (3, 2), (7, 4), (2, 1), (5, 2)] {
+        let scale = hexface::ScaleFactor::new(n, d).unwrap();
+        let mapped = application_settings(&prefs, scale).unwrap();
+        let V::Integer(physical) = mapped["Xft/DPI"] else {
+            panic!("expected integer Xft/DPI");
+        };
+        assert_eq!(
+            unscaled_native_xft_dpi(
+                Some(physical),
+                mapped.contains_key("Gdk/UnscaledDPI"),
+                Some(scale),
+            ),
+            Some(100 * 1024),
+        );
+    }
+    let unit = hexface::ScaleFactor::new(1, 1).unwrap();
+    assert_eq!(unscaled_native_xft_dpi(Some(96 * 1024), true, Some(unit)), None);
+    assert_eq!(
+        unscaled_native_xft_dpi(Some(144 * 1024), false, Some(hexface::ScaleFactor::new(3, 2).unwrap())),
+        None,
+    );
+    assert_eq!(unscaled_native_xft_dpi(Some(144 * 1024), true, None), None);
+}

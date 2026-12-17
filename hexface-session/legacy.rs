@@ -60,6 +60,7 @@ enum Disposition {
     Ready,
     TimedOut,
     Disappeared,
+    NotRestartable,
     Managed,
     Invalid,
     Cancelled,
@@ -526,6 +527,15 @@ impl LegacyCapture {
                     commands.insert(decode_legacy_command(&value)?);
                 }
             }
+        }
+        // A normal window need not implement the old ICCCM session protocol.
+        // Never invent a restart command. A client that promised to supply
+        // one via WM_SAVE_YOURSELF must still complete that handshake.
+        if commands.is_empty() && !self.targets[&id].requested
+            && self.targets[&id].disposition == Disposition::Waiting
+        {
+            self.targets.get_mut(&id).unwrap().disposition = Disposition::NotRestartable;
+            return Ok(None);
         }
         if commands.len() != 1 {
             return Err(invalid("Legacy command missing or ambiguous within group"));

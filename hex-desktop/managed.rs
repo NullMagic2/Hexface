@@ -14,6 +14,7 @@ use std::{
     time::{Duration, Instant},
 };
 const STEP: Duration = Duration::from_millis(25);
+const SUPERVISOR_POLL: Duration = Duration::from_millis(100);
 pub(super) const STOP_WAIT: Duration = Duration::from_secs(2);
 pub(super) struct OwnedChild(pub(super) Child);
 impl Drop for OwnedChild {
@@ -163,7 +164,7 @@ fn run_child(mut command: Command) -> Result<()> {
         if super::signals::pending().is_some() {
             return Ok(());
         }
-        std::thread::sleep(STEP);
+        std::thread::sleep(SUPERVISOR_POLL);
     }
 }
 
@@ -311,6 +312,7 @@ fn components(install: &Installation, args: &[String]) -> Result<()> {
         return Err("Duration must be 1–86400 seconds".into());
     }
     let mut children = Vec::new();
+    let packaged = install.base().is_packaged();
     for role in [
         "--panel",
         "--notifications",
@@ -331,28 +333,43 @@ fn components(install: &Installation, args: &[String]) -> Result<()> {
             }
         }
         command.env_remove("DESKTOP_AUTOSTART_ID");
-        children.push(Some(OwnedChild(command.spawn()?)));
+        let child = OwnedChild(command.spawn()?);
+        children.push((role, command, Some(child), 0u32, None::<Instant>));
     }
     let began = Instant::now();
     while super::signals::pending().is_none()
         && seconds.is_none_or(|n| began.elapsed() < Duration::from_secs(n))
     {
-        for slot in &mut children {
+        // The display manager owns the login, not the notification daemon
+        // or panel. A crashed helper must not drop every other OwnedChild.
+        for (role, command, slot, failures, retry) in &mut children {
             if let Some(child) = slot {
-                if let Some(status) = child.0.try_wait()? {
-                    if !status.success() {
-                        return Err(
-                            format!("Managed desktop component exited with {status}").into()
-                        );
-                    }
-                    *slot = None;
+                let Some(status) = child.0.try_wait()? else { continue };
+                *slot = None;
+                if status.success() {
+                    continue; // Explicit component quits and restarts are intentional.
+                }
+                if !packaged {
+                    return Err(format!("Managed desktop component {role} exited with {status}").into());
+                }
+                eprintln!("Hexface {role} exited with {status}");
+                if *failures < 3 {
+                    *retry = Some(Instant::now() + Duration::from_millis(250 << *failures));
                 }
             }
+            if retry.is_some_and(|time| time <= Instant::now()) {
+                *retry = None;
+                match command.spawn() {
+                    Ok(child) => *slot = Some(OwnedChild(child)),
+                    Err(error) => eprintln!("Hexface {role} restart failed: {error}"),
+                }
+                *failures += 1;
+            }
         }
-        if children.iter().all(Option::is_none) {
+        if children.iter().all(|(_, _, child, _, retry)| child.is_none() && retry.is_none()) {
             break;
         }
-        std::thread::sleep(STEP);
+        std::thread::sleep(SUPERVISOR_POLL);
     }
     Ok(())
 }

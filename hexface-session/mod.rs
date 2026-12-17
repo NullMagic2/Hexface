@@ -135,7 +135,8 @@ const DEFAULT_SESSION: &str = "Default";
 const MAX_CHANNEL_BYTES: usize = 255;
 const MAX_ENVIRONMENT_BYTES: usize = 4096;
 const MAX_POLL_MS: u64 = 1000;
-const DEFAULT_POLL_MS: u64 = 25;
+// Incoming D-Bus requests interrupt the wait immediately.
+const DEFAULT_POLL_MS: u64 = 50;
 const O_NOFOLLOW: i32 = 0o400000;
 const O_NONBLOCK: i32 = 0o4000;
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(2);

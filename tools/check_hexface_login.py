@@ -12,8 +12,8 @@ import time
 from stage_hexface_login import ROOT, stage, validate_entry
 
 
-def wait_for(condition, process):
-    until = time.monotonic() + 14
+def wait_for(condition, process, timeout=14):
+    until = time.monotonic() + timeout
     while not condition():
         if process.poll() is not None or time.monotonic() > until:
             raise RuntimeError("Session exited or timed out before readiness")
@@ -26,7 +26,43 @@ def mapped():
                ("Hexface Panel —", "Hexface Window Manager", '"Hex-desktop"'))
 
 
-def packaged_login(home):
+def idle_cpu(prefix, seconds):
+    """Count one core as 100%, including CPU from reaped helper processes."""
+    def sample():
+        result = {}
+        for proc in Path("/proc").glob("[0-9]*"):
+            try:
+                argv = (proc / "cmdline").read_bytes().split(b"\0")
+                if not argv[0].startswith(os.fsencode(prefix) + b"/"):
+                    continue
+                # The comm field is parenthesized and can itself contain spaces.
+                fields = (proc / "stat").read_text().rsplit(")", 1)[1].split()
+                result[(proc.name, fields[19], argv[1])] = sum(map(int, fields[11:15]))
+            except (OSError, IndexError):
+                continue
+        return result
+
+    time.sleep(16)  # Let login, startup clients and initial preference sync settle.
+    before = sample()
+    start = time.monotonic()
+    time.sleep(seconds)
+    after = sample()
+    elapsed = time.monotonic() - start
+    # A transient helper may exist at just one endpoint. After it exits,
+    # its time transfers to the parent's child counters. Reject restarts of
+    # the core services instead of discarding samples for short-lived jobs.
+    core = {b"--panel", b"--display", b"--settings-daemon", b"--window-manager",
+            b"--notifications", b"--managed-prefix"}
+    stable = {role for _, _, role in before.keys() & after.keys()}
+    if core - stable:
+        raise RuntimeError(f"Missing or restarted during measurement: {core - stable!r}")
+    ticks = sum(after.values()) - sum(before.values())
+    percent = 100 * ticks / os.sysconf("SC_CLK_TCK") / elapsed
+    print(f"Idle Hexface on 4K Xvfb used {percent:.2f}% of one core over {elapsed:.1f}s "
+          f"({len(before)} processes plus reaped children)", flush=True)
+
+
+def packaged_login(home, idle_seconds):
     # Exercise the actual greeter entry with an existing Xfce profile.
     xfce = home / ".config/xfce4/xfconf/xfce-perchannel-xml/xfce4-session.xml"
     xfce.parent.mkdir(parents=True)
@@ -43,6 +79,56 @@ def packaged_login(home):
         assert json.loads(profile.read_bytes())["settings_channel"] == "hexface-session"
         assert xfce.read_bytes() == original
         assert not (home / ".config/autostart/xfce4-panel.desktop").exists()
+        # Exercise the supervisor with a live, managed client. Restrict the
+        # simulated failure to our disposable installation and login session.
+        host = home / ".local/share/hexface/login/native/bin/hextk-desktop-session"
+
+        if idle_seconds:
+            idle_cpu(host.parent, idle_seconds)
+
+        def panel_pid():
+            for proc in Path("/proc").glob("[0-9]*"):
+                pid = int(proc.name)
+                try:
+                    if os.getsid(pid) == login.pid and (proc / "cmdline").read_bytes().split(b"\0")[:2] == [
+                        os.fsencode(host), b"--panel"
+                    ]:
+                        return pid
+                except (ProcessLookupError, FileNotFoundError, PermissionError):
+                    continue
+
+        def manager(method, *args):
+            return subprocess.check_output([
+                "gdbus", "call", "--session", "--dest", "org.xfce.SessionManager",
+                "--object-path", "/org/xfce/SessionManager",
+                "--method", "org.xfce.Session.Manager." + method, *args,
+            ], text=True, timeout=4).strip()
+
+        wait_for(lambda: manager("GetState") == "(uint32 1,)", login, timeout=24)
+        client = subprocess.Popen(["xmessage", "-title", "Recovery test", "Keep this window open"])
+        try:
+            def managed():
+                return subprocess.check_output(["xprop", "-root", "_NET_CLIENT_LIST"], text=True)
+
+            wait_for(lambda: "0x" in managed(), login)
+            windows = managed()
+            panel = panel_pid()
+            assert panel is not None
+            os.kill(panel, signal.SIGKILL)
+            wait_for(lambda: panel_pid() not in (None, panel) and mapped(), login)
+            assert client.poll() is None and windows == managed()
+            print("Packaged panel recovery preserved open clients", flush=True)
+            # Ordinary windows need not supply legacy restart metadata.
+            # Verify that the session actually exits after admitting logout.
+            window = windows.split("#")[-1].split(",")[0].strip()
+            subprocess.run(["xprop", "-id", window, "-remove", "WM_COMMAND"], check=True)
+            assert manager("Logout", "false", "true") == "()"
+            assert login.wait(timeout=6) == 0
+        finally:
+            if client.poll() is None:
+                client.terminate()
+            client.wait(timeout=5)
+        print("Packaged logout with a non-restartable window passed", flush=True)
         print("Packaged X11 login alongside Xfce passed", flush=True)
     finally:
         if login.poll() is None:
@@ -50,12 +136,12 @@ def packaged_login(home):
             login.wait(timeout=5)
 
 
-def worker(kind, turn):
+def worker(kind, turn, idle_seconds):
     home = Path.home()
     if os.environ.get("HEXFACE_PRIVATE_TEST") != str(home):
         raise SystemExit("Run the private fixture without --worker")
     if kind == "package":
-        return packaged_login(home)
+        return packaged_login(home, idle_seconds)
     prefix = home / "prefix"
     host = prefix / "bin/hextk-desktop-session"
     source = home / "stage/usr/lib/hexface/hextk-desktop-session"
@@ -137,9 +223,13 @@ def main():
     parser.add_argument("--sway", type=Path, help="also verify native restore across two private Sway logins")
     parser.add_argument("--worker", choices=["package", "x11", "wayland"], help=argparse.SUPPRESS)
     parser.add_argument("--turn", type=int, default=1, help=argparse.SUPPRESS)
+    parser.add_argument("--idle-seconds", type=int, default=0,
+                        help="also measure steady-state packaged X11 CPU on a private 4K display")
     args = parser.parse_args()
+    if args.idle_seconds < 0:
+        parser.error("--idle-seconds cannot be negative")
     if args.worker:
-        return worker(args.worker, args.turn)
+        return worker(args.worker, args.turn, args.idle_seconds)
     for kind in ["package", "x11"] + (["wayland"] if args.sway else []):
         with tempfile.TemporaryDirectory() as temp:
             home = Path(temp)
@@ -152,15 +242,19 @@ def main():
                        XDG_RUNTIME_DIR=temp + "/run", XDG_SESSION_TYPE="x11" if kind == "package" else kind, XDG_DATA_DIRS=temp + "/empty",
                        XDG_CONFIG_DIRS=temp + "/empty", DBUS_SYSTEM_BUS_ADDRESS="unix:path=/nonexistent-test-bus")
             command = ["dbus-run-session", "--", "python3", "-B", __file__, "--worker", kind]
+            measure = args.idle_seconds if kind == "package" else 0
+            if measure:
+                command.extend(["--idle-seconds", str(measure)])
             if kind != "wayland":
                 # Reproduce Mesa's inherited platform override on Wayland hosts.
                 env["EGL_PLATFORM"] = "wayland"
-                command = ["xvfb-run", "-a", "-s", "-noreset -screen 0 1920x1080x24", *command]
+                size = "3840x2160" if measure else "1920x1080"
+                command = ["xvfb-run", "-a", "-s", f"-noreset -screen 0 {size}x24", *command]
             else:
                 env.update(HEXFACE_SWAY=str(args.sway.resolve()), WLR_BACKENDS="headless",
                            WLR_HEADLESS_OUTPUTS="1", WLR_RENDERER="pixman", WLR_LIBINPUT_NO_DEVICES="1")
             for turn in ([1, 2] if kind == "wayland" else [1]):
-                subprocess.run([*command, "--turn", str(turn)], cwd=home, env=env, check=True, timeout=50)
+                subprocess.run([*command, "--turn", str(turn)], cwd=home, env=env, check=True, timeout=50 + (16 + measure if measure else 0))
 
 
 if __name__ == "__main__":

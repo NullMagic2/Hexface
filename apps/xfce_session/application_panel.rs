@@ -26,6 +26,8 @@ pub(super) struct ApplicationsView {
     pub(super) start_menu: start_menu::Host,
     start: Option<(Image, StartState, u32)>,
     checked: Option<Instant>,
+    sources: MenuWatch,
+    launcher_sources: MenuWatch,
     settings: ApplicationsSettings,
     revision: Option<u64>,
     submenus: Vec<Menu>,
@@ -43,6 +45,8 @@ impl ApplicationsView {
             start_menu: Default::default(),
             start: None,
             checked: None,
+            sources: MenuWatch::default(),
+            launcher_sources: MenuWatch::default(),
             settings: Default::default(),
             revision: None,
             submenus: Vec::new(),
@@ -154,6 +158,11 @@ impl OutputSurfaces {
             return Ok(());
         }
         view.checked = Some(Instant::now());
+        if !view.sources.changed(&app.directories, settings.custom_file.as_deref())
+            && view.settings == settings && view.revision.is_some() && view.note.is_none()
+        {
+            return Ok(());
+        }
         let inventory = match MenuInventory::load(&app.directories, &languages(), &settings) {
             Ok(inventory) => inventory,
             Err(error) => {
@@ -227,17 +236,17 @@ impl OutputSurfaces {
             .launcher_checked
             .is_none_or(|t| t.elapsed() >= RESCAN_INTERVAL)
         {
-            let roots = app
-                .directories
-                .data
-                .iter()
-                .map(|p| p.join("applications"))
-                .collect::<Vec<_>>();
-            self.applications_view.launcher_catalog = Some(ApplicationCatalog::load(
-                &roots,
-                &app.directories.desktops,
-                &languages(),
-            )?);
+            let view = &mut self.applications_view;
+            if view.launcher_sources.changed(&app.directories, None) || view.launcher_catalog.is_none() {
+                let roots = app.directories.data.iter()
+                    .map(|p| p.join("applications"))
+                    .collect::<Vec<_>>();
+                view.launcher_catalog = Some(ApplicationCatalog::load(
+                    &roots,
+                    &app.directories.desktops,
+                    &languages(),
+                )?);
+            }
             self.applications_view.launcher_checked = Some(Instant::now());
         }
         let catalog = self.applications_view.launcher_catalog.as_ref().unwrap();

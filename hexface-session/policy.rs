@@ -234,6 +234,15 @@ impl SessionPolicy {
         self.error.is_none()
     }
 
+    // Only the idle settings cache uses this hint. Authorization always
+    // re-reads policy (including kiosk files and administrative locks).
+    pub(super) fn changed(&mut self) -> bool {
+        self.error.is_some()
+            || std::iter::once(&mut self.channel)
+                .chain(self.canonical.iter_mut())
+                .any(|channel| !matches!(channel.poll(std::time::Duration::ZERO), Ok(None)))
+    }
+
     pub fn refresh(&mut self) -> io::Result<bool> {
         let owner = self.channel.owner().to_owned();
         let observed = (|| {

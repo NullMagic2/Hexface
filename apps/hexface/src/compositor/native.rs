@@ -211,6 +211,7 @@ pub struct DesktopCompositor {
     anchor: (i32, i32),
     config: Option<CompositorPreferences>,
     zoom_grabs: Vec<(u8, u16)>,
+    output_watch: crate::display_modes::OutputWatch,
     grab_refresh: Instant,
     outputs: Vec<(crate::PixelRect, crate::ScaleFactor)>,
     wm: u32,
@@ -273,6 +274,7 @@ impl DesktopCompositor {
             config: None,
             zoom_grabs: Vec::new(),
             grab_refresh: Instant::now() - REFRESH,
+            output_watch: crate::display_modes::OutputWatch::new(display),
             outputs: Vec::new(),
             wm: 0,
             fallback: 0,
@@ -1528,7 +1530,9 @@ impl DesktopCompositor {
         }
         self.grab_refresh = Instant::now();
         self.fallback &= !FALLBACK_ZOOM_GRAB;
-        self.refresh_outputs();
+        if self.output_watch.due() {
+            self.refresh_outputs();
+        }
         let mut wanted = BTreeSet::new();
         if c.zoom_desktop && c.easy_click != "none" {
             let map = self.metadata.keyboard_mapping().map_err(io::Error::other)?;

@@ -117,7 +117,7 @@ def main():
         if not args.desktop:
             verify(directory, receipt)
     name = "hexface" if args.desktop else THUNAR
-    version = VERSION + ("-4." if args.desktop else "-3.") + args.target
+    version = VERSION + ("-11." if args.desktop else "-3.") + args.target
     run = []
     if args.runtime:
         lib = args.runtime.resolve(strict=True)
@@ -182,8 +182,9 @@ notices. The release includes corresponding source and build instructions.
         control.parent.mkdir()
         recommends = ["gvfs-backends", "udisks2", "adwaita-icon-theme", "shared-mime-info", "xdg-utils"]
         if args.desktop:
-            deps.update(["xfconf", "dbus-bin", "libwayland-client0", "libx11-6"])
-            recommends.extend(["xserver-xorg", "x11-xserver-utils", "sway"])
+            # The Wayland login entry starts Sway, so it must be installed with the package.
+            deps.update(["xfconf", "dbus-bin", "libwayland-client0", "libx11-6", "sway"])
+            recommends.extend(["xserver-xorg", "x11-xserver-utils"])
         else:
             recommends.append("xfconf")
         control.write_text(f"""Package: {name}

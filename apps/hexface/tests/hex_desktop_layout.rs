@@ -415,3 +415,31 @@ fn xd56_failed_final_flush_preserves_complete_data_and_a_fresh_worker_can_recove
     assert_eq!(Store::open(path).unwrap().1, document(2));
     std::fs::remove_dir_all(root).unwrap();
 }
+#[test]
+fn shared_pixel_positions_map_to_the_nearest_cell_and_back() {
+    let g = Grid::new(
+        Area {
+            x: 0,
+            y: 32,
+            width: 1920,
+            height: 1016,
+        },
+        metrics(),
+        0,
+    )
+    .unwrap()
+    .unwrap();
+    for cell in g.cells() {
+        assert_eq!(g.cell_at(g.origin(cell)), cell);
+        let [x, y] = g.origin(cell);
+        assert_eq!(g.cell_at([x + 20, y + 20]), cell);
+    }
+    assert_eq!(g.cell_at([-500, -500]), Cell { row: 0, col: 0 });
+    assert_eq!(
+        g.cell_at([99_999, 99_999]),
+        Cell {
+            row: g.rows - 1,
+            col: g.cols - 1
+        }
+    );
+}

@@ -176,6 +176,16 @@ impl DesktopOwner {
         Ok(())
     }
     pub(super) fn check(&mut self) -> io::Result<()> {
+        // SelectionClear is delivered to this connection even without
+        // selecting an event mask. Preserve the synchronous ownership check
+        // for actual publication and for queued events/disconnection.
+        use rustix::event::{PollFd, PollFlags, Timespec, poll};
+        if !self.revoked && !self.released
+            && self.wire.captured_events.as_ref().is_some_and(Vec::is_empty)
+            && matches!(poll(&mut [PollFd::new(&self.wire.stream, PollFlags::IN)], Some(&Timespec::default())), Ok(0))
+        {
+            return Ok(());
+        }
         self.require_ownership()
     }
     fn property(

@@ -16,7 +16,6 @@ use crate::{
 use hexface_core::utils::launch::{self, Startup, Watch};
 use serde_json::json;
 use std::{
-    collections::BTreeMap,
     path::Path,
     process::Command,
     time::{Duration, Instant},
@@ -68,7 +67,7 @@ struct Dashboard {
     cursor: Option<usize>,
     top: usize,
     focus: Focus,
-    pointer: BTreeMap<u32, [f64; 2]>,
+    pointer: hexface_display::pointer::SeatPointers,
     press: Option<(u32, String)>,
     notice: String,
     dirty: bool,
@@ -111,7 +110,7 @@ impl Dashboard {
             cursor: None,
             top: 0,
             focus: Focus::Search,
-            pointer: BTreeMap::new(),
+            pointer: hexface_display::pointer::SeatPointers::default(),
             press: None,
             notice: String::new(),
             dirty: true,
@@ -366,10 +365,10 @@ impl Dashboard {
                 surface,
                 position,
             } if surface == self.id => {
-                self.pointer.insert(seat, Input::logical(position));
+                self.pointer.update(seat, surface, position);
             }
             Input::Leave { seat, .. } | Input::Removed(seat) => {
-                self.pointer.remove(&seat);
+                self.pointer.remove(seat);
                 self.press = None;
             }
             Input::Axis {
@@ -397,7 +396,7 @@ impl Dashboard {
                     return Ok(false);
                 };
                 let (sw, _, count) = layout(&t);
-                let Some([x, y]) = self.pointer.get(&seat).copied() else {
+                let Some([x, y]) = self.pointer.position(seat) else {
                     return Ok(false);
                 };
                 if x < 6. || x >= f64::from(t.geometry.logical[0].saturating_sub(6)) || y < 6. {
@@ -680,7 +679,7 @@ pub(super) fn run(duration: Option<Duration>, status: Option<&Path>) -> Result<(
         if app.dirty {
             app.paint(&mut client, status)?;
         }
-        std::thread::sleep(Duration::from_millis(12));
+        std::thread::sleep(hexface_display::pointer::POLL_INTERVAL);
     }
     Ok(())
 }

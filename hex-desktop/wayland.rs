@@ -18,7 +18,9 @@ use std::{
     time::{Duration, Instant},
 };
 const IO_WAIT: Duration = Duration::from_secs(2);
-const POLL: Duration = Duration::from_millis(10);
+const POLL: Duration = hexface_display::pointer::POLL_INTERVAL;
+/// Idle wait: compositor events wake the loop at once, other work is checked this often.
+const IDLE: Duration = Duration::from_millis(100);
 
 struct Host {
     client: Client,
@@ -37,6 +39,8 @@ struct Host {
     error: Option<String>,
     image_errors: Vec<String>,
     commits: u64,
+    /// Something happened in the last round, so keep the short poll interval.
+    busy: bool,
     interaction: super::wayland_interaction::Interaction,
     last_status: Option<Vec<u8>>,
     debug: bool,
@@ -152,7 +156,9 @@ impl Host {
         Ok(())
     }
     fn poll(&mut self) -> Result<()> {
-        for event in self.client.poll()? {
+        let events = self.client.poll()?;
+        self.busy = !events.is_empty();
+        for event in events {
             match event {
                 Event::Configure(t) => {
                     if self.client.is_current(&t) {
@@ -174,10 +180,12 @@ impl Host {
                 Event::Output(_) => (),
                 Event::Color(_) => self.dirty = true,
                 Event::Input(event) => {
+                    let mut repaint = !self.interaction.hover_only(&event);
                     if let Err(error) = self.interaction.input(&mut self.client, event) {
                         self.interaction.error = Some(error.to_string());
+                        repaint = true;
                     }
-                    self.dirty = true;
+                    self.dirty |= repaint;
                 }
                 Event::Data(event) => {
                     if let Err(error) = self.interaction.data(&mut self.client, event) {
@@ -228,7 +236,9 @@ impl Host {
         if self.dirty {
             self.pending.extend(self.tickets.keys().copied());
             self.dirty = false;
+            self.busy = true;
         }
+        self.busy |= !self.pending.is_empty();
         // Successful outputs leave the queue so buffer backpressure cannot starve later outputs.
         if !self.pending.is_empty() {
             for ticket in self.tickets.values() {
@@ -313,10 +323,44 @@ pub(super) fn validate(options: &Options) -> Result<()> {
     Ok(())
 }
 
+/// Connect as `Client::connect_environment` does, keeping a handle to wait on the socket.
+fn connect() -> Result<(Client, std::os::unix::net::UnixStream)> {
+    if std::env::var_os("WAYLAND_SOCKET").is_some() {
+        return Err("Inherited WAYLAND_SOCKET is not admitted; use a named compositor socket".into());
+    }
+    let runtime = PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR").ok_or("Missing XDG_RUNTIME_DIR")?);
+    let display = PathBuf::from(std::env::var_os("WAYLAND_DISPLAY").ok_or("Missing WAYLAND_DISPLAY")?);
+    let path = if display.is_absolute() {
+        display
+    } else if display.components().count() == 1 {
+        runtime.join(display)
+    } else {
+        return Err("Invalid Wayland socket name".into());
+    };
+    use std::os::unix::fs::FileTypeExt;
+    if !std::fs::symlink_metadata(&path)?.file_type().is_socket() {
+        return Err("Wayland endpoint is not a native Unix socket".into());
+    }
+    let stream = std::os::unix::net::UnixStream::connect(path)?;
+    let watch = stream.try_clone()?;
+    Ok((Client::from_stream(stream, runtime, IO_WAIT)?, watch))
+}
+
+/// Sleep until the compositor sends something or the timeout passes.
+fn wait(watch: &std::os::unix::net::UnixStream, timeout: Duration) {
+    use rustix::event::{PollFd, PollFlags, Timespec, poll};
+    let mut fds = [PollFd::new(watch, PollFlags::IN)];
+    let timeout = Timespec {
+        tv_sec: timeout.as_secs() as _,
+        tv_nsec: timeout.subsec_nanos() as _,
+    };
+    let _ = poll(&mut fds, Some(&timeout));
+}
+
 pub(super) fn run(options: Options, mut service: Service) -> Result<()> {
     validate(&options)?;
     let _signals = super::signals::Guard::install()?;
-    let client = Client::connect_environment(IO_WAIT)?;
+    let (client, watch) = connect()?;
     if std::env::var_os("HEXFACE_MANAGED_WAYLAND").is_some() {
         super::wayland_session::admit(&client)?;
     }
@@ -345,6 +389,7 @@ pub(super) fn run(options: Options, mut service: Service) -> Result<()> {
         error: None,
         image_errors: vec![],
         commits: 0,
+        busy: true,
         interaction,
         last_status: None,
         debug: false,
@@ -363,13 +408,12 @@ pub(super) fn run(options: Options, mut service: Service) -> Result<()> {
                 break;
             }
             service.check_owner()?;
-            let snapshot = host.snapshot().to_string();
-            service.poll(|action| host.execute(action), &snapshot)?;
+            service.poll(&mut host, Host::execute, |h| h.snapshot().to_string())?;
             if host.quitting {
                 break;
             }
             host.poll()?;
-            std::thread::sleep(POLL);
+            wait(&watch, if host.busy { POLL } else { IDLE });
         }
         Ok(())
     })();

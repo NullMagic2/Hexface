@@ -406,3 +406,18 @@ fn fstab_operations_recheck_authority_and_observe_real_success_before_opening() 
     assert_eq!(r.state, "cancelled");
     assert!(!r.open_attempted);
 }
+
+#[test]
+fn home_contents_do_not_invalidate_the_icon_or_weaken_action_checks() {
+    let mut home = m::special("file:///same".into(), "Home", Kind::Home, "user-home", None);
+    home.stamp = Some(m::Stamp(1, 2, 3, 0o755, 4, 0, 4, 0));
+    let mut updated = home.clone();
+    updated.stamp = Some(m::Stamp(1, 2, 5, 0o755, 6, 0, 6, 0));
+    assert!(home.same_icon(&updated));
+    assert!(!home.same(&updated));
+    updated.stamp.as_mut().unwrap().1 += 1;
+    assert!(!home.same_icon(&updated));
+    updated.stamp = home.stamp.clone();
+    updated.available = false;
+    assert!(!home.same_icon(&updated));
+}

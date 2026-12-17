@@ -481,6 +481,16 @@ impl OutputSurfaces {
             .add_class("hex-task-strip")?;
         scroll.set_child(Some(OwnedWidget::new(task_box.clone())))?;
         panel_gradient(&scroll, true)?;
+        // Centering and monitor changes can resize the strip after the task
+        // rows were measured. Recalculate overflow once the new size is known.
+        let weak = Rc::downgrade(app);
+        let size = Cell::new(None);
+        scroll.widget().connect_size_allocate(move |bounds| {
+            let next = Some((bounds.width, bounds.height));
+            if size.replace(next) != next && let Some(app) = weak.upgrade() {
+                app.task_layout_changed.set(true);
+            }
+        })?;
         let task_view = tasks::TaskView::default();
         tasks::connect_task_events(app, &task_box.widget(), key, task_view.input.clone())?;
         tasks::connect_task_events(app, &scroll.widget(), key, task_view.input.clone())?;
@@ -908,6 +918,7 @@ impl OutputSurfaces {
                 panel.widget().queue_draw()?;
             }
             if self.placement.as_ref() != Some(placement) || changed || binding_changed {
+                prefer_large_image_renderer(panel, placement.bounds.width(), placement.bounds.height());
                 native.set_scale_factor(placement.scale)?;
                 context.wait_future(
                     panel
@@ -1466,53 +1477,44 @@ impl App {
         let _busy = Busy(&self.busy);
         let context = self.runtime.context();
         context.wait_future(self.display.sync(), NATIVE_TIMEOUT)??;
-        // A standalone session and its panel must never multiply a resize
-        // factor by the integer fallback they just advertised to GTK.
-        let owns_scale = self.session_scale.borrow().is_some()
-            || (self.role == "panel" && std::env::var_os("HEXFACE_SHELL_SCALE_OWNER").is_some());
-        let options = crate::x11::outputs::X11OutputOptions {
-            read_desktop_settings: !owns_scale,
-            ..Default::default()
-        };
-        match context.wait_future(
-            self.display.refresh_outputs(options),
-            NATIVE_TIMEOUT,
-        )? {
-            Ok(()) => (),
-            Err(hex_toolkit::gdk_desktop::GdkNativeDesktopError::Stale)
-                if !self.display.is_closed() =>
-            {
-                ()
+        if self.output_watch.borrow_mut().due() {
+            let refresh = context.wait_future(
+                self.display.refresh_outputs(Default::default()),
+                NATIVE_TIMEOUT,
+            );
+            if !matches!(refresh, Ok(Ok(()))) {
+                self.output_watch.borrow_mut().retry();
+                // A busy or reconfiguring monitor must not freeze the task list.
+                if self.display.is_closed() || self.display.get_n_monitors() == 0 {
+                    refresh??;
+                }
             }
-            Err(error) => return Err(format!("Output refresh: {error}").into()),
         }
 
-        self.refresh_clock_calendars()?;
+        self.report(self.refresh_clock_calendars());
         self.report(self.apply_appearance());
         self.report(self.update_preferences());
+        // Notifications have no task list. Avoid querying every client and
+        // writing the panel profile from a second process on each tick.
+        if app_no_surfaces(self.role) {
+            // The fast notification timer drains the queue independently.
+            return Ok(());
+        }
+        let observed = self.backend.snapshot_observing(|clients| {
+            if let Some(watch) = self.shell_watch.borrow_mut().as_mut() {
+                watch.observe(clients.iter().copied());
+            }
+        });
         let snapshot = context
-            .wait_future(self.backend.snapshot(), NATIVE_TIMEOUT)?
+            .wait_future(observed, NATIVE_TIMEOUT)?
             .map_err(|e| format!("Task snapshot: {e}"))?;
-        let mut monitors: Vec<_> = (0..self.display.get_n_monitors())
+        let monitors: Vec<_> = (0..self.display.get_n_monitors())
             .filter_map(|index| {
                 self.display
                     .get_monitor(index)
                     .map(|monitor| monitor.snapshot())
             })
             .collect();
-        if matches!(self.role, "panel" | "desktop" | "session") {
-            self.scale_shell_outputs(&mut monitors)?;
-        }
-        if self.role == "session" {
-            let mut publisher = self.session_scale.borrow_mut();
-            if let (Some(owner), Some(first)) = (publisher.as_mut(), monitors.first())
-                && monitors.iter().all(|m| m.scale == first.scale)
-                && let Err(error) = owner.publish_session_scale(first.scale)
-            {
-                eprintln!("Application scaling stopped: {error}");
-                *publisher = None;
-            }
-        }
         self.bind_panel_outputs(
             &monitors
                 .iter()
@@ -1552,14 +1554,10 @@ impl App {
                 surface.destroy();
             }
         }
-        if app_no_surfaces(self.role) {
-            self.notifications.poll(self)?;
-            return Ok(());
-        }
         if self.role == "panel" {
-            self.extensions.borrow_mut().refresh(self, &bindings)?;
-            self.refresh_customizations()?;
-            self.refresh_tray_host(&bindings)?;
+            self.report(self.extensions.borrow_mut().refresh(self, &bindings));
+            self.report(self.refresh_customizations());
+            self.report(self.refresh_tray_host(&bindings));
         }
         let task_metadata = if self.role == "panel" {
             self.observe_task_metadata(&snapshot, &monitors)
@@ -1586,7 +1584,7 @@ impl App {
             let mut surface = self.surfaces.borrow_mut().remove(key).unwrap();
             let result = (|| -> Result<()> {
                 surface.place(self, monitor, &monitors)?;
-                surface.refresh_tasks(self, &snapshot, &task_metadata)?;
+                surface.refresh_tasks(self, &snapshot, &task_metadata, observation.pointer)?;
                 surface.refresh_navigation(self, &snapshot, &pager_windows, &monitors)?;
                 if surface.panel.is_some() {
                     surface.refresh_applications(self, observation.pointer)?;
@@ -1659,7 +1657,7 @@ impl App {
                     let widget=child.widget_state();let bounds=widget.allocation();
                     serde_json::json!({"name":widget.get_name().to_string(),"bounds":[bounds.x,bounds.y,bounds.width,bounds.height]})
                 }).collect();
-                serde_json::json!({"output": name,"bound_output":surface.placement.as_ref().map(|p|&p.output),"panel_bounds":surface.placement.as_ref().map(|p|[p.bounds.x(),p.bounds.y(),i64::from(p.bounds.width()),i64::from(p.bounds.height())]),"layout":surface.layout.as_ref().map(PanelLayout::value),"customization":surface.itembar.status(),"visibility":{"shown":surface.visibility.shown() && surface.hidden_since.is_none(),"phase":if surface.hidden_since.is_some(){"hidden"}else{surface.visibility.phase()},"generation":surface.visibility.generation()},"reveal":surface.reveal.as_ref().and_then(window),"reservation":surface.reservation,"reveal_bounds":surface.reveal_geometry.map(|b|[b.x(),b.y(),i64::from(b.width()),i64::from(b.height())]),"sections":surface.sections.iter().map(|(w,_)|{let b=w.widget_state().allocation();let (x,y)=surface.panel.as_ref().and_then(|panel|w.widget_state().translate_coordinates(&panel.widget(),0,0).ok().flatten()).unwrap_or((b.x,b.y));serde_json::json!([x,y,b.width,b.height])}).collect::<Vec<_>>(), "applications":surface.applications_view.status(&surface.application_menu),"notifications":surface.indicator_status(),"power":surface.power.as_ref().map(|p|p.status(surface.panel.as_ref())),"tray":surface.tray_view.status(surface.panel.as_ref()),"navigation":surface.navigation.status(surface.panel.as_ref()),"task_policy":surface.task_view.status(surface.panel.as_ref()),"task_buttons":surface.task_buttons.iter().map(|(id,button)|{let w=button.widget();let b=w.allocation();let (x,y)=surface.panel.as_ref().and_then(|p|w.translate_coordinates(&p.widget(),0,0).ok().flatten()).unwrap_or((b.x,b.y));serde_json::json!({"id":id,"caption":button.widget().get_tooltip_text().unwrap_or_default(),"bounds":[x,y,b.width,b.height]})}).collect::<Vec<_>>(), "panel": panel, "desktop": surface.desktop.as_ref().and_then(window),"plugins":plugins})
+                serde_json::json!({"output": name,"bound_output":surface.placement.as_ref().map(|p|&p.output),"panel_bounds":surface.placement.as_ref().map(|p|[p.bounds.x(),p.bounds.y(),i64::from(p.bounds.width()),i64::from(p.bounds.height())]),"layout":surface.layout.as_ref().map(PanelLayout::value),"customization":surface.itembar.status(),"visibility":{"shown":surface.visibility.shown() && surface.hidden_since.is_none(),"phase":if surface.hidden_since.is_some(){"hidden"}else{surface.visibility.phase()},"generation":surface.visibility.generation()},"reveal":surface.reveal.as_ref().and_then(window),"reservation":surface.reservation,"reveal_bounds":surface.reveal_geometry.map(|b|[b.x(),b.y(),i64::from(b.width()),i64::from(b.height())]),"sections":surface.sections.iter().map(|(w,_)|{let b=w.widget_state().allocation();let (x,y)=surface.panel.as_ref().and_then(|panel|w.widget_state().translate_coordinates(&panel.widget(),0,0).ok().flatten()).unwrap_or((b.x,b.y));serde_json::json!([x,y,b.width,b.height])}).collect::<Vec<_>>(), "applications":surface.applications_view.status(&surface.application_menu),"notifications":surface.indicator_status(),"power":surface.power.as_ref().map(|p|p.status(surface.panel.as_ref())),"tray":surface.tray_view.status(surface.panel.as_ref()),"navigation":surface.navigation.status(surface.panel.as_ref()),"task_policy":surface.task_view.status(surface.panel.as_ref()),"task_buttons":surface.task_buttons.iter().map(|(id,button)|{let w=button.widget();let b=w.allocation();let (x,y)=surface.panel.as_ref().and_then(|p|w.translate_coordinates(&p.widget(),0,0).ok().flatten()).unwrap_or((b.x,b.y));serde_json::json!({"id":id,"caption":button.widget().get_tooltip_text().unwrap_or_default(),"active":w.get_style_context().is_ok_and(|style|style.has_class("hextk-task-active")),"bounds":[x,y,b.width,b.height]})}).collect::<Vec<_>>(), "panel": panel, "desktop": surface.desktop.as_ref().and_then(window),"plugins":plugins})
             }).collect();
             let record = serde_json::to_vec_pretty(
                 &serde_json::json!({"version": 1, "pid":std::process::id(), "panel_owner":self.panel_service.as_ref().map(|service| service.owner()),"profile_editor_pid":self.profile_editor.borrow().as_ref().map(|p|p.pid()), "role":self.role, "color_policy":self.color.snapshot().summary(), "components":windows, "extensions":self.extensions.borrow().status(),"plugin_diagnostics":self.extensions.borrow().diagnostics(),"tray":self.tray_status(),"clock":self.clock.borrow().status(),"auxiliary_menus":self.auxiliary_menu_status(),
@@ -1918,7 +1916,7 @@ pub(super) fn dialog_status(window: &Window) -> serde_json::Value {
 // HexTk 0.6's Vulkan image atlas is 2048² including padding and is
 // shared by every image in the pass. Large wallpaper/glass images can
 // exceed it or leave no room for the icons. GL uses individual textures.
-fn prefer_large_image_renderer(window: &Window, width: u32, height: u32) {
+pub(crate) fn prefer_large_image_renderer(window: &Window, width: u32, height: u32) {
     use crate::gpu::{GpuPreference, gpu_preference};
     // A popup can submit both a full glass layer and a full group for
     // its child widgets. Leave room for glyphs, controls and aligned rows.
@@ -2090,4 +2088,119 @@ fn dialog_accessibility(widget: &OwnedWidget) -> serde_json::Value {
     let state = widget.widget_state();
     let a = state.peek_accessible();
     serde_json::json!({"role":a.as_ref().map(|a|a.get_role().0),"selected":state.get_state_flags().contains(crate::widget::WidgetStateFlags::SELECTED),"focusable":state.can_focus(),"focused":state.is_focus(),"accessible_name":a.as_ref().and_then(|a|a.get_name()),"description":a.as_ref().and_then(|a|a.get_description())})
+}
+
+// Keep the main-loop heartbeat for shutdown, RPCs and job completions.
+// A heartbeat alone is not a reason to query every client and rebuild the dock.
+pub(super) struct IdleRefresh {
+    config: Option<crate::file_watch::FileWatch>,
+    tray: crate::panel_tray::TraySnapshot,
+    clock: i64,
+    last: std::time::Instant,
+    retry: bool,
+}
+impl IdleRefresh {
+    fn watch(app: &App) -> Option<crate::file_watch::FileWatch> {
+        let mut watch = crate::file_watch::FileWatch::new()?;
+        // The scale publisher closes its advisory lock files once a second.
+        // Only committed preferences should invalidate a surface.
+        watch.add(&app.config, false)?;
+        for extension in ["desktop.json", "appearance-extra.json", "bridge.json"] {
+            watch.add(&app.config.with_extension(extension), false)?;
+        }
+        if app.role == "panel" {
+            for extension in [
+                "panel.json",
+                "panel-customization.json",
+                "extensions.json",
+                "start.json",
+            ] {
+                watch.add(&app.config.with_extension(extension), false)?;
+            }
+        }
+        Some(watch)
+    }
+    pub(super) fn new(app: &App) -> Self {
+        Self {
+            config: Self::watch(app),
+            tray: Default::default(),
+            clock: 0,
+            last: std::time::Instant::now(),
+            retry: false,
+        }
+    }
+    pub(super) fn record_result(&mut self, ok: bool) {
+        self.retry = !ok;
+    }
+    pub(super) fn due(&mut self, app: &Rc<App>) -> bool {
+        if app.busy.get() {
+            return false;
+        }
+        if !matches!(app.role, "panel" | "notifications") || app.status_file.is_some() {
+            return true;
+        }
+        let config_changed = self.config.as_ref().is_none_or(|w| w.changed());
+        if config_changed {
+            self.config = Self::watch(app);
+        }
+        let mut dirty = self.retry
+            || config_changed
+            || app.output_watch.borrow_mut().is_due();
+        self.retry = false;
+        if app.role == "notifications" {
+            return dirty;
+        }
+        dirty |= app
+            .shell_watch
+            .borrow_mut()
+            .as_mut()
+            .is_none_or(|watch| watch.changed());
+        dirty |= app.task_layout_changed.replace(false);
+        let tray = app.tray.borrow().snapshot();
+        dirty |= self.tray != tray;
+        self.tray = tray;
+        let now = hex_toolkit::local_time::unix_now();
+        let mut clocks = Vec::new();
+        for surface in app.surfaces.borrow().values() {
+            // A clock tick is local to the button. It must not invalidate
+            // preferences, the application list or the task snapshot.
+            if self.clock != now {
+                for view in &surface.plugin_views {
+                    if let hex_toolkit::panel_plugins::PluginSettings::Clock(clock) = &view.settings
+                        && (self.clock / 60 != now / 60 || clock.displays_seconds())
+                        && let Some(button) = surface.plugin_buttons.get(&view.id)
+                    {
+                        clocks.push((button.clone(), clock.clone()));
+                    }
+                }
+            }
+            dirty |= surface.application_menu.widget().get_mapped()
+                || surface.applications_view.menu_open()
+                || surface.tray_view.menu_open()
+                || surface.power.as_ref().is_some_and(|power| power.opened())
+                || surface.indicators.values().any(|i| i.is_open())
+                || surface.hidden_since.is_some()
+                || surface.manual_hide.get()
+                || app
+                    .panel_items
+                    .borrow()
+                    .for_panel(&surface.panel_key)
+                    .is_some_and(|p| {
+                        p.visibility.mode
+                            != hex_toolkit::desktop_panel::visibility::AutohideMode::Never
+                    });
+        }
+        self.clock = now;
+        for (button, clock) in clocks {
+            app.report(app.paint_clock(&button, &clock));
+        }
+        // Non-X11 extensions can publish without a window property change.
+        dirty |= self.last.elapsed() >= Duration::from_secs(15)
+            || app.pending_jobs.get() > 0
+            || app.dialogs.borrow().iter().any(|w| !closed_window(w));
+        if dirty {
+            self.last = std::time::Instant::now();
+        }
+        dirty
+    }
 }

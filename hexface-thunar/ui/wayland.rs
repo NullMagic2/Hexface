@@ -20,7 +20,7 @@ struct Surface {
     incoming: Option<(Transfer, String, exchange::Destination)>,
     mapped_title: String,
     view: View,
-    pointer: BTreeMap<u32, [f64; 2]>,
+    pointer: hexface_display::pointer::SeatPointers,
     press: BTreeMap<u32, (String, Cmd)>,
     paste: Option<crate::wayland::data_device::Transfer>,
     mods: u32,
@@ -34,7 +34,7 @@ impl Surface {
             incoming: None,
             mapped_title: view.window_title(),
             view,
-            pointer: BTreeMap::new(),
+            pointer: hexface_display::pointer::SeatPointers::default(),
             press: BTreeMap::new(),
             paste: None,
             mods: 0,
@@ -43,16 +43,15 @@ impl Surface {
     fn input(&mut self, input: Input, client: &mut Client) {
         let v = &mut self.view;
         match input {
-            Input::Enter { seat, position, .. } | Input::Motion { seat, position, .. } => {
-                let p = Input::logical(position);
-                self.pointer.insert(seat, p);
+            Input::Enter { seat, surface, position } | Input::Motion { seat, surface, position } => {
+                let p = self.pointer.update(seat, surface, position);
                 v.motion(p);
             }
             Input::Leave { seat, .. } | Input::Removed(seat) => {
                 if v.cancel_pointer() | v.drag.take().is_some() | v.gesture.take().is_some() {
                     v.dirty = true
                 }
-                self.pointer.remove(&seat);
+                self.pointer.remove(seat);
                 self.press.remove(&seat);
             }
             Input::Button {
@@ -61,7 +60,7 @@ impl Surface {
                 pressed: true,
                 ..
             } => {
-                if let Some(&[x, y]) = self.pointer.get(&seat) {
+                if let Some([x, y]) = self.pointer.position(seat) {
                     if let Some(i) = v.controls.iter().rposition(|c| {
                         let [a, b, w, h] = c.bounds.map(f64::from);
                         x >= a && y >= b && x < a + w && y < b + h
@@ -81,7 +80,7 @@ impl Surface {
                 pressed,
                 ..
             } => {
-                let target = self.pointer.get(&seat).and_then(|&[px, py]| {
+                let target = self.pointer.position(seat).and_then(|[px, py]| {
                     v.controls.iter().rposition(|c| {
                         let [x, y, w, h] = c.bounds.map(f64::from);
                         px >= x && py >= y && px < x + w && py < y + h
@@ -90,8 +89,8 @@ impl Surface {
                 if pressed {
                     self.receipt = receipt;
                     if let Some(i) = target {
-                        if let Some(p) = self.pointer.get(&seat) {
-                            v.begin_drag(i, *p, self.mods)
+                        if let Some(p) = self.pointer.position(seat) {
+                            v.begin_drag(i, p, self.mods)
                         }
                         self.press.insert(
                             seat,
@@ -112,7 +111,7 @@ impl Surface {
             Input::Axis {
                 seat, axis, value, ..
             } if value != 0 => v.scroll(
-                self.pointer.get(&seat).copied().unwrap_or_default(),
+                self.pointer.position(seat).unwrap_or_default(),
                 value > 0,
                 axis == 1 || self.mods & 1 != 0,
             ),
@@ -480,7 +479,7 @@ pub(super) fn run(view: View, duration: Option<u64>, status: Option<PathBuf>) ->
                 fs::write(path, serde_json::to_vec(&report)?)?;
             }
         }
-        std::thread::sleep(Duration::from_millis(16))
+        std::thread::sleep(hexface_display::pointer::POLL_INTERVAL)
     }
     client.shutdown();
     Ok(())

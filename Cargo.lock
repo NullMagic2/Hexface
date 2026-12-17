@@ -486,6 +486,7 @@ dependencies = [
  "hexface-display",
  "hexface-thunar",
  "hexface-wm",
+ "rustix",
  "serde_json",
  "x11rb",
 ]
@@ -513,6 +514,7 @@ name = "hexface-thunar"
 version = "0.5.0"
 dependencies = [
  "hex-toolkit",
+ "hexface-core",
  "serde_json",
 ]
 

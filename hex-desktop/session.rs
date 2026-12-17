@@ -24,6 +24,7 @@ pub(super) struct Client {
     thread: Option<std::thread::JoinHandle<()>>,
 }
 struct Lease {
+    next_check: Instant,
     bus: DesktopBusConnection,
     owner: String,
     path: String,
@@ -115,6 +116,7 @@ impl Lease {
             return Err("Invalid desktop session client path".into());
         }
         let mut lease = Self {
+            next_check: Instant::now(),
             bus,
             owner,
             path: path.clone(),
@@ -175,14 +177,20 @@ impl Lease {
         result
     }
     fn poll(&mut self) -> Result<bool> {
-        self.current()?;
+        // The bus wakes us on session signals. Revalidate the sender before
+        // acting on each signal below, and check for silent loss periodically.
+        if Instant::now() >= self.next_check {
+            self.current()?;
+            self.next_check = Instant::now() + Duration::from_millis(500);
+        }
         self.pending.extend(self.bus.take_pending());
         if self.pending.len() > 64 {
             return Err("Session client signal queue exceeded its budget".into());
         }
-        for _ in 0..16 {
+        for index in 0..16 {
             let message = match self.pending.pop_front() {
                 Some(m) => Some(m),
+                None if index == 0 => self.bus.receive(Duration::from_millis(100))?,
                 None => self.bus.receive(Duration::ZERO)?,
             };
             let Some(message) = message else {
@@ -257,7 +265,9 @@ impl Client {
                         }
                     }
                 }
-                std::thread::park_timeout(Duration::from_millis(25));
+                if lease.is_none() {
+                    std::thread::park_timeout(retry.saturating_duration_since(Instant::now()));
+                }
             }
             let mut error = None;
             if let Some(mut current) = lease {

@@ -38,6 +38,24 @@ struct State {
     keys: BTreeSet<u32>,
     im_focused: bool,
     modifiers: u32,
+    /// The overlay that paints selection, focus and rubber band, and what it last showed.
+    overlay: Option<crate::widget::WeakWidgetState>,
+    painted: Vec<[i32; 4]>,
+}
+impl State {
+    /// Rectangles the overlay paints, in its own coordinates.
+    fn marks(&self) -> Vec<[i32; 4]> {
+        self.selection
+            .selected_bounds()
+            .chain(self.selection.focus_dashes().map(|(b, _)| b))
+            .chain(self.selection.band())
+            .map(|b| {
+                let x = (b.x - f64::from(self.offset[0])).floor() as i32 - 2;
+                let y = (b.y - f64::from(self.offset[1])).floor() as i32 - 2;
+                [x, y, b.width.ceil() as i32 + 4, b.height.ceil() as i32 + 4]
+            })
+            .collect()
+    }
 }
 #[derive(Clone)]
 pub(super) struct Viewport {
@@ -89,9 +107,24 @@ impl Viewport {
         })?;
         let band = crate::drawing_area::DrawingArea::new();
         band.set_window_policy(crate::drawing_area::DrawingAreaWindowPolicy::ParentWindow)?;
+        state.borrow_mut().overlay = Some(band.widget().downgrade());
         let selected = state.clone();
         band.connect_draw(move |_, canvas| {
             let s = selected.borrow();
+            // Icon cells draw no CSS background, so the selection is painted here.
+            for b in s.selection.selected_bounds() {
+                let x = b.x - f64::from(s.offset[0]);
+                let y = b.y - f64::from(s.offset[1]);
+                canvas.fill_rectangle(
+                    crate::vector_render::VectorClipRect::new(x, y, x + b.width, y + b.height)?,
+                    crate::color::ProfiledColor::new(
+                        [0.22, 0.48, 0.86],
+                        0.40,
+                        crate::color::RgbProfile::Srgb,
+                    )
+                    .expect("constant selection color"),
+                )?;
+            }
             for (b, light) in s.selection.focus_dashes() {
                 let x = b.x - f64::from(s.offset[0]);
                 let y = b.y - f64::from(s.offset[1]);
@@ -198,13 +231,23 @@ impl Viewport {
         ] {
             let weak = self.files.downgrade();
             let input = self.state.clone();
-            let band = self.band.downgrade();
             let im = self.im.context();
             widget.connect_specific_event(kind, move |event| {
                 let Some(files) = weak.upgrade() else {
                     return false;
                 };
                 let mut state = input.borrow_mut();
+                // What a pointer event can change on screen; motion that changes none of
+                // it must not repaint the full-screen icon area.
+                let visible = |state: &State| {
+                    (
+                        state.selection.band(),
+                        state.selection.ids(),
+                        state.selection.cursor().map(str::to_owned),
+                    )
+                };
+                let hover = state.hover.clone();
+                let before = visible(&state);
                 if matches!(
                     kind,
                     WidgetEventKind::GrabBroken
@@ -287,13 +330,18 @@ impl Viewport {
                         _ => (),
                     }
                 }
+                let changed = kind != WidgetEventKind::Motion || visible(&state) != before;
+                let hovered = state.hover != hover;
                 drop(state);
-                Self::paint_selection(&input);
-                let _ = files.widget().queue_draw();
-                if let Some(band) = band.upgrade() {
-                    band.queue_draw();
-                    let _ = band.widget().queue_draw();
+                if !changed {
+                    // Hover only underlines a label, which redraws itself.
+                    if hovered {
+                        Self::paint_selection(&input);
+                    }
+                    return false;
                 }
+                // Repaints only what changed, never the whole full-screen surface.
+                Self::paint_selection(&input);
                 false
             })?;
         }
@@ -549,6 +597,19 @@ impl Viewport {
                     } else {
                         let _ = style.remove_class("desktop-selected");
                     }
+                }
+            }
+        }
+        // Repaint the overlay where its marks were and are now; drawing reads the state,
+        // so release it first.
+        let marks = state.marks();
+        if marks != state.painted {
+            let damage = [std::mem::replace(&mut state.painted, marks.clone()), marks].concat();
+            let overlay = state.overlay.as_ref().and_then(|w| w.upgrade());
+            drop(state);
+            if let Some(overlay) = overlay {
+                for [x, y, w, h] in damage {
+                    let _ = overlay.queue_draw_area(x, y, w, h);
                 }
             }
         }

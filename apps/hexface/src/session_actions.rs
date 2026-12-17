@@ -294,6 +294,15 @@ pub fn discover(bus: &mut DesktopBusConnection, helper: Option<PathBuf>) -> Acti
             }
             snapshot.captions.insert(action, caption.into());
         }
+        if let Some(message) = match value["ending"].as_str() {
+            Some("Log out") => Some("Logging out…"),
+            Some("Restart") => Some("Restarting…"),
+            Some("Shut down") => Some("Shutting down…"),
+            _ => None,
+        } {
+            snapshot.busy = true;
+            snapshot.result = Some(message.into());
+        }
         Some(value)
     });
     let mut inhibitors = BTreeMap::new();
@@ -308,6 +317,7 @@ pub fn discover(bus: &mut DesktopBusConnection, helper: Option<PathBuf>) -> Acti
     for action in SessionAction::ALL {
         let native_key = match action {
             SessionAction::Lock => Some("lock"),
+            SessionAction::Logout => Some("logout"),
             SessionAction::SwitchUser => Some("switch_user"),
             SessionAction::Restart => Some("restart"),
             SessionAction::Shutdown => Some("shutdown"),
@@ -504,6 +514,7 @@ impl SessionActions {
                     if let Ok(mut bus) = bus {
                         let mut result = None;
                         let mut dialog_accepted = false;
+                        let mut pending_end = None;
                         loop {
                             if bus
                                 .call_timeout(
@@ -520,26 +531,40 @@ impl SessionActions {
                                 break;
                             }
                             let mut observed = discover(&mut bus, helper.clone());
-                            observed.result = result.clone();
+                            // Native end-session replies acknowledge admission only.
+                            // Show live progress until the manager exits or returns idle.
+                            if let Some((owner, action)) = pending_end.as_ref() {
+                                if &observed.owner != owner {
+                                    pending_end = None;
+                                } else if !observed.busy
+                                    && observed.native_manager
+                                    && observed.captions.contains_key(&SessionAction::Shutdown)
+                                {
+                                    result = Some(format!("{} was cancelled or failed", observed.caption(*action)));
+                                    pending_end = None;
+                                }
+                            }
+                            if observed.result.is_none() {
+                                observed.result = result.clone();
+                            }
                             observed.dialog_accepted = dialog_accepted;
                             *shared.lock().unwrap() = observed;
                             match s.1.recv_timeout(REFRESH) {
                                 Ok(Command::Run(observed, action, policy, confirmed)) => {
                                     dialog_accepted = false;
                                     shared.lock().unwrap().busy = true;
-                                    result = Some(
-                                        match dispatch(
-                                            &mut bus, &observed, action, &policy, confirmed,
-                                        ) {
-                                            Ok(()) => {
-                                                format!(
-                                                    "{} request accepted",
-                                                    observed.caption(action)
-                                                )
-                                            }
-                                            Err(e) => e.to_string(),
-                                        },
-                                    );
+                                    result = match dispatch(
+                                        &mut bus, &observed, action, &policy, confirmed,
+                                    ) {
+                                        Ok(()) if observed.native_manager && matches!(
+                                            action, SessionAction::Logout | SessionAction::Restart | SessionAction::Shutdown
+                                        ) => {
+                                            pending_end = Some((observed.owner, action));
+                                            None
+                                        }
+                                        Ok(()) => Some(format!("{} requested", observed.caption(action))),
+                                        Err(e) => Some(e.to_string()),
+                                    };
                                 }
                                 Ok(Command::Dialog(observed, policy)) => {
                                     shared.lock().unwrap().busy = true;

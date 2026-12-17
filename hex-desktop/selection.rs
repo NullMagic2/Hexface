@@ -147,6 +147,10 @@ impl Selection {
     pub fn selected(&self, id: &str) -> bool {
         self.selected.contains(id)
     }
+    /// True while a press is being tracked, so pointer motion can change the selection.
+    pub fn tracking(&self) -> bool {
+        self.gesture.is_some()
+    }
     pub fn cancel(&mut self) {
         self.gesture = None;
         self.revision = self.revision.wrapping_add(1);
@@ -316,6 +320,13 @@ impl Selection {
     }
     pub fn cursor(&self) -> Option<&str> {
         self.cursor.as_deref()
+    }
+    /// Cells of the selected icons, painted by the desktop's overlay layer.
+    pub fn selected_bounds(&self) -> impl Iterator<Item = Rect> + '_ {
+        self.items
+            .iter()
+            .filter(|i| self.selected.contains(&i.id))
+            .map(|i| i.bounds)
     }
     pub fn bounds(&self, id: &str) -> Option<Rect> {
         self.items.iter().find(|i| i.id == id).map(|i| i.bounds)

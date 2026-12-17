@@ -282,7 +282,30 @@ impl SyncRecord {
     }
 }
 
+// dconf atomically replaces the user database. Compare both its identity
+// and its timestamp so an unchanged desktop needs no gsettings processes.
+#[derive(PartialEq, Eq)]
+struct DatabaseStamp(u64, u64, i64, i64);
+
+fn database_stamp() -> Option<DatabaseStamp> {
+    use std::os::unix::fs::MetadataExt;
+    let config = std::env::var_os("XDG_CONFIG_HOME")
+        .map(std::path::PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .or_else(|| Some(std::path::PathBuf::from(std::env::var_os("HOME")?).join(".config")))?;
+    let file = std::fs::metadata(config.join("dconf/user")).ok()?;
+    Some(DatabaseStamp(
+        file.dev(),
+        file.ino(),
+        file.mtime(),
+        file.mtime_nsec(),
+    ))
+}
+
 pub struct GtkPropagation {
+    database: Option<DatabaseStamp>,
+    initialized: bool,
+    last_values: BTreeMap<usize, Option<V>>,
     backend: GSettings,
     records: BTreeMap<usize, SyncRecord>,
     keys: Vec<usize>,
@@ -317,6 +340,9 @@ impl GtkPropagation {
             .collect();
         Ok(Self {
             backend: GSettings,
+            database: None,
+            initialized: false,
+            last_values: BTreeMap::new(),
             records: BTreeMap::new(),
             keys,
             wm: XfconfChannel::connect_session("xfwm4").map_err(io::Error::other)?,
@@ -330,7 +356,7 @@ impl GtkPropagation {
     }
 
     pub fn refresh(&mut self, channel: &mut XfconfChannel) -> io::Result<()> {
-        if self.wm.refresh().is_err() {
+        if self.wm.update().is_err() {
             self.wm = XfconfChannel::connect_session("xfwm4").map_err(io::Error::other)?;
             self.wm.refresh().map_err(io::Error::other)?;
             self.last_layout = None;
@@ -359,8 +385,22 @@ impl GtkPropagation {
                 errors.push(e.to_string());
             }
         }
+        // External dconf writes replace the database. An unsupported or
+        // locked key must not cause the entire schema to run on a timer.
+        let database = database_stamp();
+        let scan = !self.initialized || database != self.database;
+        self.database = database;
+        self.initialized = true;
         for index in &self.keys {
             let (schema, key, property) = MAPPINGS[*index];
+            if !scan
+                && self
+                    .last_values
+                    .get(index)
+                    .is_some_and(|v| v.as_ref() == channel.cached(property))
+            {
+                continue;
+            }
             let result = (|| -> io::Result<()> {
                 let external = self.backend.get(schema, key)?;
                 let xfconf = channel.cached(property).cloned();
@@ -400,6 +440,8 @@ impl GtkPropagation {
                         .collect::<String>()
                 ));
             }
+            self.last_values
+                .insert(*index, channel.cached(property).cloned());
         }
         if errors.is_empty() {
             Ok(())

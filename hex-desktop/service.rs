@@ -95,6 +95,7 @@ pub fn acquire(options: Options) -> Result<Startup> {
         return Err("Another Hexface desktop host is already running; release it before starting hex-desktop".into());
     }
     bus.add_match("type='signal',sender='org.freedesktop.DBus',interface='org.freedesktop.DBus',member='NameOwnerChanged',arg0='org.xfce.xfdesktop'")?;
+    bus.add_match("type='signal',sender='org.freedesktop.DBus',interface='org.freedesktop.DBus',member='NameOwnerChanged',arg0='org.hextk.DesktopComponents'")?;
     Ok(Startup::Primary {
         options,
         service: Service {
@@ -190,7 +191,31 @@ impl Service {
     pub fn unique_name(&self) -> &str {
         self.bus.unique_name()
     }
+    // Process ownership signals before callbacks. Preserve method calls for
+    // dispatch, where we still verify both leases synchronously.
     pub fn check_owner(&mut self) -> Result<()> {
+        while let Some(message) = self.bus.receive(Duration::ZERO)? {
+            if message.kind == K::Signal {
+                if message.sender.as_deref() == Some("org.freedesktop.DBus")
+                    && message.interface.as_deref() == Some("org.freedesktop.DBus")
+                    && message.member.as_deref() == Some("NameOwnerChanged")
+                    && let [V::String(name), V::String(old), V::String(new)] = message.body.as_slice()
+                    && matches!(name.as_str(), SERVICE | LEGACY_HOST)
+                    && old == self.bus.unique_name() && new != old
+                {
+                    return Err("Desktop service ownership was lost".into());
+                }
+            } else {
+                self.pending.push_back(message);
+                if self.pending.len() > MAX_QUEUE {
+                    return Err("Desktop request queue exceeded its budget".into());
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn verify_owner(&mut self) -> Result<()> {
         if owner(&mut self.bus)?.as_deref() != Some(self.bus.unique_name()) {
             return Err("Desktop service ownership was lost".into());
         }
@@ -201,39 +226,20 @@ impl Service {
     }
     /// At most sixteen requests per UI tick. The callback completes before the reply; unsupported
     /// later milestones return an error instead of accepting a no-op as desktop implementation.
-    pub fn poll(
+    pub fn poll<T>(
         &mut self,
-        mut execute: impl FnMut(Action) -> Result<()>,
-        state: &str,
+        host: &mut T,
+        mut execute: impl FnMut(&mut T, Action) -> Result<()>,
+        state: impl Fn(&T) -> String,
     ) -> Result<()> {
         self.check_owner()?;
-        self.pending.extend(self.bus.take_pending());
-        if self.pending.len() > MAX_QUEUE {
-            return Err("Desktop request queue exceeded its budget".into());
-        }
         for _ in 0..MAX_REQUESTS {
-            let message = match self.pending.pop_front() {
-                Some(m) => Some(m),
-                None => self.bus.receive(Duration::ZERO)?,
-            };
-            let Some(message) = message else { break };
-            if message.kind == K::Signal {
-                if message.sender.as_deref() == Some("org.freedesktop.DBus")
-                    && message.member.as_deref() == Some("NameOwnerChanged")
-                {
-                    if let [V::String(name), _, V::String(new)] = message.body.as_slice() {
-                        if name == SERVICE && new != self.bus.unique_name() {
-                            return Err("Desktop service ownership was lost".into());
-                        }
-                    }
-                }
-                continue;
-            }
+            let Some(message) = self.pending.pop_front() else { break };
             if message.kind != K::MethodCall {
                 continue;
             }
-            self.check_owner()?;
-            let reply = self.dispatch(&message, &mut execute, state);
+            self.verify_owner()?;
+            let reply = self.dispatch(&message, host, &mut execute, &state);
             if message.flags & BUS_NO_REPLY_EXPECTED == 0 {
                 match reply {
                     Ok(body) => {
@@ -251,11 +257,12 @@ impl Service {
         }
         Ok(())
     }
-    fn dispatch(
+    fn dispatch<T>(
         &mut self,
         message: &BusMessage,
-        execute: &mut impl FnMut(Action) -> Result<()>,
-        state: &str,
+        host: &mut T,
+        execute: &mut impl FnMut(&mut T, Action) -> Result<()>,
+        state: &impl Fn(&T) -> String,
     ) -> Result<Vec<V>> {
         if message.path.as_deref() != Some(PATH) {
             return Err("Unknown desktop object path".into());
@@ -267,7 +274,7 @@ impl Service {
                 Ok(vec![V::String(introspection().into())])
             }
             ("org.freedesktop.DBus.Peer", "Ping", []) => Ok(vec![]),
-            (INTERFACE, "Status", []) => Ok(vec![V::String(state.into())]),
+            (INTERFACE, "Status", []) => Ok(vec![V::String(state(host))]),
             (GTK_ACTIONS, "List", []) => Ok(vec![array(
                 "s",
                 ACTIONS.iter().map(|s| V::String((*s).into())).collect(),
@@ -287,7 +294,7 @@ impl Service {
             (GTK_ACTIONS, "Activate", [V::String(name), parameters, platform])
                 if vardict(platform) =>
             {
-                execute(typed_action(name, parameters)?)?;
+                execute(host, typed_action(name, parameters)?)?;
                 Ok(vec![])
             }
             (GTK_APPLICATION, "CommandLine", [V::ObjectPath(output), args, platform])
@@ -298,7 +305,7 @@ impl Service {
                     Ok(Invocation::Run(options)) => {
                         super::capabilities::validate_start(options.backend, &options.required)
                             .and_then(|_| match options.action {
-                                Some(action) => execute(action).map(|_| String::new()),
+                                Some(action) => execute(host, action).map(|_| String::new()),
                                 None => Err("hex-desktop is already running".into()),
                             })
                     }

@@ -284,6 +284,9 @@ of the desktop executable for each user.
 
 Run `python3 -B tools/check_hexface_shortcuts.py` for the X11 scale checks
 and `python3 -B tools/check_hexface_login.py` for a disposable Xvfb login.
+Add `--idle-seconds 65` to measure the packaged X11 session at 3840 × 2160
+after 16 seconds of warmup. The result counts one CPU core as 100% and
+includes reaped helpers. It excludes Xvfb and external desktop services.
 Add `--sway /usr/bin/sway` to the login check for two headless Wayland sessions
 and a Thunar restore check. These tests do not exercise a physical greeter.
 

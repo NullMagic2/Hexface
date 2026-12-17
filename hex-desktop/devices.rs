@@ -218,7 +218,16 @@ pub struct Inventory {
     pub devices: Vec<Device>,
     pub error: Option<String>,
 }
+/// Mount points where users keep their own files, as in gvfs.
+fn user_visible(path: &Path) -> bool {
+    path.starts_with("/media")
+        || path.starts_with("/run/media")
+        || std::env::var_os("HOME").is_some_and(|home| path.starts_with(home))
+}
+
 pub fn decode(owner: &str, body: &[B]) -> io::Result<Vec<Device>> {
+    use std::os::unix::fs::MetadataExt;
+    let uid = std::fs::metadata("/proc/self").map(|m| u64::from(m.uid()))?;
     let objects = objects(body)?;
     let mut out = vec![];
     let mut uuids = BTreeMap::<String, usize>::new();
@@ -245,6 +254,16 @@ pub fn decode(owner: &str, body: &[B]) -> io::Result<Vec<Device>> {
                 .collect::<io::Result<Vec<_>>>()?,
             None => return Err(bad("Missing MountPoints")),
         };
+        // Like GNOME and Xfce: skip loop devices other users set up (snap images)
+        // and system partitions that are not mounted where users keep files.
+        if interfaces
+            .get("org.freedesktop.UDisks2.Loop")
+            .is_some_and(|l| number(l, "SetupByUID").ok() != Some(uid))
+            || (boolean(block, "HintSystem")? == Some(true)
+                && !mounts.iter().any(|m| user_visible(m)))
+        {
+            continue;
+        }
         let drive_path = string(block, "Drive")?;
         let drive = objects.get(&drive_path).and_then(|i| i.get(DRIVE));
         let uuid = string(block, "IdUUID")?;

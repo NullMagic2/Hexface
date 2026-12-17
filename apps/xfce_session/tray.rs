@@ -28,7 +28,7 @@ pub(in super::super) struct TrayHost {
     error: Option<String>,
 }
 impl TrayHost {
-    fn snapshot(&self) -> TraySnapshot {
+    pub(in super::super) fn snapshot(&self) -> TraySnapshot {
         self.notifier
             .as_ref()
             .map(StatusNotifierHost::snapshot)

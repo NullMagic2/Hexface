@@ -576,7 +576,8 @@ pub fn transfer_layout(
         return Ok(None);
     };
     let peer = x.peer_window(id).map_err(io::Error::other)?;
-    if words(&mut x, peer, check, window, 1)? != owner
+    // A check window left by a window manager that died means none is running.
+    if words(&mut x, peer, check, window, 1).ok().as_ref() != Some(&owner)
         || !words(&mut x, root, supported, atoms, 1024)?.contains(&capability.id())
     {
         return Ok(None);

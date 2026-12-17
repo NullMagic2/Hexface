@@ -82,7 +82,14 @@ struct Client {
     hidden: bool,
     parent: Window,
 }
+// EWMH _NET_WM_DESKTOP uses this value for windows on every workspace.
+const ALL_DESKTOPS: u32 = u32::MAX;
+
 impl Client {
+    fn on_desktop(self, desktop: u32) -> bool {
+        self.desktop == ALL_DESKTOPS || self.desktop == desktop
+    }
+
     fn title_height(self, output: Output) -> u32 {
         if self.decorated { output.height() } else { 0 }
     }
@@ -520,12 +527,17 @@ impl Manager {
             words.extend(rectangle_words(output.bounds));
             words.extend(rectangle_words(output.area));
         }
-        self.card(self.root, self.a._HEXTK_OUTPUT_WORKAREAS, &words)?;
-        self.card(
-            self.root,
-            self.a._NET_WORKAREA,
-            &rectangle_words(global).repeat(self.count as usize),
-        )?;
+        // Every root property notification can trigger display discovery
+        // in all open clients. A single dock publishes several strut hints.
+        let workareas = rectangle_words(global).repeat(self.count as usize);
+        for (atom, value) in [
+            (self.a._HEXTK_OUTPUT_WORKAREAS, words),
+            (self.a._NET_WORKAREA, workareas),
+        ] {
+            if self.words(self.root, atom) != value {
+                self.card(self.root, atom, &value)?;
+            }
+        }
         self.colors = colors;
         if self.outputs == outputs {
             for id in &self.order {
@@ -612,12 +624,20 @@ impl Manager {
                     &ConfigureWindowAux::new().stack_mode(StackMode::BELOW),
                 )?;
             } else {
+                self.conn.configure_window(
+                    id,
+                    &ConfigureWindowAux::new().stack_mode(StackMode::ABOVE),
+                )?;
                 self.docks.insert(id);
                 self.refresh()?;
             }
             return Ok(());
         }
         let g = self.conn.get_geometry(id)?.reply()?;
+        if g.depth == 0 {
+            self.conn.map_window(id)?;
+            return Ok(());
+        }
         let parent = self
             .words(id, AtomEnum::WM_TRANSIENT_FOR.into())
             .first()
@@ -630,20 +650,52 @@ impl Manager {
                 self.words(id, self.a._NET_WM_DESKTOP)
                     .first()
                     .copied()
-                    .filter(|d| *d < self.count)
+                    .filter(|d| *d < self.count || *d == ALL_DESKTOPS)
             })
             .unwrap_or(self.desktop);
-        let out = self.output(owner.map_or(point(g.x, g.y), |p| center(p.bounds)));
+        // Keep a position the user or program asked for (USPosition, or a
+        // PPosition away from the origin toolkits send by default) and windows
+        // already on screen; open everything else centered.
+        let flags = self
+            .words(id, AtomEnum::WM_NORMAL_HINTS.into())
+            .first()
+            .copied()
+            .unwrap_or(0);
+        let positioned = flags & 1 != 0
+            || ((flags & 4 != 0 || existing) && (g.x, g.y) != (0, 0));
+        let anchor = match owner {
+            Some(p) => center(p.bounds),
+            None if positioned => point(g.x, g.y),
+            None => {
+                let p = self.conn.query_pointer(self.root)?.reply()?;
+                point(p.root_x, p.root_y)
+            }
+        };
+        let out = self.output(anchor);
         let w = u32::from(g.width);
         let decorated = self.needs_title(id);
         let title = if decorated { out.height() } else { 0 };
         let h = u32::from(g.height) + title;
+        let centered = |area: Rect| {
+            let mid = center(area);
+            rect(mid.x - i64::from(w / 2), mid.y - i64::from(h / 2), w, h)
+        };
         let bounds = fit(
             if let Some(p) = owner {
-                let mid = center(p.bounds);
-                rect(mid.x - i64::from(w / 2), mid.y - i64::from(h / 2), w, h)
-            } else {
+                centered(p.bounds)
+            } else if positioned {
                 rect(g.x.into(), i64::from(g.y) - i64::from(title), w, h)
+            } else {
+                // Step down-right past a window already opened at that exact
+                // spot, so a second window of an app does not hide the first.
+                let mut b = centered(out.area);
+                for _ in 0..16 {
+                    if !self.clients.values().any(|c| (c.bounds.x(), c.bounds.y()) == (b.x(), b.y())) {
+                        break;
+                    }
+                    b = rect(b.x() + 48, b.y() + 48, w, h);
+                }
+                b
             },
             out.area,
         );
@@ -709,7 +761,7 @@ impl Manager {
         self.conn.map_window(id)?;
         self.place(id, bounds)?;
         self.restore_client(id)?;
-        if self.clients[&id].desktop == self.desktop && !self.clients[&id].hidden {
+        if self.clients[&id].on_desktop(self.desktop) && !self.clients[&id].hidden {
             self.conn.map_window(frame)?;
             if !existing || self.active == NONE {
                 self.focus(id)?;
@@ -774,12 +826,7 @@ impl Manager {
     fn frame_cursor(&mut self, scale: ScaleFactor) -> Result<Cursor> {
         use hextk::gdk_desktop::{GdkCursorThemeSearch, GdkCursorThemeSource};
         use hextk::x11::{MAX_X11_CURSOR_EDGE, X11CursorImage};
-        let logical = std::env::var("XCURSOR_SIZE")
-            .ok()
-            .and_then(|s| s.parse::<u16>().ok())
-            .filter(|n| *n > 0)
-            .map(u32::from)
-            .unwrap_or(crate::DEFAULT_CURSOR_SIZE);
+        let logical = hexface_display::pointer::cursor_size(None);
         let size = scale
             .snap_edge(i64::from(logical))?
             .clamp(1, i64::from(MAX_X11_CURSOR_EDGE)) as u32;
@@ -1064,7 +1111,7 @@ impl Manager {
     }
     fn focus(&mut self, id: Window) -> Result<()> {
         if let Some(c) = self.clients.get(&id).copied() {
-            if self.desktop != c.desktop {
+            if !c.on_desktop(self.desktop) {
                 self.workspace(c.desktop)?;
             }
             if c.hidden {
@@ -1076,6 +1123,12 @@ impl Manager {
                 c.frame,
                 &ConfigureWindowAux::new().stack_mode(StackMode::ABOVE),
             )?;
+            for &dock in &self.docks {
+                let _ = self.conn.configure_window(
+                    dock,
+                    &ConfigureWindowAux::new().stack_mode(StackMode::ABOVE),
+                );
+            }
             self.conn
                 .set_input_focus(InputFocus::POINTER_ROOT, id, CURRENT_TIME)?;
         } else if id == NONE {
@@ -1106,7 +1159,7 @@ impl Manager {
         let visible = |id: &Window| {
             self.clients
                 .get(id)
-                .is_some_and(|c| !c.hidden && c.desktop == self.desktop)
+                .is_some_and(|c| !c.hidden && c.on_desktop(self.desktop))
         };
         let next = if visible(&parent) {
             parent
@@ -1128,7 +1181,7 @@ impl Manager {
         self.desktop = desktop;
         self.card(self.root, self.a._NET_CURRENT_DESKTOP, &[desktop])?;
         for c in self.clients.values() {
-            if c.desktop == desktop && !c.hidden {
+            if c.on_desktop(desktop) && !c.hidden {
                 self.conn.map_window(c.frame)?;
             } else {
                 self.conn.unmap_window(c.frame)?;
@@ -1466,6 +1519,7 @@ impl Manager {
                 _ => return Ok(()),
             };
             let relocate = |old: u32| match insert {
+                _ if old == ALL_DESKTOPS => ALL_DESKTOPS,
                 1 => old + u32::from(old >= index),
                 _ => (old - u32::from(old > index)).min(count - 1),
             };
@@ -1476,7 +1530,7 @@ impl Manager {
             for id in self.order.clone() {
                 let c = self.clients.get_mut(&id).unwrap();
                 c.desktop = relocate(c.desktop);
-                if c.desktop == self.desktop && !c.hidden {
+                if c.on_desktop(self.desktop) && !c.hidden {
                     self.conn.map_window(c.frame)?;
                 } else {
                     self.conn.unmap_window(c.frame)?;
@@ -1497,9 +1551,9 @@ impl Manager {
             self.card(self.root, self.a._NET_NUMBER_OF_DESKTOPS, &[action])?;
             for id in self.order.clone() {
                 let c = self.clients.get_mut(&id).unwrap();
-                if c.desktop >= action {
+                if c.desktop != ALL_DESKTOPS && c.desktop >= action {
                     c.desktop = action - 1;
-                    if !c.hidden && c.desktop == self.desktop {
+                    if !c.hidden && c.on_desktop(self.desktop) {
                         self.conn.map_window(c.frame)?;
                     }
                     self.state(id)?;
@@ -1526,10 +1580,10 @@ impl Manager {
         if e.type_ == self.a._HEXTK_WM_SNAP {
             return self.request(id, Request::from_words(e.data.as_data32())?);
         }
-        if e.type_ == self.a._NET_WM_DESKTOP && action < self.count {
+        if e.type_ == self.a._NET_WM_DESKTOP && (action < self.count || action == ALL_DESKTOPS) {
             self.clients.get_mut(&id).unwrap().desktop = action;
             self.state(id)?;
-            if action == self.desktop && !c.hidden {
+            if self.clients[&id].on_desktop(self.desktop) && !c.hidden {
                 self.conn.map_window(c.frame)?;
             } else {
                 self.conn.unmap_window(c.frame)?;

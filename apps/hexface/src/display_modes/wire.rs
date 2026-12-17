@@ -157,16 +157,26 @@ impl Randr {
     }
 
     pub fn snapshot(&mut self) -> io::Result<Snapshot> {
+        self.read_snapshot(true)
+    }
+
+    // Color calibration needs the current CRTC mapping, never the legacy
+    // physical dimensions returned by the hardware-probing GetScreenInfo.
+    pub(crate) fn color_topology(&mut self) -> io::Result<Snapshot> {
+        self.read_snapshot(false)
+    }
+
+    fn read_snapshot(&mut self, dimensions: bool) -> io::Result<Snapshot> {
         let previous = self.wire.batch_deadline;
         if previous.is_none() {
             self.wire.batch_deadline = Some(Instant::now() + OPERATION_TIMEOUT);
         }
-        let result = self.observe();
+        let result = self.observe(dimensions);
         self.wire.batch_deadline = previous;
         result
     }
 
-    fn observe(&mut self) -> io::Result<Snapshot> {
+    fn observe(&mut self, dimensions: bool) -> io::Result<Snapshot> {
         for _ in 0..SNAPSHOT_ATTEMPTS {
             let first = self.resources()?;
             let config = first.u32(RESOURCE_CONFIG)?;
@@ -308,14 +318,18 @@ impl Randr {
             let root_body = self.root_body();
             let geometry = self.wire.request(GET_GEOMETRY, 0, root_body)?;
             let range = self.rr(SIZE_RANGE, self.root_body())?;
-            let info = self.rr(SCREEN_INFO, self.root_body())?;
-            let size_id = usize::from(info.u16(SCREEN_SIZE_INDEX)?);
-            let size_at = HEADER + size_id * SCREEN_SIZE_BYTES;
-            let (width_mm, height_mm) = if size_id < usize::from(info.u16(SCREEN_SIZE_COUNT)?) {
-                (
-                    u32::from(info.u16(size_at + SCREEN_MM_WIDTH)?),
-                    u32::from(info.u16(size_at + SCREEN_MM_HEIGHT)?),
-                )
+            let (width_mm, height_mm) = if dimensions {
+                let info = self.rr(SCREEN_INFO, self.root_body())?;
+                let size_id = usize::from(info.u16(SCREEN_SIZE_INDEX)?);
+                let size_at = HEADER + size_id * SCREEN_SIZE_BYTES;
+                if size_id < usize::from(info.u16(SCREEN_SIZE_COUNT)?) {
+                    (
+                        u32::from(info.u16(size_at + SCREEN_MM_WIDTH)?),
+                        u32::from(info.u16(size_at + SCREEN_MM_HEIGHT)?),
+                    )
+                } else {
+                    (0, 0)
+                }
             } else {
                 (0, 0)
             };

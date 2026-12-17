@@ -58,7 +58,7 @@ struct Entry {
 #[derive(Default)]
 struct Scene {
     views: BTreeMap<u32, View>,
-    pointers: BTreeMap<u32, (u32, (i64, i64))>,
+    pointers: hexface_display::pointer::SeatPointers,
     pressed: BTreeMap<u32, (u32, Target)>,
     entries: Vec<Entry>,
     painter: Painter,
@@ -524,22 +524,20 @@ impl Scene {
     }
     fn drop_surface(&mut self, surface: u32) {
         self.views.retain(|_, v| v.surface != surface);
-        self.pointers.retain(|_, v| v.0 != surface);
+        self.pointers.remove_surface(surface);
         self.pressed.retain(|_, v| v.0 != surface);
         self.dirty();
     }
     fn hit(&self, seat: u32, surface: u32) -> Option<&Target> {
-        let (focused, pos) = self.pointers.get(&seat)?;
-        if *focused != surface {
-            return None;
-        }
+        let [x, y] = self.pointers.on(seat, surface)?;
+        let pos = (x.floor() as i64, y.floor() as i64);
         self.views
             .values()
             .find(|v| v.surface == surface)?
             .targets
             .iter()
             .rev()
-            .find(|h| placement::contains(h.rect, *pos))
+            .find(|h| placement::contains(h.rect, pos))
     }
     fn input(&mut self, event: Input, host: &NotificationHost) {
         match event {
@@ -553,14 +551,13 @@ impl Scene {
                 surface,
                 position,
             } => {
-                let [x, y] = Input::logical(position).map(|f| f.floor() as i64);
-                self.pointers.insert(seat, (surface, (x, y)));
+                self.pointers.update(seat, surface, position);
                 if let Some((output, _)) = self.views.iter().find(|(_, v)| v.surface == surface) {
                     self.last_output = Some(*output)
                 }
             }
             Input::Removed(seat) | Input::Leave { seat, .. } => {
-                self.pointers.remove(&seat);
+                self.pointers.remove(seat);
                 self.pressed.remove(&seat);
             }
             Input::Button {
@@ -727,16 +724,14 @@ impl Scene {
         let hovered = self
             .pointers
             .iter()
-            .filter_map(|(seat, (surface, _))| {
-                self.hit(*seat, *surface).map(|target| target.ticket)
-            })
+            .filter_map(|(seat, surface, _)| self.hit(seat, surface).map(|target| target.ticket))
             .collect::<Vec<_>>();
         // Layer-shell has no global pointer query. Prefer an output with a
         // current seat enter, then the stable first output on this connection.
         let active = self
             .views
             .iter()
-            .find(|(_, v)| self.pointers.values().any(|p| p.0 == v.surface))
+            .find(|(_, v)| self.pointers.iter().any(|(_, s, _)| s == v.surface))
             .map(|(id, _)| *id)
             .or(self.last_output)
             .filter(|id| outputs.iter().any(|o| o.global == *id))
@@ -887,7 +882,7 @@ pub(in crate::session_host) fn run(args: &[String]) -> Result<()> {
                 previous = bytes;
             }
         }
-        std::thread::sleep(Duration::from_millis(20));
+        std::thread::sleep(hexface_display::pointer::POLL_INTERVAL);
     }
     client.shutdown();
     Ok(())

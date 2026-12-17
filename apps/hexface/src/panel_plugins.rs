@@ -222,6 +222,22 @@ impl ClockSettings {
             self.military,
         ))
     }
+    pub(crate) fn displays_seconds(&self) -> bool {
+        match self.mode {
+            crate::panel_clock::ClockMode::Digital => {
+                let mut chars = self.format.chars();
+                while let Some(ch) = chars.next() {
+                    if ch == '%' && matches!(chars.next(), Some('S' | 'T' | 'X' | 'r' | 's')) {
+                        return true;
+                    }
+                }
+                false
+            }
+            crate::panel_clock::ClockMode::Fuzzy => false,
+            _ => self.show_seconds,
+        }
+    }
+
     pub fn label_at(&self, seconds: i64, locale: &LocaleTime) -> io::Result<String> {
         let time = self.time_at(seconds)?;
         if self.mode == crate::panel_clock::ClockMode::Fuzzy {

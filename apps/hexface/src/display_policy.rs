@@ -361,32 +361,44 @@ pub fn run(
     let mut lid_retry = Instant::now();
     let mut policy = OutputPolicy::default();
     let mut gate = ReconcileGate::default();
+    let mut output_watch = crate::display_modes::OutputWatch::new(display);
+    let mut input_watch = InputWatch::connect(display);
+    let mut last_settings = None;
+    let mut topology = None;
     let mut previous = BTreeSet::new();
     let start = Instant::now();
     let mut message =
         String::from("Native display, keyboard accessibility and pointer settings active");
     while duration.is_none_or(|d| start.elapsed() < d) {
-        for name in [
-            crate::desktop_settings::SETTINGS_POLICY_NAME,
-            crate::desktop_settings::XFSETTINGS_NAME,
-        ] {
-            if bus.get_name_owner(name).map_err(io::Error::other)? != bus.unique_name() {
+        // D-Bus unicasts NameLost to the previous owner, including for
+        // replacement. A disconnected bus also terminates this lease.
+        while let Some(event) = bus.receive(Duration::ZERO).map_err(io::Error::other)? {
+            if event.kind == BusMessageKind::Signal
+                && event.sender.as_deref() == Some("org.freedesktop.DBus")
+                && event.member.as_deref() == Some("NameLost")
+                && let [BusValue::String(name)] = event.body.as_slice()
+                && matches!(name.as_str(), crate::desktop_settings::SETTINGS_POLICY_NAME | crate::desktop_settings::XFSETTINGS_NAME)
+            {
                 return Err(invalid("Native settings service lease lost"));
             }
         }
+        let outputs_changed = output_watch.due();
         if channel.is_none() {
             channel = XfconfChannel::connect_session("xsettings").ok();
         }
         if let Some(c) = channel.as_mut() {
-            match c.refresh() {
-                Ok(()) => {
+            match c.update() {
+                Ok(_) => {
                     if let Some(sync) = &mut gtk {
                         if let Err(error) = sync.refresh(c) {
                             message = format!("External toolkit propagation: {error}");
                         }
                     }
-                    for publisher in &mut publishers {
-                        publisher.publish_desktop(c.cached_properties())?;
+                    if outputs_changed || publishers.len() > 1 || last_settings.as_ref() != Some(c.cached_properties()) {
+                        for publisher in &mut publishers {
+                            publisher.publish_desktop(c.cached_properties())?;
+                        }
+                        last_settings = Some(c.cached_properties().clone());
                     }
                 }
                 Err(e) => {
@@ -398,24 +410,25 @@ pub fn run(
         for publisher in &mut publishers {
             publisher.check()?;
         }
+        let input = InputWatch::changes(&mut input_watch);
         if let Some(service) = &mut keyboard {
-            if let Err(error) = service.refresh() {
+            if let Err(error) = service.update(input.controls) {
                 message = format!("Keyboard policy unavailable: {error}");
             }
         }
         input_diagnostics.clear();
         if let Some(service) = &mut layouts {
-            if let Err(error) = service.refresh() {
+            if let Err(error) = service.update(input.mapping) {
                 input_diagnostics.push(format!("Keyboard layouts: {error}"));
             }
         }
         if let Some(service) = &mut accessibility {
-            if let Err(error) = service.refresh() {
+            if let Err(error) = service.update(input.controls || input.topology) {
                 input_diagnostics.push(format!("Keyboard accessibility: {error}"));
             }
         }
         if let Some(service) = &mut pointers {
-            if let Err(error) = service.refresh() {
+            if let Err(error) = service.update(input.topology) {
                 input_diagnostics.push(format!("Pointer profiles: {error}"));
             }
             input_diagnostics.extend(service.diagnostics.clone());
@@ -439,9 +452,11 @@ pub fn run(
             }
         }
         let settings = DisplayProfiles::load(config);
-        let mut r = Randr::connect(display)?;
-        let snapshot = r.snapshot()?;
-        drop(r);
+        // Preserve the two independent observations used for hotplug debounce.
+        if outputs_changed || topology.is_none() || gate.samples < STABLE_SAMPLES {
+            topology = Some(Randr::connect(display)?.snapshot()?);
+        }
+        let snapshot = topology.as_ref().unwrap();
         if lid.is_none() && lid_retry.elapsed() >= RECONNECT_INTERVAL {
             lid = LidObserver::connect().ok();
             lid_retry = Instant::now();
@@ -456,17 +471,17 @@ pub fn run(
         };
         let resume = lid.as_ref().map_or(0, |l| l.resume);
         match settings {
-            Ok(settings) if gate.observe(&snapshot, closed, resume, &settings) => {
-                match policy.reconcile(&snapshot, &settings, closed, &previous) {
+            Ok(settings) if gate.observe(snapshot, closed, resume, &settings) => {
+                match policy.reconcile(snapshot, &settings, closed, &previous) {
                     Ok(choices) => {
-                        let target = plan(&snapshot, &choices)?;
+                        let target = plan(snapshot, &choices)?;
                         let mut committed = snapshot.matches(&target);
                         if !committed {
                             match DisplayWatchdog::start(
                                 &executable,
                                 display,
                                 config,
-                                &snapshot,
+                                snapshot,
                                 &choices,
                             ) {
                                 Ok(mut guardian) if guardian.initial["phase"] == "pending" => {
@@ -536,4 +551,57 @@ pub fn run(
         std::thread::sleep(POLL);
     }
     Ok(())
+}
+
+// Subscribe before the first snapshot. Keep device discovery out of steady
+// state, while retaining the original fallback on servers without XI2/XKB.
+struct InputWatch(x11rb::rust_connection::RustConnection);
+
+#[derive(Default)]
+struct InputChanges {
+    topology: bool,
+    controls: bool,
+    mapping: bool,
+}
+
+impl InputWatch {
+    fn connect(display: &str) -> Option<Self> {
+        use x11rb::{connection::Connection, protocol::{xinput::{self, ConnectionExt as _}, xkb::{self, ConnectionExt as _}}};
+        let (x, screen) = x11rb::connect(Some(display)).ok()?;
+        let root = x.setup().roots.get(screen)?.root;
+        x.xinput_xi_query_version(2, 0).ok()?.reply().ok()?;
+        x.xinput_xi_select_events(root, &[xinput::EventMask {
+            deviceid: 0, // XIAllDevices
+            mask: vec![xinput::XIEventMask::HIERARCHY],
+        }]).ok()?.check().ok()?;
+        if !x.xkb_use_extension(1, 0).ok()?.reply().ok()?.supported {
+            return None;
+        }
+        let events = xkb::EventType::CONTROLS_NOTIFY | xkb::EventType::INDICATOR_STATE_NOTIFY
+            | xkb::EventType::NEW_KEYBOARD_NOTIFY | xkb::EventType::NAMES_NOTIFY;
+        x.xkb_select_events(xkb::ID::USE_CORE_KBD.into(), 0u16.into(), events,
+            0u16.into(), 0u16.into(), &xkb::SelectEventsAux::default()).ok()?.check().ok()?;
+        Some(Self(x))
+    }
+
+    fn changes(watch: &mut Option<Self>) -> InputChanges {
+        use x11rb::{connection::Connection, protocol::Event};
+        let mut changes = InputChanges::default();
+        if let Some(Self(x)) = watch {
+            for _ in 0..256 {
+                match x.poll_for_event() {
+                    Ok(Some(Event::XinputHierarchy(_))) => changes.topology = true,
+                    Ok(Some(Event::XkbControlsNotify(_) | Event::XkbIndicatorStateNotify(_))) => changes.controls = true,
+                    Ok(Some(Event::XkbNewKeyboardNotify(_) | Event::XkbNamesNotify(_) | Event::MappingNotify(_))) => changes.mapping = true,
+                    Ok(Some(_)) => (),
+                    Ok(None) => break,
+                    Err(_) => { *watch = None; break; }
+                }
+            }
+        }
+        if watch.is_none() {
+            return InputChanges { topology: true, controls: true, mapping: true };
+        }
+        changes
+    }
 }

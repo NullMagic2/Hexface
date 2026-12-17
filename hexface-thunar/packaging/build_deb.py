@@ -17,7 +17,7 @@ VERSION = tomllib.loads((HERE.parent / "Cargo.toml").read_text())["package"]["ve
 sys.path.insert(0, str(ROOT / "tools"))
 from build_bundle import HOST, SEPARATE, dependencies as bundle_inputs, digest, verify
 from build_hexface import VENDOR, metadata, sdk_inputs, sdk_receipt, verify_static_hextk
-from stage_hexface_login import stage
+from stage_hexface_login import stage, validate_entry
 
 THUNAR = "hexface-thunar"
 TARGETS = {
@@ -156,7 +156,7 @@ def main():
                         raise SystemExit(f"Missing target dependency: {line}")
             output(*run, binary, "--help")
         for desktop in (tree / "usr/share").glob("*/*.desktop"):
-            subprocess.run(["desktop-file-validate", desktop], check=True)
+            validate_entry(desktop)
         if output(*run, program, "--version").strip() != f"{THUNAR} {VERSION}":
             raise SystemExit("Unexpected executable version")
         sample = Path(tmp) / "Sample files"

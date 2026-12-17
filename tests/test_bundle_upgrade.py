@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 import build_bundle as bundle
-from stage_hexface_login import stage
+from stage_hexface_login import stage, validate_entry
 
 
 class Upgrade(unittest.TestCase):
@@ -34,7 +34,12 @@ class Upgrade(unittest.TestCase):
             bundle.verify(current, receipt)
             package = root / "package"
             stage(current, package)
-            session = (package / "usr/share/xsessions/hexface-x11.desktop").read_text()
+            entry = package / "usr/share/xsessions/hexface-x11.desktop"
+            validate_entry(entry)
+            session = entry.read_text()
+            entry.write_text(session + "DesktopNames=Other;\n")
+            with self.assertRaises(ValueError):
+                validate_entry(entry)
             self.assertIn("DesktopNames=Hexface;", session)
             self.assertIn("Exec=/usr/lib/hexface/hexface-login x11", session)
             self.assertFalse((package / "usr/share/wayland-sessions").exists())

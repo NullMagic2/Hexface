@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import subprocess
 import tempfile
 
 from build_bundle import HOST, LINKS, SEPARATE, digest, verify
@@ -28,6 +29,22 @@ if ! cmp -s "$base/hextk-desktop-session" "$host"; then
 fi
 exec "$host" "$@" --prefix "$prefix"
 """
+
+
+def validate_entry(path):
+    # Display managers use DesktopNames for sessions. The application
+    # desktop-file spec doesn't recognize it, so check that key separately.
+    if path.parent.name in ("xsessions", "wayland-sessions"):
+        lines = path.read_text().splitlines(keepends=True)
+        if [line for line in lines if line.startswith("DesktopNames=")] != ["DesktopNames=Hexface;\n"]:
+            raise ValueError(f"Invalid desktop identity in {path}")
+        lines.remove("DesktopNames=Hexface;\n")
+        with tempfile.TemporaryDirectory() as temp:
+            entry = Path(temp) / path.name
+            entry.write_text("".join(lines))
+            subprocess.run(["desktop-file-validate", entry], check=True)
+    else:
+        subprocess.run(["desktop-file-validate", path], check=True)
 
 
 def stage(bundle, destination):

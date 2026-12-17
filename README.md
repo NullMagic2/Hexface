@@ -72,7 +72,7 @@ for just the location field.
 
 ## Build
 
-All Hexface components link statically to the prebuilt amd64 HexTk archive from `libhextk-dev 0.6.0-14`.
+All Hexface components link statically to the prebuilt amd64 HexTk archive from [`libhextk-dev 0.6.0-18`](https://github.com/NullMagic2/HexTk/releases).
 Use the compiler recorded in `/usr/lib/x86_64-linux-gnu/hextk/rustc.txt`
 (Rust 1.93.1 for this package). Cargo uses the system package's adapter
 in that directory. The [system HexTk migration](milestones/hexface-migration-milestones.html)
@@ -116,8 +116,9 @@ Run `./target/system/debug/hexface-display` to list X11 connectors and their
 scale ratios. Use `--set CONNECTOR 5/4` for 125% or `--set CONNECTOR auto` to
 clear the live override. The `--apply FILE` option reads saved preferences.
 
-Native Wayland support uses the separate system package
-`libhextk-wayland-dev 0.6.0-2`.
+The [Wayland add-on](hextk-wayland/) has its own source workspace.
+Hexface builds against the separate system package
+[`libhextk-wayland-dev 0.6.0-2`](https://github.com/NullMagic2/Hexface/releases/tag/hextk-wayland-v0.6.0).
 Install it alongside the matching 0.6.0 base package before running
 `./build.sh`. Its independent workspace keeps the X11 build
 usable on machines with only the base SDK. On a Wayland session, run
